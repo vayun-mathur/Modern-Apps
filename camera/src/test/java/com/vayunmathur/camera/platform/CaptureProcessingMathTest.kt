@@ -121,4 +121,52 @@ class CaptureProcessingMathTest {
         assertEquals("2", stampedOrientation(0, true))
         assertEquals("6", stampedOrientation(90, false))
     }
+
+    @Test fun stampStillBytesWritesOffsetTimeAndRefreshesStaleGpsTimestamp() {
+        val viewModel = vm()
+        viewModel.locationEnabledMutable.value = true
+        // Simulate a stale cached GPS fix from 2023-11-14 so we prove
+        // stampStillBytes never writes a hours/days-old GPSDateStamp that
+        // shifts MediaStore DATE_TAKEN into the past.
+        val staleLoc = android.location.Location(android.location.LocationManager.GPS_PROVIDER).apply {
+            latitude = 37.4845
+            longitude = -122.1477
+            time = 1_700_000_000_000L
+        }
+        val lm = context.getSystemService(android.content.Context.LOCATION_SERVICE) as android.location.LocationManager
+        org.robolectric.Shadows.shadowOf(lm).setLastKnownLocation(
+            android.location.LocationManager.GPS_PROVIDER,
+            staleLoc,
+        )
+        viewModel.lastLocation = staleLoc
+
+        val src = bitmap(20, 10, Color.rgb(50, 100, 150))
+        val baos = java.io.ByteArrayOutputStream()
+        src.compress(Bitmap.CompressFormat.JPEG, 90, baos)
+        val stamped = with(viewModel) { stampStillBytes(baos.toByteArray(), 90, false) }
+        val exif = androidx.exifinterface.media.ExifInterface(java.io.ByteArrayInputStream(stamped))
+
+        val offset = exif.getAttribute(androidx.exifinterface.media.ExifInterface.TAG_OFFSET_TIME_ORIGINAL)
+        assertNotNull(offset)
+        assertTrue(Regex("^[+-]\\d{2}:\\d{2}$").matches(offset), "unexpected offset: $offset")
+        assertEquals(offset, exif.getAttribute(androidx.exifinterface.media.ExifInterface.TAG_OFFSET_TIME))
+        assertEquals(offset, exif.getAttribute(androidx.exifinterface.media.ExifInterface.TAG_OFFSET_TIME_DIGITIZED))
+        assertNotNull(exif.getAttribute(androidx.exifinterface.media.ExifInterface.TAG_DATETIME_ORIGINAL))
+        // The GPS date must reflect capture time, never the 2023 stale fix.
+        val gpsDate = exif.getAttribute(androidx.exifinterface.media.ExifInterface.TAG_GPS_DATESTAMP)
+        assertNotNull(gpsDate)
+        assertTrue(gpsDate != "2023:11:14", "stale GPS date leaked into EXIF: $gpsDate")
+        // Original cached Location object must not be mutated.
+        assertEquals(1_700_000_000_000L, staleLoc.time)
+    }
+
+    @Test fun extractGainMapGrayBytesReadsAlpha8WithoutZeroing() {
+        val alphaBmp = Bitmap.createBitmap(2, 2, Bitmap.Config.ALPHA_8)
+        val src = byteArrayOf(10, 80, 160.toByte(), 250.toByte())
+        alphaBmp.copyPixelsFromBuffer(java.nio.ByteBuffer.wrap(src))
+        val extracted = extractGainMapGrayBytes(alphaBmp)
+        alphaBmp.recycle()
+        assertNotNull(extracted)
+        assertTrue(src.contentEquals(extracted))
+    }
 }

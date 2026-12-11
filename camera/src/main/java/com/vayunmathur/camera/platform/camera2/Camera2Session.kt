@@ -408,6 +408,7 @@ class Camera2Session(
         displayRotationDegrees: Int? = null,
         mirrored: Boolean = false,
         ultraHdrRequested: Boolean = false,
+        jpegQuality: Int = com.vayunmathur.camera.domain.StillFormatRouting.JPEG_QUALITY,
     ) {
         executor.execute {
             val session = captureSession
@@ -419,7 +420,7 @@ class Camera2Session(
                     callback.onStillFailed("no JPEG output on this session")
                 pendingStill != null ->
                     callback.onStillFailed("a still capture is already in flight")
-                else -> startStillCapture(callback, displayRotationDegrees, mirrored, ultraHdrRequested)
+                else -> startStillCapture(callback, displayRotationDegrees, mirrored, ultraHdrRequested, jpegQuality)
             }
         }
     }
@@ -430,6 +431,7 @@ class Camera2Session(
         displayRotationDegrees: Int?,
         mirrored: Boolean,
         ultraHdrRequested: Boolean = false,
+        jpegQuality: Int = com.vayunmathur.camera.domain.StillFormatRouting.JPEG_QUALITY,
     ) {
         val session = captureSession ?: run {
             callback.onStillFailed("still capture requires a streaming session")
@@ -458,6 +460,7 @@ class Camera2Session(
             displayRotationDegrees = displayRotationDegrees
                 ?: this@Camera2Session.captureDisplayRotationDegrees,
             mirrored = mirrored,
+            jpegQuality = jpegQuality,
         )
         val pending = PendingStill(params, callback, tag)
         pendingStill = pending

@@ -94,6 +94,18 @@ class CameraBugFixRegressionsTest {
     }
 
     @Test
+    fun transformGainMapPreservesCustomMetadataParams() {
+        val custom = com.vayunmathur.camera.domain.GainMapParams(
+            min = -0.5f, max = 3.0f, gamma = 1.2f,
+            offsetSdr = 0.01f, offsetHdr = 0.02f,
+            hdrCapacityMin = 0.5f, hdrCapacityMax = 3.0f,
+        )
+        val src = GainMapFrame(byteArrayOf(1, 2, 3, 4), width = 2, height = 2, params = custom)
+        val rotated = StillEncoder.transformGainMap(src, 90, mirrored = true)
+        assertEquals(custom, rotated.params)
+    }
+
+    @Test
     fun rawNightMergerAcceptsPaddedStrideWithoutTrailingLastRowPadding() {
         // Android Image.Plane may omit trailing padding after the last row:
         // width=2 (tightRow=4), stride=8, height=2 -> buffer size = (2-1)*8 + 4 = 12 (< 2*8 = 16).

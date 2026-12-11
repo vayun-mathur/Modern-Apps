@@ -1,9 +1,11 @@
 //! AVIF still encoding on top of `ravif` (pure-Rust rav1e AV1 encoder).
 //!
 //! Android has no platform AVIF encoder, so stills that the user sets to
-//! AVIF are encoded here from raw RGBA pixels. The encoder is 8-bit only:
-//! the capture pipeline hands us 8-bit RGBA, and asking ravif for a 10-bit
-//! container would only pad those samples, so we do not offer it.
+//! AVIF are encoded here from raw RGBA pixels. Primary colour images use
+//! 10-bit internal YCbCr precision (`ravif::BitDepth::Ten`): even for 8-bit
+//! RGBA input, 10-bit AV1 avoids 8-bit RGB->YCbCr rounding error and reduces
+//! gradient banding while staying in AV1 High Profile (Profile 1, 4:4:4).
+//! Grayscale gain-map items use 8-bit precision via `encode_avif_with_depth`.
 //!
 //! EXIF: `ravif`'s `with_exif` hands a TIFF payload to `avif-serialize`,
 //! which muxes it at the ISOBMFF level as a dedicated `Exif` item (an
@@ -77,6 +79,20 @@ pub fn encode_avif_with_exif(
     speed: u8,
     exif: Option<&[u8]>,
 ) -> Option<Vec<u8>> {
+    encode_avif_with_depth(rgba, width, height, quality, speed, exif, ravif::BitDepth::Ten)
+}
+
+/// Encode one RGBA frame to AVIF at an explicit AV1 [bit_depth]
+/// (`Ten` for primary colour stills, `Eight` for 8-bit grayscale gain maps).
+pub(crate) fn encode_avif_with_depth(
+    rgba: &[u8],
+    width: usize,
+    height: usize,
+    quality: f32,
+    speed: u8,
+    exif: Option<&[u8]>,
+    bit_depth: ravif::BitDepth,
+) -> Option<Vec<u8>> {
     if width == 0 || height == 0 || width > MAX_DIM || height > MAX_DIM {
         return None;
     }
@@ -106,7 +122,7 @@ pub fn encode_avif_with_exif(
         .with_quality(quality.clamp(QUALITY_MIN, QUALITY_MAX))
         .with_speed(speed.clamp(SPEED_MIN, SPEED_MAX))
         .with_num_threads(Some(threads))
-        .with_bit_depth(ravif::BitDepth::Eight);
+        .with_bit_depth(bit_depth);
     if let Some(exif) = exif {
         encoder = encoder.with_exif(exif.to_vec());
     }

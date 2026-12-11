@@ -6,16 +6,20 @@ import com.vayunmathur.camera.domain.StillFormatRouting
 import com.vayunmathur.library.log.Log
 import java.io.ByteArrayOutputStream
 
-/** One grayscale gain-map frame: one encoded gain byte per pixel. */
+/** One grayscale gain-map frame plus its ISO 21496-1 log2 metadata. */
 internal data class GainMapFrame(
     val gray: ByteArray,
     val width: Int,
     val height: Int,
+    val params: com.vayunmathur.camera.domain.GainMapParams =
+        com.vayunmathur.camera.domain.GainMapParams.DEFAULT,
 ) {
     override fun equals(other: Any?): Boolean =
-        other is GainMapFrame && width == other.width && height == other.height && gray.contentEquals(other.gray)
+        other is GainMapFrame && width == other.width && height == other.height &&
+            params == other.params && gray.contentEquals(other.gray)
 
-    override fun hashCode(): Int = 31 * (31 * gray.contentHashCode() + width) + height
+    override fun hashCode(): Int =
+        31 * (31 * (31 * gray.contentHashCode() + width) + height) + params.hashCode()
 }
 
 /** One encoded still plus the container it actually landed in. */
@@ -143,7 +147,7 @@ internal object StillEncoder {
                 rgba[i * 4 + 3] = (px ushr 24 and 0xFF).toByte()
             }
             val orientedGain = transformGainMap(gainMap, rotationDegrees, mirrored)
-            val params = com.vayunmathur.camera.domain.GainMapParams.DEFAULT
+            val params = orientedGain.params
             val encoded = try {
                 StitchNative.encodeAvifUltraHdr(
                     rgba, width, height,
@@ -231,7 +235,7 @@ internal object StillEncoder {
                 out[ry * dw + dx] = gainMap.gray[sy * sw + sx]
             }
         }
-        return GainMapFrame(out, dw, dh)
+        return GainMapFrame(out, dw, dh, gainMap.params)
     }
 
     private fun encodeJpeg(bitmap: Bitmap): ByteArray =

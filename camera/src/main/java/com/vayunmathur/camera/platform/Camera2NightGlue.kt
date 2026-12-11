@@ -102,6 +102,7 @@ internal fun CameraViewModel.tryCaptureCamera2NightExtension(): Boolean {
     emitShutterFeedback()
     session.capture(
         mirrored = mirrored,
+        jpegQuality = captureJpegQuality(),
         callback = object : Camera2ExtensionSession.StillCallback {
             override fun onStillCaptured(still: CapturedStill) {
                 onCamera2StillCaptured(still) { uri ->

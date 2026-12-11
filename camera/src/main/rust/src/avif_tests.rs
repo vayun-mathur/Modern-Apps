@@ -198,9 +198,31 @@ fn rejects_mismatched_and_oversized_input() {
     assert!(encode_avif(&[0u8; 4], 20_001, 1, 80.0, 10).is_none());
 }
 
+/// Reads the primary item's `pixi` channel bit depths (e.g. `[10, 10, 10]`).
+fn primary_pixi_depths(bytes: &[u8]) -> Option<Vec<u8>> {
+    use crate::avif_mux::parse_boxes;
+    let top = parse_boxes(bytes, 0..bytes.len());
+    let meta = top.iter().find(|b| &b.typ == b"meta")?;
+    let children = parse_boxes(bytes, (meta.payload.start + 4)..meta.payload.end);
+    let iprp = children.iter().find(|b| &b.typ == b"iprp")?;
+    let iprp_children = parse_boxes(bytes, iprp.payload.clone());
+    let ipco = iprp_children.iter().find(|b| &b.typ == b"ipco")?;
+    let pixi = parse_boxes(bytes, ipco.payload.clone()).into_iter().find(|b| &b.typ == b"pixi")?;
+    // pixi: FullBox header (4), num_channels (1), bits_per_channel[num_channels].
+    let count = *bytes.get(pixi.payload.start + 4)? as usize;
+    Some(bytes.get(pixi.payload.start + 5..pixi.payload.start + 5 + count)?.to_vec())
+}
+
+#[test]
+fn primary_avif_uses_10_bit_precision() {
+    let rgba = gradient(64, 48);
+    let bytes = encode_avif(&rgba, 64, 48, 90.0, 8).expect("encode must succeed");
+    assert_eq!(primary_pixi_depths(&bytes), Some(vec![10, 10, 10]));
+}
+
 /// Photo-like 12 MP frame (4080x3072): smooth gradients + sinusoidal
-/// detail + deterministic sensor-like noise, so encode times are not
-/// flattered by a flat/gradient-only synthetic.
+/// detail + sharp high-contrast edges + deterministic sensor-like noise,
+/// so encode times and quality scores reflect real photographic content.
 fn photo_like(width: usize, height: usize) -> Vec<u8> {
     let mut px = Vec::with_capacity(width * height * 4);
     let mut state: u32 = 0x9E37_79B9;
@@ -217,10 +239,14 @@ fn photo_like(width: usize, height: usize) -> Vec<u8> {
             let wave = ((x as f32 * 0.11).sin() * 18.0
                 + (y as f32 * 0.043 + x as f32 * 0.017).sin() * 26.0
                 + ((x + y) as f32 * 0.31).sin() * 8.0) as i32;
+            // Fine sharp edges in one quadrant (like text/foliage detail)
+            // where 16x16-only partitioning smears noticeably.
+            let edge =
+                if x < width / 2 && y < height / 2 && ((x / 5 + y / 7) % 2 == 0) { 35 } else { 0 };
             let n = noise() / 10;
-            let r = (40.0 + fx * 180.0) as i32 + wave + n;
-            let g = (60.0 + fy * 150.0) as i32 + wave / 2 + n;
-            let b = (90.0 + (1.0 - fx) * 110.0) as i32 - wave / 3 + n;
+            let r = (40.0 + fx * 180.0) as i32 + wave + edge + n;
+            let g = (60.0 + fy * 150.0) as i32 + wave / 2 + edge + n;
+            let b = (90.0 + (1.0 - fx) * 110.0) as i32 - wave / 3 + edge + n;
             px.extend_from_slice(&[
                 r.clamp(0, 255) as u8,
                 g.clamp(0, 255) as u8,
@@ -235,9 +261,9 @@ fn photo_like(width: usize, height: usize) -> Vec<u8> {
 /// Host-side encode-time probe for a 12 MP frame. Ignored by default
 /// (it takes seconds); run with
 /// `cargo test --release -p camera_stitch bench_12mp -- --ignored --nocapture`
-/// to reproduce the latency figures in the change report. Writes each
-/// speed's .avif to $AVIF_BENCH_DIR (default /tmp/avif_bench) so an
-/// external AV1 decoder (ffmpeg/dav1d) can score PSNR vs the source.
+/// to reproduce the latency figures. Writes each candidate .avif to
+/// $AVIF_BENCH_DIR (default /tmp/avif_bench) so an external AV1 decoder
+/// (ffmpeg/dav1d) can score PSNR vs the source.
 #[test]
 #[ignore]
 fn bench_12mp_encode_time() {
@@ -245,35 +271,29 @@ fn bench_12mp_encode_time() {
     let rgba = photo_like(w, h);
     let dir = std::env::var("AVIF_BENCH_DIR").unwrap_or_else(|_| "/tmp/avif_bench".into());
     let _ = std::fs::create_dir_all(&dir);
-    // Source dump for PSNR scoring (raw RGBA).
     let _ = std::fs::write(format!("{dir}/source_{w}x{h}.rgba"), &rgba);
-    for speed in [4u8, 6, 8, 9, 10] {
-        let start = std::time::Instant::now();
-        let bytes = encode_avif(&rgba, w, h, 80.0, speed).expect("encode must succeed");
-        let ms = start.elapsed().as_millis();
-        let _ = std::fs::write(format!("{dir}/q80_s{speed}.avif"), &bytes);
-        println!("12MP AVIF q80 speed={speed} threads=default: {ms} ms -> {} bytes", bytes.len());
-        assert!(has_avif_magic(&bytes));
-    }
-    // Thread scaling at the production-adjacent speeds, via ravif directly.
     let pixels: Vec<ravif::RGBA8> =
         rgba.chunks_exact(4).map(|p| ravif::RGBA8::new(p[0], p[1], p[2], p[3])).collect();
-    for speed in [8u8, 10] {
-        for threads in [Some(1usize), Some(4), Some(8), Some(16)] {
-            let img = ravif::Img::new(pixels.as_slice(), w, h);
-            let start = std::time::Instant::now();
-            let enc = ravif::Encoder::new()
-                .with_quality(80.0)
-                .with_speed(speed)
-                .with_bit_depth(ravif::BitDepth::Eight)
-                .with_num_threads(threads)
-                .encode_rgba(img)
-                .expect("encode must succeed");
-            println!(
-                "12MP AVIF q80 speed={speed} threads={threads:?}: {} ms -> {} bytes",
-                start.elapsed().as_millis(),
-                enc.avif_file.len()
-            );
-        }
+    let cases = [
+        ("q80_s10_8b", 80.0f32, 10u8, ravif::BitDepth::Eight),
+        ("q88_s8_10b", 88.0f32, 8u8, ravif::BitDepth::Ten),
+        ("q90_s8_10b", 90.0f32, 8u8, ravif::BitDepth::Ten),
+        ("q90_s6_10b", 90.0f32, 6u8, ravif::BitDepth::Ten),
+        ("q92_s8_10b", 92.0f32, 8u8, ravif::BitDepth::Ten),
+    ];
+    for (label, quality, speed, depth) in cases {
+        let img = ravif::Img::new(pixels.as_slice(), w, h);
+        let start = std::time::Instant::now();
+        let enc = ravif::Encoder::new()
+            .with_quality(quality)
+            .with_speed(speed)
+            .with_bit_depth(depth)
+            .with_num_threads(Some(8))
+            .encode_rgba(img)
+            .expect("encode must succeed");
+        let ms = start.elapsed().as_millis();
+        let _ = std::fs::write(format!("{dir}/{label}.avif"), &enc.avif_file);
+        println!("12MP AVIF {label} (8 threads): {ms} ms -> {} bytes", enc.avif_file.len());
+        assert!(has_avif_magic(&enc.avif_file));
     }
 }

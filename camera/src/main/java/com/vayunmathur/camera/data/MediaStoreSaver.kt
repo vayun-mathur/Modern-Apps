@@ -75,6 +75,9 @@ object MediaStoreSaver {
             values.put(MediaStore.MediaColumns.WIDTH, bitmap.width)
             values.put(MediaStore.MediaColumns.HEIGHT, bitmap.height)
         }
+        if (!values.containsKey(MediaStore.Images.Media.DATE_TAKEN)) {
+            values.put(MediaStore.Images.Media.DATE_TAKEN, System.currentTimeMillis())
+        }
         val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return null
         val ok = try {
             resolver.openOutputStream(uri)?.use { os ->
@@ -128,6 +131,9 @@ object MediaStoreSaver {
             values.put(MediaStore.MediaColumns.HEIGHT, dimensions.height)
         }
         values.put(MediaStore.MediaColumns.SIZE, bytes.size.toLong())
+        if (!values.containsKey(MediaStore.Images.Media.DATE_TAKEN)) {
+            values.put(MediaStore.Images.Media.DATE_TAKEN, System.currentTimeMillis())
+        }
         val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return null
         val ok = try {
             resolver.openOutputStream(uri)?.use { os ->

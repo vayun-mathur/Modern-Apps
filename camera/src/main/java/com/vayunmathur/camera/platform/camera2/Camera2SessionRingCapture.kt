@@ -22,6 +22,7 @@ fun Camera2Session.captureFromRing(
     shutterTimestampNs: Long? = null,
     displayRotationDegrees: Int? = null,
     mirrored: Boolean = false,
+    jpegQuality: Int = com.vayunmathur.camera.domain.StillFormatRouting.JPEG_QUALITY,
 ) {
     executor.execute {
         val session = captureSession
@@ -39,12 +40,12 @@ fun Camera2Session.captureFromRing(
                 val selection = shutter?.let { ring.select(it) }
                 if (selection !is RingSelection.Hit) {
                     // No already-exposed frame: take a fresh still.
-                    startStillCapture(callback, displayRotationDegrees, mirrored)
+                    startStillCapture(callback, displayRotationDegrees, mirrored, jpegQuality = jpegQuality)
                     return@execute
                 }
                 val held = ring.remove(selection.meta.sensorTimestampNs)
                 if (held == null) {
-                    startStillCapture(callback, displayRotationDegrees, mirrored)
+                    startStillCapture(callback, displayRotationDegrees, mirrored, jpegQuality = jpegQuality)
                     return@execute
                 }
                 val params = StillCapturePlanner.resolve(
@@ -53,6 +54,7 @@ fun Camera2Session.captureFromRing(
                     displayRotationDegrees = displayRotationDegrees
                         ?: this@captureFromRing.captureDisplayRotationDegrees,
                     mirrored = mirrored,
+                    jpegQuality = jpegQuality,
                 )
                 val output = stillOutput
                 val reprocessed = output != null && snapshot.supportsYuvRingReprocess && run {
@@ -79,7 +81,7 @@ fun Camera2Session.captureFromRing(
                 }
                 // Direct fallback: encode the already-exposed frame.
                 val jpeg = try {
-                    held.encodeJpeg()
+                    held.encodeJpeg(jpegQuality)
                 } finally {
                     held.close()
                 }
@@ -87,7 +89,7 @@ fun Camera2Session.captureFromRing(
                 // the held frame's own meta may predate them.
                 val meta = selection.meta
                 if (jpeg == null) {
-                    startStillCapture(callback, displayRotationDegrees, mirrored)
+                    startStillCapture(callback, displayRotationDegrees, mirrored, jpegQuality = jpegQuality)
                     return@execute
                 }
                 callback.onStillCaptured(

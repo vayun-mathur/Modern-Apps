@@ -316,8 +316,13 @@ class Camera2AvifRoutingTest {
         // switching after bind changes the landed format without a rebind.
         val viewModel = vm()
         viewModel.photoFormatMutable.value = PhotoFormat.JPEG
+        assertEquals(com.vayunmathur.camera.domain.StillFormatRouting.JPEG_QUALITY, viewModel.captureJpegQuality())
         assertNotNull(viewModel.saveCamera2Still(still(jpegBytes())))
         viewModel.photoFormatMutable.value = PhotoFormat.AVIF
+        assertEquals(
+            com.vayunmathur.camera.domain.StillFormatRouting.AVIF_SOURCE_JPEG_QUALITY,
+            viewModel.captureJpegQuality(),
+        )
         if (StitchNative.isAvailable) {
             val uri = viewModel.saveCamera2Still(still(jpegBytes()))
             assertNotNull(uri); assertEquals("image/avif", savedMime(uri))

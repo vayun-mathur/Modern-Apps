@@ -21,7 +21,7 @@
 //! lands in a trailing `mdat`. Anything unrecognised returns `None`
 //! so Kotlin falls back to JPEG_R rather than shipping a bad file.
 
-use crate::avif::{encode_avif, encode_avif_with_exif};
+use crate::avif::{encode_avif_with_depth, encode_avif_with_exif};
 use crate::avif_gainmap_parse::{
     build_ipma, infe_id_and_type, parse_iprp, primary_id_of, GainMapParams, IpmaEntry,
 };
@@ -64,10 +64,18 @@ pub fn mux_avif_gain_map(
     if avif_gain_map(base_avif).is_some() {
         return None; // already Ultra HDR
     }
-    // Encode the gain map as its own AVIF, then harvest its bitstream
-    // and property boxes for splicing into the base file.
+    // Encode the 8-bit grayscale gain map as its own 8-bit AVIF, then
+    // harvest its bitstream and property boxes for splicing into the base file.
     let gain_rgba: Vec<u8> = gain_gray.iter().flat_map(|g| [*g, *g, *g, 255u8]).collect();
-    let gain_avif = encode_avif(&gain_rgba, gain_width, gain_height, quality, speed)?;
+    let gain_avif = encode_avif_with_depth(
+        &gain_rgba,
+        gain_width,
+        gain_height,
+        quality,
+        speed,
+        None,
+        ravif::BitDepth::Eight,
+    )?;
     let (gain_bitstream, gain_props) = harvest_gain_item(&gain_avif)?;
 
     let top = parse_boxes(base_avif, 0..base_avif.len());

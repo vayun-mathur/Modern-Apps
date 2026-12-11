@@ -44,4 +44,38 @@ class GainMapMathTest {
         assertEquals(0, bytes[0].toInt() and 0xFF)
         assertEquals(255, bytes[2].toInt() and 0xFF)
     }
+
+    @Test
+    fun fromLinearGainMapConvertsRatiosAndHeadroomsToLog2Stops() {
+        val params = GainMapMath.fromLinearGainMap(
+            ratioMin = floatArrayOf(0.5f, 0.5f, 0.5f),
+            ratioMax = floatArrayOf(8f, 8f, 8f),
+            gamma = floatArrayOf(1.25f, 1.25f, 1.25f),
+            epsilonSdr = floatArrayOf(0.015625f, 0.015625f, 0.015625f),
+            epsilonHdr = floatArrayOf(0.015625f, 0.015625f, 0.015625f),
+            minDisplayRatioForHdrTransition = 1f,
+            displayRatioForFullHdr = 8f,
+        )
+        assertEquals(-1f, params.min, 1e-5f)
+        assertEquals(3f, params.max, 1e-5f)
+        assertEquals(1.25f, params.gamma, 1e-5f)
+        assertEquals(0.015625f, params.offsetSdr, 1e-5f)
+        assertEquals(0.015625f, params.offsetHdr, 1e-5f)
+        assertEquals(0f, params.hdrCapacityMin, 1e-5f)
+        assertEquals(3f, params.hdrCapacityMax, 1e-5f)
+    }
+
+    @Test
+    fun fromLinearGainMapFallsBackSafelyOnMalformedValues() {
+        val params = GainMapMath.fromLinearGainMap(
+            ratioMin = floatArrayOf(Float.NaN, -1f, 0f),
+            ratioMax = floatArrayOf(0f, -2f, Float.POSITIVE_INFINITY),
+            gamma = floatArrayOf(0f, -1f, Float.NaN),
+            epsilonSdr = floatArrayOf(Float.NaN),
+            epsilonHdr = floatArrayOf(Float.NEGATIVE_INFINITY),
+            minDisplayRatioForHdrTransition = -1f,
+            displayRatioForFullHdr = 0f,
+        )
+        assertEquals(GainMapParams.DEFAULT, params)
+    }
 }

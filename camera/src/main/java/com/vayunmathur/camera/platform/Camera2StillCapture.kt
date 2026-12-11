@@ -134,12 +134,14 @@ internal fun CameraViewModel.tryCaptureCamera2Still(): Boolean {
     // to its JPEG output, so Ultra HDR applies to the direct still path;
     // an unsupported lens falls back to plain JPEG inside the session.
     val ultraHdrRequested = UltraHdrIntentPolicy.wantsUltraHdr(session.ultraHdrSupportedJpegR)
+    val jpegQuality = captureJpegQuality()
     if (StillEnginePolicy.usesRing(ringInput)) {
-        session.captureFromRing(callback = stillCallback, mirrored = mirrored)
+        session.captureFromRing(callback = stillCallback, mirrored = mirrored, jpegQuality = jpegQuality)
     } else {
         session.capture(
             mirrored = mirrored, callback = stillCallback,
             ultraHdrRequested = ultraHdrRequested,
+            jpegQuality = jpegQuality,
         )
     }
     return true
@@ -148,6 +150,14 @@ internal fun CameraViewModel.tryCaptureCamera2Still(): Boolean {
 /** The still format settings ask for right now (read at capture/save time, never cached at bind). */
 internal fun CameraViewModel.requestedStillFormat(): StillFormat =
     if (photoFormatMutable.value == PhotoFormat.AVIF) StillFormat.AVIF else StillFormat.JPEG
+
+/** HAL JPEG quality for still captures: 100 when transcoding to AVIF to reduce double-lossy artifacts, else 95. */
+internal fun CameraViewModel.captureJpegQuality(): Int =
+    if (requestedStillFormat() == StillFormat.AVIF) {
+        StillFormatRouting.AVIF_SOURCE_JPEG_QUALITY
+    } else {
+        StillFormatRouting.JPEG_QUALITY
+    }
 
 /**
  * Saves one Camera2 still through the shared routing. Blocking: call off

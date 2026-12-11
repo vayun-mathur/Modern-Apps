@@ -15,6 +15,7 @@ import com.vayunmathur.camera.platform.GainMapFrame
 import com.vayunmathur.camera.platform.StillEncoder.encode
 import com.vayunmathur.camera.platform.StillEncoder.encodeGainMapStill
 import com.vayunmathur.camera.platform.buildAvifExifTiff
+import com.vayunmathur.camera.platform.createExifCarrierJpeg
 
 /**
  * Saves re-encoded bytes/bitmap to the current target: SAF doc when set
@@ -95,12 +96,9 @@ internal fun CameraViewModel.saveProcessedStill(
 ): SavedStill? {
     val started = android.os.SystemClock.elapsedRealtime()
     val exifTiff = if (photoFormatMutable.value == com.vayunmathur.camera.platform.PhotoFormat.AVIF) {
-        val carrier = java.io.ByteArrayOutputStream().use { out ->
-            bitmap.compress(Bitmap.CompressFormat.JPEG, StillFormatRouting.JPEG_QUALITY, out)
-            out.toByteArray()
-        }
         buildAvifExifTiff(
-            sourceJpeg, carrier,
+            sourceJpeg,
+            createExifCarrierJpeg(),
             com.vayunmathur.camera.domain.StillDimensions.upright(
                 bitmap.width, bitmap.height, rotationDegrees,
             ),

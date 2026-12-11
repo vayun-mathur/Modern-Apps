@@ -137,6 +137,8 @@ data class ResolvedStillParams(
     val noiseReductionMode: Int = android.hardware.camera2.CameraMetadata.NOISE_REDUCTION_MODE_HIGH_QUALITY,
     val edgeMode: Int = android.hardware.camera2.CameraMetadata.EDGE_MODE_HIGH_QUALITY,
     val tonemapMode: Int? = null,
+    /** `JPEG_QUALITY` (1..100): 95 for JPEG saves, 100 when transcoding to AVIF. */
+    val jpegQuality: Int = com.vayunmathur.camera.domain.StillFormatRouting.JPEG_QUALITY,
 )
 
 object StillCapturePlanner {
@@ -187,6 +189,7 @@ object StillCapturePlanner {
         snapshot: LensCharacteristicsSnapshot,
         displayRotationDegrees: Int = 0,
         mirrored: Boolean = false,
+        jpegQuality: Int = com.vayunmathur.camera.domain.StillFormatRouting.JPEG_QUALITY,
     ): ResolvedStillParams {
         val preview = Camera2Controls.resolve(state, snapshot)
         val facing = snapshot.lensFacing ?: LensFacing.BACK
@@ -223,6 +226,7 @@ object StillCapturePlanner {
             noiseReductionMode = preview.noiseReductionMode,
             edgeMode = preview.edgeMode,
             tonemapMode = preview.tonemapMode,
+            jpegQuality = jpegQuality.coerceIn(1, 100),
         )
     }
 }

@@ -85,7 +85,8 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/camera/domain/PanoXmp.kt
 - com/vayunmathur/camera/domain/SphereWaypoints.kt — FOV-derived photo-sphere waypoint layout + fused-orientation yaw/pitch math
 - com/vayunmathur/camera/domain/MotionPhotoWriter.kt — GCamera XMP + assembly for both containers: JPEG (XMP injected, MP4 trailer) and AVIF (XMP item + MP4 trailer via the Rust mux); an AVIF still carries both a `tmap` gain map and a motion clip (gain-map encode first, motion mux appends the MP4 as the EOF trailer; JPEG_R Motion Photo bytes on any gain-map failure)
-- com/vayunmathur/camera/domain/GainMapMath.kt — ISO 21496-1 gain-map params + encode/decode math for AVIF Ultra HDR; `StillFormatRouting.stillSaveRoute` sends Ultra HDR sources under AVIF to the `tmap` encoder (JPEG_R bytes on any gain-map failure)
+- com/vayunmathur/camera/domain/GainMapMath.kt — ISO 21496-1 gain-map params + encode/decode + linear Android `Gainmap` conversion math for AVIF Ultra HDR; `StillFormatRouting.stillSaveRoute` sends Ultra HDR sources under AVIF to the `tmap` encoder (JPEG_R bytes on any gain-map failure)
+- com/vayunmathur/camera/domain/ExifTimestamp.kt — EXIF 2.31 `OffsetTime*` (`±HH:MM`) and `DateTime*` formatting used by capture EXIF stamping so MediaScanner never infers a wrong timezone from a stale GPS fix
 - com/vayunmathur/camera/domain/StillDimensions.kt — true still dimensions parsed from the image buffer (JPEG SOF, AVIF primary `ispe`, TIFF tags); every save path derives dimensions from the actual buffer so file metadata and MediaStore never record 0x0
 ### platform/ — capability queries
 - com/vayunmathur/camera/platform/CameraCapabilities.kt

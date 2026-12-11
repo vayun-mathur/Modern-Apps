@@ -13,8 +13,14 @@ import androidx.core.graphics.createBitmap
 import androidx.core.graphics.scale
 import androidx.exifinterface.media.ExifInterface
 import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.util.Calendar
+import java.util.TimeZone
 import kotlin.math.roundToInt
+import com.vayunmathur.camera.data.SaveTarget
+import com.vayunmathur.camera.data.scanSafDoc
 import com.vayunmathur.camera.data.updateLocation
+import com.vayunmathur.camera.domain.ExifTimestamp
 
 /** Center-crop [src] to [rect] (the ImageProxy cropRect), returning [src] unchanged for a
  *  full-frame/empty rect. Recycles the pre-crop bitmap when a new one is produced. */
@@ -174,17 +180,72 @@ internal fun CameraViewModel.writeRawCaptureExif(
     }
 }
 
+/** Minimal 1x1 JPEG carrier for building an AVIF EXIF TIFF payload without compressing the full frame. */
+internal fun createExifCarrierJpeg(): ByteArray {
+    val tiny = createBitmap(1, 1)
+    return try {
+        ByteArrayOutputStream().use { out ->
+            tiny.compress(Bitmap.CompressFormat.JPEG, 95, out)
+            out.toByteArray()
+        }
+    } finally {
+        tiny.recycle()
+    }
+}
+
+/**
+ * Stamps capture datetime (when missing), EXIF 2.31 UTC offset tags
+ * (`OffsetTime*`, always when missing), and GPS (with a fresh capture-time
+ * timestamp on a copy of [loc] so a stale cached `getLastKnownLocation()`
+ * timestamp can never make Android's MediaScanner compute a bogus timezone
+ * offset and shift MediaStore `DATE_TAKEN` hours into the past).
+ */
+private fun stampDateTimeOffsetAndGps(
+    exif: ExifInterface,
+    loc: android.location.Location?,
+    nowMs: Long = System.currentTimeMillis(),
+) {
+    val offset = ExifTimestamp.formatOffset(TimeZone.getDefault().getOffset(nowMs))
+    if (exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL).isNullOrBlank()) {
+        val cal = Calendar.getInstance().apply { timeInMillis = nowMs }
+        val formatted = ExifTimestamp.formatDateTime(
+            cal.get(Calendar.YEAR),
+            cal.get(Calendar.MONTH) + 1,
+            cal.get(Calendar.DAY_OF_MONTH),
+            cal.get(Calendar.HOUR_OF_DAY),
+            cal.get(Calendar.MINUTE),
+            cal.get(Calendar.SECOND),
+        )
+        if (exif.getAttribute(ExifInterface.TAG_DATETIME).isNullOrBlank()) {
+            exif.setAttribute(ExifInterface.TAG_DATETIME, formatted)
+        }
+        exif.setAttribute(ExifInterface.TAG_DATETIME_ORIGINAL, formatted)
+        if (exif.getAttribute(ExifInterface.TAG_DATETIME_DIGITIZED).isNullOrBlank()) {
+            exif.setAttribute(ExifInterface.TAG_DATETIME_DIGITIZED, formatted)
+        }
+    }
+    if (exif.getAttribute(ExifInterface.TAG_OFFSET_TIME_ORIGINAL).isNullOrBlank()) {
+        exif.setAttribute(ExifInterface.TAG_OFFSET_TIME, offset)
+        exif.setAttribute(ExifInterface.TAG_OFFSET_TIME_ORIGINAL, offset)
+        exif.setAttribute(ExifInterface.TAG_OFFSET_TIME_DIGITIZED, offset)
+    }
+    if (loc != null) {
+        val freshLocation = android.location.Location(loc).apply { time = nowMs }
+        exif.setGpsInfo(freshLocation)
+    }
+}
+
 /**
  * Builds the TIFF payload for an AVIF Exif item from the same tag set
  * the JPEG path stamps: [CameraViewModel.EXIF_TAGS_TO_COPY] copied from
  * [sourceJpeg] (when there is a source frame), orientation Normal — the
  * AVIF pixels are baked upright by `StillEncoder`, so a sensor-rotation
  * tag would double-rotate — plus GPS when location is enabled. The tags
- * are written onto [carrierJpeg] (a clean JPEG encode of the saved
- * bitmap, so no stale dimension tags leak in) in a temp file, then the
- * Exif APP1's TIFF payload is extracted for the Rust mux. Null on any
- * failure: the caller then falls back to JPEG instead of shipping an
- * EXIF-less AVIF. Blocking (file I/O): call off the main thread.
+ * are written onto [carrierJpeg] (a clean JPEG carrier, so no stale
+ * dimension tags leak in) in a temp file, then the Exif APP1's TIFF
+ * payload is extracted for the Rust mux. Null on any failure: the caller
+ * then falls back to JPEG instead of shipping an EXIF-less AVIF.
+ * Blocking (file I/O): call off the main thread.
  */
 internal fun CameraViewModel.buildAvifExifTiff(
     sourceJpeg: ByteArray?,
@@ -217,7 +278,7 @@ internal fun CameraViewModel.buildAvifExifTiff(
             ExifInterface.TAG_ORIENTATION,
             ExifInterface.ORIENTATION_NORMAL.toString()
         )
-        if (locationEnabledMutable.value) lastLocation?.let { dest.setGpsInfo(it) }
+        stampDateTimeOffsetAndGps(dest, if (locationEnabledMutable.value) lastLocation else null)
         dest.saveAttributes()
         com.vayunmathur.camera.domain.StillFormatRouting.extractExifTiff(tmp.readBytes())
     } catch (e: java.io.IOException) {
@@ -264,8 +325,11 @@ private fun CameraViewModel.writeExifAttributes(
             dest.setAttribute(ExifInterface.TAG_PIXEL_Y_DIMENSION, savedDims.height.toString())
         }
         dest.setAttribute(ExifInterface.TAG_ORIENTATION, orientation)
-        if (locationEnabledMutable.value) lastLocation?.let { dest.setGpsInfo(it) }
+        stampDateTimeOffsetAndGps(dest, if (locationEnabledMutable.value) lastLocation else null)
         dest.saveAttributes()
+    }
+    if (saveTargetMutable.value is SaveTarget.SafTree) {
+        scanSafDoc(uri)
     }
 }
 
@@ -313,8 +377,8 @@ internal fun rawStillOrientationString(rotationDegrees: Int, mirrored: Boolean):
  * kept it (issue #731).
  *
  * Stamping happens BEFORE any Motion Photo trailer is appended so ExifInterface only ever
- * rewrites a pure JPEG. When location is off only orientation is stamped (no GPS rewrite);
- * the Ultra HDR gain map survives either way since ExifInterface preserves it.
+ * rewrites a pure JPEG. Always stamps EXIF 2.31 `OffsetTime*` tags (and uses capture time
+ * on any GPS tag copy) so MediaScanner computes the right `DATE_TAKEN`.
  * Must be called off the main thread (file I/O).
  */
 internal fun CameraViewModel.stampStillBytes(
@@ -351,7 +415,7 @@ internal fun CameraViewModel.stampStillBytes(
     }
 }
 
-/** Stamps [orientation] (+GPS when [loc] is non-null) into the temp JPEG file. */
+/** Stamps [orientation], UTC offset (+GPS when [loc] is non-null) into the temp JPEG file. */
 private fun stampTempFile(tmp: java.io.File, orientation: String, loc: android.location.Location?) {
     val exif = ExifInterface(tmp.absolutePath)
     // Guard the file metadata too: a HAL JPEG whose EXIF lacks dimension
@@ -369,8 +433,6 @@ private fun stampTempFile(tmp: java.io.File, orientation: String, loc: android.l
         }
     }
     exif.setAttribute(ExifInterface.TAG_ORIENTATION, orientation)
-    // GPS only when the user opted in; orientation is always stamped above. Skipping
-    // setGpsInfo with no location keeps the bytes bit-for-bit (Ultra HDR gain map intact).
-    if (loc != null) exif.setGpsInfo(loc)
+    stampDateTimeOffsetAndGps(exif, loc)
     exif.saveAttributes()
 }

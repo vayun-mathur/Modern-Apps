@@ -133,11 +133,11 @@ class StillFormatRoutingTest {
 
     @Test
     fun avifSpeedAndQualityTargetsArePinned() {
-        // Quality target unchanged by the speed tuning; speed 10 is the
-        // measured knee (see AVIF_SPEED doc: ~4.6x faster at 8 threads
-        // for -0.06 dB PSNR, +3.6% size at quality 80).
-        assertEquals(80f, StillFormatRouting.AVIF_QUALITY)
-        assertEquals(10, StillFormatRouting.AVIF_SPEED)
+        // Above ravif's q=82 quantizer knee (quantizer 66/255) with speed 8
+        // unlocking 8x8 partitioning, full transform set, and CDEF/LRF.
+        assertEquals(90f, StillFormatRouting.AVIF_QUALITY)
+        assertEquals(8, StillFormatRouting.AVIF_SPEED)
+        assertEquals(100, StillFormatRouting.AVIF_SOURCE_JPEG_QUALITY)
     }
 
     @Test

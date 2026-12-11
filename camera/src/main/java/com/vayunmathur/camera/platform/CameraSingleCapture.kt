@@ -97,6 +97,7 @@ private fun CameraViewModel.runSingleCapture(session: Camera2Session, plan: Sing
 
     session.capture(
         mirrored = plan.mirror,
+        jpegQuality = captureJpegQuality(),
         callback = object : Camera2Session.StillCallback {
             override fun onStillCaptured(still: CapturedStill) {
                 emitShutterFeedback()

@@ -180,6 +180,7 @@ class Camera2ExtensionSession(
         callback: StillCallback,
         displayRotationDegrees: Int? = null,
         mirrored: Boolean = false,
+        jpegQuality: Int = com.vayunmathur.camera.domain.StillFormatRouting.JPEG_QUALITY,
     ) {
         executor.execute {
             val session = captureSession
@@ -198,6 +199,7 @@ class Camera2ExtensionSession(
                         displayRotationDegrees = displayRotationDegrees
                             ?: this@Camera2ExtensionSession.captureDisplayRotationDegrees,
                         mirrored = mirrored,
+                        jpegQuality = jpegQuality,
                     )
                     val pending = PendingStill(params, callback)
                     pendingStill = pending

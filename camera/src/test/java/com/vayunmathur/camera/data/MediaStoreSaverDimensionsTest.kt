@@ -51,6 +51,9 @@ class MediaStoreSaverDimensionsTest {
         assertEquals(4032, captor.value.getAsInteger(MediaStore.MediaColumns.WIDTH))
         assertEquals(3024, captor.value.getAsInteger(MediaStore.MediaColumns.HEIGHT))
         assertEquals(bytes.size.toLong(), captor.value.getAsLong(MediaStore.MediaColumns.SIZE))
+        val dateTaken = captor.value.getAsLong(MediaStore.Images.Media.DATE_TAKEN)
+        assertNotNull(dateTaken)
+        assertEquals(true, dateTaken > 0L)
     }
 
     @Test fun motionJpegInsertCarriesDimensions() {

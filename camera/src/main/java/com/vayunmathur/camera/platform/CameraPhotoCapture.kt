@@ -231,6 +231,7 @@ fun CameraViewModel.startBurst() {
         // as bytes) exactly like a plain single.
         session.capture(
             mirrored = mirrorCaptures,
+            jpegQuality = captureJpegQuality(),
             callback = object : com.vayunmathur.camera.platform.camera2.Camera2Session.StillCallback {
                 override fun onStillCaptured(still: com.vayunmathur.camera.platform.camera2.CapturedStill) {
                     viewModelScope.launch {
@@ -354,6 +355,7 @@ internal fun CameraViewModel.captureMotionPhoto() {
     session.capture(
         mirrored = mirrored,
         ultraHdrRequested = ultraHdrRequested,
+        jpegQuality = captureJpegQuality(),
         callback = object : com.vayunmathur.camera.platform.camera2.Camera2Session.StillCallback {
             override fun onStillCaptured(still: com.vayunmathur.camera.platform.camera2.CapturedStill) {
                 emitShutterFeedback()
@@ -454,15 +456,9 @@ internal fun CameraViewModel.assembleAndSaveMotionPhoto(request: MotionSaveReque
         val bitmap = android.graphics.BitmapFactory.decodeByteArray(stillBytes, 0, stillBytes.size)
         if (bitmap != null) {
             try {
-                val carrier = java.io.ByteArrayOutputStream().use { out ->
-                    bitmap.compress(
-                        android.graphics.Bitmap.CompressFormat.JPEG,
-                        com.vayunmathur.camera.domain.StillFormatRouting.JPEG_QUALITY, out,
-                    )
-                    out.toByteArray()
-                }
                 val exifTiff = buildAvifExifTiff(
-                    stillBytes, carrier,
+                    stillBytes,
+                    createExifCarrierJpeg(),
                     com.vayunmathur.camera.domain.StillDimensions.upright(
                         bitmap.width, bitmap.height, request.rotationDegrees,
                     ),

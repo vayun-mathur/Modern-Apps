@@ -59,4 +59,73 @@ object GainMapMath {
         require(hdrLuma.size == sdrLuma.size) { "HDR/SDR planes must match" }
         return ByteArray(hdrLuma.size) { i -> encodeGainByte(hdrLuma[i], sdrLuma[i], params).toByte() }
     }
+
+    /**
+     * Converts Android `Gainmap`'s linear ratio/headroom metadata into ISO 21496-1
+     * single-channel log2 [GainMapParams] for the AVIF `tmap` box. Falls back
+     * field-by-field to [GainMapParams.DEFAULT] when any HAL value is non-finite
+     * or degenerate so malformed metadata never produces NaN/inverted stops.
+     */
+    @Suppress("LongParameterList")
+    fun fromLinearGainMap(
+        ratioMin: FloatArray,
+        ratioMax: FloatArray,
+        gamma: FloatArray,
+        epsilonSdr: FloatArray,
+        epsilonHdr: FloatArray,
+        minDisplayRatioForHdrTransition: Float,
+        displayRatioForFullHdr: Float,
+    ): GainMapParams {
+        val default = GainMapParams.DEFAULT
+        val minLinear = positiveMean(ratioMin)
+        val maxLinear = positiveMean(ratioMax)
+        val minStops = minLinear?.let { log2(it) } ?: default.min
+        val rawMaxStops = maxLinear?.let { log2(it) } ?: default.max
+        val maxStops = if (rawMaxStops > minStops) rawMaxStops else minStops + default.max
+        val gammaVal = positiveMean(gamma) ?: default.gamma
+        val offsetSdr = finiteMean(epsilonSdr) ?: default.offsetSdr
+        val offsetHdr = finiteMean(epsilonHdr) ?: default.offsetHdr
+        val capMin = positiveLog2OrNull(minDisplayRatioForHdrTransition)?.coerceAtLeast(0f)
+            ?: default.hdrCapacityMin
+        val rawCapMax = positiveLog2OrNull(displayRatioForFullHdr) ?: default.hdrCapacityMax
+        val capMax = rawCapMax.coerceAtLeast(capMin)
+        return GainMapParams(
+            min = minStops,
+            max = maxStops,
+            gamma = gammaVal,
+            offsetSdr = offsetSdr,
+            offsetHdr = offsetHdr,
+            hdrCapacityMin = capMin,
+            hdrCapacityMax = capMax,
+        )
+    }
+
+    private fun log2(value: Float): Float = (kotlin.math.ln(value.toDouble()) / kotlin.math.ln(2.0)).toFloat()
+
+    private fun positiveLog2OrNull(value: Float): Float? =
+        if (value.isFinite() && value > 0f) log2(value) else null
+
+    private fun positiveMean(values: FloatArray): Float? {
+        var sum = 0.0
+        var count = 0
+        for (v in values) {
+            if (v.isFinite() && v > 0f) {
+                sum += v
+                count++
+            }
+        }
+        return if (count > 0) (sum / count).toFloat() else null
+    }
+
+    private fun finiteMean(values: FloatArray): Float? {
+        var sum = 0.0
+        var count = 0
+        for (v in values) {
+            if (v.isFinite()) {
+                sum += v
+                count++
+            }
+        }
+        return if (count > 0) (sum / count).toFloat() else null
+    }
 }

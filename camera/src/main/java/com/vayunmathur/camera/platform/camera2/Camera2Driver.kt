@@ -298,6 +298,7 @@ internal fun CaptureRequest.Builder.applyStillParams(
     set(CaptureRequest.EDGE_MODE, params.edgeMode)
     params.tonemapMode?.let { set(CaptureRequest.TONEMAP_MODE, it) }
     set(CaptureRequest.JPEG_ORIENTATION, params.jpegOrientationDegrees)
+    set(CaptureRequest.JPEG_QUALITY, params.jpegQuality.coerceIn(1, 100).toByte())
     if (params.afRegions.isNotEmpty()) {
         set(
             CaptureRequest.CONTROL_AF_REGIONS,

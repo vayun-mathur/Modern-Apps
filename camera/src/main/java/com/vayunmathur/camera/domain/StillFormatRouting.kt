@@ -13,28 +13,37 @@ enum class StillFormat {
  */
 object StillFormatRouting {
 
-    /** JPEG quality used for the platform/Bitmap JPEG fallback path. */
+    /** JPEG quality used for the platform/Bitmap JPEG path and Camera2 JPEG captures. */
     const val JPEG_QUALITY = 95
 
-    /** AVIF quality (ravif scale 1..100) for the native encoder. */
-    const val AVIF_QUALITY = 80f
+    /**
+     * HAL JPEG quality requested when the capture will be transcoded to AVIF.
+     * Camera2 still captures (including Ultra HDR JPEG_R) come from the HAL as
+     * JPEG, so requesting quality 100 minimizes first-generation DCT loss before
+     * AVIF encoding without sacrificing HAL HDR+/ISP processing.
+     */
+    const val AVIF_SOURCE_JPEG_QUALITY = 100
+
+    /**
+     * AVIF quality (ravif scale 1..100) for the native encoder.
+     *
+     * `ravif`'s `quality_to_quantizer` has a knee at 82: 80 falls below it at
+     * quantizer 121/255 (medium web quality), while 90 lands at quantizer
+     * 66/255 (+7.0 dB luma PSNR on a 12 MP high-detail benchmark with 10-bit
+     * AV1, matching/beating photographic JPEG 95).
+     */
+    const val AVIF_QUALITY = 90f
 
     /**
      * AVIF speed (rav1e scale 1..10, 10 = fastest) for stills.
      *
-     * Measured on a photo-like 4080x3072 (12 MP) frame at quality 80
-     * (host, release ravif; PSNR scored by decoding with dav1d):
-     * speed 8 took 3,248 ms with default threading (7,728 ms pinned to
-     * 8 threads, the phone-like core count) at PSNR 40.20 dB /
-     * 2,205,501 bytes; speed 10 took 424 ms (1,698 ms at 8 threads) at
-     * PSNR 40.14 dB / 2,284,322 bytes. So speed 10 is ~4.6x faster at
-     * 8 threads for -0.06 dB PSNR (within the speed 8<->9 spread) and
-     * +3.6% file size — the quantizer (quality target) is unchanged,
-     * the cost is only marginally less optimal partition/tx decisions.
-     * Speeds 4/6/9 were all >=2.9 s default-threaded with no PSNR gain
-     * over speed 10 worth the latency, so 10 is the knee.
+     * Speed 10 locks `ravif` to 16x16-only blocks, disables CDEF/LRF, and
+     * forces reduced transforms + `tx_domain_rate`. Speed 8 unlocks 8x8
+     * partitioning for fine edges/detail, restores the full transform set and
+     * loop filters, and achieves 46.25 dB average PSNR at q90 10-bit on a
+     * 12 MP detailed frame (beating speed 6 in latency with matching PSNR).
      */
-    const val AVIF_SPEED = 10
+    const val AVIF_SPEED = 8
 
     /**
      * The format a still is really saved as. AVIF is only honoured when
