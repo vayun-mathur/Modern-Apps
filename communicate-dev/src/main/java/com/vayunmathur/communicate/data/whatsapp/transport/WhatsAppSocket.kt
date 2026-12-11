@@ -119,6 +119,8 @@ class WhatsAppSocket(
                 WhatsAppDiag.log(TAG, "TCP connected $host:$port → starting Noise handshake")
                 startNoiseHandshake()
                 startReadLoop()
+            } catch (expected: kotlinx.coroutines.CancellationException) {
+                throw expected
             } catch (expected: Throwable) {
                 WhatsAppDiag.log(TAG, "connect failed: ${expected.message}")
                 _connectionState.emit(ConnectionState.Disconnected("connect: ${expected.message}"))
@@ -134,7 +136,11 @@ class WhatsAppSocket(
         isConnected = false
         isHandshakeComplete = false
         keepaliveJob?.cancel()
-        try { socket?.close() } catch (_: Exception) {}
+        try {
+            socket?.close()
+        } catch (expected: Exception) {
+            Log.status(TAG, "socket close failed", expected)
+        }
         socket = null; input = null; output = null
         serverHeaderReceived = false
         recvBuffer = ByteArray(0)
@@ -267,6 +273,8 @@ class WhatsAppSocket(
                     if (n < 0) break
                     if (n > 0) ingestBytes(buf.copyOfRange(0, n))
                 }
+            } catch (expected: kotlinx.coroutines.CancellationException) {
+                throw expected
             } catch (expected: Exception) {
                 if (isConnected || !isHandshakeComplete) {
                     WhatsAppDiag.log(TAG, "read loop ended: ${expected.message}")
@@ -283,6 +291,11 @@ class WhatsAppSocket(
      * frames can coalesce, so the stream is reassembled like whatsmeow framesocket.go.
      */
     private suspend fun ingestBytes(chunk: ByteArray) {
+        if (recvBuffer.size + chunk.size > WhatsAppProtocol.FRAME_MAX_SIZE + WhatsAppProtocol.FRAME_LENGTH_SIZE) {
+            Log.error(TAG, "receive buffer exceeded max frame size; closing socket")
+            closeInternal("receive buffer overflow")
+            return
+        }
         recvBuffer = if (recvBuffer.isEmpty()) chunk else recvBuffer + chunk
         if (!serverHeaderReceived) {
             if (recvBuffer.size < WhatsAppProtocol.WA_CONN_HEADER.size) return
@@ -296,6 +309,11 @@ class WhatsAppSocket(
             val length = ((recvBuffer[0].toInt() and BYTE_MASK) shl SHIFT_BYTE2) or
                 ((recvBuffer[1].toInt() and BYTE_MASK) shl SHIFT_BYTE1) or
                 (recvBuffer[2].toInt() and BYTE_MASK)
+            if (length >= WhatsAppProtocol.FRAME_MAX_SIZE) {
+                Log.error(TAG, "rejecting oversized frame ($length bytes)")
+                closeInternal("oversized frame")
+                return
+            }
             if (recvBuffer.size < WhatsAppProtocol.FRAME_LENGTH_SIZE + length) break
 
             val frame = recvBuffer.copyOfRange(
@@ -307,18 +325,22 @@ class WhatsAppSocket(
                 recvBuffer.size,
             )
 
-            if (!isHandshakeComplete) {
-                handleHandshakeMessage(frame)
-            } else {
-                noiseSocket?.let { s ->
-                    try {
-                        _messages.emit(s.decrypt(frame))
-                    } catch (expected: kotlinx.coroutines.CancellationException) {
-                        throw expected
-                    } catch (expected: Exception) {
-                        Log.error(TAG, "frame decrypt failed", expected)
-                    }
-                }
+            dispatchInboundFrame(frame)
+        }
+    }
+
+    private suspend fun dispatchInboundFrame(frame: ByteArray) {
+        if (!isHandshakeComplete) {
+            handleHandshakeMessage(frame)
+            return
+        }
+        noiseSocket?.let { s ->
+            try {
+                _messages.emit(s.decrypt(frame))
+            } catch (expected: kotlinx.coroutines.CancellationException) {
+                throw expected
+            } catch (expected: Exception) {
+                Log.error(TAG, "frame decrypt failed", expected)
             }
         }
     }

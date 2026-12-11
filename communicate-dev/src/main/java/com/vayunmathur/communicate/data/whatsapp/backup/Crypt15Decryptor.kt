@@ -40,6 +40,7 @@ object Crypt15Decryptor {
     private const val VARINT_MASK = 0x7F
     private const val VARINT_CONT = 0x80
     private const val VARINT_BITS = 7
+    private const val MAX_PROTO_DEPTH = 32
 
     /** Thrown when a crypt15 WhatsApp backup cannot be decrypted. */
     class DecryptException(message: String, cause: Throwable? = null) : Exception(message, cause)
@@ -51,57 +52,65 @@ object Crypt15Decryptor {
         }
 
         val (iv, cipherStart) = parseHeader(crypt15)
-
-        // The exact crypt15 key-derivation varies by reference (WhatsApp's is obfuscated, and
-        // wa-crypt-tools documents several variants). Rather than guess one, try each candidate and
-        // let AES-256-GCM's auth tag pick the correct key: a wrong key throws AEADBadTagException.
-        val candidates = listOf(
-            "hkdf(info=\"backup encryption\\x01\")" to
-                hkdfSha256(
-                    backupKey,
-                    ByteArray(BACKUP_KEY_SIZE),
-                    "backup encryption\u0001".toByteArray(Charsets.ISO_8859_1),
-                    BACKUP_KEY_SIZE,
-                ),
-            "hkdf(info=\"backup encryption\")" to
-                hkdfSha256(
-                    backupKey,
-                    ByteArray(BACKUP_KEY_SIZE),
-                    HKDF_INFO.toByteArray(Charsets.UTF_8),
-                    BACKUP_KEY_SIZE,
-                ),
-            "expand-only hmac(key,\"backup encryption\\x01\")" to
-                hmacSha256(backupKey, "backup encryption\u0001".toByteArray(Charsets.ISO_8859_1))
-                    .copyOf(BACKUP_KEY_SIZE),
-            "raw root key" to backupKey,
-        )
-
         var lastErr: Throwable? = null
-        for ((label, aesKey) in candidates) {
-            try {
-                val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-                cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(aesKey, "AES"), GCMParameterSpec(GCM_TAG_BITS, iv))
-                val plaintextGz = cipher.doFinal(crypt15, cipherStart, crypt15.size - cipherStart)
-                // GCM authenticated → this is the right key. Now gunzip.
-                val out = File.createTempFile("msgstore_", ".db", cacheDir)
-                try {
-                    GZIPInputStream(ByteArrayInputStream(plaintextGz)).use { gz ->
-                        out.outputStream().use { gz.copyTo(it) }
-                    }
-                } catch (expected: Throwable) {
-                    runCatching { out.delete() }
-                    throw expected
-                }
-                Log.status("Crypt15", "decrypted via: $label")
-                return out
-            } catch (expected: Throwable) {
-                lastErr = expected
-            }
+        for ((label, aesKey) in candidateKeys(backupKey)) {
+            val out = tryDecryptCandidate(crypt15, cipherStart, iv, aesKey, cacheDir, label)
+            if (out.isSuccess) return out.getOrThrow()
+            lastErr = out.exceptionOrNull()
         }
         throw DecryptException(
             "decrypt failed for all key derivations (wrong 64-hex key, or crypt15 header/format drift?)",
             lastErr,
         )
+    }
+
+    private fun candidateKeys(backupKey: ByteArray): List<Pair<String, ByteArray>> = listOf(
+        "hkdf(info=\"backup encryption\\x01\")" to
+            hkdfSha256(
+                backupKey,
+                ByteArray(BACKUP_KEY_SIZE),
+                "backup encryption\u0001".toByteArray(Charsets.ISO_8859_1),
+                BACKUP_KEY_SIZE,
+            ),
+        "hkdf(info=\"backup encryption\")" to
+            hkdfSha256(
+                backupKey,
+                ByteArray(BACKUP_KEY_SIZE),
+                HKDF_INFO.toByteArray(Charsets.UTF_8),
+                BACKUP_KEY_SIZE,
+            ),
+        "expand-only hmac(key,\"backup encryption\\x01\")" to
+            hmacSha256(backupKey, "backup encryption\u0001".toByteArray(Charsets.ISO_8859_1))
+                .copyOf(BACKUP_KEY_SIZE),
+        "raw root key" to backupKey,
+    )
+
+    private fun tryDecryptCandidate(
+        crypt15: ByteArray,
+        cipherStart: Int,
+        iv: ByteArray,
+        aesKey: ByteArray,
+        cacheDir: File,
+        label: String,
+    ): Result<File> = runCatching {
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(aesKey, "AES"), GCMParameterSpec(GCM_TAG_BITS, iv))
+        val plaintextGz = cipher.doFinal(crypt15, cipherStart, crypt15.size - cipherStart)
+        val out = File.createTempFile("msgstore_", ".db", cacheDir)
+        writeGunzipped(plaintextGz, out)
+        Log.status("Crypt15", "decrypted via: $label")
+        out
+    }
+
+    private fun writeGunzipped(plaintextGz: ByteArray, out: File) {
+        try {
+            GZIPInputStream(ByteArrayInputStream(plaintextGz)).use { gz ->
+                out.outputStream().use { gz.copyTo(it) }
+            }
+        } catch (expected: Throwable) {
+            runCatching { out.delete() }
+            throw expected
+        }
     }
 
     /**
@@ -111,54 +120,72 @@ object Crypt15Decryptor {
      * drift across backup versions.
      */
     private fun parseHeader(data: ByteArray): Pair<ByteArray, Int> {
-        var pos = 0
-        val (headerLen, after) = readVarint(data, pos)
-            ?: throw DecryptException("truncated header length")
-        pos = after
-        if (headerLen < 0L || headerLen > (data.size - pos).toLong()) {
-            throw DecryptException("header length exceeds file")
+        val parsed = readVarint(data, 0)
+        val headerLen = parsed?.first
+        val pos = parsed?.second ?: 0
+        val error = when {
+            parsed == null -> "truncated header length"
+            headerLen == null || headerLen < 0L || headerLen > (data.size - pos).toLong() ->
+                "header length exceeds file"
+            else -> null
         }
-        val headerEnd = pos + headerLen.toInt()
-
+        if (error != null) throw DecryptException(error)
+        val headerEnd = pos + (headerLen ?: 0L).toInt()
         val iv = findSixteenByteField(data, pos, headerEnd)
             ?: throw DecryptException("could not locate 16-byte IV in header")
         return iv to headerEnd
     }
 
     /** Scan a protobuf region for the first length-delimited (wire type 2) field of exactly 16 bytes. */
-    private fun findSixteenByteField(data: ByteArray, start: Int, end: Int): ByteArray? {
+    private fun findSixteenByteField(data: ByteArray, start: Int, end: Int, depth: Int = 0): ByteArray? {
+        if (depth >= MAX_PROTO_DEPTH) return null
         var p = start
-        while (p < end) {
-            val (tag, afterTag) = readVarint(data, p, end) ?: return null
-            p = afterTag
-            when ((tag and WIRE_TYPE_MASK).toInt()) {
-                WIRE_VARINT -> { // varint
-                    p = readVarint(data, p, end)?.second ?: return null
-                }
-                WIRE_LENGTH_DELIMITED -> { // length-delimited
-                    val (len, afterLen) = readVarint(data, p, end) ?: return null
-                    p = afterLen
-                    if (len < 0L || len > (end - p).toLong()) return null
-                    val l = len.toInt()
-                    if (l == IV_SIZE) return data.copyOfRange(p, p + IV_SIZE)
-                    // Recurse into nested messages to find a nested C15_IV.
-                    if (l > 0) {
-                        findSixteenByteField(data, p, p + l)?.let { return it }
-                    }
-                    p += l
-                }
-                WIRE_FIXED32 -> {
-                    if (end - p < FIXED32_SIZE) return null
-                    p += FIXED32_SIZE
-                }
-                WIRE_FIXED64 -> {
-                    if (end - p < FIXED64_SIZE) return null
-                    p += FIXED64_SIZE
-                }
-                else -> return null
-            }
+        var found: ByteArray? = null
+        while (p in start until end && found == null) {
+            val tagRead = readVarint(data, p, end) ?: break
+            val (nextPos, match) = advanceProtoField(
+                data,
+                tagRead.second,
+                end,
+                (tagRead.first and WIRE_TYPE_MASK).toInt(),
+                depth,
+            )
+            found = match
+            p = nextPos
         }
-        return null
+        return found
+    }
+
+    /** Advance past one protobuf field; returns `(nextPos, matchedIv)` with `nextPos = -1` on error. */
+    private fun advanceProtoField(
+        data: ByteArray,
+        pos: Int,
+        end: Int,
+        wireType: Int,
+        depth: Int,
+    ): Pair<Int, ByteArray?> = when (wireType) {
+        WIRE_VARINT -> (readVarint(data, pos, end)?.second ?: -1) to null
+        WIRE_LENGTH_DELIMITED -> readLengthDelimitedField(data, pos, end, depth)
+        WIRE_FIXED32 -> (if (end - pos >= FIXED32_SIZE) pos + FIXED32_SIZE else -1) to null
+        WIRE_FIXED64 -> (if (end - pos >= FIXED64_SIZE) pos + FIXED64_SIZE else -1) to null
+        else -> -1 to null
+    }
+
+    private fun readLengthDelimitedField(
+        data: ByteArray,
+        pos: Int,
+        end: Int,
+        depth: Int,
+    ): Pair<Int, ByteArray?> {
+        val (len, afterLen) = readVarint(data, pos, end) ?: return -1 to null
+        if (len < 0L || len > (end - afterLen).toLong()) return -1 to null
+        val size = len.toInt()
+        val match = when {
+            size == IV_SIZE -> data.copyOfRange(afterLen, afterLen + IV_SIZE)
+            size > 0 -> findSixteenByteField(data, afterLen, afterLen + size, depth + 1)
+            else -> null
+        }
+        return (afterLen + size) to match
     }
 
     private fun readVarint(data: ByteArray, start: Int, limit: Int = data.size): Pair<Long, Int>? {

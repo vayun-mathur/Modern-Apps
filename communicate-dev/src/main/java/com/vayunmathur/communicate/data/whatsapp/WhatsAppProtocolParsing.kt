@@ -172,6 +172,44 @@ fun WhatsAppProtocol.parseMessage(
     )
 }
 
+/** Suspending variant of [parseMessage] so coroutine callers decrypt without `runBlocking`. */
+internal suspend fun WhatsAppProtocol.parseMessageSuspending(
+    node: Node,
+    decryptEnc: suspend (senderJid: String, encType: String, data: ByteArray) -> ByteArray?,
+): WhatsAppMessage? {
+    if (node.tag != "message") return null
+
+    val rawFrom = node.attrs["from"] ?: return null
+    val from = normalizeSender(rawFrom, node.attrs["sender_pn"])
+    val id = node.attrs["id"] ?: return null
+    val type = node.attrs["type"] ?: "text"
+    val timestamp = node.attrs["t"]?.toLongOrNull() ?: System.currentTimeMillis() / 1000
+    val participant = node.attrs["participant"]
+
+    val encNode = node.getChildByTag("enc")
+    if (encNode?.data != null) {
+        val encType = encNode.attrs["type"] ?: "msg"
+        val senderJid = participant ?: from
+        val decryptedPadded = decryptEnc(senderJid, encType, encNode.data)
+        return parseEncryptedMessage(node, encNode, from, id, type, timestamp, participant) { _, _, _ ->
+            decryptedPadded
+        }
+    }
+
+    val bodyNode = node.getChildByTag("body")
+    val body = bodyNode?.data?.let { String(it, Charsets.UTF_8) } ?: ""
+
+    return WhatsAppMessage(
+        id = id,
+        from = from,
+        to = node.attrs["to"] ?: "",
+        body = body,
+        timestamp = timestamp,
+        type = type,
+        participant = participant,
+    )
+}
+
 /**
  * Normalize the sender: for 1:1 chats WhatsApp now addresses the sender by LID
  * (e.g. 13184…@s.whatsapp.net) and carries the phone number in sender_pn.
@@ -431,11 +469,14 @@ private fun locationBodyText(e2eMessage: WhatsAppE2EProto.Message): String {
 
 /** Poll creation body. */
 private fun WhatsAppProtocol.pollBodyText(e2eMessage: WhatsAppE2EProto.Message): String {
-    val poll = pollCreation(e2eMessage)!!
+    val poll = pollCreation(e2eMessage) ?: return ""
     return buildString {
         append("\ud83d\udcca ")
         append(poll.name)
-        poll.optionsList.forEach { append("\n\u2022 "); append(it.optionName) }
+        poll.optionsList.forEach {
+            append("\n\u2022 ")
+            append(it.optionName)
+        }
     }
 }
 

@@ -4,13 +4,14 @@ import android.content.Context
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.communicate.data.signal.e2e.SignalE2E
 import com.vayunmathur.communicate.data.signal.e2e.deviceIdsWithSessions
-import com.vayunmathur.communicate.data.signal.e2e.ensureLocalPreKeys
+import com.vayunmathur.communicate.data.signal.e2e.ensureLocalPreKeysSuspend
 import com.vayunmathur.communicate.data.signal.e2e.hasSignedPreKeyMatching
 import com.vayunmathur.communicate.data.signal.e2e.rotateSignedPreKeyNow
 import com.vayunmathur.communicate.data.signal.transport.SignalKeysApi
 import com.vayunmathur.communicate.data.signal.transport.SignalPayload
 import com.vayunmathur.communicate.data.signal.transport.SignalSocket
 import com.vayunmathur.library.network.NetworkClient
+import kotlinx.coroutines.CancellationException
 import org.signal.libsignal.protocol.UntrustedIdentityException
 import org.whispersystems.signalservice.internal.push.SignalServiceProtos
 
@@ -100,8 +101,8 @@ internal suspend fun SignalClient.ensureLocalPreKeys() {
         return
     }
     var upload = try {
-        e.ensureLocalPreKeys()
-    } catch (expected: kotlinx.coroutines.CancellationException) {
+        e.ensureLocalPreKeysSuspend()
+    } catch (expected: CancellationException) {
         preKeysPrepared.set(false)
         throw expected
     } catch (expected: Throwable) {
@@ -113,6 +114,8 @@ internal suspend fun SignalClient.ensureLocalPreKeys() {
     if (upload.signedPreKey == null && !signedPreKeyMatchesServer(e)) {
         upload = try {
             upload.copy(signedPreKey = e.rotateSignedPreKeyNow())
+        } catch (expected: CancellationException) {
+            throw expected
         } catch (expected: Throwable) {
             Log.status(TAG, "could not rotate the signed pre-key", expected)
             upload
@@ -128,7 +131,7 @@ internal suspend fun SignalClient.ensureLocalPreKeys() {
         sslSocketFactory = signalTls(),
     )
     if (ok) {
-        e.markPreKeysUploaded()
+        e.markPreKeysUploadedSuspend()
     } else {
         // Let a later start retry rather than leaving keys stored but unregistered.
         preKeysPrepared.set(false)
@@ -456,11 +459,13 @@ private suspend fun SignalClient.reconcileDevices(e: SignalE2E, aci: String, sta
         Log.status(TAG, "could not parse $status device mismatch body for $aci")
         return false
     }
-    var changed = devices.archive.count { e.archiveSession(aci, it) } > 0
+    var changed = devices.archive.count { e.archiveSessionSuspend(aci, it) } > 0
     if (devices.fetch.isEmpty()) return changed
 
     val bundles = try {
         SignalKeysApi.fetchPreKeys(aci, 1, basicAuthHeader(), signalTls())
+    } catch (expected: CancellationException) {
+        throw expected
     } catch (expected: Throwable) {
         Log.status(TAG, "prekey fetch for changed devices of $aci failed", expected)
         return changed
@@ -469,6 +474,8 @@ private suspend fun SignalClient.reconcileDevices(e: SignalE2E, aci: String, sta
         try {
             e.processPreKeyBundle(aci, device.deviceId, device.bundle)
             changed = true
+        } catch (expected: CancellationException) {
+            throw expected
         } catch (expected: Throwable) {
             Log.status(TAG, "failed to build session for $aci:${device.deviceId}", expected)
         }
@@ -483,6 +490,8 @@ private suspend fun SignalClient.reconcileDevices(e: SignalE2E, aci: String, sta
 internal suspend fun SignalClient.establishSession(e: SignalE2E, aci: String): Boolean {
     val bundles = try {
         SignalKeysApi.fetchPreKeys(aci, 1, basicAuthHeader(), signalTls())
+    } catch (expected: CancellationException) {
+        throw expected
     } catch (expected: SignalKeysApi.UnregisteredUserException) {
         Log.status(TAG, "cannot send to $aci: ${expected.message}")
         return false

@@ -126,8 +126,9 @@ object RcsMsrpTls {
                 keyFile.writeBytes(fresh.privateKey.encoded)
                 cached = fresh
                 fresh
-            }.getOrElse {
-                Log.status(TAG, "TLS identity unavailable", it)
+            }.getOrElse { err ->
+                if (err is kotlinx.coroutines.CancellationException) throw err
+                Log.status(TAG, "TLS identity unavailable", err)
                 null
             }
         }
@@ -171,9 +172,10 @@ object RcsMsrpTls {
             }
             Log.status(TAG, "TLS client established to $host:$port (pinned)")
             ssl
-        }.getOrElse {
-            Log.status(TAG, "TLS client handshake failed", it)
+        }.getOrElse { err ->
             runCatching { tcp.close() }
+            if (err is kotlinx.coroutines.CancellationException) throw err
+            Log.status(TAG, "TLS client handshake failed", err)
             null
         }
     }
@@ -200,8 +202,9 @@ object RcsMsrpTls {
                 // in verifyServerSide decides.
                 init(kmf.keyManagers, arrayOf<TrustManager>(PermissiveTrustManager), SecureRandom())
             }
-        }.getOrElse {
-            Log.status(TAG, "TLS server context failed", it)
+        }.getOrElse { err ->
+            if (err is kotlinx.coroutines.CancellationException) throw err
+            Log.status(TAG, "TLS server context failed", err)
             null
         }
     }

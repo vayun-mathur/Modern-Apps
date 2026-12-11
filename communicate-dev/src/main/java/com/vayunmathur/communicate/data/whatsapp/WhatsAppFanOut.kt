@@ -1,7 +1,9 @@
 package com.vayunmathur.communicate.data.whatsapp
 
-import com.vayunmathur.library.log.Log
 import com.vayunmathur.communicate.data.whatsapp.e2e.WhatsAppE2E
+import com.vayunmathur.communicate.data.whatsapp.e2e.encryptDMSuspend
+import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.CancellationException
 
 /**
  * Device fan-out encryption for [WhatsAppClient] (split for file length).
@@ -55,8 +57,10 @@ private suspend fun WhatsAppClient.encryptForDevice(
         return null
     }
     return try {
-        val enc = crypto.encryptDM(dev, plaintext)
+        val enc = crypto.encryptDMSuspend(dev, plaintext)
         enc.data to enc.type
+    } catch (expected: CancellationException) {
+        throw expected
     } catch (expected: Exception) {
         Log.status(WhatsAppClient.TAG, "Encrypt failed for device $dev", expected)
         null

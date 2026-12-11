@@ -21,10 +21,12 @@ fun RcsE2E.pruneMembers(csv: String, droppedIdx: Set<Int>): String =
 
 internal fun ByteArray.hex(): String = joinToString("") { "%02x".format(java.util.Locale.US, it) }
 
+private const val HEX_RADIX = 16
+
 internal fun String.hexToBytesOrNull(): ByteArray? {
     if (isEmpty() || length % 2 != 0) return null
     return try {
-        chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+        chunked(2).map { it.toInt(HEX_RADIX).toByte() }.toByteArray()
     } catch (_: NumberFormatException) {
         null
     }

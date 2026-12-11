@@ -5,6 +5,8 @@ import com.vayunmathur.communicate.data.signal.e2e.SignalE2E.Companion.ONE_TIME_
 import com.vayunmathur.communicate.data.signal.e2e.SignalE2E.Companion.ONE_TIME_PREKEY_FLOOR
 import com.vayunmathur.communicate.data.signal.e2e.SignalE2E.Companion.b64
 import com.vayunmathur.communicate.data.signal.e2e.SignalE2E.Companion.signSignedPreKey
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.signal.libsignal.protocol.ecc.ECKeyPair
 import org.signal.libsignal.protocol.ecc.ECPrivateKey
@@ -23,12 +25,15 @@ private const val X25519_POINT_LEN = 32
  * Internal functions on [SignalE2E]; behavior identical, call sites unchanged.
  */
 
-internal fun SignalE2E.ensureLocalPreKeys(): PreKeyUpload {
+internal suspend fun SignalE2E.ensureLocalPreKeysSuspend(): PreKeyUpload {
     val signed = ensureSignedPreKey()
-    val kyber = ensureLastResortKyberPreKey()
-    val oneTime = ensureOneTimePreKeys()
+    val kyber = ensureLastResortKyberPreKeySuspend()
+    val oneTime = ensureOneTimePreKeysSuspend()
     return PreKeyUpload(signedPreKey = signed, lastResortKyber = kyber, oneTimeEcPreKeys = oneTime)
 }
+
+internal fun SignalE2E.ensureLocalPreKeys(): PreKeyUpload =
+    runBlocking(Dispatchers.IO) { ensureLocalPreKeysSuspend() }
 
 /**
  * Returns a payload when the signed pre-key had to be regenerated and needs registering, null when the
@@ -103,28 +108,30 @@ internal fun SignalE2E.rotateSignedPreKey(): PreKeyUpload.KeyEntity? = try {
     null
 }
 
-internal fun SignalE2E.ensureLastResortKyberPreKey(): PreKeyUpload.KeyEntity? {
-    val existing = runBlocking { db.e2eKyberPreKeyDao().getAll() }
+internal suspend fun SignalE2E.ensureLastResortKyberPreKeySuspend(): PreKeyUpload.KeyEntity? {
+    val existing = db.e2eKyberPreKeyDao().getAll()
     if (existing.any { it.lastResort }) return null
     return try {
         val keyPair = KEMKeyPair.generate(KEMKeyType.KYBER_1024)
         val publicKey = keyPair.publicKey.serialize()
         val signature = signSignedPreKey(ownIdentityPrivate, publicKey)
-        val id = (runBlocking { db.e2eKyberPreKeyDao().getAll() }.maxOfOrNull { it.id } ?: 0) + 1
+        val id = (existing.maxOfOrNull { it.id } ?: 0) + 1
         val record = KyberPreKeyRecord(id, System.currentTimeMillis(), keyPair, signature)
         protocolStore.storeKyberPreKey(id, record, lastResort = true)
         Log.status(SignalE2E.TAG, "generated last-resort Kyber pre-key $id; needs registering")
         PreKeyUpload.KeyEntity(id, publicKey, signature)
+    } catch (expected: CancellationException) {
+        throw expected
     } catch (expected: Throwable) {
         Log.status(SignalE2E.TAG, "could not generate a last-resort Kyber pre-key", expected)
         null
     }
 }
 
-internal fun SignalE2E.ensureOneTimePreKeys(): List<PreKeyUpload.KeyEntity> {
-    val have = runBlocking { db.e2ePreKeyDao().getAll() }.size
+internal suspend fun SignalE2E.ensureOneTimePreKeysSuspend(): List<PreKeyUpload.KeyEntity> {
+    val have = db.e2ePreKeyDao().getAll().size
     if (have >= ONE_TIME_PREKEY_FLOOR) return emptyList()
-    val maxId = runBlocking { db.e2ePreKeyDao().getMaxId() }
+    val maxId = db.e2ePreKeyDao().getMaxId()
     return (1..ONE_TIME_PREKEY_BATCH).mapNotNull { offset ->
         val id = maxId + offset
         try {
@@ -132,6 +139,8 @@ internal fun SignalE2E.ensureOneTimePreKeys(): List<PreKeyUpload.KeyEntity> {
             // Stored through the store so it lands as a libsignal record, not a bespoke blob.
             protocolStore.storePreKey(id, PreKeyRecord(id, keyPair))
             PreKeyUpload.KeyEntity(id, keyPair.publicKey.serialize())
+        } catch (expected: CancellationException) {
+            throw expected
         } catch (expected: Throwable) {
             Log.status(SignalE2E.TAG, "could not generate one-time pre-key $id", expected)
             null

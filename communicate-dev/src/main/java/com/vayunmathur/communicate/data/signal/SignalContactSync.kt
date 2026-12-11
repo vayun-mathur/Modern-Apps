@@ -101,7 +101,9 @@ object SignalContactSync {
             } else {
                 prefs.edit { putString("cdsi_token", AndroidBase64.encodeToString(token, AndroidBase64.NO_WRAP)) }
             }
-        } catch (_: Exception) {}
+        } catch (expected: Exception) {
+            Log.status(TAG, "could not persist CDSI token", expected)
+        }
     }
 
     /** CDSI lookup bundle with the partition it was built from. */

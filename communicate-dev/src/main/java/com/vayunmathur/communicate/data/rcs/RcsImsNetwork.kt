@@ -148,25 +148,14 @@ object RcsImsNetwork {
                 val factory = ims.getSocketFactory()
                 val local = lastLocalIp?.let { runCatching { InetAddress.getByName(it) }.getOrNull() }
                 Log.status(TAG, "IMS socket to $host:$port via ${ims} local=$local")
-                val socket = if (local != null) {
-                    val s = factory.createSocket()
-                    try {
-                        s.bind(InetSocketAddress(local, 0))
-                        s.connect(InetSocketAddress(host, port), connectTimeoutMs)
-                        s
-                    } catch (e: Throwable) {
-                        runCatching { s.close() }
-                        throw e
-                    }
-                } else {
-                    val s = factory.createSocket()
-                    try {
-                        s.connect(InetSocketAddress(host, port), connectTimeoutMs)
-                        s
-                    } catch (e: Throwable) {
-                        runCatching { s.close() }
-                        throw e
-                    }
+                val s = factory.createSocket()
+                val socket = runCatching {
+                    if (local != null) s.bind(InetSocketAddress(local, 0))
+                    s.connect(InetSocketAddress(host, port), connectTimeoutMs)
+                    s
+                }.getOrElse { err ->
+                    runCatching { s.close() }
+                    throw err
                 }
                 socket.soTimeout = 0
                 socket

@@ -65,7 +65,7 @@ object RcsGbaAuth {
     ): String {
         if (!challenge.contains("Digest", ignoreCase = true)) return ""
         fun param(name: String): String =
-            Regex("$name=\"([^\"]+)\"", RegexOption.IGNORE_CASE).find(challenge)
+            Regex("${Regex.escape(name)}=\"([^\"]+)\"", RegexOption.IGNORE_CASE).find(challenge)
                 ?.groupValues?.getOrNull(1).orEmpty()
         val realm = param("realm")
         val nonce = param("nonce")

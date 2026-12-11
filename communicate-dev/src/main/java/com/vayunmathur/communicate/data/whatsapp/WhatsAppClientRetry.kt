@@ -1,8 +1,13 @@
 package com.vayunmathur.communicate.data.whatsapp
 
-import com.vayunmathur.library.log.Log
 import com.vayunmathur.communicate.data.whatsapp.e2e.WhatsAppE2E
+import com.vayunmathur.communicate.data.whatsapp.e2e.buildRetryReceiptKeysNodeSuspend
+import com.vayunmathur.communicate.data.whatsapp.e2e.deleteSessionSuspend
+import com.vayunmathur.communicate.data.whatsapp.e2e.encryptDMSuspend
+import com.vayunmathur.communicate.data.whatsapp.e2e.processPreKeyBundleSuspend
 import com.vayunmathur.communicate.data.whatsapp.transport.WhatsAppSocket
+import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.CancellationException
 
 /**
  * Retry-receipt handling (split from WhatsAppClientSync.kt for file length).
@@ -20,10 +25,17 @@ suspend fun WhatsAppClient.sendRetryReceipt(node: WhatsAppProtocol.Node) {
         return
     }
     val keysNode = if (count > 1) {
-        try { crypto.buildRetryReceiptKeysNode(accountDeviceIdentity()) } catch (expected: Exception) {
-            Log.status(TAG, "Failed to build retry keys node", expected); null
+        try {
+            crypto.buildRetryReceiptKeysNodeSuspend(accountDeviceIdentity())
+        } catch (expected: CancellationException) {
+            throw expected
+        } catch (expected: Exception) {
+            Log.status(TAG, "Failed to build retry keys node", expected)
+            null
         }
-    } else null
+    } else {
+        null
+    }
     val receipt = WhatsAppProtocol.buildRetryReceipt(node, auth.registrationId, count, keysNode)
     ws.send(WhatsAppProtocol.encodeNode(receipt))
     Log.dev(TAG, "Sent retry receipt #$count for $msgId")
@@ -45,12 +57,9 @@ suspend fun WhatsAppClient.handleRetryReceipt(node: WhatsAppProtocol.Node) {
     val cached = recentSentDMs[msgId]
     if (cached == null) {
         WhatsAppDiag.log(TAG, "retry: no cached message for $msgId; cannot resend")
-    }
-    val ready = cached != null && checkResendBudget(msgId, deviceJid)
-    val sessionReady = ready && rebuildRetrySessionFor(crypto, node, deviceJid, msgId)
-    if (sessionReady) {
+    } else if (checkResendBudget(msgId, deviceJid) && rebuildRetrySessionFor(crypto, node, deviceJid, msgId)) {
         val resendCount = retryResendCounts["$msgId|$deviceJid"] ?: 1
-        resendRetryMessage(auth, crypto, ws, msgId, deviceJid, cached!!, resendCount)
+        resendRetryMessage(auth, crypto, ws, msgId, deviceJid, cached, resendCount)
     }
 }
 
@@ -104,10 +113,12 @@ private suspend fun WhatsAppClient.rebuildRetrySession(
         // parsePreKeyBundleNode reads <registration> + <keys> from the node it is given.
         val bundle = crypto.parsePreKeyBundleNode(deviceNumRaw.toIntOrNull() ?: 0, node)
         if (bundle != null) {
-            crypto.deleteSession(deviceJid)
-            crypto.processPreKeyBundle(deviceJid, bundle)
+            crypto.deleteSessionSuspend(deviceJid)
+            crypto.processPreKeyBundleSuspend(deviceJid, bundle)
             WhatsAppDiag.log(TAG, "retry: rebuilt session for $deviceJid from receipt keys")
         }
+    } catch (expected: CancellationException) {
+        throw expected
     } catch (expected: Exception) {
         WhatsAppDiag.log(TAG, "retry: failed to process receipt keys for $deviceJid: ${expected.message}")
     }
@@ -131,7 +142,9 @@ private suspend fun WhatsAppClient.resendRetryMessage(
         cached.msgPlaintextPadded
     }
     val enc = try {
-        crypto.encryptDM(deviceJid, plaintext)
+        crypto.encryptDMSuspend(deviceJid, plaintext)
+    } catch (expected: CancellationException) {
+        throw expected
     } catch (expected: Exception) {
         WhatsAppDiag.log(TAG, "retry: re-encrypt failed for $deviceJid: ${expected.message}")
         return

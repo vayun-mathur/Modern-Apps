@@ -160,7 +160,8 @@ class SignalCamera(
             if (capturing) capturer?.stopCapture()
             capturer?.dispose()
             surfaceHelper?.dispose()
-        } catch (_: Throwable) {
+        } catch (expected: Throwable) {
+            Log.status(TAG, "could not dispose camera resources", expected)
         }
         capturing = false
         observer = null

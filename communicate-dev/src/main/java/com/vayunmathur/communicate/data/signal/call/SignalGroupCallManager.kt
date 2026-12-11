@@ -6,6 +6,7 @@ import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.launch
 import org.signal.ringrtc.CallManager
 import org.signal.ringrtc.CallSummary
@@ -112,6 +113,7 @@ class SignalGroupCallManager(
             groupCall = null
             groupId = null
             localVideoSink.attach(null)
+            scope.coroutineContext.cancelChildren()
         }
     }
 
@@ -203,6 +205,7 @@ class SignalGroupCallManager(
         this.groupCall = null
         this.groupId = null
         localVideoSink.attach(null)
+        scope.coroutineContext.cancelChildren()
         if (id != null) signaling.onGroupCallEnded(id, reason)
     }
 

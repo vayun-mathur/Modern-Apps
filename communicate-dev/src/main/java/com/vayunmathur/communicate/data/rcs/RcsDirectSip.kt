@@ -446,8 +446,11 @@ object RcsDirectSip {
                     handleHeadLines(headLines, input)
                 }
             }
-        } catch (_: Throwable) {
-            // Socket closed — loop exits.
+        } catch (expected: kotlinx.coroutines.CancellationException) {
+            throw expected
+        } catch (expected: Exception) {
+            // Socket close while stopping is expected; log unexpected read errors.
+            if (running) Log.status(TAG, "Direct SIP read error", expected)
         } finally {
             if (running) {
                 Log.status(TAG, "Direct SIP read loop ended unexpectedly")
@@ -489,31 +492,30 @@ object RcsDirectSip {
             ByteArray(0)
         }
         if (first.startsWith("SIP/2.0")) {
-            val resp = parseResponse(headLines.joinToString("\r\n"))
-            if (resp != null) {
-                // Complete any parked MESSAGE ack first; only fall through to
-                // parked control transactions (REGISTER) when this response did
-                // not belong to a MESSAGE send.
-                val branch = resp.branch
-                val matchedSend = if (branch.isNotBlank()) pendingSends.remove(branch) else null
-                if (matchedSend != null) {
-                    matchedSend(resp.statusCode in SIP_SUCCESS)
-                } else {
-                    // Wake a parked transact (preferring matching CSeq method).
-                    val entry = pendingTransactions.entries.firstOrNull { (k, _) ->
-                        resp.cseqMethod.isNotBlank() && k.startsWith("${resp.cseqMethod}@", ignoreCase = true)
-                    } ?: pendingTransactions.entries.firstOrNull()
-                    entry?.let { (k, cb) ->
-                        if (pendingTransactions.remove(k) != null) cb(resp)
-                    }
-                }
-            }
+            routeSipResponse(headLines)
         } else if (first.startsWith("MESSAGE ")) {
             val headers = headLines.drop(1).joinToString("\r\n")
             onInboundMessage?.invoke(first, headers, body)
         }
         // (NOTIFY/OPTIONS/BYE on the direct leg: absorbed for now;
         // BYE handling can reuse RcsSessionManager when sessions exist.)
+    }
+
+    /** Route a parsed SIP/2.0 response to its parked send or transaction callback. */
+    private fun routeSipResponse(headLines: List<String>) {
+        val resp = parseResponse(headLines.joinToString("\r\n")) ?: return
+        val branch = resp.branch
+        val matchedSend = if (branch.isNotBlank()) pendingSends.remove(branch) else null
+        if (matchedSend != null) {
+            matchedSend(resp.statusCode in SIP_SUCCESS)
+            return
+        }
+        val entry = pendingTransactions.entries.firstOrNull { (k, _) ->
+            resp.cseqMethod.isNotBlank() && k.startsWith("${resp.cseqMethod}@", ignoreCase = true)
+        } ?: pendingTransactions.entries.firstOrNull()
+        entry?.let { (k, cb) ->
+            if (pendingTransactions.remove(k) != null) cb(resp)
+        }
     }
 
     private fun readFixed(input: java.io.BufferedReader, n: Int): ByteArray {

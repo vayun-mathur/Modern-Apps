@@ -30,6 +30,7 @@ private const val HEX_LIMIT = 16
 private const val PACKED_MINUS = 10
 private const val PACKED_DOT = 11
 private const val PACKED_END = 15
+private const val MAX_NODE_DEPTH = 64
 
 internal class BinaryEncoder {
     private val data = mutableListOf<Byte>(0)
@@ -208,6 +209,7 @@ internal class BinaryEncoder {
 
 internal class BinaryDecoder(private val data: ByteArray) {
     private var index = 0
+    private var depth = 0
 
     private fun checkEOS(length: Int) {
         if (length < 0 || length > data.size - index) throw IllegalStateException("End of stream")
@@ -360,34 +362,41 @@ internal class BinaryDecoder(private val data: ByteArray) {
     }
 
     fun readNode(): Node {
-        val listTag = readInt8()
-        val listSize = readListSize(listTag)
-        val tag = read(true) as? String ?: throw IllegalStateException("Node tag is not a string")
-        if (listSize == 0 || tag.isEmpty()) throw IllegalStateException("Invalid node")
-
-        val attrCount = (listSize - 1) shr 1
-        val attrs = mutableMapOf<String, String>()
-        for (i in 0 until attrCount) {
-            val key = read(true) as? String ?: continue
-            val value = read(true)
-            attrs[key] = value?.toString() ?: ""
+        check(++depth <= MAX_NODE_DEPTH) {
+            "Binary XML nesting depth exceeded ($MAX_NODE_DEPTH)"
         }
+        try {
+            val listTag = readInt8()
+            val listSize = readListSize(listTag)
+            val tag = read(true) as? String ?: throw IllegalStateException("Node tag is not a string")
+            if (listSize == 0 || tag.isEmpty()) throw IllegalStateException("Invalid node")
 
-        val content = mutableListOf<Node>()
-        var nodeData: ByteArray? = null
-        if (listSize % 2 == 0) {
-            val contentData = read(false)
-            when (contentData) {
-                is List<*> -> {
-                    @Suppress("UNCHECKED_CAST")
-                    content.addAll(contentData as List<Node>)
-                }
-                is ByteArray -> nodeData = contentData
-                is String -> nodeData = contentData.toByteArray(Charsets.UTF_8)
+            val attrCount = (listSize - 1) shr 1
+            val attrs = mutableMapOf<String, String>()
+            for (i in 0 until attrCount) {
+                val key = read(true) as? String ?: continue
+                val value = read(true)
+                attrs[key] = value?.toString() ?: ""
             }
-        }
 
-        return Node(tag, attrs, content, nodeData)
+            val content = mutableListOf<Node>()
+            var nodeData: ByteArray? = null
+            if (listSize % 2 == 0) {
+                val contentData = read(false)
+                when (contentData) {
+                    is List<*> -> {
+                        @Suppress("UNCHECKED_CAST")
+                        content.addAll(contentData as List<Node>)
+                    }
+                    is ByteArray -> nodeData = contentData
+                    is String -> nodeData = contentData.toByteArray(Charsets.UTF_8)
+                }
+            }
+
+            return Node(tag, attrs, content, nodeData)
+        } finally {
+            depth--
+        }
     }
 }
 

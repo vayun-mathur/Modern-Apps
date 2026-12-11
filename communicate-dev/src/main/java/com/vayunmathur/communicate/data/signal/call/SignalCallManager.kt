@@ -381,9 +381,15 @@ class SignalCallManager(
                     sslSocketFactory = sslSocketFactory(),
                 )
                 manager.receivedHttpResponse(requestId, resp.status, resp.bytes)
+            } catch (expected: kotlinx.coroutines.CancellationException) {
+                throw expected
             } catch (expected: Throwable) {
                 Log.status(TAG, "RingRTC HTTP request failed", expected)
-                try { manager.httpRequestFailed(requestId) } catch (_: Throwable) {}
+                try {
+                    manager.httpRequestFailed(requestId)
+                } catch (expected: Throwable) {
+                    Log.status(TAG, "could not report RingRTC HTTP failure for $requestId", expected)
+                }
             }
         }
     }

@@ -27,8 +27,8 @@
 
 ## Verify (this module only)
 ```
-./gradlew :communicate-dev:compileDebugKotlin
-./gradlew :communicate-dev:testDebugUnitTest
+./gradlew :communicate-dev:compileDevKotlin
+./gradlew :communicate-dev:testDevUnitTest
 ./gradlew :communicate-dev:lint
 ./gradlew :communicate:compileDevKotlin
 ./gradlew :communicate:compileReleaseKotlin

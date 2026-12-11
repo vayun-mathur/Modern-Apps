@@ -60,7 +60,13 @@ internal suspend fun SignalClient.handleInboundFrame(raw: ByteArray) {
 private suspend fun SignalClient.ackEnvelope(requestId: Long?) {
     if (requestId == null) return
     val ack = SignalProtocol.buildWsResponseProto(requestId, 200)
-    try { socket?.send(SignalProtocol.encodeWebSocketResponse(ack)) } catch (_: Exception) {}
+    try {
+        socket?.send(SignalProtocol.encodeWebSocketResponse(ack))
+    } catch (expected: kotlinx.coroutines.CancellationException) {
+        throw expected
+    } catch (expected: Exception) {
+        Log.status(TAG, "failed to ack envelope $requestId", expected)
+    }
 }
 
 /**

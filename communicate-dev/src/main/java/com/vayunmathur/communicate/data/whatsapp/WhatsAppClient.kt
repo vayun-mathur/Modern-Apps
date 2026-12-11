@@ -10,6 +10,11 @@ import com.vayunmathur.communicate.data.whatsapp.buildMexQuery
 import com.vayunmathur.communicate.data.whatsapp.call.WhatsAppCallManager
 import com.vayunmathur.communicate.data.whatsapp.e2e.WhatsAppE2E
 import com.vayunmathur.communicate.data.whatsapp.e2e.WhatsAppE2E.ParsedPreKeyBundle
+import com.vayunmathur.communicate.data.whatsapp.e2e.buildPreKeyUploadContentSuspend
+import com.vayunmathur.communicate.data.whatsapp.e2e.decryptDMSuspend
+import com.vayunmathur.communicate.data.whatsapp.e2e.hasSessionSuspend
+import com.vayunmathur.communicate.data.whatsapp.e2e.markPreKeysUploadedSuspend
+import com.vayunmathur.communicate.data.whatsapp.e2e.processPreKeyBundleSuspend
 import com.vayunmathur.communicate.data.whatsapp.encodeNode
 import com.vayunmathur.communicate.data.whatsapp.mex.MexResult
 import com.vayunmathur.communicate.data.whatsapp.transport.WhatsAppSocket
@@ -463,7 +468,7 @@ object WhatsAppClient {
     internal suspend fun uploadPreKeys(initialUpload: Boolean) {
         val auth = authData ?: return
         val crypto = ensureE2E(auth) ?: return
-        val content = crypto.buildPreKeyUploadContent(initialUpload)
+        val content = crypto.buildPreKeyUploadContentSuspend(initialUpload)
         val iq = WhatsAppProtocol.Node(
             tag = "iq",
             attrs = mapOf(
@@ -477,7 +482,7 @@ object WhatsAppClient {
         WhatsAppDiag.log(TAG, "prekeys: uploading (initial=$initialUpload, ${content.size} nodes)…")
         val resp = sendIqAndWait(iq)
         if (resp != null && resp.attrs["type"] != "error") {
-            crypto.markPreKeysUploaded()
+            crypto.markPreKeysUploadedSuspend()
             WhatsAppDiag.log(TAG, "prekeys: upload OK (initial=$initialUpload)")
         } else {
             WhatsAppDiag.log(TAG, "prekeys: upload FAILED/timeout (resp=${resp?.attrs?.get("type") ?: "null"})")
@@ -491,45 +496,17 @@ object WhatsAppClient {
     internal suspend fun ensureSession(jid: String): Boolean {
         val auth = authData ?: return false
         val crypto = ensureE2E(auth) ?: return false
-        if (crypto.hasSession(jid)) return true
+        if (crypto.hasSessionSuspend(jid)) return true
         val bundle = fetchPreKeyBundle(jid) ?: return false
         return try {
-            crypto.processPreKeyBundle(jid, bundle)
+            crypto.processPreKeyBundleSuspend(jid, bundle)
             true
+        } catch (expected: kotlinx.coroutines.CancellationException) {
+            throw expected
         } catch (expected: Exception) {
             Log.error(TAG, "Failed to process prekey bundle for $jid", expected)
             false
         }
-    }
-
-    /** Fetch and parse the peer's pre-key bundle, or null when unavailable. */
-    private suspend fun fetchPreKeyBundle(jid: String): ParsedPreKeyBundle? {
-        val device = jid.substringBefore("@").substringAfter(":", "0").toIntOrNull() ?: 0
-        val iq = WhatsAppProtocol.Node(
-            tag = "iq",
-            attrs = mapOf(
-                "id" to generateMessageId(),
-                "type" to "get",
-                "xmlns" to "encrypt",
-                "to" to "s.whatsapp.net",
-            ),
-            content = listOf(
-                WhatsAppProtocol.Node(
-                    tag = "key",
-                    content = listOf(
-                        WhatsAppProtocol.Node(
-                            tag = "user",
-                            attrs = mapOf("jid" to jid, "reason" to "identity"),
-                        )
-                    ),
-                )
-            ),
-        )
-        val resp = sendIqAndWait(iq) ?: return null
-        val list = resp.getChildByTag("list") ?: return null
-        val userNode = list.getChildren().firstOrNull { it.tag == "user" } ?: return null
-        val auth = authData ?: return null
-        return ensureE2E(auth)?.parsePreKeyBundleNode(device, userNode)
     }
 
     /**
@@ -676,7 +653,9 @@ object WhatsAppClient {
             val auth = authData ?: return null
             val crypto = ensureE2E(auth) ?: return null
             return try {
-                crypto.decryptDM(senderJid, isPreKey = encType == "pkmsg", ciphertext = ciphertext)
+                crypto.decryptDMSuspend(senderJid, isPreKey = encType == "pkmsg", ciphertext = ciphertext)
+            } catch (expected: kotlinx.coroutines.CancellationException) {
+                throw expected
             } catch (expected: Exception) {
                 Log.status(TAG, "call key decrypt failed from $senderJid", expected)
                 null
@@ -762,4 +741,34 @@ object WhatsAppClient {
         )
         ws.send(WhatsAppProtocol.encodeNode(node))
     }
+}
+
+/** Fetch and parse the peer's pre-key bundle, or null when unavailable. */
+private suspend fun WhatsAppClient.fetchPreKeyBundle(jid: String): ParsedPreKeyBundle? {
+    val device = jid.substringBefore("@").substringAfter(":", "0").toIntOrNull() ?: 0
+    val iq = WhatsAppProtocol.Node(
+        tag = "iq",
+        attrs = mapOf(
+            "id" to generateMessageId(),
+            "type" to "get",
+            "xmlns" to "encrypt",
+            "to" to "s.whatsapp.net",
+        ),
+        content = listOf(
+            WhatsAppProtocol.Node(
+                tag = "key",
+                content = listOf(
+                    WhatsAppProtocol.Node(
+                        tag = "user",
+                        attrs = mapOf("jid" to jid, "reason" to "identity"),
+                    ),
+                ),
+            ),
+        ),
+    )
+    val resp = sendIqAndWait(iq) ?: return null
+    val list = resp.getChildByTag("list") ?: return null
+    val userNode = list.getChildren().firstOrNull { it.tag == "user" } ?: return null
+    val auth = authData ?: return null
+    return ensureE2E(auth)?.parsePreKeyBundleNode(device, userNode)
 }

@@ -157,9 +157,10 @@ object SignalClient {
         val auth = SignalAuthData.load(context.applicationContext)
         authData = auth
         try {
-            db = SignalDatabase.getDatabase(context.applicationContext)
+            val database = SignalDatabase.getDatabase(context.applicationContext)
+            db = database
             if (auth != null) {
-                e2e = SignalE2E(db!!, auth) { peerAci, newKey -> reportIdentityChange(peerAci, newKey) }
+                e2e = SignalE2E(database, auth) { peerAci, newKey -> reportIdentityChange(peerAci, newKey) }
             }
         } catch (expected: Throwable) {
             Log.status(TAG, "db/e2e init failed", expected)
@@ -185,9 +186,14 @@ object SignalClient {
             return
         }
         if (!ensureStore(ctx, auth)) return
-        if (processor == null && db != null) try {
-            processor = SignalEventProcessor(db!!).also { it.start(events) }
-        } catch (_: Exception) {}
+        val currentDb = db
+        if (processor == null && currentDb != null) {
+            try {
+                processor = SignalEventProcessor(currentDb).also { it.start(events) }
+            } catch (expected: Exception) {
+                Log.status(TAG, "processor start failed", expected)
+            }
+        }
 
         stateMutable.value = State.Connecting
         // Tear down anything from a previous start(); otherwise the old instances keep their own
@@ -198,11 +204,18 @@ object SignalClient {
 
     /** Build the protocol store; false when unavailable (caller disconnects). */
     private fun ensureStore(ctx: android.content.Context, auth: SignalAuthData): Boolean {
-        if (db == null) try { db = SignalDatabase.getDatabase(ctx) } catch (_: Exception) {}
-        if (e2e == null && db != null) try {
-            e2e = SignalE2E(db!!, auth) { peerAci, newKey -> reportIdentityChange(peerAci, newKey) }
-        } catch (expected: Throwable) {
-            Log.error(TAG, "could not build the protocol store", expected)
+        val database = db ?: try {
+            SignalDatabase.getDatabase(ctx).also { db = it }
+        } catch (expected: Exception) {
+            Log.error(TAG, "database init failed", expected)
+            null
+        }
+        if (e2e == null && database != null) {
+            try {
+                e2e = SignalE2E(database, auth) { peerAci, newKey -> reportIdentityChange(peerAci, newKey) }
+            } catch (expected: Throwable) {
+                Log.error(TAG, "could not build the protocol store", expected)
+            }
         }
         if (e2e == null) {
             // Connecting without a protocol store would pull messages we cannot decrypt and, since
@@ -294,9 +307,17 @@ object SignalClient {
     }
 
     private fun disconnectSockets() {
-        try { socket?.disconnect() } catch (_: Exception) {}
+        try {
+            socket?.disconnect()
+        } catch (expected: Exception) {
+            Log.status(TAG, "socket disconnect failed", expected)
+        }
         socket = null
-        try { unauthSocket?.disconnect() } catch (_: Exception) {}
+        try {
+            unauthSocket?.disconnect()
+        } catch (expected: Exception) {
+            Log.status(TAG, "unauthenticated socket disconnect failed", expected)
+        }
         unauthSocket = null
     }
 

@@ -14,19 +14,21 @@ import com.vayunmathur.communicate.data.whatsapp.senderKeyDistributionPlaintext
 import android.util.Base64
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.communicate.data.whatsapp.e2e.WhatsAppE2E
+import com.vayunmathur.communicate.data.whatsapp.e2e.encryptGroupWithDistributionSuspend
 import com.vayunmathur.communicate.data.whatsapp.transport.WhatsAppSocket
 import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.communicate.data.whatsapp.proto.WhatsAppE2EProto
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
-// Recently sent 1:1 messages (id -> padded plaintext + own-device DSM), kept so we can
-// re-encrypt and resend to a specific device when the peer asks for a retry
-// (<receipt type="retry">). Without this, a message the recipient can't decrypt is acked
-// locally (send "succeeds") but is never actually delivered.
 private const val LOG_URL_PREFIX_LENGTH = 40
 
+/**
+ * Recently sent 1:1 message payload cached by id so we can re-encrypt and resend to a specific
+ * device on an inbound `<receipt type="retry">`.
+ */
 data class SentDM(
     val to: String,
     val type: String,
@@ -254,7 +256,9 @@ internal suspend fun WhatsAppClient.buildEncryptedGroupMessageNode(
     val contentPadded = WhatsAppProtocol.padMessage(msg.toByteArray())
 
     val (skdmBytes, skmsgCiphertext) = try {
-        crypto.encryptGroupWithDistribution(groupJid, contentPadded)
+        crypto.encryptGroupWithDistributionSuspend(groupJid, contentPadded)
+    } catch (expected: CancellationException) {
+        throw expected
     } catch (expected: Exception) {
         Log.error(TAG, "Group sender-key encrypt failed for $groupJid", expected)
         return null

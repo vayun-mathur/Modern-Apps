@@ -8,6 +8,7 @@ import com.vayunmathur.communicate.data.rcs.RcsFeature
 import com.vayunmathur.communicate.data.rcs.RcsMlsGroup
 import com.vayunmathur.communicate.data.rcs.RcsMlsIdentity
 import com.vayunmathur.communicate.data.rcs.RcsSipTransport
+import com.vayunmathur.library.log.Log
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.withLock
@@ -36,6 +37,8 @@ import kotlinx.coroutines.withContext
  * carries the TLS bytes; Welcomes ride `application/x-rcs-welcome`.
  */
 object RcsE2E {
+    internal const val TAG = "RcsE2E"
+
     /** Content-Type marking a key-package publication message. */
     const val CT_KEY_PACKAGE = "application/x-rcs-keypackage"
 
@@ -186,7 +189,10 @@ object RcsE2E {
                     RcsMlsIdentity(e164 = e164, identity = identity, updatedAt = System.currentTimeMillis()),
                 )
                 identity
-            }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrNull()
+            }.onFailure { err ->
+                if (err is kotlinx.coroutines.CancellationException) throw err
+                Log.status(TAG, "MLS identity generation failed", err)
+            }.getOrNull()
         }
 
     /**
@@ -207,7 +213,9 @@ object RcsE2E {
                     val storageOut = out.getOrNull(0) ?: ByteArray(0)
                     val kp = out.getOrNull(1) ?: return@runCatching null
                     if (group != null) {
-                        db.mlsGroupDao().upsert(group.copy(storage = storageOut, updatedAt = System.currentTimeMillis()))
+                        db.mlsGroupDao().upsert(
+                            group.copy(storage = storageOut, updatedAt = System.currentTimeMillis()),
+                        )
                     } else {
                         // No group yet: stash the snapshot under the 1:1 pseudo-group row.
                         db.mlsGroupDao().upsert(
@@ -220,7 +228,10 @@ object RcsE2E {
                         )
                     }
                     kp
-                }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrNull()
+                }.onFailure { err ->
+                    if (err is kotlinx.coroutines.CancellationException) throw err
+                    Log.status(TAG, "MLS key package build failed", err)
+                }.getOrNull()
             }
         }
 
@@ -253,6 +264,9 @@ object RcsE2E {
                 .toByteArray(Charsets.US_ASCII)
             val out = runCatching {
                 RustMlsCrypto.removeMembers(group.storage, identity, groupId, csv)
+            }.onFailure { err ->
+                if (err is kotlinx.coroutines.CancellationException) throw err
+                Log.status(TAG, "MLS removeMembers failed for $conversationId", err)
             }.getOrNull() ?: return@withLock false
             val storageOut = out.getOrNull(0) ?: group.storage
             val commit = out.getOrNull(1) ?: return@withLock false
@@ -355,7 +369,10 @@ object RcsE2E {
                     ),
                 )
                 commit to welcome
-            }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrNull()
+            }.onFailure { err ->
+                if (err is kotlinx.coroutines.CancellationException) throw err
+                Log.status(TAG, "MLS createEncryptedGroup failed for $conversationId", err)
+            }.getOrNull()
         }
     }
 
@@ -380,7 +397,9 @@ object RcsE2E {
             val pendingStorage = db.mlsGroupDao().getPending()?.storage
             val candidates = buildList {
                 if (existingStorage != null) add(existingStorage)
-                if (pendingStorage != null && (existingStorage == null || !pendingStorage.contentEquals(existingStorage))) {
+                val distinctPending = pendingStorage != null &&
+                    (existingStorage == null || !pendingStorage.contentEquals(existingStorage))
+                if (distinctPending) {
                     add(pendingStorage)
                 }
                 if (isEmpty()) add(ByteArray(0))
@@ -399,7 +418,10 @@ object RcsE2E {
                         ),
                     )
                     groupId
-                }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrNull()
+                }.onFailure { err ->
+                    if (err is kotlinx.coroutines.CancellationException) throw err
+                    Log.status(TAG, "MLS joinEncryptedGroup candidate failed for $conversationId", err)
+                }.getOrNull()
                 if (joined != null) return@withLock joined
             }
             null
@@ -430,7 +452,10 @@ object RcsE2E {
                 val payload = out.getOrNull(1) ?: return@runCatching null
                 db.mlsGroupDao().upsert(group.copy(storage = storageOut, updatedAt = System.currentTimeMillis()))
                 payload
-            }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrNull()
+            }.onFailure { err ->
+                if (err is kotlinx.coroutines.CancellationException) throw err
+                Log.status(TAG, "MLS encryptTo failed for $conversationId", err)
+            }.getOrNull()
         }
     }
 
@@ -458,7 +483,10 @@ object RcsE2E {
                 val plaintext = out.getOrNull(2) ?: ByteArray(0)
                 db.mlsGroupDao().upsert(group.copy(storage = storageOut, updatedAt = System.currentTimeMillis()))
                 plaintext to isApp
-            }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrNull()
+            }.onFailure { err ->
+                if (err is kotlinx.coroutines.CancellationException) throw err
+                Log.status(TAG, "MLS decryptFor failed for $conversationId", err)
+            }.getOrNull()
         }
     }
 
@@ -611,8 +639,13 @@ internal object RcsE2ETransport {
             body = body,
         )
         return runCatching { RcsSipTransport.sendSipMessage(startLine, headers, content) }
+            .onFailure { err ->
+                if (err is kotlinx.coroutines.CancellationException) throw err
+                Log.status(RcsE2E.TAG, "MLS key request send failed for $peerE164", err)
+            }
             .getOrDefault(false)
     }
+
     /**
      * Merge [peers] into the tracked member map for [conversationId]'s group
      * (§5.2). Best-effort; never throws.
@@ -628,6 +661,9 @@ internal object RcsE2ETransport {
                     updatedAt = System.currentTimeMillis(),
                 ),
             )
+        }.onFailure { err ->
+            if (err is kotlinx.coroutines.CancellationException) throw err
+            Log.status(RcsE2E.TAG, "MLS member tracking failed for $conversationId", err)
         }
     }
 
@@ -640,6 +676,10 @@ internal object RcsE2ETransport {
         if (!RcsFeature.enabled || !RustMlsCrypto.isAvailable || peers.isEmpty()) return
         for (peer in peers) {
             runCatching { RcsKeyDirectory.publishTo(context, localE164, peer) }
+                .onFailure { err ->
+                    if (err is kotlinx.coroutines.CancellationException) throw err
+                    Log.status(RcsE2E.TAG, "MLS key package replenish failed for $peer", err)
+                }
         }
     }
 
@@ -659,6 +699,10 @@ internal object RcsE2ETransport {
         )
         val typedHeaders = headers.replace("Content-Type: message/cpim", "Content-Type: $contentType")
         return runCatching { RcsSipTransport.sendSipMessage(startLine, typedHeaders, content) }
+            .onFailure { err ->
+                if (err is kotlinx.coroutines.CancellationException) throw err
+                Log.status(RcsE2E.TAG, "MLS envelope send failed for $recipient", err)
+            }
             .getOrDefault(false)
     }
 }

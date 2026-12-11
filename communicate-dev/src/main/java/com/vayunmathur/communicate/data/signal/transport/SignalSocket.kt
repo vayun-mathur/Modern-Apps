@@ -158,7 +158,7 @@ class SignalSocket(
                 } catch (expected: Exception) {
                     val reason = expected.message ?: expected.javaClass.simpleName
                     Log.status(TAG, "connect failed: $reason")
-                    try { _connectionState.emit(ConnectionState.Disconnected(reason)) } catch (_: Exception) {}
+                    _connectionState.tryEmit(ConnectionState.Disconnected(reason))
                     if (reason.contains("4401")) {
                         Log.error(
                             TAG,
@@ -236,7 +236,13 @@ class SignalSocket(
         failAllPending()
         scope.launch {
             stopKeepalive()
-            try { session?.close() } catch (_: Exception) {}
+            try {
+                session?.close()
+            } catch (expected: kotlinx.coroutines.CancellationException) {
+                throw expected
+            } catch (expected: Exception) {
+                Log.status(TAG, "socket session close failed", expected)
+            }
             session = null
             _connectionState.emit(ConnectionState.Disconnected("client disconnect"))
         }

@@ -1,7 +1,8 @@
 package com.vayunmathur.communicate.data.signal
 
-import com.vayunmathur.library.log.Log
 import com.vayunmathur.communicate.data.signal.transport.SignalGroupsApi
+import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.signal.storageservice.storage.protos.groups.GroupChange
 
@@ -42,12 +43,23 @@ suspend fun SignalClient.createGroup(subject: String, contacts: List<String>): S
             ),
         )
         Log.status(TAG, "createGroup $groupId (PUT /v2/groups/ ${if (ok) "ok" else "failed"})")
-    } catch (_: Exception) {}
+    } catch (expected: CancellationException) {
+        throw expected
+    } catch (expected: Exception) {
+        Log.status(TAG, "failed to persist created group $groupId", expected)
+    }
     return groupId
 }
 
 suspend fun SignalClient.setGroupName(conversationId: String, name: String): Boolean {
-    val existing = try { db?.conversationDao()?.getConversation(conversationId) } catch (_: Exception) { null }
+    val existing = try {
+        db?.conversationDao()?.getConversation(conversationId)
+    } catch (expected: CancellationException) {
+        throw expected
+    } catch (expected: Exception) {
+        Log.status(TAG, "failed to load group $conversationId for rename", expected)
+        null
+    }
     val masterKey = existing?.groupMasterKey
     if (masterKey == null) {
         // Previously this generated a fresh random master key per rename, which described an
@@ -68,7 +80,11 @@ suspend fun SignalClient.setGroupName(conversationId: String, name: String): Boo
     eventsMutable.emit(SignalEvent.ConversationNameChanged(conversationId = conversationId, newName = name))
     try {
         db?.conversationDao()?.upsert(existing.copy(name = name, groupRevision = revision))
-    } catch (_: Exception) {}
+    } catch (expected: CancellationException) {
+        throw expected
+    } catch (expected: Exception) {
+        Log.status(TAG, "failed to persist renamed group $conversationId", expected)
+    }
     return true
 }
 
@@ -93,6 +109,8 @@ private suspend fun SignalClient.groupChange(
             ?: return false
         val authorization = SignalGroupsApi.authorizationFor(auth, secretParams, credential) ?: return false
         SignalGroupsApi.patchGroup(authorization, actions, signalTls())
+    } catch (expected: CancellationException) {
+        throw expected
     } catch (expected: Throwable) {
         Log.status(TAG, "could not submit a group change", expected)
         false
@@ -102,8 +120,9 @@ private suspend fun SignalClient.groupChange(
 suspend fun SignalClient.updateGroupParticipants(
     conversationId: String,
     participantIds: List<String>,
-    action: String): Boolean {
-    val existing = try { db?.conversationDao()?.getConversation(conversationId) } catch (_: Exception) { null }
+    action: String,
+): Boolean {
+    val existing = loadGroupConversation(conversationId, "participant update")
     val masterKey = existing?.groupMasterKey
     if (masterKey == null) {
         Log.status(TAG, "no stored master key for $conversationId, cannot change membership")
@@ -115,7 +134,6 @@ suspend fun SignalClient.updateGroupParticipants(
             SignalGroupsApi.addMembersChange(secretParams, participantIds, revision)
         }
         else -> {
-            // Removal needs DeleteMemberAction, which is not built yet; refuse rather than pretend.
             Log.status(TAG, "removing members from a Signal group is not implemented")
             false
         }
@@ -125,27 +143,61 @@ suspend fun SignalClient.updateGroupParticipants(
         return false
     }
     if (action == "add") {
-        val merged = buildSet {
-            existing.participants.split(",").forEach { entry ->
-                entry.trim().takeIf { it.isNotEmpty() }?.let { add(it) }
-            }
-            participantIds.forEach { pid ->
-                pid.trim().takeIf { it.isNotEmpty() }?.let { add(it) }
-            }
-        }
-        try {
-            db?.conversationDao()?.upsert(
-                existing.copy(participants = merged.joinToString(","), groupRevision = revision),
-            )
-        } catch (_: Exception) {}
+        persistAddedParticipants(conversationId, existing, participantIds, revision)
     }
-    for (pid in participantIds) {
-        if (action == "add") eventsMutable.emit(SignalEvent.ParticipantAdded(
-            conversationId = conversationId,
-            participantId = pid))
-        else eventsMutable.emit(SignalEvent.ParticipantRemoved(conversationId = conversationId, participantId = pid))
-    }
+    emitParticipantEvents(conversationId, participantIds, action)
     return true
+}
+
+private suspend fun SignalClient.loadGroupConversation(
+    conversationId: String,
+    op: String,
+): SignalConversation? = try {
+    db?.conversationDao()?.getConversation(conversationId)
+} catch (expected: CancellationException) {
+    throw expected
+} catch (expected: Exception) {
+    Log.status(TAG, "failed to load group $conversationId for $op", expected)
+    null
+}
+
+private suspend fun SignalClient.persistAddedParticipants(
+    conversationId: String,
+    existing: SignalConversation,
+    participantIds: List<String>,
+    revision: Int,
+) {
+    val merged = buildSet {
+        existing.participants.split(",").forEach { entry ->
+            entry.trim().takeIf { it.isNotEmpty() }?.let { add(it) }
+        }
+        participantIds.forEach { pid ->
+            pid.trim().takeIf { it.isNotEmpty() }?.let { add(it) }
+        }
+    }
+    try {
+        db?.conversationDao()?.upsert(
+            existing.copy(participants = merged.joinToString(","), groupRevision = revision),
+        )
+    } catch (expected: CancellationException) {
+        throw expected
+    } catch (expected: Exception) {
+        Log.status(TAG, "failed to persist updated participants for $conversationId", expected)
+    }
+}
+
+private suspend fun SignalClient.emitParticipantEvents(
+    conversationId: String,
+    participantIds: List<String>,
+    action: String,
+) {
+    for (pid in participantIds) {
+        if (action == "add") {
+            eventsMutable.emit(SignalEvent.ParticipantAdded(conversationId = conversationId, participantId = pid))
+        } else {
+            eventsMutable.emit(SignalEvent.ParticipantRemoved(conversationId = conversationId, participantId = pid))
+        }
+    }
 }
 
 /**

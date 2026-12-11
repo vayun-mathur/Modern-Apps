@@ -7,6 +7,7 @@ import java.util.concurrent.Executors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.launch
 
 /**
@@ -92,6 +93,7 @@ object RcsProvisioningWatcher {
         manager?.let { runCatching { RcsHiddenApi.unregisterProvisioningCallback(it) } }
         manager = null
         watchingSubId = SubscriptionManager.INVALID_SUBSCRIPTION_ID
+        scope.coroutineContext.cancelChildren()
     }
 
     private suspend fun applyConfig(context: Context, subId: Int, configXml: ByteArray) {

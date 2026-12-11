@@ -249,6 +249,9 @@ object RcsProvisioning {
             body.isBlank() || body.contains("config", ignoreCase = true) ||
                 body.contains("token", ignoreCase = true) ||
                 body.contains("rcs", ignoreCase = true)
+        }.onFailure { err ->
+            if (err is kotlinx.coroutines.CancellationException) throw err
+            Log.status(TAG, "entitlementCheck failed", err)
         }.getOrDefault(false)
     }
 

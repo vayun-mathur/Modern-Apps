@@ -31,6 +31,9 @@ object RcsMsrp {
     private const val KEEPALIVE_MS = 30_000L
     private const val IDLE_TIMEOUT_MS = 60_000L
     private const val FRAME_GUARD = 32
+    private const val MAX_HEADER_LINES = 128
+    private const val MAX_REASSEMBLY_ENTRIES = 32
+    private const val MAX_BODY_LINES = 65_536
     private const val RESPONSE_GUARD = 16
     private const val STATUS_OK = 200
     private const val STATUS_NOT_IMPLEMENTED = 501
@@ -314,8 +317,10 @@ object RcsMsrp {
                     readFrame(conn, socket, input, pending, reassembly, line, onChunk)
                 }
             }
-        } catch (_: Throwable) {
-            // Socket closed — reader exits.
+        } catch (expected: kotlinx.coroutines.CancellationException) {
+            throw expected
+        } catch (expected: Exception) {
+            if (!conn.isClosed()) Log.status(TAG, "MSRP read loop error", expected)
         } finally {
             reassembly.clear()
             conn.close()
@@ -349,13 +354,14 @@ object RcsMsrp {
         }
     }
 
-    /** Read a header block into a lowercase-keyed map. */
+    /** Read a header block into a lowercase-keyed map (bounded against hostile peers). */
     private fun readHeaders(
         input: java.io.BufferedReader,
         pending: StringBuilder,
     ): Map<String, String> {
         val headers = mutableMapOf<String, String>()
-        while (true) {
+        var count = 0
+        while (count++ < MAX_HEADER_LINES) {
             val h = runCatching { input.readLine() }.getOrNull()
             if (h == null || h.isEmpty()) break
             pending.append(h).append("\r\n")
@@ -411,21 +417,37 @@ object RcsMsrp {
         sendResponse(conn, socket, txid, STATUS_OK, "OK", peerFrom)
         val msgId = headers["message-id"].orEmpty()
         val contentType = headers["content-type"] ?: "message/cpim"
-        if (msgId.isNotEmpty() && bodyBytes != null) {
-            val buf = reassembly.getOrPut(msgId) { ByteArrayOutputStream2() }
-            if (buf.currentSize + bodyBytes.size > MAX_BODY_BYTES) {
-                reassembly.remove(msgId)
-                return
-            }
-            buf.write(bodyBytes)
-            // Single-chunk fast path: Byte-Range 1-N/N delivers now.
-            if (range == null || isCompleteRange(range)) {
-                reassembly.remove(msgId)
-                val complete = buf.toBytes()
-                if (complete.isNotEmpty()) onChunk(contentType, complete)
-            }
-        } else if (bodyBytes != null && bodyBytes.isNotEmpty()) {
-            onChunk(contentType, bodyBytes)
+        if (bodyBytes != null) {
+            deliverSendBody(reassembly, msgId, contentType, range, bodyBytes, onChunk)
+        }
+    }
+
+    private fun deliverSendBody(
+        reassembly: MutableMap<String, ByteArrayOutputStream2>,
+        msgId: String,
+        contentType: String,
+        range: String?,
+        bodyBytes: ByteArray,
+        onChunk: (String, ByteArray) -> Unit,
+    ) {
+        if (msgId.isEmpty()) {
+            if (bodyBytes.isNotEmpty()) onChunk(contentType, bodyBytes)
+            return
+        }
+        if (msgId !in reassembly && reassembly.size >= MAX_REASSEMBLY_ENTRIES) {
+            Log.status(TAG, "MSRP reassembly map full ($MAX_REASSEMBLY_ENTRIES); dropping $msgId")
+            return
+        }
+        val buf = reassembly.getOrPut(msgId) { ByteArrayOutputStream2() }
+        if (buf.currentSize + bodyBytes.size > MAX_BODY_BYTES) {
+            reassembly.remove(msgId)
+            return
+        }
+        buf.write(bodyBytes)
+        if (range == null || isCompleteRange(range)) {
+            reassembly.remove(msgId)
+            val complete = buf.toBytes()
+            if (complete.isNotEmpty()) onChunk(contentType, complete)
         }
     }
 
@@ -506,7 +528,8 @@ object RcsMsrp {
         return runCatching {
             val sb = StringBuilder()
             var exceeded = false
-            while (true) {
+            var lineCount = 0
+            while (lineCount++ < MAX_BODY_LINES) {
                 val line = input.readLine()
                 if (line == null || line.startsWith("-------$txid")) break
                 if (!exceeded) {
@@ -518,7 +541,7 @@ object RcsMsrp {
                     }
                 }
             }
-            if (exceeded) return@runCatching null
+            if (exceeded || lineCount > MAX_BODY_LINES) return@runCatching null
             // The CRLF immediately before the end-marker is framing, not
             // body: drop exactly one so delivered bytes match what was sent.
             if (sb.endsWith("\r\n")) sb.setLength(sb.length - 2)

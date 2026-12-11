@@ -1,13 +1,12 @@
 package com.vayunmathur.communicate.data.whatsapp.e2e
 
-import com.vayunmathur.library.log.Log
 import com.vayunmathur.communicate.data.whatsapp.WhatsAppAuthData
 import com.vayunmathur.communicate.data.whatsapp.WhatsAppDatabase
-import com.vayunmathur.communicate.data.whatsapp.WhatsAppE2EPreKey
-import com.vayunmathur.communicate.data.whatsapp.WhatsAppE2ESenderKey
-import com.vayunmathur.communicate.data.whatsapp.WhatsAppE2ESession
 import com.vayunmathur.communicate.data.whatsapp.WhatsAppProtocol
+import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 
@@ -20,26 +19,29 @@ import kotlin.io.encoding.ExperimentalEncodingApi
  */
 @OptIn(ExperimentalEncodingApi::class)
 class WhatsAppE2E(
-    private val db: WhatsAppDatabase,
-    private val auth: WhatsAppAuthData,
+    internal val db: WhatsAppDatabase,
+    internal val auth: WhatsAppAuthData,
 ) {
 
     /** Raw 32-byte identity public key for upload. */
     val ownIdentityPublicKey: ByteArray = b64(auth.identityPublicKey)
 
-    private val ownIdentityPrivate: ByteArray = b64(auth.identityPrivateKey)
-    private val ownSignedPreKeyPrivate: ByteArray = b64(auth.signedPreKeyPrivate)
-    private val ownSignedPreKeyPublic: ByteArray = b64(auth.signedPreKeyPublic)
+    internal val ownIdentityPrivate: ByteArray = b64(auth.identityPrivateKey)
+    internal val ownSignedPreKeyPrivate: ByteArray = b64(auth.signedPreKeyPrivate)
 
-    private val ownUser: String = auth.wid.substringBefore("@").substringBefore(":").substringBefore(".")
-    private val ownDeviceId: Int = auth.deviceId
-    private val storeLock = Any()
+    internal val ownUser: String = auth.wid.substringBefore("@").substringBefore(":").substringBefore(".")
+    internal val ownDeviceId: Int = auth.deviceId
+    internal val storeMutex = Mutex()
+
+    // Legacy synchronous compatibility bridge for non-suspend callers (e.g. :communicate tests).
+    // All production coroutine callers in :communicate-dev use the *Suspend extensions directly.
+    private fun <T> runStoreBlocking(block: suspend () -> T): T = runBlocking(Dispatchers.IO) { block() }
 
     // -----------------------------------------------------------------------
     // JID parsing — matches whatsmeow JID.SignalAddress: name=user, deviceId=device
     // -----------------------------------------------------------------------
 
-    private fun parseJid(jid: String): Pair<String, Int> {
+    internal fun parseJid(jid: String): Pair<String, Int> {
         val local = jid.substringBefore("@")
         val user = local.substringBefore(":").substringBefore(".")
         val device = local.substringAfter(":", "0").toIntOrNull() ?: 0
@@ -48,73 +50,20 @@ class WhatsAppE2E(
 
     fun signalAddress(jid: String): Pair<String, Int> = parseJid(jid)
 
-    fun hasSession(jid: String): Boolean {
-        val (name, dev) = parseJid(jid)
-        return runBlocking { db.e2eSessionDao().exists(name, dev) }
-    }
+    fun hasSession(jid: String): Boolean = runStoreBlocking { hasSessionSuspend(jid) }
 
-    fun deleteSession(jid: String) = synchronized(storeLock) {
-        val (name, dev) = parseJid(jid)
-        runBlocking { db.e2eSessionDao().delete(name, dev) }
-    }
+    fun deleteSession(jid: String) = runStoreBlocking { deleteSessionSuspend(jid) }
 
     // -- 1:1 encrypt / decrypt ------------------------------------------------
 
     /** An encrypted 1:1 message: wire type (pkmsg/msg) and ciphertext. */
     data class EncResult(val type: String, val data: ByteArray)
 
-    fun encryptDM(jid: String, paddedPlaintext: ByteArray): EncResult = synchronized(storeLock) {
-        val (name, dev) = parseJid(jid)
-        val entity = runBlocking { db.e2eSessionDao().get(name, dev) }
-            ?: throw IllegalStateException("No session for $jid")
-        val result = RustWhatsAppCrypto.encryptSplit(entity.record, paddedPlaintext)
-        runBlocking {
-            db.e2eSessionDao().insert(WhatsAppE2ESession(name, dev, result.newSession))
-        }
-        EncResult(if (result.isPreKey) "pkmsg" else "msg", result.body)
-    }
+    fun encryptDM(jid: String, paddedPlaintext: ByteArray): EncResult =
+        runStoreBlocking { encryptDMSuspend(jid, paddedPlaintext) }
 
-    fun decryptDM(jid: String, isPreKey: Boolean, ciphertext: ByteArray): ByteArray = synchronized(storeLock) {
-        val (name, dev) = parseJid(jid)
-        if (isPreKey) {
-            // Inbound pkmsg: X3DH bob side + first message.
-            val preKeyId = parsePreKeyIdFromMessage(ciphertext)
-            val oneTimePriv: ByteArray? = if (preKeyId != null) {
-                val entity = runBlocking { db.e2ePreKeyDao().get(preKeyId) }
-                entity?.let { rec ->
-                    // record = private(32) || public(32)
-                    if (rec.record.size >= IDENTITY_KEY_SIZE) {
-                        rec.record.copyOfRange(0, IDENTITY_KEY_SIZE)
-                    } else {
-                        null
-                    }
-                }
-            } else null
-
-            val decrypted = RustWhatsAppCrypto.decryptPreKeySplit(
-                localIdentityPrivate = ownIdentityPrivate,
-                localIdentityPublic = ownIdentityPublicKey,
-                signedPreKeyPrivate = ownSignedPreKeyPrivate,
-                oneTimePrivate = oneTimePriv,
-                preKeyMessageBytes = ciphertext,
-            )
-            runBlocking {
-                db.e2eSessionDao().insert(WhatsAppE2ESession(name, dev, decrypted.newSession))
-                if (preKeyId != null) {
-                    try { db.e2ePreKeyDao().delete(preKeyId) } catch (_: Exception) {}
-                }
-            }
-            decrypted.plaintext
-        } else {
-            val entity = runBlocking { db.e2eSessionDao().get(name, dev) }
-                ?: throw IllegalStateException("No session for $jid (msg)")
-            val decrypted = RustWhatsAppCrypto.decryptMessageSplit(entity.record, ciphertext)
-            runBlocking {
-                db.e2eSessionDao().insert(WhatsAppE2ESession(name, dev, decrypted.newSession))
-            }
-            decrypted.plaintext
-        }
-    }
+    fun decryptDM(jid: String, isPreKey: Boolean, ciphertext: ByteArray): ByteArray =
+        runStoreBlocking { decryptDMSuspend(jid, isPreKey, ciphertext) }
 
     // -- Parsed bundle --------------------------------------------------------
 
@@ -129,100 +78,29 @@ class WhatsAppE2E(
         val identityKey: ByteArray, // 32
     )
 
-    fun processPreKeyBundle(jid: String, bundle: ParsedPreKeyBundle) = synchronized(storeLock) {
-        val (name, dev) = parseJid(jid)
-        val sessionBytes = RustWhatsAppCrypto.processPreKeyBundle(
-            localIdentityPrivate = ownIdentityPrivate,
-            localIdentityPublic = ownIdentityPublicKey,
-            localRegistrationId = auth.registrationId,
-            registrationId = bundle.registrationId,
-            preKeyId = bundle.preKeyId ?: -1,
-            preKeyPublic = bundle.preKeyPublic,
-            signedPreKeyId = bundle.signedPreKeyId,
-            signedPreKeyPublic = bundle.signedPreKeyPublic,
-            signedPreKeySignature = bundle.signedPreKeySignature,
-            identityKey = bundle.identityKey,
-        ) ?: throw IllegalStateException("Rust processPreKeyBundle returned null")
-        runBlocking {
-            db.e2eSessionDao().insert(WhatsAppE2ESession(name, dev, sessionBytes))
-        }
-    }
+    fun processPreKeyBundle(jid: String, bundle: ParsedPreKeyBundle) =
+        runStoreBlocking { processPreKeyBundleSuspend(jid, bundle) }
 
     // -- Group (sender key) ---------------------------------------------------
 
-    fun createSenderKeyDistribution(groupJid: String): ByteArray = synchronized(storeLock) {
-        // Always mint a new sender key (matches GroupSessionBuilder.create overwriting).
-        val created = RustWhatsAppCrypto.createSenderKeySplit()
-        runBlocking {
-            db.e2eSenderKeyDao().insert(
-                WhatsAppE2ESenderKey(ownUser, ownDeviceId, groupJid, created.state)
-            )
-        }
-        created.skdm
-    }
+    fun createSenderKeyDistribution(groupJid: String): ByteArray =
+        runStoreBlocking { createSenderKeyDistributionSuspend(groupJid) }
 
     /**
      * Atomically mint a sender key for [groupJid] and encrypt [paddedPlaintext] under that exact
      * key so the returned `(skdm, ciphertext)` pair always shares the same key id and chain.
      */
     fun encryptGroupWithDistribution(groupJid: String, paddedPlaintext: ByteArray): Pair<ByteArray, ByteArray> =
-        synchronized(storeLock) {
-            val created = RustWhatsAppCrypto.createSenderKeySplit()
-            val encrypted = RustWhatsAppCrypto.encryptGroupSplit(created.state, paddedPlaintext)
-            runBlocking {
-                db.e2eSenderKeyDao().insert(
-                    WhatsAppE2ESenderKey(ownUser, ownDeviceId, groupJid, encrypted.newState),
-                )
-            }
-            created.skdm to encrypted.data
-        }
+        runStoreBlocking { encryptGroupWithDistributionSuspend(groupJid, paddedPlaintext) }
 
     fun processSenderKeyDistribution(groupJid: String, senderJid: String, skdmBytes: ByteArray) =
-        synchronized(storeLock) {
-            val (sName, sDev) = parseJid(senderJid)
-            val stateBytes = RustWhatsAppCrypto.processSenderKey(skdmBytes)
-                ?: throw IllegalStateException("processSenderKey returned null")
-            runBlocking {
-                db.e2eSenderKeyDao().insert(
-                    WhatsAppE2ESenderKey(sName, sDev, groupJid, stateBytes)
-                )
-            }
-        }
+        runStoreBlocking { processSenderKeyDistributionSuspend(groupJid, senderJid, skdmBytes) }
 
-    fun encryptGroup(groupJid: String, paddedPlaintext: ByteArray): ByteArray = synchronized(storeLock) {
-        var stateEntity = runBlocking { db.e2eSenderKeyDao().get(ownUser, ownDeviceId, groupJid) }
-        if (stateEntity == null) {
-            // No sender key yet — create one (first group message).
-            val created = RustWhatsAppCrypto.createSenderKeySplit()
-            runBlocking {
-                db.e2eSenderKeyDao().insert(
-                    WhatsAppE2ESenderKey(ownUser, ownDeviceId, groupJid, created.state)
-                )
-            }
-            stateEntity = runBlocking { db.e2eSenderKeyDao().get(ownUser, ownDeviceId, groupJid) }
-                ?: throw IllegalStateException("Failed to create sender key")
-        }
-        val encrypted = RustWhatsAppCrypto.encryptGroupSplit(stateEntity.record, paddedPlaintext)
-        runBlocking {
-            db.e2eSenderKeyDao().insert(
-                WhatsAppE2ESenderKey(ownUser, ownDeviceId, groupJid, encrypted.newState)
-            )
-        }
-        encrypted.data
-    }
+    fun encryptGroup(groupJid: String, paddedPlaintext: ByteArray): ByteArray =
+        runStoreBlocking { encryptGroupSuspend(groupJid, paddedPlaintext) }
 
-    fun decryptGroup(groupJid: String, senderJid: String, ciphertext: ByteArray): ByteArray = synchronized(storeLock) {
-        val (sName, sDev) = parseJid(senderJid)
-        val entity = runBlocking { db.e2eSenderKeyDao().get(sName, sDev, groupJid) }
-            ?: throw IllegalStateException("No sender key for $senderJid in $groupJid")
-        val decrypted = RustWhatsAppCrypto.decryptGroupSplit(entity.record, ciphertext)
-        runBlocking {
-            db.e2eSenderKeyDao().insert(
-                WhatsAppE2ESenderKey(sName, sDev, groupJid, decrypted.newState)
-            )
-        }
-        decrypted.data
-    }
+    fun decryptGroup(groupJid: String, senderJid: String, ciphertext: ByteArray): ByteArray =
+        runStoreBlocking { decryptGroupSuspend(groupJid, senderJid, ciphertext) }
 
     // -- Prekey seeding & upload ---------------------------------------------
 
@@ -235,73 +113,15 @@ class WhatsAppE2E(
         // no-op
     }
 
-    private data class LocalPreKey(val id: Int, val publicKey: ByteArray)
+    fun buildPreKeyUploadContent(initialUpload: Boolean): List<WhatsAppProtocol.Node> =
+        runStoreBlocking { buildPreKeyUploadContentSuspend(initialUpload) }
 
-    private fun generatePreKeys(count: Int): List<LocalPreKey> = synchronized(storeLock) {
-        val maxId = runBlocking { db.e2ePreKeyDao().getMaxId() }
-        val entities = ArrayList<WhatsAppE2EPreKey>(count)
-        val locals = ArrayList<LocalPreKey>(count)
-        for (i in 1..count) {
-            val id = maxId + i
-            val kp = RustWhatsAppCrypto.generateKeyPairSplit()
-            // Store as private||public (64 bytes) — private needed for inbound pkmsg.
-            val record = kp.privateKey + kp.publicKey
-            entities.add(WhatsAppE2EPreKey(id, record, uploaded = false))
-            locals.add(LocalPreKey(id, kp.publicKey))
-        }
-        runBlocking { db.e2ePreKeyDao().insertAll(entities) }
-        locals
-    }
+    fun markPreKeysUploaded() = runStoreBlocking { markPreKeysUploadedSuspend() }
 
-    fun buildPreKeyUploadContent(initialUpload: Boolean): List<WhatsAppProtocol.Node> {
-        val wanted = if (initialUpload) INITIAL_PREKEY_UPLOAD else REFILL_PREKEY_COUNT
-        val records = generatePreKeys(wanted)
+    fun buildRetryReceiptKeysNode(accountDeviceIdentity: ByteArray?): WhatsAppProtocol.Node =
+        runStoreBlocking { buildRetryReceiptKeysNodeSuspend(accountDeviceIdentity) }
 
-        val regBytes = ByteArray(REGISTRATION_ID_SIZE)
-        regBytes[0] = (auth.registrationId ushr SHIFT_BYTE3).toByte()
-        regBytes[1] = (auth.registrationId ushr SHIFT_BYTE2).toByte()
-        regBytes[2] = (auth.registrationId ushr SHIFT_BYTE1).toByte()
-        regBytes[REGISTRATION_ID_SIZE - 1] = auth.registrationId.toByte()
-
-        val listNode = WhatsAppProtocol.Node(
-            tag = "list",
-            content = records.map { preKeyToNode(it.id, it.publicKey, null) },
-        )
-        val signedNode = preKeyToNode(
-            auth.signedPreKeyId,
-            b64(auth.signedPreKeyPublic),
-            b64(auth.signedPreKeySignature),
-        )
-
-        return listOf(
-            WhatsAppProtocol.Node(tag = "registration", data = regBytes),
-            WhatsAppProtocol.Node(tag = "type", data = byteArrayOf(PREKEY_VERSION_BYTE)),
-            WhatsAppProtocol.Node(tag = "identity", data = ownIdentityPublicKey),
-            listNode,
-            signedNode,
-        )
-    }
-
-    fun markPreKeysUploaded() {
-        val maxId = runBlocking { db.e2ePreKeyDao().getMaxId() }
-        runBlocking { db.e2ePreKeyDao().markUploadedUpTo(maxId) }
-    }
-
-    fun buildRetryReceiptKeysNode(accountDeviceIdentity: ByteArray?): WhatsAppProtocol.Node {
-        val oneTime = generatePreKeys(1).first()
-        val children = mutableListOf(
-            WhatsAppProtocol.Node(tag = "type", data = byteArrayOf(PREKEY_VERSION_BYTE)),
-            WhatsAppProtocol.Node(tag = "identity", data = ownIdentityPublicKey),
-            preKeyToNode(oneTime.id, oneTime.publicKey, null),
-            preKeyToNode(auth.signedPreKeyId, b64(auth.signedPreKeyPublic), b64(auth.signedPreKeySignature)),
-        )
-        if (accountDeviceIdentity != null) {
-            children.add(WhatsAppProtocol.Node(tag = "device-identity", data = accountDeviceIdentity))
-        }
-        return WhatsAppProtocol.Node(tag = "keys", content = children)
-    }
-
-    private fun preKeyToNode(id: Int, pub32: ByteArray, signature: ByteArray?): WhatsAppProtocol.Node {
+    internal fun preKeyToNode(id: Int, pub32: ByteArray, signature: ByteArray?): WhatsAppProtocol.Node {
         val idBytes = byteArrayOf(
             (id ushr SHIFT_BYTE2).toByte(),
             (id ushr SHIFT_BYTE1).toByte(),
@@ -387,13 +207,13 @@ class WhatsAppE2E(
 
     /** Crypto size constants and logging tag for [WhatsAppE2E]. */
     companion object {
-        private const val TAG = "WhatsAppE2E"
-        private const val IDENTITY_KEY_SIZE = 32
+        internal const val TAG = "WhatsAppE2E"
+        internal const val IDENTITY_KEY_SIZE = 32
         private const val SIGNATURE_SIZE = 64
         private const val SIGNED_MESSAGE_SIZE = 33
-        private const val INITIAL_PREKEY_UPLOAD = 812
-        private const val REFILL_PREKEY_COUNT = 50
-        private const val REGISTRATION_ID_SIZE = 4
+        internal const val INITIAL_PREKEY_UPLOAD = 812
+        internal const val REFILL_PREKEY_COUNT = 50
+        internal const val REGISTRATION_ID_SIZE = 4
         private const val KEY_ID_SIZE = 3
         private const val BYTE_MASK = 0xFF
         private const val VARINT_MASK = 0x7F
@@ -401,12 +221,17 @@ class WhatsAppE2E(
         private const val VARINT_BITS = 7
         private const val FIELD_SHIFT = 3
         private const val WIRE_TYPE_MASK = 7
-        private const val SHIFT_BYTE1 = 8
-        private const val SHIFT_BYTE2 = 16
-        private const val SHIFT_BYTE3 = 24
-        private const val PREKEY_VERSION_BYTE: Byte = 0x05
+        private const val WIRE_FIXED64 = 1
+        private const val WIRE_LENGTH_DELIMITED = 2
+        private const val WIRE_FIXED32 = 5
+        private const val FIXED64_SIZE = 8
+        private const val FIXED32_SIZE = 4
+        internal const val SHIFT_BYTE1 = 8
+        internal const val SHIFT_BYTE2 = 16
+        internal const val SHIFT_BYTE3 = 24
+        internal const val PREKEY_VERSION_BYTE: Byte = 0x05
 
-        private fun b64(s: String): ByteArray = Base64.Default.decode(s)
+        internal fun b64(s: String): ByteArray = Base64.Default.decode(s)
 
         /**
          * Parse the optional preKeyId from a PreKeySignalMessage (version || protobuf).
@@ -458,9 +283,9 @@ class WhatsAppE2E(
 
         /** Skip one field payload; null when truncated/unsupported/overflowing. */
         private fun skipField(data: ByteArray, pos: Int, wireType: Int): Int? = when (wireType) {
-            1 -> if (data.size - pos >= 8) pos + 8 else null
-            5 -> if (data.size - pos >= 4) pos + 4 else null
-            2 -> {
+            WIRE_FIXED64 -> if (data.size - pos >= FIXED64_SIZE) pos + FIXED64_SIZE else null
+            WIRE_FIXED32 -> if (data.size - pos >= FIXED32_SIZE) pos + FIXED32_SIZE else null
+            WIRE_LENGTH_DELIMITED -> {
                 val (len, after) = readVarint(data, pos)
                 val length = len ?: return null
                 if (length < 0L || length > (data.size - after).toLong()) null else after + length.toInt()

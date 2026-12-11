@@ -12,9 +12,9 @@ import com.vayunmathur.communicate.data.signal.e2e.SignalE2E
 import com.vayunmathur.communicate.data.signal.e2e.acceptIdentity
 import com.vayunmathur.communicate.data.signal.e2e.callIdentityKey
 import com.vayunmathur.communicate.data.signal.e2e.deviceIdsWithSessions
-import com.vayunmathur.communicate.data.signal.e2e.ensureLastResortKyberPreKey
+import com.vayunmathur.communicate.data.signal.e2e.ensureLastResortKyberPreKeySuspend
 import com.vayunmathur.communicate.data.signal.e2e.ensureLocalPreKeys
-import com.vayunmathur.communicate.data.signal.e2e.ensureOneTimePreKeys
+import com.vayunmathur.communicate.data.signal.e2e.ensureOneTimePreKeysSuspend
 import com.vayunmathur.communicate.data.signal.e2e.ensureSignedPreKey
 import com.vayunmathur.communicate.data.signal.e2e.hasSignedPreKeyMatching
 import com.vayunmathur.communicate.data.signal.e2e.remoteRegistrationId
@@ -330,12 +330,12 @@ class SignalSlice2E2ETest {
     fun ensureOneTimeAndKyberRefill_paths() = runTest {
         e2eA.ensureLocalPreKeys()
         // At floor: no refill.
-        assertTrue(e2eA.ensureOneTimePreKeys().isEmpty())
-        assertNull(e2eA.ensureLastResortKyberPreKey())
+        assertTrue(e2eA.ensureOneTimePreKeysSuspend().isEmpty())
+        assertNull(e2eA.ensureLastResortKyberPreKeySuspend())
         // Drain one-time keys below the floor: refill produces a batch.
         val dao = dbA.e2ePreKeyDao()
         dao.getAll().take(95).forEach { dao.delete(it.id) }
-        val refill = e2eA.ensureOneTimePreKeys()
+        val refill = e2eA.ensureOneTimePreKeysSuspend()
         assertTrue(refill.isNotEmpty())
     }
 

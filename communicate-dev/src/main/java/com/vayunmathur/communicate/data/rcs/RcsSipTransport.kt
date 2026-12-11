@@ -21,6 +21,7 @@ import kotlin.coroutines.resume
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -273,6 +274,7 @@ object RcsSipTransport {
         RcsProvisioningWatcher.unwatch()
         RcsMsrpListen.stop()
         RcsImsNetwork.reset()
+        scope.coroutineContext.cancelChildren()
         connection = null
         configVersion = -1L
         activeSubId = SubscriptionManager.INVALID_SUBSCRIPTION_ID

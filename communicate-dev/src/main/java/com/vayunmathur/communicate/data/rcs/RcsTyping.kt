@@ -1,9 +1,13 @@
 package com.vayunmathur.communicate.data.rcs
 
-import android.content.Context
+import com.vayunmathur.library.log.Log
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -28,6 +32,8 @@ object RcsTyping {
     /** Minimum gap between active reports (avoid a MESSAGE per keystroke). */
     const val ACTIVE_THROTTLE_MS = 10_000L
     internal const val IDLE_SLACK_MS = 500L
+
+    private const val TAG = "RcsTyping"
 
     /**
      * Send an is-composing notification to [recipient]. Prefers the
@@ -59,6 +65,9 @@ object RcsTyping {
                 "Content-Type: application/im-iscomposing+xml",
             )
             RcsSipTransport.sendSipMessage(startLine, typingHeaders, content)
+        }.onFailure { err ->
+            if (err is CancellationException) throw err
+            Log.status(TAG, "sendComposing failed for $recipient", err)
         }.getOrDefault(false)
     }
 }
@@ -70,15 +79,21 @@ object RcsTyping {
  * in-memory. Never throws.
  */
 object RcsTypingThrottle {
-    private data class Clock(var lastActiveSentMs: Long = 0L, var idleDueMs: Long = 0L)
+    private data class Clock(
+        @Volatile var lastActiveSentMs: Long = 0L,
+        @Volatile var idleDueMs: Long = 0L,
+    )
 
-    private val clocks = java.util.concurrent.ConcurrentHashMap<String, Clock>()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val clocks = ConcurrentHashMap<String, Clock>()
+    private val idleJobs = ConcurrentHashMap<String, Job>()
 
     suspend fun onDraftChanged(recipient: String, draft: String) {
         if (!RcsFeature.enabled || recipient.isBlank()) return
         val now = System.currentTimeMillis()
         val clock = clocks.getOrPut(recipient) { Clock() }
         if (draft.isBlank()) {
+            idleJobs.remove(recipient)?.cancel()
             // Cleared: idle immediately (once).
             if (clock.idleDueMs != 0L) {
                 clock.idleDueMs = 0L
@@ -90,10 +105,10 @@ object RcsTypingThrottle {
             clock.lastActiveSentMs = now
             RcsTyping.sendComposing(recipient, true)
         }
-        clock.idleDueMs = now + RcsTyping.IDLE_AFTER_MS
-        // Schedule the idle report (idempotent: only the latest due fires).
-        val due = clock.idleDueMs
-        CoroutineScope(Dispatchers.IO).launch {
+        val due = now + RcsTyping.IDLE_AFTER_MS
+        clock.idleDueMs = due
+        // Schedule one idle timer per recipient; cancel any prior pending timer so rapid typing never leaks jobs.
+        val job = scope.launch {
             delay(RcsTyping.IDLE_AFTER_MS + RcsTyping.IDLE_SLACK_MS)
             val current = clocks[recipient] ?: return@launch
             if (current.idleDueMs == due && System.currentTimeMillis() >= due) {
@@ -101,10 +116,12 @@ object RcsTypingThrottle {
                 RcsTyping.sendComposing(recipient, false)
             }
         }
+        idleJobs.put(recipient, job)?.cancel()
     }
 
-    /** Drop the clock (conversation closed). */
+    /** Drop the clock and cancel any pending idle timer (conversation closed). */
     fun clear(recipient: String) {
+        idleJobs.remove(recipient)?.cancel()
         clocks.remove(recipient)
     }
 }

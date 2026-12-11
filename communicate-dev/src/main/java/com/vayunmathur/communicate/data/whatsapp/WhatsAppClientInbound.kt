@@ -4,11 +4,15 @@ import com.vayunmathur.communicate.data.whatsapp.WhatsAppClient.State
 import com.vayunmathur.communicate.data.whatsapp.buildAck
 import com.vayunmathur.communicate.data.whatsapp.decodeNode
 import com.vayunmathur.communicate.data.whatsapp.decryptPollVote
+import com.vayunmathur.communicate.data.whatsapp.e2e.decryptDMSuspend
+import com.vayunmathur.communicate.data.whatsapp.e2e.decryptGroupSuspend
+import com.vayunmathur.communicate.data.whatsapp.e2e.processSenderKeyDistributionSuspend
 import com.vayunmathur.communicate.data.whatsapp.encodeNode
-import com.vayunmathur.communicate.data.whatsapp.parseMessage
+import com.vayunmathur.communicate.data.whatsapp.parseMessageSuspending
 import com.vayunmathur.communicate.data.whatsapp.pollCreation
 import com.vayunmathur.communicate.data.whatsapp.proto.WhatsAppE2EProto
 import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 private const val MS_PER_SECOND = 1000L
@@ -212,22 +216,8 @@ private suspend fun WhatsAppClient.decryptChatMessage(node: WhatsAppProtocol.Nod
 
     val crypto = authData?.let { ensureE2E(it) }
     var decryptFailed = false
-    val message = WhatsAppProtocol.parseMessage(node) { senderJid, encType, data ->
-        if (crypto == null) {
-            decryptFailed = true
-            return@parseMessage null
-        }
-        val result = try {
-            when (encType) {
-                "pkmsg" -> crypto.decryptDM(senderJid, isPreKey = true, ciphertext = data)
-                "msg" -> crypto.decryptDM(senderJid, isPreKey = false, ciphertext = data)
-                "skmsg" -> crypto.decryptGroup(node.attrs["from"] ?: "", senderJid, data)
-                else -> null
-            }
-        } catch (expected: Exception) {
-            Log.error(TAG, "E2E decrypt failed ($encType) from $senderJid", expected)
-            null
-        }
+    val message = WhatsAppProtocol.parseMessageSuspending(node) { senderJid, encType, data ->
+        val result = decryptInboundPayload(crypto, node.attrs["from"].orEmpty(), senderJid, encType, data)
         if (result == null) decryptFailed = true
         result
     } ?: return null
@@ -243,6 +233,29 @@ private suspend fun WhatsAppClient.decryptChatMessage(node: WhatsAppProtocol.Nod
         return null
     }
     return message
+}
+
+private suspend fun decryptInboundPayload(
+    crypto: com.vayunmathur.communicate.data.whatsapp.e2e.WhatsAppE2E?,
+    fromJid: String,
+    senderJid: String,
+    encType: String,
+    data: ByteArray,
+): ByteArray? {
+    if (crypto == null) return null
+    return try {
+        when (encType) {
+            "pkmsg" -> crypto.decryptDMSuspend(senderJid, isPreKey = true, ciphertext = data)
+            "msg" -> crypto.decryptDMSuspend(senderJid, isPreKey = false, ciphertext = data)
+            "skmsg" -> crypto.decryptGroupSuspend(fromJid, senderJid, data)
+            else -> null
+        }
+    } catch (expected: CancellationException) {
+        throw expected
+    } catch (expected: Exception) {
+        Log.error(WhatsAppClient.TAG, "E2E decrypt failed ($encType) from $senderJid", expected)
+        null
+    }
 }
 
 /**
@@ -318,11 +331,13 @@ private suspend fun WhatsAppClient.processSkdm(
 ) {
     val crypto = authData?.let { ensureE2E(it) } ?: return
     try {
-        crypto.processSenderKeyDistribution(
+        crypto.processSenderKeyDistributionSuspend(
             message.from,
             message.participant ?: message.from,
             skdm.axolotlSenderKeyDistributionMessage.toByteArray(),
         )
+    } catch (expected: CancellationException) {
+        throw expected
     } catch (expected: Exception) {
         Log.status(TAG, "Failed to process SKDM", expected)
     }

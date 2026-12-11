@@ -6,7 +6,9 @@ import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -144,13 +146,14 @@ object RcsMsrpListen {
         listen = null
         appContext = null
         pendingPaths.clear()
+        scope.coroutineContext.cancelChildren()
     }
 
     private suspend fun acceptLoop(
         bound: RcsImsNetwork.ListenSocket,
         onAccepted: (String, java.net.Socket, AcceptedHead) -> Unit,
     ) = withContext(Dispatchers.IO) {
-        while (!bound.server.isClosed && RcsFeature.enabled) {
+        while (currentCoroutineContext().isActive && !bound.server.isClosed && RcsFeature.enabled) {
             val socket = runCatching { bound.server.accept() }.getOrNull() ?: break
             runCatching { socket.soTimeout = 0 }
             scope.launch { routeAccepted(socket, onAccepted) }

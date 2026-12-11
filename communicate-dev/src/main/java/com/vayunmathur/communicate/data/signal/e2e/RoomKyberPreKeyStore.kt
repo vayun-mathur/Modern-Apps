@@ -4,6 +4,7 @@ import android.util.Base64
 import com.vayunmathur.communicate.data.signal.SignalDatabase
 import com.vayunmathur.communicate.data.signal.SignalE2EKyberPreKey
 import com.vayunmathur.communicate.data.signal.SignalE2EKyberUsedBaseKey
+import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.runBlocking
 import org.signal.libsignal.protocol.InvalidKeyIdException
 import org.signal.libsignal.protocol.ReusedBaseKeyException
@@ -13,14 +14,19 @@ import org.signal.libsignal.protocol.state.KyberPreKeyStore
 
 /**
  * [KyberPreKeyStore] backed by Room (split from [PersistentSignalProtocolStore] for file length).
- * Behavior identical; wired via interface delegation.
+ *
+ * libsignal's [KyberPreKeyStore] interface is strictly synchronous Java, so DAO calls bridge via
+ * [runDao] (`runBlocking`). Callers must always invoke libsignal crypto off the main thread.
  */
 class RoomKyberPreKeyStore(private val db: SignalDatabase) : KyberPreKeyStore {
 
     private val replayLock = Any()
 
+    // Required non-main blocking bridge for libsignal's synchronous KyberPreKeyStore Java interface.
+    private fun <T> runDao(block: suspend () -> T): T = runBlocking { block() }
+
     override fun loadKyberPreKey(kyberPreKeyId: Int): KyberPreKeyRecord {
-        val stored = runBlocking { db.e2eKyberPreKeyDao().get(kyberPreKeyId) }
+        val stored = runDao { db.e2eKyberPreKeyDao().get(kyberPreKeyId) }
             ?: throw InvalidKeyIdException("no kyber pre-key $kyberPreKeyId")
         return try {
             KyberPreKeyRecord(stored.record)
@@ -30,15 +36,22 @@ class RoomKyberPreKeyStore(private val db: SignalDatabase) : KyberPreKeyStore {
     }
 
     override fun loadKyberPreKeys(): List<KyberPreKeyRecord> =
-        runBlocking { db.e2eKyberPreKeyDao().getAll() }
-            .mapNotNull { runCatching { KyberPreKeyRecord(it.record) }.getOrNull() }
+        runDao { db.e2eKyberPreKeyDao().getAll() }
+            .mapNotNull { row ->
+                try {
+                    KyberPreKeyRecord(row.record)
+                } catch (expected: Exception) {
+                    Log.status(TAG, "skipping unreadable kyber pre-key ${row.id}", expected)
+                    null
+                }
+            }
 
     override fun storeKyberPreKey(kyberPreKeyId: Int, record: KyberPreKeyRecord) {
         storeKyberPreKey(kyberPreKeyId, record, lastResort = false)
     }
 
     fun storeKyberPreKey(kyberPreKeyId: Int, record: KyberPreKeyRecord, lastResort: Boolean) {
-        runBlocking {
+        runDao {
             db.e2eKyberPreKeyDao().insert(
                 SignalE2EKyberPreKey(id = kyberPreKeyId, record = record.serialize(), lastResort = lastResort),
             )
@@ -46,7 +59,7 @@ class RoomKyberPreKeyStore(private val db: SignalDatabase) : KyberPreKeyStore {
     }
 
     override fun containsKyberPreKey(kyberPreKeyId: Int): Boolean =
-        runBlocking { db.e2eKyberPreKeyDao().exists(kyberPreKeyId) }
+        runDao { db.e2eKyberPreKeyDao().exists(kyberPreKeyId) }
 
     /**
      * One-time keys are consumed. Last-resort keys stay, but the
@@ -55,24 +68,21 @@ class RoomKyberPreKeyStore(private val db: SignalDatabase) : KyberPreKeyStore {
      */
     override fun markKyberPreKeyUsed(kyberPreKeyId: Int, signedPreKeyId: Int, baseKey: ECPublicKey) {
         synchronized(replayLock) {
-            val stored = runBlocking { db.e2eKyberPreKeyDao().get(kyberPreKeyId) } ?: return
-            if (!stored.lastResort) {
-                runBlocking {
+            runDao {
+                val stored = db.e2eKyberPreKeyDao().get(kyberPreKeyId) ?: return@runDao
+                if (!stored.lastResort) {
                     db.e2eKyberPreKeyDao().delete(kyberPreKeyId)
                     db.e2eKyberUsedBaseKeyDao().deleteForKyberPreKey(kyberPreKeyId)
+                    return@runDao
                 }
-                return
-            }
-            val baseKeyB64 = Base64.encodeToString(baseKey.serialize(), Base64.NO_WRAP)
-            val seen = runBlocking {
-                db.e2eKyberUsedBaseKeyDao().exists(kyberPreKeyId, signedPreKeyId, baseKeyB64)
-            }
-            if (seen) {
-                throw ReusedBaseKeyException(
-                    "kyber pre-key $kyberPreKeyId already used with signed pre-key $signedPreKeyId and this base key",
-                )
-            }
-            runBlocking {
+                val baseKeyB64 = Base64.encodeToString(baseKey.serialize(), Base64.NO_WRAP)
+                val seen = db.e2eKyberUsedBaseKeyDao().exists(kyberPreKeyId, signedPreKeyId, baseKeyB64)
+                if (seen) {
+                    throw ReusedBaseKeyException(
+                        "kyber pre-key $kyberPreKeyId already used with signed pre-key $signedPreKeyId " +
+                            "and this base key",
+                    )
+                }
                 db.e2eKyberUsedBaseKeyDao().insert(
                     SignalE2EKyberUsedBaseKey(
                         kyberPreKeyId = kyberPreKeyId,
@@ -82,5 +92,9 @@ class RoomKyberPreKeyStore(private val db: SignalDatabase) : KyberPreKeyStore {
                 )
             }
         }
+    }
+
+    private companion object {
+        const val TAG = "RoomKyberPreKeyStore"
     }
 }

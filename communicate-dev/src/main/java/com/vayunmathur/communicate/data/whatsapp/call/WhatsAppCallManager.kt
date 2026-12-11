@@ -5,8 +5,10 @@ import com.vayunmathur.library.log.Log
 import com.vayunmathur.communicate.data.whatsapp.WhatsAppProtocol
 import com.vayunmathur.communicate.data.whatsapp.padMessage
 import com.vayunmathur.communicate.data.whatsapp.unpadMessage
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -67,6 +69,7 @@ object WhatsAppCallManager {
     private var callKey: ByteArray? = null
     private var pendingRemoteSdp: String? = null
     private var callStartMs: Long = 0L
+    private var activeCallJob: Job? = null
 
     fun init(context: Context, bridge: Bridge) {
         if (appContext == null) appContext = context.applicationContext
@@ -83,7 +86,8 @@ object WhatsAppCallManager {
             phase = WhatsAppCallPhase.Outgoing, callId = callId, peerJid = jid,
             peerName = b.resolveName(jid).orEmpty(), isVideo = video,
         )
-        scope.launch {
+        activeCallJob?.cancel()
+        activeCallJob = scope.launch {
             runCatching {
                 val key = WhatsAppCallCrypto.generateCallKey()
                 callKey = key
@@ -92,26 +96,38 @@ object WhatsAppCallManager {
                 s.initialize()
                 val sdp = s.createOffer()
                 val encs = b.encryptCallKey(jid, WhatsAppProtocol.padMessage(key))
-                if (encs.isEmpty()) { fail(callId, "no_devices"); return@launch }
+                if (encs.isEmpty()) {
+                    fail(callId, "no_devices")
+                    return@launch
+                }
                 val node = WhatsAppCallSignaling.buildOffer(
                     to = jid, callId = callId, callCreator = b.ownJid, video = video,
                     encs = encs, stanzaId = b.newId(), sdp = sdp,
                 )
                 b.sendCallStanza(node)
                 emitPhase(callId, WhatsAppCallPhase.Outgoing, video)
-            }.onFailure { fail(callId, it.message ?: "place_failed") }
+            }.onFailure { err ->
+                if (err is CancellationException) throw err
+                fail(callId, err.message ?: "place_failed")
+            }
         }
     }
 
     fun hangup(reason: String = "hangup") {
         val b = bridge ?: return
         val st = _state.value
-        if (st.callId.isEmpty()) { endCall(st.callId, reason); return }
+        if (st.callId.isEmpty()) {
+            endCall(st.callId, reason)
+            return
+        }
         scope.launch {
             runCatching {
                 b.sendCallStanza(
                     WhatsAppCallSignaling.buildTerminate(st.peerJid, st.callId, b.ownJid, reason, b.newId()),
                 )
+            }.onFailure { err ->
+                if (err is CancellationException) throw err
+                Log.status(TAG, "failed to send call terminate stanza", err)
             }
             endCall(st.callId, reason)
         }
@@ -123,6 +139,9 @@ object WhatsAppCallManager {
         scope.launch {
             runCatching {
                 b.sendCallStanza(WhatsAppCallSignaling.buildReject(st.peerJid, st.callId, st.peerJid, b.newId()))
+            }.onFailure { err ->
+                if (err is CancellationException) throw err
+                Log.status(TAG, "failed to send call reject stanza", err)
             }
             endCall(st.callId, "rejected")
         }
@@ -132,10 +151,17 @@ object WhatsAppCallManager {
         val ctx = appContext ?: return
         val b = bridge ?: return
         val st = _state.value
-        val remoteSdp = pendingRemoteSdp ?: run { fail(st.callId, "no_offer_sdp"); return }
-        scope.launch {
+        val remoteSdp = pendingRemoteSdp ?: run {
+            fail(st.callId, "no_offer_sdp")
+            return
+        }
+        activeCallJob?.cancel()
+        activeCallJob = scope.launch {
             runCatching {
-                val s = session ?: newSession(ctx, st.isVideo).also { it.initialize(); session = it }
+                val s = session ?: newSession(ctx, st.isVideo).also {
+                    it.initialize()
+                    session = it
+                }
                 val answerSdp = s.createAnswer(remoteSdp)
                 b.sendCallStanza(
                     WhatsAppCallSignaling.buildAccept(
@@ -144,7 +170,10 @@ object WhatsAppCallManager {
                     ),
                 )
                 setActive(st.callId, st.isVideo)
-            }.onFailure { fail(st.callId, it.message ?: "answer_failed") }
+            }.onFailure { err ->
+                if (err is CancellationException) throw err
+                fail(st.callId, err.message ?: "answer_failed")
+            }
         }
     }
 
@@ -208,7 +237,8 @@ object WhatsAppCallManager {
             }
             return
         }
-        scope.launch {
+        activeCallJob?.cancel()
+        activeCallJob = scope.launch {
             runCatching {
                 val enc = inbound.enc
                 if (enc != null) {
@@ -226,17 +256,24 @@ object WhatsAppCallManager {
                         isVideo = inbound.isVideo, peerName = b.resolveName(inbound.from),
                     ),
                 )
-            }.onFailure { fail(inbound.callId, it.message ?: "offer_failed") }
+            }.onFailure { err ->
+                if (err is CancellationException) throw err
+                fail(inbound.callId, err.message ?: "offer_failed")
+            }
         }
     }
 
     private fun onAccept(inbound: WhatsAppCallSignaling.InboundCall) {
         val sdp = inbound.sdp ?: return
-        scope.launch {
+        activeCallJob?.cancel()
+        activeCallJob = scope.launch {
             runCatching {
                 session?.setRemoteAnswer(sdp)
                 setActive(inbound.callId, inbound.isVideo)
-            }.onFailure { fail(inbound.callId, it.message ?: "accept_failed") }
+            }.onFailure { err ->
+                if (err is CancellationException) throw err
+                fail(inbound.callId, err.message ?: "accept_failed")
+            }
         }
     }
 
@@ -278,6 +315,8 @@ object WhatsAppCallManager {
     }
 
     private fun cleanup() {
+        activeCallJob?.cancel()
+        activeCallJob = null
         runCatching { session?.close() }
         session = null
         callKey = null

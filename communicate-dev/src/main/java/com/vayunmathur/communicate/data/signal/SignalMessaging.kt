@@ -1,10 +1,10 @@
 package com.vayunmathur.communicate.data.signal
 
-import com.vayunmathur.library.log.Log
-import com.vayunmathur.communicate.data.signal.SignalAttachmentCipher
 import com.vayunmathur.communicate.data.signal.transport.SignalAttachmentUpload
 import com.vayunmathur.communicate.data.signal.transport.SignalPayload
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.network.NetworkClient
+import kotlinx.coroutines.CancellationException
 import org.whispersystems.signalservice.internal.push.SignalServiceProtos
 
 /**
@@ -48,15 +48,24 @@ suspend fun SignalClient.sendMessage(recipient: String, body: String): String? {
         return null
     }
     val sd = SignalServiceData(senderId = authData?.aci, isGroup = isGroup)
-    try { db?.cachedMessageDao()?.upsert(SignalCachedMessage(
-        messageId = id,
-        conversationId = aci,
-        body = body,
-        timestamp = ts,
-        outgoing = true,
-        senderId = authData?.aci ?: "",
-        serviceData = sd.serialize(),
-        status = 1)) } catch (_: Exception) {}
+    try {
+        db?.cachedMessageDao()?.upsert(
+            SignalCachedMessage(
+                messageId = id,
+                conversationId = aci,
+                body = body,
+                timestamp = ts,
+                outgoing = true,
+                senderId = authData?.aci ?: "",
+                serviceData = sd.serialize(),
+                status = 1,
+            ),
+        )
+    } catch (expected: CancellationException) {
+        throw expected
+    } catch (expected: Exception) {
+        Log.status(TAG, "failed to cache outgoing Signal message $id", expected)
+    }
     eventsMutable.emit(SignalEvent.MessageUpdate(
         conversationId = aci,
         messageId = id,
@@ -156,7 +165,11 @@ private suspend fun SignalClient.cacheOutgoingMedia(
                 status = 1,
             ),
         )
-    } catch (_: Exception) {}
+    } catch (expected: CancellationException) {
+        throw expected
+    } catch (expected: Exception) {
+        Log.status(TAG, "failed to cache outgoing media message $id", expected)
+    }
     eventsMutable.emit(
         SignalEvent.MessageUpdate(
             conversationId = recipient,
@@ -180,7 +193,14 @@ private suspend fun SignalClient.sendMediaFailed(recipient: String, reason: Stri
 suspend fun SignalClient.sendReaction(conversationId: String, messageId: String, emoji: String): Boolean {
     val ts = System.currentTimeMillis()
     // Resolve targetSentTimestamp + targetAuthorAci from cached message for wire-correct Reaction targeting.
-    val cached = try { db?.cachedMessageDao()?.get(messageId) } catch (_: Exception) { null }
+    val cached = try {
+        db?.cachedMessageDao()?.get(messageId)
+    } catch (expected: CancellationException) {
+        throw expected
+    } catch (expected: Exception) {
+        Log.status(TAG, "failed to load cached message $messageId for reaction", expected)
+        null
+    }
     val targetTimestamp = cached?.timestamp ?: ts
     val targetAuthorAci =
         cached?.senderId?.takeIf { it.isNotEmpty() } ?: conversationId.takeIf { it.matches(Regex("[0-9a-fA-F]{8}-.*")) }
@@ -226,9 +246,24 @@ suspend fun SignalClient.removeReaction(conversationId: String, messageId: Strin
     messageId,
     "")
 
+private suspend fun <T> runMessagingOp(
+    label: String,
+    default: T,
+    block: suspend () -> T,
+): T = try {
+    block()
+} catch (expected: CancellationException) {
+    throw expected
+} catch (expected: Exception) {
+    Log.status(SignalClient.TAG, label, expected)
+    default
+}
+
 suspend fun SignalClient.editMessage(conversationId: String, targetMessageId: String, newBody: String): Boolean {
     val ts = System.currentTimeMillis()
-    val cached = try { db?.cachedMessageDao()?.get(targetMessageId) } catch (_: Exception) { null }
+    val cached = runMessagingOp("failed to load message $targetMessageId for edit", null) {
+        db?.cachedMessageDao()?.get(targetMessageId)
+    }
     val targetTs = cached?.timestamp ?: ts
     val (groupKey, groupRev) = groupContextFor(conversationId)
     val newDm = SignalPayload.buildDataMessage(
@@ -238,18 +273,27 @@ suspend fun SignalClient.editMessage(conversationId: String, targetMessageId: St
         groupV2Revision = groupRev,
     )
     val content = SignalPayload.buildContentForEdit(targetSentTimestamp = targetTs, newDataMessage = newDm)
-    try { sendContent(conversationId, content) } catch (_: Exception) {}
-    try { db?.cachedMessageDao()?.markEdited(targetMessageId, newBody) } catch (_: Exception) {}
-    eventsMutable.emit(SignalEvent.MessageEdited(
-        conversationId = conversationId,
-        messageId = targetMessageId,
-        newBody = newBody,
-        timestamp = ts))
+    runMessagingOp("failed to send edit for $targetMessageId", false) {
+        sendContent(conversationId, content)
+    }
+    runMessagingOp("failed to persist edit for $targetMessageId", Unit) {
+        db?.cachedMessageDao()?.markEdited(targetMessageId, newBody)
+    }
+    eventsMutable.emit(
+        SignalEvent.MessageEdited(
+            conversationId = conversationId,
+            messageId = targetMessageId,
+            newBody = newBody,
+            timestamp = ts,
+        ),
+    )
     return true
 }
 
 suspend fun SignalClient.revoke(conversationId: String, targetMessageId: String): Boolean {
-    val cached = try { db?.cachedMessageDao()?.get(targetMessageId) } catch (_: Exception) { null }
+    val cached = runMessagingOp("failed to load message $targetMessageId for revoke", null) {
+        db?.cachedMessageDao()?.get(targetMessageId)
+    }
     val targetTs = cached?.timestamp ?: System.currentTimeMillis()
     val del = SignalPayload.buildDelete(targetSentTimestamp = targetTs)
     val (groupKey, groupRev) = groupContextFor(conversationId)
@@ -261,12 +305,19 @@ suspend fun SignalClient.revoke(conversationId: String, targetMessageId: String)
         groupV2Revision = groupRev,
     )
     val content = SignalPayload.buildContentWithDataMessage(dm)
-    try { sendContent(conversationId, content) } catch (_: Exception) {}
-    try { db?.cachedMessageDao()?.markRevoked(targetMessageId) } catch (_: Exception) {}
-    eventsMutable.emit(SignalEvent.MessageDeleted(
-        messageId = targetMessageId,
-        conversationId = conversationId,
-        timestamp = System.currentTimeMillis()))
+    runMessagingOp("failed to send revoke for $targetMessageId", false) {
+        sendContent(conversationId, content)
+    }
+    runMessagingOp("failed to persist revoke for $targetMessageId", Unit) {
+        db?.cachedMessageDao()?.markRevoked(targetMessageId)
+    }
+    eventsMutable.emit(
+        SignalEvent.MessageDeleted(
+            messageId = targetMessageId,
+            conversationId = conversationId,
+            timestamp = System.currentTimeMillis(),
+        ),
+    )
     return true
 }
 
@@ -283,35 +334,62 @@ suspend fun SignalClient.poll(conversationId: String, question: String, options:
         groupV2Revision = groupRev,
     )
     val content = SignalPayload.buildContentWithDataMessage(dm)
-    try { sendContent(conversationId, content) } catch (_: Exception) {}
+    try {
+        sendContent(conversationId, content)
+    } catch (expected: CancellationException) {
+        throw expected
+    } catch (expected: Exception) {
+        Log.status(TAG, "failed to send poll $id", expected)
+    }
     val sd = SignalServiceData(
         pollQuestion = question,
         pollOptions = options.map { SignalPollOptionData(it) },
-        senderId = authData?.aci)
-    try { db?.cachedMessageDao()?.upsert(SignalCachedMessage(
-        messageId = id,
-        conversationId = conversationId,
-        body = question,
-        timestamp = ts,
-        outgoing = true,
-        senderId = authData?.aci ?: "",
-        serviceData = sd.serialize())) } catch (_: Exception) {}
-    eventsMutable.emit(SignalEvent.MessageUpdate(
-        conversationId = conversationId,
-        messageId = id,
-        body = question,
-        outgoing = true,
-        timestamp = ts,
-        senderName = null,
-        serviceData = sd.serialize()))
+        senderId = authData?.aci,
+    )
+    try {
+        db?.cachedMessageDao()?.upsert(
+            SignalCachedMessage(
+                messageId = id,
+                conversationId = conversationId,
+                body = question,
+                timestamp = ts,
+                outgoing = true,
+                senderId = authData?.aci ?: "",
+                serviceData = sd.serialize(),
+            ),
+        )
+    } catch (expected: CancellationException) {
+        throw expected
+    } catch (expected: Exception) {
+        Log.status(TAG, "failed to cache poll $id", expected)
+    }
+    eventsMutable.emit(
+        SignalEvent.MessageUpdate(
+            conversationId = conversationId,
+            messageId = id,
+            body = question,
+            outgoing = true,
+            timestamp = ts,
+            senderName = null,
+            serviceData = sd.serialize(),
+        ),
+    )
     return id
 }
 
 suspend fun SignalClient.sendPollVote(
     conversationId: String,
     pollMessageId: String,
-    selectedOptions: List<String>): Boolean {
-    val cached = try { db?.cachedMessageDao()?.get(pollMessageId) } catch (_: Exception) { null }
+    selectedOptions: List<String>,
+): Boolean {
+    val cached = try {
+        db?.cachedMessageDao()?.get(pollMessageId)
+    } catch (expected: CancellationException) {
+        throw expected
+    } catch (expected: Exception) {
+        Log.status(TAG, "failed to load poll $pollMessageId for vote", expected)
+        null
+    }
     val pollData = cached?.serviceData?.let { SignalServiceData.parse(it) }
     val optionNames = pollData?.pollOptions?.map { it.name } ?: emptyList()
     val indexes = selectedOptions.mapNotNull { sel ->
@@ -319,7 +397,11 @@ suspend fun SignalClient.sendPollVote(
         if (idx >= 0) idx else null
     }.ifEmpty { selectedOptions.mapIndexed { idx, _ -> idx } }
     val targetTs = cached?.timestamp ?: System.currentTimeMillis()
-    val targetAuthorBinary = try { cached?.senderId?.let { uuidStringToBytes(it) } } catch (_: Exception) { null }
+    val targetAuthorBinary = try {
+        cached?.senderId?.let { uuidStringToBytes(it) }
+    } catch (_: Exception) {
+        null
+    }
     val pollVote = SignalPayload.buildPollVote(
         targetAuthorAciBinary = targetAuthorBinary,
         targetSentTimestamp = targetTs,
@@ -335,59 +417,100 @@ suspend fun SignalClient.sendPollVote(
         groupV2Revision = groupRev,
     )
     val content = SignalPayload.buildContentWithDataMessage(dm)
-    try { sendContent(conversationId, content) } catch (_: Exception) {}
-    eventsMutable.emit(SignalEvent.PollVote(
-        conversationId = conversationId,
-        pollMessageId = pollMessageId,
-        voterId = authData?.aci ?: "",
-        optionNames = selectedOptions))
+    try {
+        sendContent(conversationId, content)
+    } catch (expected: CancellationException) {
+        throw expected
+    } catch (expected: Exception) {
+        Log.status(TAG, "failed to send poll vote for $pollMessageId", expected)
+    }
+    eventsMutable.emit(
+        SignalEvent.PollVote(
+            conversationId = conversationId,
+            pollMessageId = pollMessageId,
+            voterId = authData?.aci ?: "",
+            optionNames = selectedOptions,
+        ),
+    )
     return true
 }
 
 suspend fun SignalClient.readReceipt(conversationId: String, lastMessageId: String?, lastTimestamp: Long): Boolean {
-    val cached = lastMessageId?.let { try { db?.cachedMessageDao()?.get(it) } catch (_: Exception) { null } }
+    val cached = lastMessageId?.let {
+        try {
+            db?.cachedMessageDao()?.get(it)
+        } catch (expected: CancellationException) {
+            throw expected
+        } catch (expected: Exception) {
+            Log.status(TAG, "failed to load message $it for read receipt", expected)
+            null
+        }
+    }
     val ts = cached?.timestamp ?: lastTimestamp
     val content = SignalPayload.buildContentForReceipt(SignalServiceProtos.ReceiptMessage.Type.READ, listOf(ts))
-    try { sendContent(conversationId, content) } catch (_: Exception) {}
-    eventsMutable.emit(SignalEvent.ReadReceipt(
-        conversationId = conversationId,
-        messageId = lastMessageId,
-        timestampMs = ts,
-        timestamp = ts,
-        isDelivery = false))
+    try {
+        sendContent(conversationId, content)
+    } catch (expected: CancellationException) {
+        throw expected
+    } catch (expected: Exception) {
+        Log.status(TAG, "failed to send read receipt for $conversationId", expected)
+    }
+    eventsMutable.emit(
+        SignalEvent.ReadReceipt(
+            conversationId = conversationId,
+            messageId = lastMessageId,
+            timestampMs = ts,
+            timestamp = ts,
+            isDelivery = false,
+        ),
+    )
     return true
 }
 
 suspend fun SignalClient.markRead(conversationId: String, messageIds: List<String>) {
     val ts = System.currentTimeMillis()
     for (mid in messageIds) {
-        try { db?.cachedMessageDao()?.markReadStatus(mid) } catch (_: Exception) {}
+        runMessagingOp("failed to mark message $mid read", Unit) {
+            db?.cachedMessageDao()?.markReadStatus(mid)
+        }
     }
     // Batch READ receipt as repeated timestamps per SignalService.proto Content.ReceiptMessage.timestamp[]
-    val timestamps: List<Long> = try {
+    val timestamps: List<Long> = runMessagingOp(
+        "failed to read timestamps for markRead in $conversationId",
+        emptyList(),
+    ) {
         messageIds.mapNotNull { id -> db?.cachedMessageDao()?.get(id)?.timestamp }
-    } catch (_: Exception) { emptyList() }
+    }
     val effectiveTimestamps = timestamps.ifEmpty { listOf(ts) }
     val content = SignalPayload.buildContentForReceipt(
         SignalServiceProtos.ReceiptMessage.Type.READ,
-        effectiveTimestamps)
-    try { sendContent(conversationId, content) } catch (_: Exception) {}
+        effectiveTimestamps,
+    )
+    runMessagingOp("failed to send batch read receipt for $conversationId", false) {
+        sendContent(conversationId, content)
+    }
     // Also emit per-message for processor compatibility
     for (mid in messageIds) {
-        eventsMutable.emit(SignalEvent.ReadReceipt(
-            conversationId = conversationId,
-            messageId = mid,
-            timestampMs = ts,
-            timestamp = ts,
-            isDelivery = false))
+        eventsMutable.emit(
+            SignalEvent.ReadReceipt(
+                conversationId = conversationId,
+                messageId = mid,
+                timestampMs = ts,
+                timestamp = ts,
+                isDelivery = false,
+            ),
+        )
     }
 }
 
 suspend fun SignalClient.sendTyping(conversationId: String, isTyping: Boolean) {
-    eventsMutable.emit(SignalEvent.TypingIndicator(
-        conversationId = conversationId,
-        senderId = authData?.aci ?: "",
-        isTyping = isTyping))
+    eventsMutable.emit(
+        SignalEvent.TypingIndicator(
+            conversationId = conversationId,
+            senderId = authData?.aci ?: "",
+            isTyping = isTyping,
+        ),
+    )
     val ts = System.currentTimeMillis()
     // TypingMessage.groupId is the 32-byte GroupIdentifier, which the conversation id already encodes.
     val groupId: ByteArray? = SignalProtocol.groupIdentifierOf(conversationId)
@@ -397,7 +520,13 @@ suspend fun SignalClient.sendTyping(conversationId: String, isTyping: Boolean) {
         SignalServiceProtos.TypingMessage.Action.STOPPED
     }
     val content = SignalPayload.buildContentForTyping(timestamp = ts, action = action, groupId = groupId)
-    try { sendContent(conversationId, content) } catch (_: Exception) {}
+    try {
+        sendContent(conversationId, content)
+    } catch (expected: CancellationException) {
+        throw expected
+    } catch (expected: Exception) {
+        Log.status(TAG, "failed to send typing indicator for $conversationId", expected)
+    }
 }
 
 fun SignalClient.isLoggedIn(): Boolean = isConnected()
@@ -426,12 +555,16 @@ suspend fun SignalClient.downloadMedia(
             return null
         }
         resp.bytes
+    } catch (expected: CancellationException) {
+        throw expected
     } catch (expected: Throwable) {
         Log.status(TAG, "attachment download failed", expected)
         return null
     }
     return try {
         SignalAttachmentCipher.decrypt(blob, key, digest, plaintextSize)
+    } catch (expected: CancellationException) {
+        throw expected
     } catch (expected: Throwable) {
         Log.status(TAG, "attachment did not decrypt ($type)", expected)
         null

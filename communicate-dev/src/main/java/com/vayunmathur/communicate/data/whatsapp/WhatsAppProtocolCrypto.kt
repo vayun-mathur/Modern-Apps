@@ -117,17 +117,19 @@ fun WhatsAppProtocol.encryptMedia(plaintext: ByteArray, mediaType: String): Medi
     )
 }
 
+private const val MEDIA_MAC_LENGTH = 10
+
 /**
  * Decrypt downloaded media.
  * From whatsmeow/download.go
  */
 fun WhatsAppProtocol.decryptMedia(ciphertextWithMac: ByteArray, mediaKey: ByteArray, mediaType: String): ByteArray {
-    if (ciphertextWithMac.size < 10) {
+    if (ciphertextWithMac.size < MEDIA_MAC_LENGTH) {
         throw SecurityException("Media payload too short for HMAC")
     }
     val keys = getMediaKeys(mediaKey, mediaType)
 
-    val macOffset = ciphertextWithMac.size - 10
+    val macOffset = ciphertextWithMac.size - MEDIA_MAC_LENGTH
     val ciphertext = ciphertextWithMac.copyOfRange(0, macOffset)
 
     // Verify HMAC in constant time.
@@ -135,7 +137,7 @@ fun WhatsAppProtocol.decryptMedia(ciphertextWithMac: ByteArray, mediaKey: ByteAr
     mac.init(SecretKeySpec(keys.macKey, "HmacSHA256"))
     mac.update(keys.iv)
     mac.update(ciphertext)
-    val expectedMac = mac.doFinal().copyOfRange(0, 10)
+    val expectedMac = mac.doFinal().copyOfRange(0, MEDIA_MAC_LENGTH)
     val actualMac = ciphertextWithMac.copyOfRange(macOffset, ciphertextWithMac.size)
     if (!java.security.MessageDigest.isEqual(expectedMac, actualMac)) {
         throw SecurityException("Media HMAC verification failed")

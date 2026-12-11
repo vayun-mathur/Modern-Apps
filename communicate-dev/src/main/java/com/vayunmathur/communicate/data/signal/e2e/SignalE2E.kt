@@ -6,6 +6,8 @@ import com.vayunmathur.communicate.data.signal.SignalDatabase
 import com.vayunmathur.communicate.data.signal.SignalE2EPreKey
 import com.vayunmathur.communicate.data.signal.SignalE2ESenderKey
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
@@ -137,7 +139,11 @@ class SignalE2E(
         try { protocolStore.containsSession(signalAddress(aci, deviceId)) } catch (_: Exception) { false }
 
     fun deleteSession(aci: String, deviceId: Int = 1) {
-        try { protocolStore.deleteSession(signalAddress(aci, deviceId)) } catch (_: Exception) {}
+        try {
+            protocolStore.deleteSession(signalAddress(aci, deviceId))
+        } catch (expected: Exception) {
+            Log.status(TAG, "deleteSession failed for $aci:$deviceId", expected)
+        }
     }
 
     /** One encrypted message plus the metadata the send envelope needs alongside it. */
@@ -174,18 +180,24 @@ class SignalE2E(
      * device we hold no session for, which would otherwise materialise an empty record that
      * [deviceIdsWithSessions] then reports forever.
      */
-    fun archiveSession(aci: String, deviceId: Int): Boolean {
-        if (!runBlocking { db.e2eSessionDao().exists(aci, deviceId) }) return false
+    suspend fun archiveSessionSuspend(aci: String, deviceId: Int): Boolean {
+        if (!db.e2eSessionDao().exists(aci, deviceId)) return false
         return try {
             val address = signalAddress(aci, deviceId)
             val record = protocolStore.loadSession(address)
             record.archiveCurrentState()
             protocolStore.storeSession(address, record)
             true
-        } catch (_: Exception) {
+        } catch (expected: CancellationException) {
+            throw expected
+        } catch (expected: Exception) {
+            Log.status(TAG, "archiveSession failed for $aci:$deviceId", expected)
             false
         }
     }
+
+    fun archiveSession(aci: String, deviceId: Int): Boolean =
+        runBlocking(Dispatchers.IO) { archiveSessionSuspend(aci, deviceId) }
 
     fun decryptDM(aci: String, deviceId: Int, isPreKey: Boolean, ciphertext: ByteArray): ByteArray {
         val address = signalAddress(aci, deviceId)
@@ -380,26 +392,13 @@ class SignalE2E(
         ensureLocalPreKeys()
     }
 
-    fun markPreKeysUploaded() {
-        val maxId = runBlocking { db.e2ePreKeyDao().getMaxId() }
-        runBlocking { db.e2ePreKeyDao().markUploadedUpTo(maxId) }
+    suspend fun markPreKeysUploadedSuspend() {
+        val maxId = db.e2ePreKeyDao().getMaxId()
+        db.e2ePreKeyDao().markUploadedUpTo(maxId)
     }
 
-    private data class LocalPreKey(val id: Int, val publicKey: ByteArray)
-
-    private fun generatePreKeys(count: Int): List<LocalPreKey> {
-        val maxId = runBlocking { db.e2ePreKeyDao().getMaxId() }
-        val entities = ArrayList<SignalE2EPreKey>(count)
-        val locals = ArrayList<LocalPreKey>(count)
-        for (i in 1..count) {
-            val id = maxId + i
-            val kp = RustSignalCrypto.generateKeyPairSplit()
-            val record = kp.privateKey + kp.publicKey
-            entities.add(SignalE2EPreKey(id, record, uploaded = false))
-            locals.add(LocalPreKey(id, kp.publicKey))
-        }
-        runBlocking { db.e2ePreKeyDao().insertAll(entities) }
-        return locals
+    fun markPreKeysUploaded() {
+        runBlocking(Dispatchers.IO) { markPreKeysUploadedSuspend() }
     }
 
     /** Pre-key replenishment thresholds and logging tag for [SignalE2E]. */
