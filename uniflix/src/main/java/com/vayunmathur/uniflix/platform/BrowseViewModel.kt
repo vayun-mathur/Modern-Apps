@@ -19,6 +19,7 @@ import kotlinx.coroutines.launch
 /** Discover grid state, shared shape for the Movies and Series hubs. */
 data class BrowseUiState(
     val loading: Boolean = false,
+    val hasLoaded: Boolean = false,
     val items: List<MediaItem> = emptyList(),
     val loadingMore: Boolean = false,
     val page: Int = 1,
@@ -52,6 +53,7 @@ class BrowseViewModel(app: Application) : AndroidViewModel(app) {
                 val result = api.discoverMoviesPage(1)
                 currentCoroutineContext().ensureActive()
                 movies = BrowseUiState(
+                    hasLoaded = true,
                     items = dedupeMedia(result.items),
                     page = result.page,
                     totalPages = result.totalPages,
@@ -59,7 +61,7 @@ class BrowseViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
-                movies = movies.copy(loading = false)
+                movies = movies.copy(loading = false, hasLoaded = true)
                 AppMessages.show("Movies failed to load: ${getApplication<Application>().friendlyError(e)}")
             }
         }
@@ -97,6 +99,7 @@ class BrowseViewModel(app: Application) : AndroidViewModel(app) {
                 val result = api.discoverTvPage(1)
                 currentCoroutineContext().ensureActive()
                 series = BrowseUiState(
+                    hasLoaded = true,
                     items = dedupeMedia(result.items),
                     page = result.page,
                     totalPages = result.totalPages,
@@ -104,7 +107,7 @@ class BrowseViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
-                series = series.copy(loading = false)
+                series = series.copy(loading = false, hasLoaded = true)
                 AppMessages.show("Series failed to load: ${getApplication<Application>().friendlyError(e)}")
             }
         }

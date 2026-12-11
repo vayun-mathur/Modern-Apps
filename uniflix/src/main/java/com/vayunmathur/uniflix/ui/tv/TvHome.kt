@@ -13,7 +13,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vayunmathur.library.tv.TvButton
 import com.vayunmathur.library.tv.TvEmptyState
 import com.vayunmathur.library.tv.TvGrid
-import com.vayunmathur.library.tv.TvLoading
 import com.vayunmathur.library.tv.tvFullWidth
 import com.vayunmathur.library.tv.tvGridHeader
 import com.vayunmathur.uniflix.R
@@ -40,10 +39,11 @@ fun TvHomeTab(
     onResume: (ContinueWatchingEntry) -> Unit,
     onOpenGrid: (kind: String) -> Unit,
     onOpenTab: (tab: TvRoute) -> Unit,
+    vm: HomeViewModel = viewModel(),
 ) {
-    val vm: HomeViewModel = viewModel()
     val state = vm.state
-    val entries by vm.continueWatching.collectAsState(initial = emptyList())
+    val entries by vm.continueWatching.collectAsState()
+    val hasLoadedLocal by vm.hasLoadedLocalLists.collectAsState()
 
     val seeAll = stringResource(R.string.see_all)
     val continueTitle = stringResource(R.string.continue_watching)
@@ -68,8 +68,7 @@ fun TvHomeTab(
 
     val empty = entries.isEmpty() && state.trendingMovies.isEmpty() && state.trendingTv.isEmpty() &&
         state.topMovies.isEmpty() && state.topTv.isEmpty()
-    if (state.loading && empty) {
-        TvLoading()
+    if ((state.loading || !hasLoadedLocal) && empty) {
         return
     }
     if (empty) {

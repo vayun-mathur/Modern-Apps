@@ -20,6 +20,10 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 sealed interface TvRoute : NavKey {
+    /** Startup placeholder shown while initial local Room and DataStore state load. */
+    @Serializable
+    data object Loading : TvRoute
+
     /** Rail tab: search. */
     @Serializable
     data object Search : TvRoute

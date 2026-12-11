@@ -8,8 +8,7 @@ import com.vayunmathur.uniflix.platform.HomeViewModel
 
 /** Home destination: trending rows and hub shortcuts. */
 @Composable
-internal fun HomeRoute(backStack: NavBackStack<Route>) {
-    val vm: HomeViewModel = viewModel()
+internal fun HomeRoute(backStack: NavBackStack<Route>, vm: HomeViewModel = viewModel()) {
     HomeScreen(
         state = vm.state,
         onOpenDetail = { item ->

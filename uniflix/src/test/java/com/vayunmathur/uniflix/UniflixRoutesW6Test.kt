@@ -12,10 +12,10 @@ class UniflixRoutesW6Test {
     @Test
     fun phoneRoutes_roundTrip() {
         val routes: List<Route> = listOf(
-            Route.Home, Route.Movies, Route.Series, Route.Search, Route.Addons,
+            Route.Loading, Route.Home, Route.Movies, Route.Series, Route.Search, Route.Addons,
             Route.Detail("movie", 10), Route.Detail("tv", 20),
             Route.Watch("movie", 10, 0, 0), Route.Watch("tv", 20, 1, 2),
-            Route.AddonDetail(7L),
+            Route.AddonDetail(7L), Route.AddAddonDialog,
         )
         for (route in routes) {
             val text = Json.encodeToString(Route.serializer(), route)
@@ -27,10 +27,10 @@ class UniflixRoutesW6Test {
     @Test
     fun tvRoutes_roundTrip() {
         val routes: List<TvRoute> = listOf(
-            TvRoute.Search, TvRoute.Home, TvRoute.Movies, TvRoute.Shows,
+            TvRoute.Loading, TvRoute.Search, TvRoute.Home, TvRoute.Movies, TvRoute.Shows,
             TvRoute.MyList, TvRoute.Addons,
             TvRoute.Detail("movie", 10), TvRoute.Watch("tv", 20, 1, 1),
-            TvRoute.Grid("movies"), TvRoute.AddonDetail(3L),
+            TvRoute.Grid("movies"), TvRoute.AddonDetail(3L), TvRoute.AddAddonDialog,
         )
         for (route in routes) {
             val text = Json.encodeToString(TvRoute.serializer(), route)

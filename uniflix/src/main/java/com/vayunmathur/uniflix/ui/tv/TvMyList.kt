@@ -13,7 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vayunmathur.library.tv.TvEmptyState
-import com.vayunmathur.library.tv.TvLoading
 import com.vayunmathur.library.tv.TvGrid
 import com.vayunmathur.library.tv.tvFullWidth
 import com.vayunmathur.library.tv.tvGridHeader
@@ -35,14 +34,14 @@ import kotlinx.coroutines.launch
 fun TvMyListTab(
     onOpenDetail: (MediaItem) -> Unit,
     onResume: (ContinueWatchingEntry) -> Unit,
+    homeVm: HomeViewModel = viewModel(),
+    listsVm: ListsViewModel = viewModel(),
 ) {
-    val homeVm: HomeViewModel = viewModel()
-    val listsVm: ListsViewModel = viewModel()
-    val watchlist by homeVm.watchlist.collectAsState(initial = emptyList())
-    val entries by homeVm.continueWatching.collectAsState(initial = emptyList())
+    val watchlist by homeVm.watchlist.collectAsState()
+    val entries by homeVm.continueWatching.collectAsState()
     val lists by listsVm.lists.collectAsState(initial = emptyList())
-    val hasLoadedLocal by homeVm.hasLoadedLocalLists.collectAsState(initial = false)
-    val hasLoadedLists by listsVm.hasLoadedLists.collectAsState(initial = false)
+    val hasLoadedLocal by homeVm.hasLoadedLocalLists.collectAsState()
+    val hasLoadedLists by listsVm.hasLoadedLists.collectAsState()
 
     // Per-list items: one collector per list, restarted whenever the list set changes.
     val itemsByList = remember { mutableStateMapOf<Long, List<UserListItem>>() }
@@ -71,7 +70,6 @@ fun TvMyListTab(
     if ((!hasLoadedLocal || !hasLoadedLists || !allListsLoaded) &&
         entries.isEmpty() && watchlist.isEmpty() && !hasAnyListItem
     ) {
-        TvLoading()
         return
     }
     if (entries.isEmpty() && watchlist.isEmpty() && !hasAnyListItem) {

@@ -52,6 +52,7 @@ import com.vayunmathur.uniflix.domain.MediaType
 fun ListsContent(
     lists: List<Pair<UserList, List<UserListItem>>>,
     onBack: (() -> Unit)?,
+    hasLoaded: Boolean = true,
     onCreateList: (String) -> Unit = {},
     onDeleteList: (UserList) -> Unit = {},
     onRenameList: (UserList, String) -> Unit = { _, _ -> },
@@ -64,6 +65,8 @@ fun ListsContent(
     AppScaffold(
         title = "Lists",
         onNavigateBack = onBack,
+        isRefreshing = !hasLoaded,
+        refreshEnabled = false,
     ) { padding ->
         DesktopMaxWidthContainer(Modifier.padding(padding)) {
             Column(
@@ -98,7 +101,7 @@ fun ListsContent(
                         enabled = draft.isNotBlank(),
                     ) { Text(stringResource(UiR.string.add)) }
                 }
-                if (lists.isEmpty()) {
+                if (hasLoaded && lists.isEmpty()) {
                     Text(
                         stringResource(R.string.lists_none_yet),
                         style = MaterialTheme.typography.bodyMedium,

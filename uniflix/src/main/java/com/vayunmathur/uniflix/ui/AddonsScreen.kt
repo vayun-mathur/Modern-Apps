@@ -31,6 +31,7 @@ fun AddonsScreen(
 ) {
     val vm: AddonsViewModel = viewModel()
     val rows by vm.addons.collectAsState()
+    val hasLoaded by vm.hasLoaded.collectAsState()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -56,6 +57,7 @@ fun AddonsScreen(
         rows = rows,
         adding = vm.adding,
         refreshing = vm.refreshing,
+        hasLoaded = hasLoaded,
         onBack = onBack,
         onAddClick = onAddAddon,
         onImportJsClick = importJs,

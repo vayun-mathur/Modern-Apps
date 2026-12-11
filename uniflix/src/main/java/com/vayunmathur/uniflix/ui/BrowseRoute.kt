@@ -15,7 +15,7 @@ internal fun BrowseRoute(backStack: NavBackStack<Route>, movies: Boolean) {
     val browse = if (movies) vm.movies else vm.series
     MediaGridScreen(
         title = if (movies) "Movies" else "Series",
-        loading = browse.loading,
+        loading = browse.loading || !browse.hasLoaded,
         items = browse.items,
         hasMore = browse.hasMore,
         onLoadMore = { if (movies) vm.loadMoreMovies() else vm.loadMoreSeries() },

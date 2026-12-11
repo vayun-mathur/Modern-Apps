@@ -31,6 +31,7 @@ fun HomeScreen(
 ) {
     AppScaffold(
         isRefreshing = state.loading,
+        refreshEnabled = false,
         title = stringResource(R.string.app_name),
         actions = {
             IconButton(onClick = onOpenSearch) { IconSearch() }

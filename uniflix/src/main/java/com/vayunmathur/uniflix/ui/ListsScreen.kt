@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 fun ListsScreen(onBack: (() -> Unit)?, onOpenDetail: (MediaItem) -> Unit) {
     val vm: ListsViewModel = viewModel()
     val lists by vm.lists.collectAsState(initial = emptyList())
+    val hasLoaded by vm.hasLoadedLists.collectAsState()
     // One stable items map keyed by list id (the TV pattern): a single
     // collector per list, restarted only when the set of list ids changes,
     // instead of collecting flows inside composition.
@@ -30,6 +31,7 @@ fun ListsScreen(onBack: (() -> Unit)?, onOpenDetail: (MediaItem) -> Unit) {
     ListsContent(
         lists = lists.map { list -> list to itemsByList[list.id].orEmpty() },
         onBack = onBack,
+        hasLoaded = hasLoaded,
         onCreateList = { vm.createList(it) },
         onDeleteList = { vm.deleteList(it) },
         onRenameList = { list, name -> vm.renameList(list, name) },

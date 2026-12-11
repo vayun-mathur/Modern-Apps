@@ -8,10 +8,14 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.vayunmathur.library.ui.friendlyError
 import com.vayunmathur.library.util.AppMessages
+import com.vayunmathur.uniflix.data.AddonPrefs
+import com.vayunmathur.uniflix.data.ContinueWatchingEntry
 import com.vayunmathur.uniflix.data.TmdbApi
 import com.vayunmathur.uniflix.data.UniflixRepository
+import com.vayunmathur.uniflix.data.WatchlistEntry
 import com.vayunmathur.uniflix.domain.MediaItem
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -21,7 +25,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** Home rows: trending + top-rated, served by the self-hosted TMDB proxy. */
@@ -40,15 +44,128 @@ data class HomeUiState(
 /** Home View Model: a application implementation for home view model. */
 class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private val api = TmdbApi()
+    private val prefs = AddonPrefs(app)
     val repository = UniflixRepository.get(app)
 
-    var state by mutableStateOf(HomeUiState())
+    var state by mutableStateOf(HomeUiState(loading = true))
         private set
 
     private var refreshJob: Job? = null
 
+    private val _hasLoaded = MutableStateFlow(false)
+
+    /**
+     * Flips true once initial local Room and DataStore state (continue-watching,
+     * watchlist, user lists, addons, and addon preferences) have emitted at
+     * least once (even when empty), without blocking startup on network calls.
+     */
+    val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
+
+    private val _hasLoadedLocalLists = MutableStateFlow(false)
+
+    /** Flips true once the watchlist and continue-watching DAOs emit; the TV lists start empty. */
+    val hasLoadedLocalLists: StateFlow<Boolean> = _hasLoadedLocalLists.asStateFlow()
+
+    private val _continueWatching = MutableStateFlow<List<ContinueWatchingEntry>>(emptyList())
+
+    /** Continue-watching row source, newest first. */
+    val continueWatching: StateFlow<List<ContinueWatchingEntry>> = _continueWatching.asStateFlow()
+
+    private val _watchlist = MutableStateFlow<List<WatchlistEntry>>(emptyList())
+
+    /** Watchlist row source, newest first. */
+    val watchlist: StateFlow<List<WatchlistEntry>> = _watchlist.asStateFlow()
+
     init {
+        loadInitialLocalState()
         refresh()
+    }
+
+    private fun loadInitialLocalState() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val lock = Any()
+            var continueLoaded = false
+            var watchlistLoaded = false
+            var listsLoaded = false
+            var addonsLoaded = false
+            var prefsLoaded = false
+
+            fun checkReady() {
+                synchronized(lock) {
+                    if (continueLoaded && watchlistLoaded) {
+                        _hasLoadedLocalLists.value = true
+                    }
+                    if (continueLoaded && watchlistLoaded && listsLoaded && addonsLoaded && prefsLoaded) {
+                        _hasLoaded.value = true
+                    }
+                }
+            }
+
+            launch {
+                try {
+                    repository.continueWatching.collect { entries ->
+                        _continueWatching.value = entries
+                        synchronized(lock) { continueLoaded = true }
+                        checkReady()
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Throwable) {
+                    synchronized(lock) { continueLoaded = true }
+                    checkReady()
+                }
+            }
+            launch {
+                try {
+                    repository.watchlist.collect { entries ->
+                        _watchlist.value = entries
+                        synchronized(lock) { watchlistLoaded = true }
+                        checkReady()
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Throwable) {
+                    synchronized(lock) { watchlistLoaded = true }
+                    checkReady()
+                }
+            }
+            launch {
+                try {
+                    repository.userLists.first()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Throwable) {
+                    // DB unavailable in offline/no-keystore Robolectric tests.
+                } finally {
+                    synchronized(lock) { listsLoaded = true }
+                    checkReady()
+                }
+            }
+            launch {
+                try {
+                    repository.addons.first()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Throwable) {
+                    // DB unavailable in offline/no-keystore Robolectric tests.
+                } finally {
+                    synchronized(lock) { addonsLoaded = true }
+                    checkReady()
+                }
+            }
+            launch {
+                try {
+                    prefs.defaultAddonDbId.first()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Throwable) {
+                    // DataStore unavailable in minimal test environments.
+                } finally {
+                    synchronized(lock) { prefsLoaded = true }
+                    checkReady()
+                }
+            }
+        }
     }
 
     /** One row's outcome: items on success, the failure on error. */
@@ -116,16 +233,5 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private val _hasLoadedLocalLists = MutableStateFlow(false)
-
-    /** Flips true once the watchlist/continue-watching DAOs emit; the TV lists start empty. */
-    val hasLoadedLocalLists: StateFlow<Boolean> = _hasLoadedLocalLists.asStateFlow()
-
-    /** Continue-watching row source, newest first. */
-    val continueWatching get() = repository.continueWatching.onEach { _hasLoadedLocalLists.value = true }
-
-    /** Watchlist row source, newest first. */
-    val watchlist get() = repository.watchlist.onEach { _hasLoadedLocalLists.value = true }
-
-    fun watchlistSnapshot() = combine(repository.watchlist, repository.continueWatching) { w, _ -> w }
+    fun watchlistSnapshot() = combine(watchlist, continueWatching) { w, _ -> w }
 }

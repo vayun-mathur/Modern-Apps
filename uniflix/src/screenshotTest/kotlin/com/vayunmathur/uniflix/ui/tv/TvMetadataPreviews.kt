@@ -14,6 +14,14 @@ import androidx.compose.ui.unit.dp
 import com.android.tools.screenshot.PreviewTest
 import com.vayunmathur.library.tv.MaTvTheme
 import com.vayunmathur.library.tv.TvAccent
+import com.vayunmathur.library.tv.TvAppFrame
+import com.vayunmathur.library.tv.TvDestination
+import com.vayunmathur.library.ui.IconHome
+import com.vayunmathur.library.ui.IconList
+import com.vayunmathur.library.ui.IconMovie
+import com.vayunmathur.library.ui.IconSearch
+import com.vayunmathur.library.ui.IconTv
+import com.vayunmathur.library.ui.IconWidgets
 import com.vayunmathur.uniflix.data.AddonEntity
 import com.vayunmathur.uniflix.platform.AddonRow
 
@@ -185,6 +193,29 @@ class TvMetadataPreviews {
                 onSaveConfig = { _, _ -> },
                 initialPassword = "fixture-password",
             )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "6-tv-loading", device = TV, group = "tv")
+    @Composable
+    fun Preview6TvLoading() {
+        MaTvTheme(TvAccent.Amber) {
+            TvAppFrame(
+                destinations = listOf(
+                    TvDestination("Search") { IconSearch() },
+                    TvDestination("Home") { IconHome() },
+                    TvDestination("Movies") { IconMovie() },
+                    TvDestination("Shows") { IconTv() },
+                    TvDestination("My List") { IconList() },
+                    TvDestination("Stream addons") { IconWidgets() },
+                ),
+                selected = TV_TAB_HOME,
+                onSelect = {},
+                isRefreshing = true,
+            ) {
+                UniflixTvLoadingScreen()
+            }
         }
     }
 }

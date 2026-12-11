@@ -13,7 +13,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vayunmathur.library.tv.TvEmptyState
 import com.vayunmathur.library.tv.TvGrid
-import com.vayunmathur.library.tv.TvLoading
 import com.vayunmathur.library.tv.TvScreenHeader
 import com.vayunmathur.library.tv.tvFullWidth
 import com.vayunmathur.uniflix.R
@@ -26,8 +25,11 @@ import com.vayunmathur.uniflix.platform.BrowseViewModel
  * Same [BrowseViewModel] rows the phone grids show.
  */
 @Composable
-fun TvBrowseTab(mediaType: MediaType, onOpenDetail: (MediaItem) -> Unit) {
-    val vm: BrowseViewModel = viewModel()
+fun TvBrowseTab(
+    mediaType: MediaType,
+    onOpenDetail: (MediaItem) -> Unit,
+    vm: BrowseViewModel = viewModel(),
+) {
     val state = if (mediaType == MediaType.TV) vm.series else vm.movies
     LaunchedEffect(mediaType) {
         if (mediaType == MediaType.TV) vm.loadSeries() else vm.loadMovies()
@@ -50,8 +52,7 @@ fun TvBrowseTab(mediaType: MediaType, onOpenDetail: (MediaItem) -> Unit) {
         TvScreenHeader(
             title = stringResource(if (mediaType == MediaType.TV) R.string.shows else R.string.movies),
         )
-        if (state.loading && state.items.isEmpty()) {
-            TvLoading()
+        if ((state.loading || !state.hasLoaded) && state.items.isEmpty()) {
             return@Column
         }
         if (state.items.isEmpty()) {

@@ -30,12 +30,16 @@ fun ContinueWatchingContent(
     entries: List<ContinueWatchingEntry>,
     onBack: (() -> Unit)?,
     onResume: (ContinueWatchingEntry) -> Unit = {},
+    hasLoaded: Boolean = true,
 ) {
     AppScaffold(
         title = stringResource(R.string.continue_watching),
         onNavigateBack = onBack,
+        isRefreshing = !hasLoaded,
+        refreshEnabled = false,
     ) { padding ->
         DesktopMaxWidthContainer(Modifier.padding(padding)) {
+            if (!hasLoaded) return@DesktopMaxWidthContainer
             if (entries.isEmpty()) {
                 Text(stringResource(R.string.nothing_in_progress), modifier = Modifier.padding(16.dp))
                 return@DesktopMaxWidthContainer

@@ -9,6 +9,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import com.vayunmathur.library.ui.DynamicTheme
+import com.vayunmathur.library.ui.IconHistory
+import com.vayunmathur.library.ui.IconHome
+import com.vayunmathur.library.ui.IconList
+import com.vayunmathur.library.ui.IconMovie
+import com.vayunmathur.library.ui.IconTv
+import com.vayunmathur.library.util.BottomBarItem
+import com.vayunmathur.library.util.BottomNavBar
+import com.vayunmathur.library.util.LoadingPage
+import com.vayunmathur.library.util.MainNavigation
+import com.vayunmathur.library.util.rememberNavBackStack
+import com.vayunmathur.uniflix.Route
 import com.vayunmathur.uniflix.data.AddonEntity
 import com.vayunmathur.uniflix.data.ContinueWatchingEntry
 import com.vayunmathur.uniflix.data.UserList
@@ -434,6 +445,30 @@ class MetadataPreviews {
     fun Preview12AddAddonDialog() {
         DynamicTheme(darkTheme = true) {
             AddAddonDialog(adding = false, onDismiss = {}, onConfirm = {}, onImportJs = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "19-loading", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview19Loading() {
+        DynamicTheme(darkTheme = true) {
+            val backStack = rememberNavBackStack<Route>(Route.Loading)
+            val tabs = listOf(
+                BottomBarItem("Home", Route.Home) { IconHome() },
+                BottomBarItem("Movies", Route.Movies) { IconMovie() },
+                BottomBarItem("Series", Route.Series) { IconTv() },
+                BottomBarItem("Lists", Route.Lists) { IconList() },
+                BottomBarItem("History", Route.ContinueWatching) { IconHistory() },
+            )
+            MainNavigation(
+                backStack,
+                bottomBar = { BottomNavBar(backStack, tabs, Route.Home) },
+            ) {
+                entry<Route.Loading>(metadata = LoadingPage()) {
+                    UniflixLoadingScreen(onOpenSearch = {}, onOpenAddons = {})
+                }
+            }
         }
     }
 }

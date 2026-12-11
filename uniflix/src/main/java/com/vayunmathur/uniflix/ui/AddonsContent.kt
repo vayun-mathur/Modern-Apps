@@ -50,6 +50,7 @@ fun AddonsContent(
     onRefresh: (AddonRow) -> Unit,
     onRefreshAll: () -> Unit,
     onOpenDetail: (addonDbId: Long) -> Unit,
+    hasLoaded: Boolean = true,
 ) {
     val refreshAllLabel = stringResource(R.string.refresh_all_addons)
     val importJsLabel = stringResource(R.string.import_js_plugin)
@@ -57,7 +58,7 @@ fun AddonsContent(
     AppScaffold(
         title = stringResource(R.string.stream_addons),
         onNavigateBack = onBack,
-        isRefreshing = refreshing,
+        isRefreshing = refreshing || !hasLoaded,
         onRefresh = onRefreshAll,
         actions = {
             IconButton(
@@ -75,6 +76,9 @@ fun AddonsContent(
         },
     ) { padding ->
         DesktopMaxWidthContainer(Modifier.padding(padding), maxWidth = 1080.dp) {
+            if (!hasLoaded && rows.isEmpty()) {
+                return@DesktopMaxWidthContainer
+            }
             if (rows.isEmpty()) {
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(16.dp),

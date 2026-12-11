@@ -26,9 +26,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -323,9 +327,15 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
     /** Serializes refreshes per addon and owns the [refreshing] flag. */
     private val refreshGate = AddonRefreshGate { refreshing = it }
 
+    private val _hasLoaded = MutableStateFlow(false)
+
+    /** Flips true once the installed-addons DAO and default-addon pref emit at least once. */
+    val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
+
     val addons = combine(repository.addons, prefs.defaultAddonDbId) { entities, defaultId ->
         entities.map { AddonRow(it, it.dbId == defaultId) }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    }.onEach { _hasLoaded.value = true }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Fetches the manifest at [url], validates it, and stores the addon. */
     fun addByUrl(url: String) {

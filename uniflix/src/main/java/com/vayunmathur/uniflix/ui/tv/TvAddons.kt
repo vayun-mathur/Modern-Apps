@@ -65,6 +65,7 @@ fun TvAddonsTab(
     vm: AddonsViewModel = viewModel(),
 ) {
     val rows by vm.addons.collectAsState()
+    val hasLoaded by vm.hasLoaded.collectAsState()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -121,6 +122,9 @@ fun TvAddonsTab(
             )
         },
     )
+    if (!hasLoaded && rows.isEmpty()) {
+        return
+    }
     if (rows.isEmpty()) {
         TvInitialFocus(firstFocus, key = "empty")
         TvEmptyState(
