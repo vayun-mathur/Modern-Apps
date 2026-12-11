@@ -2,10 +2,12 @@ package com.vayunmathur.share.platform.receive
 
 import android.annotation.SuppressLint
 import android.app.PendingIntent
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.share.MainActivity
 import com.vayunmathur.share.R
 import com.vayunmathur.library.ui.R as UiR
@@ -14,6 +16,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+
+private const val TAG = "ShareTileService"
 
 /**
  * The only control for whether `:share` is receivable.
@@ -69,15 +73,22 @@ class ShareReceiveTileService : TileService() {
 
     // PendingIntent overload exists only on API 34+; the Intent overload is the 31-33 fallback.
     @SuppressLint("StartActivityAndCollapseDeprecated")
+    @Suppress("TooGenericExceptionCaught")
     private fun openApp() {
         val intent = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            startActivityAndCollapse(
-                PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE)
-            )
-        } else {
-            @Suppress("DEPRECATION")
-            startActivityAndCollapse(intent)
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                startActivityAndCollapse(
+                    PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE),
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                startActivityAndCollapse(intent)
+            }
+        } catch (e: ActivityNotFoundException) {
+            Log.status(TAG, "cannot open Share activity from tile", e)
+        } catch (e: RuntimeException) {
+            Log.status(TAG, "startActivityAndCollapse failed", e)
         }
     }
 

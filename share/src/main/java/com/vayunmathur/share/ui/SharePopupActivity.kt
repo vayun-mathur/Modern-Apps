@@ -26,9 +26,11 @@ class SharePopupActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        // Only on a fresh launch: the URIs live in the ViewModel, which survives recreation, and
-        // re-staging shared text would rewrite the file a transfer may already be reading.
-        if (savedInstanceState == null) shareViewModel.handleShareIntent(intent)
+        // On a fresh launch or after process death where SavedStateHandle had no staged URIs yet,
+        // consume the incoming share intent; live recreation keeps the ViewModel's staged URIs.
+        if (savedInstanceState == null || shareViewModel.outgoingUris.value.isEmpty()) {
+            shareViewModel.handleShareIntent(intent)
+        }
         setContent {
             DynamicTheme {
                 SharePopupSheet(viewModel = shareViewModel, onDismiss = ::finish)

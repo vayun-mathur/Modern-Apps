@@ -374,6 +374,7 @@ class BleDiscoveryManager(private val context: Context) {
     }
 
     @SuppressLint("MissingPermission")
+    @Suppress("TooGenericExceptionCaught")
     fun stopAdvertising() {
         val adv = advertiser
         val extCb = advertisingSetCallback
@@ -384,20 +385,23 @@ class BleDiscoveryManager(private val context: Context) {
         extCb?.let { cb ->
             try {
                 adv.stopAdvertisingSet(cb)
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                Log.dev(TAG, "stopAdvertisingSet failed", e)
             }
             Log.debug(TAG, "BLE extended advertising stopped")
         }
         legacyCb?.let { cb ->
             try {
                 adv.stopAdvertising(cb)
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                Log.dev(TAG, "stopAdvertising failed", e)
             }
             Log.debug(TAG, "BLE legacy advertising stopped")
         }
     }
 
     @SuppressLint("MissingPermission")
+    @Suppress("TooGenericExceptionCaught")
     fun stopFastInitiation() {
         val cb = fastInitAdvertiseCallback ?: return
         fastInitAdvertiseCallback = null
@@ -405,7 +409,8 @@ class BleDiscoveryManager(private val context: Context) {
         if (!hasPermission(Manifest.permission.BLUETOOTH_ADVERTISE)) return
         try {
             adv.stopAdvertising(cb)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.dev(TAG, "stopFastInitiation failed", e)
         }
     }
 
@@ -527,8 +532,10 @@ class BleDiscoveryManager(private val context: Context) {
                 if (hasPermission(Manifest.permission.BLUETOOTH_SCAN)) {
                     try {
                         scanner.stopScan(callback)
-                    } catch (_: SecurityException) {
-                    } catch (_: Exception) {
+                    } catch (e: SecurityException) {
+                        Log.dev(TAG, "stopScan denied on close", e)
+                    } catch (e: Exception) {
+                        Log.dev(TAG, "stopScan failed on close", e)
                     }
                 }
             }
@@ -539,6 +546,7 @@ class BleDiscoveryManager(private val context: Context) {
     }
 
     @SuppressLint("MissingPermission")
+    @Suppress("TooGenericExceptionCaught")
     fun stopScan() {
         val cb = scanCallback ?: return
         scanCallback = null
@@ -546,7 +554,8 @@ class BleDiscoveryManager(private val context: Context) {
         val scanner = adapter?.bluetoothLeScanner ?: return
         try {
             scanner.stopScan(cb)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.dev(TAG, "stopScan failed", e)
         }
     }
 

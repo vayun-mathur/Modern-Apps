@@ -100,4 +100,36 @@ class ShareViewModelHelpersTest {
         assertTrue(vm.hasLoaded.value)
         vm.stopScan()
     }
+
+    @Test
+    fun `outgoing uris survive process death via SavedStateHandle`() {
+        val handle = androidx.lifecycle.SavedStateHandle()
+        val firstVm = ShareViewModel(app, handle)
+        val uri = Uri.parse("content://com.example.docs/item/42")
+        firstVm.setOutgoingUris(listOf(uri))
+
+        val restoredVm = ShareViewModel(app, handle)
+        assertEquals(listOf(uri), restoredVm.outgoingUris.value)
+
+        restoredVm.clearOutgoing()
+        val clearedVm = ShareViewModel(app, handle)
+        assertTrue(clearedVm.outgoingUris.value.isEmpty())
+    }
+
+    @Test
+    fun `uriToTempFile rejects missing file uris and private storage dirs`() {
+        val missing = File(app.cacheDir, "does-not-exist-audit.txt")
+        assertNull(uriToTempFile(app, Uri.fromFile(missing)))
+
+        val privateDir =
+            File(app.noBackupFilesDir, "secret-audit.txt").apply {
+                parentFile?.mkdirs()
+                writeText("private")
+            }
+        try {
+            assertNull(uriToTempFile(app, Uri.fromFile(privateDir)))
+        } finally {
+            privateDir.delete()
+        }
+    }
 }

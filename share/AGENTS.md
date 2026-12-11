@@ -4,7 +4,7 @@
 
 _Install: ./install share (dev by default)._
 - Gradle: :share / dir: share/
-- Package roots present: ui, domain, platform, network
+- Package roots present: ui, data, domain, platform, network, intents
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt + SharePopupActivity.kt (share-sheet entry)
 - Deps: :library:xr (raw TCP/BLE transports and the Rust protocol core are otherwise self-contained)
 - Metadata: metadata_data/share.md (present)
@@ -13,10 +13,10 @@ _Install: ./install share (dev by default)._
 ## Overview
 **Purpose:** Offline Quick Share-compatible nearby file transfer — real protocol interop with stock Android, E2EE via UKEY2, device-to-device with no server.
 **Key features:**
-- Send from the system share sheet (`SharePopupActivity` → `SharePopupSheet`); discovery over BLE + NSD mDNS
-- Encrypted TCP transport (`TcpTransport`, Rust `ShareNative` protocol core); receive with the app closed (Quick Settings tile + boot-gated controller)
-- Received files stay app-private in `ReceivedFileStore` until the user saves/shares them
-**Architecture / data-flow:** Launcher send: `Navigation.kt` starts on `Route.Loading` (`ShareLoadingScreen`) via `rememberLoadingNavBackStack` while `ShareViewModel` runs its initial nearby-device discovery pass, then resolves in place to `Route.Share` (`ShareSendPage`) once `ShareViewModel.hasLoaded` flips true. Share-sheet send: share intent → popup (`SharePopupActivity`) → `ShareViewModel` → discovery managers → `ShareTransferService` → `TcpTransport`. Receive: tile/boot → `ShareReceiveController` → `PostGate` → notifier → `ShareSaveActivity`. `domain/protocol/ShareSession` models the handshake; `protocol/ShareNative` is the Rust JNI bridge.
+- Send from the system share sheet (`SharePopupActivity` → `ShareIntentContract` → `SharePopupSheet`); discovery over BLE + NSD mDNS
+- Encrypted TCP transport (`TcpTransport`, Rust `ShareNative` protocol core); receive with the app closed (Quick Settings tile + boot-gated controller backed by `SharePrefs`)
+- Received files stay app-private in `ReceivedFileStore` (scoped to `files/received/` in `file_paths.xml`) until the user saves/shares them
+**Architecture / data-flow:** Launcher send: `Navigation.kt` starts on `Route.Loading` (`ShareLoadingScreen`) via `rememberLoadingNavBackStack` while `ShareViewModel` runs its initial nearby-device discovery pass, then resolves in place to `Route.Share` (`ShareSendPage`) once `ShareViewModel.hasLoaded` flips true. Share-sheet send: share intent → `ShareIntentContract` validation → popup (`SharePopupActivity`) → `ShareViewModel` (with `SavedStateHandle` persistence for outgoing URIs) → discovery managers → `ShareTransferService` → `TcpTransport`. Receive: tile/boot → `SharePrefs` → `ShareReceiveController` → `PostGate` → notifier → `ShareSaveActivity`. `domain/protocol/ShareSession` models the handshake; `protocol/ShareNative` is the Rust JNI bridge.
 **Entry points + reading order:** `SharePopupActivity.kt` (send) / `platform/receive/ShareReceiveController.kt` (receive) → `Route` (`Loading` / `Share`) → `Navigation.kt` → `platform/ShareViewModel.kt` → `domain/protocol/ShareSession.kt`.
 
 ## Android XR (same APK on headsets)
@@ -32,6 +32,10 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/share/MainActivity.kt
 - com/vayunmathur/share/Navigation.kt
 - com/vayunmathur/share/Route.kt
+### data/ — preferences owner
+- com/vayunmathur/share/data/SharePrefs.kt
+### intents/ — exported share-intent contract
+- com/vayunmathur/share/intents/ShareIntentContract.kt
 ### domain/protocol/ — session model
 - com/vayunmathur/share/domain/protocol/ShareSession.kt
 ### network/transport/ — encrypted TCP

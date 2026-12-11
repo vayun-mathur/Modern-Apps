@@ -16,17 +16,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.share.R
 import com.vayunmathur.share.platform.SendUiState
 import com.vayunmathur.share.platform.ShareActions
 import com.vayunmathur.library.ui.R as UiR
+
+private const val TAG = "ShareSendContent"
 
 @Composable
 fun ShareSendContent(
@@ -34,6 +42,7 @@ fun ShareSendContent(
     actions: ShareActions,
     modifier: Modifier = Modifier,
 ) {
+    val noFilePickerMessage = stringResource(R.string.share_no_file_picker)
     val pickerLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenMultipleDocuments(),
     ) { uris: List<Uri> ->
@@ -53,8 +62,9 @@ fun ShareSendContent(
                     // A build without DocumentsUI has no handler for the picker.
                     try {
                         pickerLauncher.launch(arrayOf("*/*"))
-                    } catch (_: ActivityNotFoundException) {
-                        // Nothing to pick with on this device; the screen stays.
+                    } catch (e: ActivityNotFoundException) {
+                        Log.status(TAG, "no document picker available", e)
+                        AppMessages.show(noFilePickerMessage)
                     }
                 },
                 onClear = actions::clearOutgoing,
@@ -77,7 +87,10 @@ fun ShareSendContent(
                     style = MaterialTheme.typography.titleMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .semantics { heading() },
                 )
                 if (uiState.isScanning) {
                     Button(onClick = actions::stopScan) { Text(stringResource(UiR.string.stop)) }
@@ -91,7 +104,10 @@ fun ShareSendContent(
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Text(
                         stringResource(R.string.share_scanning),
-                        modifier = Modifier.padding(16.dp),
+                        modifier =
+                            Modifier
+                                .padding(16.dp)
+                                .semantics { liveRegion = LiveRegionMode.Polite },
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -101,7 +117,10 @@ fun ShareSendContent(
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Text(
                         stringResource(R.string.share_no_devices),
-                        modifier = Modifier.padding(16.dp),
+                        modifier =
+                            Modifier
+                                .padding(16.dp)
+                                .semantics { liveRegion = LiveRegionMode.Polite },
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }

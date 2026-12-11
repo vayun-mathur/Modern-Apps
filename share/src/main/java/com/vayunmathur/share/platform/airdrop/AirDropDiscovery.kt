@@ -105,6 +105,7 @@ class AirDropDiscovery(private val context: Context) {
     fun unadvertise() {
         val listener = registration ?: return
         runCatching { nsd?.unregisterService(listener) }
+            .onFailure { Log.dev(TAG, "AirDrop unregisterService failed", it) }
         registration = null
         ownServiceName = null
     }
@@ -159,7 +160,10 @@ class AirDropDiscovery(private val context: Context) {
             close(e)
             return@callbackFlow
         }
-        awaitClose { runCatching { mgr.stopServiceDiscovery(listener) } }
+        awaitClose {
+            runCatching { mgr.stopServiceDiscovery(listener) }
+                .onFailure { Log.dev(TAG, "AirDrop stopServiceDiscovery failed", it) }
+        }
     }
 
     @Suppress("DEPRECATION")
@@ -225,7 +229,7 @@ class AirDropBleAdvertiser(private val context: Context) {
         callback = null
         runCatching {
             context.getSystemService(BluetoothManager::class.java)?.adapter?.bluetoothLeAdvertiser?.stopAdvertising(cb)
-        }
+        }.onFailure { Log.dev(TAG, "AirDrop BLE stopAdvertising failed", it) }
     }
 
     /** `setOwnAddressType(ADDRESS_TYPE_RANDOM_NON_RESOLVABLE)` is @SystemApi; best effort. */
@@ -234,7 +238,7 @@ class AirDropBleAdvertiser(private val context: Context) {
             AdvertiseSettings.Builder::class.java
                 .getMethod("setOwnAddressType", Int::class.javaPrimitiveType)
                 .invoke(builder, ADDRESS_TYPE_RANDOM_NON_RESOLVABLE)
-        }
+        }.onFailure { Log.dev(TAG, "setOwnAddressType unavailable", it) }
     }
 
     private fun payload(): ByteArray = ByteArray(PAYLOAD_SIZE).also {

@@ -77,6 +77,7 @@ rustNativeTests {
     // native library above. All other classes batch.
     isolatedClasses.addAll(
         listOf(
+            "com.vayunmathur.share.data.SharePrefsTest",
             "com.vayunmathur.share.platform.ShareViewModelHelpersTest",
             "com.vayunmathur.share.ui.SharePopupAndActivitiesTest",
             // Victim of FileProvider's static path-strategy cache: the first

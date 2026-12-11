@@ -7,7 +7,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import com.vayunmathur.library.log.Log
 import androidx.core.content.ContextCompat
-import com.vayunmathur.library.util.DataStoreUtils
+import com.vayunmathur.share.data.SharePrefs
 import com.vayunmathur.share.network.transport.Connection
 import com.vayunmathur.share.network.transport.TcpTransport
 import com.vayunmathur.share.network.transport.isTerminal
@@ -18,6 +18,7 @@ import com.vayunmathur.share.platform.discovery.NsdDiscoveryManager
 import com.vayunmathur.share.platform.transfer.ShareTransferService
 import com.vayunmathur.share.protocol.ShareNative
 import com.vayunmathur.share.protocol.ShareNativeDiscovery
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -53,7 +54,7 @@ private const val ORPHAN_MAX_AGE_MS = 24L * 60 * 60 * 1000
 object ShareReceiveController {
 
     /** Persisted on/off switch, owned by the Quick Settings tile (default off). */
-    const val RECEIVE_ENABLED_KEY = "share_receive_enabled"
+    const val RECEIVE_ENABLED_KEY = SharePrefs.RECEIVE_ENABLED_KEY
 
     /** Nearby endpoint ids are four characters. */
     private const val ENDPOINT_ID_LENGTH = 4
@@ -187,11 +188,10 @@ object ShareReceiveController {
     // Persisted flag + reconciliation
     // ------------------------------------------------------------------
 
-    suspend fun isReceiveEnabled(context: Context): Boolean =
-        DataStoreUtils.getInstance(context).getBooleanAwait(RECEIVE_ENABLED_KEY, false)
+    suspend fun isReceiveEnabled(context: Context): Boolean = SharePrefs.isReceiveEnabled(context)
 
     suspend fun setReceiveEnabled(context: Context, enabled: Boolean) {
-        DataStoreUtils.getInstance(context).setBoolean(RECEIVE_ENABLED_KEY, enabled)
+        SharePrefs.setReceiveEnabled(context, enabled)
         syncServiceState(context)
     }
 
@@ -221,6 +221,7 @@ object ShareReceiveController {
      * only the service knows whether a transfer is still in flight; killing it there and then
      * would drop a live socket.
      */
+    @Suppress("TooGenericExceptionCaught")
     suspend fun syncServiceState(context: Context) {
         val app = context.applicationContext
         val wanted = isServiceWanted(app)
@@ -229,9 +230,10 @@ object ShareReceiveController {
                 try {
                     app.startForegroundService(
                         Intent(app, ShareTransferService::class.java)
-                            .setAction(ShareTransferService.ACTION_START_RECEIVE)
+                            .setAction(ShareTransferService.ACTION_START_RECEIVE),
                     )
-                } catch (_: Exception) {
+                } catch (e: Exception) {
+                    Log.status(TAG, "startForegroundService failed for receive mode", e)
                 }
             } else {
                 ShareTransferService.stop(app)
@@ -323,6 +325,8 @@ object ShareReceiveController {
             airDropSyncLock.withLock {
                 try {
                     if (advertising) p.airDrop.startReceiving() else p.airDrop.stopReceiving()
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     Log.error(TAG, "failed to sync AirDrop receiving (advertising=$advertising)", e)
                 }

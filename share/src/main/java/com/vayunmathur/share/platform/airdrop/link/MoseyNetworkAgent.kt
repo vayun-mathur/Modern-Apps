@@ -71,6 +71,7 @@ class MoseyNetworkAgent private constructor(
             var provider: NetworkProvider? = null
             var agent: NetworkAgent? = null
             var callback: ConnectivityManager.NetworkCallback? = null
+            var succeeded = false
             try {
                 val looper = thread.looper
                 val caps = capabilities()
@@ -102,13 +103,14 @@ class MoseyNetworkAgent private constructor(
                 )
                 callback = cb
                 Log.status(TAG, "mosey0 up as ${createdAgent.network} with ${lp.linkAddresses}")
-                return MoseyNetworkAgent(context, thread, createdAgent, cb, provider)
-            } catch (t: Throwable) {
-                callback?.let { runCatching { cm.unregisterNetworkCallback(it) } }
-                agent?.let { runCatching { it.unregister() } }
-                provider?.let { unregisterProvider(cm, it) }
-                thread.quitSafely()
-                throw t
+                return MoseyNetworkAgent(context, thread, createdAgent, cb, provider).also { succeeded = true }
+            } finally {
+                if (!succeeded) {
+                    callback?.let { runCatching { cm.unregisterNetworkCallback(it) } }
+                    agent?.let { runCatching { it.unregister() } }
+                    provider?.let { unregisterProvider(cm, it) }
+                    thread.quitSafely()
+                }
             }
         }
 

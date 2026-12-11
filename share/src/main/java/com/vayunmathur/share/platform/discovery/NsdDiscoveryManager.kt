@@ -228,12 +228,14 @@ class NsdDiscoveryManager(private val context: Context) {
         return serviceInfoBytes
     }
 
+    @Suppress("TooGenericExceptionCaught")
     fun unadvertise() {
         val mgr = nsdManager ?: return
         val listener = registrationListener ?: return
         try {
             mgr.unregisterService(listener)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.dev(TAG, "unregisterService failed", e)
         }
         registrationListener = null
         registeredServiceName = null
@@ -303,82 +305,123 @@ class NsdDiscoveryManager(private val context: Context) {
     }
 
     /**
-     * Start DNS-SD discovery for [SHARE_SERVICE_TYPE] and emit [NearbyDevice] values as
-     * services are found. Cancellation tears down the discovery listener.
+     * Serializes `resolveService` calls (Android's pre-U `NsdManager` rejects concurrent
+     * resolves with `FAILURE_ALREADY_ACTIVE`) while dispatching the first resolve synchronously.
      */
-    // Broad catch is deliberate: NSD discovery throws undocumented
-    // RuntimeExceptions (not just SecurityException) on some stacks.
-    @Suppress("TooGenericExceptionCaught")
-    fun discover(): Flow<NearbyDevice> = callbackFlow {
-        val mgr = nsdManager ?: run {
-            close()
-            return@callbackFlow
-        }
-        val producer = this
-        // Serialize resolveService calls (Android's pre-U NsdManager rejects concurrent resolves
-        // with FAILURE_ALREADY_ACTIVE) while still dispatching the first resolve synchronously.
-        val resolveQueueLock = Any()
-        val pendingResolves = ArrayDeque<NsdServiceInfo>()
-        var resolving = false
-        var activeResolver: NsdManager.ResolveListener? = null
-        var activeTimeout: kotlinx.coroutines.Job? = null
+    private inner class ResolveQueue(
+        private val mgr: NsdManager,
+        private val producer: kotlinx.coroutines.channels.ProducerScope<NearbyDevice>,
+    ) {
+        private val lock = Any()
+        private val pending = ArrayDeque<NsdServiceInfo>()
+        private var resolving = false
+        private var activeResolver: NsdManager.ResolveListener? = null
+        private var activeTimeout: kotlinx.coroutines.Job? = null
 
-        lateinit var dispatchNextResolve: (NsdServiceInfo) -> Unit
-        fun finishResolve(done: NsdManager.ResolveListener) {
-            val next = synchronized(resolveQueueLock) {
-                if (activeResolver !== done) return
+        fun enqueue(service: NsdServiceInfo) {
+            val runNow =
+                synchronized(lock) {
+                    if (resolving) {
+                        pending.addLast(service)
+                        false
+                    } else {
+                        resolving = true
+                        true
+                    }
+                }
+            if (runNow) dispatch(service)
+        }
+
+        fun clear() {
+            synchronized(lock) {
+                pending.clear()
                 activeTimeout?.cancel()
                 activeTimeout = null
                 activeResolver = null
-                val queued = pendingResolves.removeFirstOrNull()
-                if (queued == null) resolving = false
-                queued
+                resolving = false
             }
-            if (next != null) dispatchNextResolve(next)
         }
-        dispatchNextResolve = { service ->
+
+        private fun finish(done: NsdManager.ResolveListener) {
+            val next =
+                synchronized(lock) {
+                    if (activeResolver !== done) return
+                    activeTimeout?.cancel()
+                    activeTimeout = null
+                    activeResolver = null
+                    val queued = pending.removeFirstOrNull()
+                    if (queued == null) resolving = false
+                    queued
+                }
+            if (next != null) dispatch(next)
+        }
+
+        @Suppress("TooGenericExceptionCaught")
+        private fun dispatch(service: NsdServiceInfo) {
             val rl = object : NsdManager.ResolveListener {
                 override fun onResolveFailed(info: NsdServiceInfo, errorCode: Int) {
                     Log.status(TAG, "resolve failed for ${info.serviceName}: $errorCode")
-                    finishResolve(this)
+                    finish(this)
                 }
 
                 override fun onServiceResolved(info: NsdServiceInfo) {
                     try {
-                        val dev = try {
-                            toNearbyDevice(info)
-                        } catch (e: UnsatisfiedLinkError) {
-                            Log.error(TAG, "libshare_nearby unavailable — cannot decode records", e)
-                            close(e)
-                            return
-                        } ?: return
-                        trySend(dev)
-                        _discoveredDevices.update { existing ->
-                            val updated = existing.toMutableList()
-                            val idx = updated.indexOfFirst { it.endpointId == dev.endpointId }
-                            if (idx >= 0) updated[idx] = dev else updated += dev
-                            updated
-                        }
+                        onResolved(info)
                     } finally {
-                        finishResolve(this)
+                        finish(this)
                     }
                 }
             }
-            synchronized(resolveQueueLock) {
+            synchronized(lock) {
                 activeResolver = rl
                 activeTimeout = producer.launch {
                     delay(RESOLVE_TIMEOUT_MS)
-                    finishResolve(rl)
+                    finish(rl)
                 }
             }
             try {
                 mgr.resolveService(service, rl)
             } catch (e: Exception) {
                 Log.status(TAG, "resolveService threw for ${service.serviceName}", e)
-                finishResolve(rl)
+                finish(rl)
             }
         }
 
+        private fun onResolved(info: NsdServiceInfo) {
+            val dev =
+                try {
+                    toNearbyDevice(info)
+                } catch (e: UnsatisfiedLinkError) {
+                    Log.error(TAG, "libshare_nearby unavailable — cannot decode records", e)
+                    producer.close(e)
+                    return
+                } ?: return
+            producer.trySend(dev)
+            _discoveredDevices.update { existing ->
+                val updated = existing.toMutableList()
+                val idx = updated.indexOfFirst { it.endpointId == dev.endpointId }
+                if (idx >= 0) updated[idx] = dev else updated += dev
+                updated
+            }
+        }
+    }
+
+    /**
+     * Start DNS-SD discovery for [SHARE_SERVICE_TYPE] and emit [NearbyDevice] values as
+     * services are found. Cancellation tears down the discovery listener.
+     *
+     * Broad catch is deliberate: NSD discovery throws undocumented RuntimeExceptions
+     * (not just SecurityException) on some stacks.
+     */
+    @Suppress("TooGenericExceptionCaught")
+    fun discover(): Flow<NearbyDevice> =
+        callbackFlow {
+            val mgr =
+                nsdManager ?: run {
+                    close()
+                    return@callbackFlow
+                }
+        val queue = ResolveQueue(mgr, this)
         val listener = object : NsdManager.DiscoveryListener {
             override fun onDiscoveryStarted(regType: String) {
                 Log.dev(TAG, "discovery started: $regType")
@@ -386,16 +429,7 @@ class NsdDiscoveryManager(private val context: Context) {
 
             override fun onServiceFound(service: NsdServiceInfo) {
                 Log.dev(TAG, "found: ${service.serviceName} type=${service.serviceType}")
-                val runNow = synchronized(resolveQueueLock) {
-                    if (resolving) {
-                        pendingResolves.addLast(service)
-                        false
-                    } else {
-                        resolving = true
-                        true
-                    }
-                }
-                if (runNow) dispatchNextResolve(service)
+                queue.enqueue(service)
             }
 
             override fun onServiceLost(service: NsdServiceInfo) {
@@ -433,19 +467,14 @@ class NsdDiscoveryManager(private val context: Context) {
             return@callbackFlow
         }
         awaitClose {
-            synchronized(resolveQueueLock) {
-                pendingResolves.clear()
-                activeTimeout?.cancel()
-                activeTimeout = null
-                activeResolver = null
-                resolving = false
-            }
+            queue.clear()
             try {
                 if (discoveryListener === listener) {
                     mgr.stopServiceDiscovery(listener)
                     discoveryListener = null
                 }
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                Log.dev(TAG, "stopServiceDiscovery failed on close", e)
                 if (discoveryListener === listener) discoveryListener = null
             }
         }
@@ -460,12 +489,14 @@ class NsdDiscoveryManager(private val context: Context) {
         error("unreachable — discover flow completed unexpectedly")
     }
 
+    @Suppress("TooGenericExceptionCaught")
     fun stopDiscovery() {
         val mgr = nsdManager ?: return
         val listener = discoveryListener ?: return
         try {
             mgr.stopServiceDiscovery(listener)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.dev(TAG, "stopServiceDiscovery failed", e)
         }
         discoveryListener = null
     }

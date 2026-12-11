@@ -70,6 +70,8 @@
     <string name="share_send_failed">Send failed</string>
     <string name="share_unknown_state">Unknown state</string>
     <string name="share_nothing_selected">Pick files first</string>
+    <string name="share_no_file_picker">No file picker available</string>
+    <string name="share_transfer_progress_desc">Transfer progress</string>
 
     <!-- Share-sheet popup -->
     <string name="share_popup_title">Send to a nearby device</string>

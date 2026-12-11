@@ -43,8 +43,11 @@ class AirDropHttpClient(
 
     @Suppress("TooGenericExceptionCaught")
     private fun connection(): Pair<BufferedInputStream, BufferedOutputStream> {
-        val existing = socket
-        if (existing != null && !existing.isClosed) return input!! to output!!
+        val existingInput = input
+        val existingOutput = output
+        if (socket?.isClosed == false && existingInput != null && existingOutput != null) {
+            return existingInput to existingOutput
+        }
         val raw: Socket = socketFactory.createSocket()
         var ssl: SSLSocket? = null
         try {
@@ -54,10 +57,12 @@ class AirDropHttpClient(
             wrapped.enabledProtocols = AirDropTls.PROTOCOLS.filter { it in wrapped.supportedProtocols }.toTypedArray()
             wrapped.soTimeout = readTimeoutMs
             wrapped.startHandshake()
+            val inp = BufferedInputStream(wrapped.inputStream)
+            val out = BufferedOutputStream(wrapped.outputStream)
             socket = wrapped
-            input = BufferedInputStream(wrapped.inputStream)
-            output = BufferedOutputStream(wrapped.outputStream)
-            return input!! to output!!
+            input = inp
+            output = out
+            return inp to out
         } catch (e: Exception) {
             runCatching { ssl?.close() }
             runCatching { raw.close() }
@@ -66,6 +71,7 @@ class AirDropHttpClient(
     }
 
     fun postPlist(path: String, body: ByteArray, keepAlive: Boolean = true): AirDropHttp.Response {
+        var ok = false
         try {
             val (inp, out) = connection()
             AirDropHttp.writeRequestHead(
@@ -88,10 +94,10 @@ class AirDropHttpClient(
             val response = AirDropHttp.readResponse(inp)
             val serverClosed = response.headers["connection"]?.equals("close", ignoreCase = true) == true
             if (!keepAlive || serverClosed) close()
+            ok = true
             return response
-        } catch (t: Throwable) {
-            close()
-            throw t
+        } finally {
+            if (!ok) close()
         }
     }
 
@@ -102,6 +108,7 @@ class AirDropHttpClient(
         transferId: String?,
         writeBody: (OutputStream) -> Unit,
     ): AirDropHttp.Response {
+        var ok = false
         try {
             val (inp, out) = connection()
             val headers = buildList {
@@ -120,10 +127,10 @@ class AirDropHttpClient(
             chunked.finish()
             val response = AirDropHttp.readResponse(inp)
             if (response.headers["connection"]?.equals("close", ignoreCase = true) == true) close()
+            ok = true
             return response
-        } catch (t: Throwable) {
-            close()
-            throw t
+        } finally {
+            if (!ok) close()
         }
     }
 

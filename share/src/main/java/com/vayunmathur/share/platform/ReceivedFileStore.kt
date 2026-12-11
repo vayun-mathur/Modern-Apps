@@ -4,9 +4,18 @@ import android.content.Context
 import android.net.Uri
 import android.webkit.MimeTypeMap
 import androidx.core.content.FileProvider
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.share.domain.protocol.ReceivedChunk
 import java.io.File
 import java.io.FileOutputStream
+
+private const val TAG = "ReceivedFileStore"
+
+/**
+ * Cap sanitized filenames below Linux's 255-byte `NAME_MAX` so `uniqueFile`
+ * deduplication suffixes (`_1`, `_2`, ...) never overflow the filesystem limit.
+ */
+private const val MAX_FILENAME_BYTES = 200
 
 /**
  * Staging area for incoming files, under app-private `filesDir/received`.
@@ -33,6 +42,7 @@ class ReceivedFileStore(private val context: Context) {
      * Append [chunk] to its file, returning the completed [File] on the last chunk and
      * null otherwise. Returns null on an I/O failure, having closed the stream.
      */
+    @Suppress("TooGenericExceptionCaught")
     fun append(sessionKey: Long, chunk: ReceivedChunk): File? {
         val key = sessionKey to chunk.payloadId
         synchronized(lock) {
@@ -43,7 +53,8 @@ class ReceivedFileStore(private val context: Context) {
                 entry.stream.close()
                 open.remove(key)
                 entry.file
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                Log.status(TAG, "failed to write staged file ${entry.file.name}", e)
                 closeQuietly(entry.stream)
                 entry.file.delete()
                 open.remove(key)
@@ -52,6 +63,7 @@ class ReceivedFileStore(private val context: Context) {
         }
     }
 
+    @Suppress("TooGenericExceptionCaught")
     private fun openFor(key: Pair<Long, Long>, name: String): Open? {
         dir.mkdirs()
         val safeName = sanitizeName(name, stripDirectories = false)
@@ -59,7 +71,8 @@ class ReceivedFileStore(private val context: Context) {
         if (!isContainedIn(file, dir)) return null
         return try {
             Open(file, FileOutputStream(file)).also { open[key] = it }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.status(TAG, "failed to open staged file ${file.name}", e)
             null
         }
     }
@@ -135,10 +148,12 @@ class ReceivedFileStore(private val context: Context) {
     fun contentUri(file: File): Uri =
         FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
 
+    @Suppress("TooGenericExceptionCaught")
     private fun closeQuietly(stream: FileOutputStream) {
         try {
             stream.close()
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.dev(TAG, "close staged stream failed", e)
         }
     }
 
@@ -195,7 +210,32 @@ class ReceivedFileStore(private val context: Context) {
                     if (c != '\u0000' && c >= ' ' && c != '\u007f') append(c)
                 }
             }.trim()
-            return if (cleaned.isBlank() || cleaned == "." || cleaned == "..") "received_file" else cleaned
+            if (cleaned.isBlank() || cleaned == "." || cleaned == "..") return "received_file"
+            return truncateUtf8Filename(cleaned, MAX_FILENAME_BYTES)
+        }
+
+        private fun truncateUtf8Filename(
+            name: String,
+            maxBytes: Int,
+        ): String {
+            if (name.toByteArray(Charsets.UTF_8).size <= maxBytes) return name
+            val dot = name.lastIndexOf('.')
+            val rawExt = if (dot > 0) name.substring(dot) else ""
+            val ext = if (rawExt.toByteArray(Charsets.UTF_8).size <= maxBytes / 2) rawExt else ""
+            val stem = if (ext.isNotEmpty()) name.substring(0, dot) else name
+            val stemBudget = (maxBytes - ext.toByteArray(Charsets.UTF_8).size).coerceAtLeast(1)
+            val truncatedStem =
+                buildString {
+                    var used = 0
+                    for (c in stem) {
+                        val charBytes = c.toString().toByteArray(Charsets.UTF_8).size
+                        if (used + charBytes > stemBudget) break
+                        append(c)
+                        used += charBytes
+                    }
+                }.trimEnd()
+            val candidate = (truncatedStem.ifBlank { "received_file" }) + ext
+            return if (candidate == "." || candidate == "..") "received_file" else candidate
         }
 
         internal fun isContainedIn(file: File, root: File): Boolean =

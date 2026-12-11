@@ -285,10 +285,12 @@ class ShareTransferService : Service() {
             start(context, Intent(context, ShareTransferService::class.java).setAction(ACTION_STOP))
         }
 
+        @Suppress("TooGenericExceptionCaught")
         private fun start(context: Context, intent: Intent) {
             try {
                 context.startForegroundService(intent)
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                Log.status(TAG, "startForegroundService failed for ${intent.action}", e)
             }
         }
     }

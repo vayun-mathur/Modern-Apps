@@ -129,24 +129,39 @@ object MoseyConfig {
     fun isChannelHoppingSupported(capability: ByteArray?): Boolean {
         if (capability == null) return false
         var i = 0
-        while (i < capability.size) {
-            val (key, next) = readVarint(capability, i) ?: return false
-            i = next
-            when ((key and WIRE_TYPE_MASK).toInt()) {
-                0 -> {
-                    val (value, after) = readVarint(capability, i) ?: return false
-                    if (key ushr FIELD_TAG_SHIFT == CHANNEL_HOPPING_FIELD_NUMBER) return value != 0L
-                    i = after
+        var supported = false
+        var done = false
+        while (!done && i < capability.size) {
+            val pair = readVarint(capability, i)
+            if (pair == null) {
+                done = true
+            } else {
+                val (key, afterKey) = pair
+                when ((key and WIRE_TYPE_MASK).toInt()) {
+                    0 -> {
+                        val valPair = readVarint(capability, afterKey)
+                        if (valPair == null) {
+                            done = true
+                        } else if (key ushr FIELD_TAG_SHIFT == CHANNEL_HOPPING_FIELD_NUMBER) {
+                            supported = valPair.first != 0L
+                            done = true
+                        } else {
+                            i = valPair.second
+                        }
+                    }
+                    WIRE_TYPE_LENGTH_DELIMITED -> {
+                        val lenPair = readVarint(capability, afterKey)
+                        if (lenPair == null || lenPair.first < 0L || lenPair.first > capability.size - lenPair.second) {
+                            done = true
+                        } else {
+                            i = lenPair.second + lenPair.first.toInt()
+                        }
+                    }
+                    else -> done = true
                 }
-                WIRE_TYPE_LENGTH_DELIMITED -> {
-                    val (len, after) = readVarint(capability, i) ?: return false
-                    if (len < 0L || len > capability.size - after) return false
-                    i = after + len.toInt()
-                }
-                else -> return false
             }
         }
-        return false
+        return supported
     }
 
     private fun bandwidthFor(channels: IntArray): Int = when {

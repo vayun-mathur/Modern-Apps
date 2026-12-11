@@ -202,13 +202,15 @@ class TcpTransport(
         return server.localPort
     }
 
+    @Suppress("TooGenericExceptionCaught")
     @Synchronized
     fun stopListening() {
         listenJob?.cancel()
         listenJob = null
         try {
             serverSocket?.close()
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.dev(TAG, "serverSocket close failed", e)
         }
         serverSocket = null
         _listenPort.value = null
@@ -225,18 +227,19 @@ class TcpTransport(
      */
     suspend fun connect(host: String, port: Int): Connection = withContext(Dispatchers.IO) {
         val sock = Socket()
+        var connected = false
         try {
             sock.tcpNoDelay = true
             sock.soTimeout = SOCKET_TIMEOUT_MS
             sock.connect(InetSocketAddress(host, port), CONNECT_TIMEOUT_MS)
             Log.status(TAG, "connected to $host:$port")
-            launchConnection(sock, incoming = false)
-        } catch (t: Throwable) {
-            runCatching { sock.close() }
-            throw t
+            launchConnection(sock, incoming = false).also { connected = true }
+        } finally {
+            if (!connected) runCatching { sock.close() }
         }
     }
 
+    @Suppress("TooGenericExceptionCaught")
     private fun launchConnection(socket: Socket, incoming: Boolean): Connection {
         // The side that dialled the socket is the Nearby Connections initiator: it sends
         // CONNECTION_REQUEST and drives UKEY2 as the client. The endpoint info and id are
@@ -254,8 +257,8 @@ class TcpTransport(
         } catch (e: LinkageError) {
             try {
                 socket.close()
-            } catch (_: Exception) {
-                // Already broken; the failure below is the useful one.
+            } catch (closeErr: Exception) {
+                Log.dev(TAG, "socket close failed after native error", closeErr)
             }
             throw IOException("native share library unavailable", e)
         }
@@ -279,9 +282,8 @@ class TcpTransport(
 
     // Broad catch is deliberate: the pump must mark the session failed rather than
     // throw, and socket plus native layers throw undocumented RuntimeExceptions.
-    @Suppress("TooGenericExceptionCaught", "SwallowedException")
+    @Suppress("TooGenericExceptionCaught")
     private suspend fun pump(conn: Connection) = withContext(Dispatchers.IO) {
-        val session = conn.session
         val socket = conn.socket
         try {
             // Flush any initial outbound (e.g. UKEY2 ClientInit) before the first read.
@@ -298,33 +300,38 @@ class TcpTransport(
         } catch (e: Exception) {
             if (isActive) Log.status(TAG, "pump error for ${conn.remoteEndpoint}", e)
             conn.error.value = e.message ?: "Connection failed"
-            try {
-                conn.state.value = ShareState.Failed
-            } catch (_: Exception) {
-            }
+            conn.state.value = ShareState.Failed
         } finally {
-            // Graceful shutdown: one last drain in each direction.
-            try {
-                drainReceived(conn)
-            } catch (e: Exception) {
-                Log.status(TAG, "final drainReceived failed for ${conn.remoteEndpoint}", e)
-            }
-            try {
-                drainAll(conn)
-            } catch (_: Exception) {
-            }
-            try {
-                socket.close()
-            } catch (_: Exception) {
-            }
-            receivedStore.closeSession(session.handle)
-            conn.updateStateFromSession()
-            // Once the pump exits, no more bytes can move. If the session did not finish,
-            // transition it to Failed so awaitIdle(), awaitAccept(), and the notifier do not hang.
-            if (!conn.state.value.isTerminal) {
-                if (conn.error.value == null) conn.error.value = "Connection closed"
-                conn.state.value = ShareState.Failed
-            }
+            finalizePump(conn)
+        }
+    }
+
+    // Broad catches are deliberate: teardown drains and closes a potentially broken
+    // socket and must always transition a non-terminal session to Failed.
+    @Suppress("TooGenericExceptionCaught")
+    private fun finalizePump(conn: Connection) {
+        try {
+            drainReceived(conn)
+        } catch (e: Exception) {
+            Log.status(TAG, "final drainReceived failed for ${conn.remoteEndpoint}", e)
+        }
+        try {
+            drainAll(conn)
+        } catch (e: Exception) {
+            Log.dev(TAG, "final drainAll failed for ${conn.remoteEndpoint}", e)
+        }
+        try {
+            conn.socket.close()
+        } catch (e: Exception) {
+            Log.dev(TAG, "socket close failed for ${conn.remoteEndpoint}", e)
+        }
+        receivedStore.closeSession(conn.session.handle)
+        conn.updateStateFromSession()
+        // Once the pump exits, no more bytes can move. If the session did not finish,
+        // transition it to Failed so awaitIdle(), awaitAccept(), and the notifier do not hang.
+        if (!conn.state.value.isTerminal) {
+            if (conn.error.value == null) conn.error.value = "Connection closed"
+            conn.state.value = ShareState.Failed
         }
     }
 
@@ -498,15 +505,18 @@ class TcpTransport(
      * ever disconnects them and both the `Connection` and its native session would otherwise
      * accumulate for the life of the process.
      */
+    @Suppress("TooGenericExceptionCaught")
     fun retire(conn: Connection) {
         try {
             conn.socket.close()
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.dev(TAG, "socket close failed on retire", e)
         }
         receivedStore.closeSession(conn.session.handle)
         try {
             conn.session.destroy()
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.dev(TAG, "session destroy failed on retire", e)
         }
         synchronized(connectionsLock) { byHandle.remove(conn.session.handle) }
         publishConnections()
@@ -547,19 +557,22 @@ class TcpTransport(
         disconnect(conn)
     }
 
+    @Suppress("TooGenericExceptionCaught")
     fun release() {
         stopListening()
         synchronized(connectionsLock) {
             byHandle.values.forEach { c ->
+                c.pumpJob?.cancel()
                 try {
                     c.socket.close()
-                } catch (_: Exception) {
+                } catch (e: Exception) {
+                    Log.dev(TAG, "socket close failed on release", e)
                 }
                 try {
                     c.session.destroy()
-                } catch (_: Exception) {
+                } catch (e: Exception) {
+                    Log.dev(TAG, "session destroy failed on release", e)
                 }
-                c.pumpJob?.cancel()
             }
             byHandle.clear()
         }

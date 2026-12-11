@@ -9,11 +9,15 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.Card
@@ -36,7 +40,7 @@ private const val MAX_POPUP_PREVIEW_FILES = 3
 @Composable
 fun SharePopupSheet(viewModel: ShareViewModel, onDismiss: () -> Unit) {
     val uiState by viewModel.sendUiState.collectAsState()
-    var permissionsDenied by remember { mutableStateOf(false) }
+    var permissionsDenied by rememberSaveable { mutableStateOf(false) }
     val requestPermissions = rememberMultiplePermissionRequest(
         permissions = SharePermissions.sendFlowPermissions(),
     ) { granted ->
@@ -66,6 +70,7 @@ internal fun OutgoingFilesSummary(displayNames: List<String>, count: Int) {
                 style = MaterialTheme.typography.titleSmall,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { heading() },
             )
             displayNames.take(MAX_POPUP_PREVIEW_FILES).forEach { name ->
                 Text(
@@ -96,5 +101,6 @@ internal fun ScanningRow() {
         stringResource(R.string.share_scanning),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
     )
 }

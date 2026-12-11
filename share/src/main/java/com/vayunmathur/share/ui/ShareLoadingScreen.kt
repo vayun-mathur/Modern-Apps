@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.share.R
 
@@ -17,11 +19,17 @@ import com.vayunmathur.share.R
  */
 @Composable
 fun ShareLoadingScreen() {
+    val scanningDesc = stringResource(R.string.share_scanning)
     AppScaffold(
         title = stringResource(R.string.app_name),
         isRefreshing = true,
         refreshEnabled = false,
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding))
+        Box(
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .semantics { contentDescription = scanningDesc },
+        )
     }
 }

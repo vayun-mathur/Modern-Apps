@@ -4,25 +4,30 @@ import android.app.Application
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.provider.OpenableColumns
-import com.vayunmathur.library.log.Log
+import androidx.core.net.toUri
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.CreationExtras
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.share.R
+import com.vayunmathur.share.intents.ShareIntentContract
+import com.vayunmathur.share.network.transport.Connection
 import com.vayunmathur.share.platform.airdrop.AirDropSender
 import com.vayunmathur.share.platform.discovery.DiscoverySource
 import com.vayunmathur.share.platform.discovery.NearbyDevice
 import com.vayunmathur.share.platform.receive.ShareReceiveController
 import com.vayunmathur.share.platform.transfer.ShareTransferService
-import com.vayunmathur.share.network.transport.Connection
-import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -33,8 +38,13 @@ import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
+import java.util.concurrent.atomic.AtomicBoolean
 
 private const val TAG = "ShareVM"
+private const val KEY_OUTGOING_URIS = "outgoing_uris"
 
 /**
  * Maximum time cold startup holds on [com.vayunmathur.share.Route.Loading] waiting for the
@@ -57,8 +67,8 @@ private const val INITIAL_DISCOVERY_WINDOW_MS = 1_500L
  */
 class ShareViewModel(
     application: Application,
+    private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
 ) : AndroidViewModel(application), ShareActions {
-
     private val appContext: Context get() = getApplication()
 
     private val nsd get() = ShareReceiveController.nsd(appContext)
@@ -89,7 +99,7 @@ class ShareViewModel(
 
     private val _discoveredDevices = MutableStateFlow<List<NearbyDevice>>(emptyList())
 
-    private val _outgoingUris = MutableStateFlow<List<Uri>>(emptyList())
+    private val _outgoingUris = MutableStateFlow<List<Uri>>(restoreOutgoingUris(savedStateHandle))
     val outgoingUris: StateFlow<List<Uri>> = _outgoingUris.asStateFlow()
 
     private val _outgoingDisplayNames = MutableStateFlow<List<String>>(emptyList())
@@ -97,7 +107,7 @@ class ShareViewModel(
     private val _activeConnection = MutableStateFlow<Connection?>(null)
 
     /** Held for the whole dial-and-send, so one transfer cannot be started twice. */
-    private val connecting = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val connecting = AtomicBoolean(false)
 
     val sendUiState: StateFlow<SendUiState> =
         combine(
@@ -122,10 +132,12 @@ class ShareViewModel(
     private var initialLoadJob: Job? = null
     private var resolveNamesJob: Job? = null
 
-    // Broad catches are deliberate: discovery flows and the transport throw
-    // undocumented RuntimeExceptions (not just IOException), which read as
-    // "scan/connect failed" rather than a ViewModel crash.
-    @Suppress("TooGenericExceptionCaught")
+    init {
+        if (_outgoingUris.value.isNotEmpty()) {
+            resolveOutgoingNames(_outgoingUris.value)
+        }
+    }
+
     override fun startScan() {
         if (_activeConnection.value != null) {
             _hasLoaded.value = true
@@ -134,45 +146,10 @@ class ShareViewModel(
         _isScanning.value = true
         _discoveredDevices.value = emptyList()
         nsd.clearDiscoveredDevices()
-        val nsdJob = viewModelScope.launch {
-            try {
-                // Browse _FC9F5ED42C8A._tcp for WIFI_LAN endpoints (host/port + name).
-                nsd.discover().collect { dev ->
-                    _discoveredDevices.value = mergeDevice(_discoveredDevices.value, dev)
-                    _hasLoaded.value = true
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.status(TAG, "NSD discover error", e)
-            }
-        }
-        val bleJob = viewModelScope.launch {
-            try {
-                // Scan GATT 0xFEF3 for Nearby Connections BleAdvertisements.
-                ble.scan().collect { dev ->
-                    _discoveredDevices.value = mergeDevice(_discoveredDevices.value, dev)
-                    _hasLoaded.value = true
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.status(TAG, "BLE scan error", e)
-            }
-        }
-        val airDropJob = viewModelScope.launch {
-            try {
-                // _airdrop._tcp over Mosey's AWDL link when the HAL exists, else over Wi-Fi.
-                airDrop.browse().collect { dev ->
-                    _discoveredDevices.value = mergeDevice(_discoveredDevices.value, dev)
-                    _hasLoaded.value = true
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.status(TAG, "AirDrop browse error", e)
-            }
-        }
+        // Browse _FC9F5ED42C8A._tcp (WIFI_LAN), scan GATT 0xFEF3 (BLE), and browse _airdrop._tcp.
+        val nsdJob = launchDiscovery("NSD discover", nsd.discover())
+        val bleJob = launchDiscovery("BLE scan", ble.scan())
+        val airDropJob = launchDiscovery("AirDrop browse", airDrop.browse())
         scanNsdJob = nsdJob
         scanBleJob = bleJob
         scanAirDropJob = airDropJob
@@ -190,26 +167,53 @@ class ShareViewModel(
         }
     }
 
-    private fun mergeDevice(current: List<NearbyDevice>, incoming: NearbyDevice): List<NearbyDevice> {
+    // Broad catch is deliberate: discovery flows throw undocumented RuntimeExceptions
+    // (not just IOException), which read as a scan failure rather than a ViewModel crash.
+    @Suppress("TooGenericExceptionCaught")
+    private fun launchDiscovery(
+        label: String,
+        flow: Flow<NearbyDevice>,
+    ): Job =
+        viewModelScope.launch {
+            try {
+                flow.collect { dev ->
+                    _discoveredDevices.value = mergeDevice(_discoveredDevices.value, dev)
+                    _hasLoaded.value = true
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.status(TAG, "$label error", e)
+            }
+        }
+
+    private fun mergeDevice(
+        current: List<NearbyDevice>,
+        incoming: NearbyDevice,
+    ): List<NearbyDevice> {
         val idx = current.indexOfFirst { it.endpointId == incoming.endpointId }
         return if (idx >= 0) {
             val existing = current[idx]
             // Both legs now carry the peer's advertised name, but the mDNS record is the
             // one that also supplies host/port, so prefer it and treat BLE as a tiebreak.
-            val bestName = when {
-                incoming.source == DiscoverySource.Nsd && incoming.endpointName.isNotBlank() -> incoming.endpointName
-                existing.source == DiscoverySource.Nsd && existing.endpointName.isNotBlank() -> existing.endpointName
-                else -> incoming.endpointName.ifBlank { existing.endpointName }
-            }
-            val merged = existing.copy(
-                endpointName = bestName,
-                serviceId = incoming.serviceId ?: existing.serviceId,
-                host = incoming.host ?: existing.host,
-                port = incoming.port ?: existing.port,
-                source = if (incoming.source != existing.source) DiscoverySource.Both else existing.source,
-                serviceName = incoming.serviceName ?: existing.serviceName,
-                extra = incoming.extra ?: existing.extra,
-            )
+            val bestName =
+                when {
+                    incoming.source == DiscoverySource.Nsd && incoming.endpointName.isNotBlank() ->
+                        incoming.endpointName
+                    existing.source == DiscoverySource.Nsd && existing.endpointName.isNotBlank() ->
+                        existing.endpointName
+                    else -> incoming.endpointName.ifBlank { existing.endpointName }
+                }
+            val merged =
+                existing.copy(
+                    endpointName = bestName,
+                    serviceId = incoming.serviceId ?: existing.serviceId,
+                    host = incoming.host ?: existing.host,
+                    port = incoming.port ?: existing.port,
+                    source = if (incoming.source != existing.source) DiscoverySource.Both else existing.source,
+                    serviceName = incoming.serviceName ?: existing.serviceName,
+                    extra = incoming.extra ?: existing.extra,
+                )
             current.toMutableList().also { it[idx] = merged }
         } else {
             current + incoming
@@ -285,6 +289,11 @@ class ShareViewModel(
 
     override fun setOutgoingUris(uris: List<Uri>) {
         _outgoingUris.value = uris
+        savedStateHandle[KEY_OUTGOING_URIS] = ArrayList(uris.map { it.toString() })
+        resolveOutgoingNames(uris)
+    }
+
+    private fun resolveOutgoingNames(uris: List<Uri>) {
         resolveNamesJob?.cancel()
         resolveNamesJob = viewModelScope.launch(Dispatchers.IO) {
             val names = uris.map { resolveDisplayName(appContext, it) ?: it.toString() }
@@ -292,33 +301,12 @@ class ShareViewModel(
         }
     }
 
-    /** Entry from the share-sheet popup's intent — handles ACTION_SEND / SEND_MULTIPLE. */
+    /** Entry from the share-sheet popup's intent — consumes validated [ShareIntentContract] payloads. */
     fun handleShareIntent(intent: Intent) {
-        when (intent.action) {
-            Intent.ACTION_SEND -> {
-                val uri = if (Build.VERSION.SDK_INT >= 33) {
-                    intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
-                } else {
-                    @Suppress("DEPRECATION")
-                    intent.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri
-                }
-                val text = intent.getStringExtra(Intent.EXTRA_TEXT)
-                if (uri != null) setOutgoingUris(listOf(uri))
-                else if (!text.isNullOrBlank()) stageTextAsFile(text)
-            }
-            Intent.ACTION_SEND_MULTIPLE -> {
-                val uris = if (Build.VERSION.SDK_INT >= 33) {
-                    intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java)
-                } else {
-                    // The deprecated overload is erased-generic: any app can send an
-                    // ArrayList<String> in this extra, and the first element use would
-                    // throw ClassCastException. Keep only real Uris.
-                    @Suppress("DEPRECATION")
-                    intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)
-                        ?.filterIsInstance<Uri>()
-                }
-                if (!uris.isNullOrEmpty()) setOutgoingUris(uris)
-            }
+        when (val payload = ShareIntentContract.parse(intent)) {
+            is ShareIntentContract.Payload.Files -> setOutgoingUris(payload.uris)
+            is ShareIntentContract.Payload.Text -> stageTextAsFile(payload.text)
+            null -> Unit
         }
     }
 
@@ -331,8 +319,11 @@ class ShareViewModel(
                 f.writeText(text)
                 val uri = Uri.fromFile(f)
                 withContext(Dispatchers.Main) { setOutgoingUris(listOf(uri)) }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.status(TAG, "stageTextAsFile failed", e)
+                AppMessages.show(appContext.getString(R.string.share_send_failed))
             }
         }
     }
@@ -341,6 +332,7 @@ class ShareViewModel(
      * AirDrop has no long-lived session to show, so the outcome is reported as a message: Ask,
      * then a single Upload, then done.
      */
+    @Suppress("TooGenericExceptionCaught")
     private fun sendViaAirDrop(device: NearbyDevice) {
         val uris = _outgoingUris.value
         if (uris.isEmpty()) {
@@ -362,37 +354,51 @@ class ShareViewModel(
                 startedService = true
                 AppMessages.show(appContext.getString(R.string.share_airdrop_waiting, device.endpointName))
                 val result = airDrop.send(device, files) { _, _ -> }
-                val message = when (result) {
-                    AirDropSender.Result.Sent -> appContext.getString(R.string.share_airdrop_sent, device.endpointName)
-                    AirDropSender.Result.Declined ->
-                        appContext.getString(R.string.share_airdrop_declined, device.endpointName)
-                    is AirDropSender.Result.Failed ->
-                        appContext.getString(R.string.share_airdrop_failed, result.reason)
-                }
+                val message =
+                    when (result) {
+                        AirDropSender.Result.Sent ->
+                            appContext.getString(R.string.share_airdrop_sent, device.endpointName)
+                        AirDropSender.Result.Declined ->
+                            appContext.getString(R.string.share_airdrop_declined, device.endpointName)
+                        is AirDropSender.Result.Failed ->
+                            appContext.getString(R.string.share_airdrop_failed, result.reason)
+                    }
                 AppMessages.show(message)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.status(TAG, "AirDrop send to ${device.endpointName} failed", e)
+                AppMessages.show(appContext.getString(R.string.share_send_failed))
             } finally {
-                files.forEach { it.delete() }
+                if (files.isNotEmpty()) {
+                    withContext(NonCancellable + Dispatchers.IO) { files.forEach { it.delete() } }
+                }
                 if (startedService) ShareTransferService.stop(appContext)
                 connecting.set(false)
             }
         }
     }
 
-    private suspend fun sendUrisOver(conn: Connection, uris: List<Uri>): Boolean = withContext(Dispatchers.IO) {
-        val files = uris.mapNotNull { uri -> uriToTempFile(appContext, uri) }
-        if (files.isEmpty()) return@withContext false
-        try {
-            transport.sendFiles(conn, files)
-            true
-        } finally {
-            // The staging copies exist only for the duration of the send.
-            files.forEach { it.delete() }
+    private suspend fun sendUrisOver(
+        conn: Connection,
+        uris: List<Uri>,
+    ): Boolean =
+        withContext(Dispatchers.IO) {
+            val files = uris.mapNotNull { uri -> uriToTempFile(appContext, uri) }
+            if (files.isEmpty()) return@withContext false
+            try {
+                transport.sendFiles(conn, files)
+                true
+            } finally {
+                // The staging copies exist only for the duration of the send.
+                files.forEach { it.delete() }
+            }
         }
-    }
 
     override fun clearOutgoing() {
         resolveNamesJob?.cancel()
         resolveNamesJob = null
+        savedStateHandle.remove<ArrayList<String>>(KEY_OUTGOING_URIS)
         _outgoingUris.value = emptyList()
         _outgoingDisplayNames.value = emptyList()
     }
@@ -413,8 +419,29 @@ class ShareViewModel(
     }
 }
 
-/** Share View Model Factory: a application implementation for share view model factory. */
-class ShareViewModelFactory(private val application: Application) : ViewModelProvider.Factory {
+private fun restoreOutgoingUris(savedStateHandle: SavedStateHandle): List<Uri> =
+    savedStateHandle
+        .get<List<String>>(KEY_OUTGOING_URIS)
+        .orEmpty()
+        .mapNotNull { raw -> runCatching { raw.toUri() }.getOrNull() }
+        .filter(ShareIntentContract::isAllowedUri)
+
+/** Share View Model Factory: creates [ShareViewModel] wired to [SavedStateHandle]. */
+class ShareViewModelFactory(
+    private val application: Application,
+) : ViewModelProvider.Factory {
+    @Suppress("UNCHECKED_CAST")
+    override fun <T : ViewModel> create(
+        modelClass: Class<T>,
+        extras: CreationExtras,
+    ): T {
+        require(modelClass.isAssignableFrom(ShareViewModel::class.java)) {
+            "Unknown ViewModel class $modelClass"
+        }
+        val handle = runCatching { extras.createSavedStateHandle() }.getOrElse { SavedStateHandle() }
+        return ShareViewModel(application, handle) as T
+    }
+
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         require(modelClass.isAssignableFrom(ShareViewModel::class.java)) {
@@ -427,13 +454,17 @@ class ShareViewModelFactory(private val application: Application) : ViewModelPro
 // Broad catches are deliberate: content-resolver reads throw undocumented
 // RuntimeExceptions (not just IOException/SecurityException) on bad providers.
 @Suppress("TooGenericExceptionCaught")
-internal fun resolveDisplayName(context: Context, uri: Uri): String? {
+internal fun resolveDisplayName(
+    context: Context,
+    uri: Uri,
+): String? {
     if (uri.scheme == "file") return File(uri.path ?: "").name.takeIf { it.isNotBlank() }
     return try {
         context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
             if (c.moveToFirst()) c.getString(0) else null
         }
-    } catch (_: Exception) {
+    } catch (e: Exception) {
+        Log.dev(TAG, "resolveDisplayName failed for $uri", e)
         null
     }
 }
@@ -442,98 +473,136 @@ internal fun resolveDisplayName(context: Context, uri: Uri): String? {
 internal const val MAX_SHARED_FILE_BYTES = 100L * 1024 * 1024
 
 @Suppress("TooGenericExceptionCaught")
-internal fun uriToTempFile(context: Context, uri: Uri): File? {
-    return try {
+internal fun uriToTempFile(
+    context: Context,
+    uri: Uri,
+): File? =
+    try {
         val name = resolveDisplayName(context, uri) ?: "share_file_${System.currentTimeMillis()}"
         val safeName = ReceivedFileStore.sanitizeName(name, stripDirectories = false)
-        val stagingDir = File(context.cacheDir, "share_send")
-        stagingDir.mkdirs()
-        val candidate = File(stagingDir, safeName)
+        val stagingDir = File(context.cacheDir, "share_send").apply { mkdirs() }
         if (uri.scheme == "file") {
-            val src = File(uri.path ?: "")
-            if (isPrivateAppFile(context, src)) {
-                Log.status(TAG, "uriToTempFile refused private app file: $uri")
-                return null
-            }
-            if (src.exists() && src.isFile) {
-                // Copying a file onto itself truncates it, and shared text is staged here.
-                if (src.canonicalPath == candidate.canonicalPath) return src
-                if (src.length() > MAX_SHARED_FILE_BYTES) {
-                    Log.status(TAG, "uriToTempFile skipped oversized file (> $MAX_SHARED_FILE_BYTES bytes): $uri")
-                    return null
-                }
-                // Distinct sources can share one display name (two `photo.jpg` in a
-                // SEND_MULTIPLE batch): staging both onto `candidate` made the second
-                // copy overwrite the first, so the transfer sent the second file
-                // twice and the first never left the device. Dedupe like the
-                // receive side (`ReceivedFileStore.uniqueFile`) instead.
-                val dest = ReceivedFileStore.uniqueFile(stagingDir, safeName)
-                if (!ReceivedFileStore.isContainedIn(dest, stagingDir)) return null
-                src.copyTo(dest, overwrite = false)
-                return dest
-            }
-        }
-        val dest = ReceivedFileStore.uniqueFile(stagingDir, safeName)
-        if (!ReceivedFileStore.isContainedIn(dest, stagingDir)) return null
-        // Size pre-check, enforced again while streaming below because a
-        // provider may omit or understate its declared size.
-        declaredSharedSize(context, uri)?.let { size ->
-            if (size > MAX_SHARED_FILE_BYTES) {
-                Log.status(TAG, "uriToTempFile skipped oversized file ($size bytes): $uri")
-                return null
-            }
-        }
-        var oversized = false
-        context.contentResolver.openInputStream(uri)?.use { input ->
-            dest.outputStream().use { out ->
-                val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                var copied = 0L
-                while (true) {
-                    val read = input.read(buffer)
-                    if (read < 0) break
-                    copied += read
-                    if (copied > MAX_SHARED_FILE_BYTES) {
-                        oversized = true
-                        break
-                    }
-                    out.write(buffer, 0, read)
-                }
-            }
-        }
-        if (oversized) {
-            // Never leave a truncated or oversized staging copy behind.
-            dest.delete()
-            Log.status(TAG, "uriToTempFile skipped oversized file (> $MAX_SHARED_FILE_BYTES bytes): $uri")
-            return null
-        }
-        if (dest.exists() && dest.length() > 0) dest else {
-            // No bytes arrived; leaving the empty staging copy would consume the
-            // name and force the next same-named file onto a suffixed one.
-            dest.delete()
-            null
+            stageLocalFile(context, uri, stagingDir, safeName)
+        } else {
+            stageContentUri(context, uri, stagingDir, safeName)
         }
     } catch (e: Exception) {
         Log.status(TAG, "uriToTempFile failed for $uri", e)
         null
     }
+
+private fun stageLocalFile(
+    context: Context,
+    uri: Uri,
+    stagingDir: File,
+    safeName: String,
+): File? {
+    val src = File(uri.path ?: "")
+    if (isPrivateAppFile(context, src)) {
+        Log.status(TAG, "uriToTempFile refused private app file: $uri")
+        return null
+    }
+    if (!src.exists() || !src.isFile) return null
+    val candidate = File(stagingDir, safeName)
+    // Copying a file onto itself truncates it, and shared text is staged here.
+    if (src.canonicalPath == candidate.canonicalPath) return src
+    if (src.length() > MAX_SHARED_FILE_BYTES) {
+        Log.status(TAG, "uriToTempFile skipped oversized file (> $MAX_SHARED_FILE_BYTES bytes): $uri")
+        return null
+    }
+    // Distinct sources can share one display name (two `photo.jpg` in a
+    // SEND_MULTIPLE batch): dedupe like the receive side (`ReceivedFileStore.uniqueFile`).
+    val dest = ReceivedFileStore.uniqueFile(stagingDir, safeName)
+    if (!ReceivedFileStore.isContainedIn(dest, stagingDir)) return null
+    src.copyTo(dest, overwrite = false)
+    return dest
 }
 
-/** Blocks exported SEND intents from reading this app's own private filesDir (received/datastore). */
-private fun isPrivateAppFile(context: Context, file: File): Boolean = runCatching {
-    val target = file.canonicalPath
-    val filesRoot = context.filesDir.canonicalPath
-    target == filesRoot || target.startsWith("$filesRoot${File.separator}")
-}.getOrDefault(false)
+private fun stageContentUri(
+    context: Context,
+    uri: Uri,
+    stagingDir: File,
+    safeName: String,
+): File? {
+    val dest = ReceivedFileStore.uniqueFile(stagingDir, safeName)
+    if (!ReceivedFileStore.isContainedIn(dest, stagingDir)) return null
+    // Size pre-check, enforced again while streaming below because a
+    // provider may omit or understate its declared size.
+    val declared = declaredSharedSize(context, uri)
+    if (declared != null && declared > MAX_SHARED_FILE_BYTES) {
+        Log.status(TAG, "uriToTempFile skipped oversized file ($declared bytes): $uri")
+        return null
+    }
+    val copied =
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            dest.outputStream().use { out -> copyBounded(input, out, MAX_SHARED_FILE_BYTES) }
+        }
+    return when {
+        copied == null || copied == 0L -> {
+            // No bytes arrived; leaving an empty file would consume the name.
+            dest.delete()
+            null
+        }
+        copied < 0L -> {
+            // Never leave a truncated or oversized staging copy behind.
+            dest.delete()
+            Log.status(TAG, "uriToTempFile skipped oversized file (> $MAX_SHARED_FILE_BYTES bytes): $uri")
+            null
+        }
+        else -> dest
+    }
+}
+
+/** Copy up to [maxBytes] from [input] to [out]. Returns total bytes copied, or -1 if exceeded. */
+private fun copyBounded(
+    input: InputStream,
+    out: OutputStream,
+    maxBytes: Long,
+): Long {
+    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+    var copied = 0L
+    var read = input.read(buffer)
+    while (read >= 0) {
+        copied += read
+        if (copied > maxBytes) return -1L
+        out.write(buffer, 0, read)
+        read = input.read(buffer)
+    }
+    return copied
+}
+
+/** Blocks exported SEND intents from reading this app's private persistent storage directories. */
+private fun isPrivateAppFile(
+    context: Context,
+    file: File,
+): Boolean =
+    runCatching {
+        val target = file.canonicalPath
+        val privateRoots =
+            listOfNotNull(
+                context.filesDir,
+                context.noBackupFilesDir,
+                context.codeCacheDir,
+                context.getDatabasePath("probe").parentFile,
+                File(context.dataDir, "shared_prefs"),
+            ).map { it.canonicalPath }
+        privateRoots.any { root -> target == root || target.startsWith("$root${File.separator}") }
+    }.getOrDefault(false)
 
 /** Declared size of a shared [Uri] from its provider, or null when unknown. */
-private fun declaredSharedSize(context: Context, uri: Uri): Long? {
+@Suppress("TooGenericExceptionCaught")
+private fun declaredSharedSize(
+    context: Context,
+    uri: Uri,
+): Long? {
     if (uri.scheme != "content") return null
     return try {
         context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { c ->
             val index = c.getColumnIndex(OpenableColumns.SIZE)
             if (index != -1 && c.moveToFirst()) c.getLong(index).takeIf { it >= 0 } else null
         }
-    } catch (_: Exception) {
+    } catch (e: Exception) {
+        Log.dev(TAG, "declaredSharedSize failed for $uri", e)
         null
     }
 }

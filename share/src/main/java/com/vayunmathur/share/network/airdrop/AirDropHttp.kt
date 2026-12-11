@@ -252,10 +252,26 @@ object AirDropHttp {
         /** The next chunk's size; throws on a truncated, negative, or unparseable size line. */
         private fun readChunkSize(): Long {
             val sizeLine = readLine(`in`) ?: throw EOFException("chunked body truncated")
-            val size = sizeLine.substringBefore(';').trim().toLongOrNull(CHUNK_SIZE_RADIX)
+            return sizeLine
+                .substringBefore(';')
+                .trim()
+                .toLongOrNull(CHUNK_SIZE_RADIX)
+                ?.takeIf { it >= 0 }
                 ?: throw ProtocolException("bad chunk size '$sizeLine'")
-            if (size < 0) throw ProtocolException("negative chunk size '$sizeLine'")
-            return size
+        }
+
+        private fun readChunkTrailers() {
+            var trailers = 0
+            while (true) {
+                val line = readLine(`in`) ?: throw EOFException("chunked trailers truncated")
+                if (line.isEmpty()) break
+                if (++trailers > MAX_HEADERS) throw ProtocolException("too many chunked trailers")
+            }
+        }
+
+        private fun readChunkTrailingCrlf() {
+            val trailing = readLine(`in`) ?: throw EOFException("chunk CRLF truncated")
+            if (trailing.isNotEmpty()) throw ProtocolException("unexpected data after chunk")
         }
 
         override fun read(b: ByteArray, off: Int, len: Int): Int {
@@ -264,13 +280,7 @@ object AirDropHttp {
             if (chunkLeft == 0L) {
                 chunkLeft = readChunkSize()
                 if (chunkLeft == 0L) {
-                    // Trailers, if any, end with an empty line.
-                    var trailers = 0
-                    while (true) {
-                        val line = readLine(`in`) ?: throw EOFException("chunked trailers truncated")
-                        if (line.isEmpty()) break
-                        if (++trailers > MAX_HEADERS) throw ProtocolException("too many chunked trailers")
-                    }
+                    readChunkTrailers()
                     done = true
                     return -1
                 }
@@ -278,10 +288,7 @@ object AirDropHttp {
             val n = `in`.read(b, off, minOf(len.toLong(), chunkLeft).toInt())
             if (n < 0) throw EOFException("chunk truncated")
             chunkLeft -= n
-            if (chunkLeft == 0L) {
-                val trailing = readLine(`in`) ?: throw EOFException("chunk CRLF truncated")
-                if (trailing.isNotEmpty()) throw ProtocolException("unexpected data after chunk")
-            }
+            if (chunkLeft == 0L) readChunkTrailingCrlf()
             return n
         }
 

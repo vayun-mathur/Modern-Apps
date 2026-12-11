@@ -6,6 +6,7 @@
     <cloud-backup>
         <include domain="root" path="." />
         <include domain="file" path="." />
+        <exclude domain="file" path="received" />
         <include domain="database" path="." />
         <include domain="sharedpref" path="." />
         <include domain="external" path="." />
@@ -13,6 +14,7 @@
     <device-transfer>
         <include domain="root" path="." />
         <include domain="file" path="." />
+        <exclude domain="file" path="received" />
         <include domain="database" path="." />
         <include domain="sharedpref" path="." />
         <include domain="external" path="." />

@@ -161,30 +161,45 @@ class AirDropReceiver(
 
     // Broad catch is deliberate: a malformed plist from a peer is a 401, not a crash.
     @Suppress("TooGenericExceptionCaught")
-    private suspend fun ask(request: AirDropHttp.Request, remote: InetAddress): AirDropHttp.Response {
+    private fun parseAndValidateAsk(
+        request: AirDropHttp.Request,
+        remote: InetAddress,
+    ): AirDropMessages.AskRequest? {
         val ask = try {
             AirDropMessages.AskRequest.fromPlist(BinaryPlist.decodeDict(request.readBody()))
         } catch (e: Exception) {
             Log.status(TAG, "unreadable Ask from ${remote.hostAddress}", e)
             null
-        } ?: return AirDropHttp.Response(STATUS_UNAUTHORIZED)
+        } ?: return null
         if (ask.items.isNotEmpty() && ask.files.isEmpty()) {
             // Links arrive as Items with no archive; nowhere to stage them yet.
             Log.status(TAG, "declining link-only Ask from ${ask.senderComputerName}")
-            return AirDropHttp.Response(STATUS_UNAUTHORIZED)
+            return null
         }
         if (freeBytes() < ask.totalBytes * SPACE_MARGIN) {
             Log.status(TAG, "not enough space for ${ask.totalBytes} bytes from ${ask.senderComputerName}")
-            return AirDropHttp.Response(STATUS_UNAUTHORIZED)
+            return null
         }
+        return ask
+    }
+
+    private suspend fun ask(
+        request: AirDropHttp.Request,
+        remote: InetAddress,
+    ): AirDropHttp.Response {
+        val ask = parseAndValidateAsk(request, remote) ?: return AirDropHttp.Response(STATUS_UNAUTHORIZED)
         val session = AirDropIncoming(nextHandle.getAndDecrement(), ask, remote)
-        synchronized(lock) {
-            if (sessions.values.any { it.state.value == ShareState.Transferring }) {
-                return AirDropHttp.Response(STATUS_UNAUTHORIZED)
+        val registered =
+            synchronized(lock) {
+                if (sessions.values.any { it.state.value == ShareState.Transferring }) {
+                    false
+                } else {
+                    sessions[session.sessionHandle] = session
+                    _incoming.value = sessions.values.toList()
+                    true
+                }
             }
-            sessions[session.sessionHandle] = session
-            _incoming.value = sessions.values.toList()
-        }
+        if (!registered) return AirDropHttp.Response(STATUS_UNAUTHORIZED)
         Log.status(TAG, "Ask from ${ask.senderComputerName} (${ask.senderModelName}): ${ask.files.size} file(s)")
         val accepted = try {
             withTimeoutOrNull(ASK_TIMEOUT_MS) { session.decision.await() } ?: false
@@ -215,21 +230,32 @@ class AirDropReceiver(
         )
     }
 
-    // Broad catch is deliberate: a bad archive fails this transfer and nothing else.
-    @Suppress("TooGenericExceptionCaught")
-    private fun upload(request: AirDropHttp.Request, remote: InetAddress): AirDropHttp.Response {
+    private fun claimTransferSession(
+        request: AirDropHttp.Request,
+        remote: InetAddress,
+    ): AirDropIncoming? {
         val transferId = request.headers["transferid"]
-        val session = synchronized(lock) {
+        return synchronized(lock) {
             sessions.values.firstOrNull {
                 it.state.value == ShareState.Transferring &&
                     it.remote == remote &&
                     (transferId == null || it.ask.transferId == transferId) &&
                     it.uploadClaimed.compareAndSet(false, true)
             }
-        } ?: run {
-            Log.status(TAG, "Upload from ${remote.hostAddress} matches no accepted Ask")
-            return AirDropHttp.Response(STATUS_BAD_REQUEST)
         }
+    }
+
+    // Broad catch is deliberate: a bad archive fails this transfer and nothing else.
+    @Suppress("TooGenericExceptionCaught")
+    private fun upload(
+        request: AirDropHttp.Request,
+        remote: InetAddress,
+    ): AirDropHttp.Response {
+        val session =
+            claimTransferSession(request, remote) ?: run {
+                Log.status(TAG, "Upload from ${remote.hostAddress} matches no accepted Ask")
+                return AirDropHttp.Response(STATUS_BAD_REQUEST)
+            }
         onTransfer(remote, true)
         var written: List<File> = emptyList()
         return try {
@@ -244,20 +270,7 @@ class AirDropReceiver(
                 if (extractedBytes > maxBytes) throw IOException("upload exceeds available storage")
                 session.bytesReceived.value += delta
             }
-            if (session.state.value == ShareState.Failed) {
-                written.forEach { it.delete() }
-                return AirDropHttp.Response(STATUS_INTERNAL_SERVER_ERROR)
-            }
-            session.receivedFiles.value = written.map {
-                ReceivedFile(it.name, it.length(), ReceivedFileStore.mimeTypeOf(it), store.contentUri(it))
-            }
-            if (!session.state.compareAndSet(ShareState.Transferring, ShareState.Completed)) {
-                session.receivedFiles.value = emptyList()
-                written.forEach { it.delete() }
-                return AirDropHttp.Response(STATUS_INTERNAL_SERVER_ERROR)
-            }
-            Log.status(TAG, "received ${written.size} file(s) from ${session.displayName}")
-            AirDropHttp.Response(STATUS_OK)
+            finalizeUpload(session, written)
         } catch (e: Exception) {
             written.forEach { it.delete() }
             Log.status(TAG, "Upload from ${session.displayName} failed", e)
@@ -266,6 +279,27 @@ class AirDropReceiver(
         } finally {
             onTransfer(remote, false)
         }
+    }
+
+    private fun finalizeUpload(
+        session: AirDropIncoming,
+        written: List<File>,
+    ): AirDropHttp.Response {
+        if (session.state.value == ShareState.Failed) {
+            written.forEach { it.delete() }
+            return AirDropHttp.Response(STATUS_INTERNAL_SERVER_ERROR)
+        }
+        session.receivedFiles.value =
+            written.map {
+                ReceivedFile(it.name, it.length(), ReceivedFileStore.mimeTypeOf(it), store.contentUri(it))
+            }
+        if (!session.state.compareAndSet(ShareState.Transferring, ShareState.Completed)) {
+            session.receivedFiles.value = emptyList()
+            written.forEach { it.delete() }
+            return AirDropHttp.Response(STATUS_INTERNAL_SERVER_ERROR)
+        }
+        Log.status(TAG, "received ${written.size} file(s) from ${session.displayName}")
+        return AirDropHttp.Response(STATUS_OK)
     }
 
     /** Unpacks the body by its declared type, sniffing gzip, which Apple wraps cpio in. */
@@ -299,23 +333,21 @@ class AirDropReceiver(
     ): List<File> {
         val reader = Cpio.Reader(input)
         val written = mutableListOf<File>()
+        var completed = false
         try {
             while (true) {
-                if (isCancelled()) throw IOException("cancelled")
+                checkNotCancelled(isCancelled)
                 val (entry, content) = reader.next() ?: break
                 if (entry.isFile) {
-                    AirDropMessages.safeRelativePath(entry.name)?.let { name ->
-                        if (written.size >= MAX_UPLOAD_FILES) throw IOException("too many files in upload")
-                        written += writeEntry(name, content, isCancelled, onBytes)
-                    }
+                    appendArchiveEntry(written, entry.name, content, isCancelled, onBytes)
                 }
             }
-        } catch (e: Exception) {
+            completed = true
+        } finally {
             // All-or-nothing: the caller only publishes `written` on success, so an
             // entry completed before a truncated/corrupt tail would otherwise stay
             // staged with no notification able to offer Share/Save for it.
-            written.forEach { it.delete() }
-            throw e
+            if (!completed) written.forEach { it.delete() }
         }
         return written
     }
@@ -326,28 +358,39 @@ class AirDropReceiver(
         onBytes: (Long) -> Unit,
     ): List<File> {
         val written = mutableListOf<File>()
+        var completed = false
         try {
             while (true) {
-                if (isCancelled()) throw IOException("cancelled")
+                checkNotCancelled(isCancelled)
                 val entry = zip.nextEntry ?: break
                 if (!entry.isDirectory) {
-                    AirDropMessages.safeRelativePath(entry.name)?.let { name ->
-                        if (written.size >= MAX_UPLOAD_FILES) throw IOException("too many files in upload")
-                        written += writeEntry(name, zip, isCancelled, onBytes)
-                    }
+                    appendArchiveEntry(written, entry.name, zip, isCancelled, onBytes)
                 }
             }
-        } catch (e: Exception) {
+            completed = true
+        } finally {
             // See extractCpio: a failed archive must not strand its earlier entries.
-            written.forEach { it.delete() }
-            throw e
+            if (!completed) written.forEach { it.delete() }
         }
         return written
     }
 
-    // Broad catch is deliberate: any failure or cancellation while writing an entry
-    // must delete the partial staged file before rethrowing.
-    @Suppress("TooGenericExceptionCaught")
+    private fun appendArchiveEntry(
+        written: MutableList<File>,
+        archiveName: String,
+        content: InputStream,
+        isCancelled: () -> Boolean,
+        onBytes: (Long) -> Unit,
+    ) {
+        val name = AirDropMessages.safeRelativePath(archiveName) ?: return
+        if (written.size >= MAX_UPLOAD_FILES) throw IOException("too many files in upload")
+        written += writeEntry(name, content, isCancelled, onBytes)
+    }
+
+    private fun checkNotCancelled(isCancelled: () -> Boolean) {
+        if (isCancelled()) throw IOException("cancelled")
+    }
+
     private fun writeEntry(
         relativePath: String,
         content: InputStream,
@@ -355,21 +398,22 @@ class AirDropReceiver(
         onBytes: (Long) -> Unit,
     ): File {
         val file = store.newFile(relativePath)
+        var completed = false
         try {
             file.outputStream().use { out ->
                 val buf = ByteArray(COPY_BUFFER)
                 while (true) {
-                    if (isCancelled()) throw IOException("cancelled")
+                    checkNotCancelled(isCancelled)
                     val n = content.read(buf)
                     if (n < 0) break
-                    if (isCancelled()) throw IOException("cancelled")
+                    checkNotCancelled(isCancelled)
                     out.write(buf, 0, n)
                     onBytes(n.toLong())
                 }
             }
-        } catch (e: Exception) {
-            file.delete()
-            throw e
+            completed = true
+        } finally {
+            if (!completed) file.delete()
         }
         return file
     }

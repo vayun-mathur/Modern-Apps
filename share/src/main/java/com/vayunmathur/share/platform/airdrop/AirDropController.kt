@@ -55,7 +55,8 @@ class AirDropController(
                 val sm = app.getSystemService(StorageManager::class.java)
                 if (sm != null) sm.getAllocatableBytes(sm.getUuidForPath(app.filesDir))
                 else app.filesDir.usableSpace
-            } catch (_: IOException) {
+            } catch (e: IOException) {
+                Log.dev(TAG, "getAllocatableBytes failed, using usableSpace", e)
                 app.filesDir.usableSpace
             }
         },

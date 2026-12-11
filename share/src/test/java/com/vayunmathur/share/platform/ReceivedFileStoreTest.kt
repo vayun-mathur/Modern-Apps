@@ -130,4 +130,12 @@ class ReceivedFileStoreTest {
         assertEquals(receivedDir, dotDotAppend.canonicalFile.parentFile)
         assertTrue(dotDotAppend.name.startsWith("received_file"))
     }
+
+    @Test
+    fun `sanitizeName caps overly long filenames while preserving extension`() {
+        val longName = "a".repeat(300) + ".pdf"
+        val sanitized = ReceivedFileStore.sanitizeName(longName, stripDirectories = true)
+        assertTrue(sanitized.toByteArray(Charsets.UTF_8).size <= 200)
+        assertTrue(sanitized.endsWith(".pdf"))
+    }
 }
