@@ -2,9 +2,12 @@ package com.vayunmathur.findfamily.ui
 
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.findfamily.R
@@ -44,15 +47,23 @@ fun TemporaryLinkCard(temporaryLink: TemporaryLink, onCopy: () -> Unit, onDelete
                 )
             },
             trailingContent = {
+                val copyDesc = stringResource(R.string.copy_link_content_description, temporaryLink.name)
+                val deleteDesc = stringResource(R.string.delete_link_content_description, temporaryLink.name)
                 Row {
-                    IconButton(onCopy) {
+                    IconButton(
+                        onClick = onCopy,
+                        modifier = Modifier.semantics { contentDescription = copyDesc },
+                    ) {
                         IconCopy()
                     }
-                    IconButton(onDelete) {
+                    IconButton(
+                        onClick = onDelete,
+                        modifier = Modifier.semantics { contentDescription = deleteDesc },
+                    ) {
                         IconDelete()
                     }
                 }
-            }
+            },
         )
     }
 }

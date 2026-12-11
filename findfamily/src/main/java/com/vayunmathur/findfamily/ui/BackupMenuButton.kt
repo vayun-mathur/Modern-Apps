@@ -1,5 +1,6 @@
 package com.vayunmathur.findfamily.ui
 
+import android.content.ActivityNotFoundException
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -21,6 +22,7 @@ import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.library.util.BackupFormat
 import com.vayunmathur.library.util.ZipBackupFormat
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -104,9 +106,15 @@ private fun relaunch(context: android.content.Context) {
     context.packageManager.getLaunchIntentForPackage(context.packageName)?.let { intent ->
         intent.addFlags(
             android.content.Intent.FLAG_ACTIVITY_NEW_TASK or
-                android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK
+                android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK,
         )
-        context.startActivity(intent)
+        try {
+            context.startActivity(intent)
+        } catch (e: ActivityNotFoundException) {
+            Log.error("BackupMenuButton", "Relaunch activity not found", e)
+        } catch (e: SecurityException) {
+            Log.error("BackupMenuButton", "Relaunch activity denied", e)
+        }
     }
     Runtime.getRuntime().exit(0)
 }
@@ -126,6 +134,8 @@ private suspend fun runBackupExport(
         withContext(Dispatchers.Main) {
             AppMessages.show(context.getString(UiR.string.backup_export_success))
         }
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
         Log.error("BackupMenuButton", "Export FAILED", e)
         withContext(Dispatchers.Main) {
@@ -153,6 +163,8 @@ private suspend fun runBackupImport(
         // the user got round to restarting (#548). Give the message a moment, then relaunch.
         delay(RESTART_DELAY_MS)
         withContext(Dispatchers.Main) { relaunch(context) }
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
         Log.error("BackupMenuButton", "Import FAILED", e)
         withContext(Dispatchers.Main) {

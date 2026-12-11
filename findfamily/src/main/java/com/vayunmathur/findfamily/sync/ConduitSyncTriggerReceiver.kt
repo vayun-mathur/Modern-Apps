@@ -8,9 +8,11 @@ import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
 import com.vayunmathur.library.wearlink.conduit.ConduitSync
 import com.vayunmathur.library.wearlink.findfamily.WearFindFamilyProtocol
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 /**
@@ -48,6 +50,10 @@ object ConduitSyncTriggerHandler {
  * waits for the conduit service binding before finishing [goAsync].
  */
 class ConduitSyncTriggerReceiver : BroadcastReceiver() {
+    // Broad catch is deliberate: conduit binding and Room snapshot publish cross
+    // IPC and storage boundaries; failures must be logged and pending.finish()
+    // must always execute.
+    @Suppress("TooGenericExceptionCaught")
     override fun onReceive(
         context: Context,
         intent: Intent,
@@ -66,16 +72,20 @@ class ConduitSyncTriggerReceiver : BroadcastReceiver() {
                         val sync = WearFindFamilySync.get(appContext)
                         sync.start()
                         sync.awaitBoundAndPublish(timeoutMs = AWAIT_BOUND_TIMEOUT_MS)
+                    } catch (e: CancellationException) {
+                        throw e
                     } catch (e: Exception) {
                         Log.status(TAG, "conduit sync trigger failed", e)
                     } finally {
                         pending.finish()
+                        scope.cancel()
                     }
                 }
             }
         if (!handled) return
     }
 
+    /** Constants for [ConduitSyncTriggerReceiver]. */
     companion object {
         private const val TAG = "ConduitSyncTrigger"
         internal const val AWAIT_BOUND_TIMEOUT_MS = 7_000L

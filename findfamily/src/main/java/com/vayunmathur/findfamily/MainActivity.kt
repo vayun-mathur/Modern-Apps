@@ -1,5 +1,6 @@
 package com.vayunmathur.findfamily
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.viewModels
@@ -7,19 +8,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import com.vayunmathur.findfamily.data.FindFamilyRepository
 import com.vayunmathur.findfamily.domain.AddInvite
 import com.vayunmathur.findfamily.domain.FirstRun
-import com.vayunmathur.findfamily.notifications.EXTRA_NOSHOW_USER_ID
-import com.vayunmathur.findfamily.notifications.EXTRA_NOSHOW_WAYPOINT_ID
+import com.vayunmathur.findfamily.intents.MainActivityIntentContract
 import com.vayunmathur.findfamily.platform.FindFamilyViewModel
 import com.vayunmathur.findfamily.platform.FindFamilyViewModelFactory
 import com.vayunmathur.findfamily.platform.FormFactor
 import com.vayunmathur.findfamily.platform.Platform
+import com.vayunmathur.findfamily.sync.WearFindFamilySync
 import com.vayunmathur.findfamily.ui.WearMainActivity
-import com.vayunmathur.findfamily.ui.dialogs.decodeBase26
 import com.vayunmathur.findfamily.ui.findFamilyPermissionsSpec
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.AppPermissionsGate
@@ -39,6 +39,8 @@ import com.vayunmathur.library.xr.ui.SpatialAppHost
 class MainActivity : MaActivity() {
     /** Intent-extra keys for launching [MainActivity]. */
     companion object {
+        private const val TAG = "MainActivity"
+
         /** Extra key for launching directly into [Route.UwbRangingPage] via notification tap. */
         const val EXTRA_UWB_PEER_ID = "com.vayunmathur.findfamily.EXTRA_UWB_PEER_ID"
     }
@@ -50,7 +52,13 @@ class MainActivity : MaActivity() {
         routedToWear = FormFactor.isWatch(this)
         super.onCreate(savedInstanceState)
         if (routedToWear) {
-            startActivity(Intent(this, WearMainActivity::class.java))
+            try {
+                startActivity(Intent(this, WearMainActivity::class.java))
+            } catch (e: ActivityNotFoundException) {
+                Log.error(TAG, "WearMainActivity not found", e)
+            } catch (e: SecurityException) {
+                Log.error(TAG, "WearMainActivity launch denied", e)
+            }
             finish()
         }
     }
@@ -81,10 +89,10 @@ class MainActivity : MaActivity() {
         // conduit has no system wakeup); with the Watch app absent it
         // reports NotInstalled/Unavailable, and the sync republishes on
         // reconnect and on data changes.
-        com.vayunmathur.findfamily.sync.WearFindFamilySync.get(this).start()
-        deepLinkAddInvite.value = parseAddDeepLink(intent)
-        noShowTarget.value = parseNoShowTarget(intent)
-        deepLinkUwbPeerId.value = parseUwbPeerId(intent)
+        WearFindFamilySync.get(this).start()
+        deepLinkAddInvite.value = MainActivityIntentContract.parseAddDeepLink(intent)
+        noShowTarget.value = MainActivityIntentContract.parseNoShowTarget(intent)
+        deepLinkUwbPeerId.value = MainActivityIntentContract.parseUwbPeerId(intent)
         // FIRST_PARTY: api.maproj.org + data.maproj.org (Cloudflare ISRG+GTS).
         NetworkClient.init(this, TrustBundle.FIRST_PARTY)
     }
@@ -157,36 +165,8 @@ class MainActivity : MaActivity() {
         // singleTop: warm-start links arrive here. Keep getIntent() in sync and
         // surface the invite so Compose routes to the prefilled dialog.
         setIntent(intent)
-        parseAddDeepLink(intent)?.let { deepLinkAddInvite.value = it }
-        parseNoShowTarget(intent)?.let { noShowTarget.value = it }
-        parseUwbPeerId(intent)?.let { deepLinkUwbPeerId.value = it }
-    }
-
-    private fun parseUwbPeerId(intent: Intent?): Long? =
-        intent?.takeIf { it.hasExtra(EXTRA_UWB_PEER_ID) }
-            ?.getLongExtra(EXTRA_UWB_PEER_ID, -1L)
-            ?.takeIf { it != -1L }
-
-    /** Reads the no-show notification extras into a (user, waypoint) target, or null. */
-    private fun parseNoShowTarget(intent: Intent?): Pair<Long, Long?>? {
-        val userId = intent?.takeIf { it.hasExtra(EXTRA_NOSHOW_USER_ID) }
-            ?.getLongExtra(EXTRA_NOSHOW_USER_ID, -1L)?.takeIf { it != -1L } ?: return null
-        val waypointId = intent.takeIf { it.hasExtra(EXTRA_NOSHOW_WAYPOINT_ID) }
-            ?.getLongExtra(EXTRA_NOSHOW_WAYPOINT_ID, -1L)?.takeIf { it != -1L }
-        return userId to waypointId
-    }
-
-    /**
-     * Decodes a `findfamily://add/<base26Userid>` invite, or null for any
-     * other intent. A `k=` query left by an older invite link is ignored:
-     * pairing no longer verifies a security code or invite fingerprint.
-     */
-    private fun parseAddDeepLink(intent: Intent?): AddInvite? {
-        val data = intent?.data ?: return null
-        if (data.scheme != "findfamily" || data.host != "add") return null
-        val segment = data.lastPathSegment?.trim()?.uppercase() ?: return null
-        if (segment.isEmpty() || segment.any { it !in 'A'..'Z' }) return null
-        val id = runCatching { segment.decodeBase26() }.getOrNull() ?: return null
-        return AddInvite(id)
+        MainActivityIntentContract.parseAddDeepLink(intent)?.let { deepLinkAddInvite.value = it }
+        MainActivityIntentContract.parseNoShowTarget(intent)?.let { noShowTarget.value = it }
+        MainActivityIntentContract.parseUwbPeerId(intent)?.let { deepLinkUwbPeerId.value = it }
     }
 }

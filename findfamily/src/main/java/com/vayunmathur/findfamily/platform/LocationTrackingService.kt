@@ -351,29 +351,30 @@ class LocationTrackingService : Service(), SensorEventListener {
             // We were started via startForegroundService and must satisfy the
             // foreground-start contract. Use the type-less startForeground so it
             // doesn't throw without the location permission, then stop.
-            try {
-                startForeground(NOTIFICATION_ID, createNotification())
-            } catch (_: Exception) {
-            }
+            startForegroundSafely(createNotification())
             stopSelf()
             return START_NOT_STICKY
         }
 
-        val notification = createNotification()
-
-        try {
-            startForeground(
-                NOTIFICATION_ID,
-                notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
-            )
-        } catch (_: Exception) {
+        if (!startForegroundSafely(createNotification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)) {
             stopSelf()
             return START_NOT_STICKY
         }
 
         if (isUserUnlocked()) startTracking() else startDirectBootTracking()
         return START_STICKY
+    }
+
+    private fun startForegroundSafely(notification: Notification, type: Int? = null): Boolean = try {
+        if (type != null) startForeground(NOTIFICATION_ID, notification, type)
+        else startForeground(NOTIFICATION_ID, notification)
+        true
+    } catch (e: SecurityException) {
+        Log.status("LocationTrackingService", "startForeground denied", e); false
+    } catch (e: IllegalStateException) {
+        Log.status("LocationTrackingService", "startForeground not allowed", e); false
+    } catch (e: IllegalArgumentException) {
+        Log.status("LocationTrackingService", "startForeground invalid type", e); false
     }
 
     /**
@@ -681,7 +682,8 @@ class LocationTrackingService : Service(), SensorEventListener {
                 )
                 isGpsRunning = true
             }
-        } catch (_: SecurityException) {
+        } catch (e: SecurityException) {
+            Log.status("LocationTrackingService", "GPS updates denied", e)
         }
     }
 

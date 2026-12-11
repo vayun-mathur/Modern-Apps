@@ -394,4 +394,23 @@
     <string name="uwb_unavailable_pair">UWB unavailable. Location and ringing still work.</string>
     <string name="searching_device">Searching for your device…</string>
     <string name="device_signal_stale">Signal stale — move to refresh</string>
+
+    <!-- Accessibility content descriptions & TalkBack action labels -->
+    <string name="fab_add_menu_open">Open add menu</string>
+    <string name="fab_add_menu_close">Close add menu</string>
+    <string name="fab_history_content_description">Show location history</string>
+    <string name="copy_link_content_description">Copy <xliff:g id="link_name" example="Trip">%1$s</xliff:g> link</string>
+    <string name="delete_link_content_description">Delete <xliff:g id="link_name" example="Trip">%1$s</xliff:g> link</string>
+    <string name="accept_request_content_description">Accept location request from <xliff:g id="sender_id" example="ABC">%1$s</xliff:g></string>
+    <string name="edit_place_content_description">Edit saved place</string>
+    <string name="view_person_details_content_description">View details for <xliff:g id="person_name" example="Alice">%1$s</xliff:g></string>
+    <string name="battery_level_content_description">Battery <xliff:g id="battery_level" example="85">%1$d</xliff:g> percent</string>
+    <string name="copy_your_id_action">Copy your FindFamily ID</string>
+    <string name="pick_contact_action">Pick contact</string>
+    <string name="uwb_direction_ahead">Direction: ahead</string>
+    <string name="uwb_direction_right">Direction: to your right</string>
+    <string name="uwb_direction_behind">Direction: behind you</string>
+    <string name="uwb_direction_left">Direction: to your left</string>
+    <string name="uwb_direction_unknown">Direction unavailable</string>
+    <string name="uwb_distance_unknown">Distance unavailable</string>
 </resources>

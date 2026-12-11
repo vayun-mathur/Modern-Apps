@@ -5,6 +5,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.findfamily.R
@@ -22,7 +24,12 @@ fun WaypointCard(waypoint: Waypoint, userNamesHere: List<String>, onSelect: () -
         1 -> stringResource(R.string.user_is_here, userNamesHere.first())
         else -> stringResource(R.string.users_are_here, userNamesHere.joinToString())
     }
-    Card(Modifier.clickable(onClick = onSelect)) {
+    val editPlaceLabel = stringResource(R.string.edit_place_content_description)
+    Card(
+        Modifier
+            .semantics(mergeDescendants = true) {}
+            .clickable(onClickLabel = editPlaceLabel, role = Role.Button, onClick = onSelect),
+    ) {
         ListItem(
             content = {
                 Text(

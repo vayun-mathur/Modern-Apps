@@ -49,6 +49,7 @@ import com.vayunmathur.findfamily.data.WatchDeviceLocationStore
 import com.vayunmathur.library.ui.IconWatch
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Alignment as ComposeAlignment
@@ -174,7 +175,7 @@ fun MapView(
                     for (user in users) {
                         val position = userPositions[user.id]?.coord?.toGeoPoint() ?: continue
                         MapMarker(position) {
-                            UserPicture(user, 70.dp) {
+                            UserPicture(user, 70.dp, contentDescription = user.name) {
                                 onUserClick(user.id)
                             }
                         }
@@ -187,7 +188,10 @@ fun MapView(
                             MapMarker(watchPosition) {
                                 Column(
                                     horizontalAlignment = ComposeAlignment.CenterHorizontally,
-                                    modifier = Modifier.background(MaterialTheme.colorScheme.secondaryContainer, CircleShape).padding(6.dp),
+                                    modifier = Modifier
+                                        .semantics(mergeDescendants = true) {}
+                                        .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape)
+                                        .padding(6.dp),
                                 ) {
                                     IconWatch()
                                     Text(stringResource(R.string.your_watch), style = MaterialTheme.typography.labelSmall)

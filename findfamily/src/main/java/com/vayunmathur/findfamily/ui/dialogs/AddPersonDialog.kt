@@ -20,26 +20,36 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.window.Dialog
-import com.vayunmathur.library.util.NavBackStack
-import com.vayunmathur.findfamily.platform.FindFamilyViewModel
-import com.vayunmathur.findfamily.network.Networking
-import com.vayunmathur.findfamily.platform.Platform
-import com.vayunmathur.findfamily.Route
 import com.vayunmathur.findfamily.R
+import com.vayunmathur.findfamily.Route
 import com.vayunmathur.findfamily.data.RequestStatus
 import com.vayunmathur.findfamily.data.User
+import com.vayunmathur.findfamily.network.Networking
+import com.vayunmathur.findfamily.platform.FindFamilyViewModel
+import com.vayunmathur.findfamily.platform.Platform
 import com.vayunmathur.library.ui.IconCopy
+import com.vayunmathur.library.util.NavBackStack
 import kotlin.time.Clock
+
+private const val MAX_SAVED_PHOTO_CHARS = 32_768
+
+private val BoundedPhotoSaver: Saver<String?, String> = Saver(
+    save = { value -> if (value != null && value.length <= MAX_SAVED_PHOTO_CHARS) value else "" },
+    restore = { saved -> saved.ifEmpty { null } },
+)
 
 @Composable
 fun AddPersonDialog(
@@ -52,9 +62,9 @@ fun AddPersonDialog(
     val selfUserId by Networking.useridFlow.collectAsState()
     val myEncodedId = selfUserId.encodeBase26()
 
-    var userid: String by remember { mutableStateOf(id?.encodeBase26() ?: "") }
-    var contactName: String? by remember { mutableStateOf(null) }
-    var contactPhoto by remember { mutableStateOf<String?>(null) }
+    var userid: String by rememberSaveable(id) { mutableStateOf(id?.encodeBase26() ?: "") }
+    var contactName: String? by rememberSaveable { mutableStateOf(null) }
+    var contactPhoto: String? by rememberSaveable(stateSaver = BoundedPhotoSaver) { mutableStateOf(null) }
     val requestPickContact2 = platform.requestPickContact { name, photo ->
         contactName = name
         contactPhoto = photo
@@ -66,7 +76,7 @@ fun AddPersonDialog(
     val userStatus = parsedUserId?.let { usersByID[it]?.requestStatus }
     val context = LocalContext.current
     val shareInviteChooser = stringResource(R.string.share_invite_link_chooser)
-    var showOutdatedPeer by remember { mutableStateOf(false) }
+    var showOutdatedPeer by rememberSaveable { mutableStateOf(false) }
 
     Dialog({backStack.pop()}) {
         AddPersonContent(
@@ -135,10 +145,18 @@ internal fun AddPersonContent(
         ) {
             Text(stringResource(R.string.add_person_title), style = MaterialTheme.typography.headlineMedium)
 
+            val copyYourIdLabel = stringResource(R.string.copy_your_id_action)
             OutlinedTextField(
                 myId,
                 {},
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics {
+                        onClick(label = copyYourIdLabel) {
+                            onCopyMyId()
+                            true
+                        }
+                    },
                 interactionSource = interactionSourceClickable {
                     onCopyMyId()
                 },
@@ -147,7 +165,7 @@ internal fun AddPersonContent(
                     IconCopy()
                 },
                 singleLine = true,
-                readOnly = true
+                readOnly = true,
             )
 
             // Share sheet instead of copy/paste: sends an https link that bounces to
@@ -192,10 +210,18 @@ internal fun AddPersonContent(
                     }
                 )
 
+            val pickContactLabel = stringResource(R.string.pick_contact_action)
             OutlinedTextField(
                 contactName ?: "",
                 {},
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics {
+                        onClick(label = pickContactLabel) {
+                            onPickContact()
+                            true
+                        }
+                    },
                 interactionSource = interactionSourceClickable {
                     onPickContact()
                 },

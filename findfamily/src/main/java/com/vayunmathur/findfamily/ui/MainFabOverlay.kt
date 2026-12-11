@@ -7,13 +7,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -67,10 +69,12 @@ internal fun BoxScope.MainFabOverlay(
     ) {
         MaterialTheme(colorScheme = lightScheme) {
             if (state.selectedUserId != null) {
+                val historyDesc = stringResource(R.string.fab_history_content_description)
                 FloatingActionButton(
                     onClick = { actions.showHistory() },
+                    modifier = Modifier.semantics { contentDescription = historyDesc },
                     containerColor = fabContainerColor,
-                    contentColor = fabContentColor
+                    contentColor = fabContentColor,
                 ) {
                     IconHistory(tint = fabContentColor)
                 }
@@ -78,20 +82,26 @@ internal fun BoxScope.MainFabOverlay(
                 // The expressive FloatingActionButtonMenu is animation-driven and
                 // does not render under Layoutlib; show the representative collapsed
                 // "+" FAB (its default state) so the store image still reads right.
+                val openMenuDesc = stringResource(R.string.fab_add_menu_open)
                 FloatingActionButton(
                     onClick = { actions.addPerson() },
+                    modifier = Modifier.semantics { contentDescription = openMenuDesc },
                     containerColor = fabContainerColor,
-                    contentColor = fabContentColor
+                    contentColor = fabContentColor,
                 ) {
                     IconAdd(tint = fabContentColor)
                 }
             } else {
-                var expanded by remember { mutableStateOf(false) }
+                var expanded by rememberSaveable { mutableStateOf(false) }
+                val toggleDesc = stringResource(
+                    if (expanded) R.string.fab_add_menu_close else R.string.fab_add_menu_open,
+                )
                 FloatingActionButtonMenu(expanded, {
                     ToggleFloatingActionButton(
-                        expanded,
-                        { expanded = it },
-                        containerColor = { progress -> lerp(fabContainerColor, fabContainerColor, progress) }
+                        checked = expanded,
+                        onCheckedChange = { expanded = it },
+                        modifier = Modifier.semantics { contentDescription = toggleDesc },
+                        containerColor = { progress -> lerp(fabContainerColor, fabContainerColor, progress) },
                     ) {
                         if (!expanded) IconAdd(tint = fabContentColor) else IconClose(tint = fabContentColor)
                     }

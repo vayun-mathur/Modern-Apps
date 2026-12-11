@@ -1,15 +1,15 @@
 package com.vayunmathur.findfamily.service
-import com.vayunmathur.findfamily.platform.LocationServiceController
-
 import android.annotation.SuppressLint
-
 import android.app.PendingIntent
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import com.vayunmathur.findfamily.MainActivity
 import com.vayunmathur.findfamily.R
+import com.vayunmathur.findfamily.platform.LocationServiceController
+import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -73,18 +73,29 @@ class TrackingTileService : TileService() {
     @SuppressLint("StartActivityAndCollapseDeprecated")
     private fun openApp() {
         val intent = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            startActivityAndCollapse(
-                PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE)
-            )
-        } else {
-            @Suppress("DEPRECATION")
-            startActivityAndCollapse(intent)
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                startActivityAndCollapse(
+                    PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE),
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                startActivityAndCollapse(intent)
+            }
+        } catch (e: ActivityNotFoundException) {
+            Log.status(TAG, "MainActivity not found from tile", e)
+        } catch (e: SecurityException) {
+            Log.status(TAG, "MainActivity launch denied from tile", e)
         }
     }
 
     override fun onDestroy() {
         super.onDestroy()
         scope.cancel()
+    }
+
+    /** Logging tag for [TrackingTileService]. */
+    companion object {
+        private const val TAG = "TrackingTileService"
     }
 }

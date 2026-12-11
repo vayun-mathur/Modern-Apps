@@ -15,7 +15,7 @@ import com.vayunmathur.library.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
@@ -33,7 +33,7 @@ import kotlin.time.Duration.Companion.minutes
 
 @Composable
 fun AddLinkDialog(backStack: NavBackStack<Route>, ffViewModel: FindFamilyViewModel) {
-    var name by remember { mutableStateOf("") }
+    var name by rememberSaveable { mutableStateOf("") }
 
     val expiry15min = stringResource(R.string.expiry_15_minutes)
     val options = mapOf(
@@ -48,11 +48,11 @@ fun AddLinkDialog(backStack: NavBackStack<Route>, ffViewModel: FindFamilyViewMod
         stringResource(R.string.expiry_2_days) to 2.days,
         stringResource(R.string.expiry_1_week) to 7.days
     )
-    var expiryTime by remember { mutableStateOf(expiry15min) }
+    var expiryTime by rememberSaveable { mutableStateOf(expiry15min) }
     // Links are post-quantum only, so creation can genuinely fail when the PQC keygen is
     // unavailable. Keep the dialog open and say so rather than closing on a link that
     // was never made.
-    var failed by remember { mutableStateOf(false) }
+    var failed by rememberSaveable { mutableStateOf(false) }
 
     Dialog({backStack.pop()}) {
         AddLinkContent(

@@ -32,6 +32,7 @@ class WearFindFamilyStore internal constructor(
         },
     )
 
+    /** Singleton accessor for [WearFindFamilyStore]. */
     companion object {
         private const val TAG = "WearFindFamilyStore"
 
@@ -75,7 +76,12 @@ class WearFindFamilyStore internal constructor(
         return updated
     }
 
-    private fun loadSnapshot(): WearFindFamilySnapshot = runCatching {
-        WearFindFamilyProtocol.json.decodeFromString<WearFindFamilySnapshot>(snapshotFile.readText())
-    }.getOrDefault(WearFindFamilySnapshot())
+    private fun loadSnapshot(): WearFindFamilySnapshot {
+        if (!snapshotFile.exists()) return WearFindFamilySnapshot()
+        return runCatching {
+            WearFindFamilyProtocol.json.decodeFromString<WearFindFamilySnapshot>(snapshotFile.readText())
+        }.onFailure { e ->
+            Log.status(TAG, "corrupt wear snapshot; recovering with empty snapshot", e)
+        }.getOrDefault(WearFindFamilySnapshot())
+    }
 }

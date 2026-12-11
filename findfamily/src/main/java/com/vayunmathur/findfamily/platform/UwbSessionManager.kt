@@ -340,10 +340,18 @@ object UwbSessionManager {
                 stopLocal()
                 return@launch
             }
+            val shareableConfigB64 = shareable.payload?.shareableConfigDataB64
+            if (shareableConfigB64 == null) {
+                _state.value = UwbSessionState.Failed("iOS peer returned empty ranging config")
+                stopLocal()
+                return@launch
+            }
             val parsed = try {
                 UwbAccessoryProtocol.parseShareableConfigurationData(
-                    UwbBytes.from(shareable.payload!!.shareableConfigDataB64!!)
+                    UwbBytes.from(shareableConfigB64)
                 )
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Throwable) {
                 _state.value = UwbSessionState.Failed(e.message ?: "Could not parse iOS config")
                 stopLocal()
@@ -415,13 +423,17 @@ object UwbSessionManager {
             val sessionKey = payload.sessionKeyB64?.let { runCatching { UwbBytes.from(it) }.getOrNull() }
             val channel = payload.channelNumber
             val preamble = payload.preambleIndex
-            if (peerAddress == null || sessionId == null || sessionKey == null ||
-                channel == null || preamble == null
-            ) {
+            val handshakeComplete = listOf(peerAddress, sessionId, sessionKey, channel, preamble).all { it != null }
+            if (!handshakeComplete) {
                 Log.status(TAG, "acceptIncoming: malformed FiRa handshake payload; ignoring")
                 stopLocal()
                 return@launch
             }
+            val validPeerAddress = peerAddress ?: return@launch
+            val validSessionId = sessionId ?: return@launch
+            val validSessionKey = sessionKey ?: return@launch
+            val validChannel = channel ?: return@launch
+            val validPreamble = preamble ?: return@launch
 
             val ctrl = UwbController(appContext)
             controller = ctrl
@@ -447,11 +459,11 @@ object UwbSessionManager {
                 ctrl,
                 role = UwbController.Role.Responder,
                 localAddress = localAddress,
-                peerAddress = peerAddress,
-                sessionId = sessionId,
-                sessionKey = sessionKey,
-                channelNumber = channel,
-                preambleIndex = preamble
+                peerAddress = validPeerAddress,
+                sessionId = validSessionId,
+                sessionKey = validSessionKey,
+                channelNumber = validChannel,
+                preambleIndex = validPreamble
             )
         }
     }
@@ -491,10 +503,18 @@ object UwbSessionManager {
             stopLocal()
             return
         }
+        val shareableConfigB64 = shareable.payload?.shareableConfigDataB64
+        if (shareableConfigB64 == null) {
+            _state.value = UwbSessionState.Failed("iOS peer returned empty ranging config")
+            stopLocal()
+            return
+        }
         val parsed = try {
             UwbAccessoryProtocol.parseShareableConfigurationData(
-                UwbBytes.from(shareable.payload!!.shareableConfigDataB64!!)
+                UwbBytes.from(shareableConfigB64)
             )
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Throwable) {
             Log.error(TAG, "Failed to parse shareable config data", e)
             _state.value = UwbSessionState.Failed(e.message ?: "Could not parse iOS config")

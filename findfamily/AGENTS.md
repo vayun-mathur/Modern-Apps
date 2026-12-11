@@ -4,7 +4,7 @@
 
 _Install: ./install findfamily (dev by default)._
 - Gradle: :findfamily / dir: findfamily/
-- Package roots present: ui, data, domain, platform, intents, service, sync
+- Package roots present: ui, data, domain, platform, network, notifications, intents, service, sync
 - Entry files: MainActivity.kt (sole launcher; routes watches to WearMainActivity) + Route.kt + Navigation.kt + ui/WearMainActivity.kt
 - Deps: :library:network, :library:e2ee-p2p, :library:room, :library:work, :library:image, :library:map, :library:aosp-stubs, :library:wearlink, :library:xr, Wear Compose (material + foundation)
 - Metadata: metadata_data/findfamily.md (present)
@@ -20,13 +20,12 @@ WebSocket relay host: `wss://api.maproj.org/api/ws` (Cloudflare FIRST_PARTY pins
 - Saved places (waypoints) with enter/leave notifications plus no-show alerts driven by `domain/NoShowPolicy`
 - Live battery, speed, and dwell-time per person; UWB precision ranging where hardware supports it
 - Powered-off finding (BLE beacons) and a Quick Settings tile to stop sharing instantly
-**Architecture / data-flow:** Single `MainPage` UI + `platform/FindFamilyViewModel` over `data/FindFamilyRepository` (Room: users, waypoints, links, no-show alerts); live location flows through `util/LocationTracking*` foreground service + `tracker/` BLE protocol and `uwb/` ranging, relayed E2EE via `:library:e2ee-p2p` (`util/Networking*`). `onCreateBeforeContent`: parse the add-invite deep link, then `NetworkClient.init(FIRST_PARTY)`.
+**Architecture / data-flow:** Single `MainPage` UI + `platform/FindFamilyViewModel` over `data/FindFamilyRepository` (Room: users, waypoints, links, no-show alerts); live location flows through `platform/LocationTracking*` foreground service + BLE tracker protocol (`domain/Tracker*`, `platform/Tracker*`) and UWB ranging (`domain/Uwb*`, `platform/Uwb*`), relayed E2EE via `:library:e2ee-p2p` (`network/Networking*`). `onCreateBeforeContent`: validate deep-link/notification intents via `intents/MainActivityIntentContract`, then `NetworkClient.init(FIRST_PARTY)`.
 **Entry points + reading order:** `Route` (`Loading` / `MainPage` / `PersonSheet` / `WaypointSheet` / `PersonHistory` / `FirstRunSheet` / `AddPersonDialog` / `AddLinkDialog` / `AddTrackerDialog` / `MissingFeaturesDialog` / `NoShowAlertDialog` / `PermissionUpgradeDialog` / `UwbRangingPage`) → `Navigation.kt` → `ui/MainPage.kt` → `platform/FindFamilyViewModel.kt` → `data/FindFamilyRepository.kt`. Dialogs are routes: screens push `Route.…Dialog` and the entry renders the stateless `…Content` under `ui/dialogs/` unconditionally (all `DialogPage()`); `PersonDetailSheet` only requests the no-show dialog via its `onShowNoShowAlert` callback. Startup loading and person/waypoint/first-run selection are route-driven overlay panels, not dialogs: `Navigation` uses `rememberOverlayLoadingNavBackStack(host = Route.MainPage, loading = Route.Loading, ready = hasLoaded)` gated on `FindFamilyViewModel.hasLoaded` (flipped on the first Room users emission, even when empty) so the live map mounts immediately while `Loading` renders `ui/FindFamilyLoadingSheet` (`SheetLoadingContent`) in the bottom panel until initial data arrives, and `FirstRunSheet` / `noShowTarget` wait for `hasLoaded` before pushing. `Loading` / `PersonSheet` / `WaypointSheet` / `FirstRunSheet` are `OverlayPage()` routes whose entries render only their panel content, delivered by the navigation layer into the one persistent `MainPage` host's bottom panel (phone sheet in the repo's `FreeHeightBottomSheetScaffold`, expanded side panel), so the host — map and its single sheet state — is composed exactly once and the map stays reachable to move a saved place by dragging it; back pops the overlay and returns the panel to the family list. History is not a panel mode: `Route.PersonHistory` is a separate full screen with its own map and the history scrubber, pushed by the map's history FAB and popped by back to the live map page. Every route has a deterministic capture in `src/screenshotTest` (`MetadataPreviews`, `<n>-<route-kebab>`).
 **Gotchas:**
 - Location permission spec must request fine AND coarse together (Android 12+ Precise/Approximate choice; fine alone is ignored), plus background location and `BLUETOOTH_SCAN` — the powered-off-finder scanner starts then dies without it
 - `singleTop` warm-start invites/UWB taps arrive via `onNewIntent`, not a fresh `onCreate`
 - `AddTrackerDialog` is dev-only (`DEV_BUILD` custom UWB tracker binding); don't expose it in release flows
-- Extra non-conforming dirs (`ipc/`, `tracker/`, `uwb/`, `util/`) hold real code — like camera's `util/`, a closed-roots migration is pending
 - Upgrades from app versions before v2.6.0 start fresh: the `FFDatabase` floor is DB v5, pre-floor DB v1–v4 opens destructively (no data carried over), and DB v5 onward migrates normally
 
 ## One APK, two form factors (phone + watch)
@@ -134,43 +133,52 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/findfamily/ui/WearRoute.kt, WearPeopleScreen.kt, WearPeopleContent.kt, WearPersonScreen.kt, WearAllMapScreen.kt, WearRelativeCanvas.kt
 - com/vayunmathur/findfamily/data/WearFindFamilyStore.kt
 - com/vayunmathur/findfamily/domain/WearRelative.kt
-### intents/ — assistant IPC
+### intents/ — assistant IPC + validated entry-point contracts
+- com/vayunmathur/findfamily/intents/MainActivityIntentContract.kt — validated parser for exported `MainActivity` deep links (`findfamily://add/<base26>`) and notification extras
 - com/vayunmathur/findfamily/intents/GetIntent.kt
 - com/vayunmathur/findfamily/intents/CreateLinkIntent.kt
-### ipc/ — cross-app family-location protocol
-- com/vayunmathur/findfamily/ipc/FamilyLocationProtocol.kt
-- com/vayunmathur/findfamily/ipc/FamilyLocationService.kt
-### platform/ — reporters + schedulers
+### network/ — relay WebSocket + PQC E2EE transport
+- com/vayunmathur/findfamily/network/Networking.kt
+- com/vayunmathur/findfamily/network/NetworkingLive.kt
+- com/vayunmathur/findfamily/network/NetworkingHelper.kt
+- com/vayunmathur/findfamily/network/NetworkingPqc.kt
+- com/vayunmathur/findfamily/network/NetworkingTracker.kt
+### notifications/ — notification channels & builders
+- com/vayunmathur/findfamily/notifications/FindFamilyNotificationChannels.kt
+- com/vayunmathur/findfamily/notifications/LocationTrackingNotifications.kt
+### service/ — Quick Settings tiles, cross-app family-location service, Wear Tile
+- com/vayunmathur/findfamily/service/FamilyLocationService.kt
+- com/vayunmathur/findfamily/service/SharingTileService.kt
+- com/vayunmathur/findfamily/service/TrackingTileService.kt
+- com/vayunmathur/findfamily/service/FindFamilyTileService.kt
+### platform/ — ViewModel, tracking service, BLE/UWB hardware, reporters & schedulers
 - com/vayunmathur/findfamily/platform/AppBackupAgent.kt — stock-OS backup agent (manifest `backupAgent`): sanitized `passwords-db` only via `data/FindFamilyDbBackupCodec`; no DataStore/prefs/files; raw DB + `secure_prefs` + identity DataStore excluded by `res/xml/data_extraction_rules.xml` on both channels
 - com/vayunmathur/findfamily/platform/FormFactor.kt — watch detection (`FEATURE_WATCH`) for the single merged APK
+- com/vayunmathur/findfamily/platform/FindFamilyViewModel.kt
+- com/vayunmathur/findfamily/platform/FindFamilyUiContract.kt
+- com/vayunmathur/findfamily/platform/MapPageState.kt
+- com/vayunmathur/findfamily/platform/Platform.kt
+- com/vayunmathur/findfamily/platform/BootReceiver.kt
+- com/vayunmathur/findfamily/platform/LocationTrackingService.kt
+- com/vayunmathur/findfamily/platform/LocationServiceController.kt
+- com/vayunmathur/findfamily/platform/LocationTrackingHeartbeat.kt
+- com/vayunmathur/findfamily/platform/LocationTrackingInbound.kt
+- com/vayunmathur/findfamily/platform/LocationTrackingDirectBoot.kt
+- com/vayunmathur/findfamily/platform/LocationTrackingCrowdFinding.kt
+- com/vayunmathur/findfamily/platform/LocationProviderStatus.kt
 - com/vayunmathur/findfamily/platform/FinalLocationReporter.kt
+- com/vayunmathur/findfamily/platform/FixCeilingAlarm.kt
 - com/vayunmathur/findfamily/platform/NoShowCheckScheduler.kt
 - com/vayunmathur/findfamily/platform/PoweredOffBeacon.kt
+- com/vayunmathur/findfamily/platform/PoweredOffBle.kt
+- com/vayunmathur/findfamily/platform/PoweredOffScanner.kt
 - com/vayunmathur/findfamily/platform/LocationKeepAlive.kt — sender keep-alive: single fix intake, low-power/passive requests, forced fix
-### service/ — Quick Settings tile
-- com/vayunmathur/findfamily/service/SharingTileService.kt
-### tracker/ — BLE tracker protocol + powered-off finding
-- com/vayunmathur/findfamily/tracker/TrackerProtocol.kt
-- com/vayunmathur/findfamily/tracker/TrackerBle.kt
-- com/vayunmathur/findfamily/tracker/TrackerProvisioner.kt
-- com/vayunmathur/findfamily/tracker/TrackerStore.kt
-- com/vayunmathur/findfamily/tracker/TrackerReporting.kt
-- com/vayunmathur/findfamily/tracker/TrackerFeature.kt
-- com/vayunmathur/findfamily/tracker/TrackerBeaconScanner.kt
-- com/vayunmathur/findfamily/tracker/TrackerBinder.kt
-- com/vayunmathur/findfamily/tracker/TrackerUwbGatt.kt
-- com/vayunmathur/findfamily/tracker/TrackerUwbKeys.kt
-- com/vayunmathur/findfamily/tracker/PoweredOffProtocol.kt
-- com/vayunmathur/findfamily/tracker/PoweredOffBle.kt
-- com/vayunmathur/findfamily/tracker/PoweredOffScanner.kt
-- com/vayunmathur/findfamily/tracker/PoweredOffReporting.kt
-- com/vayunmathur/findfamily/tracker/PoweredOffRecovery.kt
-- com/vayunmathur/findfamily/tracker/PoweredOffKeyStore.kt
-### uwb/ — UWB ranging stack
-- com/vayunmathur/findfamily/uwb/UwbController.kt
-- com/vayunmathur/findfamily/uwb/UwbEnvelope.kt
-- com/vayunmathur/findfamily/uwb/UwbInbox.kt
-- com/vayunmathur/findfamily/uwb/UwbAccessoryProtocol.kt
+- com/vayunmathur/findfamily/platform/TrackerProvisioner.kt
+- com/vayunmathur/findfamily/platform/TrackerBeaconScanner.kt
+- com/vayunmathur/findfamily/platform/TrackerBinder.kt
+- com/vayunmathur/findfamily/platform/TrackerUwbGatt.kt
+- com/vayunmathur/findfamily/platform/UwbController.kt
+- com/vayunmathur/findfamily/platform/UwbSessionManager.kt
 ### ui/ — main page + dialogs + UWB screen
 - com/vayunmathur/findfamily/ui/MainPage.kt
 - com/vayunmathur/findfamily/ui/MainPageContent.kt
@@ -201,29 +209,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/findfamily/ui/dialogs/AddTrackerDialog.kt — dev-only; stateless `AddTrackerContent` for previews
 - com/vayunmathur/findfamily/ui/dialogs/NoShowAlertDialog.kt — stateless `NoShowAlertContent` for previews
 - com/vayunmathur/findfamily/ui/dialogs/GpsFallbackWarningDialog.kt
-- com/vayunmathur/findfamily/ui/dialogs/KeyMismatchDialog.kt
 - com/vayunmathur/findfamily/ui/dialogs/OutdatedPeerDialog.kt
-### util/ — ViewModel, tracking service, networking
-- com/vayunmathur/findfamily/util/FindFamilyViewModel.kt
-- com/vayunmathur/findfamily/util/FindFamilyUiContract.kt
-- com/vayunmathur/findfamily/util/MapPageState.kt
-- com/vayunmathur/findfamily/util/LocationTrackingService.kt
-- com/vayunmathur/findfamily/util/LocationServiceController.kt
-- com/vayunmathur/findfamily/util/LocationTrackingHeartbeat.kt
-- com/vayunmathur/findfamily/util/LocationTrackingInbound.kt
-- com/vayunmathur/findfamily/util/LocationTrackingDirectBoot.kt
-- com/vayunmathur/findfamily/util/LocationTrackingCrowdFinding.kt
-- com/vayunmathur/findfamily/util/LocationTrackingNotifications.kt
-- com/vayunmathur/findfamily/util/LocationProviderStatus.kt
-- com/vayunmathur/findfamily/util/Networking.kt
-- com/vayunmathur/findfamily/util/NetworkingLive.kt
-- com/vayunmathur/findfamily/util/NetworkingHelper.kt
-- com/vayunmathur/findfamily/util/NetworkingTracker.kt
-- com/vayunmathur/findfamily/util/UwbSessionManager.kt
-- com/vayunmathur/findfamily/util/Platform.kt
-- com/vayunmathur/findfamily/util/FindFamilyNotificationChannels.kt
-- com/vayunmathur/findfamily/util/TrackingTileService.kt
-- com/vayunmathur/findfamily/util/BootReceiver.kt
 
 ## Verify (this module only)
 ```

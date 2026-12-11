@@ -30,10 +30,17 @@ class FindFamilyTileService : MaTileService() {
     override fun previewSnapshot(): TileSnapshot =
         TileSnapshot(appName = "FindFamily", primary = "Alex · 400 m", secondary = "Home")
 
+    /** Constants for [FindFamilyTileService]. */
     companion object {
         const val LAUNCH_ACTIVITY_NAME: String = "com.vayunmathur.findfamily.MainActivity"
     }
 }
+
+private data class LocatedWearPerson(
+    val person: com.vayunmathur.library.wearlink.findfamily.WearPerson,
+    val latE7: Int,
+    val lonE7: Int,
+)
 
 /** Pure nearest-person mapping: distance from self when a self fix exists, else freshest family member. */
 fun findFamilyTileSnapshot(
@@ -41,29 +48,34 @@ fun findFamilyTileSnapshot(
     nowMillis: Long,
 ): TileSnapshot {
     if (snapshot.generatedAtMillis == 0L) return TileSnapshot.empty("FindFamily")
-    val located = snapshot.people.filter { it.latE7 != null && it.lonE7 != null }
-    val self = located.firstOrNull { it.isSelf }
-    val others = located.filter { !it.isSelf }
+    val located = snapshot.people.mapNotNull { person ->
+        val lat = person.latE7 ?: return@mapNotNull null
+        val lon = person.lonE7 ?: return@mapNotNull null
+        LocatedWearPerson(person, lat, lon)
+    }
+    val self = located.firstOrNull { it.person.isSelf }
+    val others = located.filter { !it.person.isSelf }
     if (others.isEmpty()) {
         return TileSnapshot(appName = "FindFamily", primary = "No family", secondary = "No locations yet")
     }
     if (self != null) {
         val nearest = others.minByOrNull {
-            wearDistanceMeters(self.latE7!!, self.lonE7!!, it.latE7!!, it.lonE7!!)
-        }!!
-        val metres = wearDistanceMeters(self.latE7!!, self.lonE7!!, nearest.latE7!!, nearest.lonE7!!)
+            wearDistanceMeters(self.latE7, self.lonE7, it.latE7, it.lonE7)
+        } ?: return TileSnapshot(appName = "FindFamily", primary = "No family", secondary = "No locations yet")
+        val metres = wearDistanceMeters(self.latE7, self.lonE7, nearest.latE7, nearest.lonE7)
         val distance = wearFormatDistance(metres)
-        val stale = wearStaleLabel(nearest, nowMillis).ifEmpty {
-            if (self.updatedAtMillis > 0L) wearStaleLabel(self, nowMillis) else ""
+        val stale = wearStaleLabel(nearest.person, nowMillis).ifEmpty {
+            if (self.person.updatedAtMillis > 0L) wearStaleLabel(self.person, nowMillis) else ""
         }
-        val secondary = listOf(nearest.placeLabel, stale).filter { it.isNotBlank() }.joinToString(" · ")
+        val secondary = listOf(nearest.person.placeLabel, stale).filter { it.isNotBlank() }.joinToString(" · ")
         return TileSnapshot(
             appName = "FindFamily",
-            primary = "${nearest.name} · $distance",
+            primary = "${nearest.person.name} · $distance",
             secondary = secondary,
         )
     }
-    val freshest = others.maxByOrNull { it.updatedAtMillis }!!
+    val freshest = others.maxByOrNull { it.person.updatedAtMillis }?.person
+        ?: return TileSnapshot(appName = "FindFamily", primary = "No family", secondary = "No locations yet")
     val stale = wearStaleLabel(freshest, nowMillis)
     val secondary = listOf(freshest.placeLabel, stale).filter { it.isNotBlank() }.joinToString(" · ")
     return TileSnapshot(appName = "FindFamily", primary = freshest.name, secondary = secondary)

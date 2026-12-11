@@ -21,6 +21,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,7 +76,7 @@ fun UwbRangingScreen(
             ) == PackageManager.PERMISSION_GRANTED
         )
     }
-    var rangingStarted by remember { mutableStateOf(false) }
+    var rangingStarted by rememberSaveable(peerUserId) { mutableStateOf(false) }
     val requestRangingPermission = rememberPermissionRequest(
         "android.permission.RANGING"
     ) { granted ->

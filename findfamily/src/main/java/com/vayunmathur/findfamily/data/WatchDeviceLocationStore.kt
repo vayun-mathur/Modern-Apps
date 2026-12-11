@@ -23,6 +23,7 @@ class WatchDeviceLocationStore internal constructor(
 ) {
     private constructor(context: Context) : this(context.filesDir)
 
+    /** Singleton accessor for [WatchDeviceLocationStore]. */
     companion object {
         private const val TAG = "WatchDeviceLocationStore"
 
@@ -55,7 +56,12 @@ class WatchDeviceLocationStore internal constructor(
         }
     }
 
-    private fun load(): WearWatchLocation? = runCatching {
-        WearFindFamilyProtocol.json.decodeFromString<WearWatchLocation>(file.readText())
-    }.getOrNull()
+    private fun load(): WearWatchLocation? {
+        if (!file.exists()) return null
+        return runCatching {
+            WearFindFamilyProtocol.json.decodeFromString<WearWatchLocation>(file.readText())
+        }.onFailure { e ->
+            Log.status(TAG, "corrupt watch device location; recovering with null", e)
+        }.getOrNull()
+    }
 }

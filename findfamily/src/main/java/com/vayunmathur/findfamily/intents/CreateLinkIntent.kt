@@ -31,11 +31,15 @@ class CreateLinkIntent : AssistantIntent<CreateLinkData, String>(
     private companion object {
         /** Upper bound on temporary-link lifetime accepted via IPC (30 days). */
         const val MAX_EXPIRY_MILLIS = 30L * 24 * 60 * 60 * 1000
+
+        /** Upper bound on temporary-link label length accepted via IPC. */
+        const val MAX_NAME_LENGTH = 120
     }
 
     override suspend fun performCalculation(input: CreateLinkData): String {
         val trimmedName = input.name.trim()
         require(trimmedName.isNotEmpty()) { "Link name must not be blank" }
+        require(trimmedName.length <= MAX_NAME_LENGTH) { "Link name too long" }
         require(input.expiryMillis in 1L..MAX_EXPIRY_MILLIS) {
             "expiryMillis out of range: ${input.expiryMillis}"
         }

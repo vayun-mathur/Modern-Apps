@@ -14,13 +14,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -32,6 +33,7 @@ import com.vayunmathur.findfamily.R
 import com.vayunmathur.findfamily.Route
 import com.vayunmathur.findfamily.platform.TrackerBinder
 import com.vayunmathur.findfamily.platform.TrackerProvisioner
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.ListItem
@@ -40,6 +42,7 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.NavBackStack
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -55,9 +58,9 @@ fun AddTrackerDialog(backStack: NavBackStack<Route>) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    var name by remember { mutableStateOf("") }
+    var name by rememberSaveable { mutableStateOf("") }
     var binding by remember { mutableStateOf(false) }
-    var failed by remember { mutableStateOf(false) }
+    var failed by rememberSaveable { mutableStateOf(false) }
     var bindJob by remember { mutableStateOf<Job?>(null) }
     val devices = remember { mutableStateListOf<BluetoothDevice>() }
 
@@ -72,10 +75,16 @@ fun AddTrackerDialog(backStack: NavBackStack<Route>) {
     }
 
     LaunchedEffect(Unit) {
-        runCatching {
+        try {
             TrackerProvisioner(context).unprovisioned().collect { d ->
                 if (devices.none { it.address == d.address }) devices.add(d)
             }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: SecurityException) {
+            Log.status("AddTrackerDialog", "tracker scan denied", e)
+        } catch (e: IllegalStateException) {
+            Log.status("AddTrackerDialog", "tracker scan unavailable", e)
         }
     }
 

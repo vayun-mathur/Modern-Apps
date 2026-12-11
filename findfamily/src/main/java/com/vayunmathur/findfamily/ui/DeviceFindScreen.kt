@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.vayunmathur.findfamily.Route
@@ -32,8 +33,8 @@ fun DeviceFindScreen(backStack: NavBackStack<Route>) {
     var hasRangingPermission by remember {
         mutableStateOf(AndroidDeviceUwbRanger.hasRangingPermission(context))
     }
-    var permissionRequested by remember { mutableStateOf(false) }
-    var permissionDenied by remember { mutableStateOf(false) }
+    var permissionRequested by rememberSaveable { mutableStateOf(false) }
+    var permissionDenied by rememberSaveable { mutableStateOf(false) }
     val requestRangingPermission = rememberPermissionRequest(
         AndroidDeviceUwbRanger.RANGING_PERMISSION,
     ) { granted ->

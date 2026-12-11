@@ -1,44 +1,38 @@
 package com.vayunmathur.findfamily.ui
 
-import com.vayunmathur.library.ui.DateString
-import com.vayunmathur.library.ui.is24Hour
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import com.vayunmathur.library.ui.Card
-import com.vayunmathur.library.ui.ListItem
-import com.vayunmathur.library.ui.ListItemDefaults
-import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.vayunmathur.findfamily.R
-import com.vayunmathur.library.ui.R as UiR
-import androidx.compose.runtime.Composable
 import com.vayunmathur.findfamily.data.LocationSource
 import com.vayunmathur.findfamily.data.LocationValue
 import com.vayunmathur.findfamily.data.User
+import com.vayunmathur.library.ui.Card
+import com.vayunmathur.library.ui.DateString
+import com.vayunmathur.library.ui.ListItem
+import com.vayunmathur.library.ui.ListItemDefaults
+import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.is24Hour
+import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.formatSpeed
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
@@ -63,7 +57,15 @@ fun UserCard(user: User, locationValue: LocationValue?, showSupportingContent: B
             stringResource(R.string.since_time_date, formattedTime, formattedDate)
         }
     }
-    Card(if (showSupportingContent && onClick != null) Modifier.clickable(onClick = onClick) else Modifier) {
+    val viewDetailsLabel = stringResource(R.string.view_person_details_content_description, user.name)
+    val cardModifier = if (showSupportingContent && onClick != null) {
+        Modifier
+            .semantics(mergeDescendants = true) {}
+            .clickable(onClickLabel = viewDetailsLabel, role = Role.Button, onClick = onClick)
+    } else {
+        Modifier.semantics(mergeDescendants = true) {}
+    }
+    Card(cardModifier) {
         ListItem(
             leadingContent = { UserPicture(user, 40.dp) },
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),

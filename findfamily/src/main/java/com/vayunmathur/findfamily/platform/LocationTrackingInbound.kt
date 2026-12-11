@@ -137,7 +137,7 @@ private suspend fun LocationTrackingService.collectAuthenticatedFix(
             authenticated.add(loc)
         }
         PairAuth.InboundVerdict.ACCEPT_PIN -> {
-            val pinned = fix.pairId!!
+            val pinned = fix.pairId ?: return
             runCatching { repository.pinInboundPairId(senderId, pinned) }
             // Update the batch snapshot immediately so a second fix with a mismatched
             // pairId in the same batch cannot bypass the pin we just recorded.

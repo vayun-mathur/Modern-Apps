@@ -12,6 +12,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -27,11 +29,17 @@ fun BatteryBar(percent: Float, width: Dp = 24.dp, height: Dp = 12.dp) {
         clamped > 20 -> MaterialTheme.colorScheme.tertiary
         else -> MaterialTheme.colorScheme.error
     }
+    val percentInt = clamped.toInt()
+    val batteryDescription = stringResource(R.string.battery_level_content_description, percentInt)
 
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    Row(
+        modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = batteryDescription },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
         Box(Modifier.size(width, height).border(1.5.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(3.dp))) {
             Box(Modifier.fillMaxWidthFraction(clamped).height(height).background(color, RoundedCornerShape(3.dp)))
         }
-        Text(stringResource(R.string.battery_percentage, clamped.toInt()), fontSize = 11.sp)
+        Text(stringResource(R.string.battery_percentage, percentInt), fontSize = 11.sp)
     }
 }

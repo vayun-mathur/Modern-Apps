@@ -34,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -82,15 +83,15 @@ internal fun NoShowAlertContent(
     onDismiss: () -> Unit,
 ) {
     val namedWaypoints = remember(waypoints) { waypoints.filter { it.name.isNotBlank() } }
-    var waypointId: Long? by remember { mutableStateOf(null) }
-    var placeExpanded by remember { mutableStateOf(false) }
-    var dateMillis: Long? by remember { mutableStateOf(null) }
-    var hour: Int? by remember { mutableStateOf(null) }
-    var minute: Int? by remember { mutableStateOf(null) }
-    var showDatePicker by remember { mutableStateOf(false) }
-    var showTimePicker by remember { mutableStateOf(false) }
-    var graceExpanded by remember { mutableStateOf(false) }
-    var graceMinutes by remember { mutableIntStateOf(30) }
+    var waypointId: Long? by rememberSaveable { mutableStateOf(null) }
+    var placeExpanded by rememberSaveable { mutableStateOf(false) }
+    var dateMillis: Long? by rememberSaveable { mutableStateOf(null) }
+    var hour: Int? by rememberSaveable { mutableStateOf(null) }
+    var minute: Int? by rememberSaveable { mutableStateOf(null) }
+    var showDatePicker by rememberSaveable { mutableStateOf(false) }
+    var showTimePicker by rememberSaveable { mutableStateOf(false) }
+    var graceExpanded by rememberSaveable { mutableStateOf(false) }
+    var graceMinutes by rememberSaveable { mutableIntStateOf(30) }
     val messenger = rememberMessenger()
 
     val anyPlaceLabel = stringResource(R.string.noshow_place_any)

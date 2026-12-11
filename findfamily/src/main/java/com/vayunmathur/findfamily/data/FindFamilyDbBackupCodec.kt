@@ -2,12 +2,14 @@ package com.vayunmathur.findfamily.data
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import android.os.Looper
 import com.vayunmathur.findfamily.domain.FindFamilyPlatformBackup
 import com.vayunmathur.library.room.SqlCipherDbCodec
 import com.vayunmathur.library.util.DataStoreUtils
 import com.vayunmathur.library.util.DbBackupCodec
-import kotlinx.coroutines.runBlocking
 import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 
 /**
  * Platform-backup codec for the Find Family database: the weather
@@ -45,12 +47,19 @@ object FindFamilyDbBackupCodec : DbBackupCodec {
     /**
      * This device's `userid` from the default DataStore, or null when it
      * cannot be read (locked storage, backup before first unlock, any store
-     * failure). Backup runs on a background thread, so awaiting the store
-     * here cannot block the UI; a null result only means the own row is
+     * failure). Reads the in-memory mirror first; only awaits disk hydration
+     * off the main thread (backup runs on a background thread) so the main
+     * thread is never blocked. A null result only means the own row is
      * sanitized like every other row instead of being dropped.
      */
     private fun ownUserId(context: Context): Long? = runCatching {
-        runBlocking { DataStoreUtils.getInstance(context).getLongAwait("userid") }
+        val ds = DataStoreUtils.getInstance(context)
+        ds.getLong("userid")
+            ?: if (Looper.myLooper() == Looper.getMainLooper()) {
+                null
+            } else {
+                runBlocking(Dispatchers.IO) { ds.getLongAwait("userid") }
+            }
     }.getOrNull()
 
     /** Runs the sanitize statements against the plaintext export in place. */

@@ -15,6 +15,7 @@ import com.vayunmathur.findfamily.data.LocationSource
 import com.vayunmathur.findfamily.data.LocationValue
 import com.vayunmathur.findfamily.data.OwnFixStamps
 import com.vayunmathur.findfamily.network.Networking
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -196,6 +197,8 @@ object FinalLocationReporter {
             // Swallowed on purpose: a parting report that did not make it out must
             // never be the reason the device refuses to power off.
             if (done == null) Log.status(TAG, "$source report gave up after $BUDGET")
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.status(TAG, "$source report failed", e)
         } finally {

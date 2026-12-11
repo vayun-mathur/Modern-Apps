@@ -1,21 +1,8 @@
 package com.vayunmathur.findfamily.ui
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
-import com.vayunmathur.library.ui.ExperimentalMaterial3Api
-import com.vayunmathur.library.ui.ExperimentalMaterial3ExpressiveApi
-import com.vayunmathur.library.ui.FreeHeightBottomSheetScaffold
-import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.TopAppBarOverlay
-import com.vayunmathur.library.ui.dynamicLightColorScheme
-import com.vayunmathur.library.ui.rememberFreeHeightSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableFloatStateOf
@@ -26,13 +13,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.dp
-import kotlin.math.roundToInt
 import com.vayunmathur.findfamily.platform.FamilyListActions
 import com.vayunmathur.findfamily.platform.MainPageActions
 import com.vayunmathur.findfamily.platform.MainPageUiState
-import com.vayunmathur.findfamily.platform.PersonActions
+import com.vayunmathur.library.ui.FreeHeightBottomSheetScaffold
+import com.vayunmathur.library.ui.FreeHeightSheetState
+import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.dynamicLightColorScheme
 import com.vayunmathur.library.ui.isExpandedWidth
-import kotlin.time.ExperimentalTime
+import com.vayunmathur.library.ui.rememberFreeHeightSheetState
+import kotlin.math.roundToInt
 
 @Composable
 fun MainPageContent(
@@ -44,11 +34,10 @@ fun MainPageContent(
     // and created exactly once: MainPage is the single persistent host
     // entry, and OverlayPage routes deliver their panel content into its
     // sheet instead of re-entering this page, so nothing recreates it.
-    sheetState: com.vayunmathur.library.ui.FreeHeightSheetState = rememberFreeHeightSheetState(),
+    sheetState: FreeHeightSheetState = rememberFreeHeightSheetState(),
     // Explicit panel content for previews/tests only (see MainSheetContent).
     overlayContent: (@Composable () -> Unit)? = null,
 ) {
-
     // Under Layoutlib (store-listing previews) there is no frame clock or real layout pass,
     // so animation/offset-driven effects either no-op or hang the render. Skip them in
     // inspection mode; the page still lays out (peeked sheet + top bar + FAB) statically.
@@ -83,6 +72,7 @@ fun MainPageContent(
     }
 
     if (expanded) {
+        val wideBottomClearance = sheetBottomPadding(0.dp)
         FindFamilyWideLayout(
             map = {
                 Box(Modifier.fillMaxSize()) {
@@ -95,7 +85,7 @@ fun MainPageContent(
                     MainFabOverlay(
                         state = state,
                         actions = actions,
-                        peekHeight = 0.dp,
+                        peekHeight = wideBottomClearance,
                         sheetLiftPx = { 0 },
                         fabContainerColor = fabContainerColor,
                         fabContentColor = fabContentColor,
@@ -141,7 +131,7 @@ fun MainPageContent(
                 familyActions = familyActions,
                 overlayContent = overlayContent,
             )
-        }
+        },
     ) { _ ->
         // Full-bleed map slot; overlays (FAB, history bar) sit just above the collapsed
         // sheet peek and lift upward as the sheet expands.
@@ -175,7 +165,6 @@ fun MainPageContent(
                 lightScheme = lightScheme,
                 inPreview = inPreview,
             )
-            
         }
     }
 }

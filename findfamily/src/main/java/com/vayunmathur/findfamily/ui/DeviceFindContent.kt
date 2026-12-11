@@ -15,6 +15,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -41,16 +45,23 @@ fun DeviceFindContent(state: DeviceUwbState, onBack: () -> Unit) {
                 DeviceUwbState.Unavailable -> Text(
                     stringResource(R.string.uwb_unavailable_pair),
                     textAlign = TextAlign.Center,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
                 DeviceUwbState.Searching -> Text(
                     stringResource(R.string.searching_device),
                     style = MaterialTheme.typography.titleMedium,
                     textAlign = TextAlign.Center,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
                 is DeviceUwbState.Ranging -> {
-                    if (state.azimuthDeg != null) {
+                    val azFloat = state.azimuthDeg?.toFloat()
+                    if (azFloat != null) {
+                        val directionDesc = azimuthDirectionDescription(azFloat)
                         IconNavigationArrow(
-                            modifier = Modifier.size(72.dp).graphicsLayer { rotationZ = state.azimuthDeg.toFloat() }
+                            modifier = Modifier
+                                .size(72.dp)
+                                .semantics { contentDescription = directionDesc }
+                                .graphicsLayer { rotationZ = azFloat }
                                 .alpha(if (state.stale) 0.4f else 1f),
                         )
                         Spacer(Modifier.height(16.dp))
@@ -59,10 +70,16 @@ fun DeviceFindContent(state: DeviceUwbState, onBack: () -> Unit) {
                         "%.1f m".format(state.distanceMeters),
                         fontSize = 48.sp,
                         fontWeight = FontWeight.Bold,
-                        modifier = Modifier.alpha(if (state.stale) 0.4f else 1f),
+                        modifier = Modifier
+                            .semantics { liveRegion = LiveRegionMode.Polite }
+                            .alpha(if (state.stale) 0.4f else 1f),
                     )
                     if (state.stale) {
-                        Text(stringResource(R.string.device_signal_stale), textAlign = TextAlign.Center)
+                        Text(
+                            stringResource(R.string.device_signal_stale),
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        )
                     }
                 }
             }

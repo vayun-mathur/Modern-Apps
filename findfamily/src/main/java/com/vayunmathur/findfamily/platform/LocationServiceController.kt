@@ -8,7 +8,9 @@ import androidx.core.content.ContextCompat
 import com.vayunmathur.findfamily.data.DirectBootStore
 import com.vayunmathur.findfamily.data.FindFamilyRepository
 import com.vayunmathur.findfamily.service.SharingTileService
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.DataStoreUtils
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -27,6 +29,8 @@ import kotlinx.coroutines.withContext
  * even when the user pauses sharing or on fresh install before any contact is added.
  */
 object LocationServiceController {
+
+    private const val TAG = "LocationServiceController"
 
     /** Persisted on/off switch for the whole tracking service (default on). */
     const val TRACKING_ENABLED_KEY = "tracking_enabled"
@@ -105,9 +109,17 @@ object LocationServiceController {
      * person (the self user is excluded). Reads directly from the DB so the
      * answer is correct regardless of whether the UI/ViewModel is alive.
      */
+    @Suppress("TooGenericExceptionCaught")
     suspend fun isSharingEnabled(context: Context): Boolean {
         val ds = DataStoreUtils.getInstance(context)
-        val selfId = try { ds.getLongAwait("userid") } catch (_: Exception) { ds.getLong("userid") }
+        val selfId = try {
+            ds.getLongAwait("userid")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.status(TAG, "userid await failed; falling back to cached mirror", e)
+            ds.getLong("userid")
+        }
         return FindFamilyRepository.get(context).getAllUsers().any { it.sendingEnabled && it.id != selfId }
     }
 
@@ -116,6 +128,7 @@ object LocationServiceController {
      * call from any context (worker, boot, ViewModel, permission refresh, tile).
      * Eligible = fine-location permission granted AND tracking not turned off.
      */
+    @Suppress("TooGenericExceptionCaught")
     suspend fun syncServiceState(context: Context) {
         val appContext = context.applicationContext
         val eligible = hasFineLocationPermission(appContext) && isTrackingEnabled(appContext)
@@ -124,7 +137,10 @@ object LocationServiceController {
             if (eligible) {
                 try {
                     appContext.startForegroundService(intent)
-                } catch (_: Exception) {
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.status(TAG, "startForegroundService failed", e)
                 }
             } else {
                 appContext.stopService(intent)
