@@ -2,8 +2,20 @@
 //! [`mux_avif_exif`]): splices a TIFF Exif item into a bare AVIF, e.g.
 //! one produced by a hardware `image/avif` MediaCodec encoder.
 
-use crate::avif::looks_like_exif;
 use jni_bridge::jni_fn;
+
+/// True when [exif] is a TIFF payload (`II*\0` / `MM\0*`) or an
+/// already-framed HEIF Exif item (`[u32 offset][…][TIFF…]`).
+pub(crate) fn looks_like_exif(exif: &[u8]) -> bool {
+    if exif.starts_with(b"II\x2a\0") || exif.starts_with(b"MM\0\x2a") {
+        return true;
+    }
+    let Some(offset) = exif.get(..4) else { return false };
+    let Ok(offset) = <[u8; 4]>::try_from(offset) else { return false };
+    let start = 4usize.checked_add(u32::from_be_bytes(offset) as usize);
+    let Some(tiff) = start.and_then(|s| exif.get(s..)) else { return false };
+    tiff.starts_with(b"II\x2a\0") || tiff.starts_with(b"MM\0\x2a")
+}
 
 /// One parsed ISOBMFF box: type plus absolute payload span in the file.
 pub(crate) struct BoxSpan {
@@ -28,11 +40,8 @@ pub(crate) fn parse_boxes(bytes: &[u8], span: std::ops::Range<usize>) -> Vec<Box
         if size < header || off + size > bytes.len() {
             break;
         }
-        let mut typ: [u8; 4] = bytes[off + 4..off + 8].try_into().unwrap();
+        let typ: [u8; 4] = bytes[off + 4..off + 8].try_into().unwrap();
         let payload_start = if typ == *b"uuid" { off + header + 16 } else { off + header };
-        if typ == *b"uuid" {
-            typ = *b"uuid";
-        }
         out.push(BoxSpan { typ, start: off, payload: payload_start..off + size });
         off += size;
     }
@@ -119,6 +128,7 @@ pub fn mux_avif_motion_photo(avif: &[u8], xmp: &[u8], mp4: &[u8]) -> Option<Vec<
 
 /// The embedded motion clip of a file built by [mux_avif_motion_photo]:
 /// the trailing bytes declared by the XMP item's `MicroVideoOffset`.
+#[cfg(test)]
 pub fn avif_motion_video(bytes: &[u8]) -> Option<&[u8]> {
     let xmp = avif_item_data(bytes, b"mime", Some("application/rdf+xml"))?;
     let len = usize::try_from(micro_video_offset(&xmp)?).ok()?;
@@ -130,6 +140,7 @@ pub fn avif_motion_video(bytes: &[u8]) -> Option<&[u8]> {
 
 /// Item data located via `iinf` (item of [item_type], for `mime` items
 /// also matching the content-type prefix) plus `iloc` extents.
+#[cfg(test)]
 pub(crate) fn avif_item_data(
     bytes: &[u8],
     item_type: &[u8; 4],
@@ -206,21 +217,19 @@ fn mux_avif_item(avif: &[u8], payload: &[u8], kind: ItemKind) -> Option<Vec<u8>>
         ) as u32
     };
 
-    // `iinf`: bump the entry count and append an Exif `infe` (v2).
+    // `iinf`: bump the entry count and append an Exif/XMP `infe` (v2).
     let iinf = children.iter().find(|b| &b.typ == b"iinf")?;
     let iinf_version = *avif.get(iinf.payload.start)?;
     let (count_len, entry_count) = if iinf_version == 1 {
-        (4usize, {
-            u32::from_be_bytes(
-                avif.get(iinf.payload.start + 4..iinf.payload.start + 8)?.try_into().ok()?,
-            ) as usize
-        })
+        let c = u32::from_be_bytes(
+            avif.get(iinf.payload.start + 4..iinf.payload.start + 8)?.try_into().ok()?,
+        ) as usize;
+        (4usize, c)
     } else {
-        (2usize, {
-            u16::from_be_bytes(
-                avif.get(iinf.payload.start + 4..iinf.payload.start + 6)?.try_into().ok()?,
-            ) as usize
-        })
+        let c = u16::from_be_bytes(
+            avif.get(iinf.payload.start + 4..iinf.payload.start + 6)?.try_into().ok()?,
+        ) as usize;
+        (2usize, c)
     };
     let infes = parse_boxes(avif, (iinf.payload.start + 4 + count_len)..iinf.payload.end);
     let mut max_id: u32 = primary_id;
@@ -232,17 +241,11 @@ fn mux_avif_item(avif: &[u8], payload: &[u8], kind: ItemKind) -> Option<Vec<u8>>
             return None; // already carries an item of this kind
         }
     }
-    let _ = entry_count;
     let new_id = max_id.checked_add(1)?;
     if new_id > u16::MAX as u32 {
         return None;
     }
-    let mut infe_payload = Vec::new();
-    // FullBox header: version byte first, then 3 flag bytes. Writing the
-    // version as a big-endian u32 would put it in the flags byte instead,
-    // making every strict ISOBMFF parser read this as a version-0 infe
-    // (which has no item_type field) and reject the whole file.
-    infe_payload.extend_from_slice(&[2, 0, 0, 0]); // version 2, flags 0
+    let mut infe_payload = vec![2, 0, 0, 0]; // version 2, flags 0 (FullBox header)
     infe_payload.extend_from_slice(&(new_id as u16).to_be_bytes());
     infe_payload.extend_from_slice(&0u16.to_be_bytes()); // protection index
     infe_payload.extend_from_slice(kind.item_type());

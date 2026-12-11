@@ -172,6 +172,99 @@ class ArgbToI420ConverterTest {
         }
     }
 
+    @Test
+    fun fullRangeBt709SolidPrimariesAndNeutralGrays() {
+        val cases = listOf(
+            WHITE to intArrayOf(255, 128, 128),
+            BLACK to intArrayOf(0, 128, 128),
+            RED to intArrayOf(54, 99, 255),
+            GREEN to intArrayOf(182, 30, 12),
+            BLUE to intArrayOf(18, 255, 116),
+            0xFF808080.toInt() to intArrayOf(128, 128, 128),
+        )
+        for ((argb, expected) in cases) {
+            val y = padded(4)
+            val u = padded(1)
+            val v = padded(1)
+            ArgbToI420Converter(2, 2, fullRangeBt709 = true).convert(
+                IntArray(4) { argb }, YuvPlane(y, 2, 1), YuvPlane(u, 1, 1), YuvPlane(v, 1, 1),
+            )
+            repeat(4) { assertEquals(expected[0], y.at(it), "BT.709 Y of ${Integer.toHexString(argb)}") }
+            assertEquals(expected[1], u.at(0), "BT.709 U of ${Integer.toHexString(argb)}")
+            assertEquals(expected[2], v.at(0), "BT.709 V of ${Integer.toHexString(argb)}")
+        }
+    }
+
+    @Test
+    fun fullRangeBt709BoxAverages2x2Chroma() {
+        // 2x2 block: two RED + two BLUE pixels. Top-left only would yield RED's chroma (U=99, V=255),
+        // while 2x2 box averaging averages R=127.5, G=0, B=127.5 -> U~177, V~186.
+        val argb = intArrayOf(
+            RED, BLUE,
+            BLUE, RED,
+        )
+        val y = padded(4)
+        val u = padded(1)
+        val v = padded(1)
+        ArgbToI420Converter(2, 2, fullRangeBt709 = true).convert(
+            argb, YuvPlane(y, 2, 1), YuvPlane(u, 1, 1), YuvPlane(v, 1, 1),
+        )
+        assertEquals(54, y.at(0))
+        assertEquals(18, y.at(1))
+        assertEquals(18, y.at(2))
+        assertEquals(54, y.at(3))
+        assertEquals(177, u.at(0))
+        assertEquals(186, v.at(0))
+    }
+
+    @Test
+    fun fullRangeBt709SemiPlanarAndOddDimensionsPreservePadding() {
+        val argb = intArrayOf(
+            WHITE, BLACK, RED,
+            BLACK, WHITE, RED,
+            BLUE, BLUE, GREEN,
+        )
+        val yStride = 5
+        val uvStride = 6
+        val y = padded(yStride * 3)
+        val uv = padded(uvStride * 2)
+        val u = uv.duplicate()
+        val v = uv.duplicate().apply { position(1) }.slice()
+        ArgbToI420Converter(3, 3, fullRangeBt709 = true).convert(
+            argb, YuvPlane(y, yStride, 1), YuvPlane(u, uvStride, 2), YuvPlane(v, uvStride, 2),
+        )
+        assertEquals(255, y.at(0))
+        assertEquals(0, y.at(1))
+        assertEquals(54, y.at(2))
+        assertEquals(PAD, y.get(3))
+        // Top-left 2x2 is 2 white + 2 black -> neutral gray -> U=128, V=128.
+        assertEquals(128, uv.at(0))
+        assertEquals(128, uv.at(1))
+        // Top-right 1x2 clamped to 2x2 is all RED -> U=99, V=255.
+        assertEquals(99, uv.at(2))
+        assertEquals(255, uv.at(3))
+        assertEquals(PAD, uv.get(4))
+        assertEquals(PAD, uv.get(5))
+    }
+
+    @Test
+    fun convertGrayscaleWritesLumaAndNeutralChroma() {
+        val gray = byteArrayOf(10, 50, 120, 240.toByte(), 0, 255.toByte(), 64, 192.toByte())
+        val y = padded(12) // 4x2 with rowStride=6
+        val uv = padded(4) // 2x1 semi-planar NV12
+        val u = uv.duplicate()
+        val v = uv.duplicate().apply { position(1) }.slice()
+        ArgbToI420Converter(4, 2, fullRangeBt709 = true).convertGrayscale(
+            gray, YuvPlane(y, 6, 1), YuvPlane(u, 4, 2), YuvPlane(v, 4, 2),
+        )
+        assertEquals(10, y.at(0))
+        assertEquals(240, y.at(3))
+        assertEquals(PAD, y.get(4))
+        assertEquals(0, y.at(6))
+        assertEquals(192, y.at(9))
+        repeat(4) { assertEquals(128, uv.at(it)) }
+    }
+
     /** The pre-#914 MotionPhotoEncoder.fillI420 loop, verbatim apart from the Image plumbing. */
     @Suppress("LongParameterList")
     private fun referencePerPixel(

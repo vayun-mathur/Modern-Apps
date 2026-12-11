@@ -1,22 +1,19 @@
 package com.vayunmathur.camera.platform
 
 import android.graphics.Bitmap
-import android.graphics.Matrix
-import android.graphics.Rect
 import android.net.Uri
-import com.vayunmathur.library.log.Log
 import androidx.lifecycle.viewModelScope
+import com.vayunmathur.camera.data.setLastCaptureUri
+import com.vayunmathur.camera.domain.still.PixelOrientation
+import com.vayunmathur.camera.platform.still.StillBitmapProcessRequest
+import com.vayunmathur.camera.platform.still.StillPipeline
+import com.vayunmathur.camera.platform.still.captureStillMeta
+import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
-import com.vayunmathur.camera.data.MediaStoreSaver
-import com.vayunmathur.camera.data.saveProcessedStill
-import com.vayunmathur.camera.data.saveStillBitmap
-import com.vayunmathur.camera.data.saveStillBytes
-import com.vayunmathur.camera.data.setLastCaptureUri
-import com.vayunmathur.camera.data.setFlashMode
 
 internal fun CameraViewModel.captureNightPhotoCustom() {
     isCapturingMutable.value = true
@@ -79,25 +76,18 @@ internal fun CameraViewModel.onNightBurstDone(frames: List<Bitmap>) {
     }
 }
 
-/** Completes a successful night merge: stamps EXIF, clears state, publishes the URI. */
+/** Completes a successful night merge: clears capturing state and publishes the saved URI. */
 internal suspend fun CameraViewModel.finishNightMerge(uri: Uri) {
-    // Merged pixels are already upright/mirrored, so the orientation tag is normal.
-    // AVIF stills already carry their Exif item from saveProcessedStill;
-    // only JPEG needs the file-level stamp here.
-    val isAvif = runCatching { app.contentResolver.getType(uri) }.getOrNull() == "image/avif"
-    if (!isAvif) {
-        withContext(Dispatchers.IO) { writeCaptureExif(uri, null, 0) }
-    }
+    // StillPipeline already stamped EXIF (orientation Normal, DateTime*, OffsetTime*, GPS)
+    // before writing both JPEG and AVIF outputs.
     isCapturingMutable.value = false
     stopLongExposureCountdown()
     setLastCaptureUri(uri)
 }
 
 /**
- * Merges the burst via the native engine and saves the bitmap; null on failure.
- * Hard failure path: OOM / native / allocation failure (any [Throwable] except
- * cancellation) falls back to saving the middle burst frame, so the user still
- * gets a shot instead of losing the whole burst.
+ * Merges the burst via the native engine and saves the upright bitmap through [StillPipeline].
+ * Hard failure path falls back to saving the middle burst frame so the shot is not lost.
  */
 internal suspend fun CameraViewModel.mergeNightFrames(frames: List<Bitmap>): Uri? {
     val merged = try {
@@ -110,17 +100,30 @@ internal suspend fun CameraViewModel.mergeNightFrames(frames: List<Bitmap>): Uri
     }
     if (merged != null) {
         frames.forEach { it.recycle() }
-        // Merged pixels are already upright, so rotation 0: AVIF encodes
-        // them as-is, JPEG keeps the EXIF path in finishNightMerge.
-        val saved = saveProcessedStill(merged, 0)
+        val saved = StillPipeline.processAndSaveBitmap(
+            this,
+            StillBitmapProcessRequest(
+                bitmap = merged,
+                orientation = PixelOrientation.Upright,
+                format = requestedStillFormat(),
+                meta = captureStillMeta(),
+            ),
+        )
         merged.recycle()
         return saved?.uri
     }
-    // Middle-frame fallback (frames are still owned here; save before recycling).
     val middle = frames.getOrNull(frames.size / 2)
     val fallbackUri = middle?.let {
         try {
-            saveProcessedStill(it, 0)?.uri
+            StillPipeline.processAndSaveBitmap(
+                this,
+                StillBitmapProcessRequest(
+                    bitmap = it,
+                    orientation = PixelOrientation.Upright,
+                    format = requestedStillFormat(),
+                    meta = captureStillMeta(),
+                ),
+            )?.uri
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Throwable) {
@@ -207,13 +210,10 @@ private fun decodeNightFrame(
     return try {
         val raw = android.graphics.BitmapFactory.decodeByteArray(still.jpegBytes, 0, still.jpegBytes.size)
             ?: return null
-        val matrix = android.graphics.Matrix().apply {
-            postRotate(still.metadata.rotationDegrees.toFloat())
-            if (still.metadata.mirrored) postScale(-1f, 1f)
-        }
-        val upright = Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, matrix, true)
-        if (upright !== raw) raw.recycle()
-        upright
+        StillPipeline.orientUprightOnce(
+            raw,
+            PixelOrientation.Sensor(still.metadata.rotationDegrees, still.metadata.mirrored),
+        )
     } catch (e: IllegalStateException) {
         Log.status("CameraViewModel", "Failed to decode night frame", e)
         null

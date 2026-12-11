@@ -145,6 +145,23 @@ object SafDocuments {
         }
     }
 
+    /** Delay before retrying SAF createDocument after a frozen ExternalStorageProvider error. */
+    const val FROZEN_PROVIDER_RETRY_DELAY_MS = 150L
+
+    /** Result of one SAF document creation attempt with optional single frozen-provider retry. */
+    data class CreateDocResult(
+        val uri: Uri?,
+        val retriedAfterFrozenError: Boolean,
+        val failureReason: String? = null,
+    )
+
+    private data class CreateAttempt(
+        val uri: Uri?,
+        val retryable: Boolean,
+        val reason: String? = null,
+        val error: Throwable? = null,
+    )
+
     fun createImageDoc(
         resolver: android.content.ContentResolver,
         treeUri: Uri,
@@ -156,27 +173,122 @@ object SafDocuments {
         treeUri: Uri,
         displayName: String,
         mimeType: String,
-    ): Uri? = createDoc(resolver, treeUri, mimeType, displayName)
+    ): Uri? = createImageDocWithRetry(resolver, treeUri, displayName, mimeType).uri
+
+    fun createImageDocWithRetry(
+        resolver: android.content.ContentResolver,
+        treeUri: Uri,
+        displayName: String,
+        mimeType: String,
+    ): CreateDocResult = createDocumentWithRetry(displayName = displayName) {
+        DocumentsContract.createDocument(resolver, documentUri(treeUri), mimeType, displayName)
+    }
 
     fun createVideoDoc(
         resolver: android.content.ContentResolver,
         treeUri: Uri,
         displayName: String,
-    ): Uri? = createDoc(resolver, treeUri, "video/mp4", displayName)
+    ): Uri? = createDocumentWithRetry(displayName = displayName) {
+        DocumentsContract.createDocument(resolver, documentUri(treeUri), "video/mp4", displayName)
+    }.uri
 
-    private fun createDoc(
-        resolver: android.content.ContentResolver,
-        treeUri: Uri,
-        mimeType: String,
+    /**
+     * Runs [createOnce] and retries ONCE after [retryDelayMs] when Android 14+'s
+     * frozen `ExternalStorageProvider` rejects the first Binder call (`BR_FROZEN_REPLY` /
+     * `DeadObjectException` / `NullPointerException` / null URI). The first transaction
+     * wakes the provider out of the app freezer so the retry succeeds cleanly.
+     */
+    internal fun createDocumentWithRetry(
         displayName: String,
-    ): Uri? = try {
-        DocumentsContract.createDocument(resolver, documentUri(treeUri), mimeType, displayName)
+        retryDelayMs: Long = FROZEN_PROVIDER_RETRY_DELAY_MS,
+        sleepFn: (Long) -> Unit = { Thread.sleep(it) },
+        createOnce: () -> Uri?,
+    ): CreateDocResult {
+        val first = runCreateAttempt(createOnce)
+        if (first.uri != null) {
+            return CreateDocResult(uri = first.uri, retriedAfterFrozenError = false)
+        }
+        if (!first.retryable) {
+            Log.status(
+                "SafDocuments",
+                "createDocument failed (non-retryable: ${first.reason}) for $displayName",
+                first.error,
+            )
+            return CreateDocResult(uri = null, retriedAfterFrozenError = false, failureReason = first.reason)
+        }
+        Log.status(
+            "SafDocuments",
+            "createDocument hit frozen/null provider (${first.reason}) for $displayName; " +
+                "retrying once after ${retryDelayMs}ms",
+            first.error,
+        )
+        try {
+            sleepFn(retryDelayMs)
+        } catch (e: InterruptedException) {
+            Thread.currentThread().interrupt()
+            Log.status("SafDocuments", "SAF retry sleep interrupted for $displayName", e)
+            return CreateDocResult(uri = null, retriedAfterFrozenError = true, failureReason = "interrupted")
+        }
+        val second = runCreateAttempt(createOnce)
+        if (second.uri != null) {
+            Log.status("SafDocuments", "createDocument retry succeeded for $displayName after waking provider")
+            return CreateDocResult(uri = second.uri, retriedAfterFrozenError = true)
+        }
+        Log.status(
+            "SafDocuments",
+            "createDocument retry failed (${second.reason}) for $displayName; falling back to MediaStore",
+            second.error,
+        )
+        return CreateDocResult(uri = null, retriedAfterFrozenError = true, failureReason = second.reason)
+    }
+
+    /** True when [error] indicates a frozen or dead DocumentsProvider worth a single wake-up retry. */
+    internal fun isFrozenProviderError(error: Throwable): Boolean {
+        var current: Throwable? = error
+        while (current != null) {
+            if (isFrozenOrDeadThrowable(current)) return true
+            current = current.cause
+        }
+        return false
+    }
+
+    private fun isFrozenOrDeadThrowable(error: Throwable): Boolean {
+        if (error is NullPointerException) return true
+        if (error is android.os.DeadObjectException || error is android.os.RemoteException) return true
+        val msg = error.message ?: return false
+        return msg.contains("BR_FROZEN_REPLY", ignoreCase = true) ||
+            msg.contains("frozen", ignoreCase = true) ||
+            msg.contains("DeadObject", ignoreCase = true)
+    }
+
+    private fun runCreateAttempt(createOnce: () -> Uri?): CreateAttempt = try {
+        val uri = createOnce()
+        if (uri != null) {
+            CreateAttempt(uri = uri, retryable = false)
+        } else {
+            CreateAttempt(uri = null, retryable = true, reason = "null_uri")
+        }
     } catch (e: RuntimeException) {
-        Log.status("SafDocuments", "createDocument failed for $displayName", e)
-        null
+        CreateAttempt(
+            uri = null,
+            retryable = isFrozenProviderError(e),
+            reason = e.javaClass.simpleName,
+            error = e,
+        )
     } catch (e: java.io.FileNotFoundException) {
-        Log.status("SafDocuments", "createDocument failed for $displayName", e)
-        null
+        CreateAttempt(
+            uri = null,
+            retryable = isFrozenProviderError(e),
+            reason = e.javaClass.simpleName,
+            error = e,
+        )
+    } catch (e: android.os.RemoteException) {
+        CreateAttempt(
+            uri = null,
+            retryable = true,
+            reason = e.javaClass.simpleName,
+            error = e,
+        )
     }
 
     /** Human-readable folder name for the settings row, e.g. "TestCam". */

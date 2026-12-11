@@ -31,9 +31,12 @@ object MediaStoreSaver {
     /** Nanos per milli; millisecond suffix keeps same-second singles unique. */
     private const val NANOS_PER_MILLI = 1_000_000
 
-    fun timestamp(): String {
-        val now = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
-        return now.format(FileStamp) + "_%03d".format(now.nanosecond / NANOS_PER_MILLI)
+    fun timestamp(): String = timestamp(Clock.System.now().toEpochMilliseconds())
+
+    /** Formats a capture epoch timestamp in milliseconds as `yyyyMMdd_HHmmss_SSS`. */
+    fun timestamp(timestampMs: Long): String {
+        val dt = Instant.fromEpochMilliseconds(timestampMs).toLocalDateTime(TimeZone.currentSystemDefault())
+        return dt.format(FileStamp) + "_%03d".format(dt.nanosecond / NANOS_PER_MILLI)
     }
 
     fun imageValues(displayName: String): ContentValues = contentValues(displayName, "image/jpeg")
@@ -42,16 +45,24 @@ object MediaStoreSaver {
         contentValues(displayName, mimeType)
 
     /**
-     * Image values carrying the still's true [dimensions]. A dimension
-     * is written only when known-valid: an unknown/zero dimension stays
-     * absent so MediaStore (and gallery readers trusting it) can never
-     * record a 0x0 still from this insert.
+     * Image values carrying the still's true [dimensions] and optional capture
+     * [dateTakenMs]. A dimension is written only when known-valid: an unknown/zero
+     * dimension stays absent so MediaStore (and gallery readers trusting it) can
+     * never record a 0x0 still from this insert.
      */
-    fun imageValues(displayName: String, mimeType: String, dimensions: StillDimensions?): ContentValues =
+    fun imageValues(
+        displayName: String,
+        mimeType: String,
+        dimensions: StillDimensions?,
+        dateTakenMs: Long? = null,
+    ): ContentValues =
         contentValues(displayName, mimeType).apply {
             if (dimensions?.isValid == true) {
                 put(MediaStore.MediaColumns.WIDTH, dimensions.width)
                 put(MediaStore.MediaColumns.HEIGHT, dimensions.height)
+            }
+            if (dateTakenMs != null && dateTakenMs > 0L) {
+                put(MediaStore.Images.Media.DATE_TAKEN, dateTakenMs)
             }
         }
 

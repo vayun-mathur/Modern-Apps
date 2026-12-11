@@ -81,54 +81,52 @@ object StitchNative {
     external fun freeRawNight(handle: Long)
 
     /**
-     * Encodes one RGBA frame (len = width*height*4) to AVIF bytes, or null on
-     * failure. [quality] is 1..100, [speed] is rav1e's 1..10 (10 = fastest).
-     * Callers must check [isAvailable] first and fall back to JPEG on null.
+     * Wraps OS-MediaCodec-encoded AV1 keyframe tile bitstreams into a complete
+     * single-pass AVIF container (single `av01` or `gridCols x gridRows` `grid`)
+     * with optional EXIF TIFF, Ultra HDR `tmap` gain map, and Motion Photo XMP
+     * + EOF MP4 trailer. Returns null on any invalid input or mux failure.
      */
-    external fun encodeAvif(rgba: ByteArray, width: Int, height: Int, quality: Float, speed: Int): ByteArray?
-
-    /**
-     * Like [encodeAvif], but muxes [exif] (a TIFF payload; empty = none)
-     * into the AVIF as its ISOBMFF Exif item. Null on any failure —
-     * including a non-TIFF payload — so callers fall back to JPEG rather
-     * than saving an EXIF-less AVIF.
-     */
-    external fun encodeAvifExif(
-        rgba: ByteArray, width: Int, height: Int, quality: Float, speed: Int, exif: ByteArray,
+    @Suppress("LongParameterList")
+    external fun muxAvifStill(
+        tiles: Array<ByteArray>,
+        gridCols: Int,
+        gridRows: Int,
+        tileWidth: Int,
+        tileHeight: Int,
+        outputWidth: Int,
+        outputHeight: Int,
+        fullRange: Boolean,
+        exif: ByteArray?,
+        gainBitstream: ByteArray?,
+        gainWidth: Int,
+        gainHeight: Int,
+        gainMin: Float,
+        gainMax: Float,
+        gainGamma: Float,
+        offsetSdr: Float,
+        offsetHdr: Float,
+        hdrCapacityMin: Float,
+        hdrCapacityMax: Float,
+        motionXmp: ByteArray?,
+        motionMp4: ByteArray?,
     ): ByteArray?
 
     /**
      * Splices [exif] (a TIFF payload) into an already-encoded AVIF file
-     * (e.g. from a hardware `image/avif` MediaCodec encoder, which has no
-     * EXIF input) as its ISOBMFF Exif item. Null on any failure — the
-     * caller then falls back to the software encoder rather than saving
-     * an EXIF-less AVIF.
+     * (e.g. from an OS `image/avif` MediaCodec encoder, which has no EXIF
+     * input) as its ISOBMFF Exif item. Null on any failure — the caller then
+     * falls back to JPEG rather than saving an EXIF-less AVIF.
      */
     external fun muxAvifExif(avif: ByteArray, exif: ByteArray): ByteArray?
 
     /**
      * Muxes a Motion Photo into an AVIF still: [xmp] (the GCamera packet
-     * from `MotionPhotoWriter.buildMotionPhotoXmp`, whose offset must
+     * from `MotionPhotoWriter.buildAvifMotionPhotoXmp`, whose offset must
      * equal [mp4]'s length) becomes the file's XMP item and [mp4] is
      * appended as a trailer. Null on any failure — the caller then saves
      * the plain AVIF still rather than a malformed motion photo.
      */
     external fun muxAvifMotionPhoto(avif: ByteArray, xmp: ByteArray, mp4: ByteArray): ByteArray?
-
-    /**
-     * Encodes an Ultra HDR AVIF: [rgba] base + [exif] TIFF (empty =
-     * none) + grayscale gain map ([gainGray], one byte per pixel at
-     * [gainWidth]x[gainHeight]) + ISO 21496-1 gain-map metadata,
-     * muxed as an AVIF `tmap` item. Null on any failure — callers
-     * fall back to JPEG_R so an HDR shot never lands SDR-only.
-     */
-    external fun encodeAvifUltraHdr(
-        rgba: ByteArray, width: Int, height: Int, quality: Float, speed: Int,
-        exif: ByteArray, gainGray: ByteArray, gainWidth: Int, gainHeight: Int,
-        gainMin: Float, gainMax: Float, gainGamma: Float,
-        offsetSdr: Float, offsetHdr: Float,
-        hdrCapacityMin: Float, hdrCapacityMax: Float,
-    ): ByteArray?
 
     // --- Zero-copy luma on-ramp (Camera2 migration Phase 3) ---
 

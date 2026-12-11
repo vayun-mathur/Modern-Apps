@@ -25,29 +25,14 @@ object StillFormatRouting {
     const val AVIF_SOURCE_JPEG_QUALITY = 100
 
     /**
-     * AVIF quality (ravif scale 1..100) for the native encoder.
-     *
-     * `ravif`'s `quality_to_quantizer` has a knee at 82: 80 falls below it at
-     * quantizer 121/255 (medium web quality), while 90 lands at quantizer
-     * 66/255 (+7.0 dB luma PSNR on a 12 MP high-detail benchmark with 10-bit
-     * AV1, matching/beating photographic JPEG 95).
+     * Target AVIF quality (1..100 scale) passed to the OS MediaCodec encoder
+     * (`KEY_QUALITY` in CQ mode or VBR/QP target scaling).
      */
     const val AVIF_QUALITY = 90f
 
     /**
-     * AVIF speed (rav1e scale 1..10, 10 = fastest) for stills.
-     *
-     * Speed 10 locks `ravif` to 16x16-only blocks, disables CDEF/LRF, and
-     * forces reduced transforms + `tx_domain_rate`. Speed 8 unlocks 8x8
-     * partitioning for fine edges/detail, restores the full transform set and
-     * loop filters, and achieves 46.25 dB average PSNR at q90 10-bit on a
-     * 12 MP detailed frame (beating speed 6 in latency with matching PSNR).
-     */
-    const val AVIF_SPEED = 8
-
-    /**
-     * The format a still is really saved as. AVIF is only honoured when
-     * the native encoder is present; with no native encoder an AVIF
+     * The format a still is really saved as. AVIF is only honoured when an OS
+     * AVIF/AV1 encoder and the container muxer are present; otherwise an AVIF
      * selection honestly falls back to JPEG (a JPEG Motion Photo when
      * [motionPhoto] is set). AVIF Motion Photos mux the clip in-file
      * (XMP item + MP4 trailer, see `MotionPhotoWriter`), so they keep

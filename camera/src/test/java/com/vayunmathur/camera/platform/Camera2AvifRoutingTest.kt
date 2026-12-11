@@ -46,6 +46,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import org.junit.After
+import org.junit.Before
 import org.junit.runner.RunWith
 import org.mockito.Mockito
 import org.robolectric.RobolectricTestRunner
@@ -62,6 +64,20 @@ class Camera2AvifRoutingTest {
 
     private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
     private fun vm() = CameraViewModel(context.applicationContext as android.app.Application)
+
+    @Before
+    fun installOsAvifEncoderStub() {
+        // Host Robolectric has no OS MediaCodec AV1 encoder; stub the seam with a
+        // minimal valid AVIF header so routing tests verify the AVIF save path.
+        StillEncoder.avifEncoderOverride = { _, _, _, _, _ ->
+            byteArrayOf(0, 0, 0, 16) + "ftypavif\u0000\u0000\u0000\u0000".toByteArray(Charsets.US_ASCII)
+        }
+    }
+
+    @After
+    fun clearOsAvifEncoderStub() {
+        StillEncoder.avifEncoderOverride = null
+    }
 
     private fun jpegBytes(): ByteArray {
         val bitmap = Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888)
@@ -335,5 +351,34 @@ class Camera2AvifRoutingTest {
         viewModel.captureVideoSnapshot() // no Camera2 session: no-op, no crash
         viewModel.photoFormatMutable.value = PhotoFormat.JPEG
         viewModel.captureVideoSnapshot()
+    }
+
+    @Test fun withoutOsEncoderAvifFallsBackToJpegAndGainMapReturnsNull() {
+        StillEncoder.avifEncoderOverride = null
+        AvifCodecProbe.entriesOverrideForTest = emptyList()
+        try {
+            val viewModel = vm()
+            viewModel.photoFormatMutable.value = PhotoFormat.AVIF
+            val bitmap = Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888)
+            bitmap.eraseColor(Color.GREEN)
+            val encoded = with(StillEncoder) {
+                viewModel.encodeStill(bitmap, 0, "II*\u0000\u0008\u0000\u0000\u0000".toByteArray(Charsets.ISO_8859_1))
+            }
+            assertEquals(com.vayunmathur.camera.domain.StillFormat.JPEG, encoded.format)
+            assertTrue(encoded.bytes.size > 4)
+            val gainEncoded = with(StillEncoder) {
+                viewModel.encodeGainMapStill(
+                    bitmap,
+                    0,
+                    "II*\u0000\u0008\u0000\u0000\u0000".toByteArray(Charsets.ISO_8859_1),
+                    false,
+                    GainMapFrame(ByteArray(16) { 128.toByte() }, 4, 4),
+                )
+            }
+            assertEquals(null, gainEncoded)
+            bitmap.recycle()
+        } finally {
+            AvifCodecProbe.entriesOverrideForTest = null
+        }
     }
 }

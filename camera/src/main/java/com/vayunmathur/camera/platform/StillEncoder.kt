@@ -1,6 +1,8 @@
 package com.vayunmathur.camera.platform
 
 import android.graphics.Bitmap
+import com.vayunmathur.camera.domain.CaptureRotation
+import com.vayunmathur.camera.domain.GainMapParams
 import com.vayunmathur.camera.domain.StillFormat
 import com.vayunmathur.camera.domain.StillFormatRouting
 import com.vayunmathur.library.log.Log
@@ -11,8 +13,7 @@ internal data class GainMapFrame(
     val gray: ByteArray,
     val width: Int,
     val height: Int,
-    val params: com.vayunmathur.camera.domain.GainMapParams =
-        com.vayunmathur.camera.domain.GainMapParams.DEFAULT,
+    val params: GainMapParams = GainMapParams.DEFAULT,
 ) {
     override fun equals(other: Any?): Boolean =
         other is GainMapFrame && width == other.width && height == other.height &&
@@ -39,20 +40,40 @@ internal data class EncodedStill(
     override fun hashCode(): Int = 31 * bytes.contentHashCode() + format.hashCode()
 }
 
+/** Alias preserving the domain-facing result name for callers and tests. */
+internal typealias StillEncodeResult = EncodedStill
+
 /**
- * Encodes a processed bitmap to the user's still format.
+ * Encodes a processed bitmap to the user's still format using OS encoders only.
  *
- * AVIF goes through the Rust `ravif` encoder behind [StitchNative];
- * the TIFF payload in `exifTiff` is muxed in as the file's ISOBMFF
- * Exif item (see `buildAvifExifTiff`). When the native library is
- * missing, encoding fails, or no EXIF payload was built, this falls
- * back to JPEG bytes so a shot is never lost — and never lands as an
- * EXIF-less AVIF. Orientation is baked into the pixels on the AVIF
- * path, and the payload's orientation tag accordingly reads Normal;
- * the JPEG path leaves pixels untouched and the caller stamps
- * orientation/GPS via `writeCaptureExif` as before.
+ * AVIF goes exclusively through Android's OS [android.media.MediaCodec]
+ * (`AvifHardwareEncoder`: hardware `image/avif`, hardware `video/av01`, or OS
+ * software `image/avif`/`video/av01`), muxed into an ISOBMFF AVIF container by
+ * [StitchNative.muxAvifStill] / [StitchNative.muxAvifExif]. When no OS AVIF/AV1
+ * encoder exists, encoding fails, or no EXIF payload was built, plain stills
+ * fall back to OS JPEG (`Bitmap.compress`) and Ultra HDR / gain-map stills
+ * return null so the caller preserves JPEG_R.
  */
 internal object StillEncoder {
+
+    /**
+     * Test seam replacing [AvifHardwareEncoder.encode] in host Robolectric tests
+     * where no Android MediaCodec AV1 encoder is present. Always clear in `@After`.
+     */
+    @Volatile
+    internal var avifEncoderOverride: (
+        (
+            bitmap: Bitmap,
+            exifTiff: ByteArray,
+            gainMap: GainMapFrame?,
+            motionXmp: ByteArray?,
+            motionMp4: ByteArray?,
+        ) -> ByteArray?
+    )? = null
+
+    /** True when AVIF encoding is available (OS MediaCodec encoder or test override). */
+    fun isAvifAvailable(): Boolean =
+        avifEncoderOverride != null || AvifHardwareEncoder.isAvailable()
 
     /** The still format settings currently ask for (before fallbacks). */
     fun CameraViewModel.requestedStillFormat(): StillFormat =
@@ -72,11 +93,19 @@ internal object StillEncoder {
         rotationDegrees: Int = 0,
         exifTiff: ByteArray? = null,
         mirrored: Boolean = false,
-    ): EncodedStill {
+    ): EncodedStill = encodeStill(bitmap, rotationDegrees, exifTiff, mirrored)
+
+    /** Alias of [encode] with explicit still naming. */
+    fun CameraViewModel.encodeStill(
+        bitmap: Bitmap,
+        rotationDegrees: Int = 0,
+        exifTiff: ByteArray? = null,
+        mirrored: Boolean = false,
+    ): StillEncodeResult {
         val requested = requestedStillFormat()
         val effective = StillFormatRouting.effectiveFormat(
             requested = requested,
-            nativeAvailable = StitchNative.isAvailable,
+            nativeAvailable = isAvifAvailable(),
             motionPhoto = false,
         )
         if (effective == StillFormat.AVIF) {
@@ -85,27 +114,10 @@ internal object StillEncoder {
             } else {
                 val upright = uprightCopy(bitmap, rotationDegrees, 0, mirrored)
                 try {
-                    // Hardware still encoder first when the device ships
-                    // one (cached MediaCodecList probe, warmed at startup);
-                    // on this class of device there is none, so the tuned
-                    // software ravif path below is the producer.
-                    val hw = if (AvifHardwareEncoder.isAvailable()) {
-                        AvifHardwareEncoder.encode(
-                            upright, exifTiff, StillFormatRouting.AVIF_QUALITY,
-                        )
-                    } else {
-                        null
-                    }
-                    hw?.let {
+                    encodeAvifViaOs(upright, exifTiff)?.let {
                         return EncodedStill(it, StillFormat.AVIF, orientationBaked = true)
                     }
-                    encodeAvif(upright, exifTiff)?.let {
-                        return EncodedStill(it, StillFormat.AVIF, orientationBaked = true)
-                    }
-                    Log.status("StillEncoder", "AVIF encode failed; falling back to JPEG")
-                    // Same upright pixels as JPEG, never a sensor-oriented
-                    // JPEG under an AVIF decision: the caller writes only
-                    // a Normal orientation for baked output.
+                    Log.status("StillEncoder", "OS AVIF encode failed; falling back to JPEG")
                     return EncodedStill(
                         encodeJpeg(upright), StillFormat.JPEG, orientationBaked = true,
                     )
@@ -118,10 +130,10 @@ internal object StillEncoder {
     }
 
     /**
-     * Ultra HDR AVIF for [bitmap] + [gainMap]: base encode plus the
-     * Rust `tmap` gain-map mux in one native call. Null on any
-     * failure — the caller must fall back to JPEG_R, never to an
-     * SDR-only AVIF or JPEG, so the HDR rendition is not lost.
+     * Ultra HDR AVIF for [bitmap] + [gainMap]: base OS MediaCodec AV1 encode
+     * plus grayscale gain-map AV1 encode and single-pass `tmap` container mux.
+     * Null on any unavailability or failure so the caller falls back to JPEG_R
+     * and never loses HDR.
      */
     fun CameraViewModel.encodeGainMapStill(
         bitmap: Bitmap,
@@ -129,80 +141,68 @@ internal object StillEncoder {
         exifTiff: ByteArray,
         mirrored: Boolean = false,
         gainMap: GainMapFrame,
-    ): EncodedStill? {
-        if (!StitchNative.isAvailable) return null
+    ): StillEncodeResult? {
+        if (!isAvifAvailable() || exifTiff.isEmpty()) return null
         val upright = uprightCopy(bitmap, rotationDegrees, 0, mirrored)
         try {
-            val width = upright.width
-            val height = upright.height
-            if (width <= 0 || height <= 0) return null
-            val pixels = IntArray(width * height)
-            upright.getPixels(pixels, 0, width, 0, 0, width, height)
-            val rgba = ByteArray(pixels.size * 4)
-            for (i in pixels.indices) {
-                val px = pixels[i]
-                rgba[i * 4] = (px shr 16 and 0xFF).toByte()
-                rgba[i * 4 + 1] = (px shr 8 and 0xFF).toByte()
-                rgba[i * 4 + 2] = (px and 0xFF).toByte()
-                rgba[i * 4 + 3] = (px ushr 24 and 0xFF).toByte()
-            }
             val orientedGain = transformGainMap(gainMap, rotationDegrees, mirrored)
-            val params = orientedGain.params
-            val encoded = try {
-                StitchNative.encodeAvifUltraHdr(
-                    rgba, width, height,
-                    StillFormatRouting.AVIF_QUALITY, StillFormatRouting.AVIF_SPEED,
-                    exifTiff, orientedGain.gray, orientedGain.width, orientedGain.height,
-                    params.min, params.max, params.gamma,
-                    params.offsetSdr, params.offsetHdr,
-                    params.hdrCapacityMin, params.hdrCapacityMax,
-                )
-            } catch (e: UnsatisfiedLinkError) {
-                Log.status("StillEncoder", "AVIF Ultra HDR native call failed; JPEG_R fallback", e)
-                null
-            } ?: return null
+            val encoded = encodeAvifViaOs(upright, exifTiff, gainMap = orientedGain) ?: return null
             return EncodedStill(encoded, StillFormat.AVIF, orientationBaked = true)
         } finally {
             if (upright !== bitmap) upright.recycle()
         }
     }
 
-    private fun encodeAvif(bitmap: Bitmap, exifTiff: ByteArray): ByteArray? {
-        if (!StitchNative.isAvailable) return null
-        val width = bitmap.width
-        val height = bitmap.height
-        if (width <= 0 || height <= 0) return null
-        val pixels = IntArray(width * height)
-        bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
-        val rgba = ByteArray(pixels.size * 4)
-        for (i in pixels.indices) {
-            val px = pixels[i]
-            rgba[i * 4] = (px shr 16 and 0xFF).toByte()
-            rgba[i * 4 + 1] = (px shr 8 and 0xFF).toByte()
-            rgba[i * 4 + 2] = (px and 0xFF).toByte()
-            rgba[i * 4 + 3] = (px ushr 24 and 0xFF).toByte()
+    /**
+     * Single-pass AVIF Motion Photo encode with optional Ultra HDR [gainMap]
+     * and GCamera [motionXmp] + [motionMp4] trailer. Returns null if AVIF is
+     * unavailable or encoding fails so the caller can fall back cleanly.
+     */
+    fun CameraViewModel.encodeMotionStill(
+        bitmap: Bitmap,
+        rotationDegrees: Int = 0,
+        exifTiff: ByteArray,
+        mirrored: Boolean = false,
+        gainMap: GainMapFrame? = null,
+        motionXmp: ByteArray? = null,
+        motionMp4: ByteArray? = null,
+    ): StillEncodeResult? {
+        if (!isAvifAvailable() || exifTiff.isEmpty()) return null
+        val upright = uprightCopy(bitmap, rotationDegrees, 0, mirrored)
+        try {
+            val orientedGain = gainMap?.let { transformGainMap(it, rotationDegrees, mirrored) }
+            val encoded = encodeAvifViaOs(
+                bitmap = upright,
+                exifTiff = exifTiff,
+                gainMap = orientedGain,
+                motionXmp = motionXmp,
+                motionMp4 = motionMp4,
+            ) ?: return null
+            return EncodedStill(encoded, StillFormat.AVIF, orientationBaked = true)
+        } finally {
+            if (upright !== bitmap) upright.recycle()
         }
-        val started = android.os.SystemClock.elapsedRealtime()
-        val encoded = try {
-            StitchNative.encodeAvifExif(
-                rgba, width, height,
-                StillFormatRouting.AVIF_QUALITY, StillFormatRouting.AVIF_SPEED,
-                exifTiff,
-            )
-        } catch (e: UnsatisfiedLinkError) {
-            Log.status("StillEncoder", "AVIF native call failed; JPEG fallback", e)
-            null
+    }
+
+    private fun encodeAvifViaOs(
+        bitmap: Bitmap,
+        exifTiff: ByteArray,
+        gainMap: GainMapFrame? = null,
+        motionXmp: ByteArray? = null,
+        motionMp4: ByteArray? = null,
+    ): ByteArray? {
+        avifEncoderOverride?.let { override ->
+            return override(bitmap, exifTiff, gainMap, motionXmp, motionMp4)
         }
-        // StillSave breadcrumb (debug level: visible in release, see
-        // CameraSaveRouting) so shutter-to-saved timing is provable from
-        // logcat: this is the encode segment, on top of capture/decode.
-        Log.debug(
-            "StillSave",
-            "avifEncodeMs=${android.os.SystemClock.elapsedRealtime() - started} " +
-                "speed=${StillFormatRouting.AVIF_SPEED} ${width}x$height " +
-                "bytes=${encoded?.size ?: -1} source=ravif",
+        if (!AvifHardwareEncoder.isAvailable()) return null
+        return AvifHardwareEncoder.encode(
+            bitmap = bitmap,
+            exifTiff = exifTiff,
+            quality = StillFormatRouting.AVIF_QUALITY,
+            gainMap = gainMap,
+            motionXmp = motionXmp,
+            motionMp4 = motionMp4,
         )
-        return encoded
     }
 
     /**
@@ -215,20 +215,20 @@ internal object StillEncoder {
         rotationDegrees: Int,
         mirrored: Boolean,
     ): GainMapFrame {
-        val rot = com.vayunmathur.camera.domain.CaptureRotation.normalize(rotationDegrees)
+        val rot = CaptureRotation.normalize(rotationDegrees)
         if (rot == 0 && !mirrored) return gainMap
         val sw = gainMap.width
         val sh = gainMap.height
         if (sw <= 0 || sh <= 0 || gainMap.gray.size < sw * sh) return gainMap
-        val dw = if (rot == 90 || rot == 270) sh else sw
-        val dh = if (rot == 90 || rot == 270) sw else sh
+        val dw = if (rot == ROTATE_90 || rot == ROTATE_270) sh else sw
+        val dh = if (rot == ROTATE_90 || rot == ROTATE_270) sw else sh
         val out = ByteArray(dw * dh)
         for (sy in 0 until sh) {
             for (sx in 0 until sw) {
                 val (rx, ry) = when (rot) {
-                    90 -> (sh - 1 - sy) to sx
-                    180 -> (sw - 1 - sx) to (sh - 1 - sy)
-                    270 -> sy to (sw - 1 - sx)
+                    ROTATE_90 -> (sh - 1 - sy) to sx
+                    ROTATE_180 -> (sw - 1 - sx) to (sh - 1 - sy)
+                    ROTATE_270 -> sy to (sw - 1 - sx)
                     else -> sx to sy
                 }
                 val dx = if (mirrored) dw - 1 - rx else rx
@@ -243,4 +243,8 @@ internal object StillEncoder {
             bitmap.compress(Bitmap.CompressFormat.JPEG, StillFormatRouting.JPEG_QUALITY, out)
             out.toByteArray()
         }
+
+    private const val ROTATE_90 = 90
+    private const val ROTATE_180 = 180
+    private const val ROTATE_270 = 270
 }

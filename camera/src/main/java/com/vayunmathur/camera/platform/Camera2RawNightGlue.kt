@@ -1,15 +1,17 @@
 package com.vayunmathur.camera.platform
 
 import androidx.lifecycle.viewModelScope
-import com.vayunmathur.camera.data.saveProcessedStill
 import com.vayunmathur.camera.data.setLastCaptureUri
+import com.vayunmathur.camera.domain.still.PixelOrientation
 import com.vayunmathur.camera.platform.camera2.Camera2Session
-import com.vayunmathur.camera.platform.camera2.captureRawBurst
 import com.vayunmathur.camera.platform.camera2.DngMetadataAssembler
 import com.vayunmathur.camera.platform.camera2.RawNightInput
 import com.vayunmathur.camera.platform.camera2.RawNightMerger
 import com.vayunmathur.camera.platform.camera2.RawNightPolicy
-import com.vayunmathur.camera.platform.camera2.RawRingGate
+import com.vayunmathur.camera.platform.camera2.captureRawBurst
+import com.vayunmathur.camera.platform.still.StillBitmapProcessRequest
+import com.vayunmathur.camera.platform.still.StillPipeline
+import com.vayunmathur.camera.platform.still.captureStillMeta
 import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -67,25 +69,25 @@ internal fun CameraViewModel.tryCaptureCamera2RawNight(): Boolean {
                             if (merged == null) {
                                 null
                             } else {
-                                // RAW frames merge in sensor orientation
-                                // (unlike the YUV night path, whose frames
-                                // are uprighted before merging): bake the
-                                // capture rotation/mirror in, then save as
-                                // already-upright pixels.
+                                // RAW frames merge in sensor orientation: StillPipeline
+                                // transforms sensor -> upright once, encodes, stamps EXIF, and saves.
                                 val rotation = captureRotationDegrees(
-                                    snapshot.sensorOrientationDegrees, snapshot.lensFacing,
+                                    snapshot.sensorOrientationDegrees,
+                                    snapshot.lensFacing,
                                 )
-                                val upright = uprightCopy(merged, rotation, 0, mirrorCaptures)
                                 try {
                                     withContext(Dispatchers.IO) {
-                                        val saved = saveProcessedStill(upright, 0) ?: return@withContext null
-                                        if (saved.format == com.vayunmathur.camera.domain.StillFormat.JPEG) {
-                                            writeCaptureExif(saved.uri, null, 0)
-                                        }
-                                        saved.uri
+                                        StillPipeline.processAndSaveBitmap(
+                                            this@tryCaptureCamera2RawNight,
+                                            StillBitmapProcessRequest(
+                                                bitmap = merged,
+                                                orientation = PixelOrientation.Sensor(rotation, mirrorCaptures),
+                                                format = requestedStillFormat(),
+                                                meta = captureStillMeta(),
+                                            ),
+                                        )?.uri
                                     }
                                 } finally {
-                                    if (upright !== merged) upright.recycle()
                                     merged.recycle()
                                 }
                             }

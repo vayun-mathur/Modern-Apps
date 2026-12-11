@@ -132,11 +132,9 @@ class StillFormatRoutingTest {
     }
 
     @Test
-    fun avifSpeedAndQualityTargetsArePinned() {
-        // Above ravif's q=82 quantizer knee (quantizer 66/255) with speed 8
-        // unlocking 8x8 partitioning, full transform set, and CDEF/LRF.
+    fun avifQualityTargetsArePinned() {
+        assertEquals(95, StillFormatRouting.JPEG_QUALITY)
         assertEquals(90f, StillFormatRouting.AVIF_QUALITY)
-        assertEquals(8, StillFormatRouting.AVIF_SPEED)
         assertEquals(100, StillFormatRouting.AVIF_SOURCE_JPEG_QUALITY)
     }
 

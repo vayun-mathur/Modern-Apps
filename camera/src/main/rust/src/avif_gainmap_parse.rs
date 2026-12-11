@@ -1,8 +1,10 @@
-//! Parsing half of the AVIF gain-map support: ISO 21496-1 metadata
-//! fractions, `iprp` (`ipco`/`ipma`) parsing/building, `iloc` extent
-//! lookup, and the `tmap` detector used by tests and the viewer
-//! contract. The mux itself lives in [`crate::avif_gainmap`].
+//! Parsing and serialisation helpers for AVIF gain-map (`tmap`) metadata.
+//!
+//! [`gain_map_metadata_bytes`] and [`GainMapParams`] are used by
+//! [`crate::avif_container`] when muxing Ultra HDR stills; the parsing
+//! helpers verify emitted containers in unit tests.
 
+#[cfg(test)]
 use crate::avif_mux::{parse_boxes, read_uint, BoxSpan};
 
 /// Gain-map metadata (single channel), mirroring
@@ -44,6 +46,7 @@ fn write_fraction(out: &mut Vec<u8>, value: f32, signed: bool) {
     out.extend_from_slice(&(FRACTION_DENOMINATOR as u32).to_be_bytes());
 }
 
+#[cfg(test)]
 fn read_fraction(bytes: &[u8], pos: &mut usize, signed: bool) -> Option<f32> {
     let numerator = if signed {
         i32::from_be_bytes(bytes.get(*pos..*pos + 4)?.try_into().ok()?) as f32
@@ -74,6 +77,7 @@ pub fn gain_map_metadata_bytes(params: &GainMapParams) -> Vec<u8> {
 }
 
 /// Parses a `tmap` item payload written by [`gain_map_metadata_bytes`].
+#[cfg(test)]
 pub fn parse_gain_map_metadata(bytes: &[u8]) -> Option<GainMapParams> {
     let mut pos = 0usize;
     let params = GainMapParams {
@@ -89,16 +93,22 @@ pub fn parse_gain_map_metadata(bytes: &[u8]) -> Option<GainMapParams> {
 }
 
 /// One parsed `iprp` association entry.
+#[cfg(test)]
 pub(crate) struct IpmaEntry {
     pub(crate) item_id: u32,
     pub(crate) properties: Vec<u16>, // raw associations, essential bit kept
 }
 
+#[cfg(test)]
+pub(crate) struct ParsedIprp {
+    pub(crate) ipco_boxes: Vec<Vec<u8>>,
+    pub(crate) entries: Vec<IpmaEntry>,
+    pub(crate) flags: u32,
+}
+
 /// Parses `ipco` (raw child boxes) and `ipma` (entries) of an `iprp`.
-pub(crate) fn parse_iprp(
-    bytes: &[u8],
-    iprp: &BoxSpan,
-) -> Option<(Vec<Vec<u8>>, Vec<IpmaEntry>, u8, u32)> {
+#[cfg(test)]
+pub(crate) fn parse_iprp(bytes: &[u8], iprp: &BoxSpan) -> Option<ParsedIprp> {
     let children = parse_boxes(bytes, iprp.payload.clone());
     let ipco = children.iter().find(|b| &b.typ == b"ipco")?;
     let ipma = children.iter().find(|b| &b.typ == b"ipma")?;
@@ -110,8 +120,7 @@ pub(crate) fn parse_iprp(
     let flags =
         u32::from_be_bytes(bytes.get(ipma.payload.start..ipma.payload.start + 4)?.try_into().ok()?);
     let mut pos = ipma.payload.start + 4;
-    // ravif writes the entry count as u32 even with flags 0; accept the
-    // u32 reading when the u16 reading would be zero.
+    // ISO/IEC 23008-12 §9.3.2 writes entry_count as u32; accept u16 fallback.
     let entry_count = if flags & 1 != 0 {
         read_uint(bytes, &mut pos, 4)? as usize
     } else {
@@ -142,35 +151,11 @@ pub(crate) fn parse_iprp(
         }
         entries.push(IpmaEntry { item_id, properties });
     }
-    Some((ipco_boxes, entries, version, flags))
-}
-
-pub(crate) fn build_ipma(entries: &[IpmaEntry], version: u8, large_index: bool) -> Option<Vec<u8>> {
-    let mut payload = Vec::new();
-    payload.push(version);
-    payload.extend_from_slice(&[0, 0, if large_index { 1 } else { 0 }]);
-    // ISO/IEC 23008-12 §9.3.2: entry_count is always u32; flags & 1 controls
-    // property_index width (15-bit vs 7-bit), while version controls item_ID width.
-    payload.extend_from_slice(&(entries.len() as u32).to_be_bytes());
-    for entry in entries {
-        if version >= 1 {
-            payload.extend_from_slice(&entry.item_id.to_be_bytes());
-        } else {
-            payload.extend_from_slice(&(entry.item_id as u16).to_be_bytes());
-        }
-        payload.push(entry.properties.len() as u8);
-        for index in &entry.properties {
-            if large_index {
-                payload.extend_from_slice(&index.to_be_bytes());
-            } else {
-                payload.push(*index as u8);
-            }
-        }
-    }
-    box_bytes(b"ipma", &payload)
+    Some(ParsedIprp { ipco_boxes, entries, flags })
 }
 
 /// Locates one item's extents via `iloc` (absolute offset/length pairs).
+#[cfg(test)]
 pub(crate) fn item_extents(bytes: &[u8], iloc: &BoxSpan, want_id: u32) -> Option<Vec<u8>> {
     let mut pos = iloc.payload.start + 4;
     let version = *bytes.get(iloc.payload.start)?;
@@ -216,6 +201,7 @@ pub(crate) fn item_extents(bytes: &[u8], iloc: &BoxSpan, want_id: u32) -> Option
     None
 }
 
+#[cfg(test)]
 pub(crate) fn primary_id_of(bytes: &[u8], children: &[BoxSpan]) -> Option<u32> {
     let pitm = children.iter().find(|b| &b.typ == b"pitm")?;
     let version = *bytes.get(pitm.payload.start)?;
@@ -230,6 +216,7 @@ pub(crate) fn primary_id_of(bytes: &[u8], children: &[BoxSpan]) -> Option<u32> {
     }
 }
 
+#[cfg(test)]
 pub(crate) fn infe_id_and_type(bytes: &[u8], infe: &BoxSpan) -> Option<(u32, [u8; 4])> {
     let p = infe.payload.start + 4;
     let id = u16::from_be_bytes(bytes.get(p..p + 2)?.try_into().ok()?) as u32;
@@ -237,20 +224,18 @@ pub(crate) fn infe_id_and_type(bytes: &[u8], infe: &BoxSpan) -> Option<(u32, [u8
     Some((id, typ))
 }
 
-/// What the gain-map parser found in a file (test + viewer proof).
+/// What the gain-map parser found in a file (test proof).
+#[cfg(test)]
 #[derive(Debug, Clone, PartialEq)]
 pub struct GainMapInfo {
-    pub primary_id: u32,
-    pub gain_item_id: u32,
-    pub tmap_item_id: u32,
     pub params: GainMapParams,
     pub gain_width: u32,
     pub gain_height: u32,
     pub gain_bitstream_len: usize,
-    pub tmap_refs: Vec<u32>,
 }
 
 /// Parses an AVIF for its `tmap` gain map. `None` when absent/broken.
+#[cfg(test)]
 pub fn avif_gain_map(bytes: &[u8]) -> Option<GainMapInfo> {
     let top = parse_boxes(bytes, 0..bytes.len());
     let meta = top.iter().find(|b| &b.typ == b"meta")?;
@@ -266,7 +251,6 @@ pub fn avif_gain_map(bytes: &[u8]) -> Option<GainMapInfo> {
     }
     let infes = parse_boxes(bytes, pos..iinf.payload.end);
     let mut tmap_item_id = None;
-    // Gain item is identified via the tmap dimg refs below; first find tmap.
     for infe in &infes {
         let (id, typ) = infe_id_and_type(bytes, infe)?;
         if &typ == b"tmap" {
@@ -274,7 +258,6 @@ pub fn avif_gain_map(bytes: &[u8]) -> Option<GainMapInfo> {
         }
     }
     let tmap_item_id = tmap_item_id?;
-    // iref dimg from tmap: [gain, base]
     let iref = children.iter().find(|b| &b.typ == b"iref")?;
     let iref_version = *bytes.get(iref.payload.start)?;
     let id_bytes = if iref_version == 1 { 4 } else { 2 };
@@ -302,38 +285,19 @@ pub fn avif_gain_map(bytes: &[u8]) -> Option<GainMapInfo> {
     let tmap_data = item_extents(bytes, iloc, tmap_item_id)?;
     let params = parse_gain_map_metadata(&tmap_data)?;
     let gain_data = item_extents(bytes, iloc, gain_item_id)?;
-    // Gain dimensions from its ispe property via iprp.
     let iprp = children.iter().find(|b| &b.typ == b"iprp")?;
-    let (ipco_boxes, ipma_entries, _, ipma_flags) = parse_iprp(bytes, iprp)?;
-    let gain_entry = ipma_entries.iter().find(|e| e.item_id == gain_item_id)?;
-    let index_mask: u16 = if (ipma_flags & 1) != 0 { 0x7FFF } else { 0x7F };
+    let parsed_iprp = parse_iprp(bytes, iprp)?;
+    let gain_entry = parsed_iprp.entries.iter().find(|e| e.item_id == gain_item_id)?;
+    let index_mask: u16 = if (parsed_iprp.flags & 1) != 0 { 0x7FFF } else { 0x7F };
     let mut gain_width = 0u32;
     let mut gain_height = 0u32;
     for raw_assoc in &gain_entry.properties {
         let index = raw_assoc & index_mask;
-        let raw = ipco_boxes.get((index as usize).checked_sub(1)?)?;
+        let raw = parsed_iprp.ipco_boxes.get((index as usize).checked_sub(1)?)?;
         if raw.len() >= 8 && &raw[4..8] == b"ispe" {
             gain_width = u32::from_be_bytes(raw.get(12..16)?.try_into().ok()?);
             gain_height = u32::from_be_bytes(raw.get(16..20)?.try_into().ok()?);
         }
     }
-    Some(GainMapInfo {
-        primary_id,
-        gain_item_id,
-        tmap_item_id,
-        params,
-        gain_width,
-        gain_height,
-        gain_bitstream_len: gain_data.len(),
-        tmap_refs,
-    })
-}
-
-pub(crate) fn box_bytes(typ: &[u8; 4], payload: &[u8]) -> Option<Vec<u8>> {
-    let size = u32::try_from(payload.len().checked_add(8)?).ok()?;
-    let mut out = Vec::with_capacity(size as usize);
-    out.extend_from_slice(&size.to_be_bytes());
-    out.extend_from_slice(typ);
-    out.extend_from_slice(payload);
-    Some(out)
+    Some(GainMapInfo { params, gain_width, gain_height, gain_bitstream_len: gain_data.len() })
 }

@@ -79,8 +79,8 @@ fn gradient_map_is_zero_on_flat_and_positive_on_edges() {
         }
     }
     let g = gradient_map(&img);
-    assert!(g[1 * 8 + 3] > 0 && g[1 * 8 + 4] > 0, "edge columns respond");
-    assert_eq!(g[1 * 8], 0, "flat interior has no gradient");
+    assert!(g[8 + 3] > 0 && g[8 + 4] > 0, "edge columns respond");
+    assert_eq!(g[8], 0, "flat interior has no gradient");
     // Transparent pixels never produce gradient.
     let clear = gradient_map(&Rgba::new(4, 4));
     assert!(clear.iter().all(|&v| v == 0));
