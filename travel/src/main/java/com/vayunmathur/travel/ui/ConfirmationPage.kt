@@ -5,19 +5,27 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.library.util.NavBackStack
+import com.vayunmathur.travel.R
 import com.vayunmathur.travel.Route
 import com.vayunmathur.travel.platform.CardPaymentResult
 import com.vayunmathur.travel.platform.CheckoutState
 import com.vayunmathur.travel.platform.ConfirmationActions
 import com.vayunmathur.travel.platform.TravelViewModel
+import com.vayunmathur.travel.platform.WalletPassResult
 import com.vayunmathur.travel.platform.confirmPaidTrip
+import com.vayunmathur.travel.platform.exportWalletPass
 import com.vayunmathur.travel.platform.pollTrip
 import com.vayunmathur.travel.platform.recheckoutForStoredTrip
 import com.vayunmathur.travel.platform.rememberCardPayment
+import kotlinx.coroutines.launch
 
 /** Binds [TravelViewModel] and the back stack to the stateless [ConfirmationScreen]. */
 @Composable
@@ -33,7 +41,7 @@ fun ConfirmationPage(
     val tripId = trip?.tripId?.ifBlank { route.orderId } ?: route.orderId
     val messenger = rememberMessenger()
     var paying by remember { mutableStateOf(false) }
-    var presentWhenReady by remember { mutableStateOf(false) }
+    var presentWhenReady by rememberSaveable { mutableStateOf(false) }
     val cardPayment = rememberCardPayment { result ->
         paying = false
         when (result) {
@@ -55,18 +63,21 @@ fun ConfirmationPage(
         paying = cardPayment.present(ready.clientSecret, ready.publishableKey)
     }
 
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val walletOpened = androidx.compose.ui.res.stringResource(com.vayunmathur.travel.R.string.wallet_pass_opened)
-    val walletShared = androidx.compose.ui.res.stringResource(com.vayunmathur.travel.R.string.wallet_pass_shared)
-    val walletFailed = androidx.compose.ui.res.stringResource(com.vayunmathur.travel.R.string.wallet_pass_failed)
-    val actions = remember(viewModel, backStack, trip, checkout, context) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val walletOpened = stringResource(R.string.wallet_pass_opened)
+    val walletShared = stringResource(R.string.wallet_pass_shared)
+    val walletFailed = stringResource(R.string.wallet_pass_failed)
+    val actions = remember(viewModel, backStack, trip, checkout, context, scope) {
         object : ConfirmationActions {
             override fun addToWallet() {
                 val current = trip ?: return
-                when (com.vayunmathur.travel.platform.exportWalletPass(context, current)) {
-                    com.vayunmathur.travel.platform.WalletPassResult.OPENED -> messenger.show(walletOpened)
-                    com.vayunmathur.travel.platform.WalletPassResult.SHARED -> messenger.show(walletShared)
-                    else -> messenger.show(walletFailed)
+                scope.launch {
+                    when (exportWalletPass(context, current)) {
+                        WalletPassResult.OPENED -> messenger.show(walletOpened)
+                        WalletPassResult.SHARED -> messenger.show(walletShared)
+                        else -> messenger.show(walletFailed)
+                    }
                 }
             }
 

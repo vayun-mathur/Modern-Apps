@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -37,7 +38,7 @@ fun StayGuestsPage(
     val messenger = rememberMessenger()
     val paymentUnavailable = stringResource(R.string.payment_unavailable)
     var paying by remember { mutableStateOf(false) }
-    var paidTripId by remember { mutableStateOf<String?>(null) }
+    var paidTripId by rememberSaveable { mutableStateOf<String?>(null) }
     val cardPayment = rememberCardPayment { result ->
         paying = false
         val tripId = paidTripId ?: return@rememberCardPayment
@@ -61,11 +62,8 @@ fun StayGuestsPage(
         }
     }
 
-    val (amount, currency) = if (quote != null) {
-        quote!!.totalAmount to quote!!.totalCurrency
-    } else {
-        viewModel.stayTotal()
-    }
+    val (amount, currency) =
+        quote?.let { it.totalAmount to it.totalCurrency } ?: viewModel.stayTotal()
 
     val actions = remember(viewModel, backStack) {
         object : StayGuestsActions {

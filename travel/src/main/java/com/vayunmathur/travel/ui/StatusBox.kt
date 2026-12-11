@@ -8,6 +8,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
@@ -24,16 +27,19 @@ fun StatusBox(
 ) {
     Box(modifier.fillMaxWidth().heightIn(min = 200.dp), contentAlignment = Alignment.Center) {
         when {
-            loading -> Text(stringResource(R.string.loading))
+            loading -> Text(
+                stringResource(R.string.loading),
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
             error != null -> Text(
                 error,
                 color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(24.dp),
+                modifier = Modifier.padding(24.dp).semantics { liveRegion = LiveRegionMode.Polite },
             )
             isEmpty -> Text(
                 emptyMessage,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(24.dp),
+                modifier = Modifier.padding(24.dp).semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
     }

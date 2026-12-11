@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -28,6 +29,7 @@ import com.vayunmathur.library.ui.FilterChip
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.travel.R
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.NavBackStack
@@ -35,6 +37,8 @@ import com.vayunmathur.travel.Route
 import com.vayunmathur.travel.network.AirlineDto
 import com.vayunmathur.travel.network.IdentityDocumentDto
 import com.vayunmathur.travel.network.LoyaltyAccountDto
+import com.vayunmathur.travel.network.OfferPassengerDto
+import com.vayunmathur.travel.network.PassengerInputDto
 
 /** Row of saved booking profiles; tapping one prefills the lead passenger. */
 @Composable
@@ -71,26 +75,34 @@ internal fun IdentityDocumentFields(
     onChange: (IdentityDocumentDto) -> Unit,
 ) {
     val current = doc ?: IdentityDocumentDto()
+    val wide = isExpandedWidth()
     Text(
         stringResource(R.string.passport),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    OutlinedTextField(
-        value = current.uniqueIdentifier,
-        onValueChange = { onChange(current.copy(uniqueIdentifier = it)) },
-        label = { Text(stringResource(R.string.passport_number)) },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Next),
-        modifier = Modifier.fillMaxWidth(),
-    )
-    OutlinedTextField(
-        value = current.issuingCountryCode,
-        onValueChange = { onChange(current.copy(issuingCountryCode = it.uppercase().take(2))) },
-        label = { Text(stringResource(R.string.issuing_country_e_g_gb)) },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Next),
-        modifier = Modifier.fillMaxWidth(),
+    AdaptiveFieldPair(
+        wide = wide,
+        first = { mod ->
+            OutlinedTextField(
+                value = current.uniqueIdentifier,
+                onValueChange = { onChange(current.copy(uniqueIdentifier = it)) },
+                label = { Text(stringResource(R.string.passport_number)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Next),
+                modifier = mod,
+            )
+        },
+        second = { mod ->
+            OutlinedTextField(
+                value = current.issuingCountryCode,
+                onValueChange = { onChange(current.copy(issuingCountryCode = it.uppercase().take(2))) },
+                label = { Text(stringResource(R.string.issuing_country_e_g_gb)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Next),
+                modifier = mod,
+            )
+        },
     )
     DateField(
         stringResource(R.string.expiry_date),
@@ -164,7 +176,7 @@ fun AirlineDropdown(
     }
     val selectedName = airlines.firstOrNull { it.iataCode == selectedIata }?.name ?: selectedIata
     var expanded by remember { mutableStateOf(false) }
-    var query by remember(selectedName) { mutableStateOf(selectedName) }
+    var query by rememberSaveable(selectedName) { mutableStateOf(selectedName) }
     val filtered = remember(query, airlines) {
         if (query.isBlank()) {
             airlines
@@ -235,6 +247,23 @@ internal fun InfantLinkField(
 }
 
 @Composable
+internal fun AdaptiveFieldPair(
+    wide: Boolean,
+    first: @Composable (Modifier) -> Unit,
+    second: @Composable (Modifier) -> Unit,
+) {
+    if (wide) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            first(Modifier.weight(1f))
+            second(Modifier.weight(1f))
+        }
+    } else {
+        first(Modifier.fillMaxWidth())
+        second(Modifier.fillMaxWidth())
+    }
+}
+
+@Composable
 internal fun ChipRow(
     label: String,
     options: List<Pair<String, String>>,
@@ -256,4 +285,30 @@ internal fun ChipRow(
             }
         }
     }
+}
+
+internal fun passengerLabel(index: Int, total: Int, ref: OfferPassengerDto?): String {
+    val kind = when (ref?.type) {
+        "child" -> ref.age?.let { "Child ($it)" } ?: "Child"
+        "infant_without_seat" -> "Infant"
+        else -> "Adult"
+    }
+    return if (total > 1) "$kind ${index + 1}" else "$kind"
+}
+
+internal fun PassengerInputDto.isValid(ref: OfferPassengerDto?, identityRequired: Boolean): Boolean {
+    val isAdult = (ref?.type ?: "adult") == "adult"
+    val base = title.isNotBlank() &&
+        givenName.isNotBlank() &&
+        familyName.isNotBlank() &&
+        bornOn.isNotBlank() &&
+        gender.isNotBlank()
+    val contact = !isAdult || (email.contains("@") && phoneNumber.isNotBlank())
+    val identity = !identityRequired || (
+        identityDocument != null &&
+            identityDocument.uniqueIdentifier.isNotBlank() &&
+            identityDocument.issuingCountryCode.isNotBlank() &&
+            identityDocument.expiresOn.isNotBlank()
+        )
+    return base && contact && identity
 }

@@ -10,7 +10,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -37,10 +37,10 @@ fun PassengerPickerDialogContent(
     onDone: (PassengerMix) -> Unit,
     onCancel: () -> Unit,
 ) {
-    var adults by remember(mix) { mutableIntStateOf(mix.adults) }
-    var children by remember(mix) { mutableIntStateOf(mix.childAges.size) }
-    var infantsInSeat by remember(mix) { mutableIntStateOf(mix.infantsInSeat) }
-    var infantsOnLap by remember(mix) { mutableIntStateOf(mix.infantsOnLap) }
+    var adults by rememberSaveable(mix) { mutableIntStateOf(mix.adults) }
+    var children by rememberSaveable(mix) { mutableIntStateOf(mix.childAges.size) }
+    var infantsInSeat by rememberSaveable(mix) { mutableIntStateOf(mix.infantsInSeat) }
+    var infantsOnLap by rememberSaveable(mix) { mutableIntStateOf(mix.infantsOnLap) }
 
     Dialog(onDismissRequest = onCancel) {
         Surface(shape = MaterialTheme.shapes.medium) {
@@ -81,6 +81,7 @@ fun PassengerPickerDialogContent(
                         onCount = { infantsInSeat = it },
                         min = 0,
                         max = adults,
+                        accessibilityLabel = stringResource(R.string.infants_in_seat_desc),
                     )
                     Text(
                         stringResource(R.string.in_seat),
@@ -96,6 +97,7 @@ fun PassengerPickerDialogContent(
                         onCount = { infantsOnLap = it },
                         min = 0,
                         max = adults,
+                        accessibilityLabel = stringResource(R.string.infants_on_lap_desc),
                     )
                     Text(
                         stringResource(R.string.on_lap),
@@ -119,7 +121,7 @@ fun PassengerPickerDialogContent(
                                 childAges = ages,
                                 infantsInSeat = infantsInSeat,
                                 infantsOnLap = infantsOnLap,
-                            )
+                            ),
                         )
                     }) { Text(stringResource(UiR.string.done)) }
                 }

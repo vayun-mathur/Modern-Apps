@@ -10,6 +10,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.Button
@@ -42,6 +45,7 @@ fun CancellationScreen(state: CancellationState, actions: CancellationActions) {
             verticalArrangement = Arrangement.spacedBy(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            val quote = state.quote
             when {
                 state.done -> {
                     IconCheckCircle(
@@ -49,9 +53,13 @@ fun CancellationScreen(state: CancellationState, actions: CancellationActions) {
                         tint = MaterialTheme.colorScheme.primary,
                     )
                     Text(stringResource(R.string.order_cancelled), style = MaterialTheme.typography.headlineSmall)
-                    state.quote?.let {
+                    quote?.let {
                         Text(
-                            stringResource(R.string.refund_of_issued_to_your, formatMoney(it.refundAmount, it.refundCurrency), it.refundTo.ifBlank { stringResource(R.string.original_payment) }),
+                            stringResource(
+                                R.string.refund_of_issued_to_your,
+                                formatMoney(it.refundAmount, it.refundCurrency),
+                                it.refundTo.ifBlank { stringResource(R.string.original_payment) },
+                            ),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -61,8 +69,7 @@ fun CancellationScreen(state: CancellationState, actions: CancellationActions) {
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text(stringResource(UiR.string.done)) }
                 }
-                state.quote != null -> {
-                    val quote = state.quote!!
+                quote != null -> {
                     ElevatedCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(stringResource(R.string.cancel_this_order), style = MaterialTheme.typography.titleMedium)
@@ -94,7 +101,10 @@ fun CancellationScreen(state: CancellationState, actions: CancellationActions) {
                                 }
                             }
                             Text(
-                                stringResource(R.string.refunded_to_your, quote.refundTo.ifBlank { stringResource(R.string.original_payment) }),
+                                stringResource(
+                                    R.string.refunded_to_your,
+                                    quote.refundTo.ifBlank { stringResource(R.string.original_payment) },
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -108,13 +118,19 @@ fun CancellationScreen(state: CancellationState, actions: CancellationActions) {
                         }
                     }
                     state.error?.let {
-                        Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            it,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        )
                     }
                     if (state.polling) {
                         Text(
                             stringResource(R.string.cancellation_processing),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                         )
                     }
                     Button(

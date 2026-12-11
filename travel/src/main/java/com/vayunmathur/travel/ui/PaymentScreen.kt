@@ -1,18 +1,23 @@
 package com.vayunmathur.travel.ui
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
@@ -93,7 +98,12 @@ fun PaymentScreen(
                 }
 
                 (checkout as? CheckoutState.Error)?.let {
-                    Text(it.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        it.message,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
                     OutlinedButton(
                         onClick = { actions.retryCheckout() },
                         modifier = Modifier.fillMaxWidth(),
@@ -168,10 +178,16 @@ private fun PriceChangeCard(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .clickable(enabled = !accepted) { onAccept() },
+                    .defaultMinSize(minHeight = 48.dp)
+                    .toggleable(
+                        value = accepted,
+                        enabled = !accepted,
+                        role = Role.Checkbox,
+                        onValueChange = { if (it) onAccept() },
+                    ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Checkbox(checked = accepted, onCheckedChange = { if (it) onAccept() })
+                Checkbox(checked = accepted, onCheckedChange = null)
                 Text(
                     stringResource(R.string.accept_new_price),
                     style = MaterialTheme.typography.bodyMedium,

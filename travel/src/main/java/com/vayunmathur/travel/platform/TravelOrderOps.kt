@@ -1,6 +1,7 @@
 package com.vayunmathur.travel.platform
 
 import androidx.lifecycle.viewModelScope
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.travel.data.BookedTrip
 import com.vayunmathur.travel.data.TRIP_STATUS_CANCELLED
 import com.vayunmathur.travel.domain.isCheckoutUnexpired
@@ -10,6 +11,7 @@ import com.vayunmathur.travel.network.TravelOrderApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+private const val ORDER_OPS_TAG = "Travel.OrderOps"
 private const val STATUS_POLL_ROUNDS = 20
 private const val STATUS_POLL_INTERVAL_MS = 3_000L
 
@@ -152,12 +154,14 @@ fun TravelViewModel.confirmCancellation(orderId: String) {
     cancellationMutable.value = current.copy(confirming = true, error = null)
     viewModelScope.launch {
         val stored = repository.getBookedTrip(orderId)
-        val confirmed = runCatching { TravelOrderApi.confirmCancellation(quote.id) }.getOrElse {
+        val confirmed = runCatching { TravelOrderApi.confirmCancellation(quote.id) }.getOrElse { t ->
+            if (t is kotlinx.coroutines.CancellationException) throw t
+            Log.error(ORDER_OPS_TAG, "Failed to confirm cancellation ${quote.id}", t)
             cancellationMutable.value = cancellationMutable.value.copy(
                 confirming = false,
                 // Surface the server's reason (e.g. window closed, already
                 // cancelled); keep a specific fallback for blank messages.
-                error = it.message?.takeIf { msg -> msg.isNotBlank() }
+                error = t.message?.takeIf { msg -> msg.isNotBlank() }
                     ?: "Cancellation failed."
             )
             return@launch
@@ -176,39 +180,53 @@ fun TravelViewModel.confirmCancellation(orderId: String) {
         }
         // In progress: poll.
         cancellationMutable.value = cancellationMutable.value.copy(confirming = false, polling = true)
-        cancelPollJob?.cancel()
-        cancelPollJob = viewModelScope.launch {
-            repeat(STATUS_POLL_ROUNDS) { round ->
-                if (round > 0) delay(STATUS_POLL_INTERVAL_MS)
-                val ref = stored?.bookingReference.orEmpty()
-                val status = runCatching {
-                    TravelOrderApi.cancellationStatus(confirmed.id, ref, stored?.lastName.orEmpty())
-                }.getOrNull()
-                if (status == null) {
-                    // Transient failure: keep polling instead of stranding
-                    // the UI in polling=true (matches pollTrip); the round
-                    // limit below still bounds the wait.
-                    return@repeat
-                }
-                if (status.status == "succeeded") {
-                    markTripCancelled(stored)
-                    cancellationMutable.value = cancellationMutable.value.copy(polling = false, done = true)
-                    return@launch
-                }
-                if (status.status == "failed") {
-                    cancellationMutable.value = cancellationMutable.value.copy(
-                        polling = false,
-                        error = status.message ?: "Cancellation failed."
-                    )
-                    return@launch
-                }
-            }
-            cancellationMutable.value = cancellationMutable.value.copy(
-                polling = false,
-                error = "Still processing."
-            )
-        }
+        pollCancellationStatus(confirmed.id, stored)
     }
+}
+
+private fun TravelViewModel.pollCancellationStatus(operationId: String, stored: BookedTrip?) {
+    cancelPollJob?.cancel()
+    cancelPollJob = viewModelScope.launch {
+        repeat(STATUS_POLL_ROUNDS) { round ->
+            if (round > 0) delay(STATUS_POLL_INTERVAL_MS)
+            val status = fetchCancellationStatusRound(operationId, stored) ?: return@repeat
+            if (status.status == "succeeded") {
+                markTripCancelled(stored)
+                cancellationMutable.value = cancellationMutable.value.copy(polling = false, done = true)
+                return@launch
+            }
+            if (status.status == "failed") {
+                cancellationMutable.value = cancellationMutable.value.copy(
+                    polling = false,
+                    error = status.message ?: "Cancellation failed.",
+                )
+                return@launch
+            }
+        }
+        cancellationMutable.value = cancellationMutable.value.copy(
+            polling = false,
+            error = "Still processing.",
+        )
+    }
+}
+
+private suspend fun fetchCancellationStatusRound(
+    operationId: String,
+    stored: BookedTrip?,
+): com.vayunmathur.travel.network.CancellationDto? {
+    val result = runCatching {
+        TravelOrderApi.cancellationStatus(
+            operationId,
+            stored?.bookingReference.orEmpty(),
+            stored?.lastName.orEmpty(),
+        )
+    }
+    val failure = result.exceptionOrNull()
+    if (failure is kotlinx.coroutines.CancellationException) throw failure
+    if (failure != null) {
+        Log.debug(ORDER_OPS_TAG, "Transient cancellation status poll failure for $operationId", failure)
+    }
+    return result.getOrNull()
 }
 
 fun TravelViewModel.resetChange() {
@@ -245,7 +263,11 @@ fun TravelViewModel.requestChange(
             )
         }
             .onSuccess { changeMutable.value = ChangeState(requested = true, offers = it.offers) }
-            .onFailure { changeMutable.value = ChangeState(requested = true, error = errorMessage(it)) }
+            .onFailure { t ->
+                if (t is kotlinx.coroutines.CancellationException) throw t
+                Log.error(ORDER_OPS_TAG, "Change request failed for $orderId", t)
+                changeMutable.value = ChangeState(requested = true, error = errorMessage(t))
+            }
     }
 }
 
@@ -260,7 +282,11 @@ fun TravelViewModel.priceChange(orderId: String, offerId: String) {
         }
         runCatching { TravelOrderApi.changePrice(offerId, stored.bookingReference, stored.lastName) }
             .onSuccess { changeMutable.value = changeMutable.value.copy(loading = false, price = it) }
-            .onFailure { changeMutable.value = changeMutable.value.copy(loading = false, error = errorMessage(it)) }
+            .onFailure { t ->
+                if (t is kotlinx.coroutines.CancellationException) throw t
+                Log.error(ORDER_OPS_TAG, "Change pricing failed for offer $offerId", t)
+                changeMutable.value = changeMutable.value.copy(loading = false, error = errorMessage(t))
+            }
     }
 }
 
@@ -311,8 +337,10 @@ private fun TravelViewModel.pollChangeStatus(stored: BookedTrip) {
         repeat(STATUS_POLL_ROUNDS) { round ->
             if (round > 0) delay(STATUS_POLL_INTERVAL_MS)
             val result = runCatching { TravelOrderApi.changeStatus(stored.bookingReference, stored.lastName) }
-            if (result.exceptionOrNull() is kotlinx.coroutines.CancellationException) {
-                throw result.exceptionOrNull()!!
+            val failure = result.exceptionOrNull()
+            if (failure is kotlinx.coroutines.CancellationException) throw failure
+            if (failure != null) {
+                Log.debug(ORDER_OPS_TAG, "Transient change status poll failure", failure)
             }
             val status = result.getOrNull() ?: return@repeat
             if (status.status == "confirmed") {

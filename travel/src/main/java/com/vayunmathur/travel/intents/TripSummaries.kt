@@ -16,6 +16,7 @@ const val DEFAULT_TRIP_LIMIT = 5
 const val MAX_TRIP_NAME_CHARS = 120
 
 private const val MILLIS_PER_DAY = 86_400_000L
+private const val ISO_DATE_LENGTH = 10
 private const val ROUND_TRIP_SUFFIX = "(round trip)"
 
 /** Validated query: unknown windows fall back to upcoming, limit clamped. */
@@ -39,7 +40,7 @@ fun destinationCount(route: String): Int {
 }
 
 private fun tripDate(trip: BookedTrip): LocalDate? =
-    runCatching { LocalDate.parse(trip.departDate.take(10)) }.getOrNull()
+    runCatching { LocalDate.parse(trip.departDate.take(ISO_DATE_LENGTH)) }.getOrNull()
 
 /** Maps one stored trip to its summary; only summary fields are copied. */
 fun BookedTrip.toTripSummary(): TripSummaryData {

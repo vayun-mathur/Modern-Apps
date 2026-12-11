@@ -1,41 +1,28 @@
 package com.vayunmathur.travel.ui
-import com.vayunmathur.travel.R
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.vayunmathur.library.ui.Button
-import com.vayunmathur.library.ui.rememberIs24Hour
-import com.vayunmathur.library.ui.DetailScaffold
-import com.vayunmathur.library.ui.ElevatedCard
-import com.vayunmathur.library.ui.ExperimentalMaterial3Api
-import com.vayunmathur.library.ui.HorizontalDivider
-import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.OutlinedButton
-import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.library.util.NavBackStack
+import com.vayunmathur.travel.R
 import com.vayunmathur.travel.Route
+import com.vayunmathur.travel.domain.Pkpass
 import com.vayunmathur.travel.domain.isCheckoutUnexpired
-import com.vayunmathur.travel.network.OrderDetailDto
-import com.vayunmathur.travel.network.SliceDto
-import com.vayunmathur.travel.platform.CheckoutState
 import com.vayunmathur.travel.platform.OrderDetailActions
 import com.vayunmathur.travel.platform.OrderDetailUiState
 import com.vayunmathur.travel.platform.TravelViewModel
+import com.vayunmathur.travel.platform.WalletPassResult
 import com.vayunmathur.travel.platform.acceptNewPrice
+import com.vayunmathur.travel.platform.exportWalletPass
 import com.vayunmathur.travel.platform.loadBookingDetail
 import com.vayunmathur.travel.platform.refreshBookingDetail
-import androidx.compose.ui.res.stringResource
+import kotlinx.coroutines.launch
 
 /** Binds [TravelViewModel] and the back stack to the stateless [OrderDetailScreen]. */
 @Composable
@@ -53,20 +40,24 @@ fun OrderDetailPage(
         viewModel.loadBookingDetail(route.orderId)
     }
 
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val messenger = com.vayunmathur.library.ui.rememberMessenger()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val messenger = rememberMessenger()
     val walletOpened = stringResource(R.string.wallet_pass_opened)
     val walletShared = stringResource(R.string.wallet_pass_shared)
     val walletFailed = stringResource(R.string.wallet_pass_failed)
-    val actions = remember(viewModel, backStack, route, stored, state.order, context) {
+    val actions = remember(viewModel, backStack, route, stored, state.order, context, scope) {
         object : OrderDetailActions {
             override fun refresh() = viewModel.refreshBookingDetail(route.orderId)
             override fun addToWallet() {
                 val current = stored ?: return
-                when (com.vayunmathur.travel.platform.exportWalletPass(context, current, state.order)) {
-                    com.vayunmathur.travel.platform.WalletPassResult.OPENED -> messenger.show(walletOpened)
-                    com.vayunmathur.travel.platform.WalletPassResult.SHARED -> messenger.show(walletShared)
-                    else -> messenger.show(walletFailed)
+                val order = state.order
+                scope.launch {
+                    when (exportWalletPass(context, current, order)) {
+                        WalletPassResult.OPENED -> messenger.show(walletOpened)
+                        WalletPassResult.SHARED -> messenger.show(walletShared)
+                        else -> messenger.show(walletFailed)
+                    }
                 }
             }
             // The confirmation screen owns the in-app payment sheet and polling.
@@ -87,7 +78,7 @@ fun OrderDetailPage(
             order = state.order,
             refreshing = state.loading,
             checkout = checkout,
-            walletEligible = stored?.let { com.vayunmathur.travel.domain.Pkpass.isEligible(it) } == true,
+            walletEligible = stored?.let { Pkpass.isEligible(it) } == true,
         ),
         pendingCheckout = stored?.status == "pending_payment" &&
             isCheckoutUnexpired(stored.checkoutExpiresAt),

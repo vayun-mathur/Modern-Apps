@@ -6,22 +6,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
+import com.vayunmathur.library.image.ImageLoader
+import com.vayunmathur.library.image.fetchers.HttpImageFetcher
+import com.vayunmathur.library.network.NetworkClient
+import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.util.OfflineAware
+import com.vayunmathur.library.xr.ui.SpatialAppHost
 import com.vayunmathur.travel.data.TravelRepository
-import com.vayunmathur.library.image.fetchers.HttpImageFetcher
 import com.vayunmathur.travel.platform.TravelViewModel
 import com.vayunmathur.travel.platform.TravelViewModelFactory
 import com.vayunmathur.travel.platform.pendingTripIds
 import com.vayunmathur.travel.platform.pollTrip
+import com.vayunmathur.travel.ui.TravelLoadingScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import com.vayunmathur.library.image.ImageLoader
-import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
-import com.vayunmathur.library.xr.ui.SpatialAppHost
-import com.vayunmathur.travel.ui.TravelLoadingScreen
 
 /** Main Activity: a ma activity implementation for main activity. */
 class MainActivity : MaActivity() {
@@ -40,18 +40,18 @@ class MainActivity : MaActivity() {
         // pipeline; the fetch function is built here from NetworkClient so no
         // library-to-library edge is needed (#884).
         ImageLoader.setDefault(
-            ImageLoader.Builder(this).remote { data, _ -> HttpImageFetcher.fetch(data, NetworkClient::getBytes) }.build(),
+            ImageLoader
+                .Builder(this)
+                .remote { data, _ -> HttpImageFetcher.fetch(data, NetworkClient::getBytes) }
+                .build(),
         )
 
-        lifecycleScope.launch(Dispatchers.IO) {
-            repository = TravelRepository.get(this@MainActivity)
-            val pending = withContext(Dispatchers.Main) {
-                ready = true
-                withContext(Dispatchers.IO) { viewModel.pendingTripIds() }
-            }
-            withContext(Dispatchers.Main) {
-                pending.forEach { viewModel.pollTrip(it) }
-            }
+        lifecycleScope.launch {
+            repository = withContext(Dispatchers.IO) { TravelRepository.get(this@MainActivity) }
+            ready = true
+            val vm = viewModel
+            val pending = withContext(Dispatchers.IO) { vm.pendingTripIds() }
+            pending.forEach { vm.pollTrip(it) }
         }
     }
 

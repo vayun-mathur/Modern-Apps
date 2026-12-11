@@ -11,9 +11,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.IconButton
@@ -72,7 +75,7 @@ fun FlightSearchForm(
 ) {
     // Bumped on swap so the autocomplete fields re-init from the swapped text
     // (they own their editing text internally).
-    var swapNonce by remember { mutableIntStateOf(0) }
+    var swapNonce by rememberSaveable { mutableIntStateOf(0) }
 
     val today = remember { todayLocal() }
     val departDate = remember(state.depart) { runCatching { LocalDate.parse(state.depart) }.getOrNull() }
@@ -119,10 +122,14 @@ fun FlightSearchForm(
                     initialText = state.originText.ifBlank { state.origin },
                 )
             }
-            IconButton(onClick = {
-                onState(state.swapped())
-                swapNonce++
-            }) { IconSwapLanguages() }
+            val swapDesc = stringResource(R.string.swap_airports)
+            IconButton(
+                onClick = {
+                    onState(state.swapped())
+                    swapNonce++
+                },
+                modifier = Modifier.semantics { contentDescription = swapDesc },
+            ) { IconSwapLanguages() }
             androidx.compose.runtime.key(swapNonce) {
                 PlaceAutocompleteField(
                     stringResource(R.string.to_destination),

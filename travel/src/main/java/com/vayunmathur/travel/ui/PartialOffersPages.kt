@@ -1,5 +1,4 @@
 package com.vayunmathur.travel.ui
-import com.vayunmathur.travel.R
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -8,19 +7,20 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.library.ui.AssistChip
-import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.ElevatedCard
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.IconNavigation
@@ -29,18 +29,15 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TopAppBar
 import com.vayunmathur.library.util.NavBackStack
+import com.vayunmathur.travel.R
 import com.vayunmathur.travel.Route
-import com.vayunmathur.travel.domain.groupInboundSlices
-import com.vayunmathur.travel.domain.groupOutboundSlices
 import com.vayunmathur.travel.domain.sliceSignature
 import com.vayunmathur.travel.network.OfferDto
 import com.vayunmathur.travel.platform.FlightQuery
+import com.vayunmathur.travel.platform.OutboundSelectActions
 import com.vayunmathur.travel.platform.PartialFlowState
 import com.vayunmathur.travel.platform.TravelViewModel
-import com.vayunmathur.travel.platform.loadPartialFares
-import com.vayunmathur.travel.platform.selectOffer
 import com.vayunmathur.travel.platform.startPartialSearch
-import androidx.compose.ui.res.stringResource
 
 /**
  * Round-trip step 1: pick the flights. One synchronous search; each outbound
@@ -69,7 +66,7 @@ fun OutboundSelectPage(
     }
     val state by viewModel.partialFlow.collectAsStateWithLifecycle()
     val actions = remember(backStack) {
-        object : com.vayunmathur.travel.platform.OutboundSelectActions {
+        object : OutboundSelectActions {
             override fun pickReturn(offer: OfferDto, outboundSignature: String) {
                 val inbound = offer.slices.getOrNull(1)?.let { sliceSignature(it) }.orEmpty()
                 backStack.add(Route.FareSelect(outboundSignature, inbound))
@@ -90,7 +87,7 @@ internal fun PartialScaffold(
     onBack: () -> Unit,
     state: PartialFlowState,
     isEmpty: Boolean,
-    horizontalPadding: androidx.compose.ui.unit.Dp = 0.dp,
+    horizontalPadding: Dp = 0.dp,
     content: LazyListScope.() -> Unit,
 ) {
     LazyListScaffold(
@@ -136,7 +133,8 @@ internal fun FareCard(offer: OfferDto, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .clickable { onClick() },
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) {},
     ) {
         Row(
             Modifier.fillMaxWidth().padding(16.dp),

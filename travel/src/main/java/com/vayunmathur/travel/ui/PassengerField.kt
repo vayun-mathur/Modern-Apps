@@ -3,10 +3,14 @@ package com.vayunmathur.travel.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.IconPerson
 import com.vayunmathur.library.ui.MaterialTheme
@@ -14,6 +18,7 @@ import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.ResultEffect
+import com.vayunmathur.travel.R
 import com.vayunmathur.travel.Route
 
 /**
@@ -30,6 +35,7 @@ fun PassengerField(
     modifier: Modifier = Modifier,
 ) {
     ResultEffect<PassengerMix>(resultKey) { picked -> onMix(picked) }
+    val desc = pluralStringResource(R.plurals.passengers_field_desc, mix.total, mix.total)
     Box(modifier) {
         Surface(
             onClick = {
@@ -40,9 +46,13 @@ fun PassengerField(
                         childAges = mix.childAges,
                         infantsInSeat = mix.infantsInSeat,
                         infantsOnLap = mix.infantsOnLap,
-                    )
+                    ),
                 )
             },
+            modifier =
+                Modifier
+                    .defaultMinSize(minHeight = 48.dp)
+                    .semantics(mergeDescendants = true) { contentDescription = desc },
             shape = MaterialTheme.shapes.small,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {

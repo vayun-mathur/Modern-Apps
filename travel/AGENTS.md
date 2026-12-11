@@ -75,9 +75,11 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/travel/platform/ContactAutofill.kt
 - com/vayunmathur/travel/platform/StripeCheckout.kt
 - com/vayunmathur/travel/platform/AppBackupAgent.kt — platform backup: `SqlCipherDbCodec` export/re-encrypt of `travel-db` (`travelDbConfigs` in `data/TravelDatabase.kt`) + `datastore_default`; raw DB/`secure_prefs` excluded in `res/xml/data_extraction_rules.xml`
-- com/vayunmathur/travel/platform/WalletPassResult.kt — `exportWalletPass`: writes the .pkpass under `cacheDir/pkpass/`, opens it via the manifest FileProvider (`@xml/file_paths`, cache-path) with `ACTION_VIEW`, share-chooser fallback
+- com/vayunmathur/travel/platform/WalletPassResult.kt — `exportWalletPass` (suspend): writes the .pkpass under `cacheDir/pkpass/` on `Dispatchers.IO`, opens it via the manifest FileProvider (`@xml/file_paths`, scoped `cache-path` `pkpass/`) with `ACTION_VIEW` and `ExternalIntents.shareFile` fallback on `Dispatchers.Main`
 ### ui/ — loading, search, results, booking, trips, stays
 - com/vayunmathur/travel/ui/TravelLoadingScreen.kt — stateless startup loading screen for `Route.Loading` (top app bar, settings action, bottom nav bar with Flights selected, scaffold refresh indicator, clean empty body)
+- com/vayunmathur/travel/ui/TravelNavigationEntries.kt — dialog route entries (`DatePickerDialog`, `DateRangeDialog`, `PassengerPickerDialog`) registered by `Navigation`
+- com/vayunmathur/travel/ui/AncillariesRows.kt — baggage stepper, extra service toggle, seat-maps pending card, and extras summary rows for `AncillariesScreen`
 - com/vayunmathur/travel/ui/HomePage.kt
 - com/vayunmathur/travel/ui/FlightSearchForm.kt
 - com/vayunmathur/travel/ui/FlightResultsPage.kt

@@ -46,6 +46,8 @@ object Pkpass {
     /** Fixed zip entry timestamp (1980-01-01, the zip epoch) for determinism. */
     const val ZIP_ENTRY_TIME_MS = 315_532_800_000L
 
+    private const val ISO_DATE_LENGTH = 10
+
     private val json = Json { prettyPrint = false }
 
     /** Whether [trip] may be exported: booked (confirmed/partial) with a reference. */
@@ -126,36 +128,59 @@ object Pkpass {
         reference: String,
         serial: String,
     ): JsonObject {
+        val details = extractFlightDetails(trip, order)
+        return buildJsonObject {
+            putAll(baseFields(FLIGHT_PASS_TYPE, serial, "Flight ${trip.route}".trim()))
+            isoInstant(details.departure)?.let { put("relevantDate", it) }
+            isoInstant(details.arrival)?.let { put("expirationDate", it) }
+            barcode(reference.ifBlank { serial })?.let { put("barcode", it) }
+            put("boardingPass", buildBoardingPassObject(trip, order, reference, details))
+        }
+    }
+
+    private data class FlightPassDetails(
+        val origin: String?,
+        val destination: String?,
+        val departure: String?,
+        val arrival: String?,
+        val passenger: String?,
+        val flights: List<String>,
+        val fullRoute: String,
+    )
+
+    private fun extractFlightDetails(
+        trip: BookedTrip,
+        order: OrderDetailDto?,
+    ): FlightPassDetails {
         val slices = order?.slices.orEmpty()
         val segments = slices.flatMap { it.segments }
         val first = segments.firstOrNull()
         val origin =
-            first?.origin?.ifBlank { null } ?: slices.firstOrNull()?.origin?.ifBlank { null }
-                ?: trip.route
-                    .substringBefore(" → ")
-                    .trim()
-                    .ifBlank { null }
+            first?.origin?.ifBlank { null }
+                ?: slices.firstOrNull()?.origin?.ifBlank { null }
+                ?: trip.route.substringBefore(" → ").trim().ifBlank { null }
         val destination =
-            first?.destination?.ifBlank { null } ?: slices.firstOrNull()?.destination?.ifBlank { null }
-                ?: trip.route
-                    .substringAfterLast(" → ")
-                    .trim()
-                    .ifBlank { null }
+            first?.destination?.ifBlank { null }
+                ?: slices.firstOrNull()?.destination?.ifBlank { null }
+                ?: trip.route.substringAfterLast(" → ").trim().ifBlank { null }
         val departure =
-            first?.departureAt?.ifBlank { null } ?: slices.firstOrNull()?.departureAt?.ifBlank { null }
+            first?.departureAt?.ifBlank { null }
+                ?: slices.firstOrNull()?.departureAt?.ifBlank { null }
                 ?: trip.departDate.ifBlank { null }
         val arrival =
             segments.lastOrNull()?.arrivalAt?.ifBlank { null }
                 ?: slices.lastOrNull()?.arrivalAt?.ifBlank { null }
-        val passenger = order?.passengerNames?.firstOrNull()?.ifBlank { null } ?: passengerNames(trip).firstOrNull()
+        val passenger =
+            order?.passengerNames?.firstOrNull()?.ifBlank { null }
+                ?: passengerNames(trip).firstOrNull()
         val flights =
             segments
                 .map { seg ->
-                    listOf(
-                        seg.carrierIata.ifBlank { seg.carrier },
-                        seg.flightNumber,
-                    ).filter { it.isNotBlank() }.joinToString(" ")
-                }.filter { it.isNotBlank() }
+                    listOf(seg.carrierIata.ifBlank { seg.carrier }, seg.flightNumber)
+                        .filter { it.isNotBlank() }
+                        .joinToString(" ")
+                }
+                .filter { it.isNotBlank() }
                 .distinct()
         val fullRoute =
             if (segments.isNotEmpty()) {
@@ -163,60 +188,52 @@ object Pkpass {
             } else {
                 trip.route
             }
-        return buildJsonObject {
-            putAll(baseFields(FLIGHT_PASS_TYPE, serial, "Flight ${trip.route}".trim()))
-            isoInstant(departure)?.let { put("relevantDate", it) }
-            isoInstant(arrival)?.let { put("expirationDate", it) }
-            barcode(reference.ifBlank { serial })?.let { put("barcode", it) }
+        return FlightPassDetails(origin, destination, departure, arrival, passenger, flights, fullRoute)
+    }
+
+    private fun buildBoardingPassObject(
+        trip: BookedTrip,
+        order: OrderDetailDto?,
+        reference: String,
+        details: FlightPassDetails,
+    ): JsonObject =
+        buildJsonObject {
+            put("transitType", "PKTransitTypeAir")
             put(
-                "boardingPass",
-                buildJsonObject {
-                    put("transitType", "PKTransitTypeAir")
-                    put(
-                        "primaryFields",
-                        fields(field("origin", "From", origin), field("destination", "To", destination)),
-                    )
-                    put(
-                        "secondaryFields",
-                        fields(
-                            field(
-                                "passenger",
-                                "Passenger",
-                                passenger,
-                            ),
-                            field(
-                                "flight",
-                                "Flight",
-                                flights.joinToString(" · ").ifBlank {
-                                    null
-                                },
-                            ),
-                        ),
-                    )
-                    put(
-                        "auxiliaryFields",
-                        fields(
-                            field("date", "Date", departure?.take(10)),
-                            field("departure", "Departs", departure?.timePart()),
-                        ),
-                    )
-                    put(
-                        "backFields",
-                        fields(
-                            field("bookingReference", "Booking reference", reference.ifBlank { null }),
-                            field("status", "Status", tripStatusDisplay(trip.status)),
-                            field("route", "Route", fullRoute.ifBlank { null }),
-                            field(
-                                "tickets",
-                                "Ticket numbers",
-                                order?.ticketNumbers?.joinToString(", ")?.ifBlank { null },
-                            ),
-                        ),
-                    )
-                },
+                "primaryFields",
+                fields(
+                    field("origin", "From", details.origin),
+                    field("destination", "To", details.destination),
+                ),
+            )
+            put(
+                "secondaryFields",
+                fields(
+                    field("passenger", "Passenger", details.passenger),
+                    field("flight", "Flight", details.flights.joinToString(" · ").ifBlank { null }),
+                ),
+            )
+            put(
+                "auxiliaryFields",
+                fields(
+                    field("date", "Date", details.departure?.take(ISO_DATE_LENGTH)),
+                    field("departure", "Departs", details.departure?.timePart()),
+                ),
+            )
+            put(
+                "backFields",
+                fields(
+                    field("bookingReference", "Booking reference", reference.ifBlank { null }),
+                    field("status", "Status", tripStatusDisplay(trip.status)),
+                    field("route", "Route", details.fullRoute.ifBlank { null }),
+                    field(
+                        "tickets",
+                        "Ticket numbers",
+                        order?.ticketNumbers?.joinToString(", ")?.ifBlank { null },
+                    ),
+                ),
             )
         }
-    }
 
     private fun stayPass(
         trip: BookedTrip,

@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.library.ui.rememberMessenger
@@ -34,7 +35,7 @@ fun StayConfirmationPage(
     val tripId = trip?.tripId?.ifBlank { route.bookingId } ?: route.bookingId
     val messenger = rememberMessenger()
     var paying by remember { mutableStateOf(false) }
-    var presentWhenReady by remember { mutableStateOf(false) }
+    var presentWhenReady by rememberSaveable { mutableStateOf(false) }
     val cardPayment = rememberCardPayment { result ->
         paying = false
         when (result) {

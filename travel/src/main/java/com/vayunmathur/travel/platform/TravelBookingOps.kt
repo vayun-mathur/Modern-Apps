@@ -1,7 +1,8 @@
 package com.vayunmathur.travel.platform
 
 import androidx.lifecycle.viewModelScope
-import com.vayunmathur.travel.data.AirportCatalog
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.travel.data.BookedTrip
 import com.vayunmathur.travel.data.TRIP_STATUS_PENDING_PAYMENT
 import com.vayunmathur.travel.data.TRIP_STATUS_PROCESSING
@@ -27,6 +28,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 
+private const val BOOKING_OPS_TAG = "Travel.BookingOps"
 private const val DEFAULT_RETRY_SECONDS = 5
 private const val MIN_RETRY_SECONDS = 1
 private const val MAX_RETRY_SECONDS = 30
@@ -222,43 +224,6 @@ fun TravelViewModel.loadSeatMaps() {
     seatMapMutable.value = SeatMapState(cabins = cabins)
 }
 
-/** Load the airline reference list once (for the frequent-flyer picker). */
-fun TravelViewModel.loadAirlines() {
-    if (airlinesMutable.value.isNotEmpty()) return
-    viewModelScope.launch {
-        AirportCatalog.ensureLoaded(getApplication())
-        airlinesMutable.value = AirportCatalog.airlines()
-    }
-}
-
-/** Load the aircraft reference list once, to label segments by aircraft name. */
-fun TravelViewModel.loadAircraft() {
-    if (aircraftMutable.value.isNotEmpty()) return
-    viewModelScope.launch {
-        AirportCatalog.ensureLoaded(getApplication())
-        aircraftMutable.value = AirportCatalog.aircraft()
-    }
-}
-
-/** Load the cities reference list once, to improve place labels. */
-fun TravelViewModel.loadCities() {
-    if (citiesMutable.value.isNotEmpty()) return
-    viewModelScope.launch {
-        AirportCatalog.ensureLoaded(getApplication())
-        citiesMutable.value = AirportCatalog.cities()
-    }
-}
-
-/** Human aircraft name for an IATA aircraft code, falling back to the code. */
-fun TravelViewModel.aircraftName(iataCode: String): String = AirportCatalog.aircraftName(iataCode)
-
-/** City name for an IATA city code, falling back to the code. */
-fun TravelViewModel.cityName(iataCode: String): String = AirportCatalog.cityName(iataCode)
-
-/** Airline name for an IATA code (operating-carrier disclosure), falling back to the code. */
-fun TravelViewModel.airlineName(iataCode: String): String =
-    AirportCatalog.airlineName(iataCode).ifBlank { iataCode }
-
 /** Tap a seat on a segment for one passenger (see [assignSeat]). */
 fun TravelViewModel.toggleSeat(segmentId: String, passengerId: String, seat: SeatElementDto) {
     selectedSeatsMutable.value = assignSeat(selectedSeatsMutable.value, segmentId, passengerId, seat)
@@ -307,8 +272,10 @@ fun TravelViewModel.saveAncillaries(onSaved: () -> Unit) {
                 ancillariesMutable.value = ancillariesMutable.value.copy(loading = false)
                 proceed()
             }
-            .onFailure {
-                ancillariesMutable.value = ancillariesMutable.value.copy(loading = false, error = errorMessage(it))
+            .onFailure { t ->
+                if (t is kotlinx.coroutines.CancellationException) throw t
+                Log.error(BOOKING_OPS_TAG, "Failed to save ancillaries for trip $tripId", t)
+                ancillariesMutable.value = ancillariesMutable.value.copy(loading = false, error = errorMessage(t))
             }
     }
 }
@@ -435,33 +402,40 @@ fun TravelViewModel.pollTrip(tripId: String) {
         var lastPolled: TripDto? = null
         repeat(TRIP_POLL_ROUNDS) { round ->
             if (round > 0) delay(TRIP_POLL_INTERVAL_MS)
-            val result = runCatching { TravelApi.trip(tripId) }
-            if (result.exceptionOrNull() is kotlinx.coroutines.CancellationException) {
-                throw result.exceptionOrNull()!!
+            val trip = fetchTripPollRound(tripId) ?: return@repeat
+            lastPolled = trip
+            updateStoredTrip(trip)
+            if (isActiveTrip()) currentTrip = trip
+            if (!isTripPollingStatus(trip.status)) {
+                if (isActiveTrip()) tripPollMutable.value = TripPollState.Done(trip)
+                return@launch
             }
-            val trip = result.getOrNull()
-            if (trip != null) {
-                lastPolled = trip
-                updateStoredTrip(trip)
-                if (isActiveTrip()) currentTrip = trip
-                if (!isTripPollingStatus(trip.status)) {
-                    if (isActiveTrip()) tripPollMutable.value = TripPollState.Done(trip)
-                    return@launch
-                }
-                if (isActiveTrip()) tripPollMutable.value = TripPollState.Polling
-            }
+            if (isActiveTrip()) tripPollMutable.value = TripPollState.Polling
         }
         // Timed out still pending: surface this trip's last known state.
         if (isActiveTrip()) {
             val last = lastPolled ?: currentTrip?.takeIf { it.tripId == tripId }
-            tripPollMutable.value = if (last != null) TripPollState.Done(last)
-            else TripPollState.Error("Still processing. Pull to refresh.")
+            tripPollMutable.value = if (last != null) {
+                TripPollState.Done(last)
+            } else {
+                TripPollState.Error("Still processing. Pull to refresh.")
+            }
         }
     }
     pollJobs[tripId] = job
     job.invokeOnCompletion {
         if (pollJobs[tripId] === job) pollJobs.remove(tripId)
     }
+}
+
+private suspend fun fetchTripPollRound(tripId: String): TripDto? {
+    val result = runCatching { TravelApi.trip(tripId) }
+    val failure = result.exceptionOrNull()
+    if (failure is kotlinx.coroutines.CancellationException) throw failure
+    if (failure != null) {
+        Log.debug(BOOKING_OPS_TAG, "Transient poll failure for trip $tripId", failure)
+    }
+    return result.getOrNull()
 }
 
 fun TravelViewModel.stopTripPoll() {
@@ -481,6 +455,11 @@ fun TravelViewModel.refreshStoredTrip(orderId: String) {
             .onSuccess { trip ->
                 if (currentTrip == null || currentTrip?.tripId == tripId) currentTrip = trip
                 updateStoredTrip(trip)
+            }
+            .onFailure { t ->
+                if (t is kotlinx.coroutines.CancellationException) throw t
+                Log.error(BOOKING_OPS_TAG, "Failed to refresh stored trip $tripId", t)
+                AppMessages.show(errorMessage(t))
             }
     }
 }
@@ -510,7 +489,12 @@ fun TravelViewModel.tripById(orderId: String): BookedTrip? = bookedTrips.value.f
  * observed list has its first emission.
  */
 suspend fun TravelViewModel.pendingTripIds(): List<String> =
-    runCatching { repository.getAllBookedTrips() }.getOrDefault(emptyList())
+    runCatching { repository.getAllBookedTrips() }
+        .onFailure { t ->
+            if (t is kotlinx.coroutines.CancellationException) throw t
+            Log.error(BOOKING_OPS_TAG, "Failed to read pending trips from Room", t)
+        }
+        .getOrDefault(emptyList())
         .filter {
             it.status == TRIP_STATUS_PENDING_PAYMENT || it.status == TRIP_STATUS_PROCESSING
         }

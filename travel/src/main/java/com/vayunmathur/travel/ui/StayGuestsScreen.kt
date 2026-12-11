@@ -13,10 +13,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -29,8 +33,9 @@ import com.vayunmathur.library.ui.ElevatedCard
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedTextField
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.isExpandedWidth
+import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.travel.R
 import com.vayunmathur.travel.Route
@@ -54,14 +59,15 @@ fun StayGuestsScreen(
     backStack: NavBackStack<Route>,
     actions: StayGuestsActions,
 ) {
-    var givenName by remember { mutableStateOf("") }
-    var familyName by remember { mutableStateOf("") }
-    var bornOn by remember { mutableStateOf("") }
-    var email by remember { mutableStateOf("") }
-    var phone by remember { mutableStateOf("") }
-    var loyaltyProgramme by remember { mutableStateOf("") }
-    var loyaltyNumber by remember { mutableStateOf("") }
+    var givenName by rememberSaveable { mutableStateOf("") }
+    var familyName by rememberSaveable { mutableStateOf("") }
+    var bornOn by rememberSaveable { mutableStateOf("") }
+    var email by rememberSaveable { mutableStateOf("") }
+    var phone by rememberSaveable { mutableStateOf("") }
+    var loyaltyProgramme by rememberSaveable { mutableStateOf("") }
+    var loyaltyNumber by rememberSaveable { mutableStateOf("") }
 
+    val wide = isExpandedWidth()
     val loading = booking is StayBookingState.Loading
     AppScaffold(
         title = stringResource(R.string.guest_details),
@@ -92,27 +98,34 @@ fun StayGuestsScreen(
                         )
                     }
                 }
-                OutlinedTextField(
-                    givenName,
-                    { givenName = it },
-                    label = { Text(stringResource(R.string.given_name)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.PersonName,
-                        imeAction = ImeAction.Next,
-                    ),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    familyName,
-                    { familyName = it },
-                    label = { Text(stringResource(R.string.family_name)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.PersonName,
-                        imeAction = ImeAction.Next,
-                    ),
-                    modifier = Modifier.fillMaxWidth(),
+                AdaptiveFieldPair(
+                    wide = wide,
+                    first = { mod ->
+                        OutlinedTextField(
+                            givenName,
+                            { givenName = it },
+                            label = { Text(stringResource(R.string.given_name)) },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.PersonName,
+                                imeAction = ImeAction.Next,
+                            ),
+                            modifier = mod,
+                        )
+                    },
+                    second = { mod ->
+                        OutlinedTextField(
+                            familyName,
+                            { familyName = it },
+                            label = { Text(stringResource(R.string.family_name)) },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.PersonName,
+                                imeAction = ImeAction.Next,
+                            ),
+                            modifier = mod,
+                        )
+                    },
                 )
                 val today = remember { todayLocal() }
                 DateField(
@@ -124,27 +137,34 @@ fun StayGuestsScreen(
                     dateFormat = DateString::monthDayYear,
                     maxDate = today,
                 )
-                OutlinedTextField(
-                    email,
-                    { email = it },
-                    label = { Text(stringResource(UiR.string.email)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Email,
-                        imeAction = ImeAction.Next,
-                    ),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    phone,
-                    { phone = it },
-                    label = { Text(stringResource(R.string.phone_e_g_14155550123)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Phone,
-                        imeAction = ImeAction.Next,
-                    ),
-                    modifier = Modifier.fillMaxWidth(),
+                AdaptiveFieldPair(
+                    wide = wide,
+                    first = { mod ->
+                        OutlinedTextField(
+                            email,
+                            { email = it },
+                            label = { Text(stringResource(UiR.string.email)) },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Email,
+                                imeAction = ImeAction.Next,
+                            ),
+                            modifier = mod,
+                        )
+                    },
+                    second = { mod ->
+                        OutlinedTextField(
+                            phone,
+                            { phone = it },
+                            label = { Text(stringResource(R.string.phone_e_g_14155550123)) },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Phone,
+                                imeAction = ImeAction.Next,
+                            ),
+                            modifier = mod,
+                        )
+                    },
                 )
                 Text(
                     stringResource(R.string.hotel_loyalty_optional),
@@ -173,7 +193,12 @@ fun StayGuestsScreen(
                     )
                 }
                 (booking as? StayBookingState.Error)?.let {
-                    Text(it.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        it.message,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
                 }
                 Button(
                     onClick = {

@@ -7,6 +7,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.IconAdd
@@ -14,6 +19,7 @@ import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconRemove
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.travel.R
 
 /** A +/- stepper for a small integer count (passengers). */
 @Composable
@@ -24,7 +30,10 @@ fun CountStepper(
     modifier: Modifier = Modifier,
     min: Int = 1,
     max: Int = 9,
+    accessibilityLabel: String = label,
 ) {
+    val decreaseDesc = stringResource(R.string.decrease_count, accessibilityLabel)
+    val increaseDesc = stringResource(R.string.increase_count, accessibilityLabel)
     Row(
         modifier
             .fillMaxWidth()
@@ -40,11 +49,26 @@ fun CountStepper(
             modifier = Modifier.weight(1f),
         )
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { onCount((count - 1).coerceAtLeast(min)) }, enabled = count > min) {
+            IconButton(
+                onClick = { onCount((count - 1).coerceAtLeast(min)) },
+                enabled = count > min,
+                modifier = Modifier.semantics { contentDescription = decreaseDesc },
+            ) {
                 IconRemove()
             }
-            Text("$count", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 8.dp))
-            IconButton(onClick = { onCount((count + 1).coerceAtMost(max)) }, enabled = count < max) {
+            Text(
+                "$count",
+                style = MaterialTheme.typography.titleMedium,
+                modifier =
+                    Modifier
+                        .padding(horizontal = 8.dp)
+                        .semantics { liveRegion = LiveRegionMode.Polite },
+            )
+            IconButton(
+                onClick = { onCount((count + 1).coerceAtMost(max)) },
+                enabled = count < max,
+                modifier = Modifier.semantics { contentDescription = increaseDesc },
+            ) {
                 IconAdd()
             }
         }

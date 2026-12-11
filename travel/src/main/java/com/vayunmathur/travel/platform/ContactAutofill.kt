@@ -1,13 +1,33 @@
 package com.vayunmathur.travel.platform
 
 import android.content.Context
+import android.content.Intent
 import android.database.Cursor
 import android.net.Uri
+import android.os.Build
 import android.provider.ContactsContract
 import android.provider.ContactsContract.CommonDataKinds.Email
 import android.provider.ContactsContract.CommonDataKinds.Event
 import android.provider.ContactsContract.CommonDataKinds.Phone
 import android.provider.ContactsContract.CommonDataKinds.StructuredName
+import android.provider.ContactsPickerSessionContract
+import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.CancellationException
+
+private const val CONTACT_AUTOFILL_TAG = "Travel.ContactAutofill"
+private const val CONTACTS_PICKER_MIN_SDK = 37
+
+/** Builds the Android 17 field-scoped contact picker intent, or null below API 37. */
+fun buildSessionContactPickerIntent(): Intent? {
+    if (Build.VERSION.SDK_INT < CONTACTS_PICKER_MIN_SDK) return null
+    return Intent(ContactsPickerSessionContract.ACTION_PICK_CONTACTS).apply {
+        putStringArrayListExtra(
+            ContactsPickerSessionContract.EXTRA_PICK_CONTACTS_REQUESTED_DATA_FIELDS,
+            ArrayList(REQUESTED_CONTACT_FIELDS),
+        )
+        putExtra(ContactsPickerSessionContract.EXTRA_PICK_CONTACTS_SELECTION_LIMIT, 1)
+    }
+}
 
 /** The subset of a contact used to autofill a passenger form. */
 data class ContactInfo(
@@ -35,11 +55,13 @@ val REQUESTED_CONTACT_FIELDS: List<String> = listOf(
  *
  * Call off the main thread. Returns null if nothing can be read.
  */
-fun readSessionContact(context: Context, sessionUri: Uri): ContactInfo? = try {
-    context.contentResolver.query(sessionUri, DATA_PROJECTION, null, null, null)?.use(::parseContactCursor)
-} catch (_: Exception) {
-    null
-}
+fun readSessionContact(context: Context, sessionUri: Uri): ContactInfo? =
+    runCatching {
+        context.contentResolver.query(sessionUri, DATA_PROJECTION, null, null, null)?.use(::parseContactCursor)
+    }.onFailure { error ->
+        if (error is CancellationException) throw error
+        Log.error(CONTACT_AUTOFILL_TAG, "Failed to read session contact URI", error)
+    }.getOrNull()
 
 /**
  * Shared projection over the generic Data columns. These column names are the

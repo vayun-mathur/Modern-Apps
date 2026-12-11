@@ -3,17 +3,17 @@ package com.vayunmathur.travel.ui.dialogs
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.library.ui.DatePickerDialog
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.travel.R
 import com.vayunmathur.travel.ui.RangeCalendar
 import kotlinx.datetime.LocalDate
+import com.vayunmathur.library.ui.R as UiR
 
 /** A picked date range, dispatched as the `DateRangeDialog` route's result. */
 data class DateRangeSelection(val start: LocalDate, val end: LocalDate)
@@ -37,8 +37,10 @@ fun DateRangeDialogContent(
     onDismiss: () -> Unit,
     onConfirm: (LocalDate, LocalDate) -> Unit,
 ) {
-    var draftStart by remember(start, end) { mutableStateOf(start.toJavaDate()) }
-    var draftEnd by remember(start, end) { mutableStateOf(end.toJavaDate()) }
+    var draftStartIso by rememberSaveable(start, end) { mutableStateOf(start.toJavaDate()?.toString()) }
+    var draftEndIso by rememberSaveable(start, end) { mutableStateOf(end.toJavaDate()?.toString()) }
+    val draftStart = draftStartIso?.toJavaDate()
+    val draftEnd = draftEndIso?.toJavaDate()
     val complete = draftStart != null && draftEnd != null
     DatePickerDialog(
         onDismissRequest = onDismiss,
@@ -63,8 +65,8 @@ fun DateRangeDialogContent(
             start = draftStart,
             end = draftEnd,
             onChange = { s, e ->
-                draftStart = s
-                draftEnd = e
+                draftStartIso = s?.toString()
+                draftEndIso = e?.toString()
             },
             minDate = minDate?.toJavaDate() ?: java.time.LocalDate.now(),
             allowSameDay = allowSameDay,

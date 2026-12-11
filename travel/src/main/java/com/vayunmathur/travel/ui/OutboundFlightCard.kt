@@ -1,6 +1,5 @@
 package com.vayunmathur.travel.ui
 
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -12,7 +11,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -54,10 +56,13 @@ fun OutboundFlightCard(
         if (open) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant
     )
     val bottomRadius = animatedDp(if (open) 4.dp else 16.dp)
+    val toggleStateDesc = stringResource(if (open) R.string.state_expanded else R.string.state_collapsed)
     Column {
         Surface(
             onClick = onToggle,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics(mergeDescendants = true) { stateDescription = toggleStateDesc },
             shape = RoundedCornerShape(16.dp, 16.dp, bottomRadius, bottomRadius),
             color = headerColor,
         ) {
@@ -86,7 +91,7 @@ fun OutboundFlightCard(
                 returns.forEachIndexed { i, offer ->
                     Surface(
                         onClick = { onPickReturn(offer) },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
                         shape = attachedShape(i, returns.size),
                         color = MaterialTheme.colorScheme.surfaceContainerHighest,
                     ) {

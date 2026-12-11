@@ -1,5 +1,4 @@
 package com.vayunmathur.travel.ui
-import com.vayunmathur.travel.R
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -20,41 +19,40 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.util.NavBackStack
-import com.vayunmathur.travel.Route
+import com.vayunmathur.travel.R
 import com.vayunmathur.travel.domain.assignSeat
 import com.vayunmathur.travel.domain.seatHolder
 import com.vayunmathur.travel.domain.seatKey
-import com.vayunmathur.travel.domain.seatedPassengers
 import com.vayunmathur.travel.network.SeatCabinDto
 import com.vayunmathur.travel.network.SeatElementDto
 import com.vayunmathur.travel.network.SeatRowDto
 import com.vayunmathur.travel.platform.SeatMapActions
 import com.vayunmathur.travel.platform.SeatMapState
-import com.vayunmathur.travel.platform.TravelViewModel
-import com.vayunmathur.travel.platform.loadSeatMaps
-import com.vayunmathur.travel.platform.toggleSeat
-import androidx.compose.ui.res.stringResource
+import com.vayunmathur.library.ui.R as UiR
 
 /**
  * The seat picker for one segment, with no dependency on the ViewModel or the back stack so
@@ -70,12 +68,11 @@ fun SeatMapScreen(
     actions: SeatMapActions,
     passengers: List<SeatPassenger> = emptyList(),
 ) {
-    var activePassenger by remember(segmentId, passengers) {
-        mutableStateOf(
-            passengers.firstOrNull { seatKey(segmentId, it.id) !in selectedSeats }?.id
-                ?: passengers.firstOrNull()?.id.orEmpty()
-        )
-    }
+    val defaultPassenger = passengers.firstOrNull { seatKey(segmentId, it.id) !in selectedSeats }?.id
+        ?: passengers.firstOrNull()?.id.orEmpty()
+    var savedPassenger by rememberSaveable(segmentId) { mutableStateOf(defaultPassenger) }
+    val activePassenger =
+        if (passengers.any { it.id == savedPassenger }) savedPassenger else defaultPassenger
     AppScaffold(
         title = stringResource(R.string.choose_seats),
         onNavigateBack = { actions.back() },
@@ -92,29 +89,35 @@ fun SeatMapScreen(
             )
             return@AppScaffold
         }
-        Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()),
-        ) {
-            SeatLegend()
-            if (passengers.size > 1) {
-                SeatPassengerPicker(passengers, segmentId, selectedSeats, activePassenger) { activePassenger = it }
-            }
-            val passengerNumbers = passengers.mapIndexed { i, p -> p.id to i + 1 }.toMap()
-            cabins.forEach { cabin ->
-                CabinView(cabin, segmentId, selectedSeats, passengerNumbers.takeIf { passengers.size > 1 }) { seat ->
-                    actions.toggleSeat(segmentId, activePassenger, seat)
-                    // Move on to the next passenger still without a seat.
-                    val holder = seatHolder(selectedSeats, segmentId, seat.designator)
-                    if (holder == null && passengers.size > 1) {
-                        val after = assignSeat(selectedSeats, segmentId, activePassenger, seat)
-                        passengers.firstOrNull { seatKey(segmentId, it.id) !in after }?.let { activePassenger = it.id }
+        DesktopMaxWidthContainer(Modifier.padding(padding)) {
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+            ) {
+                SeatLegend()
+                if (passengers.size > 1) {
+                    SeatPassengerPicker(passengers, segmentId, selectedSeats, activePassenger) {
+                        savedPassenger = it
                     }
                 }
+                val passengerNumbers = passengers.mapIndexed { i, p -> p.id to i + 1 }.toMap()
+                cabins.forEach { cabin ->
+                    CabinView(cabin, segmentId, selectedSeats, passengerNumbers.takeIf { passengers.size > 1 }) { seat ->
+                        actions.toggleSeat(segmentId, activePassenger, seat)
+                        // Move on to the next passenger still without a seat.
+                        val holder = seatHolder(selectedSeats, segmentId, seat.designator)
+                        if (holder == null && passengers.size > 1) {
+                            val after = assignSeat(selectedSeats, segmentId, activePassenger, seat)
+                            passengers.firstOrNull { seatKey(segmentId, it.id) !in after }?.let {
+                                savedPassenger = it.id
+                            }
+                        }
+                    }
+                }
+                Button(
+                    onClick = { actions.done() },
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                ) { Text(stringResource(UiR.string.done)) }
             }
-            Button(
-                onClick = { actions.done() },
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
-            ) { Text(stringResource(UiR.string.done)) }
         }
     }
 }
@@ -132,16 +135,22 @@ private fun CabinView(
             cabin.cabinClass.replace('_', ' ').replaceFirstChar { it.uppercase() },
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier = Modifier
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .semantics { heading() },
         )
     }
     val layout = remember(cabin) { computeLayout(cabin) }
     // Rows share one horizontal scroll so columns stay aligned across the cabin.
-    Column(
-        Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(GAP),
-    ) {
-        cabin.rows.forEach { row -> SeatRowView(row, layout, segmentId, selectedSeats, passengerNumbers, onToggle) }
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Column(
+            Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(GAP),
+        ) {
+            cabin.rows.forEach { row ->
+                SeatRowView(row, layout, segmentId, selectedSeats, passengerNumbers, onToggle)
+            }
+        }
     }
 }
 
@@ -195,12 +204,31 @@ private fun SeatChip(seat: SeatElementDto, selected: Boolean, badge: String?, on
     val price = seat.totalAmount?.let { amt ->
         formatMoney(amt, seat.totalCurrency ?: "USD")
     }
+    val seatDescription = when {
+        selected && badge != null -> stringResource(R.string.seat_selected_by_desc, seat.designator, badge)
+        selected -> stringResource(R.string.seat_selected_desc, seat.designator)
+        seat.available && price != null -> stringResource(R.string.seat_available_price_desc, seat.designator, price)
+        seat.available -> stringResource(R.string.seat_available_desc, seat.designator)
+        else -> stringResource(R.string.seat_taken_desc, seat.designator)
+    }
     Box(
         Modifier
             .size(CELL)
             .clip(RoundedCornerShape(6.dp))
             .background(bg)
-            .let { if (seat.available) it.clickable { onClick() } else it },
+            .let {
+                if (seat.available) {
+                    it.clickable(role = Role.Checkbox, onClick = onClick)
+                } else {
+                    it
+                }
+            }
+            .semantics(mergeDescendants = true) {
+                contentDescription = seatDescription
+                if (seat.available) {
+                    this.selected = selected
+                }
+            },
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -260,7 +288,7 @@ private fun AmenityBand(type: String?, columns: Int) {
     }
 }
 
-private val CELL = 44.dp
+private val CELL = 48.dp
 private val GAP = 4.dp
 private val AISLE = 22.dp
 

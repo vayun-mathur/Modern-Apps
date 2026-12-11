@@ -270,7 +270,7 @@
     <!-- Messenger: pass opened in a wallet app. Sentence -->
     <string name="wallet_pass_opened">Pass opened in your wallet. Unsigned passes show as Unverified.</string>
     <!-- Messenger: no wallet app, pass shared instead. Sentence -->
-    <string name="wallet_pass_shared">No wallet app found, so the pass was shared instead. Unsigned passes show as Unverified.</string>
+    <string name="wallet_pass_shared">No wallet app found; pass shared as unverified.</string>
     <!-- Messenger: pass export failed. Sentence -->
     <string name="wallet_pass_failed">Could not create the wallet pass.</string>
 
@@ -438,4 +438,44 @@
     <string name="no_offer_selected">No offer selected.</string>
     <!-- Snackbar: payment sheet could not be launched. Sentence -->
     <string name="payment_unavailable">Payment unavailable. Try again.</string>
+
+    <!-- Accessibility: decrement stepper button. %1$s = item label e.g. Adults -->
+    <string name="decrease_count">Decrease <xliff:g id="label" example="Adults">%1$s</xliff:g></string>
+    <!-- Accessibility: increment stepper button. %1$s = item label e.g. Adults -->
+    <string name="increase_count">Increase <xliff:g id="label" example="Adults">%1$s</xliff:g></string>
+    <!-- Accessibility: swap origin and destination airports button -->
+    <string name="swap_airports">Swap origin and destination</string>
+    <!-- Accessibility: remove saved profile or frequent flyer item. %1$s = item name -->
+    <string name="remove_item">Remove <xliff:g id="item" example="United">%1$s</xliff:g></string>
+    <!-- Accessibility: passenger count button on search form. %1$d = total passengers -->
+    <plurals name="passengers_field_desc">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> passenger</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> passengers</item>
+    </plurals>
+    <!-- Accessibility: infant in seat stepper label -->
+    <string name="infants_in_seat_desc">Infants in seat</string>
+    <!-- Accessibility: infant on lap stepper label -->
+    <string name="infants_on_lap_desc">Infants on lap</string>
+    <!-- Accessibility: available free seat. %1$s = designator e.g. 14A -->
+    <string name="seat_available_desc">Seat <xliff:g id="seat" example="14A">%1$s</xliff:g>, available</string>
+    <!-- Accessibility: available paid seat. %1$s = designator, %2$s = price -->
+    <string name="seat_available_price_desc">Seat <xliff:g id="seat" example="14A">%1$s</xliff:g>, available, <xliff:g id="price" example="$24.00">%2$s</xliff:g></string>
+    <!-- Accessibility: selected seat. %1$s = designator -->
+    <string name="seat_selected_desc">Seat <xliff:g id="seat" example="14A">%1$s</xliff:g>, selected</string>
+    <!-- Accessibility: selected seat with passenger badge. %1$s = designator, %2$s = badge e.g. P1 -->
+    <string name="seat_selected_by_desc">Seat <xliff:g id="seat" example="14A">%1$s</xliff:g>, selected for <xliff:g id="passenger" example="P1">%2$s</xliff:g></string>
+    <!-- Accessibility: unavailable seat. %1$s = designator -->
+    <string name="seat_taken_desc">Seat <xliff:g id="seat" example="15A">%1$s</xliff:g>, taken</string>
+    <!-- Accessibility: previous month button in calendar -->
+    <string name="previous_month">Previous month</string>
+    <!-- Accessibility: next month button in calendar -->
+    <string name="next_month">Next month</string>
+    <!-- Accessibility: expanded card state -->
+    <string name="state_expanded">Expanded</string>
+    <!-- Accessibility: collapsed card state -->
+    <string name="state_collapsed">Collapsed</string>
+    <!-- Accessibility: refresh trip status button. %1$s = route -->
+    <string name="refresh_trip_desc">Refresh <xliff:g id="route" example="SFO to JFK">%1$s</xliff:g></string>
+    <!-- Messenger: contacts picker unavailable -->
+    <string name="contact_picker_unavailable">Contacts picker unavailable.</string>
 </resources>

@@ -1,6 +1,7 @@
 package com.vayunmathur.travel.platform
 
 import androidx.lifecycle.viewModelScope
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.travel.data.AirportCatalog
 import com.vayunmathur.travel.data.RecentSearch
 import com.vayunmathur.travel.data.Vertical
@@ -15,7 +16,12 @@ import kotlinx.coroutines.launch
 /** Airport/city suggestions for [query] from the offline catalog; never throws. */
 suspend fun TravelViewModel.autocomplete(query: String): List<PlaceDto> {
     AirportCatalog.ensureLoaded(getApplication())
-    return runCatching { AirportCatalog.search(query) }.getOrDefault(emptyList())
+    return runCatching { AirportCatalog.search(query) }
+        .onFailure { t ->
+            if (t is kotlinx.coroutines.CancellationException) throw t
+            Log.error("Travel.SearchOps", "Airport autocomplete failed", t)
+        }
+        .getOrDefault(emptyList())
 }
 
 /** Parsed first-leg details used for the recent-search label, plus the return date of a second leg. */
@@ -245,3 +251,40 @@ fun TravelViewModel.loadPartialFares(outboundSignature: String, inboundSignature
 fun TravelViewModel.partialOfferById(offerId: String): OfferDto? =
     partialFlowMutable.value.allOffers.find { it.offerId == offerId }
         ?: partialFlowMutable.value.offers.find { it.offerId == offerId }
+
+/** Load the airline reference list once (for the frequent-flyer picker). */
+fun TravelViewModel.loadAirlines() {
+    if (airlinesMutable.value.isNotEmpty()) return
+    viewModelScope.launch {
+        AirportCatalog.ensureLoaded(getApplication())
+        airlinesMutable.value = AirportCatalog.airlines()
+    }
+}
+
+/** Load the aircraft reference list once, to label segments by aircraft name. */
+fun TravelViewModel.loadAircraft() {
+    if (aircraftMutable.value.isNotEmpty()) return
+    viewModelScope.launch {
+        AirportCatalog.ensureLoaded(getApplication())
+        aircraftMutable.value = AirportCatalog.aircraft()
+    }
+}
+
+/** Load the cities reference list once, to improve place labels. */
+fun TravelViewModel.loadCities() {
+    if (citiesMutable.value.isNotEmpty()) return
+    viewModelScope.launch {
+        AirportCatalog.ensureLoaded(getApplication())
+        citiesMutable.value = AirportCatalog.cities()
+    }
+}
+
+/** Human aircraft name for an IATA aircraft code, falling back to the code. */
+fun TravelViewModel.aircraftName(iataCode: String): String = AirportCatalog.aircraftName(iataCode)
+
+/** City name for an IATA city code, falling back to the code. */
+fun TravelViewModel.cityName(iataCode: String): String = AirportCatalog.cityName(iataCode)
+
+/** Airline name for an IATA code (operating-carrier disclosure), falling back to the code. */
+fun TravelViewModel.airlineName(iataCode: String): String =
+    AirportCatalog.airlineName(iataCode).ifBlank { iataCode }

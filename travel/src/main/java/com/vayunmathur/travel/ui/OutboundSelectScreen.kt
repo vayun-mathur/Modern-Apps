@@ -1,8 +1,11 @@
 package com.vayunmathur.travel.ui
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
@@ -25,7 +28,7 @@ fun OutboundSelectScreen(state: PartialFlowState, actions: OutboundSelectActions
             out to groupInboundSlices(state.allOffers, sliceSignature(out.slices[0]))
         }
     }
-    val expanded = remember { mutableStateListOf<String>() }
+    var expanded by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
     PartialScaffold(
         title = stringResource(R.string.choose_flights),
         subtitle = stringResource(R.string.step_1_of_2),
@@ -41,7 +44,9 @@ fun OutboundSelectScreen(state: PartialFlowState, actions: OutboundSelectActions
                     outbound = outbound,
                     returns = returns,
                     expanded = signature in expanded,
-                    onToggle = { if (!expanded.remove(signature)) expanded.add(signature) },
+                    onToggle = {
+                        expanded = if (signature in expanded) expanded - signature else expanded + signature
+                    },
                     onPickReturn = { offer -> actions.pickReturn(offer, signature) },
                 )
             }

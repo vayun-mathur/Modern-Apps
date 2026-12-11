@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.vayunmathur.library.ui.IconCalendar
 import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Text
@@ -78,10 +81,12 @@ internal fun DateFieldBox(label: String, display: String, onClick: () -> Unit, m
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
+        val fieldDesc = if (display.isBlank()) label else "$label: $display"
         Box(
             Modifier
                 .matchParentSize()
-                .clickable(onClick = onClick)
+                .clickable(role = Role.Button, onClick = onClick)
+                .semantics { contentDescription = fieldDesc },
         )
     }
 }

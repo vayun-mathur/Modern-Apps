@@ -15,10 +15,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.AssistChip
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.ElevatedCard
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.IconButton
@@ -63,7 +67,7 @@ fun TripsScreen(
             Box(Modifier.fillMaxSize().padding(padding))
             return@AppScaffold
         }
-        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+        DesktopMaxWidthContainer(modifier = Modifier.padding(padding)) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(vertical = 8.dp),
@@ -92,9 +96,17 @@ fun TripsScreen(
 }
 
 @Composable
-private fun LocalTripCard(trip: BookedTrip, onClick: () -> Unit, onRefresh: () -> Unit) {
+private fun LocalTripCard(
+    trip: BookedTrip,
+    onClick: () -> Unit,
+    onRefresh: () -> Unit,
+) {
+    val refreshDesc = stringResource(R.string.refresh_trip_desc, trip.route)
     ElevatedCard(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clickable { onClick() },
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .clickable(role = Role.Button, onClick = onClick),
     ) {
         Row(
             Modifier.fillMaxWidth().padding(16.dp),
@@ -133,7 +145,10 @@ private fun LocalTripCard(trip: BookedTrip, onClick: () -> Unit, onRefresh: () -
                     color = MaterialTheme.colorScheme.primary,
                 )
                 if (isTripPollingStatus(trip.status)) {
-                    IconButton(onClick = onRefresh) { IconRefresh() }
+                    IconButton(
+                        onClick = onRefresh,
+                        modifier = Modifier.semantics { contentDescription = refreshDesc },
+                    ) { IconRefresh() }
                 }
             }
         }

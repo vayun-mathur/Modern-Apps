@@ -103,7 +103,15 @@ interface HomeActions {
     fun onFlightState(state: com.vayunmathur.travel.ui.FlightFormState) {}
     fun onStayState(state: com.vayunmathur.travel.ui.StayFormState) {}
     fun searchFlights(query: FlightQuery) {}
-    fun searchStays(place: String, checkIn: String, checkOut: String, rooms: Int, adults: Int, latitude: Double?, longitude: Double?) {}
+    fun searchStays(
+        place: String,
+        checkIn: String,
+        checkOut: String,
+        rooms: Int,
+        adults: Int,
+        latitude: Double?,
+        longitude: Double?,
+    ) {}
     fun openTrips() {}
     fun openSettings() {}
     fun clearRecents() {}
@@ -113,6 +121,7 @@ interface HomeActions {
     fun selectFlights() {}
     fun selectStays() {}
 
+    /** Default no-op implementation for previews and tests. */
     companion object {
         val Noop: HomeActions = object : HomeActions {}
     }
@@ -124,6 +133,7 @@ interface OfferReviewActions {
     fun refreshOffer(offerId: String) {}
     fun back() {}
 
+    /** Default no-op implementation for previews and tests. */
     companion object {
         val Noop: OfferReviewActions = object : OfferReviewActions {}
     }
@@ -134,6 +144,7 @@ interface OutboundSelectActions {
     fun pickReturn(offer: OfferDto, outboundSignature: String) {}
     fun back() {}
 
+    /** Default no-op implementation for previews and tests. */
     companion object {
         val Noop: OutboundSelectActions = object : OutboundSelectActions {}
     }
@@ -144,6 +155,7 @@ interface FareSelectActions {
     fun selectFare(offer: OfferDto) {}
     fun back() {}
 
+    /** Default no-op implementation for previews and tests. */
     companion object {
         val Noop: FareSelectActions = object : FareSelectActions {}
     }
@@ -158,6 +170,7 @@ interface AncillariesActions {
     fun continueToPayment(offer: OfferDto) {}
     fun back() {}
 
+    /** Default no-op implementation for previews and tests. */
     companion object {
         val Noop: AncillariesActions = object : AncillariesActions {}
     }
@@ -170,6 +183,7 @@ interface PassengersActions {
     fun createTrip() {}
     fun back() {}
 
+    /** Default no-op implementation for previews and tests. */
     companion object {
         val Noop: PassengersActions = object : PassengersActions {}
     }
@@ -182,6 +196,7 @@ interface PaymentActions {
     fun retryCheckout() {}
     fun back() {}
 
+    /** Default no-op implementation for previews and tests. */
     companion object {
         val Noop: PaymentActions = object : PaymentActions {}
     }
@@ -197,6 +212,7 @@ interface ConfirmationActions {
     fun viewTrips() {}
     fun backToSearch() {}
 
+    /** Default no-op implementation for previews and tests. */
     companion object {
         val Noop: ConfirmationActions = object : ConfirmationActions {}
     }
@@ -208,6 +224,7 @@ interface StayConfirmationActions {
     fun refreshStatus() {}
     fun done() {}
 
+    /** Default no-op implementation for previews and tests. */
     companion object {
         val Noop: StayConfirmationActions = object : StayConfirmationActions {}
     }
@@ -219,6 +236,7 @@ interface CancellationActions {
     fun done() {}
     fun back() {}
 
+    /** Default no-op implementation for previews and tests. */
     companion object {
         val Noop: CancellationActions = object : CancellationActions {}
     }
@@ -232,6 +250,7 @@ interface ChangeActions {
     fun done() {}
     fun back() {}
 
+    /** Default no-op implementation for previews and tests. */
     companion object {
         val Noop: ChangeActions = object : ChangeActions {}
     }
@@ -243,6 +262,7 @@ interface TripsActions {
     fun refreshTrip(trip: com.vayunmathur.travel.data.BookedTrip) {}
     fun back() {}
 
+    /** Default no-op implementation for previews and tests. */
     companion object {
         val Noop: TripsActions = object : TripsActions {}
     }
@@ -256,6 +276,7 @@ interface SettingsActions {
     fun createCustomer(email: String, given: String, family: String, phone: String) {}
     fun back() {}
 
+    /** Default no-op implementation for previews and tests. */
     companion object {
         val Noop: SettingsActions = object : SettingsActions {}
     }
@@ -266,6 +287,7 @@ interface StayDetailActions {
     fun openRate(rateId: String) {}
     fun back() {}
 
+    /** Default no-op implementation for previews and tests. */
     companion object {
         val Noop: StayDetailActions = object : StayDetailActions {}
     }
@@ -276,6 +298,7 @@ interface StayGuestsActions {
     fun bookStay(guest: com.vayunmathur.travel.network.StayGuestInputDto, email: String, phone: String) {}
     fun back() {}
 
+    /** Default no-op implementation for previews and tests. */
     companion object {
         val Noop: StayGuestsActions = object : StayGuestsActions {}
     }

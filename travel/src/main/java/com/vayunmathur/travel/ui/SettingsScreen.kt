@@ -12,17 +12,23 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.IconButton
@@ -55,54 +61,68 @@ fun SettingsScreen(
         title = stringResource(UiR.string.settings),
         onNavigateBack = { actions.back() },
     ) { padding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Text(stringResource(R.string.frequent_flyer_numbers), style = MaterialTheme.typography.titleMedium)
-
-            if (frequentFlyers.isEmpty()) {
+        DesktopMaxWidthContainer(Modifier.padding(padding)) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
                 Text(
-                    stringResource(R.string.no_frequent_flyer_numbers_saved_yet),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    stringResource(R.string.frequent_flyer_numbers),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.semantics { heading() },
                 )
-            } else {
-                frequentFlyers.forEach { ff ->
-                    FrequentFlyerRow(ff) { actions.removeFrequentFlyer(ff.airlineIata) }
+
+                if (frequentFlyers.isEmpty()) {
+                    Text(
+                        stringResource(R.string.no_frequent_flyer_numbers_saved_yet),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    frequentFlyers.forEach { ff ->
+                        FrequentFlyerRow(ff) { actions.removeFrequentFlyer(ff.airlineIata) }
+                    }
                 }
-            }
 
-            AddFrequentFlyerForm(airlines = airlines) { iata, number, name ->
-                actions.saveFrequentFlyer(iata, number, name)
-            }
+                AddFrequentFlyerForm(airlines = airlines) { iata, number, name ->
+                    actions.saveFrequentFlyer(iata, number, name)
+                }
 
-            HorizontalDivider()
+                HorizontalDivider()
 
-            Text(stringResource(R.string.booking_profiles), style = MaterialTheme.typography.titleMedium)
-
-            if (customers.isEmpty()) {
                 Text(
-                    stringResource(R.string.no_profiles_yet),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    stringResource(R.string.booking_profiles),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.semantics { heading() },
                 )
-            } else {
-                customers.forEach { customer ->
-                    CustomerRow(customer = customer, onDelete = { actions.removeCustomer(customer.id) })
+
+                if (customers.isEmpty()) {
+                    Text(
+                        stringResource(R.string.no_profiles_yet),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    customers.forEach { customer ->
+                        CustomerRow(customer = customer, onDelete = { actions.removeCustomer(customer.id) })
+                    }
                 }
-            }
 
-            customerError?.let {
-                Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-            }
+                customerError?.let {
+                    Text(
+                        it,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
 
-            AddCustomerForm { email, given, family, phone ->
-                actions.createCustomer(email, given, family, phone)
+                AddCustomerForm { email, given, family, phone ->
+                    actions.createCustomer(email, given, family, phone)
+                }
             }
         }
     }
@@ -110,6 +130,7 @@ fun SettingsScreen(
 
 @Composable
 private fun CustomerRow(customer: Customer, onDelete: () -> Unit) {
+    val removeDesc = stringResource(R.string.remove_item, customer.displayName)
     OutlinedCard(modifier = Modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth().padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
@@ -131,7 +152,10 @@ private fun CustomerRow(customer: Customer, onDelete: () -> Unit) {
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            IconButton(onClick = onDelete) { IconDelete() }
+            IconButton(
+                onClick = onDelete,
+                modifier = Modifier.semantics { contentDescription = removeDesc },
+            ) { IconDelete() }
         }
     }
 }
@@ -141,10 +165,10 @@ private fun CustomerRow(customer: Customer, onDelete: () -> Unit) {
 private fun AddCustomerForm(
     onAdd: (email: String, given: String, family: String, phone: String) -> Unit,
 ) {
-    var email by remember { mutableStateOf("") }
-    var given by remember { mutableStateOf("") }
-    var family by remember { mutableStateOf("") }
-    var phone by remember { mutableStateOf("") }
+    var email by rememberSaveable { mutableStateOf("") }
+    var given by rememberSaveable { mutableStateOf("") }
+    var family by rememberSaveable { mutableStateOf("") }
+    var phone by rememberSaveable { mutableStateOf("") }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.add_a_profile), style = MaterialTheme.typography.titleSmall)
@@ -210,6 +234,8 @@ private fun AddCustomerForm(
 
 @Composable
 private fun FrequentFlyerRow(ff: FrequentFlyer, onDelete: () -> Unit) {
+    val label = ff.airlineName.ifBlank { ff.airlineIata }
+    val removeDesc = stringResource(R.string.remove_item, label)
     OutlinedCard(modifier = Modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth().padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
@@ -218,7 +244,7 @@ private fun FrequentFlyerRow(ff: FrequentFlyer, onDelete: () -> Unit) {
         ) {
             Column(Modifier.weight(1f)) {
                 Text(
-                    ff.airlineName.ifBlank { ff.airlineIata },
+                    label,
                     style = MaterialTheme.typography.titleSmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -231,7 +257,10 @@ private fun FrequentFlyerRow(ff: FrequentFlyer, onDelete: () -> Unit) {
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            IconButton(onClick = onDelete) { IconDelete() }
+            IconButton(
+                onClick = onDelete,
+                modifier = Modifier.semantics { contentDescription = removeDesc },
+            ) { IconDelete() }
         }
     }
 }
@@ -242,8 +271,8 @@ private fun AddFrequentFlyerForm(
     airlines: List<AirlineDto>,
     onAdd: (iata: String, number: String, name: String) -> Unit,
 ) {
-    var iata by remember { mutableStateOf("") }
-    var number by remember { mutableStateOf("") }
+    var iata by rememberSaveable { mutableStateOf("") }
+    var number by rememberSaveable { mutableStateOf("") }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.add_a_number), style = MaterialTheme.typography.titleSmall)

@@ -4,14 +4,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.ListDetailPage
 import com.vayunmathur.library.util.ListPage
 import com.vayunmathur.library.util.LoadingPage
-import com.vayunmathur.library.util.LocalNavResultRegistry
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.MorphPage
 import com.vayunmathur.library.util.OpenSettingsIfRequested
@@ -28,7 +25,6 @@ import com.vayunmathur.travel.ui.HomePage
 import com.vayunmathur.travel.ui.OfferReviewPage
 import com.vayunmathur.travel.ui.OrderDetailPage
 import com.vayunmathur.travel.ui.OutboundSelectPage
-import com.vayunmathur.travel.ui.PassengerMix
 import com.vayunmathur.travel.ui.PassengersPage
 import com.vayunmathur.travel.ui.PaymentPage
 import com.vayunmathur.travel.ui.SeatMapPage
@@ -39,11 +35,7 @@ import com.vayunmathur.travel.ui.StayGuestsPage
 import com.vayunmathur.travel.ui.StayResultsPage
 import com.vayunmathur.travel.ui.TravelLoadingScreen
 import com.vayunmathur.travel.ui.TripsPage
-import com.vayunmathur.travel.ui.dialogs.DatePickerDialogContent
-import com.vayunmathur.travel.ui.dialogs.DateRangeDialogContent
-import com.vayunmathur.travel.ui.dialogs.DateRangeSelection
-import com.vayunmathur.travel.ui.dialogs.PassengerPickerDialogContent
-import kotlinx.coroutines.launch
+import com.vayunmathur.travel.ui.travelDialogEntries
 
 @Composable
 fun Navigation(viewModel: TravelViewModel) {
@@ -54,11 +46,12 @@ fun Navigation(viewModel: TravelViewModel) {
     viewModel.bookedTrips.collectAsStateWithLifecycle()
     viewModel.frequentFlyers.collectAsStateWithLifecycle()
     viewModel.customers.collectAsStateWithLifecycle()
-    val backStack = rememberLoadingNavBackStack<Route>(
-        loading = Route.Loading,
-        ready = hasLoaded,
-        target = { Route.FlightsHome },
-    )
+    val backStack =
+        rememberLoadingNavBackStack<Route>(
+            loading = Route.Loading,
+            ready = hasLoaded,
+            target = { Route.FlightsHome },
+        )
     // Land on settings when opened from the system App Info page.
     backStack.OpenSettingsIfRequested(Route.Settings)
     Box(Modifier.fillMaxSize()) {
@@ -88,54 +81,7 @@ fun Navigation(viewModel: TravelViewModel) {
             entry<Route.StayConfirmation> { StayConfirmationPage(backStack, viewModel, it) }
             entry<Route.Trips>(metadata = ListPage()) { TripsPage(backStack, viewModel) }
             entry<Route.Settings> { SettingsPage(backStack, viewModel) }
-            entry<Route.DatePickerDialog>(metadata = DialogPage()) { route ->
-                val registry = LocalNavResultRegistry.current
-                val scope = rememberCoroutineScope()
-                DatePickerDialogContent(
-                    initialDate = route.initialDate,
-                    minDate = route.minDate,
-                    maxDate = route.maxDate,
-                    onDismiss = { backStack.pop() },
-                    onConfirm = { picked ->
-                        scope.launch { registry.dispatchResult(route.key, picked) }
-                        backStack.pop()
-                    },
-                )
-            }
-            entry<Route.DateRangeDialog>(metadata = DialogPage()) { route ->
-                val registry = LocalNavResultRegistry.current
-                val scope = rememberCoroutineScope()
-                DateRangeDialogContent(
-                    startLabel = route.startLabel,
-                    endLabel = route.endLabel,
-                    start = route.start,
-                    end = route.end,
-                    minDate = route.minDate,
-                    allowSameDay = route.allowSameDay,
-                    onDismiss = { backStack.pop() },
-                    onConfirm = { start, end ->
-                        scope.launch { registry.dispatchResult(route.key, DateRangeSelection(start, end)) }
-                        backStack.pop()
-                    },
-                )
-            }
-            entry<Route.PassengerPickerDialog>(metadata = DialogPage()) { route ->
-                val registry = LocalNavResultRegistry.current
-                val scope = rememberCoroutineScope()
-                PassengerPickerDialogContent(
-                    mix = PassengerMix(
-                        adults = route.adults,
-                        childAges = route.childAges,
-                        infantsInSeat = route.infantsInSeat,
-                        infantsOnLap = route.infantsOnLap,
-                    ),
-                    onDone = { picked ->
-                        scope.launch { registry.dispatchResult(route.key, picked) }
-                        backStack.pop()
-                    },
-                    onCancel = { backStack.pop() },
-                )
-            }
+            travelDialogEntries(backStack)
         }
     }
 }

@@ -1,6 +1,7 @@
 package com.vayunmathur.travel.data
 
 import android.content.Context
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.travel.network.AircraftDto
 import com.vayunmathur.travel.network.AirlineDto
 import com.vayunmathur.travel.network.AirportDto
@@ -135,24 +136,28 @@ object AirportCatalog {
      */
     suspend fun search(query: String, limit: Int = 8): List<PlaceDto> {
         val rows = snapshot?.rows ?: return emptyList()
-        return rankPlaces(query, rows, limit).map { it.toPlaceDto() }
+        return withContext(Dispatchers.Default) {
+            rankPlaces(query, rows, limit).map { it.toPlaceDto() }
+        }
     }
 
     /** Location suggestions for the stays search box, with coordinates. */
     suspend fun staySuggestions(query: String, limit: Int = 8): List<StaySuggestionDto> {
         val rows = snapshot?.rows ?: return emptyList()
-        return rankPlaces(query, rows, limit).map { row ->
-            val label = if (row.type == "airport") {
-                "${row.name} (${row.code})"
-            } else {
-                "${row.city}, ${row.country}"
+        return withContext(Dispatchers.Default) {
+            rankPlaces(query, rows, limit).map { row ->
+                val label = if (row.type == "airport") {
+                    "${row.name} (${row.code})"
+                } else {
+                    "${row.city}, ${row.country}"
+                }
+                StaySuggestionDto(
+                    name = label,
+                    kind = row.type,
+                    latitude = row.latitude,
+                    longitude = row.longitude,
+                )
             }
-            StaySuggestionDto(
-                name = label,
-                kind = row.type,
-                latitude = row.latitude,
-                longitude = row.longitude,
-            )
         }
     }
 
@@ -209,6 +214,8 @@ object AirportCatalog {
             assets.open(name).bufferedReader().useLines { seq ->
                 seq.drop(1).map { line -> line.split('\t') }.toList()
             }
+        }.onFailure { error ->
+            Log.error("Travel.AirportCatalog", "Failed to read bundled asset $name", error)
         }.getOrDefault(emptyList())
 
 

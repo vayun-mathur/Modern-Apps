@@ -1,6 +1,7 @@
 package com.vayunmathur.travel.platform
 
 import androidx.lifecycle.viewModelScope
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.travel.data.AirportCatalog
 import com.vayunmathur.travel.data.BookedTrip
 import com.vayunmathur.travel.data.RecentSearch
@@ -64,7 +65,12 @@ fun TravelViewModel.searchStays(
 /** Accommodation/location suggestions for the stays search box (offline catalog). */
 suspend fun TravelViewModel.staySuggestions(query: String): List<StaySuggestionDto> {
     AirportCatalog.ensureLoaded(getApplication())
-    return runCatching { AirportCatalog.staySuggestions(query) }.getOrDefault(emptyList())
+    return runCatching { AirportCatalog.staySuggestions(query) }
+        .onFailure { t ->
+            if (t is kotlinx.coroutines.CancellationException) throw t
+            Log.error(STAY_OPS_TAG, "Stay suggestions lookup failed", t)
+        }
+        .getOrDefault(emptyList())
 }
 
 fun TravelViewModel.loadStayRates(searchResultId: String, accommodationName: String) {
@@ -101,8 +107,9 @@ fun TravelViewModel.selectStayRate(rateId: String) {
     stayQuoteJob = viewModelScope.launch {
         runCatching { StaysApi.quote(rateId) }
             .onSuccess { stayQuote = it }
-            .onFailure {
-                if (it is kotlinx.coroutines.CancellationException) throw it
+            .onFailure { t ->
+                if (t is kotlinx.coroutines.CancellationException) throw t
+                Log.error(STAY_OPS_TAG, "Pre-fetching stay quote failed for rate $rateId", t)
             }
     }
 }
@@ -139,7 +146,10 @@ fun TravelViewModel.bookStay(guest: StayGuestInputDto, email: String, phone: Str
         val quoteId = stayQuote?.id ?: if (rateId.isNotBlank()) {
             runCatching { StaysApi.quote(rateId) }
                 .onSuccess { stayQuote = it }
-                .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+                .onFailure { t ->
+                    if (t is kotlinx.coroutines.CancellationException) throw t
+                    Log.error(STAY_OPS_TAG, "Retry stay quote failed for rate $rateId", t)
+                }
                 .getOrNull()?.id
         } else {
             null
@@ -237,6 +247,10 @@ private suspend fun TravelViewModel.persistStay(
             currentTrip = trip
             updateStoredTrip(trip)
         }
+        .onFailure { t ->
+            if (t is kotlinx.coroutines.CancellationException) throw t
+            Log.status(STAY_OPS_TAG, "Post-book stay trip refresh failed for ${result.id}", t)
+        }
 }
 
 fun TravelViewModel.clearRecents() {
@@ -249,6 +263,8 @@ internal fun TravelViewModel.recordRecent(search: RecentSearch) {
         repository.trimRecent()
     }
 }
+
+private const val STAY_OPS_TAG = "Travel.StayOps"
 
 /** Length of an ISO `YYYY-MM-DD` date prefix. */
 private const val ISO_DATE_LENGTH = 10

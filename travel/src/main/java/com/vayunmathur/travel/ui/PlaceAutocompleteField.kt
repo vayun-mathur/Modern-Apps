@@ -8,6 +8,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -45,11 +46,11 @@ fun PlaceAutocompleteField(
     modifier: Modifier = Modifier,
     initialText: String = "",
 ) {
-    var text by remember { mutableStateOf(initialText) }
+    var text by rememberSaveable { mutableStateOf(initialText) }
     var suggestions by remember { mutableStateOf<List<PlaceDto>>(emptyList()) }
     var expanded by remember { mutableStateOf(false) }
     // Restoring the saved text must not pop the suggestion menu open.
-    var justSelected by remember { mutableStateOf(initialText.isNotBlank()) }
+    var justSelected by rememberSaveable { mutableStateOf(initialText.isNotBlank()) }
 
     LaunchedEffect(text) {
         if (justSelected) {

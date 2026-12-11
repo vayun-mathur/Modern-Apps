@@ -15,6 +15,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -115,9 +116,9 @@ private fun StaySuggestField(
     initialText: String,
     onSelect: (name: String, latitude: Double?, longitude: Double?, text: String) -> Unit,
 ) {
-    var text by remember { mutableStateOf(initialText) }
+    var text by rememberSaveable { mutableStateOf(initialText) }
     // Restoring the saved text must not pop the suggestion list open.
-    var justSelected by remember { mutableStateOf(initialText.isNotBlank()) }
+    var justSelected by rememberSaveable { mutableStateOf(initialText.isNotBlank()) }
     var suggestions by remember { mutableStateOf<List<com.vayunmathur.travel.network.StaySuggestionDto>>(emptyList()) }
 
     LaunchedEffect(text) {

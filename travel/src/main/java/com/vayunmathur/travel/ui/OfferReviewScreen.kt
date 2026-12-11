@@ -14,12 +14,17 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.AssistChip
 import com.vayunmathur.library.ui.Button
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.ElevatedCard
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.HorizontalDivider
@@ -52,94 +57,100 @@ fun OfferReviewScreen(
         isRefreshing = state.loading,
     ) { padding ->
         val offer = state.offer
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            if (offer == null) {
-                StatusBox(loading = state.loading, error = state.error, isEmpty = !state.loading)
-                return@Column
-            }
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+        DesktopMaxWidthContainer(Modifier.padding(padding)) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                AirlineLogo(
-                    offer.ownerLogoUrl,
-                    offer.ownerIata,
-                    size = 40.dp,
-                    modifier = Modifier.sharedContainer("travel-offer-logo-$offerId"),
-                )
-                Text(
-                    offer.owner.ifBlank { stringResource(R.string.flight) },
-                    style = MaterialTheme.typography.titleLarge,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .weight(1f)
-                        .sharedText("travel-offer-owner-$offerId"),
-                )
-            }
+                if (offer == null) {
+                    StatusBox(loading = state.loading, error = state.error, isEmpty = !state.loading)
+                    return@Column
+                }
 
-            val chips = conditionsLabels(offer.conditions)
-            if (chips.isNotEmpty() || offer.fareBrand.isNotBlank()) {
                 Row(
-                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    if (offer.fareBrand.isNotBlank()) {
-                        AssistChip(onClick = {}, label = { Text(offer.fareBrand) })
+                    AirlineLogo(
+                        offer.ownerLogoUrl,
+                        offer.ownerIata,
+                        size = 40.dp,
+                        modifier = Modifier.sharedContainer("travel-offer-logo-$offerId"),
+                    )
+                    Text(
+                        offer.owner.ifBlank { stringResource(R.string.flight) },
+                        style = MaterialTheme.typography.titleLarge,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .weight(1f)
+                            .sharedText("travel-offer-owner-$offerId"),
+                    )
+                }
+
+                val chips = conditionsLabels(offer.conditions)
+                if (chips.isNotEmpty() || offer.fareBrand.isNotBlank()) {
+                    Row(
+                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        if (offer.fareBrand.isNotBlank()) {
+                            AssistChip(onClick = {}, label = { Text(offer.fareBrand) })
+                        }
+                        chips.forEach { AssistChip(onClick = {}, label = { Text(it) }) }
                     }
-                    chips.forEach { AssistChip(onClick = {}, label = { Text(it) }) }
                 }
-            }
 
-            if (offer.expiresAt.isNotBlank()) {
-                val remaining = rememberSecondsUntil(offer.expiresAt)
-                LaunchedEffect(remaining <= 0L) {
-                    if (remaining <= 0L) actions.refreshOffer(offer.offerId)
+                if (offer.expiresAt.isNotBlank()) {
+                    val remaining = rememberSecondsUntil(offer.expiresAt)
+                    LaunchedEffect(remaining <= 0L) {
+                        if (remaining <= 0L) actions.refreshOffer(offer.offerId)
+                    }
+                    Text(
+                        if (remaining <= 0L) {
+                            stringResource(R.string.refreshing_price)
+                        } else {
+                            stringResource(R.string.price_held, formatCountdown(remaining))
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
-                Text(
-                    if (remaining <= 0L) stringResource(R.string.refreshing_price) else stringResource(R.string.price_held, formatCountdown(remaining)),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+
+                offer.slices.forEachIndexed { index, slice ->
+                    SliceDetailCard(
+                        title = if (offer.slices.size > 1) {
+                            stringResource(if (index == 0) R.string.outbound else R.string.return_label)
+                        } else {
+                            stringResource(R.string.itinerary)
+                        },
+                        slice = slice,
+                    )
+                }
+
+                OfferPoliciesCard(offer)
+                OperatingCarrierCard(offer, airlineName)
+
+                PriceSummaryCard(offer)
+
+                state.error?.let { err ->
+                    Text(
+                        err,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
+
+                Button(
+                    onClick = { actions.continueToPassengers(offer) },
+                    enabled = !state.loading && state.error == null,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(stringResource(R.string.continue_action)) }
             }
-
-            offer.slices.forEachIndexed { index, slice ->
-                SliceDetailCard(
-                    title = if (offer.slices.size > 1) {
-                        stringResource(if (index == 0) R.string.outbound else R.string.return_label)
-                    } else {
-                        stringResource(R.string.itinerary)
-                    },
-                    slice = slice,
-                )
-            }
-
-            OfferPoliciesCard(offer)
-            OperatingCarrierCard(offer, airlineName)
-
-            PriceSummaryCard(offer)
-
-            if (state.error != null) {
-                Text(
-                    state.error!!,
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-
-            Button(
-                onClick = { actions.continueToPassengers(offer) },
-                enabled = !state.loading && state.error == null,
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text(stringResource(R.string.continue_action)) }
         }
     }
 }
@@ -154,6 +165,7 @@ private fun OfferPoliciesCard(offer: OfferDto) {
                 stringResource(R.string.fare_policies),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.semantics { heading() },
             )
             if (baggage.isNotBlank()) {
                 Text(

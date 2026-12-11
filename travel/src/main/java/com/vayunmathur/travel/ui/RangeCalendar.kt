@@ -26,7 +26,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -39,6 +41,7 @@ import com.vayunmathur.library.ui.IconKeyboardArrowRight
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.travel.R
 import com.vayunmathur.travel.domain.nextRange
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
@@ -124,13 +127,17 @@ internal fun RangeCalendar(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Row {
+                val prevDesc = stringResource(R.string.previous_month)
+                val nextDesc = stringResource(R.string.next_month)
                 IconButton(
                     onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } },
                     enabled = pager.currentPage > 0,
+                    modifier = Modifier.semantics { contentDescription = prevDesc },
                 ) { IconKeyboardArrowLeft(tint = MaterialTheme.colorScheme.onSurfaceVariant) }
                 IconButton(
                     onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
                     enabled = pager.currentPage < MONTHS_AHEAD - 1,
+                    modifier = Modifier.semantics { contentDescription = nextDesc },
                 ) { IconKeyboardArrowRight(tint = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
         }
@@ -228,27 +235,41 @@ private fun RowScope.DayCell(
                 Box(Modifier.weight(1f).fillMaxHeight().background(if (rightFilled) band else Color.Transparent))
             }
         }
+        val dayDesc = date.toString()
         Surface(
             onClick = onClick,
             enabled = enabled,
             shape = CircleShape,
-            color = if (selected) colors.primary else Color.Transparent,
-            border = if (today && !selected) BorderStroke(1.dp, colors.primary) else null,
-            modifier = Modifier.size(daySize),
+            color = Color.Transparent,
+            modifier = Modifier
+                .size(cellSize)
+                .semantics(mergeDescendants = true) {
+                    contentDescription = dayDesc
+                    this.selected = selected || inRange
+                },
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Text(
-                    date.dayOfMonth.toString(),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = when {
-                        selected -> colors.onPrimary
-                        !enabled -> colors.onSurface.copy(alpha = 0.38f)
-                        inRange -> colors.onSecondaryContainer
-                        today -> colors.primary
-                        else -> colors.onSurface
-                    },
-                    textAlign = TextAlign.Center,
-                )
+                Surface(
+                    shape = CircleShape,
+                    color = if (selected) colors.primary else Color.Transparent,
+                    border = if (today && !selected) BorderStroke(1.dp, colors.primary) else null,
+                    modifier = Modifier.size(daySize),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            date.dayOfMonth.toString(),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = when {
+                                selected -> colors.onPrimary
+                                !enabled -> colors.onSurface.copy(alpha = 0.38f)
+                                inRange -> colors.onSecondaryContainer
+                                today -> colors.primary
+                                else -> colors.onSurface
+                            },
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
             }
         }
     }

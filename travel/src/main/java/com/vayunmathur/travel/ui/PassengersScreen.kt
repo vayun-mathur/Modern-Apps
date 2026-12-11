@@ -44,12 +44,18 @@ import com.vayunmathur.travel.network.OfferPassengerDto
 import com.vayunmathur.travel.network.PassengerInputDto
 import com.vayunmathur.travel.platform.BookingState
 import com.vayunmathur.travel.platform.PassengersActions
-import com.vayunmathur.travel.platform.REQUESTED_CONTACT_FIELDS
+import com.vayunmathur.travel.platform.buildSessionContactPickerIntent
 import com.vayunmathur.travel.platform.readSessionContact
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.ui.isExpandedWidth
+import com.vayunmathur.library.ui.rememberMessenger
 
 private val TITLES = listOf("mr", "ms", "mrs", "miss")
 
@@ -96,6 +102,7 @@ fun PassengersScreen(
                     missingMessage,
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
             if (profiles.isNotEmpty()) {
@@ -119,7 +126,12 @@ fun PassengersScreen(
             val allInfantsLinked = infantOptions.all { it.first in linkedInfantIds }
             val creating = booking is BookingState.Loading
             (booking as? BookingState.Error)?.let {
-                Text(it.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                Text(
+                    it.message,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
             }
             Button(
                 onClick = { actions.createTrip() },
@@ -148,6 +160,9 @@ private fun PassengerForm(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val messenger = rememberMessenger()
+    val contactPickerUnavailable = stringResource(R.string.contact_picker_unavailable)
+    val wide = isExpandedWidth()
     val type = passengerRef?.type ?: "adult"
     val isAdult = type == "adult"
 
@@ -175,21 +190,12 @@ private fun PassengerForm(
     }
 
     fun importFromContacts() {
-        // The picker only exists from API 37; the guard is repeated here (the button is already
-        // hidden below that) so the API-37-only extras are never read on an older platform.
-        if (android.os.Build.VERSION.SDK_INT < 37) return
-        val intent = android.content.Intent(
-            android.provider.ContactsPickerSessionContract.ACTION_PICK_CONTACTS
-        ).apply {
-            putStringArrayListExtra(
-                android.provider.ContactsPickerSessionContract.EXTRA_PICK_CONTACTS_REQUESTED_DATA_FIELDS,
-                ArrayList(REQUESTED_CONTACT_FIELDS),
-            )
-            putExtra(
-                android.provider.ContactsPickerSessionContract.EXTRA_PICK_CONTACTS_SELECTION_LIMIT, 1,
-            )
-        }
+        val intent = buildSessionContactPickerIntent() ?: return
         runCatching { sessionPicker.launch(intent) }
+            .onFailure { error ->
+                Log.error("Travel.Passengers", "Failed to launch contacts picker", error)
+                messenger.show(contactPickerUnavailable)
+            }
     }
 
     ElevatedCard(Modifier.fillMaxWidth()) {
@@ -221,21 +227,34 @@ private fun PassengerForm(
                 passenger.title,
             ) { onChange(passenger.copy(title = it)) }
 
-            OutlinedTextField(
-                value = passenger.givenName,
-                onValueChange = { onChange(passenger.copy(givenName = it)) },
-                label = { Text(stringResource(R.string.given_name)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.PersonName, imeAction = ImeAction.Next),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            OutlinedTextField(
-                value = passenger.familyName,
-                onValueChange = { onChange(passenger.copy(familyName = it)) },
-                label = { Text(stringResource(R.string.family_name)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.PersonName, imeAction = ImeAction.Next),
-                modifier = Modifier.fillMaxWidth(),
+            AdaptiveFieldPair(
+                wide = wide,
+                first = { mod ->
+                    OutlinedTextField(
+                        value = passenger.givenName,
+                        onValueChange = { onChange(passenger.copy(givenName = it)) },
+                        label = { Text(stringResource(R.string.given_name)) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.PersonName,
+                            imeAction = ImeAction.Next,
+                        ),
+                        modifier = mod,
+                    )
+                },
+                second = { mod ->
+                    OutlinedTextField(
+                        value = passenger.familyName,
+                        onValueChange = { onChange(passenger.copy(familyName = it)) },
+                        label = { Text(stringResource(R.string.family_name)) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.PersonName,
+                            imeAction = ImeAction.Next,
+                        ),
+                        modifier = mod,
+                    )
+                },
             )
 
             val today = remember { todayLocal() }
@@ -257,21 +276,30 @@ private fun PassengerForm(
                 onChange(passenger.copy(gender = it))
             }
 
-            OutlinedTextField(
-                value = passenger.email,
-                onValueChange = { onChange(passenger.copy(email = it)) },
-                label = { Text(if (isAdult) stringResource(UiR.string.email) else stringResource(R.string.email_optional)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            OutlinedTextField(
-                value = passenger.phoneNumber,
-                onValueChange = { onChange(passenger.copy(phoneNumber = it)) },
-                label = { Text(if (isAdult) stringResource(R.string.phone_e_g_14155550123) else stringResource(R.string.phone_optional)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Done),
-                modifier = Modifier.fillMaxWidth(),
+            val emailLabel = stringResource(if (isAdult) UiR.string.email else R.string.email_optional)
+            val phoneLabel = stringResource(if (isAdult) R.string.phone_e_g_14155550123 else R.string.phone_optional)
+            AdaptiveFieldPair(
+                wide = wide,
+                first = { mod ->
+                    OutlinedTextField(
+                        value = passenger.email,
+                        onValueChange = { onChange(passenger.copy(email = it)) },
+                        label = { Text(emailLabel) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+                        modifier = mod,
+                    )
+                },
+                second = { mod ->
+                    OutlinedTextField(
+                        value = passenger.phoneNumber,
+                        onValueChange = { onChange(passenger.copy(phoneNumber = it)) },
+                        label = { Text(phoneLabel) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Done),
+                        modifier = mod,
+                    )
+                },
             )
 
             if (identityRequired || identityMissing.isNotEmpty()) {
@@ -311,30 +339,4 @@ private fun PassengerForm(
             }
         }
     }
-}
-
-private fun passengerLabel(index: Int, total: Int, ref: OfferPassengerDto?): String {
-    val kind = when (ref?.type) {
-        "child" -> ref.age?.let { "Child ($it)" } ?: "Child"
-        "infant_without_seat" -> "Infant"
-        else -> "Adult"
-    }
-    return if (total > 1) "$kind ${index + 1}" else "$kind"
-}
-
-private fun PassengerInputDto.isValid(ref: OfferPassengerDto?, identityRequired: Boolean): Boolean {
-    val isAdult = (ref?.type ?: "adult") == "adult"
-    val base = title.isNotBlank() &&
-        givenName.isNotBlank() &&
-        familyName.isNotBlank() &&
-        bornOn.isNotBlank() &&
-        gender.isNotBlank()
-    val contact = !isAdult || (email.contains("@") && phoneNumber.isNotBlank())
-    val identity = !identityRequired || (
-        identityDocument != null &&
-            identityDocument.uniqueIdentifier.isNotBlank() &&
-            identityDocument.issuingCountryCode.isNotBlank() &&
-            identityDocument.expiresOn.isNotBlank()
-        )
-    return base && contact && identity
 }

@@ -1,24 +1,26 @@
 package com.vayunmathur.travel.ui
-import com.vayunmathur.travel.R
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.library.ui.Button
-import com.vayunmathur.library.ui.rememberIs24Hour
+import com.vayunmathur.library.ui.Checkbox
 import com.vayunmathur.library.ui.DetailScaffold
 import com.vayunmathur.library.ui.ElevatedCard
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
@@ -26,19 +28,12 @@ import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.util.NavBackStack
-import com.vayunmathur.travel.Route
-import com.vayunmathur.travel.domain.isCheckoutUnexpired
-import com.vayunmathur.travel.network.OrderDetailDto
+import com.vayunmathur.library.ui.rememberIs24Hour
+import com.vayunmathur.travel.R
 import com.vayunmathur.travel.network.SliceDto
 import com.vayunmathur.travel.platform.CheckoutState
 import com.vayunmathur.travel.platform.OrderDetailActions
 import com.vayunmathur.travel.platform.OrderDetailUiState
-import com.vayunmathur.travel.platform.TravelViewModel
-import com.vayunmathur.travel.platform.acceptNewPrice
-import com.vayunmathur.travel.platform.loadBookingDetail
-import com.vayunmathur.travel.platform.refreshBookingDetail
-import androidx.compose.ui.res.stringResource
 
 /**
  * A booked trip, with no dependency on the ViewModel or the back stack so it can be
@@ -118,7 +113,12 @@ fun OrderDetailScreen(
             if (pendingCheckout) {
                 val loading = state.checkout is CheckoutState.Loading
                 (state.checkout as? CheckoutState.Error)?.let {
-                    Text(it.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        it.message,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
                 }
                 val fresh = (state.checkout as? CheckoutState.Ready)
                 if (fresh?.checkout?.priceChanged == true) {
@@ -193,10 +193,16 @@ private fun PriceChangeNotice(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .clickable(enabled = !accepted) { onAccept() },
-                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    .defaultMinSize(minHeight = 48.dp)
+                    .toggleable(
+                        value = accepted,
+                        enabled = !accepted,
+                        role = Role.Checkbox,
+                        onValueChange = { if (it) onAccept() },
+                    ),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                com.vayunmathur.library.ui.Checkbox(checked = accepted, onCheckedChange = { if (it) onAccept() })
+                Checkbox(checked = accepted, onCheckedChange = null)
                 Text(
                     stringResource(R.string.accept_new_price),
                     style = MaterialTheme.typography.bodyMedium,
