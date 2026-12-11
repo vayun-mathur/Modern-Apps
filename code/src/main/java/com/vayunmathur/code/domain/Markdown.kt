@@ -140,7 +140,8 @@ private val BOLD = Regex("\\*\\*([^*]+)\\*\\*|__([^_]+)__")
 private val ITALIC = Regex("\\*([^*]+)\\*|_([^_]+)_")
 private val LINK = Regex("\\[([^\\]]+)\\]\\(([^)]+)\\)")
 
-private val UNSAFE_LINK_SCHEME = Regex("^\\s*(?:javascript|vbscript|data):", RegexOption.IGNORE_CASE)
+private val UNSAFE_LINK_SCHEME =
+    Regex("^\\s*(?:javascript|vbscript|data|file|content|intent):", RegexOption.IGNORE_CASE)
 
 /** Applies inline Markdown to already-plain text (escapes HTML first). */
 private fun inlineMarkdown(text: String): String {

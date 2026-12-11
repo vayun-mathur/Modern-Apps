@@ -4,38 +4,42 @@
 
 _Install: ./install code (dev by default)._
 - Gradle: :code / dir: code/
-- Package roots present: ui, data, domain, platform
+- Package roots present: ui, data, domain, platform, intents
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
-- Deps: :library:xr (tree-sitter via Rust JNI, SAF file access)
+- Deps: :library:xr (tree-sitter via Rust JNI, filesystem + external `content://` access)
 - Metadata: metadata_data/code.md (present)
 - Rust: yes / screenshotTest: yes
 
 ## Overview
-**Purpose:** Offline code editor — tree-sitter syntax highlighting, SAF project browsing, git (stage/commit/branch/diff), cross-file search, tabs, command palette, terminal. Handles VIEW/EDIT intents.
+**Purpose:** Offline code editor — tree-sitter syntax highlighting, project browsing over real `File` paths (`MANAGE_EXTERNAL_STORAGE`), git (stage/commit/branch/diff/clone/pull/push), cross-file search, tabs, command palette, terminal, and sandboxed Markdown/HTML/JS preview. Handles validated VIEW/EDIT intents.
 **Key features:**
-- Canvas-rendered editor (`CodeEditor*`: canvas/content/draw/gestures/input/keys) with minimap, folding, completions, diagnostics, outline, merge-conflict UI
+- Canvas-rendered editor (`CodeEditor*`: canvas/content/draw/gestures/input/keys) with minimap, folding, completions, diagnostics, outline, merge-conflict UI, and split panes
 - Tree-sitter highlighting via Rust JNI (`TreeSitterNative`) with regex fallback (`SyntaxHighlighting`); formatting, fuzzy match, text encodings
-- Git panel (`GitPage`, `EditorGitOps`, `GitRepo`, `GitIgnore`), file tree + folder browser, preview + markdown pages, snippets, settings, terminal sessions
-**Architecture / data-flow:** `Navigation.kt` back stack (`Route` in `Route.kt`) starts on `Route.Loading` (`CodeLoadingScreen`) via `rememberLoadingNavBackStack` until `EditorViewModel.hasLoaded` flips true after preferences, saved folder, and session tabs finish loading, then resolves in place to `Route.Editor` → `ui/` editor shell + pages (stateless `*Content` bodies in their own files) → `platform/EditorViewModel` (+ `CodeUiContract`, per-area `Editor*Ops`) → `domain/EditorDocument` over SAF (`FileFiles`, `EditorFileTreeOps`); highlighting flows Rust → `SyntaxHighlighting` → `CodeEditorDraw`; git flows `GitRepo` → `EditorGitOps` → `GitPage`. Project search is declared through the scaffold's `search` slot on `SearchPage`.
+- Git panel (`GitPage`, `EditorGitOps`, `GitRepo`, `GitIgnore`), file tree + folder browser, sandboxed WebView preview + markdown pages, snippets, settings, off-main terminal sessions (plus docked bottom terminal on expanded windows)
+**Architecture / data-flow:** `MainActivity` validates `ACTION_VIEW`/`ACTION_EDIT` intents through `intents/CodeEntryIntents` (`OpenFileIntentContract`, rejecting app-private `file://` URIs and app-owned `content://` authorities). `Navigation.kt` back stack (`Route` in `Route.kt`) starts on `Route.Loading` (`CodeLoadingScreen`) via `rememberLoadingNavBackStack` until `EditorViewModel.hasLoaded` flips true after preferences, saved folder, and session tabs finish loading, then resolves in place to `Route.Editor` → `ui/` editor shell + pages (stateless `*Content` bodies in their own files; wide screens use `CodeWideLayout` for persistent tree + editor + docked terminal and `DesktopMaxWidthContainer` on Search, Settings, Snippets, Git, and FolderBrowser) → `platform/EditorViewModel` (+ `CodeUiContract`, per-area `Editor*Ops`/`Editor*Actions`) → `data/` (`FileFiles`, `EditorPrefs` with DataStore `ReplaceFileCorruptionHandler` + Keystore-sealed git token, `GitRepo`) and `domain/` (`EditorDocument`, `SyntaxHighlighting`, `Markdown`, …). Project search is declared through the scaffold's `search` slot on `SearchPage`.
 
 ## Android XR (same APK on headsets)
 The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost` inside the `AppPermissionsGate`: on headsets with spatial UI the code UI renders in a spatial panel; everywhere else it renders directly, unchanged.
 
 **Dialogs:** every dialog is a `Route.…Dialog` destination with `DialogPage()` metadata, its identity in the route arguments and stateless content under `ui/dialogs/`, entered from `ui/CodeDialogEntries.kt`; screens only report which dialog to open. The snippet language picker is dialog-local sub-state inside `ui/dialogs/SnippetEditDialog.kt`. `Route.Preview` has a screenshot exemption in `Route.kt` (WebView surface).
-**Entry points + reading order:** `MainActivity.kt` → `Navigation.kt` → `ui/EditorScreen.kt` → `platform/EditorViewModel.kt` → `domain/EditorDocument.kt` → `ui/CodeEditor.kt` → `syntax/SyntaxHighlighting.kt`.
+**Security:** `intents/CodeEntryIntents.kt` validates exported VIEW/EDIT intents and `EditorViewModel.openExternal` enforces the same app-private URI check. `PreviewPage` disables file/content access, network loads, DOM storage, and WebView navigation, and enables JavaScript only for HTML/JS previews (never Markdown). `data_extraction_rules.xml` excludes all cloud backup domains while Keystore-sealing `git_token`.
+**Entry points + reading order:** `MainActivity.kt` → `intents/CodeEntryIntents.kt` → `Navigation.kt` → `ui/EditorScreen.kt` → `platform/EditorViewModel.kt` → `domain/EditorDocument.kt` → `ui/CodeEditor.kt` → `domain/syntax/SyntaxHighlighting.kt`.
 **Gotchas:**
-- `syntax/` and `util/` are NOT closed package roots — don't add more files there
+- `util/` holds only `TreeSitterNative.kt` (pinned by Rust JNI FQN with `PACKAGE STRUCTURE EXCEPTION (JNI)`) — don't add other files there
 - Editor state (tabs, undo, cursors) is session-scoped in the ViewModel — file writes go through `EditorSaveOps`, never direct
 - Native highlighting can lag on huge files — regex fallback must stay working, test both paths
+- `PreviewAndMinimapBehaviourTest` reflects `buildPreviewHtml`, `styledDocument`, and `jsRunnerHtml` on `PreviewPageKt` — keep those signatures stable
 
 ## Key files
-### Root + syntax/ — entry and highlighting
+### Root + intents/ + util/ — entry, IPC validation, and JNI
 - com/vayunmathur/code/MainActivity.kt
 - com/vayunmathur/code/Route.kt
 - com/vayunmathur/code/Navigation.kt
-- com/vayunmathur/code/domain/syntax/SyntaxHighlighting.kt
-### ui/ — editor shell, canvas, pages
-- com/vayunmathur/code/ui/CodeLoadingScreen.kt — stateless startup loading screen for `Route.Loading` (editor top bar chrome, scaffold refresh indicator, empty content area)
+- com/vayunmathur/code/intents/CodeEntryIntents.kt — validated VIEW/EDIT intent contract and app-private URI guard
+- com/vayunmathur/code/util/TreeSitterNative.kt — Rust JNI bridge (`PACKAGE STRUCTURE EXCEPTION (JNI)`)
+### ui/ — editor shell, canvas, pages, dialogs
+- com/vayunmathur/code/ui/CodeLoadingScreen.kt — stateless startup loading screen for `Route.Loading`
+- com/vayunmathur/code/ui/EditorPage.kt — ViewModel binding, guarded document picker, expanded docked terminal
 - com/vayunmathur/code/ui/EditorScreen.kt
 - com/vayunmathur/code/ui/CodeEditor.kt
 - com/vayunmathur/code/ui/CodeEditorView.kt
@@ -46,61 +50,48 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/code/ui/CodeEditorGestures.kt
 - com/vayunmathur/code/ui/CodeEditorInput.kt
 - com/vayunmathur/code/ui/CodeEditorKeys.kt
+- com/vayunmathur/code/ui/CodeEditorPlainRow.kt
+- com/vayunmathur/code/ui/CodeEditorWrappedRow.kt
 - com/vayunmathur/code/ui/EditorBody.kt
+- com/vayunmathur/code/ui/SplitEditors.kt
 - com/vayunmathur/code/ui/EditorChrome.kt
 - com/vayunmathur/code/ui/EditorToolbar.kt
+- com/vayunmathur/code/ui/FindBar.kt
 - com/vayunmathur/code/ui/CodeWideLayout.kt
 - com/vayunmathur/code/ui/Minimap.kt
 - com/vayunmathur/code/ui/CommandPalette.kt
 - com/vayunmathur/code/ui/DiffView.kt
 - com/vayunmathur/code/ui/FileTreePane.kt
-- com/vayunmathur/code/ui/FolderBrowserPage.kt
-- com/vayunmathur/code/ui/GitPage.kt
-- com/vayunmathur/code/ui/GitPageSection.kt
+- com/vayunmathur/code/ui/FolderBrowserPage.kt / FolderBrowserContent.kt
+- com/vayunmathur/code/ui/GitPage.kt / GitContent.kt / GitPageSection.kt
 - com/vayunmathur/code/ui/PreviewPage.kt
-- com/vayunmathur/code/ui/SearchPage.kt
-- com/vayunmathur/code/ui/SearchContent.kt
-- com/vayunmathur/code/ui/SettingsPage.kt
-- com/vayunmathur/code/ui/SettingsContent.kt
-- com/vayunmathur/code/ui/SnippetsPage.kt
-- com/vayunmathur/code/ui/SnippetsContent.kt
-- com/vayunmathur/code/ui/TerminalPage.kt
-- com/vayunmathur/code/ui/TerminalContent.kt
-- com/vayunmathur/code/ui/FolderBrowserContent.kt
-- com/vayunmathur/code/ui/GitContent.kt
+- com/vayunmathur/code/ui/SearchPage.kt / SearchContent.kt
+- com/vayunmathur/code/ui/SettingsPage.kt / SettingsContent.kt
+- com/vayunmathur/code/ui/SnippetsPage.kt / SnippetsContent.kt
+- com/vayunmathur/code/ui/TerminalPage.kt / TerminalContent.kt
+- com/vayunmathur/code/ui/CodeScreenEntries.kt
 - com/vayunmathur/code/ui/CodeDialogEntries.kt
-- com/vayunmathur/code/ui/dialogs/ — stateless dialog contents (FuzzyPickerDialog, GoToLineDialog, MergeResolverDialog, NameDialog, ChoiceDialog, SnippetEditDialog, …)
-### util/ — ViewModel, document, ops
-- com/vayunmathur/code/util/EditorViewModel.kt
-- com/vayunmathur/code/util/CodeUiContract.kt
-- com/vayunmathur/code/util/EditorDocument.kt
-- com/vayunmathur/code/util/EditorTabs.kt
-- com/vayunmathur/code/util/EditorInput.kt
-- com/vayunmathur/code/util/EditorSaveOps.kt
-- com/vayunmathur/code/util/EditorSearchOps.kt
-- com/vayunmathur/code/util/EditorFileTreeOps.kt
-- com/vayunmathur/code/util/EditorGitOps.kt
-- com/vayunmathur/code/util/GitRepo.kt
-- com/vayunmathur/code/util/GitIgnore.kt
-- com/vayunmathur/code/util/MergeConflicts.kt
-- com/vayunmathur/code/util/DiffModel.kt
-- com/vayunmathur/code/util/EditorTerminalOps.kt
-- com/vayunmathur/code/util/TerminalSession.kt
-- com/vayunmathur/code/util/Completion.kt
-- com/vayunmathur/code/util/Diagnostics.kt
-- com/vayunmathur/code/util/Outline.kt
-- com/vayunmathur/code/util/FoldRegions.kt
-- com/vayunmathur/code/util/Formatting.kt
-- com/vayunmathur/code/util/FuzzyMatch.kt
-- com/vayunmathur/code/util/Markdown.kt
-- com/vayunmathur/code/util/TextEncoding.kt
-- com/vayunmathur/code/util/FileFiles.kt
-- com/vayunmathur/code/util/EditorPrefs.kt
-- com/vayunmathur/code/util/TreeSitterNative.kt — Rust JNI bridge
+- com/vayunmathur/code/ui/dialogs/ — stateless dialog contents (FuzzyPickerDialog, GoToLineDialog, MergeResolverDialog, NameDialog, NewBranchDialog, ChoiceDialog, SnippetEditDialog, DeleteNodeDialog, DiscardTabDialog, ExitGuardDialog)
+### data/ — persistence, filesystem, git, token sealing
+- com/vayunmathur/code/data/EditorPrefs.kt / EditorPrefsCodecs.kt — sole DataStore owner (`code_editor`) with corruption recovery and value bounds validation
+- com/vayunmathur/code/data/TokenSealer.kt — AES-GCM AndroidKeyStore sealing for `git_token`
+- com/vayunmathur/code/data/FileFiles.kt — `java.io.File` atomic writes, traversal guards, external URI reads
+- com/vayunmathur/code/data/GitRepo.kt — JGit wrapper
+### domain/ — pure editor/syntax/git/diff/markdown logic
+- com/vayunmathur/code/domain/syntax/SyntaxHighlighting.kt
+- com/vayunmathur/code/domain/EditorDocument.kt
+- com/vayunmathur/code/domain/Completion.kt / Diagnostics.kt / Outline.kt / FoldRegions.kt / Formatting.kt / FuzzyMatch.kt
+- com/vayunmathur/code/domain/DiffModel.kt / GitIgnore.kt / MergeConflicts.kt / Markdown.kt / TextEncoding.kt
+### platform/ — ViewModel, UI contract, ops, action delegates, terminal
+- com/vayunmathur/code/platform/EditorViewModel.kt / CodeUiContract.kt / CodeActionsFacade.kt
+- com/vayunmathur/code/platform/EditorTabActions.kt / EditorTreeActions.kt / EditorEditActions.kt / EditorSearchActions.kt / EditorSettingsActions.kt
+- com/vayunmathur/code/platform/EditorTabs.kt / EditorInput.kt / EditorSaveOps.kt / EditorSearchOps.kt / EditorFileTreeOps.kt / EditorGitOps.kt / EditorTerminalOps.kt / TerminalSession.kt
 
 ## Verify (this module only)
 ```
 ./gradlew :code:compileDevKotlin
 ./gradlew :code:lint
-./gradlew :code:checkMetadata
+./gradlew :code:lintVitalRelease
+./gradlew :code:testDevUnitTest
+./gradlew :code:detekt
 ```

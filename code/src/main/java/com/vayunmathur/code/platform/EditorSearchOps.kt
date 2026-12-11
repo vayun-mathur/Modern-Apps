@@ -7,10 +7,12 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import com.vayunmathur.code.R
 import com.vayunmathur.code.data.FileEntry
 import com.vayunmathur.code.data.FileFiles
 import com.vayunmathur.code.domain.GitIgnore
 import com.vayunmathur.code.domain.parseGitIgnore
+import com.vayunmathur.library.util.AppMessages
 
 internal const val MAX_SEARCH_RESULTS = 500
 internal const val MAX_MATCHES_PER_FILE = 50
@@ -90,18 +92,20 @@ private fun collectSearchChild(
     val rel = relativeTo(root, child.file)
     if (child.isDirectory) {
         if (child.name !in SKIP_DIRS && !ignore.isIgnored(rel, true)) {
-            val canon = runCatching { child.file.canonicalPath }.getOrNull() ?: return
-            if (visited.add(canon)) stack.addLast(child.file)
+            val canon = runCatching { child.file.canonicalPath }.getOrNull()
+            if (canon != null && visited.add(canon)) stack.addLast(child.file)
         }
         return
     }
-    if (ignore.isIgnored(rel, false)) return
-    if (Language.fromFileName(child.name) == Language.PLAINTEXT) return
-    if (child.file.length() > MAX_SEARCH_FILE_SIZE) return
+    val searchable =
+        !ignore.isIgnored(rel, false) &&
+            Language.fromFileName(child.name) != Language.PLAINTEXT &&
+            child.file.length() <= MAX_SEARCH_FILE_SIZE
+    if (!searchable) return
     val text = runCatching { FileFiles.readText(child.file) }.getOrNull() ?: return
     val matches = findLineMatches(text, query, caseSensitive, useRegex, MAX_MATCHES_PER_FILE)
     for (m in matches) {
-        if (out.size >= MAX_SEARCH_RESULTS) return
+        if (out.size >= MAX_SEARCH_RESULTS) break
         out.add(SearchResult(child.file.absolutePath, child.name, m.line, m.preview))
     }
 }
@@ -112,11 +116,16 @@ internal fun EditorViewModel.openSearchResultImpl(result: SearchResult) {
     if (existing >= 0) {
         currentIndex = existing
         actions.goToLine(result.line)
+        saveSession()
         return
     }
     val file = File(result.path)
     viewModelScope.launch {
-        val tab = makeFileTab(file, result.name) ?: return@launch
+        val tab = makeFileTab(file, result.name)
+        if (tab == null) {
+            AppMessages.show(context.getString(R.string.error_open_file, result.name))
+            return@launch
+        }
         val dup = tabs.indexOfFirst { it.key == result.path }
         if (dup >= 0) {
             currentIndex = dup

@@ -104,14 +104,21 @@ object FileFiles {
         return if (ok) target else null
     }
 
+    private fun isInvalidRenameTarget(newName: String): Boolean {
+        val isDot = newName == "." || newName == ".."
+        val hasSeparator = newName.contains('/') || newName.contains('\\')
+        return newName.isBlank() || isDot || hasSeparator
+    }
+
     /**
      * Renames a file/dir within its parent. Returns the new [File], or null if [newName] is
      * invalid (contains path separators or traversal), already exists, or rename fails.
      */
-    fun rename(file: File, newName: String): File? {
-        if (newName.isBlank() || newName == "." || newName == ".." ||
-            newName.contains('/') || newName.contains('\\')
-        ) {
+    fun rename(
+        file: File,
+        newName: String,
+    ): File? {
+        if (isInvalidRenameTarget(newName)) {
             return null
         }
         val parent = file.parentFile ?: return null

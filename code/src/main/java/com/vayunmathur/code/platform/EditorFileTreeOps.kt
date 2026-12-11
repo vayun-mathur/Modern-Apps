@@ -1,16 +1,24 @@
 package com.vayunmathur.code.platform
+
 import android.content.Intent
 import android.net.Uri
 import androidx.lifecycle.viewModelScope
+import com.vayunmathur.code.R
+import com.vayunmathur.code.data.FileEntry
+import com.vayunmathur.code.data.FileFiles
+import com.vayunmathur.code.domain.TextEncoding
 import com.vayunmathur.code.domain.syntax.Language
+import com.vayunmathur.code.intents.isSafeExternalFileUri
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.util.AppMessages
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import com.vayunmathur.code.data.FileEntry
-import com.vayunmathur.code.data.FileFiles
-import com.vayunmathur.code.domain.TextEncoding
+import java.io.IOException
+
+private const val TREE_OPS_TAG = "EditorFileTreeOps"
 
 // ---- Folder handling ----
 // Moved from EditorViewModel.kt (FileLength split); behavior identical.
@@ -21,13 +29,20 @@ import com.vayunmathur.code.domain.TextEncoding
 /** Opens [dir] as the project root and loads its top level, persisting it for relaunch. */
 fun EditorViewModel.openFolder(dir: File) {
     viewModelScope.launch {
-        prefs.setFolderPath(dir.absolutePath)
         try {
             loadFolder(dir)
+            prefs.setFolderPath(dir.absolutePath)
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
-            // Directory no longer accessible.
+        } catch (e: IOException) {
+            Log.error(TREE_OPS_TAG, "Failed to open folder", e)
+            AppMessages.show(context.getString(R.string.error_open_folder))
+        } catch (e: SecurityException) {
+            Log.error(TREE_OPS_TAG, "Permission denied opening folder", e)
+            AppMessages.show(context.getString(R.string.error_open_folder))
+        } catch (e: IllegalArgumentException) {
+            Log.error(TREE_OPS_TAG, "Invalid folder target", e)
+            AppMessages.show(context.getString(R.string.error_open_folder))
         }
     }
 }
@@ -38,6 +53,9 @@ fun EditorViewModel.closeFolder() {
     nodes.clear()
     // The shell is scoped to the folder it was started in; don't leave it running (and
     // accepting commands) against a project that is no longer open.
+    terminalStartJob?.cancel()
+    terminalStartJob = null
+    pendingTerminalCommands.clear()
     terminal?.close()
     terminal = null
     terminalRunning = false
@@ -46,7 +64,8 @@ fun EditorViewModel.closeFolder() {
 
 /** Loads [dir]'s top level into the tree (internal so the toggleNode override can reuse it). */
 internal suspend fun EditorViewModel.loadFolder(dir: File) {
-    require(dir.isDirectory) { "Not a directory: $dir" }
+    val isDir = withContext(Dispatchers.IO) { dir.isDirectory }
+    require(isDir) { "Not a directory: $dir" }
     val children = withContext(Dispatchers.IO) { FileFiles.listChildren(dir) }
     rootDir = dir
     rootName = dir.name
@@ -76,14 +95,15 @@ internal suspend fun EditorViewModel.refreshChildren(parentIndex: Int?) {
 
     // Re-locate the parent AFTER the IO suspension so concurrent tree mutations cannot leave
     // blockStart/blockEnd out of bounds or corrupt an unrelated subtree.
-    val resolvedIndex = if (parentNode == null) {
-        if (rootDir != parentFile) return
-        null
-    } else {
-        val idx = nodes.indexOf(parentNode)
-        if (idx < 0) return
-        idx
-    }
+    val resolvedIndex =
+        if (parentNode == null) {
+            if (rootDir != parentFile) return
+            null
+        } else {
+            val idx = nodes.indexOf(parentNode)
+            if (idx < 0) return
+            idx
+        }
     val parentDepth = if (resolvedIndex == null) -1 else nodes[resolvedIndex].depth
     val childDepth = parentDepth + 1
     val blockStart = (resolvedIndex ?: -1) + 1
@@ -95,7 +115,10 @@ internal suspend fun EditorViewModel.refreshChildren(parentIndex: Int?) {
     nodes.addAll(blockStart, rebuilt)
 }
 
-private fun EditorViewModel.findBlockEnd(blockStart: Int, parentDepth: Int): Int {
+private fun EditorViewModel.findBlockEnd(
+    blockStart: Int,
+    parentDepth: Int,
+): Int {
     var blockEnd = blockStart
     while (blockEnd < nodes.size && nodes[blockEnd].depth > parentDepth) blockEnd++
     return blockEnd
@@ -130,7 +153,11 @@ private fun EditorViewModel.collectPreserved(
     return PreservedSubtree(preservedNode, preservedSubtree)
 }
 
-private fun EditorViewModel.findChildEnd(start: Int, blockEnd: Int, childDepth: Int): Int {
+private fun EditorViewModel.findChildEnd(
+    start: Int,
+    blockEnd: Int,
+    childDepth: Int,
+): Int {
     var j = start + 1
     while (j < blockEnd && nodes[j].depth > childDepth) j++
     return j
@@ -161,30 +188,54 @@ internal fun EditorViewModel.parentFileFor(parentIndex: Int?): File? =
 
 // ---- File operations (CodeActions bodies; overrides in EditorViewModel.kt delegate here) ----
 
-internal fun EditorViewModel.createFileImpl(parentIndex: Int?, name: String) {
+internal fun EditorViewModel.createFileImpl(
+    parentIndex: Int?,
+    name: String,
+) {
     val parent = parentFileFor(parentIndex) ?: return
     viewModelScope.launch {
-        val file = withContext(Dispatchers.IO) { FileFiles.createFile(parent, name) } ?: return@launch
+        val file = withContext(Dispatchers.IO) { FileFiles.createFile(parent, name) }
+        if (file == null) {
+            Log.error(TREE_OPS_TAG, "Could not create file '$name'")
+            AppMessages.show(context.getString(R.string.error_create_file, name))
+            return@launch
+        }
         nodes.getOrNull(parentIndex ?: -1)?.expanded = true
         refreshChildren(parentIndex)
         openFile(file)
     }
 }
 
-internal fun EditorViewModel.createFolderImpl(parentIndex: Int?, name: String) {
+internal fun EditorViewModel.createFolderImpl(
+    parentIndex: Int?,
+    name: String,
+) {
     val parent = parentFileFor(parentIndex) ?: return
     viewModelScope.launch {
-        withContext(Dispatchers.IO) { FileFiles.createDirectory(parent, name) } ?: return@launch
+        val created = withContext(Dispatchers.IO) { FileFiles.createDirectory(parent, name) }
+        if (created == null) {
+            Log.error(TREE_OPS_TAG, "Could not create folder '$name'")
+            AppMessages.show(context.getString(R.string.error_create_folder, name))
+            return@launch
+        }
         nodes.getOrNull(parentIndex ?: -1)?.expanded = true
         refreshChildren(parentIndex)
     }
 }
 
-internal fun EditorViewModel.renameNodeImpl(index: Int, newName: String) {
+internal fun EditorViewModel.renameNodeImpl(
+    index: Int,
+    newName: String,
+) {
     val node = nodes.getOrNull(index) ?: return
     val oldFile = node.entry.file
     viewModelScope.launch {
-        val newFile = withContext(Dispatchers.IO) { FileFiles.rename(oldFile, newName) } ?: return@launch
+        val newFile = withContext(Dispatchers.IO) { FileFiles.rename(oldFile, newName) }
+        if (newFile == null) {
+            Log.error(TREE_OPS_TAG, "Could not rename '${oldFile.name}' to '$newName'")
+            AppMessages.show(context.getString(R.string.error_rename, newName))
+            return@launch
+        }
         val at = nodes.indexOf(node)
         if (at >= 0) {
             // A renamed directory's descendant paths shift; drop them so a re-expand re-lists.
@@ -213,7 +264,11 @@ internal fun EditorViewModel.deleteNodeImpl(index: Int) {
     val file = node.entry.file
     viewModelScope.launch {
         val ok = withContext(Dispatchers.IO) { FileFiles.delete(file) }
-        if (!ok) return@launch
+        if (!ok) {
+            Log.error(TREE_OPS_TAG, "Could not delete '${file.name}'")
+            AppMessages.show(context.getString(R.string.error_delete, file.name))
+            return@launch
+        }
         val at = nodes.indexOf(node)
         if (at >= 0) {
             removeDescendants(at)
@@ -240,19 +295,22 @@ internal fun EditorViewModel.closeTabImpl(index: Int) {
     if (index !in tabs.indices) return
     val removingCurrent = index == currentIndex
     tabs.removeAt(index)
-    currentIndex = when {
-        tabs.isEmpty() -> -1
-        index < currentIndex -> currentIndex - 1
-        removingCurrent -> index.coerceAtMost(tabs.lastIndex)
-        else -> currentIndex
-    }
-    secondaryIndex = secondaryIndex?.let { s ->
+    currentIndex =
         when {
-            s == index -> null
-            s > index -> s - 1
-            else -> s
+            tabs.isEmpty() -> -1
+            index < currentIndex -> currentIndex - 1
+            removingCurrent -> index.coerceAtMost(tabs.lastIndex)
+            else -> currentIndex
         }
-    }?.takeIf { it in tabs.indices && it != currentIndex }
+    secondaryIndex =
+        secondaryIndex
+            ?.let { s ->
+                when {
+                    s == index -> null
+                    s > index -> s - 1
+                    else -> s
+                }
+            }?.takeIf { it in tabs.indices && it != currentIndex }
     if (secondaryIndex == null) focusedSecondary = false
     saveSession()
 }
@@ -276,11 +334,16 @@ fun EditorViewModel.openFile(file: File) {
     val existing = tabs.indexOfFirst { it.key == key }
     if (existing >= 0) {
         currentIndex = existing
+        saveSession()
         scheduleDiagnostics()
         return
     }
     viewModelScope.launch {
-        val tab = makeFileTab(file) ?: return@launch
+        val tab = makeFileTab(file)
+        if (tab == null) {
+            AppMessages.show(context.getString(R.string.error_open_file, file.name))
+            return@launch
+        }
         val dup = tabs.indexOfFirst { it.key == key }
         if (dup >= 0) {
             currentIndex = dup
@@ -294,27 +357,35 @@ fun EditorViewModel.openFile(file: File) {
 }
 
 fun EditorViewModel.openExternal(uri: Uri) {
-    if (uri.scheme == "file") {
+    if (!isSafeExternalFileUri(context, uri)) {
+        Log.error(TREE_OPS_TAG, "Blocked unsafe external URI with scheme=${uri.scheme}")
+        AppMessages.show(context.getString(R.string.error_unsafe_uri))
+        return
+    }
+    if (uri.scheme.equals("file", ignoreCase = true)) {
         uri.path?.let { openFile(File(it)) }
         return
     }
-    runCatching {
+    try {
         context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    } catch (e: SecurityException) {
+        // Non-persistable URI grants (e.g. one-shot VIEW intents) are expected here.
+        Log.status(TREE_OPS_TAG, "URI permission is not persistable", e)
     }
     val key = uri.toString()
     val existing = tabs.indexOfFirst { it.key == key }
     if (existing >= 0) {
         currentIndex = existing
+        saveSession()
         return
     }
     viewModelScope.launch {
         val displayName = withContext(Dispatchers.IO) { FileFiles.queryDisplayName(context, uri) } ?: "untitled"
-        val text = withContext(Dispatchers.IO) {
-            runCatching { TextEncoding.normalizeToLf(FileFiles.readTextFromUri(context, uri)) }.getOrDefault("")
-        }
+        val text = readExternalUriText(uri, displayName) ?: return@launch
         val dup = tabs.indexOfFirst { it.key == key }
         if (dup >= 0) {
             currentIndex = dup
+            saveSession()
             return@launch
         }
         tabs.add(
@@ -325,15 +396,42 @@ fun EditorViewModel.openExternal(uri: Uri) {
                 initialName = displayName,
                 initialText = text,
                 language = Language.fromFileName(displayName),
-            )
+            ),
         )
         currentIndex = tabs.lastIndex
         saveSession()
     }
 }
 
+private suspend fun EditorViewModel.readExternalUriText(
+    uri: Uri,
+    displayName: String,
+): String? =
+    try {
+        withContext(Dispatchers.IO) {
+            TextEncoding.normalizeToLf(FileFiles.readTextFromUri(context, uri))
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: IOException) {
+        Log.error(TREE_OPS_TAG, "Failed reading external URI", e)
+        AppMessages.show(context.getString(R.string.error_open_file, displayName))
+        null
+    } catch (e: SecurityException) {
+        Log.error(TREE_OPS_TAG, "Permission denied reading external URI", e)
+        AppMessages.show(context.getString(R.string.error_open_file, displayName))
+        null
+    } catch (e: IllegalArgumentException) {
+        Log.error(TREE_OPS_TAG, "Invalid external URI", e)
+        AppMessages.show(context.getString(R.string.error_open_file, displayName))
+        null
+    }
+
 /** Reads + decodes [file] off the main thread into a fully-populated tab (null on read failure). */
-internal suspend fun EditorViewModel.makeFileTab(file: File, name: String = file.name): OpenTab? {
+internal suspend fun EditorViewModel.makeFileTab(
+    file: File,
+    name: String = file.name,
+): OpenTab? {
     val loaded = loadFile(file) ?: return null
     return OpenTab(
         file = file,
@@ -356,8 +454,15 @@ internal suspend fun EditorViewModel.makeFileTab(file: File, name: String = file
  * Returns null on any read failure: callers must not fabricate an empty buffer, because a tab
  * (or a reload) built on empty text can later be saved straight over the real file.
  */
-internal suspend fun EditorViewModel.loadFile(file: File): LoadedFile? = withContext(Dispatchers.IO) {
-    runCatching {
-        LoadedFile(TextEncoding.decode(FileFiles.readBytes(file)), file.lastModified(), file.length())
-    }.getOrNull()
-}
+internal suspend fun EditorViewModel.loadFile(file: File): LoadedFile? =
+    withContext(Dispatchers.IO) {
+        try {
+            LoadedFile(TextEncoding.decode(FileFiles.readBytes(file)), file.lastModified(), file.length())
+        } catch (e: IOException) {
+            Log.error(TREE_OPS_TAG, "Failed reading file '${file.name}'", e)
+            null
+        } catch (e: SecurityException) {
+            Log.error(TREE_OPS_TAG, "Permission denied reading file '${file.name}'", e)
+            null
+        }
+    }

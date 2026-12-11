@@ -686,7 +686,7 @@ private class SyntaxPainter(
             paintTrailingWhitespace()
         } else if (spec != null && withinBudget) {
             paintRainbowBrackets()
-            val covered = paintSpecTokens()
+            val covered = paintSpecTokens(spec)
             paintFunctions(covered)
             paintTypes(covered)
             paintTrailingWhitespace()
@@ -721,10 +721,10 @@ private class SyntaxPainter(
         }
     }
 
-    private fun paintSpecTokens(): BooleanArray {
+    private fun paintSpecTokens(activeSpec: LanguageSpec): BooleanArray {
         val covered = BooleanArray(raw.length)
-        for (match in spec!!.regex.findAll(raw)) {
-            val kind = spec.kindFor(match) ?: continue
+        for (match in activeSpec.regex.findAll(raw)) {
+            val kind = activeSpec.kindFor(match) ?: continue
             val first = match.range.first
             val lastExclusive = match.range.last + 1
             builder.addStyle(SpanStyle(color = colors.colorFor(kind)), first, lastExclusive)

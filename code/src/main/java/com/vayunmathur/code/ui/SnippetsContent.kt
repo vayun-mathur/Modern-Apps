@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -12,6 +13,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.code.R
@@ -58,13 +62,29 @@ fun SnippetsContent(
 }
 
 @Composable
-private fun SnippetRow(snippet: UserSnippet, onEdit: () -> Unit, onDelete: () -> Unit) {
+private fun SnippetRow(
+    snippet: UserSnippet,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val editCd = stringResource(R.string.edit_snippet_cd, snippet.trigger)
+    val deleteCd = stringResource(R.string.delete_snippet_cd, snippet.trigger)
     Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onEdit).padding(start = 16.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .clickable(onClick = onEdit)
+                .padding(start = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
-            Text(snippet.trigger, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                snippet.trigger,
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             Text(
                 languageLabel(snippet.languageId),
                 style = MaterialTheme.typography.labelMedium,
@@ -73,8 +93,14 @@ private fun SnippetRow(snippet: UserSnippet, onEdit: () -> Unit, onDelete: () ->
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        IconButton(onClick = onEdit) { IconEdit() }
-        IconButton(onClick = onDelete) { IconDelete() }
+        IconButton(
+            onClick = onEdit,
+            modifier = Modifier.semantics { contentDescription = editCd },
+        ) { IconEdit(Modifier.clearAndSetSemantics {}) }
+        IconButton(
+            onClick = onDelete,
+            modifier = Modifier.semantics { contentDescription = deleteCd },
+        ) { IconDelete(Modifier.clearAndSetSemantics {}) }
     }
 }
 

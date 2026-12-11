@@ -155,4 +155,20 @@ class EditorPrefsTest {
         assertEquals(14, EditorPrefs.DEFAULT_FONT_SIZE)
         assertEquals(4, EditorPrefs.DEFAULT_TAB_WIDTH)
     }
+
+    @Test
+    fun corruptAndOutOfRangeValuesRecoverToDefaults() = runTest {
+        val p = prefs()
+        p.setFontSize(999)
+        assertEquals(EditorPrefs.MAX_FONT_SIZE, p.fontSize.first())
+        p.setFontSize(1)
+        assertEquals(EditorPrefs.MIN_FONT_SIZE, p.fontSize.first())
+        p.setTabWidth(99)
+        assertEquals(EditorPrefs.DEFAULT_TAB_WIDTH, p.tabWidth.first())
+        p.setThemeMode("invalid-mode")
+        assertEquals(EditorPrefs.THEME_SYSTEM, p.themeMode.first())
+        p.setEditorTheme("unknown-theme")
+        assertEquals(com.vayunmathur.code.domain.syntax.EditorThemes.DEFAULT, p.editorTheme.first())
+        p.resetAll()
+    }
 }

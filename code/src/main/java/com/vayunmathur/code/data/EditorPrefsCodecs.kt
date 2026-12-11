@@ -1,15 +1,21 @@
 package com.vayunmathur.code.data
-import org.json.JSONArray
-import org.json.JSONObject
+
 import com.vayunmathur.code.domain.UserSnippet
+import com.vayunmathur.library.log.Log
+import org.json.JSONArray
+import org.json.JSONException
+import org.json.JSONObject
+
+private const val CODECS_TAG = "EditorPrefsCodecs"
 
 /** JSON codecs for the snippet list and fold state stored in [EditorPrefs]. */
 internal fun encodeSnippets(snippets: List<UserSnippet>): String {
     val array = JSONArray()
     for (s in snippets) {
-        val obj = JSONObject()
-            .put("trigger", s.trigger)
-            .put("template", s.template)
+        val obj =
+            JSONObject()
+                .put("trigger", s.trigger)
+                .put("template", s.template)
         if (s.languageId != null) obj.put("lang", s.languageId)
         array.put(obj)
     }
@@ -18,17 +24,20 @@ internal fun encodeSnippets(snippets: List<UserSnippet>): String {
 
 internal fun decodeSnippets(raw: String?): List<UserSnippet> {
     if (raw.isNullOrEmpty()) return emptyList()
-    return runCatching {
+    return try {
         val array = JSONArray(raw)
         (0 until array.length()).map { i ->
             val obj = array.getJSONObject(i)
             UserSnippet(
                 trigger = obj.optString("trigger"),
                 template = obj.optString("template"),
-                languageId = if (obj.has("lang")) obj.getString("lang") else null,
+                languageId = if (!obj.isNull("lang")) obj.getString("lang") else null,
             )
         }
-    }.getOrDefault(emptyList())
+    } catch (e: JSONException) {
+        Log.error(CODECS_TAG, "Corrupt snippets preference; resetting to empty", e)
+        emptyList()
+    }
 }
 
 internal fun encodeFoldState(state: Map<String, List<Int>>): String {
@@ -39,7 +48,7 @@ internal fun encodeFoldState(state: Map<String, List<Int>>): String {
 
 internal fun decodeFoldState(raw: String?): Map<String, List<Int>> {
     if (raw.isNullOrEmpty()) return emptyMap()
-    return runCatching {
+    return try {
         val obj = JSONObject(raw)
         buildMap {
             for (key in obj.keys()) {
@@ -47,5 +56,8 @@ internal fun decodeFoldState(raw: String?): Map<String, List<Int>> {
                 put(key, (0 until arr.length()).map { arr.getInt(it) })
             }
         }
-    }.getOrDefault(emptyMap())
+    } catch (e: JSONException) {
+        Log.error(CODECS_TAG, "Corrupt fold-state preference; resetting to empty", e)
+        emptyMap()
+    }
 }

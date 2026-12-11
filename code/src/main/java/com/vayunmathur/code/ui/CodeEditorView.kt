@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -188,11 +189,11 @@ fun CodeEditorView(
     val emit: (TextFieldValue) -> Unit = onValueChangeOverride ?: actions::onEditorChange
 
     // ---- Find state (Phase 4): mirrors the classic editor, highlighted in the Canvas below. ----
-    var query by remember(tab.name) { mutableStateOf(initialQuery) }
-    var replacement by remember(tab.name) { mutableStateOf("") }
-    var caseSensitive by remember(tab.name) { mutableStateOf(false) }
-    var useRegex by remember(tab.name) { mutableStateOf(false) }
-    var activeMatch by remember(tab.name) { mutableIntStateOf(0) }
+    var query by rememberSaveable(tab.name) { mutableStateOf(initialQuery) }
+    var replacement by rememberSaveable(tab.name) { mutableStateOf("") }
+    var caseSensitive by rememberSaveable(tab.name) { mutableStateOf(false) }
+    var useRegex by rememberSaveable(tab.name) { mutableStateOf(false) }
+    var activeMatch by rememberSaveable(tab.name) { mutableIntStateOf(0) }
     val regexValid = remember(query, useRegex) {
         !useRegex || query.isEmpty() || runCatching { Regex(query) }.isSuccess
     }

@@ -1,13 +1,52 @@
 package com.vayunmathur.code.platform
+
 import androidx.lifecycle.viewModelScope
+import com.vayunmathur.code.R
+import com.vayunmathur.code.data.GitRepo
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.util.AppMessages
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.eclipse.jgit.api.errors.GitAPIException
+import org.eclipse.jgit.api.errors.JGitInternalException
 import java.io.File
-import com.vayunmathur.code.data.GitRepo
+import java.io.IOException
 
+private const val GIT_OPS_TAG = "EditorGitOps"
 internal const val GIT_LOG_LIMIT = 30
+
+private inline fun <T> runGitChecked(
+    action: String,
+    onFailure: (Throwable) -> Unit,
+    block: () -> T,
+): T? =
+    try {
+        block()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: GitAPIException) {
+        Log.error(GIT_OPS_TAG, "Git $action failed", e)
+        onFailure(e)
+        null
+    } catch (e: JGitInternalException) {
+        Log.error(GIT_OPS_TAG, "JGit internal error during $action", e)
+        onFailure(e)
+        null
+    } catch (e: IOException) {
+        Log.error(GIT_OPS_TAG, "IO error during git $action", e)
+        onFailure(e)
+        null
+    } catch (e: IllegalStateException) {
+        Log.error(GIT_OPS_TAG, "Illegal state during git $action", e)
+        onFailure(e)
+        null
+    } catch (e: IllegalArgumentException) {
+        Log.error(GIT_OPS_TAG, "Invalid argument during git $action", e)
+        onFailure(e)
+        null
+    }
 
 /** Re-reads repo status, log and branches for the open folder (no-op if none is open). */
 fun EditorViewModel.refreshGit() {
@@ -24,12 +63,13 @@ fun EditorViewModel.refreshGit() {
         if (rootDir != dir) return@launch
         gitIsRepo = isRepo
         if (isRepo) {
-            try {
+            runGitChecked(
+                action = "refresh",
+                onFailure = { e ->
+                    if (rootDir == dir) gitMessage = e.message ?: e.toString()
+                },
+            ) {
                 loadGitState(dir)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                if (rootDir == dir) gitMessage = e.message ?: e.toString()
             }
         } else {
             gitStatus = null
@@ -45,8 +85,10 @@ internal suspend fun EditorViewModel.loadGitState(dir: File) {
     val branches = withContext(Dispatchers.IO) { GitRepo.branches(dir) }
     if (rootDir != dir) return
     gitStatus = status
-    gitLog.clear(); gitLog.addAll(log)
-    gitBranches.clear(); gitBranches.addAll(branches)
+    gitLog.clear()
+    gitLog.addAll(log)
+    gitBranches.clear()
+    gitBranches.addAll(branches)
 }
 
 /** Runs a git mutation off-main, surfacing failures in [EditorViewModel.gitMessage], then refreshes status. */
@@ -56,23 +98,27 @@ internal fun EditorViewModel.gitOp(block: suspend (File) -> Unit) {
         gitBusy = true
         gitMessage = null
         try {
-            try {
+            runGitChecked(
+                action = "operation",
+                onFailure = { e ->
+                    val msg = e.message ?: e.toString()
+                    gitMessage = msg
+                    AppMessages.show(msg)
+                },
+            ) {
                 withContext(Dispatchers.IO) { block(dir) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                gitMessage = e.message ?: e.toString()
             }
             val isRepo = withContext(Dispatchers.IO) { GitRepo.isRepo(dir) }
             if (rootDir == dir) {
                 gitIsRepo = isRepo
                 if (isRepo) {
-                    try {
+                    runGitChecked(
+                        action = "status refresh",
+                        onFailure = { e ->
+                            if (gitMessage == null) gitMessage = e.message ?: e.toString()
+                        },
+                    ) {
                         loadGitState(dir)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (_: Exception) {
-                        // Status refresh failed after git op; message already surfaced if op failed.
                     }
                 }
             }
@@ -84,53 +130,92 @@ internal fun EditorViewModel.gitOp(block: suspend (File) -> Unit) {
 }
 
 fun EditorViewModel.gitInit() = gitOp { GitRepo.init(it) }
+
 fun EditorViewModel.gitStage(path: String) = gitOp { GitRepo.stage(it, path) }
+
 fun EditorViewModel.gitUnstage(path: String) = gitOp { GitRepo.unstage(it, path) }
+
 fun EditorViewModel.gitPull() = gitOp { GitRepo.pull(it, gitUsername, gitToken) }
+
 fun EditorViewModel.gitPush() = gitOp { GitRepo.push(it, gitUsername, gitToken) }
+
 fun EditorViewModel.gitCheckout(name: String) = gitOp { GitRepo.checkout(it, name) }
 
-fun EditorViewModel.gitCreateBranch(name: String) = gitOp {
-    GitRepo.createBranch(it, name)
-    GitRepo.checkout(it, name)
-}
+fun EditorViewModel.gitCreateBranch(name: String) =
+    gitOp {
+        GitRepo.createBranch(it, name)
+        GitRepo.checkout(it, name)
+    }
 
-fun EditorViewModel.gitCommit(message: String) = gitOp { dir ->
-    val name = gitAuthorName.ifBlank { "Code" }
-    val email = gitAuthorEmail.ifBlank { "code@localhost" }
-    GitRepo.commit(dir, message, name, email)
-}
+fun EditorViewModel.gitCommit(message: String) =
+    gitOp { dir ->
+        val name = gitAuthorName.ifBlank { "Code" }
+        val email = gitAuthorEmail.ifBlank { "code@localhost" }
+        GitRepo.commit(dir, message, name, email)
+    }
 
 /** Clones [url] into [into] and, on success, opens it as the project. */
-fun EditorViewModel.gitClone(url: String, into: File) {
+fun EditorViewModel.gitClone(
+    url: String,
+    into: File,
+) {
     viewModelScope.launch {
         gitBusy = true
         gitMessage = null
-        val result = runCatching {
-            withContext(Dispatchers.IO) { GitRepo.clone(url, into, gitUsername, gitToken) }
+        var succeeded = false
+        try {
+            val done =
+                runGitChecked(
+                    action = "clone",
+                    onFailure = { e ->
+                        val msg = e.message ?: e.toString()
+                        gitMessage = msg
+                        AppMessages.show(msg)
+                    },
+                ) {
+                    withContext(Dispatchers.IO) { GitRepo.clone(url, into, gitUsername, gitToken) }
+                    true
+                }
+            succeeded = done == true
+        } finally {
+            gitBusy = false
         }
-        gitBusy = false
-        result.onSuccess { openFolder(into) }
-            .onFailure { gitMessage = it.message ?: it.toString() }
+        if (succeeded) openFolder(into)
     }
 }
 
-fun EditorViewModel.loadGitDiff(path: String, staged: Boolean) {
+fun EditorViewModel.loadGitDiff(
+    path: String,
+    staged: Boolean,
+) {
     val dir = rootDir ?: return
     viewModelScope.launch {
-        gitDiff = runCatching {
-            withContext(Dispatchers.IO) { GitRepo.diff(dir, path, staged) }
-        }.getOrDefault("")
+        val diff =
+            runGitChecked(
+                action = "diff",
+                onFailure = { AppMessages.show(context.getString(R.string.error_git_diff)) },
+            ) {
+                withContext(Dispatchers.IO) { GitRepo.diff(dir, path, staged) }
+            }
+        if (diff != null) gitDiff = diff
     }
 }
 
 /** Loads the side-by-side (aligned rows) diff for [path] into [EditorViewModel.gitDiffRows]. */
-fun EditorViewModel.loadSideBySideDiff(path: String, staged: Boolean) {
+fun EditorViewModel.loadSideBySideDiff(
+    path: String,
+    staged: Boolean,
+) {
     val dir = rootDir ?: return
     viewModelScope.launch {
-        gitDiffRows = runCatching {
-            withContext(Dispatchers.IO) { GitRepo.structuredDiff(dir, path, staged) }
-        }.getOrDefault(emptyList())
+        val rows =
+            runGitChecked(
+                action = "side-by-side diff",
+                onFailure = { AppMessages.show(context.getString(R.string.error_git_diff)) },
+            ) {
+                withContext(Dispatchers.IO) { GitRepo.structuredDiff(dir, path, staged) }
+            }
+        if (rows != null) gitDiffRows = rows
     }
 }
 

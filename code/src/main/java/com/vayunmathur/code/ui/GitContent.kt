@@ -6,20 +6,27 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -79,15 +86,26 @@ class GitActions(
 
 /** Stateless git panel body, rendered directly by screenshot previews. */
 @Composable
-fun GitContent(values: GitValues, actions: GitActions, modifier: Modifier = Modifier) {
+fun GitContent(
+    values: GitValues,
+    actions: GitActions,
+    modifier: Modifier = Modifier,
+) {
+    val dismissErrorCd = stringResource(R.string.dismiss_error)
     Column(modifier.verticalScroll(rememberScrollState())) {
         values.message?.let { message ->
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                Modifier
+                    .fillMaxWidth()
+                    .semantics { liveRegion = LiveRegionMode.Polite }
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(message, Modifier.weight(1f), color = MaterialTheme.colorScheme.error)
-                IconButton(onClick = actions.onClearMessage) { IconClose() }
+                IconButton(
+                    onClick = actions.onClearMessage,
+                    modifier = Modifier.semantics { contentDescription = dismissErrorCd },
+                ) { IconClose(Modifier.clearAndSetSemantics {}) }
             }
         }
 
@@ -102,8 +120,11 @@ fun GitContent(values: GitValues, actions: GitActions, modifier: Modifier = Modi
 }
 
 @Composable
-private fun NoRepoSection(busy: Boolean, actions: GitActions) {
-    var cloneUrl by remember { mutableStateOf("") }
+private fun NoRepoSection(
+    busy: Boolean,
+    actions: GitActions,
+) {
+    var cloneUrl by rememberSaveable { mutableStateOf("") }
     SettingsSection(title = stringResource(R.string.source_control)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
@@ -118,13 +139,15 @@ private fun NoRepoSection(busy: Boolean, actions: GitActions) {
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = { Text(stringResource(R.string.clone_url_hint)) },
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Uri,
-                    imeAction = ImeAction.Done,
-                ),
-                keyboardActions = KeyboardActions(
-                    onDone = { if (!busy && cloneUrl.isNotBlank()) actions.onClone(cloneUrl.trim()) },
-                ),
+                keyboardOptions =
+                    KeyboardOptions(
+                        keyboardType = KeyboardType.Uri,
+                        imeAction = ImeAction.Done,
+                    ),
+                keyboardActions =
+                    KeyboardActions(
+                        onDone = { if (!busy && cloneUrl.isNotBlank()) actions.onClone(cloneUrl.trim()) },
+                    ),
             )
             Button(
                 onClick = { actions.onClone(cloneUrl.trim()) },
@@ -135,15 +158,18 @@ private fun NoRepoSection(busy: Boolean, actions: GitActions) {
 }
 
 @Composable
-private fun RepoSection(values: GitValues, actions: GitActions) {
-    var message by remember { mutableStateOf("") }
+private fun RepoSection(
+    values: GitValues,
+    actions: GitActions,
+) {
+    var message by rememberSaveable { mutableStateOf("") }
 
     SettingsSection(title = stringResource(R.string.branch)) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconMerge()
+            IconMerge(Modifier.clearAndSetSemantics {})
             Spacer(Modifier.size(8.dp))
             Text(
                 values.branch,
@@ -179,7 +205,10 @@ private fun RepoSection(values: GitValues, actions: GitActions) {
                 placeholder = { Text(stringResource(R.string.commit_message)) },
             )
             Button(
-                onClick = { actions.onCommit(message.trim()); message = "" },
+                onClick = {
+                    actions.onCommit(message.trim())
+                    message = ""
+                },
                 enabled = !values.busy && message.isNotBlank() && values.staged.isNotEmpty(),
             ) { Text(stringResource(R.string.commit)) }
         }
@@ -209,18 +238,33 @@ private fun RepoSection(values: GitValues, actions: GitActions) {
 }
 
 @Composable
-private fun ChangeList(title: String, paths: List<String>, staged: Boolean, busy: Boolean, actions: GitActions) {
+private fun ChangeList(
+    title: String,
+    paths: List<String>,
+    staged: Boolean,
+    busy: Boolean,
+    actions: GitActions,
+) {
     if (paths.isEmpty()) return
     Text(
         text = title,
-        modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp),
+        modifier =
+            Modifier
+                .padding(start = 16.dp, top = 12.dp, bottom = 4.dp)
+                .semantics { heading() },
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.primary,
     )
     paths.forEach { path ->
+        val actionCd =
+            stringResource(
+                if (staged) R.string.git_unstage_file_cd else R.string.git_stage_file_cd,
+                path,
+            )
         Row(
             Modifier
                 .fillMaxWidth()
+                .heightIn(min = 48.dp)
                 .clickable { actions.onLoadDiff(path, staged) }
                 .padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -231,16 +275,27 @@ private fun ChangeList(title: String, paths: List<String>, staged: Boolean, busy
                 Item(text = stringResource(R.string.side_by_side)) { actions.onLoadSideBySideDiff(path, staged) }
             }
             if (staged) {
-                IconButton(onClick = { actions.onUnstage(path) }, enabled = !busy) { IconRemove() }
+                IconButton(
+                    onClick = { actions.onUnstage(path) },
+                    enabled = !busy,
+                    modifier = Modifier.semantics { contentDescription = actionCd },
+                ) { IconRemove(Modifier.clearAndSetSemantics {}) }
             } else {
-                IconButton(onClick = { actions.onStage(path) }, enabled = !busy) { IconAdd() }
+                IconButton(
+                    onClick = { actions.onStage(path) },
+                    enabled = !busy,
+                    modifier = Modifier.semantics { contentDescription = actionCd },
+                ) { IconAdd(Modifier.clearAndSetSemantics {}) }
             }
         }
     }
 }
 
 @Composable
-private fun CredentialsSection(values: GitValues, actions: GitActions) {
+private fun CredentialsSection(
+    values: GitValues,
+    actions: GitActions,
+) {
     SettingsSection(title = stringResource(R.string.git_credentials)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
@@ -258,10 +313,11 @@ private fun CredentialsSection(values: GitValues, actions: GitActions) {
                 singleLine = true,
                 label = { Text(stringResource(R.string.git_token)) },
                 visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Password,
-                    imeAction = ImeAction.Next,
-                ),
+                keyboardOptions =
+                    KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        imeAction = ImeAction.Next,
+                    ),
             )
             OutlinedTextField(
                 value = values.authorName,
@@ -269,10 +325,11 @@ private fun CredentialsSection(values: GitValues, actions: GitActions) {
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 label = { Text(stringResource(R.string.git_author_name)) },
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.PersonName,
-                    imeAction = ImeAction.Next,
-                ),
+                keyboardOptions =
+                    KeyboardOptions(
+                        keyboardType = KeyboardType.PersonName,
+                        imeAction = ImeAction.Next,
+                    ),
             )
             OutlinedTextField(
                 value = values.authorEmail,
@@ -280,10 +337,11 @@ private fun CredentialsSection(values: GitValues, actions: GitActions) {
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 label = { Text(stringResource(R.string.git_author_email)) },
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Email,
-                    imeAction = ImeAction.Done,
-                ),
+                keyboardOptions =
+                    KeyboardOptions(
+                        keyboardType = KeyboardType.Email,
+                        imeAction = ImeAction.Done,
+                    ),
             )
         }
     }

@@ -66,7 +66,7 @@ internal class EditorTabActions(private val vm: EditorViewModel) : CodeTabAction
 
     override fun reloadFromDisk() {
         val tab = vm.currentTab ?: return
-        vm.scope.launch { vm.applyReload(tab) }
+        vm.scope.launch { vm.applyReload(tab, reportFailure = true) }
     }
 
     override fun dismissDiskChange() {

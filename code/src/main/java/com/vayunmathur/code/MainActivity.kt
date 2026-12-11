@@ -5,6 +5,7 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.code.data.EditorPrefs
+import com.vayunmathur.code.intents.OpenFileIntentContract
 import com.vayunmathur.code.platform.EditorViewModel
 import com.vayunmathur.code.platform.checkExternalChanges
 import com.vayunmathur.code.platform.openExternal
@@ -63,9 +64,7 @@ class MainActivity : MaActivity() {
 
     /** VIEW/EDIT opens from other apps carry the file in [Intent.getData]; open it in a tab. */
     private fun handleIntent(intent: Intent?) {
-        intent ?: return
-        if (intent.action == Intent.ACTION_VIEW || intent.action == Intent.ACTION_EDIT) {
-            intent.data?.let { viewModel.openExternal(it) }
-        }
+        val request = OpenFileIntentContract.parse(this, intent) ?: return
+        viewModel.openExternal(request.uri)
     }
 }

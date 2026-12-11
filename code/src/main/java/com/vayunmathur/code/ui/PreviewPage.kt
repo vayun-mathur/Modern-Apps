@@ -1,7 +1,10 @@
 package com.vayunmathur.code.ui
 
 import android.annotation.SuppressLint
+import android.webkit.RenderProcessGoneDetail
+import android.webkit.WebResourceRequest
 import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -17,9 +20,10 @@ import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
 import com.vayunmathur.code.R
 import com.vayunmathur.code.Route
+import com.vayunmathur.code.domain.markdownToHtml
 import com.vayunmathur.code.domain.syntax.Language
 import com.vayunmathur.code.platform.EditorViewModel
-import com.vayunmathur.code.domain.markdownToHtml
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
@@ -28,9 +32,16 @@ import com.vayunmathur.library.util.NavBackStack
 /**
  * Renders the current file in a [WebView]: Markdown and HTML are shown rendered, and a JavaScript
  * file is executed with its `console.*` output captured inline. Other file types have no preview.
+ *
+ * Security hardening: local file/content access and network loads are disabled, navigation is
+ * blocked by [PreviewWebViewClient], DOM storage is off, and JavaScript is enabled only for HTML
+ * and JS previews (never for Markdown).
  */
 @Composable
-fun PreviewPage(viewModel: EditorViewModel, backStack: NavBackStack<Route>) {
+fun PreviewPage(
+    viewModel: EditorViewModel,
+    backStack: NavBackStack<Route>,
+) {
     AppScaffold(title = stringResource(R.string.preview), backStack = backStack) { padding ->
         val tab = viewModel.currentTab
         if (tab == null) {
@@ -45,6 +56,7 @@ fun PreviewPage(viewModel: EditorViewModel, backStack: NavBackStack<Route>) {
         }
         val text = tab.value.text
         val html = remember(text, tab.name) { buildPreviewHtml(text, tab.language, tab.name) }
+        val needsJs = remember(tab.language, tab.name) { previewNeedsJavaScript(tab.language, tab.name) }
         if (html == null) {
             Box(Modifier.padding(padding).fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
                 Text(
@@ -54,23 +66,33 @@ fun PreviewPage(viewModel: EditorViewModel, backStack: NavBackStack<Route>) {
                 )
             }
         } else {
-            PreviewWebView(html, Modifier.padding(padding).fillMaxSize())
+            PreviewWebView(
+                html = html,
+                javaScriptEnabled = needsJs,
+                modifier = Modifier.padding(padding).fillMaxSize(),
+            )
         }
     }
 }
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-private fun PreviewWebView(html: String, modifier: Modifier = Modifier) {
+private fun PreviewWebView(
+    html: String,
+    javaScriptEnabled: Boolean,
+    modifier: Modifier = Modifier,
+) {
     AndroidView(
         modifier = modifier,
         factory = { ctx ->
             WebView(ctx).apply {
-                settings.javaScriptEnabled = true
-                settings.domStorageEnabled = true
-                // Android 18 (target 38) flips the default to false; preview renders inline HTML via loadDataWithBaseURL, never content:// or file://.
+                webViewClient = PreviewWebViewClient
+                settings.javaScriptEnabled = javaScriptEnabled
+                settings.domStorageEnabled = false
+                // Preview renders inline HTML via loadDataWithBaseURL, never content://, file://, or network.
                 settings.allowContentAccess = false
                 settings.allowFileAccess = false
+                settings.blockNetworkLoads = true
                 settings.builtInZoomControls = true
                 settings.displayZoomControls = false
                 settings.useWideViewPort = true
@@ -81,8 +103,10 @@ private fun PreviewWebView(html: String, modifier: Modifier = Modifier) {
             }
         },
         update = { web ->
-            if (web.tag != html) {
-                web.tag = html
+            val key = javaScriptEnabled to html
+            if (web.tag != key) {
+                web.tag = key
+                web.settings.javaScriptEnabled = javaScriptEnabled
                 web.loadDataWithBaseURL(null, html, "text/html", "utf-8", null)
             }
         },
@@ -90,8 +114,43 @@ private fun PreviewWebView(html: String, modifier: Modifier = Modifier) {
     )
 }
 
+/** Blocks all link/script navigations and handles renderer termination without crashing the app. */
+private object PreviewWebViewClient : WebViewClient() {
+    override fun shouldOverrideUrlLoading(
+        view: WebView?,
+        request: WebResourceRequest?,
+    ): Boolean = true
+
+    override fun onRenderProcessGone(
+        view: WebView?,
+        detail: RenderProcessGoneDetail?,
+    ): Boolean {
+        Log.error("PreviewPage", "WebView render process exited (didCrash=${detail?.didCrash()})")
+        view?.destroy()
+        return true
+    }
+}
+
+/** True only for HTML and JS previews; Markdown renders as static HTML without JavaScript. */
+internal fun previewNeedsJavaScript(
+    language: Language,
+    name: String,
+): Boolean {
+    val ext = name.substringAfterLast('.', "").lowercase()
+    return when {
+        ext == "md" || ext == "markdown" || language == Language.MARKDOWN -> false
+        ext == "html" || ext == "htm" -> true
+        ext == "js" || ext == "mjs" || language == Language.JAVASCRIPT -> true
+        else -> false
+    }
+}
+
 /** Builds the HTML document to render for [text], or null if the file type has no preview. */
-private fun buildPreviewHtml(text: String, language: Language, name: String): String? {
+private fun buildPreviewHtml(
+    text: String,
+    language: Language,
+    name: String,
+): String? {
     val ext = name.substringAfterLast('.', "").lowercase()
     return when {
         ext == "md" || ext == "markdown" || language == Language.MARKDOWN -> styledDocument(markdownToHtml(text))
@@ -101,7 +160,8 @@ private fun buildPreviewHtml(text: String, language: Language, name: String): St
     }
 }
 
-private fun styledDocument(body: String): String = """
+private fun styledDocument(body: String): String =
+    """
     <!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">
     <style>
       body { font-family: sans-serif; padding: 12px; line-height: 1.5; }
@@ -109,22 +169,22 @@ private fun styledDocument(body: String): String = """
       code { font-family: monospace; }
       blockquote { border-left: 3px solid rgba(128,128,128,0.5); margin: 0; padding-left: 12px; color: gray; }
     </style></head><body>$body</body></html>
-""".trimIndent()
+    """.trimIndent()
 
 private val SCRIPT_CLOSE_TAG = Regex("</(script)", RegexOption.IGNORE_CASE)
 
 internal fun jsRunnerHtml(code: String): String {
     val safeCode = SCRIPT_CLOSE_TAG.replace(code) { "<\\/${it.groupValues[1]}" }
     return """
-    <!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">
-    <style>body{font-family:monospace;padding:12px;white-space:pre-wrap;}</style></head>
-    <body><pre id="__out"></pre><script>
-      (function(){
-        var o = document.getElementById('__out');
-        function w(){ o.textContent += [].slice.call(arguments).map(String).join(' ') + '\n'; }
-        console.log = w; console.info = w; console.warn = w; console.error = w;
-        try { $safeCode } catch (e) { w('Error: ' + e); }
-      })();
-    </script></body></html>
-""".trimIndent()
+        <!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">
+        <style>body{font-family:monospace;padding:12px;white-space:pre-wrap;}</style></head>
+        <body><pre id="__out"></pre><script>
+          (function(){
+            var o = document.getElementById('__out');
+            function w(){ o.textContent += [].slice.call(arguments).map(String).join(' ') + '\n'; }
+            console.log = w; console.info = w; console.warn = w; console.error = w;
+            try { $safeCode } catch (e) { w('Error: ' + e); }
+          })();
+        </script></body></html>
+        """.trimIndent()
 }

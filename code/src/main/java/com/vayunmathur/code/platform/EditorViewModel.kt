@@ -35,6 +35,9 @@ import com.vayunmathur.code.domain.Diagnostic
 import com.vayunmathur.code.domain.DiffRow
 import com.vayunmathur.code.domain.UserSnippet
 import com.vayunmathur.code.domain.computeDiagnostics
+import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.CancellationException
+import java.io.IOException
 
 /**
  * Activity-scoped state for the editor: the open folder tree, the set of open tabs and the
@@ -51,7 +54,7 @@ import com.vayunmathur.code.domain.computeDiagnostics
 class EditorViewModel(application: Application) : AndroidViewModel(application) {
 
     internal val context get() = getApplication<Application>()
-    internal val prefs = EditorPrefs(context)
+    internal val prefs = EditorPrefs(context, viewModelScope)
 
     private val _hasLoaded = MutableStateFlow(false)
 
@@ -185,6 +188,8 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     var terminalRunning by mutableStateOf(false)
         internal set
     internal var terminal: TerminalSession? = null
+    internal var terminalStartJob: Job? = null
+    internal val pendingTerminalCommands = ArrayDeque<String>()
 
     // ---- Quick-open ----
     val projectFiles = mutableStateListOf<ProjectFileEntry>()
@@ -289,7 +294,20 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         val dir = File(stored)
         val isDir = withContext(Dispatchers.IO) { dir.isDirectory }
         if (isDir) {
-            runCatching { loadFolder(dir) }.onFailure { prefs.clearFolderPath() }
+            try {
+                loadFolder(dir)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: IOException) {
+                Log.error(TAG, "Failed restoring saved folder", e)
+                prefs.clearFolderPath()
+            } catch (e: SecurityException) {
+                Log.error(TAG, "Permission denied restoring saved folder", e)
+                prefs.clearFolderPath()
+            } catch (e: IllegalArgumentException) {
+                Log.error(TAG, "Invalid saved folder path", e)
+                prefs.clearFolderPath()
+            }
         } else {
             prefs.clearFolderPath()
         }
@@ -309,7 +327,8 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     private suspend fun restoreTab(path: String) {
         if (tabs.any { it.key == path }) return
         val file = File(path)
-        if (!file.isFile) return
+        val isFile = withContext(Dispatchers.IO) { file.isFile }
+        if (!isFile) return
         makeFileTab(file)?.let { tabs.add(it) }
     }
 
@@ -390,7 +409,12 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     // Operations live in EditorTerminalOps.kt as extensions.
 
     override fun onCleared() {
+        terminalStartJob?.cancel()
+        terminalStartJob = null
+        pendingTerminalCommands.clear()
         terminal?.close()
+        terminal = null
+        terminalRunning = false
     }
 
     /** Debounced off-main recompute of diagnostics for the current tab. */
@@ -517,6 +541,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     // ---- Project search / quick-open (via EditorSearchActions + EditorTreeActions) ----
 
     private companion object {
+        private const val TAG = "EditorViewModel"
         internal const val DIAGNOSTICS_DELAY_MS = 400L
     }
 }

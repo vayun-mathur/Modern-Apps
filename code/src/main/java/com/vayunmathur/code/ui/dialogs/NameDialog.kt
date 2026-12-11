@@ -6,16 +6,16 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
+import com.vayunmathur.library.ui.R as UiR
 
 /** A single-field name-entry dialog used for create-file/create-folder/rename. */
 @Composable
@@ -26,7 +26,7 @@ fun NameDialog(
     onDismiss: () -> Unit,
     initial: String = "",
 ) {
-    var value by remember(initial) { mutableStateOf(initial) }
+    var value by rememberSaveable(initial) { mutableStateOf(initial) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
@@ -37,9 +37,10 @@ fun NameDialog(
                 singleLine = true,
                 label = { Text(stringResource(UiR.string.name)) },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(
-                    onDone = { if (value.isNotBlank()) onConfirm(value.trim()) },
-                ),
+                keyboardActions =
+                    KeyboardActions(
+                        onDone = { if (value.isNotBlank()) onConfirm(value.trim()) },
+                    ),
                 modifier = Modifier.fillMaxWidth(),
             )
         },

@@ -1,6 +1,7 @@
 package com.vayunmathur.code.ui.dialogs
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,6 +17,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -25,7 +27,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.code.R
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.code.domain.fuzzyRank
 import com.vayunmathur.code.ui.PickerItem
 import com.vayunmathur.library.ui.AlertDialog
@@ -33,6 +34,7 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
+import com.vayunmathur.library.ui.R as UiR
 
 private const val MAX_PICKER_RESULTS = 50
 
@@ -52,10 +54,11 @@ fun FuzzyPickerDialog(
     onDismiss: () -> Unit,
     emptyQueryItems: List<PickerItem> = items,
 ) {
-    var query by remember { mutableStateOf("") }
-    val filtered = remember(query, items, emptyQueryItems) {
-        if (query.isBlank()) emptyQueryItems else fuzzyRank(query, items) { it.matchKey }
-    }
+    var query by rememberSaveable { mutableStateOf("") }
+    val filtered =
+        remember(query, items, emptyQueryItems) {
+            if (query.isBlank()) emptyQueryItems else fuzzyRank(query, items) { it.matchKey }
+        }
     val focusRequester = remember { FocusRequester() }
 
     AlertDialog(
@@ -85,10 +88,13 @@ fun FuzzyPickerDialog(
                     }
                     items(filtered.take(MAX_PICKER_RESULTS)) { row ->
                         Column(
-                            Modifier
-                                .fillMaxWidth()
-                                .clickable { row.onSelect() }
-                                .padding(vertical = 8.dp),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .clickable { row.onSelect() }
+                                    .padding(vertical = 8.dp),
+                            verticalArrangement = Arrangement.Center,
                         ) {
                             Text(
                                 row.primary,

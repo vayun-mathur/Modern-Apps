@@ -3,7 +3,7 @@ package com.vayunmathur.code
 import com.vayunmathur.library.util.NavKey
 import kotlinx.serialization.Serializable
 
-// SCREENSHOT COVERAGE EXCEPTION: Preview: file preview renders the current file in a WebView (rendered Markdown/HTML or executed JS); Layoutlib cannot render the WebView surface
+// SCREENSHOT COVERAGE EXCEPTION: Preview: WebView surface cannot render under Layoutlib
 /** Navigation destinations for the Code editor workspace. */
 @Serializable
 sealed interface Route : NavKey {

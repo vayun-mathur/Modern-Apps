@@ -6,6 +6,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.vayunmathur.code.R
 import com.vayunmathur.code.Route
 import com.vayunmathur.code.platform.EditorViewModel
@@ -25,8 +28,13 @@ import com.vayunmathur.library.util.NavBackStack
  * only the granted external-storage tree is reachable (see [com.vayunmathur.code.platform.TerminalSession]).
  */
 @Composable
-fun TerminalPage(viewModel: EditorViewModel, backStack: NavBackStack<Route>) {
+fun TerminalPage(
+    viewModel: EditorViewModel,
+    backStack: NavBackStack<Route>,
+) {
     val hasFolder = viewModel.rootName != null
+    val restartCd = stringResource(R.string.terminal_restart_cd)
+    val clearCd = stringResource(R.string.terminal_clear_cd)
 
     LaunchedEffect(Unit) { if (hasFolder) viewModel.startTerminal() }
 
@@ -34,8 +42,15 @@ fun TerminalPage(viewModel: EditorViewModel, backStack: NavBackStack<Route>) {
         title = stringResource(R.string.terminal),
         backStack = backStack,
         actions = {
-            IconButton(onClick = { viewModel.terminalInterrupt() }, enabled = hasFolder) { IconStop() }
-            IconButton(onClick = { viewModel.clearTerminal() }) { IconDelete() }
+            IconButton(
+                onClick = { viewModel.terminalInterrupt() },
+                enabled = hasFolder,
+                modifier = Modifier.semantics { contentDescription = restartCd },
+            ) { IconStop(Modifier.clearAndSetSemantics {}) }
+            IconButton(
+                onClick = { viewModel.clearTerminal() },
+                modifier = Modifier.semantics { contentDescription = clearCd },
+            ) { IconDelete(Modifier.clearAndSetSemantics {}) }
         },
     ) { padding ->
         TerminalContent(

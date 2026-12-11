@@ -3,12 +3,12 @@ package com.vayunmathur.code.ui
 import android.os.Environment
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.code.R
@@ -17,6 +17,7 @@ import com.vayunmathur.code.data.FileFiles
 import com.vayunmathur.code.platform.EditorViewModel
 import com.vayunmathur.code.platform.openFolder
 import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.util.NavBackStack
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -35,33 +36,40 @@ import java.io.File
  * itself rather than a nested stack inside a host.
  */
 @Composable
-fun FolderBrowserPage(viewModel: EditorViewModel, backStack: NavBackStack<Route>, path: String) {
+fun FolderBrowserPage(
+    viewModel: EditorViewModel,
+    backStack: NavBackStack<Route>,
+    path: String,
+) {
     val storageRoot = remember { Environment.getExternalStorageDirectory() }
     val currentDir = remember(path) { File(path) }
     var dirs by remember(path) { mutableStateOf<List<File>>(emptyList()) }
 
     LaunchedEffect(currentDir) {
-        dirs = withContext(Dispatchers.IO) {
-            FileFiles.listChildren(currentDir).filter { it.isDirectory }.map { it.file }
-        }
+        dirs =
+            withContext(Dispatchers.IO) {
+                FileFiles.listChildren(currentDir).filter { it.isDirectory }.map { it.file }
+            }
     }
 
     AppScaffold(title = stringResource(R.string.open_folder), backStack = backStack) { padding ->
-        FolderBrowserContent(
-            path = currentDir.absolutePath,
-            dirNames = dirs.map { it.name },
-            showParent = currentDir.absolutePath != storageRoot.absolutePath,
-            onOpenCurrent = {
-                viewModel.openFolder(currentDir)
-                // Opening a folder exits the picker entirely, however deep
-                // the drill-down stack has grown.
-                backStack.reset(Route.Editor)
-            },
-            onParent = { backStack.pop() },
-            onOpenDir = { name ->
-                backStack.add(Route.FolderBrowser(File(currentDir, name).absolutePath))
-            },
-            modifier = Modifier.padding(padding).fillMaxSize(),
-        )
+        DesktopMaxWidthContainer(modifier = Modifier.padding(padding)) {
+            FolderBrowserContent(
+                path = currentDir.absolutePath,
+                dirNames = dirs.map { it.name },
+                showParent = currentDir.absolutePath != storageRoot.absolutePath,
+                onOpenCurrent = {
+                    viewModel.openFolder(currentDir)
+                    // Opening a folder exits the picker entirely, however deep
+                    // the drill-down stack has grown.
+                    backStack.reset(Route.Editor)
+                },
+                onParent = { backStack.pop() },
+                onOpenDir = { name ->
+                    backStack.add(Route.FolderBrowser(File(currentDir, name).absolutePath))
+                },
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
     }
 }

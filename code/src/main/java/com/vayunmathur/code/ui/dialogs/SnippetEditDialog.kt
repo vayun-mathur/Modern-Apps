@@ -17,7 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,7 +27,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.code.R
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.code.domain.UserSnippet
 import com.vayunmathur.code.domain.syntax.Language
 import com.vayunmathur.library.ui.AlertDialog
@@ -36,6 +35,7 @@ import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.RadioButton
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
+import com.vayunmathur.library.ui.R as UiR
 
 /**
  * Add/edit form for one user snippet. The language picker is dialog-local
@@ -48,10 +48,16 @@ fun SnippetEditDialog(
     onSave: (UserSnippet) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var trigger by remember(initial) { mutableStateOf(initial?.trigger ?: "") }
-    var template by remember(initial) { mutableStateOf(initial?.template ?: "") }
-    var languageId by remember(initial) { mutableStateOf(initial?.languageId) }
-    var showLanguage by remember { mutableStateOf(false) }
+    var trigger by rememberSaveable(initial?.trigger, initial?.template, initial?.languageId) {
+        mutableStateOf(initial?.trigger ?: "")
+    }
+    var template by rememberSaveable(initial?.trigger, initial?.template, initial?.languageId) {
+        mutableStateOf(initial?.template ?: "")
+    }
+    var languageId by rememberSaveable(initial?.trigger, initial?.template, initial?.languageId) {
+        mutableStateOf(initial?.languageId)
+    }
+    var showLanguage by rememberSaveable { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -68,10 +74,11 @@ fun SnippetEditDialog(
                     onValueChange = { trigger = it },
                     singleLine = true,
                     label = { Text(stringResource(R.string.snippet_trigger)) },
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Ascii,
-                        imeAction = ImeAction.Next,
-                    ),
+                    keyboardOptions =
+                        KeyboardOptions(
+                            keyboardType = KeyboardType.Ascii,
+                            imeAction = ImeAction.Next,
+                        ),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
@@ -87,7 +94,12 @@ fun SnippetEditDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Row(
-                    modifier = Modifier.fillMaxWidth().clickable { showLanguage = true }.padding(vertical = 8.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .clickable { showLanguage = true }
+                            .padding(vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(stringResource(R.string.language) + ": ")
@@ -137,13 +149,23 @@ private fun LanguageChoiceDialog(
             LazyColumn(Modifier.fillMaxWidth().heightIn(max = 360.dp)) {
                 itemsIndexed(options) { _, (value, label) ->
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onSelect(value); onDismiss() }
-                            .padding(vertical = 10.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .clickable {
+                                    onSelect(value)
+                                    onDismiss()
+                                }.padding(vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        RadioButton(selected = selected == value, onClick = { onSelect(value); onDismiss() })
+                        RadioButton(
+                            selected = selected == value,
+                            onClick = {
+                                onSelect(value)
+                                onDismiss()
+                            },
+                        )
                         Spacer(Modifier.width(12.dp))
                         Text(
                             label,

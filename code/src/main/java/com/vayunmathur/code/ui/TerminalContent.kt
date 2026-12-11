@@ -11,15 +11,18 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
@@ -41,44 +44,45 @@ fun TerminalContent(
     onRun: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-        Column(modifier) {
-            if (!hasFolder) {
-                Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-                    Text(
-                        stringResource(R.string.terminal_needs_folder),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-                return@Column
+    Column(modifier) {
+        if (!hasFolder) {
+            Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                Text(
+                    stringResource(R.string.terminal_needs_folder),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
             }
-
-            val scroll = rememberScrollState()
-            LaunchedEffect(lines.size) { scroll.animateScrollTo(scroll.maxValue) }
-
-            Column(
-                Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .verticalScroll(scroll)
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-            ) {
-                lines.forEach { line ->
-                    Text(
-                        text = line,
-                        style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp),
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
-            }
-
-            TerminalInput(onRun = onRun)
+            return@Column
         }
+
+        val scroll = rememberScrollState()
+        LaunchedEffect(lines.size) { scroll.animateScrollTo(scroll.maxValue) }
+
+        Column(
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(scroll)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+        ) {
+            lines.forEach { line ->
+                Text(
+                    text = line,
+                    style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp),
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+        }
+
+        TerminalInput(onRun = onRun)
+    }
 }
 
 @Composable
 private fun TerminalInput(onRun: (String) -> Unit) {
-    var command by remember { mutableStateOf("") }
+    var command by rememberSaveable { mutableStateOf("") }
+    val runCd = stringResource(R.string.terminal_run_cd)
     val submit = {
         val trimmed = command.trim()
         if (trimmed.isNotEmpty()) {
@@ -104,6 +108,7 @@ private fun TerminalInput(onRun: (String) -> Unit) {
         IconButton(
             onClick = submit,
             enabled = command.isNotBlank(),
-        ) { IconSend() }
+            modifier = Modifier.semantics { contentDescription = runCd },
+        ) { IconSend(Modifier.clearAndSetSemantics {}) }
     }
 }

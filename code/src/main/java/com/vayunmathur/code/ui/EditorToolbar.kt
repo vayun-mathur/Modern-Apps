@@ -3,9 +3,11 @@ package com.vayunmathur.code.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -18,10 +20,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.code.R
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.code.platform.CodeActions
 import com.vayunmathur.code.platform.CodeUiState
 import com.vayunmathur.library.ui.IconButton
@@ -37,20 +45,32 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OverflowMenu
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
+import com.vayunmathur.library.ui.R as UiR
 
 /** Horizontally scrollable strip of open tabs, each with a dirty indicator and close button. */
 @Composable
-internal fun TabStrip(state: CodeUiState, actions: CodeActions, onOpenDiscardTab: (Int) -> Unit = {}) {
+internal fun TabStrip(
+    state: CodeUiState,
+    actions: CodeActions,
+    onOpenDiscardTab: (Int) -> Unit = {},
+) {
+    val unsavedDesc = stringResource(R.string.unsaved_changes)
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
         state.tabs.forEachIndexed { index, tab ->
-            val selected = index == state.currentIndex
+            val isSelected = index == state.currentIndex
             val background =
-                if (selected) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent
+                if (isSelected) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent
+            val closeTabCd = stringResource(R.string.close_tab_cd, tab.name)
             Row(
-                modifier = Modifier
-                    .background(background)
-                    .clickable { actions.selectTab(index) }
-                    .padding(start = 12.dp),
+                modifier =
+                    Modifier
+                        .heightIn(min = 48.dp)
+                        .background(background)
+                        .semantics {
+                            selected = isSelected
+                            if (tab.isDirty) stateDescription = unsavedDesc
+                        }.clickable { actions.selectTab(index) }
+                        .padding(start = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -58,25 +78,32 @@ internal fun TabStrip(state: CodeUiState, actions: CodeActions, onOpenDiscardTab
                     modifier = Modifier.widthIn(max = 180.dp),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    color = if (selected) MaterialTheme.colorScheme.onSurface
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color =
+                        if (isSelected) {
+                            MaterialTheme.colorScheme.onSurface
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
                 )
                 Spacer(Modifier.width(6.dp))
                 if (tab.isDirty) {
-                    androidx.compose.foundation.layout.Box(
+                    Box(
                         Modifier
                             .size(8.dp)
                             .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary)
+                            .background(MaterialTheme.colorScheme.primary),
                     )
                 }
                 IconButton(
                     onClick = {
                         if (tab.isDirty) onOpenDiscardTab(index) else actions.closeTab(index)
                     },
-                    modifier = Modifier.size(32.dp),
+                    modifier =
+                        Modifier
+                            .size(48.dp)
+                            .semantics { contentDescription = closeTabCd },
                 ) {
-                    IconClose(Modifier.size(16.dp))
+                    IconClose(Modifier.size(16.dp).clearAndSetSemantics {})
                 }
             }
         }
@@ -101,6 +128,7 @@ internal fun EditorToolbar(
     onOpenProblems: () -> Unit = {},
 ) {
     val tab = state.activeTab ?: return
+    val wrapStateDesc = stringResource(if (state.softWrap) R.string.state_on else R.string.state_off)
     Row(
         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
         verticalAlignment = Alignment.CenterVertically,
@@ -109,10 +137,17 @@ internal fun EditorToolbar(
         IconButton(onClick = { actions.redo() }, enabled = tab.canRedo) { IconRedo() }
         IconButton(onClick = { actions.save() }, enabled = tab.isDirty) { IconSave() }
         IconButton(onClick = onToggleFind) { IconFindReplace() }
-        IconButton(onClick = { actions.toggleSoftWrap() }) {
+        IconButton(
+            onClick = { actions.toggleSoftWrap() },
+            modifier = Modifier.semantics { stateDescription = wrapStateDesc },
+        ) {
             IconWrapText(
-                tint = if (state.softWrap) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.onSurfaceVariant,
+                tint =
+                    if (state.softWrap) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
             )
         }
         IconButton(onClick = { actions.insertText(" ".repeat(state.tabWidth)) }) { IconFormatIndentIncrease() }
@@ -139,7 +174,11 @@ internal fun EditorToolbar(
         if (state.diagnostics.isNotEmpty()) {
             val errorColor = MaterialTheme.colorScheme.error
             val warnColor = Color(0xFFFFB300)
-            TextButton(onClick = onOpenProblems) {
+            val problemsCd = stringResource(R.string.problems_summary_cd, state.errorCount, state.warningCount)
+            TextButton(
+                onClick = onOpenProblems,
+                modifier = Modifier.semantics { contentDescription = problemsCd },
+            ) {
                 Text(
                     text = "\u26A0 ${state.errorCount}/${state.warningCount}",
                     color = if (state.errorCount > 0) errorColor else warnColor,
@@ -164,12 +203,17 @@ internal fun EditorToolbar(
 
 /** A banner shown when the open file changed on disk under unsaved edits: reload or keep. */
 @Composable
-internal fun DiskChangedBanner(onReload: () -> Unit, onKeep: () -> Unit) {
+internal fun DiskChangedBanner(
+    onReload: () -> Unit,
+    onKeep: () -> Unit,
+) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.secondaryContainer)
-            .padding(horizontal = 12.dp, vertical = 4.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.secondaryContainer)
+                .semantics { liveRegion = LiveRegionMode.Polite }
+                .padding(horizontal = 12.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -202,30 +246,31 @@ internal fun editorCommands(
     onOpenSettings: () -> Unit,
     onOpenFolder: () -> Unit,
     onOpenFile: () -> Unit,
-): List<PickerItem> = listOf(
-    PickerItem(stringResource(R.string.quick_open)) { onQuickOpen() },
-    PickerItem(stringResource(UiR.string.save)) { actions.save() },
-    PickerItem(stringResource(R.string.save_all)) { actions.saveAll() },
-    PickerItem(stringResource(R.string.find)) { onToggleFind() },
-    PickerItem(stringResource(R.string.go_to_line)) { onGoToLine() },
-    PickerItem(stringResource(R.string.go_to_symbol)) { onOutline() },
-    PickerItem(stringResource(R.string.toggle_comment)) { actions.toggleComment() },
-    PickerItem(stringResource(R.string.duplicate_line)) { actions.duplicateLine() },
-    PickerItem(stringResource(R.string.move_line_up)) { actions.moveLineUp() },
-    PickerItem(stringResource(R.string.move_line_down)) { actions.moveLineDown() },
-    PickerItem(stringResource(R.string.delete_line)) { actions.deleteLine() },
-    PickerItem(stringResource(R.string.format_document)) { actions.formatDocument() },
-    PickerItem(stringResource(R.string.resolve_conflicts)) { onResolveConflicts() },
-    PickerItem(stringResource(R.string.problems)) { onProblems() },
-    PickerItem(stringResource(R.string.split_view)) { actions.toggleSplit() },
-    PickerItem(stringResource(R.string.soft_wrap)) { actions.toggleSoftWrap() },
-    PickerItem(stringResource(UiR.string.undo)) { actions.undo() },
-    PickerItem(stringResource(R.string.redo)) { actions.redo() },
-    PickerItem(stringResource(R.string.search_in_project)) { onOpenSearch() },
-    PickerItem(stringResource(R.string.source_control)) { onOpenGit() },
-    PickerItem(stringResource(R.string.terminal)) { onOpenTerminal() },
-    PickerItem(stringResource(R.string.preview)) { onOpenPreview() },
-    PickerItem(stringResource(UiR.string.settings)) { onOpenSettings() },
-    PickerItem(stringResource(R.string.open_folder)) { onOpenFolder() },
-    PickerItem(stringResource(R.string.open_file)) { onOpenFile() },
-)
+): List<PickerItem> =
+    listOf(
+        PickerItem(stringResource(R.string.quick_open)) { onQuickOpen() },
+        PickerItem(stringResource(UiR.string.save)) { actions.save() },
+        PickerItem(stringResource(R.string.save_all)) { actions.saveAll() },
+        PickerItem(stringResource(R.string.find)) { onToggleFind() },
+        PickerItem(stringResource(R.string.go_to_line)) { onGoToLine() },
+        PickerItem(stringResource(R.string.go_to_symbol)) { onOutline() },
+        PickerItem(stringResource(R.string.toggle_comment)) { actions.toggleComment() },
+        PickerItem(stringResource(R.string.duplicate_line)) { actions.duplicateLine() },
+        PickerItem(stringResource(R.string.move_line_up)) { actions.moveLineUp() },
+        PickerItem(stringResource(R.string.move_line_down)) { actions.moveLineDown() },
+        PickerItem(stringResource(R.string.delete_line)) { actions.deleteLine() },
+        PickerItem(stringResource(R.string.format_document)) { actions.formatDocument() },
+        PickerItem(stringResource(R.string.resolve_conflicts)) { onResolveConflicts() },
+        PickerItem(stringResource(R.string.problems)) { onProblems() },
+        PickerItem(stringResource(R.string.split_view)) { actions.toggleSplit() },
+        PickerItem(stringResource(R.string.soft_wrap)) { actions.toggleSoftWrap() },
+        PickerItem(stringResource(UiR.string.undo)) { actions.undo() },
+        PickerItem(stringResource(R.string.redo)) { actions.redo() },
+        PickerItem(stringResource(R.string.search_in_project)) { onOpenSearch() },
+        PickerItem(stringResource(R.string.source_control)) { onOpenGit() },
+        PickerItem(stringResource(R.string.terminal)) { onOpenTerminal() },
+        PickerItem(stringResource(R.string.preview)) { onOpenPreview() },
+        PickerItem(stringResource(UiR.string.settings)) { onOpenSettings() },
+        PickerItem(stringResource(R.string.open_folder)) { onOpenFolder() },
+        PickerItem(stringResource(R.string.open_file)) { onOpenFile() },
+    )

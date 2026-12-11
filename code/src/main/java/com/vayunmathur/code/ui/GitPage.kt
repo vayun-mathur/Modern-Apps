@@ -29,6 +29,7 @@ import com.vayunmathur.code.platform.setGitAuthorName
 import com.vayunmathur.code.platform.setGitToken
 import com.vayunmathur.code.platform.setGitUsername
 import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconRefresh
 import com.vayunmathur.library.util.NavBackStack
@@ -41,7 +42,10 @@ import java.io.File
  * Creating a branch is a dialog route, pushed from the branch section.
  */
 @Composable
-fun GitPage(viewModel: EditorViewModel, backStack: NavBackStack<Route>) {
+fun GitPage(
+    viewModel: EditorViewModel,
+    backStack: NavBackStack<Route>,
+) {
     LaunchedEffect(Unit) { viewModel.refreshGit() }
 
     AppScaffold(
@@ -53,43 +57,47 @@ fun GitPage(viewModel: EditorViewModel, backStack: NavBackStack<Route>) {
             IconButton(onClick = { viewModel.refreshGit() }) { IconRefresh() }
         },
     ) { padding ->
-        GitContent(
-            values = GitValues(
-                isRepo = viewModel.gitIsRepo,
-                busy = viewModel.gitBusy,
-                message = viewModel.gitMessage,
-                branch = viewModel.gitStatus?.branch.orEmpty(),
-                branches = viewModel.gitBranches.toList(),
-                staged = viewModel.gitStatus?.staged.orEmpty(),
-                unstaged = viewModel.gitStatus?.let { it.unstaged + it.untracked }.orEmpty(),
-                isClean = viewModel.gitStatus?.isClean ?: false,
-                username = viewModel.gitUsername,
-                token = viewModel.gitToken,
-                authorName = viewModel.gitAuthorName,
-                authorEmail = viewModel.gitAuthorEmail,
-            ),
-            actions = GitActions(
-                onClearMessage = { viewModel.clearGitMessage() },
-                onInit = { viewModel.gitInit() },
-                onClone = { url ->
-                    cloneTargetFor(url)?.let { into -> viewModel.gitClone(url.trim(), into) }
-                },
-                onCheckout = { viewModel.gitCheckout(it) },
-                onNewBranch = { backStack.add(Route.NewBranchDialog) },
-                onPull = { viewModel.gitPull() },
-                onPush = { viewModel.gitPush() },
-                onCommit = { viewModel.gitCommit(it) },
-                onStage = { viewModel.gitStage(it) },
-                onUnstage = { viewModel.gitUnstage(it) },
-                onLoadDiff = { path, staged -> viewModel.loadGitDiff(path, staged) },
-                onLoadSideBySideDiff = { path, staged -> viewModel.loadSideBySideDiff(path, staged) },
-                onUsername = viewModel::setGitUsername,
-                onToken = viewModel::setGitToken,
-                onAuthorName = viewModel::setGitAuthorName,
-                onAuthorEmail = viewModel::setGitAuthorEmail,
-            ),
-            modifier = Modifier.padding(padding).fillMaxSize(),
-        )
+        DesktopMaxWidthContainer(modifier = Modifier.padding(padding)) {
+            GitContent(
+                values =
+                    GitValues(
+                        isRepo = viewModel.gitIsRepo,
+                        busy = viewModel.gitBusy,
+                        message = viewModel.gitMessage,
+                        branch = viewModel.gitStatus?.branch.orEmpty(),
+                        branches = viewModel.gitBranches.toList(),
+                        staged = viewModel.gitStatus?.staged.orEmpty(),
+                        unstaged = viewModel.gitStatus?.let { it.unstaged + it.untracked }.orEmpty(),
+                        isClean = viewModel.gitStatus?.isClean ?: false,
+                        username = viewModel.gitUsername,
+                        token = viewModel.gitToken,
+                        authorName = viewModel.gitAuthorName,
+                        authorEmail = viewModel.gitAuthorEmail,
+                    ),
+                actions =
+                    GitActions(
+                        onClearMessage = { viewModel.clearGitMessage() },
+                        onInit = { viewModel.gitInit() },
+                        onClone = { url ->
+                            cloneTargetFor(url)?.let { into -> viewModel.gitClone(url.trim(), into) }
+                        },
+                        onCheckout = { viewModel.gitCheckout(it) },
+                        onNewBranch = { backStack.add(Route.NewBranchDialog) },
+                        onPull = { viewModel.gitPull() },
+                        onPush = { viewModel.gitPush() },
+                        onCommit = { viewModel.gitCommit(it) },
+                        onStage = { viewModel.gitStage(it) },
+                        onUnstage = { viewModel.gitUnstage(it) },
+                        onLoadDiff = { path, staged -> viewModel.loadGitDiff(path, staged) },
+                        onLoadSideBySideDiff = { path, staged -> viewModel.loadSideBySideDiff(path, staged) },
+                        onUsername = viewModel::setGitUsername,
+                        onToken = viewModel::setGitToken,
+                        onAuthorName = viewModel::setGitAuthorName,
+                        onAuthorEmail = viewModel::setGitAuthorEmail,
+                    ),
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
     }
 
     viewModel.gitDiff?.let { diff ->
@@ -102,9 +110,19 @@ fun GitPage(viewModel: EditorViewModel, backStack: NavBackStack<Route>) {
 }
 
 /** Clones into a sibling of the external storage root named after the repo in the URL. */
-private fun cloneTargetFor(url: String): File? {
-    val name = url.trim().trimEnd('/').substringAfterLast('/').removeSuffix(".git")
-    if (name.isBlank()) return null
+internal fun cloneTargetFor(url: String): File? {
+    val name =
+        url
+            .trim()
+            .trimEnd('/')
+            .substringAfterLast('/')
+            .removeSuffix(".git")
+    if (isInvalidCloneDirName(name)) return null
     return File(Environment.getExternalStorageDirectory(), name)
 }
 
+private fun isInvalidCloneDirName(name: String): Boolean {
+    val isDot = name == "." || name == ".."
+    val hasUnsafeChar = name.contains('/') || name.contains('\\') || '\u0000' in name
+    return name.isBlank() || isDot || hasUnsafeChar
+}

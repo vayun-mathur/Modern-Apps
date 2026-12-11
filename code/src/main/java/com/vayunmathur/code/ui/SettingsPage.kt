@@ -9,6 +9,7 @@ import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.code.Route
 import com.vayunmathur.code.platform.EditorViewModel
 import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.util.NavBackStack
 
 /** Every value the settings screen draws, so previews can supply literals. */
@@ -59,43 +60,45 @@ class SettingsActions(
 @Composable
 fun SettingsPage(viewModel: EditorViewModel, backStack: NavBackStack<Route>) {
     AppScaffold(title = stringResource(UiR.string.settings), backStack = backStack) { padding ->
-        SettingsContent(
-            values = SettingsValues(
-                themeMode = viewModel.themeMode,
-                editorTheme = viewModel.editorTheme,
-                fontSize = viewModel.fontSize,
-                tabWidth = viewModel.tabWidth,
-                autoIndent = viewModel.autoIndent,
-                autoCloseBrackets = viewModel.autoCloseBrackets,
-                softWrap = viewModel.softWrap,
-                autoSave = viewModel.autoSave,
-                trimTrailingOnSave = viewModel.trimTrailingOnSave,
-                finalNewlineOnSave = viewModel.finalNewlineOnSave,
-                experimentalEditor = viewModel.experimentalEditor,
-                showWhitespace = viewModel.showWhitespace,
-                showIndentGuides = viewModel.showIndentGuides,
-                showMinimap = viewModel.showMinimap,
-                snippetsCount = viewModel.userSnippets.size,
-            ),
-            actions = SettingsActions(
-                onOpenTheme = { backStack.add(Route.ThemeChoiceDialog) },
-                onOpenEditorTheme = { backStack.add(Route.EditorThemeChoiceDialog) },
-                onOpenTabWidth = { backStack.add(Route.TabWidthChoiceDialog) },
-                onFontSize = { viewModel.actions.setFontSize(it) },
-                onAutoIndent = viewModel.actions::setAutoIndent,
-                onAutoCloseBrackets = viewModel.actions::setAutoCloseBrackets,
-                onSoftWrap = { viewModel.actions.toggleSoftWrap() },
-                onAutoSave = viewModel::setAutoSave,
-                onTrimTrailing = viewModel::setTrimTrailingOnSave,
-                onFinalNewline = viewModel::setFinalNewlineOnSave,
-                onExperimental = viewModel::setExperimentalEditor,
-                onShowWhitespace = viewModel::setShowWhitespace,
-                onShowIndentGuides = viewModel::setShowIndentGuides,
-                onShowMinimap = viewModel::setShowMinimap,
-                onOpenSnippets = { backStack.add(Route.Snippets) },
-                onReset = viewModel::resetAllSettings,
-            ),
-            modifier = Modifier.padding(padding).fillMaxSize(),
-        )
+        DesktopMaxWidthContainer(modifier = Modifier.padding(padding)) {
+            SettingsContent(
+                values = SettingsValues(
+                    themeMode = viewModel.themeMode,
+                    editorTheme = viewModel.editorTheme,
+                    fontSize = viewModel.fontSize,
+                    tabWidth = viewModel.tabWidth,
+                    autoIndent = viewModel.autoIndent,
+                    autoCloseBrackets = viewModel.autoCloseBrackets,
+                    softWrap = viewModel.softWrap,
+                    autoSave = viewModel.autoSave,
+                    trimTrailingOnSave = viewModel.trimTrailingOnSave,
+                    finalNewlineOnSave = viewModel.finalNewlineOnSave,
+                    experimentalEditor = viewModel.experimentalEditor,
+                    showWhitespace = viewModel.showWhitespace,
+                    showIndentGuides = viewModel.showIndentGuides,
+                    showMinimap = viewModel.showMinimap,
+                    snippetsCount = viewModel.userSnippets.size,
+                ),
+                actions = SettingsActions(
+                    onOpenTheme = { backStack.add(Route.ThemeChoiceDialog) },
+                    onOpenEditorTheme = { backStack.add(Route.EditorThemeChoiceDialog) },
+                    onOpenTabWidth = { backStack.add(Route.TabWidthChoiceDialog) },
+                    onFontSize = { viewModel.actions.setFontSize(it) },
+                    onAutoIndent = viewModel.actions::setAutoIndent,
+                    onAutoCloseBrackets = viewModel.actions::setAutoCloseBrackets,
+                    onSoftWrap = { viewModel.actions.toggleSoftWrap() },
+                    onAutoSave = viewModel::setAutoSave,
+                    onTrimTrailing = viewModel::setTrimTrailingOnSave,
+                    onFinalNewline = viewModel::setFinalNewlineOnSave,
+                    onExperimental = viewModel::setExperimentalEditor,
+                    onShowWhitespace = viewModel::setShowWhitespace,
+                    onShowIndentGuides = viewModel::setShowIndentGuides,
+                    onShowMinimap = viewModel::setShowMinimap,
+                    onOpenSnippets = { backStack.add(Route.Snippets) },
+                    onReset = viewModel::resetAllSettings,
+                ),
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
     }
 }

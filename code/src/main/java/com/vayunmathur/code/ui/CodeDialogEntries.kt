@@ -86,7 +86,11 @@ fun EntryProviderScope<Route>.codeDialogEntries(
             onOutline = { replaceWith(Route.OutlineDialog) },
             onResolveConflicts = { replaceWith(Route.MergeResolverDialog) },
             onProblems = { replaceWith(Route.ProblemsDialog) },
-            onOpenSearch = { replaceWith(Route.Search) },
+            onOpenSearch = {
+                replaced = true
+                backStack.pop()
+                onOpenSearch()
+            },
             onOpenGit = { replaced = true; backStack.pop(); onOpenGit() },
             onOpenTerminal = { replaced = true; backStack.pop(); onOpenTerminal() },
             onOpenPreview = { replaced = true; backStack.pop(); onOpenPreview() },

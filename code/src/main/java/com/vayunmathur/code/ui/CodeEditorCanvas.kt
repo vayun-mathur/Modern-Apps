@@ -173,10 +173,10 @@ internal fun EditorCanvas(
                     unfoldAll = { actions.unfoldAll() },
                     toggleFoldAtCaret = { caret ->
                         val line = lineOfOffset(data.lineStarts, caret)
-                        val header = data.foldByHeader.keys.filter { h ->
-                            val r = data.foldByHeader[h]!!
-                            line in r.startLine..r.endLine
-                        }.maxOrNull()
+                        val header =
+                            data.foldByHeader.entries
+                                .filter { (_, region) -> line in region.startLine..region.endLine }
+                                .maxOfOrNull { it.key }
                         if (header != null) actions.toggleFold(header)
                     },
                 )

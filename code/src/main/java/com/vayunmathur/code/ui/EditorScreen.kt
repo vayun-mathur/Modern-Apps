@@ -4,16 +4,14 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import com.vayunmathur.code.R
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
@@ -21,6 +19,8 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.res.stringResource
+import com.vayunmathur.code.R
 import com.vayunmathur.code.platform.CodeActions
 import com.vayunmathur.code.platform.CodeUiState
 import com.vayunmathur.library.ui.AppScaffold
@@ -59,7 +59,6 @@ fun EditorScreen(
     onOpenGit: () -> Unit = {},
     onOpenTerminal: () -> Unit = {},
     onOpenPreview: () -> Unit = {},
-    onExitApp: () -> Unit = {},
     onOpenQuickOpenDialog: () -> Unit = {},
     onOpenCommandPaletteDialog: () -> Unit = {},
     onOpenGoToLineDialog: () -> Unit = {},
@@ -84,12 +83,15 @@ fun EditorScreen(
      */
     initialDrawerOpen: Boolean = false,
     initialFind: String? = null,
+    showTerminalPanel: Boolean = false,
+    terminalPanel: (@Composable (Modifier) -> Unit)? = null,
 ) {
-    val drawerState = rememberDrawerState(
-        if (initialDrawerOpen) DrawerValue.Open else DrawerValue.Closed
-    )
+    val drawerState =
+        rememberDrawerState(
+            if (initialDrawerOpen) DrawerValue.Open else DrawerValue.Closed,
+        )
     val scope = rememberCoroutineScope()
-    var showFind by remember { mutableStateOf(initialFind != null) }
+    var showFind by rememberSaveable(initialFind) { mutableStateOf(initialFind != null) }
     val anyDirty = state.tabs.any { it.isDirty }
 
     LaunchedEffect(findRequest) {
@@ -132,76 +134,21 @@ fun EditorScreen(
                 }
             },
     ) {
-    if (expanded) {
-        ExpandedEditorScaffold(
-            state = state,
-            actions = actions,
-            onOpenFolder = onOpenFolder,
-            onOpenFile = onOpenFile,
-            onOpenSettings = onOpenSettings,
-            onOpenSearch = onOpenSearch,
-            onOpenGit = onOpenGit,
-            onOpenTerminal = onOpenTerminal,
-            onOpenPreview = onOpenPreview,
-            showFind = showFind,
-            onToggleFind = { showFind = !showFind },
-            onGoToLine = onOpenGoToLineDialog,
-            onOpenQuickOpen = {
-                actions.refreshProjectFiles()
-                onOpenQuickOpenDialog()
-            },
-            onOpenPalette = onOpenCommandPaletteDialog,
-            onOpenOutline = onOpenOutlineDialog,
-            onResolveConflicts = onOpenMergeResolverDialog,
-            onOpenProblems = onOpenProblemsDialog,
-            onOpenDiscardTab = onOpenDiscardTabDialog,
-            onOpenNewFile = onOpenNewFileDialog,
-            onOpenNewFolder = onOpenNewFolderDialog,
-            onOpenRenameNode = onOpenRenameNodeDialog,
-            onOpenDeleteNode = onOpenDeleteNodeDialog,
-            initialFind = initialFind,
-        )
-    } else {
-    ModalNavigationDrawer(
-        drawerState = drawerState,
-        drawerContent = {
-            ModalDrawerSheet {
-                FileTreePane(
-                    state = state,
-                    actions = actions,
-                    onOpenFolder = onOpenFolder,
-                    onOpenFile = onOpenFile,
-                    onFileOpened = { scope.launch { drawerState.close() } },
-                    onOpenNewFile = onOpenNewFileDialog,
-                    onOpenNewFolder = onOpenNewFolderDialog,
-                    onOpenRename = onOpenRenameNodeDialog,
-                    onOpenDelete = onOpenDeleteNodeDialog,
-                )
-            }
-        },
-    ) {
-        AppScaffold(
-            title = state.currentTab?.name ?: stringResource(R.string.app_name),
-            navigationIcon = {
-                IconButton(onClick = { scope.launch { drawerState.open() } }) { IconMenu() }
-            },
-            actions = {
-                IconButton(onClick = {
-                    actions.refreshProjectFiles()
-                    onOpenQuickOpenDialog()
-                }) { IconSearch() }
-                IconButton(onClick = onOpenSettings) { IconSettings() }
-            },
-        ) { padding ->
-            EditorBody(
+        if (expanded) {
+            ExpandedEditorScaffold(
                 state = state,
                 actions = actions,
                 onOpenFolder = onOpenFolder,
                 onOpenFile = onOpenFile,
+                onOpenSettings = onOpenSettings,
                 onOpenSearch = onOpenSearch,
                 onOpenGit = onOpenGit,
                 onOpenTerminal = onOpenTerminal,
                 onOpenPreview = onOpenPreview,
+                showFind = showFind,
+                onToggleFind = { showFind = !showFind },
+                onCloseFind = { showFind = false },
+                onGoToLine = onOpenGoToLineDialog,
                 onOpenQuickOpen = {
                     actions.refreshProjectFiles()
                     onOpenQuickOpenDialog()
@@ -210,16 +157,76 @@ fun EditorScreen(
                 onOpenOutline = onOpenOutlineDialog,
                 onResolveConflicts = onOpenMergeResolverDialog,
                 onOpenProblems = onOpenProblemsDialog,
-                onToggleFind = { showFind = !showFind },
-                onGoToLine = onOpenGoToLineDialog,
                 onOpenDiscardTab = onOpenDiscardTabDialog,
-                showFind = showFind,
-                onCloseFind = { showFind = false },
+                onOpenNewFile = onOpenNewFileDialog,
+                onOpenNewFolder = onOpenNewFolderDialog,
+                onOpenRenameNode = onOpenRenameNodeDialog,
+                onOpenDeleteNode = onOpenDeleteNodeDialog,
                 initialFind = initialFind,
-                modifier = Modifier.fillMaxSize().padding(padding),
+                showTerminalPanel = showTerminalPanel,
+                terminalPanel = terminalPanel,
             )
+        } else {
+            ModalNavigationDrawer(
+                drawerState = drawerState,
+                drawerContent = {
+                    ModalDrawerSheet {
+                        FileTreePane(
+                            state = state,
+                            actions = actions,
+                            onOpenFolder = onOpenFolder,
+                            onOpenFile = onOpenFile,
+                            onFileOpened = { scope.launch { drawerState.close() } },
+                            onOpenNewFile = onOpenNewFileDialog,
+                            onOpenNewFolder = onOpenNewFolderDialog,
+                            onOpenRename = onOpenRenameNodeDialog,
+                            onOpenDelete = onOpenDeleteNodeDialog,
+                        )
+                    }
+                },
+            ) {
+                AppScaffold(
+                    title = state.currentTab?.name ?: stringResource(R.string.app_name),
+                    navigationIcon = {
+                        IconButton(onClick = { scope.launch { drawerState.open() } }) { IconMenu() }
+                    },
+                    actions = {
+                        IconButton(
+                            onClick = {
+                                actions.refreshProjectFiles()
+                                onOpenQuickOpenDialog()
+                            },
+                        ) { IconSearch() }
+                        IconButton(onClick = onOpenSettings) { IconSettings() }
+                    },
+                ) { padding ->
+                    EditorBody(
+                        state = state,
+                        actions = actions,
+                        onOpenFolder = onOpenFolder,
+                        onOpenFile = onOpenFile,
+                        onOpenSearch = onOpenSearch,
+                        onOpenGit = onOpenGit,
+                        onOpenTerminal = onOpenTerminal,
+                        onOpenPreview = onOpenPreview,
+                        onOpenQuickOpen = {
+                            actions.refreshProjectFiles()
+                            onOpenQuickOpenDialog()
+                        },
+                        onOpenPalette = onOpenCommandPaletteDialog,
+                        onOpenOutline = onOpenOutlineDialog,
+                        onResolveConflicts = onOpenMergeResolverDialog,
+                        onOpenProblems = onOpenProblemsDialog,
+                        onToggleFind = { showFind = !showFind },
+                        onGoToLine = onOpenGoToLineDialog,
+                        onOpenDiscardTab = onOpenDiscardTabDialog,
+                        showFind = showFind,
+                        onCloseFind = { showFind = false },
+                        initialFind = initialFind,
+                        modifier = Modifier.fillMaxSize().padding(padding),
+                    )
+                }
+            }
         }
-    }
-    }
     }
 }
