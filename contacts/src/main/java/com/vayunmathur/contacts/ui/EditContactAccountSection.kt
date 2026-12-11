@@ -10,6 +10,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.vayunmathur.contacts.R
 import com.vayunmathur.contacts.data.NewContactRestriction
 import com.vayunmathur.contacts.platform.ContactAccount
@@ -55,9 +58,10 @@ internal fun AccountChooser(
     var expanded by remember { mutableStateOf(false) }
     val onDevice = stringResource(R.string.on_device)
     val currentKey = "${accountType}|${accountName}"
+    val simLabel = simLabels[currentKey]
     val displayValue = when {
         accountName.isEmpty() && accountType.isEmpty() -> onDevice
-        simLabels.containsKey(currentKey) -> simLabels[currentKey]!!
+        simLabel != null -> simLabel
         accountName.isNotEmpty() -> accountName
         else -> onDevice
     }
@@ -123,6 +127,12 @@ internal fun AccountChooser(
                 )
             }
         }
-        Box(Modifier.matchParentSize().clickable { expanded = true })
+        val selectAccountLabel = stringResource(R.string.select_account)
+        Box(
+            Modifier
+                .matchParentSize()
+                .semantics { contentDescription = selectAccountLabel }
+                .clickable(role = Role.DropdownList) { expanded = true }
+        )
     }
 }

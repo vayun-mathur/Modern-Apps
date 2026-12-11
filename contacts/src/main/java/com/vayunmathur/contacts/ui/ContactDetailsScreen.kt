@@ -5,6 +5,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -13,9 +15,13 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.vayunmathur.library.ui.DesktopContentMaxWidth
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.contacts.R
 import com.vayunmathur.contacts.data.Contact
@@ -70,13 +76,18 @@ fun ContactDetailsScreen(
         arriving = false
     }
 
+    val favoriteDescription = stringResource(
+        if (contact.isFavorite) R.string.remove_from_favorites else R.string.add_to_favorites
+    )
+
     DetailLazyColumn(
         title = "",
         onNavigateBack = if (showBackButton) actions::closeContact else null,
         actions = {
-            IconButton({
-                actions.saveContact(contact.copy(isFavorite = !contact.isFavorite))
-            }) {
+            IconButton(
+                onClick = { actions.saveContact(contact.copy(isFavorite = !contact.isFavorite)) },
+                modifier = Modifier.semantics { contentDescription = favoriteDescription },
+            ) {
                 if (!contact.isFavorite) IconStarBorder(tint = MaterialTheme.colorScheme.onSurface)
                 else IconStar(tint = MaterialTheme.colorScheme.primary)
             }
@@ -98,77 +109,90 @@ fun ContactDetailsScreen(
     ) {
 
             item {
-                // Not staggered: this is where the container transform from the list row lands, and a
-                // second entrance animation on top of the morph is what made it look broken before.
-                ProfileHeader(contact, actions::decodePhoto)
+                DetailMaxWidthItem {
+                    // Not staggered: this is where the container transform from the list row lands, and a
+                    // second entrance animation on top of the morph is what made it look broken before.
+                    ProfileHeader(contact, actions::decodePhoto)
+                }
             }
 
             item {
-                Box(Modifier.staggeredEntrance(index = 0, arriving = arriving)) {
-                    ActionButtonsRow(
-                        details.phoneNumbers,
-                        details.emails.firstOrNull()?.address,
-                        platforms,
-                        state.isGoogleMeetInstalled,
-                        details.commPref,
-                        onSaveCommPref = { pref ->
-                            val existingId = contact.details.commPrefs.firstOrNull()?.id ?: 0L
-                            actions.saveContact(
-                                contact.copy(
-                                    details = contact.details.copy(
-                                        commPrefs = listOf(pref.copy(id = existingId))
+                DetailMaxWidthItem {
+                    Box(Modifier.staggeredEntrance(index = 0, arriving = arriving)) {
+                        ActionButtonsRow(
+                            details.phoneNumbers,
+                            details.emails.firstOrNull()?.address,
+                            platforms,
+                            state.isGoogleMeetInstalled,
+                            details.commPref,
+                            onSaveCommPref = { pref ->
+                                val existingId = contact.details.commPrefs.firstOrNull()?.id ?: 0L
+                                actions.saveContact(
+                                    contact.copy(
+                                        details = contact.details.copy(
+                                            commPrefs = listOf(pref.copy(id = existingId))
+                                        )
                                     )
                                 )
-                            )
-                        }
-                    )
+                            }
+                        )
+                    }
                 }
             }
 
             if (details.phoneNumbers.isNotEmpty()) {
                 item {
-                    PhonesSection(details, platforms, arriving)
+                    DetailMaxWidthItem { PhonesSection(details, platforms, arriving) }
                 }
             }
             if (details.emails.isNotEmpty()) {
                 item {
-                    EmailsSection(details, arriving)
+                    DetailMaxWidthItem { EmailsSection(details, arriving) }
                 }
             }
             if (details.addresses.isNotEmpty()) {
                 item {
-                    AddressesSection(details)
+                    DetailMaxWidthItem { AddressesSection(details) }
                 }
             }
 
             if (details.dates.isNotEmpty()) {
                 item {
-                    DatesSection(contact, details)
+                    DetailMaxWidthItem { DatesSection(contact, details) }
                 }
             }
             if (details.genders.any { it.code.isNotBlank() }) {
                 item {
-                    GenderSection(contact, details)
+                    DetailMaxWidthItem { GenderSection(contact, details) }
                 }
             }
 
             if (contact.note.content.isNotEmpty()) {
                 item {
-                    NoteSection(contact)
+                    DetailMaxWidthItem { NoteSection(contact) }
                 }
             }
 
             if (details.groups.isNotEmpty()) {
                 item {
-                    GroupsSection(contact, state.groups)
+                    DetailMaxWidthItem { GroupsSection(contact, state.groups) }
                 }
             }
 
             // A SIM's address book has nowhere to keep a ringtone.
             if (!isSimAccountType(contact.accountType)) {
                 item {
-                    RingtoneSection(contact, actions)
+                    DetailMaxWidthItem { RingtoneSection(contact, actions) }
                 }
             }
         }
+}
+
+@Composable
+private fun DetailMaxWidthItem(content: @Composable () -> Unit) {
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.widthIn(max = DesktopContentMaxWidth).fillMaxWidth()) {
+            content()
+        }
+    }
 }

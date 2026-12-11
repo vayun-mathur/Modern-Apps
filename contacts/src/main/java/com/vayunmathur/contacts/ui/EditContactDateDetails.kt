@@ -19,6 +19,9 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.contacts.R
 import com.vayunmathur.contacts.Route
@@ -107,8 +110,15 @@ fun ColumnScope.EditContactDateDetails(
                 modifier = Modifier
                     .matchParentSize()
             ) {
-                Box(Modifier.fillMaxWidth(0.6f).fillMaxHeight()
-                    .clickable { backStack.add(Route.EventDatePickerDialog(pickerKey, detail.startDate)) }) {}
+                Box(
+                    Modifier
+                        .fillMaxWidth(0.6f)
+                        .fillMaxHeight()
+                        .semantics { contentDescription = detailType }
+                        .clickable(role = Role.Button) {
+                            backStack.add(Route.EventDatePickerDialog(pickerKey, detail.startDate))
+                        },
+                ) {}
             }
         }
         if (isCustom) {

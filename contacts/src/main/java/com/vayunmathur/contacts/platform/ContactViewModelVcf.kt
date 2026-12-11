@@ -38,6 +38,13 @@ private fun ContactViewModel.parseSingleVcfUri(
     uri: android.net.Uri,
     allContacts: MutableList<Contact>,
 ) {
+    val scheme = uri.scheme?.lowercase()
+    if (scheme != android.content.ContentResolver.SCHEME_CONTENT &&
+        scheme != android.content.ContentResolver.SCHEME_FILE
+    ) {
+        Log.status("ContactViewModel", "Rejected unsupported VCF URI scheme: $uri")
+        return
+    }
     try {
         app.contentResolver.openInputStream(uri)?.use { input ->
             allContacts.addAll(

@@ -1,3 +1,5 @@
+@file:Suppress("MaxLineLength")
+
 package com.vayunmathur.contacts
 
 import com.vayunmathur.contacts.data.ContactPrefill

@@ -16,6 +16,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.contacts.R
 import com.vayunmathur.contacts.data.CommPlatform
@@ -106,12 +109,14 @@ private fun CommPrefNumberField(
                 }
             },
         )
+        val phoneLabel = stringResource(R.string.phone)
         Row(Modifier.matchParentSize()) {
             Box(
                 Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .clickable { expanded = true }
+                    .semantics { contentDescription = phoneLabel }
+                    .clickable(role = Role.DropdownList) { expanded = true }
             )
             Spacer(Modifier.width(MenuButtonWidth))
         }
@@ -156,12 +161,14 @@ private fun CommPrefPlatformField(
                 }
             },
         )
+        val methodLabel = stringResource(R.string.preferred_method)
         Row(Modifier.matchParentSize()) {
             Box(
                 Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .clickable { expanded = true }
+                    .semantics { contentDescription = methodLabel }
+                    .clickable(role = Role.DropdownList) { expanded = true }
             )
             Spacer(Modifier.width(MenuButtonWidth))
         }

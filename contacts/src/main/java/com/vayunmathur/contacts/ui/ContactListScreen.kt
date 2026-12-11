@@ -11,7 +11,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
@@ -20,6 +23,9 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.contacts.R
 import com.vayunmathur.contacts.data.Contact
@@ -60,7 +66,12 @@ fun ContactListScreen(
     sortMode: ContactSortMode = ContactSortMode.FirstName,
 ) {
     val contacts = state.contacts
-    val selectedIds = remember { mutableStateListOf<Long>() }
+    val selectedIds = rememberSaveable(
+        saver = listSaver(
+            save = { it.toList() },
+            restore = { it.toMutableStateList() },
+        ),
+    ) { mutableStateListOf<Long>() }
     val isSelectionMode = selectedIds.isNotEmpty()
 
     val (favorites, otherContacts) = remember(contacts) { contacts.partition { it.isFavorite } }
@@ -137,7 +148,12 @@ fun ContactListScreen(
         topBar = {
             if (isSelectionMode) {
                 TopAppBar(
-                    title = { Text(pluralStringResource(R.plurals.selected_count, selectedIds.size, selectedIds.size)) },
+                    title = {
+                        Text(
+                            text = pluralStringResource(R.plurals.selected_count, selectedIds.size, selectedIds.size),
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        )
+                    },
                     navigationIcon = {
                         IconButton(onClick = { selectedIds.clear() }) {
                             IconClose()

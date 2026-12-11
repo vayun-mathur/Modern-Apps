@@ -312,4 +312,20 @@
     </plurals>
     <!-- Snackbar when nothing moved -->
     <string name="move_failed">Move failed</string>
+    <!-- Error shown when exporting contacts to a VCF file fails -->
+    <string name="export_failed">Couldn\'t export contacts</string>
+    <!-- Error shown when preparing a VCF file to share fails -->
+    <string name="share_failed">Couldn\'t share contacts</string>
+    <!-- Error shown when loading a selected contact photo fails -->
+    <string name="photo_load_failed">Couldn\'t load photo</string>
+    <!-- Accessibility action description for starring a contact -->
+    <string name="add_to_favorites">Add to favorites</string>
+    <!-- Accessibility action description for unstarring a contact -->
+    <string name="remove_from_favorites">Remove from favorites</string>
+    <!-- Accessibility state description for an expanded group card -->
+    <string name="group_expanded">Expanded</string>
+    <!-- Accessibility state description for a collapsed group card -->
+    <string name="group_collapsed">Collapsed</string>
+    <!-- Accessibility label for an action to clear the selected date -->
+    <string name="clear_date">Clear date</string>
 </resources>

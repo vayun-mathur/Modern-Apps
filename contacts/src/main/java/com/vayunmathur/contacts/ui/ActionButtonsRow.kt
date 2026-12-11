@@ -217,11 +217,11 @@ private fun CommActionButton(
     }
 
     fun press() {
-        if (CommPrefResolver.isPrefValidFor(
+        if (commPref != null && CommPrefResolver.isPrefValidFor(
                 commPref, action, phoneNumbers, platforms, isGoogleMeetInstalled
             )
         ) {
-            launch(commPref!!.number, commPref.platform, save = false)
+            launch(commPref.number, commPref.platform, save = false)
             return
         }
         if (phoneNumbers.size == 1) {

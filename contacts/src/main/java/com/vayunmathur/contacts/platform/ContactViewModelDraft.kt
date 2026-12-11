@@ -46,6 +46,31 @@ fun ContactViewModel.initEditDraft(
 ) {
     if (editingInitialized && editingContactId == contactId && editDraftState.value != null) return
     val contact = contactId?.let { lookupDraftContact(it) }
+    applyLoadedDraft(contactId, contact, prefill)
+}
+
+/**
+ * Suspending counterpart to [initEditDraft] that performs any fallback provider lookup on
+ * [Dispatchers.IO] so cold-launched edit screens never block the main thread.
+ */
+suspend fun ContactViewModel.initEditDraftAsync(
+    contactId: Long?,
+    prefill: ContactPrefill? = null,
+) {
+    if (editingInitialized && editingContactId == contactId && editDraftState.value != null) return
+    val contact = contactId?.let { id ->
+        getContact(id)
+            ?: allContactsState.value.find { c -> c.id == id }
+            ?: withContext(Dispatchers.IO) { Contact.getContact(getApplication<Application>(), id) }
+    }
+    applyLoadedDraft(contactId, contact, prefill)
+}
+
+private fun ContactViewModel.applyLoadedDraft(
+    contactId: Long?,
+    contact: Contact?,
+    prefill: ContactPrefill?,
+) {
     val details = contact?.details
     editingOriginal = contact
     editingContactId = contactId

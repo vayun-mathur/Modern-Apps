@@ -96,6 +96,14 @@ internal fun handleCommunication(
         return
     }
     val intent = smsIntentFor(number, packageName)
+    if (packageName == null) {
+        try {
+            ExternalIntents.launch(context, intent)
+        } catch (e: SecurityException) {
+            Log.status("ContactDetailsComms", "SMS handler denied", e)
+        }
+        return
+    }
     // Broad catch is deliberate: startActivity crosses arbitrary handler apps
     // and every failure mode falls back to the system SMS app below.
     @Suppress("TooGenericExceptionCaught")
@@ -124,7 +132,9 @@ private val backgroundLaunchRequestCode = AtomicInteger(1_000)
  */
 internal fun startActivityBalAllowed(context: Context, intent: Intent): Boolean {
     if (context is Activity) {
-        return runCatching { context.startActivity(intent) }.isSuccess
+        return runCatching { ExternalIntents.launch(context, intent) }
+            .onFailure { Log.status("ContactDetailsComms", "Activity start failed", it) }
+            .getOrDefault(false)
     }
     val launchIntent = Intent(intent).apply {
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -147,10 +157,14 @@ internal fun startActivityBalAllowed(context: Context, intent: Intent): Boolean 
                 options.toBundle(),
             )
             pending.send(options.toBundle())
+        }.onFailure {
+            Log.status("ContactDetailsComms", "PendingIntent launch failed", it)
         }.isSuccess
         if (sent) return true
     }
-    return runCatching { context.startActivity(launchIntent) }.isSuccess
+    return runCatching { context.startActivity(launchIntent) }
+        .onFailure { Log.status("ContactDetailsComms", "Background activity start failed", it) }
+        .isSuccess
 }
 
 internal fun smsIntentFor(number: String, packageName: String?): Intent =
@@ -262,37 +276,19 @@ internal fun placePlatformCall(
 }
 
 internal fun launchPlatformAction(context: android.content.Context, dataRowId: Long) {
-    // Broad catch is deliberate: the platform row's handler app is arbitrary
-    // and a missing handler must be a silent no-op from a row tap.
-    @Suppress("TooGenericExceptionCaught")
-    try {
-        val uri = ContentUris.withAppendedId(ContactsContract.Data.CONTENT_URI, dataRowId)
-        val intent = Intent(Intent.ACTION_VIEW, uri)
-        startActivityBalAllowed(context, intent)
-    } catch (e: android.content.ActivityNotFoundException) {
-        Log.status("ContactDetailsComms", "Platform action handler missing", e)
-    } catch (e: SecurityException) {
-        Log.status("ContactDetailsComms", "Platform action handler missing", e)
-    } catch (e: Exception) {
-        Log.status("ContactDetailsComms", "Platform action handler missing", e)
+    val uri = ContentUris.withAppendedId(ContactsContract.Data.CONTENT_URI, dataRowId)
+    val intent = Intent(Intent.ACTION_VIEW, uri)
+    if (!startActivityBalAllowed(context, intent)) {
+        Log.status("ContactDetailsComms", "Platform action handler missing for row $dataRowId")
     }
 }
 
 internal fun launchGoogleMeet(context: android.content.Context, number: String) {
-    // Broad catch is deliberate: Meet may be absent and a missing handler
-    // must be a silent no-op from a row tap.
-    @Suppress("TooGenericExceptionCaught")
-    try {
-        val intent = Intent("com.google.android.apps.tachyon.action.CALL").apply {
-            data = Uri.fromParts("tel", number, null)
-            setPackage(PackageUtils.GOOGLE_MEET_PACKAGE)
-        }
-        startActivityBalAllowed(context, intent)
-    } catch (e: android.content.ActivityNotFoundException) {
-        Log.status("ContactDetailsComms", "Meet handler missing", e)
-    } catch (e: SecurityException) {
-        Log.status("ContactDetailsComms", "Meet handler missing", e)
-    } catch (e: Exception) {
-        Log.status("ContactDetailsComms", "Meet handler missing", e)
+    val intent = Intent("com.google.android.apps.tachyon.action.CALL").apply {
+        data = Uri.fromParts("tel", number, null)
+        setPackage(PackageUtils.GOOGLE_MEET_PACKAGE)
+    }
+    if (!startActivityBalAllowed(context, intent)) {
+        Log.status("ContactDetailsComms", "Meet handler missing")
     }
 }

@@ -12,8 +12,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,6 +35,7 @@ import androidx.wear.compose.material.TimeText
 import com.vayunmathur.contacts.R
 import com.vayunmathur.contacts.platform.PackageUtils
 import com.vayunmathur.contacts.platform.WearDeviceCapabilities
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.IconCall
 import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.IconMail
@@ -66,7 +67,7 @@ fun WearContactDetailScreen(
     capabilities: WearDeviceCapabilities,
     onDeleted: () -> Unit = {},
 ) {
-    var confirmingDelete by remember(contact.id) { mutableStateOf(false) }
+    var confirmingDelete by rememberSaveable(contact.id) { mutableStateOf(false) }
     LaunchedEffect(capabilities.phoneReachable) {
         if (!capabilities.phoneReachable) confirmingDelete = false
     }
@@ -264,16 +265,26 @@ private fun runAction(
             val granted = ContextCompat.checkSelfPermission(
                 context, Manifest.permission.CALL_PHONE,
             ) == PackageManager.PERMISSION_GRANTED
+            val uri = Uri.fromParts("tel", phone, null)
             val intent = Intent(
                 if (granted) Intent.ACTION_CALL else Intent.ACTION_DIAL,
-                Uri.fromParts("tel", phone, null),
+                uri,
             )
             runCatching { context.startActivity(intent) }
+                .onFailure { err ->
+                    Log.status("WearContactDetailScreen", "Watch call start failed", err)
+                    if (granted) {
+                        runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, uri)) }
+                            .onFailure { Log.status("WearContactDetailScreen", "Watch dial fallback failed", it) }
+                    }
+                }
         }
         WearAction.MESSAGE_ON_WATCH -> runCatching {
             context.startActivity(
                 Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", phone, null)),
             )
+        }.onFailure {
+            Log.status("WearContactDetailScreen", "Watch SMS start failed", it)
         }
         WearAction.VIDEO_ON_WATCH -> runCatching {
             // Policy emits this only for Meet with a probed handler.
@@ -283,6 +294,8 @@ private fun runAction(
                     setPackage(PackageUtils.GOOGLE_MEET_PACKAGE)
                 },
             )
+        }.onFailure {
+            Log.status("WearContactDetailScreen", "Watch Meet call failed", it)
         }
         WearAction.EMAIL_ON_WATCH -> runCatching {
             context.startActivity(
@@ -291,6 +304,8 @@ private fun runAction(
                     Uri.fromParts("mailto", contact.emails.firstOrNull().orEmpty(), null),
                 ),
             )
+        }.onFailure {
+            Log.status("WearContactDetailScreen", "Watch email start failed", it)
         }
         WearAction.CALL_VIA_PHONE -> onHandoff(
             WearHandoffRequest(

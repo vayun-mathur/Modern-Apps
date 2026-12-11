@@ -1,6 +1,7 @@
 package com.vayunmathur.contacts.ui
 
 import com.vayunmathur.contacts.Route
+import com.vayunmathur.library.util.NavBackStack
 
 /**
  * The tab a deep link starts on: App Info and Settings links start on
@@ -24,3 +25,20 @@ internal fun resolveStartRoute(initialRoute: Route?, launchedFromAppInfo: Boolea
             startTabFor(initialRoute, launchedFromAppInfo)
         else -> initialRoute
     }
+
+/**
+ * Applies a warm deep link: tab routes reset to that sibling (the groups expand
+ * arg travels via groupsExpandId); non-tab routes push if not already on top.
+ */
+internal fun applyWarmDeepLink(
+    backStack: NavBackStack<Route>,
+    pending: Route,
+) {
+    when (pending) {
+        is Route.ContactsList -> backStack.reset(Route.ContactsList)
+        is Route.GroupsList -> backStack.reset(Route.GroupsList())
+        is Route.Settings -> backStack.reset(Route.Settings)
+        is Route.Loading -> Unit
+        else -> if (pending.shouldPushOnto(backStack)) backStack.add(pending)
+    }
+}

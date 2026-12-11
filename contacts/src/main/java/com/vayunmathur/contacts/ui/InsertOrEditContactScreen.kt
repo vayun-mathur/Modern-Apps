@@ -38,6 +38,7 @@ import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.util.NavBackStack
@@ -127,7 +128,8 @@ fun InsertOrEditContactScreen(
             }
         },
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
+        DesktopMaxWidthContainer(modifier = Modifier.padding(padding)) {
+        Column(Modifier.fillMaxSize()) {
             if (!phone.isNullOrBlank()) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
                     Text(
@@ -229,6 +231,7 @@ fun InsertOrEditContactScreen(
                     }
                 }
             }
+        }
         }
     }
 }

@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.res.pluralStringResource
@@ -39,7 +41,15 @@ fun MoveDialogHost(
     val toMove = remember(contacts, contactIds) {
         contacts.filter { it.id in contactIds }
     }
-    var selectedAccount by remember(contactIds) { mutableStateOf<ContactAccount?>(null) }
+    var selectedAccount by rememberSaveable(
+        contactIds,
+        stateSaver = Saver(
+            save = { acc -> acc?.let { listOf(it.name, it.type) } },
+            restore = { saved ->
+                if (saved.size == 2) ContactAccount(saved[0], saved[1]) else null
+            },
+        ),
+    ) { mutableStateOf<ContactAccount?>(null) }
     var moveResult by remember(contactIds) { mutableStateOf<MoveResult?>(null) }
 
     val result = moveResult

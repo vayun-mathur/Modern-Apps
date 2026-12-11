@@ -27,6 +27,7 @@ private const val DATE_DAY_END = 8
 private const val NO_YEAR_SENTINEL = "1604"
 private const val QP_HEX_PAIR_LENGTH = 2
 private const val QP_ESCAPE_LENGTH = 3
+private const val ASCII_LIMIT = 0x80
 
 private val VCF_BASIC_DATE_REGEX = Regex("^\\d{8}")
 
@@ -43,9 +44,8 @@ internal fun parseVcfContacts(
     // buffer for folded (continuation) lines instead of loading the file.
     inputStream.bufferedReader(Charsets.UTF_8).use { br ->
         var pending: String? = null
-        var line: String?
-        while (br.readLine().also { line = it } != null) {
-            val ln = line!!
+        while (true) {
+            val ln = br.readLine() ?: break
             val cur = pending
             if (cur != null && isQuotedPrintableSoftBreak(cur)) {
                 pending = cur.dropLast(1) + ln
@@ -594,7 +594,7 @@ private fun decodeQuotedPrintable(input: String, charsetName: String): String {
             }
             out.write('='.code)
             i++
-        } else if (c.code < 0x80) {
+        } else if (c.code < ASCII_LIMIT) {
             out.write(c.code)
             i++
         } else {

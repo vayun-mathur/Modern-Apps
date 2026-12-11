@@ -11,11 +11,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -24,7 +27,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.Role
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.CardDefaults
@@ -76,9 +82,16 @@ fun ImportVcfScreen(
     val scope = rememberCoroutineScope()
     val messenger = rememberMessenger()
 
-    var importMode by remember { mutableStateOf(ImportMode.Existing) }
-    var selectedAccount by remember { mutableStateOf<ContactAccount?>(null) }
-    var newAccountName by remember { mutableStateOf("") }
+    var importMode by rememberSaveable { mutableStateOf(ImportMode.Existing) }
+    var selectedAccount by rememberSaveable(
+        stateSaver = Saver(
+            save = { acc -> acc?.let { listOf(it.name, it.type) } },
+            restore = { saved ->
+                if (saved.size == 2) ContactAccount(saved[0], saved[1]) else null
+            },
+        ),
+    ) { mutableStateOf<ContactAccount?>(null) }
+    var newAccountName by rememberSaveable { mutableStateOf("") }
     var isImporting by remember { mutableStateOf(false) }
 
     // Kick off parsing
@@ -196,17 +209,22 @@ fun ImportVcfScreen(
                     // Mode selector
                     item {
                         Card(modifier = Modifier.fillMaxWidth()) {
-                            Column(Modifier.padding(16.dp)) {
+                            Column(Modifier.padding(16.dp).selectableGroup()) {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clickable { importMode = ImportMode.Existing }
+                                        .heightIn(min = 48.dp)
+                                        .selectable(
+                                            selected = importMode == ImportMode.Existing,
+                                            role = Role.RadioButton,
+                                            onClick = { importMode = ImportMode.Existing },
+                                        )
                                         .padding(vertical = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     RadioButton(
                                         selected = importMode == ImportMode.Existing,
-                                        onClick = { importMode = ImportMode.Existing },
+                                        onClick = null,
                                     )
                                     Spacer(Modifier.width(8.dp))
                                     Text(
@@ -217,13 +235,18 @@ fun ImportVcfScreen(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clickable { importMode = ImportMode.New }
+                                        .heightIn(min = 48.dp)
+                                        .selectable(
+                                            selected = importMode == ImportMode.New,
+                                            role = Role.RadioButton,
+                                            onClick = { importMode = ImportMode.New },
+                                        )
                                         .padding(vertical = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     RadioButton(
                                         selected = importMode == ImportMode.New,
-                                        onClick = { importMode = ImportMode.New },
+                                        onClick = null,
                                     )
                                     Spacer(Modifier.width(8.dp))
                                     Text(

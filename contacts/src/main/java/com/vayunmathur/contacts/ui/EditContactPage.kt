@@ -23,11 +23,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.contacts.R
 import com.vayunmathur.contacts.Route
@@ -40,7 +44,7 @@ import com.vayunmathur.contacts.data.PhoneNumber
 import com.vayunmathur.contacts.data.SIM_ACCOUNT_TYPE
 import com.vayunmathur.contacts.platform.ContactViewModel
 import com.vayunmathur.contacts.platform.clearEditDraft
-import com.vayunmathur.contacts.platform.initEditDraft
+import com.vayunmathur.contacts.platform.initEditDraftAsync
 import com.vayunmathur.contacts.platform.loadLastSelectedAccount
 import com.vayunmathur.contacts.platform.refreshNewContactRestriction
 import com.vayunmathur.contacts.platform.saveEditDraft
@@ -54,7 +58,7 @@ import com.vayunmathur.library.util.NavBackStack
 fun EditContactPage(backStack: NavBackStack<Route>, viewModel: ContactViewModel, editRoute: Route.EditContact, onExit: () -> Unit = { backStack.pop() }) {
     val contactId = editRoute.contactId
     val saveFailedMessage = stringResource(R.string.save_failed)
-    var saveError by remember(contactId) { mutableStateOf<String?>(null) }
+    var saveError by rememberSaveable(contactId) { mutableStateOf<String?>(null) }
     var isSaving by remember(contactId) { mutableStateOf(false) }
     val isNewContact = contactId == null
 
@@ -69,7 +73,7 @@ fun EditContactPage(backStack: NavBackStack<Route>, viewModel: ContactViewModel,
             // draft must not be seeded with On-Device (#916).
             viewModel.refreshNewContactRestriction()
         }
-        viewModel.initEditDraft(
+        viewModel.initEditDraftAsync(
             contactId = contactId,
             prefill = editRoute.prefill,
         )
@@ -143,8 +147,13 @@ fun EditContactPage(backStack: NavBackStack<Route>, viewModel: ContactViewModel,
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            if (saveError != null) {
-                Text(saveError!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            saveError?.let { error ->
+                Text(
+                    text = error,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
                 Spacer(Modifier.height(smallGap))
             }
 

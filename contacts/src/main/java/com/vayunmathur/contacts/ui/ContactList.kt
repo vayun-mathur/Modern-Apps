@@ -5,8 +5,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -58,7 +58,7 @@ fun ContactList(
 
     val last = backStack.last()
 
-    var moveContactIds by remember { mutableStateOf<List<Long>?>(null) }
+    var moveContactIds by rememberSaveable { mutableStateOf<List<Long>?>(null) }
     moveContactIds?.let { ids ->
         MoveDialogHost(
             viewModel = viewModel,

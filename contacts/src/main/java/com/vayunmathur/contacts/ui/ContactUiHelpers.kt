@@ -69,7 +69,8 @@ fun shareContactsAsVcf(
 ) {
     scope.launch(Dispatchers.IO) {
         try {
-            val vcfFile = File(context.cacheDir, sanitizeVcfFilename(filename))
+            val sharedDir = File(context.cacheDir, "shared_vcf").apply { mkdirs() }
+            val vcfFile = File(sharedDir, sanitizeVcfFilename(filename))
             vcfFile.outputStream().use { out -> VcfUtils.exportContacts(contacts, out, groupNames) }
             val uri = FileProvider.getUriForFile(context, "${context.packageName}.provider", vcfFile)
             val intent = Intent(Intent.ACTION_SEND).apply {
@@ -84,6 +85,7 @@ fun shareContactsAsVcf(
             throw e
         } catch (e: Exception) {
             com.vayunmathur.library.log.Log.error("ContactUiHelpers", "Failed to share VCF", e)
+            com.vayunmathur.library.util.AppMessages.show(context.getString(R.string.share_failed))
         }
     }
 }

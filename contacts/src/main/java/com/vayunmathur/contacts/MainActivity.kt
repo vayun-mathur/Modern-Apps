@@ -1,7 +1,10 @@
 package com.vayunmathur.contacts
-import com.vayunmathur.contacts.intents.uriPhoneNumber
-import com.vayunmathur.contacts.intents.isVcfIntent
 import com.vayunmathur.contacts.intents.buildInsertPrefill
+import com.vayunmathur.contacts.intents.isContactsProviderUri
+import com.vayunmathur.contacts.intents.isSafeVcfImportUri
+import com.vayunmathur.contacts.intents.isVcfIntent
+import com.vayunmathur.contacts.intents.uriPhoneNumber
+import com.vayunmathur.library.log.Log
 
 import android.Manifest
 import android.content.Intent
@@ -30,7 +33,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.toMutableStateList
+import androidx.core.net.toUri
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -93,7 +100,8 @@ class MainActivity : MaActivity() {
         routedToWear = FormFactor.isWatch(this)
         super.onCreate(savedInstanceState)
         if (routedToWear) {
-            startActivity(Intent(this, WearMainActivity::class.java))
+            runCatching { startActivity(Intent(this, WearMainActivity::class.java)) }
+                .onFailure { Log.error("MainActivity", "Failed to start WearMainActivity", it) }
             finish()
         }
     }
@@ -198,7 +206,12 @@ class MainActivity : MaActivity() {
         val hasLoadedContacts by viewModel.hasLoadedContacts.collectAsStateWithLifecycle()
         val allowMultiple = launchIntent.getBooleanExtra(Intent.EXTRA_ALLOW_MULTIPLE, false)
         if (allowMultiple) {
-            val selected = remember { mutableStateListOf<Uri>() }
+            val selected = rememberSaveable(
+                saver = listSaver(
+                    save = { list -> list.map { it.toString() } },
+                    restore = { saved -> saved.map { it.toUri() }.toMutableStateList() },
+                ),
+            ) { mutableStateListOf<Uri>() }
             ContactListPick(
                 mimeType = type,
                 contacts = contacts,
@@ -247,6 +260,7 @@ class MainActivity : MaActivity() {
     private fun handleIntent(intent: Intent) {
         if (isVcfIntent(intent)) {
             val uris = IntentHelper.getUrisFromIntent(intent)
+                .filter { isSafeVcfImportUri(this, it) }
             if (uris.isNotEmpty()) {
                 importUris.value = uris.map { it.toString() }
                 return
@@ -321,7 +335,7 @@ class MainActivity : MaActivity() {
         }
 
     private fun resolveContactId(uri: Uri?): Long? {
-        if (uri == null) return null
+        if (uri == null || !isContactsProviderUri(uri)) return null
         val path = uri.path ?: return null
         return when {
             // For raw_contacts URIs, the last segment is already a raw contact ID

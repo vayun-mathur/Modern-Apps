@@ -2,18 +2,24 @@ package com.vayunmathur.contacts.ui
 
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.contacts.R
 import com.vayunmathur.contacts.data.Contact
+import com.vayunmathur.library.ui.DesktopContentMaxWidth
 import com.vayunmathur.library.ui.ScaffoldSearch
 import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
@@ -35,7 +41,7 @@ fun ContactListPick(
     isLoading: Boolean = true,
     onClick: (Uri) -> Unit,
 ) {
-    var query by remember { mutableStateOf("") }
+    var query by rememberSaveable { mutableStateOf("") }
     val filtered = remember(contacts, query) {
         if (query.isBlank()) contacts
         else {
@@ -102,19 +108,39 @@ fun ContactListPick(
             }
             else -> {
                 if (favorites.isNotEmpty()) {
-                    item(key = "pick-favorites-header") { FavoritesHeader() }
+                    item(key = "pick-favorites-header") {
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                            Box(Modifier.widthIn(max = DesktopContentMaxWidth).fillMaxWidth()) {
+                                FavoritesHeader()
+                            }
+                        }
+                    }
                     item(key = "pick-favorites-card") {
-                        GroupedContactSection(count = favorites.size) { idx ->
-                            ContactItemPick(favorites[idx], mimeType, selectedSet, onClick)
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                            Box(Modifier.widthIn(max = DesktopContentMaxWidth).fillMaxWidth()) {
+                                GroupedContactSection(count = favorites.size) { idx ->
+                                    ContactItemPick(favorites[idx], mimeType, selectedSet, onClick)
+                                }
+                            }
                         }
                     }
                 }
 
                 groupedContacts.forEach { (letter, contactsInGroup) ->
-                    item(key = "pick-letter-header-$letter") { LetterHeader(letter) }
+                    item(key = "pick-letter-header-$letter") {
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                            Box(Modifier.widthIn(max = DesktopContentMaxWidth).fillMaxWidth()) {
+                                LetterHeader(letter)
+                            }
+                        }
+                    }
                     item(key = "pick-letter-card-$letter") {
-                        GroupedContactSection(count = contactsInGroup.size) { idx ->
-                            ContactItemPick(contactsInGroup[idx], mimeType, selectedSet, onClick)
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                            Box(Modifier.widthIn(max = DesktopContentMaxWidth).fillMaxWidth()) {
+                                GroupedContactSection(count = contactsInGroup.size) { idx ->
+                                    ContactItemPick(contactsInGroup[idx], mimeType, selectedSet, onClick)
+                                }
+                            }
                         }
                     }
                 }

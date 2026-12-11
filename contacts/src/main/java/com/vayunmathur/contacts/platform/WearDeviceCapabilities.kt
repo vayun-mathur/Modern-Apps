@@ -21,6 +21,7 @@ data class WearDeviceCapabilities(
 }
 
 
+/** Probes watch telephony, messaging/video handlers, and conduit phone reachability. */
 object WearDeviceCapabilitiesProbe {
 
     /** Synchronous handler/telephony probe (cheap PackageManager queries). */

@@ -1,10 +1,14 @@
 package com.vayunmathur.contacts.intents
 
+import android.content.ContentResolver
 import android.content.ContentValues
+import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.provider.ContactsContract
 import android.provider.ContactsContract.Intents.Insert
 import androidx.core.content.IntentCompat
+import java.io.File
 import com.vayunmathur.contacts.data.CDKEmail
 import com.vayunmathur.contacts.data.CDKNickname
 import com.vayunmathur.contacts.data.CDKNote
@@ -24,6 +28,35 @@ internal fun isVcfIntent(intent: Intent): Boolean {
     return com.vayunmathur.library.util.IntentHelper.getUrisFromIntent(intent)
         .any { it.path?.endsWith(".vcf", ignoreCase = true) == true }
 }
+
+/**
+ * Validates an incoming VCF URI before opening it via ContentResolver.
+ * Only `content://` and `file://` are supported by an offline app, and `file://` URIs
+ * resolving inside this app's own private storage directory are rejected so external callers
+ * cannot trick the app into reading its internal files.
+ */
+internal fun isSafeVcfImportUri(context: Context, uri: Uri): Boolean {
+    val scheme = uri.scheme?.lowercase() ?: return false
+    if (scheme == ContentResolver.SCHEME_CONTENT) return true
+    if (scheme != ContentResolver.SCHEME_FILE) return false
+    val rawPath = uri.path ?: return false
+    return runCatching {
+        val target = File(rawPath).canonicalFile
+        val privateRoots = listOfNotNull(
+            context.dataDir?.canonicalFile,
+            context.filesDir?.canonicalFile,
+            context.cacheDir?.canonicalFile,
+        )
+        privateRoots.none { root ->
+            target == root || target.path.startsWith(root.path + File.separator)
+        }
+    }.getOrDefault(false)
+}
+
+/** True when [uri] targets the system contacts provider rather than an arbitrary authority. */
+internal fun isContactsProviderUri(uri: Uri): Boolean =
+    uri.scheme == ContentResolver.SCHEME_CONTENT &&
+        (uri.authority == ContactsContract.AUTHORITY || uri.authority == "contacts")
 
 /**
  * Reads a CommonDataKinds TYPE extra that may be an Int, a numeric String, or a custom label.

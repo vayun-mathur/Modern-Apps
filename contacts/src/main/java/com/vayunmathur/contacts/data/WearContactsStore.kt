@@ -1,6 +1,7 @@
 package com.vayunmathur.contacts.data
 
 import android.content.Context
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.AtomicJsonFile
 import com.vayunmathur.library.wearlink.contacts.WearContact
 import com.vayunmathur.library.wearlink.contacts.WearContactsChunk
@@ -151,6 +152,8 @@ class WearContactsStore internal constructor(dir: File) {
                     WearContactsProtocol.json.encodeToString(snapshot.manifest),
                 )
             }
+        }.onFailure {
+            Log.error(TAG, "Failed persisting watch contacts snapshot", it)
         }
         _snapshot.value = snapshot
     }
@@ -168,9 +171,13 @@ class WearContactsStore internal constructor(dir: File) {
             null
         }
         WearSnapshot(contacts, manifest)
+    }.onFailure {
+        Log.error(TAG, "Failed loading watch contacts snapshot; resetting to empty", it)
     }.getOrDefault(WearSnapshot())
 
+    /** Persisted snapshot and manifest filenames in internal storage. */
     companion object {
+        private const val TAG = "WearContactsStore"
         internal const val FILE_NAME = "contacts_snapshot.json"
         internal const val MANIFEST_NAME = "contacts_manifest.json"
     }

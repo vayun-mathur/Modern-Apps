@@ -132,6 +132,7 @@ class WearContactsSync(
     private val context: Context,
     internal val scope: CoroutineScope,
 ) {
+    /** Singleton holder and default timeouts for [WearContactsSync]. */
     companion object {
         private const val TAG = "WearContactsSync"
         internal const val DEFAULT_BOUND_PUBLISH_TIMEOUT_MS = 7_000L
@@ -402,41 +403,57 @@ class WearContactsSync(
             ContactPlatforms()
         }
         when (request.kind) {
-            WearHandoffRequest.KIND_CALL -> when (platform) {
-                WearContactsProtocol.PLATFORM_SIGNAL -> placePlatformCall(
-                    context, request.value, PackageUtils.SIGNAL_PACKAGE,
-                    fallbackDataRowId = providerPlatforms.signalCallId,
-                )
-                WearContactsProtocol.PLATFORM_WHATSAPP -> placePlatformCall(
-                    context, request.value, PackageUtils.WHATSAPP_PACKAGE,
-                    fallbackDataRowId = providerPlatforms.whatsAppCallId,
-                )
-                WearContactsProtocol.PLATFORM_TELEGRAM -> placePlatformCall(
-                    context, request.value, PackageUtils.TELEGRAM_PACKAGE,
-                    fallbackDataRowId = providerPlatforms.telegramCallId,
-                )
-                else -> placeCall(context, request.value)
-            }
+            WearHandoffRequest.KIND_CALL -> launchCallHandoff(platform, request.value, providerPlatforms)
             WearHandoffRequest.KIND_MESSAGE -> launchMessageHandoff(platform, request.value, providerPlatforms)
-            WearHandoffRequest.KIND_VIDEO -> when (platform) {
-                WearContactsProtocol.PLATFORM_MEET -> launchGoogleMeet(context, request.value)
-                WearContactsProtocol.PLATFORM_SIGNAL -> placePlatformCall(
-                    context, request.value, PackageUtils.SIGNAL_PACKAGE, isVideo = true,
-                    fallbackDataRowId = providerPlatforms.signalVideoId,
-                )
-                WearContactsProtocol.PLATFORM_WHATSAPP -> placePlatformCall(
-                    context, request.value, PackageUtils.WHATSAPP_PACKAGE, isVideo = true,
-                    fallbackDataRowId = providerPlatforms.whatsAppVideoId,
-                )
-                WearContactsProtocol.PLATFORM_TELEGRAM -> placePlatformCall(
-                    context, request.value, PackageUtils.TELEGRAM_PACKAGE, isVideo = true,
-                    fallbackDataRowId = providerPlatforms.telegramVideoId,
-                )
-                else -> return
-            }
+            WearHandoffRequest.KIND_VIDEO -> launchVideoHandoff(platform, request.value, providerPlatforms)
             WearHandoffRequest.KIND_EMAIL -> startActivityBalAllowed(
                 context,
                 Intent(Intent.ACTION_SENDTO, Uri.fromParts("mailto", request.value, null)),
+            )
+            else -> return
+        }
+    }
+
+    private fun launchCallHandoff(
+        platform: String,
+        number: String,
+        providerPlatforms: ContactPlatforms,
+    ) {
+        when (platform) {
+            WearContactsProtocol.PLATFORM_SIGNAL -> placePlatformCall(
+                context, number, PackageUtils.SIGNAL_PACKAGE,
+                fallbackDataRowId = providerPlatforms.signalCallId,
+            )
+            WearContactsProtocol.PLATFORM_WHATSAPP -> placePlatformCall(
+                context, number, PackageUtils.WHATSAPP_PACKAGE,
+                fallbackDataRowId = providerPlatforms.whatsAppCallId,
+            )
+            WearContactsProtocol.PLATFORM_TELEGRAM -> placePlatformCall(
+                context, number, PackageUtils.TELEGRAM_PACKAGE,
+                fallbackDataRowId = providerPlatforms.telegramCallId,
+            )
+            else -> placeCall(context, number)
+        }
+    }
+
+    private fun launchVideoHandoff(
+        platform: String,
+        number: String,
+        providerPlatforms: ContactPlatforms,
+    ) {
+        when (platform) {
+            WearContactsProtocol.PLATFORM_MEET -> launchGoogleMeet(context, number)
+            WearContactsProtocol.PLATFORM_SIGNAL -> placePlatformCall(
+                context, number, PackageUtils.SIGNAL_PACKAGE, isVideo = true,
+                fallbackDataRowId = providerPlatforms.signalVideoId,
+            )
+            WearContactsProtocol.PLATFORM_WHATSAPP -> placePlatformCall(
+                context, number, PackageUtils.WHATSAPP_PACKAGE, isVideo = true,
+                fallbackDataRowId = providerPlatforms.whatsAppVideoId,
+            )
+            WearContactsProtocol.PLATFORM_TELEGRAM -> placePlatformCall(
+                context, number, PackageUtils.TELEGRAM_PACKAGE, isVideo = true,
+                fallbackDataRowId = providerPlatforms.telegramVideoId,
             )
             else -> return
         }

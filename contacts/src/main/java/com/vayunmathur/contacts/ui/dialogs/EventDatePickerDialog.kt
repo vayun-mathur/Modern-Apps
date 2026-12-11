@@ -13,12 +13,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -29,7 +31,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.Role
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.DateString
 import com.vayunmathur.library.ui.HorizontalDivider
@@ -96,14 +100,15 @@ fun EventDatePickerDialog(id: String, initialDate: LocalDate?, onDismiss: () -> 
     val today = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date }
     val baseDate = initialDate ?: today
     
-    var includeYear by remember(id, initialDate) { mutableStateOf(initialDate?.hasYear ?: true) }
+    val dateKey = initialDate?.toString()
+    var includeYear by rememberSaveable(id, dateKey) { mutableStateOf(initialDate?.hasYear ?: true) }
 
     val years = remember { (PICKER_FIRST_YEAR..PICKER_LAST_YEAR).toList() }
     val months = remember { (1..12).toList() }
 
-    var selectedYear by remember(id, initialDate) { mutableIntStateOf(pickerInitialYear(baseDate)) }
-    var selectedMonth by remember(id, initialDate) { mutableIntStateOf(baseDate.monthNumber) }
-    var selectedDay by remember(id, initialDate) { mutableIntStateOf(baseDate.day) }
+    var selectedYear by rememberSaveable(id, dateKey) { mutableIntStateOf(pickerInitialYear(baseDate)) }
+    var selectedMonth by rememberSaveable(id, dateKey) { mutableIntStateOf(baseDate.monthNumber) }
+    var selectedDay by rememberSaveable(id, dateKey) { mutableIntStateOf(baseDate.day) }
 
     val effectiveYear = if (includeYear) selectedYear else 1604
     val daysInMonth = remember(selectedMonth, effectiveYear) {
@@ -196,7 +201,14 @@ fun EventDatePickerDialog(id: String, initialDate: LocalDate?, onDismiss: () -> 
 
                 // Include Year Toggle
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .toggleable(
+                            value = includeYear,
+                            role = Role.Switch,
+                            onValueChange = { includeYear = it },
+                        ),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
@@ -206,7 +218,7 @@ fun EventDatePickerDialog(id: String, initialDate: LocalDate?, onDismiss: () -> 
                     )
                     Switch(
                         checked = includeYear,
-                        onCheckedChange = { includeYear = it },
+                        onCheckedChange = null,
                     )
                 }
             }

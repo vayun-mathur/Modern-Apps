@@ -6,14 +6,24 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.items
 import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.ui.DesktopContentMaxWidth
 import com.vayunmathur.library.ui.R as UiR
+import com.vayunmathur.library.util.AppMessages
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -77,6 +87,7 @@ fun SettingsPage(viewModel: ContactViewModel, backStack: NavBackStack<Route>) {
 
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
+    val exportFailedMessage = stringResource(R.string.export_failed)
 
     val calendarPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -91,29 +102,33 @@ fun SettingsPage(viewModel: ContactViewModel, backStack: NavBackStack<Route>) {
         contract = ActivityResultContracts.CreateDocument("text/vcard"),
         onResult = { uri ->
             uri?.let {
+                val exportList = allContactsForExport.ifEmpty { contacts }
+                val groupNames = groups.associate { g -> g.id to g.name }
                 coroutineScope.launch {
                     // Broad catch is deliberate: export crosses provider, VCF
-                    // encoding and document writes, and must log rather than
-                    // crash the settings screen.
+                    // encoding and document writes, and must log and notify rather
+                    // than crash the settings screen.
                     @Suppress("TooGenericExceptionCaught")
                     try {
-                        val exportList = allContactsForExport.ifEmpty { contacts }
-                        context.contentResolver.openOutputStream(it)?.use { outputStream ->
-                            VcfUtils.exportContacts(
-                                exportList, outputStream,
-                                groups.associate { g -> g.id to g.name }
-                            )
+                        withContext(Dispatchers.IO) {
+                            context.contentResolver.openOutputStream(it)?.use { outputStream ->
+                                VcfUtils.exportContacts(exportList, outputStream, groupNames)
+                            } ?: throw java.io.IOException("Failed to open output stream for $it")
                         }
                     } catch (e: kotlinx.coroutines.CancellationException) {
                         throw e
                     } catch (e: java.io.FileNotFoundException) {
                         Log.error("SettingsPage", "Error exporting contacts", e)
+                        AppMessages.show(exportFailedMessage)
                     } catch (e: SecurityException) {
                         Log.error("SettingsPage", "Error exporting contacts", e)
+                        AppMessages.show(exportFailedMessage)
                     } catch (e: java.io.IOException) {
                         Log.error("SettingsPage", "Error exporting contacts", e)
+                        AppMessages.show(exportFailedMessage)
                     } catch (e: Exception) {
                         Log.error("SettingsPage", "Error exporting contacts", e)
+                        AppMessages.show(exportFailedMessage)
                     }
                 }
             }
@@ -135,124 +150,139 @@ fun SettingsPage(viewModel: ContactViewModel, backStack: NavBackStack<Route>) {
         },
     ) {
             item {
-                Text(
-                    text = stringResource(R.string.calendar_sync),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(bottom = 8.dp)
-                )
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                    Column(Modifier.widthIn(max = DesktopContentMaxWidth).fillMaxWidth()) {
+                        Text(
+                            text = stringResource(R.string.calendar_sync),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(bottom = 8.dp).semantics { heading() }
+                        )
 
-                val hasCalendarPermissions = arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR)
-                    .all { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }
+                        val hasCalendarPermissions = arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR)
+                            .all { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }
 
-                // #537 RU overflow: Button was in trailingContent (horizontal Row) and
-                // clipped for long translations. Move it below the description in a
-                // vertical supportingContent Column so it wraps in any locale; Switch
-                // stays in trailingContent only when permission is granted.
-                ListItem(
-                    content = { Text(stringResource(R.string.sync_contacts_calendar)) },
-                    supportingContent = if (!hasCalendarPermissions) {
-                        {
-                            Column(
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier.padding(top = 4.dp)
-                            ) {
-                                Button(onClick = {
-                                    calendarPermissionLauncher.launch(arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR))
-                                }) {
-                                    Text(stringResource(R.string.grant_calendar_permissions))
+                        // #537 RU overflow: Button was in trailingContent (horizontal Row) and
+                        // clipped for long translations. Move it below the description in a
+                        // vertical supportingContent Column so it wraps in any locale; Switch
+                        // stays in trailingContent only when permission is granted.
+                        ListItem(
+                            content = { Text(stringResource(R.string.sync_contacts_calendar)) },
+                            supportingContent = if (!hasCalendarPermissions) {
+                                {
+                                    Column(
+                                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                                        modifier = Modifier.padding(top = 4.dp)
+                                    ) {
+                                        Button(onClick = {
+                                            calendarPermissionLauncher.launch(arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR))
+                                        }) {
+                                            Text(stringResource(R.string.grant_calendar_permissions))
+                                        }
+                                    }
                                 }
-                            }
-                        }
-                    } else null,
-                    trailingContent = if (hasCalendarPermissions) {
-                        {
-                            Switch(
-                                checked = isCalendarSyncEnabled,
-                                onCheckedChange = { enabled ->
-                                    viewModel.setCalendarSyncEnabled(enabled)
+                            } else null,
+                            trailingContent = if (hasCalendarPermissions) {
+                                {
+                                    Switch(
+                                        checked = isCalendarSyncEnabled,
+                                        onCheckedChange = { enabled ->
+                                            viewModel.setCalendarSyncEnabled(enabled)
+                                        }
+                                    )
                                 }
-                            )
-                        }
-                    } else null
-                )
-                HorizontalDivider()
+                            } else null
+                        )
+                        HorizontalDivider()
+                    }
+                }
             }
 
             item {
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    text = stringResource(R.string.display),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(bottom = 8.dp)
-                )
-                val showAccountLabels by viewModel.showAccountLabels.collectAsStateWithLifecycle()
-                SettingsSwitchRow(
-                    title = stringResource(R.string.show_account_labels),
-                    checked = showAccountLabels,
-                    onCheckedChange = { viewModel.setShowAccountLabels(it) },
-                )
-                HorizontalDivider()
-                val sortMode by viewModel.sortMode.collectAsStateWithLifecycle()
-                Text(
-                    text = stringResource(R.string.sort_by),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(top = 16.dp, bottom = 4.dp)
-                )
-                SettingsRadioRow(
-                    label = stringResource(R.string.first_name),
-                    selected = sortMode == ContactSorting.ContactSortMode.FirstName,
-                    onSelect = { viewModel.setSortMode(ContactSorting.ContactSortMode.FirstName) },
-                )
-                SettingsRadioRow(
-                    label = stringResource(R.string.last_name),
-                    selected = sortMode == ContactSorting.ContactSortMode.LastName,
-                    onSelect = { viewModel.setSortMode(ContactSorting.ContactSortMode.LastName) },
-                )
-                HorizontalDivider()
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                    Column(Modifier.widthIn(max = DesktopContentMaxWidth).fillMaxWidth()) {
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text(
+                            text = stringResource(R.string.display),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(bottom = 8.dp).semantics { heading() }
+                        )
+                        val showAccountLabels by viewModel.showAccountLabels.collectAsStateWithLifecycle()
+                        SettingsSwitchRow(
+                            title = stringResource(R.string.show_account_labels),
+                            checked = showAccountLabels,
+                            onCheckedChange = { viewModel.setShowAccountLabels(it) },
+                        )
+                        HorizontalDivider()
+                        val sortMode by viewModel.sortMode.collectAsStateWithLifecycle()
+                        Text(
+                            text = stringResource(R.string.sort_by),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(top = 16.dp, bottom = 4.dp).semantics { heading() }
+                        )
+                        SettingsRadioRow(
+                            label = stringResource(R.string.first_name),
+                            selected = sortMode == ContactSorting.ContactSortMode.FirstName,
+                            onSelect = { viewModel.setSortMode(ContactSorting.ContactSortMode.FirstName) },
+                        )
+                        SettingsRadioRow(
+                            label = stringResource(R.string.last_name),
+                            selected = sortMode == ContactSorting.ContactSortMode.LastName,
+                            onSelect = { viewModel.setSortMode(ContactSorting.ContactSortMode.LastName) },
+                        )
+                        HorizontalDivider()
+                    }
+                }
             }
 
             item {
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    text = stringResource(R.string.backup_and_export),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(bottom = 8.dp)
-                )
-                SettingsRow(
-                    title = stringResource(R.string.export_contacts),
-                    onClick = { exportLauncher.launch("contacts.vcf") },
-                    trailingContent = { IconDownload() },
-                )
-                HorizontalDivider()
-                SettingsRow(
-                    title = stringResource(R.string.import_vcf_file),
-                    onClick = {
-                        importLauncher.launch(arrayOf(
-                            "text/vcard",
-                            "text/x-vcard",
-                            "text/directory",
-                            "text/x-vcard",
-                            "application/vcard",
-                            "*/*"
-                        ))
-                    },
-                    trailingContent = { IconArrowDropDown() },
-                )
-                HorizontalDivider()
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                    Column(Modifier.widthIn(max = DesktopContentMaxWidth).fillMaxWidth()) {
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text(
+                            text = stringResource(R.string.backup_and_export),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(bottom = 8.dp).semantics { heading() }
+                        )
+                        SettingsRow(
+                            title = stringResource(R.string.export_contacts),
+                            onClick = { exportLauncher.launch("contacts.vcf") },
+                            trailingContent = { IconDownload() },
+                        )
+                        HorizontalDivider()
+                        SettingsRow(
+                            title = stringResource(R.string.import_vcf_file),
+                            onClick = {
+                                importLauncher.launch(arrayOf(
+                                    "text/vcard",
+                                    "text/x-vcard",
+                                    "text/directory",
+                                    "application/vcard",
+                                    "*/*"
+                                ))
+                            },
+                            trailingContent = { IconArrowDropDown() },
+                        )
+                        HorizontalDivider()
+                    }
+                }
             }
 
             item {
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    text = stringResource(R.string.visible_accounts),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(bottom = 8.dp)
-                )
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                    Column(Modifier.widthIn(max = DesktopContentMaxWidth).fillMaxWidth()) {
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text(
+                            text = stringResource(R.string.visible_accounts),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(bottom = 8.dp).semantics { heading() }
+                        )
+                    }
+                }
             }
             items(accounts, key = { "${it.type}|${it.name}" }) { account ->
                 val key = "${account.type}|${account.name}"
@@ -265,35 +295,40 @@ fun SettingsPage(viewModel: ContactViewModel, backStack: NavBackStack<Route>) {
                 val displayName = simLabel ?: account.name.ifEmpty { onDevice }
                 // The on-device account has no type string: emitting a blank supporting
                 // line leaves a gap and pushes the checkbox out of alignment (#800).
-                SettingsRow(
-                    title = displayName,
-                    supportingText = account.type.ifBlank { null },
-                    trailingContent = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (isLocalAccountType(account.type) &&
-                                !isDefaultLocalAccount(account.name, account.type)
-                            ) {
-                                OverflowMenu(icon = { IconMoreVert() }) {
-                                    Item(
-                                        text = stringResource(UiR.string.rename),
-                                        leadingIcon = { IconEdit() },
-                                        onClick = { backStack.add(Route.RenameAccountDialog(account.name, account.type)) }
-                                    )
-                                    Item(
-                                        text = stringResource(UiR.string.delete),
-                                        leadingIcon = { IconDelete() },
-                                        onClick = { backStack.add(Route.DeleteAccountDialog(account.name, account.type)) }
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                    Column(Modifier.widthIn(max = DesktopContentMaxWidth).fillMaxWidth()) {
+                        SettingsRow(
+                            title = displayName,
+                            supportingText = account.type.ifBlank { null },
+                            trailingContent = {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    if (isLocalAccountType(account.type) &&
+                                        !isDefaultLocalAccount(account.name, account.type)
+                                    ) {
+                                        OverflowMenu(icon = { IconMoreVert() }) {
+                                            Item(
+                                                text = stringResource(UiR.string.rename),
+                                                leadingIcon = { IconEdit() },
+                                                onClick = { backStack.add(Route.RenameAccountDialog(account.name, account.type)) }
+                                            )
+                                            Item(
+                                                text = stringResource(UiR.string.delete),
+                                                leadingIcon = { IconDelete() },
+                                                onClick = { backStack.add(Route.DeleteAccountDialog(account.name, account.type)) }
+                                            )
+                                        }
+                                    }
+                                    Checkbox(
+                                        checked = isVisible,
+                                        onCheckedChange = { viewModel.setAccountVisibility(account, it) },
+                                        modifier = Modifier.semantics { contentDescription = displayName },
                                     )
                                 }
                             }
-                            Checkbox(
-                                checked = isVisible,
-                                onCheckedChange = { viewModel.setAccountVisibility(account, it) }
-                            )
-                        }
+                        )
+                        HorizontalDivider()
                     }
-                )
-                HorizontalDivider()
+                }
             }
             item {
                 // The tall FAB clearance is a portrait affordance; on short (landscape)

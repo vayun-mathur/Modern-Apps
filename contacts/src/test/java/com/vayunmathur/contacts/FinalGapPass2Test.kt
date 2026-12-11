@@ -246,7 +246,7 @@ class ShareVcfPass2Test {
             CoroutineScope(Dispatchers.Unconfined), activity, listOf(contact),
             "share-pass2.vcf", "Share contact",
         )
-        val file = File(app.cacheDir, "share-pass2.vcf")
+        val file = File(File(app.cacheDir, "shared_vcf"), "share-pass2.vcf")
         val deadline = System.currentTimeMillis() + 20_000
         while ((!file.exists() || file.length() == 0L) && System.currentTimeMillis() < deadline) {
             Thread.sleep(50)
@@ -257,10 +257,12 @@ class ShareVcfPass2Test {
         assertTrue(text.contains("Shared"), text)
         // the chooser launch happens after the write on the IO dispatcher
         val waitDeadline = System.currentTimeMillis() + 20_000
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
         var intent = Shadows.shadowOf(app).nextStartedActivity
             ?: Shadows.shadowOf(activity).nextStartedActivity
         while (intent == null && System.currentTimeMillis() < waitDeadline) {
             Thread.sleep(50)
+            Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
             intent = Shadows.shadowOf(app).nextStartedActivity
                 ?: Shadows.shadowOf(activity).nextStartedActivity
         }

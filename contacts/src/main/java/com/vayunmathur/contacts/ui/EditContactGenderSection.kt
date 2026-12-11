@@ -17,6 +17,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.contacts.R
 import com.vayunmathur.contacts.data.Gender
@@ -84,12 +87,14 @@ fun EditContactGenderSection(
             )
             // The field is read-only and opens the menu, so the whole row is the tap
             // target - except the trailing button, which needs its own clicks.
+            val genderLabel = stringResource(R.string.gender)
             Row(Modifier.matchParentSize()) {
                 Box(
                     Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .clickable { expanded = true }
+                        .semantics { contentDescription = genderLabel }
+                        .clickable(role = Role.DropdownList) { expanded = true }
                 )
                 Spacer(Modifier.width(GenderMenuButtonWidth))
             }

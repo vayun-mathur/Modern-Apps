@@ -12,16 +12,23 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import com.vayunmathur.library.ui.DesktopContentMaxWidth
 import com.vayunmathur.library.ui.R as UiR
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.toMutableStateList
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.ExpandVisibility
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
@@ -68,11 +75,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GroupsScreen(state: GroupsUiState, actions: ContactsActions, expandGroupId: Long? = null) {
-    val expandedGroups = remember {
+    val expandedGroups = rememberSaveable(
+        saver = listSaver(
+            save = { it.toList() },
+            restore = { it.toMutableStateList() },
+        ),
+    ) {
         val list = mutableStateListOf<Long>()
         expandGroupId?.let { list.add(it) }
         list
     }
+    val expandedDescription = stringResource(R.string.group_expanded)
+    val collapsedDescription = stringResource(R.string.group_collapsed)
     androidx.compose.runtime.LaunchedEffect(expandGroupId) {
         expandGroupId?.let { if (it !in expandedGroups) expandedGroups.add(it) }
     }
@@ -122,7 +136,8 @@ fun GroupsScreen(state: GroupsUiState, actions: ContactsActions, expandGroupId: 
                         bottomStart = bottomRadius, bottomEnd = bottomRadius,
                     )
 
-                    Column {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                    Column(Modifier.widthIn(max = DesktopContentMaxWidth).fillMaxWidth()) {
                         Surface(
                             onClick = {
                                 if (isExpanded) {
@@ -131,7 +146,11 @@ fun GroupsScreen(state: GroupsUiState, actions: ContactsActions, expandGroupId: 
                                     expandedGroups.add(group.id)
                                 }
                             },
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .semantics {
+                                    stateDescription = if (isExpanded) expandedDescription else collapsedDescription
+                                },
                             shape = headerShape,
                             color = headerColor,
                         ) {
@@ -213,6 +232,7 @@ fun GroupsScreen(state: GroupsUiState, actions: ContactsActions, expandGroupId: 
                                 }
                             }
                         }
+                    }
                     }
                 }
             }

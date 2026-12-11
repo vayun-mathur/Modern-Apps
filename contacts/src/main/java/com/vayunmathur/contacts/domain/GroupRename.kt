@@ -54,7 +54,12 @@ object GroupRename {
      * or unchanged when the plan is not a rename. Ids and order are preserved,
      * so memberships keyed by group id keep pointing at the renamed group.
      */
-    fun renamed(groups: List<ContactGroup>, groupId: Long, currentName: String, rawNewName: String): List<ContactGroup> =
+    fun renamed(
+        groups: List<ContactGroup>,
+        groupId: Long,
+        currentName: String,
+        rawNewName: String,
+    ): List<ContactGroup> =
         when (val plan = plan(currentName, rawNewName)) {
             is GroupRenamePlan.Rename -> groups.map { group ->
                 if (group.id == groupId) group.copy(name = plan.name) else group

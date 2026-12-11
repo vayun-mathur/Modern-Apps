@@ -475,6 +475,9 @@ object SimContactsDataSource {
             // number, where an empty number would match every other numberless record.
             "number=$number".takeIf { simContact.number.isNotBlank() },
         )
+        // Broad catch is deliberate: OEM ICC providers throw undocumented
+        // RuntimeExceptions on unsupported selection syntax variants.
+        @Suppress("TooGenericExceptionCaught")
         for (where in variants) {
             try {
                 val count = context.contentResolver.delete(uri, where, null)
@@ -482,7 +485,9 @@ object SimContactsDataSource {
                     notifySimChanged(context, uri)
                     return true
                 }
-            } catch (_: Exception) { }
+            } catch (e: Exception) {
+                Log.debug(TAG, "SIM delete variant failed", e)
+            }
         }
         // Last resort: query then delete by encoding? Some providers expect content://icc/adn/#
         // Not supported uniformly — return false
@@ -504,6 +509,8 @@ object SimContactsDataSource {
      * Notifying both the written URI and the base URI covers subId-scoped and
      * base-URI observers. Best effort: notification must never fail a write.
      */
+    // Broad catch is deliberate: notifyChange is best-effort and must never fail a write.
+    @Suppress("TooGenericExceptionCaught")
     private fun notifySimChanged(context: Context, uri: Uri) {
         try {
             context.contentResolver.notifyChange(uri, null)
@@ -518,7 +525,9 @@ object SimContactsDataSource {
             // re-sync is a second chance if the immediate post-write ADN read
             // still serves the provider's pre-write cache.
             context.contentResolver.notifyChange(ContactsContract.Contacts.CONTENT_URI, null)
-        } catch (_: Exception) { }
+        } catch (e: Exception) {
+            Log.debug(TAG, "notifySimChanged failed", e)
+        }
     }
 
     fun hasSim(context: Context): Boolean {

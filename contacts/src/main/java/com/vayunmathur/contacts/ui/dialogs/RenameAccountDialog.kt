@@ -7,7 +7,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -31,7 +31,7 @@ fun RenameAccountDialog(
     onDismiss: () -> Unit,
 ) {
     val accountNameExistsMessage = stringResource(R.string.account_name_exists)
-    var newName by remember(target) { mutableStateOf(target.name) }
+    var newName by rememberSaveable(target.name, target.type) { mutableStateOf(target.name) }
     val trimmedName = newName.trim()
     val submit = {
         if (trimmedName.isNotEmpty()) {

@@ -20,6 +20,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.contacts.R
 import com.vayunmathur.contacts.platform.ContactViewModel
@@ -44,9 +45,9 @@ fun EditContactPhotoSection(
      */
     sharedKey: Any? = null,
 ) {
+    val pictureLabel = stringResource(if (photo != null) R.string.change_picture else R.string.add_picture)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.clickable(onClick = onClick),
     ) {
         Box(
             modifier = Modifier
@@ -56,7 +57,12 @@ fun EditContactPhotoSection(
                     else Modifier.sharedContent("contact-avatar-$sharedKey")
                 )
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.secondaryContainer),
+                .background(MaterialTheme.colorScheme.secondaryContainer)
+                .clickable(
+                    role = Role.Button,
+                    onClickLabel = pictureLabel,
+                    onClick = onClick,
+                ),
             contentAlignment = Alignment.Center
         ) {
             if (photo != null) {
@@ -80,7 +86,6 @@ fun EditContactPhotoSection(
         }
         Spacer(Modifier.height(8.dp))
         Row {
-            val pictureLabel = stringResource(if (photo != null) R.string.change_picture else R.string.add_picture)
             TextButton(onClick) {
                 Text(
                     text = pictureLabel,

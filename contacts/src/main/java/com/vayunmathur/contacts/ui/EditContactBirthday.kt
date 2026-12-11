@@ -11,6 +11,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.contacts.R
 import com.vayunmathur.contacts.Route
@@ -35,19 +38,24 @@ fun EditContactBirthday(
     ResultEffect<LocalDate>("birthday") {
         setBirthday(it)
     }
+    val birthdayLabel = stringResource(R.string.birthday)
+    val clearDateLabel = stringResource(R.string.clear_date)
     Box {
         OutlinedTextField(
             value = birthday?.formatDisplay(LocalConfiguration.current.locales[0] ?: Locale.getDefault()) ?: "",
             onValueChange = { },
             readOnly = true,
-            label = {Text(stringResource(R.string.birthday))},
+            label = {Text(birthdayLabel)},
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
             trailingIcon = {
                 // There is only ever one birthday, so the row cannot be removed. The button clears the
                 // value instead, and is absent while there is nothing to clear.
                 if (birthday != null) {
-                    IconButton(onClick = { setBirthday(null) }) {
+                    IconButton(
+                        onClick = { setBirthday(null) },
+                        modifier = Modifier.semantics { contentDescription = clearDateLabel },
+                    ) {
                         IconRemoveCircle()
                     }
                 }
@@ -60,7 +68,8 @@ fun EditContactBirthday(
                 Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .clickable { backStack.add(Route.EventDatePickerDialog("birthday", birthday)) }
+                    .semantics { contentDescription = birthdayLabel }
+                    .clickable(role = Role.Button) { backStack.add(Route.EventDatePickerDialog("birthday", birthday)) }
             )
             // Only reserved when the button is actually there, or the right edge of an empty field
             // would not open the picker.

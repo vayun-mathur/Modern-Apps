@@ -119,6 +119,12 @@ class WearContactsFixesTest {
         )
         assertTrue(sync.handleHandoffRequest(tgNoDigits, nowMillis = FIXED_NOW_MS))
         assertNull(nextStarted())
+    }
+
+    @Test
+    fun handoffHandlesVideoAndSimCallSafely() {
+        val ctx = actCtx()
+        val sync = WearContactsSync(ctx, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined))
 
         // Video handoff without provider row must NEVER fall back to voice ACTION_DIAL.
         val videoNoRow = WearHandoffRequest(

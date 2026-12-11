@@ -1,10 +1,15 @@
 package com.vayunmathur.contacts
 
+import android.app.Application
 import android.content.Intent
 import android.net.Uri
+import androidx.test.core.app.ApplicationProvider
+import com.vayunmathur.contacts.intents.isContactsProviderUri
+import com.vayunmathur.contacts.intents.isSafeVcfImportUri
 import com.vayunmathur.contacts.intents.isVcfIntent
 import com.vayunmathur.contacts.intents.readType
 import com.vayunmathur.contacts.intents.uriPhoneNumber
+import java.io.File
 import android.provider.ContactsContract
 import android.provider.ContactsContract.CommonDataKinds.Phone as PhoneKind
 import kotlin.test.Test
@@ -65,5 +70,24 @@ class IntentHelpersPass2Test {
         assertTrue(
             ContactsContract.AUTHORITY == "com.android.contacts"
         )
+    }
+
+    @Test
+    fun isSafeVcfImportUriRejectsPrivateFilesAndNetworkSchemes() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        assertTrue(isSafeVcfImportUri(app, Uri.parse("content://downloads/card.vcf")))
+        assertTrue(isSafeVcfImportUri(app, Uri.fromFile(File("/sdcard/Download/card.vcf"))))
+        assertFalse(isSafeVcfImportUri(app, Uri.parse("https://example.com/card.vcf")))
+        assertFalse(isSafeVcfImportUri(app, Uri.parse("http://example.com/card.vcf")))
+        assertFalse(isSafeVcfImportUri(app, Uri.fromFile(File(app.filesDir, "secret.vcf"))))
+        assertFalse(isSafeVcfImportUri(app, Uri.fromFile(File(app.cacheDir, "shared_vcf/card.vcf"))))
+    }
+
+    @Test
+    fun isContactsProviderUriAllowsOnlyContactsAuthority() {
+        assertTrue(isContactsProviderUri(Uri.parse("content://com.android.contacts/contacts/7")))
+        assertTrue(isContactsProviderUri(Uri.parse("content://contacts/people/7")))
+        assertFalse(isContactsProviderUri(Uri.parse("content://evil.provider/contacts/7")))
+        assertFalse(isContactsProviderUri(Uri.parse("file:///etc/hosts")))
     }
 }

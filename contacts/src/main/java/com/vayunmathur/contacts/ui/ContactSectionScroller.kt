@@ -146,7 +146,8 @@ internal fun ContactSectionScroller(
     val latestTravelPx = rememberUpdatedState(travelPx)
     val progress = if (dragging) dragProgress else progressOf(state, itemCount)
     val thumbOffsetPx = scrollerThumbOffsetPx(progress, topInsetPx, travelPx)
-    val currentKey = keys.lastOrNull { sectionIndex[it]!! <= state.firstVisibleItemIndex } ?: keys.first()
+    val currentKey = keys.lastOrNull { (sectionIndex[it] ?: Int.MAX_VALUE) <= state.firstVisibleItemIndex }
+        ?: keys.first()
 
     Box(
         modifier

@@ -1,6 +1,5 @@
 package com.vayunmathur.contacts.ui.dialogs
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,6 +10,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.triStateToggleable
+import androidx.compose.ui.semantics.Role
 import com.vayunmathur.library.ui.R as UiR
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -66,14 +67,19 @@ fun AddToGroupDialog(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable {
-                                    if (state == ToggleableState.Off) {
-                                        viewModel.addContactsToGroup(contactIds, group.id)
-                                    } else {
-                                        // Indeterminate or On goes to Off
-                                        viewModel.removeContactsFromGroup(contactIds, group.id)
-                                    }
-                                }
+                                .heightIn(min = 48.dp)
+                                .triStateToggleable(
+                                    state = state,
+                                    role = Role.Checkbox,
+                                    onClick = {
+                                        if (state == ToggleableState.Off) {
+                                            viewModel.addContactsToGroup(contactIds, group.id)
+                                        } else {
+                                            // Indeterminate or On goes to Off
+                                            viewModel.removeContactsFromGroup(contactIds, group.id)
+                                        }
+                                    },
+                                )
                                 .padding(horizontal = 16.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {

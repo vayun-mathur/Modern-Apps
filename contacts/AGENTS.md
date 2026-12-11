@@ -18,7 +18,7 @@ _Install: ./install contacts (dev by default)._
 - WhatsApp/Signal/Telegram provider accounts (`data/MessengerAccounts`) never appear in Settings or as contacts; their data rows only join a visible contact through the provider aggregate for call/message actions
 - Optional calendar birthday sync (`CalendarSyncHelper` + `CalendarWorker`); everysync is the sync story, not this app
 **Architecture / data-flow:** `ui/` list/detail/edit pages (+ `ui/dialogs/`) → `platform/ContactViewModel` (+ split `Accounts`/`Draft` helpers, `ContactsUiContract`) → `data/` models over the system contacts provider (`Contact`/`ContactGroup`, `ContactPrefill`, `SimContacts`); persistence is the provider, not Room — there is no database here. Tab launches start on `Route.Loading` (`ui/ContactsLoadingScreen.kt`, keeping the bottom nav bar, search bar, toolbar actions, and add FAB visible with `LazyListScaffold(isRefreshing = true, refreshEnabled = false)` and an empty list body) via `rememberLoadingNavBackStack` until `ContactViewModel.hasLoadedContacts` flips true, then crossfade (`LoadingPage()`) to the target tab without flashing an empty state. Groups are system-provider groups (`ContactsContract.Groups`, referenced by id from membership rows); renaming a group updates only its `TITLE` via `platform/ContactViewModelGroups.renameGroup` (name rules in `domain/GroupRename`: trimmed, non-blank, duplicate titles allowed like create), so memberships are preserved. Groups do not appear in the watch snapshot, so renaming is phone-only and the watch list is unaffected.
-**Entry points + reading order:** `MainActivity.kt` → `ui/ContactListScreen.kt` → `ui/ContactDetailsPage.kt` → `ui/EditContactPage.kt` → `util/ContactViewModel.kt` → `data/Contact.kt`.
+**Entry points + reading order:** `MainActivity.kt` → `ui/ContactListScreen.kt` → `ui/ContactDetailsPage.kt` → `ui/EditContactPage.kt` → `platform/ContactViewModel.kt` → `data/Contact.kt`.
 
 ## One APK, two form factors (phone + watch)
 This module is the single Contacts APK for phones and watches: same
@@ -55,32 +55,48 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - Contact load is per-source isolated (`data/ContactSourceLoader`): device and SIM contacts publish independently under a per-source timeout, the loaded flag flips as soon as the contacts land, and the one-time migrations plus provider-accounts/default-account refresh run after that under the same timeout — a throwing or never-answering SIM/provider source reads as empty for that source only and never blanks the list or holds the loading state. A timeout only stops the wait: a source that lands late still publishes the completed merge (a stale late result from a superseded load is dropped), so a slow-but-healthy provider never reads as a permanently empty book
 - SIM email rows in the contacts provider hold the ICC delimited string verbatim (trailing `,` separator, possibly EF padding); `data/SimContacts` normalisation decodes them on read and re-encodes them on write for SIM accounts only (the app's virtual ADN account and provider-registered SIM accounts), never for device/cloud accounts
 - SIM sync triggers: ContactsContract and ADN content observers, the subscription (SIM swap) listener, a foreground re-read on resume (`refreshOnForeground` — external SIM edits fire no observer, so without it only a SIM swap refreshed them), pull-to-refresh on the list, and a delayed convergence re-read after every SIM write path (save, delete, move, VCF import, add-phone); there is no polling
-- `util/` is NOT a closed package root — don't add more files there
 - Write paths go through the contacts provider + account (`platform/`), not a local DB — account picker dialogs matter
-- `ImportActivity` + `ImportVcfScreen` handle VIEW intents; `ContactListPick`/`ContactItemPick` serve picker callers
+- `MainActivity` + `intents/MainActivityIntentHelpers` validate incoming VIEW/EDIT/INSERT/PICK/VCF intents (restricting contacts lookup URIs to the system contacts provider and rejecting private-storage or non-local VCF URIs) before routing to `ImportVcfScreen`, `ContactListPick`/`ContactItemPick`, or detail/edit flows
+- Shared VCF exports are written under `cacheDir/shared_vcf/` and exposed via `FileProvider` (`res/xml/provider_paths.xml` scoped strictly to `shared_vcf/`)
 
 ## Key files
-### Root + platform/ — entry and account framework
+### Root + platform/ — entry, ViewModel, and account framework
 - com/vayunmathur/contacts/MainActivity.kt
+- com/vayunmathur/contacts/Route.kt
+- com/vayunmathur/contacts/Navigation.kt
 - com/vayunmathur/contacts/platform/Authenticator.kt
 - com/vayunmathur/contacts/platform/FormFactor.kt — watch detection (`FEATURE_WATCH`)
 - com/vayunmathur/contacts/platform/WearDeviceCapabilities.kt — watch telephony/handler/reachability probe
-### data/ — provider-backed models (no Room)
+- com/vayunmathur/contacts/platform/ContactViewModel.kt
+- com/vayunmathur/contacts/platform/ContactViewModelAccounts.kt
+- com/vayunmathur/contacts/platform/ContactViewModelDraft.kt
+- com/vayunmathur/contacts/platform/ContactViewModelDraftMerge.kt
+- com/vayunmathur/contacts/platform/ContactViewModelGroups.kt
+- com/vayunmathur/contacts/platform/ContactViewModelMigration.kt
+- com/vayunmathur/contacts/platform/ContactViewModelSim.kt
+- com/vayunmathur/contacts/platform/ContactViewModelTransfer.kt
+- com/vayunmathur/contacts/platform/ContactViewModelVcf.kt
+- com/vayunmathur/contacts/platform/ContactsUiContract.kt
+- com/vayunmathur/contacts/platform/PackageUtils.kt
+### domain/ — pure contact sorting and group rules
+- com/vayunmathur/contacts/domain/ContactSorting.kt
+- com/vayunmathur/contacts/domain/GroupRename.kt
+### data/ — provider-backed models and vCard I/O (no Room)
 - com/vayunmathur/contacts/data/Contact.kt
+- com/vayunmathur/contacts/data/ContactDetailsQuery.kt
+- com/vayunmathur/contacts/data/ContactSourceLoader.kt
+- com/vayunmathur/contacts/data/CropPhotoLoader.kt
 - com/vayunmathur/contacts/data/MessengerAccounts.kt — messenger account types hidden from UI, kept only for aggregate joins
 - com/vayunmathur/contacts/data/ContactGroup.kt
 - com/vayunmathur/contacts/data/ContactPrefill.kt
 - com/vayunmathur/contacts/data/SimContacts.kt
-### util/ — ViewModel + helpers
-- com/vayunmathur/contacts/util/ContactViewModel.kt
-- com/vayunmathur/contacts/util/ContactViewModelAccounts.kt
-- com/vayunmathur/contacts/util/ContactViewModelDraft.kt
-- com/vayunmathur/contacts/util/ContactsUiContract.kt
-- com/vayunmathur/contacts/util/ContactSorting.kt
-- com/vayunmathur/contacts/util/VcfUtils.kt
-- com/vayunmathur/contacts/util/CalendarSyncHelper.kt
-- com/vayunmathur/contacts/util/CalendarWorker.kt
-- com/vayunmathur/contacts/util/PackageUtils.kt
+- com/vayunmathur/contacts/data/VcfUtils.kt
+- com/vayunmathur/contacts/data/VcfParser.kt
+### sync/ — calendar sync and Watch conduit bridge
+- com/vayunmathur/contacts/sync/CalendarSyncHelper.kt
+- com/vayunmathur/contacts/sync/CalendarWorker.kt
+- com/vayunmathur/contacts/sync/ConduitSyncTriggerReceiver.kt
+- com/vayunmathur/contacts/sync/OpenOnPhoneReceiver.kt
 ### ui/ + ui/dialogs/ — list/detail/edit/import
 - com/vayunmathur/contacts/ui/ContactsLoadingScreen.kt — startup `Route.Loading` screen keeping home search bar, toolbar actions, and FAB visible while `hasLoadedContacts` is false
 - com/vayunmathur/contacts/ui/ContactListScreen.kt
@@ -92,11 +108,13 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/contacts/ui/ContactItemPick.kt
 - com/vayunmathur/contacts/ui/GroupedContactSection.kt
 - com/vayunmathur/contacts/ui/GroupsPage.kt
+- com/vayunmathur/contacts/ui/GroupsScreen.kt
 - com/vayunmathur/contacts/ui/FavoritesHeader.kt
 - com/vayunmathur/contacts/ui/LetterHeader.kt
 - com/vayunmathur/contacts/ui/AvatarColors.kt
 - com/vayunmathur/contacts/ui/ContactUiHelpers.kt
 - com/vayunmathur/contacts/ui/ContactDetailsPage.kt
+- com/vayunmathur/contacts/ui/ContactDetailsScreen.kt
 - com/vayunmathur/contacts/ui/ContactDetailsHeader.kt
 - com/vayunmathur/contacts/ui/ContactDetailsRows.kt
 - com/vayunmathur/contacts/ui/ContactDetailsSections.kt
@@ -114,7 +132,6 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/contacts/ui/CropPhotoSection.kt
 - com/vayunmathur/contacts/ui/NamePrefixChooser.kt
 - com/vayunmathur/contacts/ui/NameSuffixChooser.kt
-- com/vayunmathur/contacts/ui/ImportActivity.kt
 - com/vayunmathur/contacts/ui/ImportVcfScreen.kt
 - com/vayunmathur/contacts/ui/InsertOrEditContactScreen.kt
 - com/vayunmathur/contacts/ui/SettingsPage.kt
@@ -135,9 +152,10 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/contacts/sync/WearContactsSync.kt — phone conduit client node; snapshot publish (platforms + photo per contact), watch-state receive, request/handoff handling (call/message/video/email, messenger-aware)
 - com/vayunmathur/contacts/sync/WearLinkBridge.kt — watch conduit client node; snapshot receive into the store reassembler
 - com/vayunmathur/contacts/sync/WearWatchStatePublisher.kt — watch state / request / handoff publisher over the conduit client
-### intents/ — assistant IPC
+### intents/ — assistant IPC and intent validation
 - com/vayunmathur/contacts/intents/GetIntent.kt
 - com/vayunmathur/contacts/intents/InsertIntent.kt
+- com/vayunmathur/contacts/intents/MainActivityIntentHelpers.kt
 
 ## Verify (this module only)
 ```

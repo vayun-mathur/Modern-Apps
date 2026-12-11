@@ -90,7 +90,8 @@ object CalendarSyncHelper {
                 CalendarContract.ACCOUNT_TYPE_LOCAL
             )
             context.contentResolver.delete(oldUri, null, null)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.status("CalendarSyncHelper", "Failed deleting legacy local calendar", e)
         }
     }
 
@@ -181,7 +182,8 @@ object CalendarSyncHelper {
                 "${CalendarContract.Calendars._ID} = ?",
                 arrayOf(calendarId.toString())
             )
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.status("CalendarSyncHelper", "Failed deleting extra calendar $calendarId", e)
         }
     }
 
@@ -378,7 +380,8 @@ object CalendarSyncHelper {
                     CalendarContract.ACCOUNT_TYPE_LOCAL
                 )
                 context.contentResolver.delete(oldUri, null, null)
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                Log.status("CalendarSyncHelper", "Failed removing legacy local calendar", e)
             }
         }
     }
