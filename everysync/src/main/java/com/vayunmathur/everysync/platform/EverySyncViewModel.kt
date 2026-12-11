@@ -3,26 +3,27 @@ package com.vayunmathur.everysync.platform
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.vayunmathur.everysync.data.Settings
 import com.vayunmathur.everysync.R
 import com.vayunmathur.everysync.data.AccountConfig
 import com.vayunmathur.everysync.data.AccountStore
+import com.vayunmathur.everysync.data.EverysyncPrefs
 import com.vayunmathur.everysync.data.VaultStore
 import com.vayunmathur.everysync.data.sink.CalendarSink
 import com.vayunmathur.everysync.data.sink.ContactsSink
 import com.vayunmathur.everysync.network.remote.RelayRoles
-import com.vayunmathur.everysync.provider.DataType
-import com.vayunmathur.everysync.provider.ProviderRegistry
 import com.vayunmathur.everysync.provider.CH_LOCAL_READ_FAILED
 import com.vayunmathur.everysync.provider.CH_PULL_TRANSPORT
 import com.vayunmathur.everysync.provider.CH_RELAY_UNAVAILABLE
 import com.vayunmathur.everysync.provider.CH_UNDECRYPTABLE_LOG
+import com.vayunmathur.everysync.provider.DataType
 import com.vayunmathur.everysync.provider.E2eeProvider
 import com.vayunmathur.everysync.provider.E2eeProvider.Companion.relayType
+import com.vayunmathur.everysync.provider.ProviderRegistry
 import com.vayunmathur.everysync.sync.SnapshotStore
 import com.vayunmathur.everysync.sync.SnapshotStore.SnapshotMeta
 import com.vayunmathur.everysync.sync.SyncScheduler
 import com.vayunmathur.everysync.sync.SyncStatus
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.AppMessages
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -35,7 +36,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** ViewModel backing EverySync account, sync and vault screens. */
-class EverySyncViewModel(app: Application) : AndroidViewModel(app) {
+class EverySyncViewModel(
+    app: Application,
+) : AndroidViewModel(app) {
     private val store = AccountStore.getInstance(app)
 
     /** Personal E2EE vault sharing (create-vault + invites + join requests). EverySync-only. */
@@ -43,6 +46,8 @@ class EverySyncViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Holds shared vault data-type constants for the ViewModel. */
     companion object {
+        private const val TAG = "EverySyncViewModel"
+
         /** Vault data type whose invites never offer viewer: read-only still discloses every secret. */
         const val PASSWORDS_DATA_TYPE = "passwords"
     }
@@ -67,24 +72,46 @@ class EverySyncViewModel(app: Application) : AndroidViewModel(app) {
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Throwable) {
+            } catch (expected: Exception) {
+                Log.error(TAG, "Failed to collect accounts flow", expected)
                 _hasLoaded.value = true
             }
         }
     }
 
     /** Account names with a sync currently in progress. */
-    val syncing = SyncStatus.syncing
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
+    val syncing =
+        SyncStatus.syncing
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
 
-    val interval = Settings.intervalFlow(app)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 60L)
+    val interval =
+        EverysyncPrefs
+            .intervalFlow(app)
+            .stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(5000),
+                EverysyncPrefs.DEFAULT_INTERVAL_MINUTES,
+            )
 
-    val wifiOnly = Settings.wifiOnlyFlow(app)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+    val wifiOnly =
+        EverysyncPrefs
+            .wifiOnlyFlow(app)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
-    fun addRelayAccount(providerId: String, onDone: () -> Unit) {
-        viewModelScope.launch {
+    val conflictPolicy =
+        EverysyncPrefs
+            .conflictPolicyFlow(app)
+            .stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(5000),
+                EverysyncPrefs.CONFLICT_LWW,
+            )
+
+    fun addRelayAccount(
+        providerId: String,
+        onDone: () -> Unit,
+    ) {
+        viewModelScope.launch(Dispatchers.IO) {
             val app = getApplication<Application>()
             val provider = ProviderRegistry.get(providerId) ?: return@launch
             val accountName = provider.displayName
@@ -98,7 +125,7 @@ class EverySyncViewModel(app: Application) : AndroidViewModel(app) {
                 )
             }
             SyncScheduler.syncNow(app, accountName)
-            onDone()
+            withContext(Dispatchers.Main) { onDone() }
         }
     }
 
@@ -112,13 +139,24 @@ class EverySyncViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun snapshotNow() {
         viewModelScope.launch(Dispatchers.IO) {
-            SnapshotStore.snapshotAll(getApplication())
-            loadSnapshots()
+            try {
+                SnapshotStore.snapshotAll(getApplication())
+                _snapshots.value = SnapshotStore.listAll(getApplication())
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (expected: Exception) {
+                Log.error(TAG, "Manual snapshot failed", expected)
+                announce(R.string.snapshot_take_failed)
+            }
         }
     }
 
-    fun toggleType(accountName: String, type: DataType, enabled: Boolean) {
-        viewModelScope.launch {
+    fun toggleType(
+        accountName: String,
+        type: DataType,
+        enabled: Boolean,
+    ) {
+        viewModelScope.launch(Dispatchers.IO) {
             val config = store.get(accountName) ?: return@launch
             val app = getApplication<Application>()
             if (!enabled) {
@@ -128,14 +166,14 @@ class EverySyncViewModel(app: Application) : AndroidViewModel(app) {
                 // Best-effort: purge is explicit user intent either way.
                 // (IPC types snapshot again inside purgeType — same-day
                 // snapshots are skipped, so the duplicate is a no-op.)
-                withContext(Dispatchers.IO) {
-                    runCatching {
-                        for (meta in VaultStore.getAll(app).filter {
-                            it.dataType == type.relayType()
-                        }) {
-                            SnapshotStore.snapshotVault(app, meta.vaultId, meta.dataType)
-                        }
+                try {
+                    for (meta in VaultStore.getAll(app).filter { it.dataType == type.relayType() }) {
+                        SnapshotStore.snapshotVault(app, meta.vaultId, meta.dataType)
                     }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (expected: Exception) {
+                    Log.error(TAG, "Pre-toggle snapshot failed for $type", expected)
                 }
             }
             val types = if (enabled) config.enabledTypes + type else config.enabledTypes - type
@@ -146,39 +184,41 @@ class EverySyncViewModel(app: Application) : AndroidViewModel(app) {
             } else {
                 // Remove the disabled type's data from the on-device provider so it
                 // doesn't linger; it will be pulled again if re-enabled.
-                withContext(Dispatchers.IO) {
-                    when (type) {
-                        DataType.CONTACTS -> ContactsSink.purge(app, accountName)
-                        DataType.CALENDAR -> CalendarSink.purge(app, accountName)
-                        DataType.PASSWORDS -> E2eeProvider.purgeType(app, accountName, type)
-                        DataType.NOTES -> E2eeProvider.purgeType(app, accountName, type)
-                        DataType.TODOS -> E2eeProvider.purgeType(app, accountName, type)
-                    }
+                when (type) {
+                    DataType.CONTACTS -> ContactsSink.purge(app, accountName)
+                    DataType.CALENDAR -> CalendarSink.purge(app, accountName)
+                    DataType.PASSWORDS -> E2eeProvider.purgeType(app, accountName, type)
+                    DataType.NOTES -> E2eeProvider.purgeType(app, accountName, type)
+                    DataType.TODOS -> E2eeProvider.purgeType(app, accountName, type)
                 }
             }
         }
     }
 
     fun setInterval(minutes: Long) {
-        viewModelScope.launch {
-            Settings.setIntervalMinutes(getApplication(), minutes)
-            SyncScheduler.schedulePeriodic(getApplication())
+        viewModelScope.launch(Dispatchers.IO) {
+            val app = getApplication<Application>()
+            EverysyncPrefs.setIntervalMinutes(app, minutes)
+            SyncScheduler.schedulePeriodicAwait(app)
         }
     }
 
     fun setWifiOnly(value: Boolean) {
-        viewModelScope.launch {
-            Settings.setWifiOnly(getApplication(), value)
-            SyncScheduler.schedulePeriodic(getApplication())
+        viewModelScope.launch(Dispatchers.IO) {
+            val app = getApplication<Application>()
+            EverysyncPrefs.setWifiOnly(app, value)
+            SyncScheduler.schedulePeriodicAwait(app)
         }
     }
 
     fun setConflictPolicy(policy: String) {
-        viewModelScope.launch { Settings.setConflictPolicy(getApplication(), policy) }
+        viewModelScope.launch(Dispatchers.IO) {
+            EverysyncPrefs.setConflictPolicy(getApplication(), policy)
+        }
     }
 
     fun removeAccount(accountName: String) {
-        viewModelScope.launch { store.remove(accountName) }
+        viewModelScope.launch(Dispatchers.IO) { store.remove(accountName) }
     }
 
     // --- Sync health + snapshots (observability + last-resort recovery) ---
@@ -188,8 +228,7 @@ class EverySyncViewModel(app: Application) : AndroidViewModel(app) {
      * stable abort codes (see `VaultSyncAbort`) to user-facing strings. Null
      * when there is no error. Never includes key material or record contents.
      */
-    fun syncErrorText(accountName: String): String? =
-        formatSyncError(store.get(accountName)?.lastSyncError)
+    fun syncErrorText(accountName: String): String? = formatSyncError(store.get(accountName)?.lastSyncError)
 
     /** Maps a persisted `lastSyncError` (including `VaultSyncAbort` codes) to user-facing text. */
     fun formatSyncError(error: String?): String? {
@@ -224,7 +263,8 @@ class EverySyncViewModel(app: Application) : AndroidViewModel(app) {
                 withContext(Dispatchers.Main) {
                     announce(
                         if (count != null) {
-                            getApplication<Application>().resources
+                            getApplication<Application>()
+                                .resources
                                 .getQuantityString(R.plurals.snapshot_restored, count, count)
                         } else {
                             getApplication<Application>().getString(R.string.snapshot_restore_failed)
@@ -234,6 +274,13 @@ class EverySyncViewModel(app: Application) : AndroidViewModel(app) {
                 if (count != null) {
                     // Reconcile the restored rows against the relay immediately.
                     SyncScheduler.syncAllNow(getApplication())
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (expected: Exception) {
+                Log.error(TAG, "Snapshot restore failed for ${snapshot.vaultId}", expected)
+                withContext(Dispatchers.Main) {
+                    announce(R.string.snapshot_restore_failed)
                 }
             } finally {
                 _restoring.value = false

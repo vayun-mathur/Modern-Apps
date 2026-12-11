@@ -2,13 +2,13 @@
 
 package com.vayunmathur.everysync.network.remote
 
-import com.vayunmathur.library.log.Log
-import kotlin.uuid.Uuid
 import android.content.Context
 import com.vayunmathur.e2ee.E2ee
 import com.vayunmathur.e2ee.E2eeKeyStore
 import com.vayunmathur.e2ee.Pqc
 import com.vayunmathur.e2ee.PqcIdentity
+import com.vayunmathur.everysync.intents.EverySyncEntryIntents
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.WebSocketClient
 import com.vayunmathur.library.network.WsSession
@@ -26,6 +26,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlin.io.encoding.Base64
+import kotlin.uuid.Uuid
 
 /**
  * Encrypted relay client for personal vaults — the transport half of unified E2EE sync.
@@ -60,8 +61,9 @@ import kotlin.io.encoding.Base64
  * Loss-prevention invariant: a failed pull is NEVER an empty log. `pullRecords`
  * and `pullRaw` return null on transport failure so the merge driver can abort
  * the cycle instead of reading absence as deletion (see `RelayMerge`).
+ *
+ * Transport surface: one function per endpoint/operation by design.
  */
-// Transport surface: one function per endpoint/operation by design.
 @Suppress("TooManyFunctions")
 object RelaySync {
     private const val URL = "https://api.maproj.org/personal"
@@ -70,7 +72,11 @@ object RelaySync {
     private const val RECONNECT_INITIAL_MS = 1000L
     private const val RECONNECT_MAX_MS = 15_000
     private val json = Json { ignoreUnknownKeys = true }
-    private val jsonWithDefaults = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+    private val jsonWithDefaults =
+        Json {
+            ignoreUnknownKeys = true
+            encodeDefaults = true
+        }
 
     private lateinit var identity: PqcIdentity
     var deviceId: String = ""
@@ -78,10 +84,16 @@ object RelaySync {
     private var initialized = false
     private val initMutex = Mutex()
 
-    private class DataStoreKeyStore(private val ds: DataStoreUtils) : E2eeKeyStore {
+    private class DataStoreKeyStore(
+        private val ds: DataStoreUtils,
+    ) : E2eeKeyStore {
         override suspend fun getBytes(name: String): ByteArray? = ds.getByteArrayAwait(name)
-        override suspend fun setBytes(name: String, value: ByteArray, onlyIfAbsent: Boolean) =
-            ds.setByteArray(name, value, onlyIfAbsent)
+
+        override suspend fun setBytes(
+            name: String,
+            value: ByteArray,
+            onlyIfAbsent: Boolean,
+        ) = ds.setByteArray(name, value, onlyIfAbsent)
     }
 
     /** Idempotent: loads/creates this device's PQC identity + stable id and registers its public bundle. */
@@ -113,15 +125,23 @@ object RelaySync {
     }
 
     fun newVaultId(): String = Uuid.random().toString()
+
     fun newVaultKey(): ByteArray = E2ee.newContentKey()
 
     /** Channel name for a vault's record log, e.g. `passwords:<vaultId>`. */
-    fun recordChannel(dataType: String, vaultId: String): String = "$dataType:$vaultId"
+    fun recordChannel(
+        dataType: String,
+        vaultId: String,
+    ): String = "$dataType:$vaultId"
 
     // --- Record log (AES-encrypted string envelopes, mirroring office doc actions) ---
 
     /** Appends AES-encrypted envelopes to a vault's record log; returns the new sequence, or null. */
-    suspend fun appendRecords(channel: String, key: ByteArray, items: List<String>): Int? {
+    suspend fun appendRecords(
+        channel: String,
+        key: ByteArray,
+        items: List<String>,
+    ): Int? {
         val blobs = items.map { Base64.encode(E2ee.aesEncrypt(key, it.encodeToByteArray())) }
         return append(channel, blobs)
     }
@@ -134,13 +154,21 @@ object RelaySync {
      * [items.size] is how many decrypted under [key] — a large gap means a
      * key/epoch problem, not an empty vault.
      */
-    suspend fun pullRecords(channel: String, key: ByteArray, since: Int): RecordsResult? {
+    suspend fun pullRecords(
+        channel: String,
+        key: ByteArray,
+        since: Int,
+    ): RecordsResult? {
         val p = pull(channel, since) ?: return null
         var undecryptable = 0
-        val items = p.actions.mapNotNull { b ->
-            runCatching { E2ee.aesDecrypt(key, Base64.decode(b)).decodeToString() }.getOrNull()
-                ?: run { undecryptable++; null }
-        }
+        val items =
+            p.actions.mapNotNull { b ->
+                runCatching { E2ee.aesDecrypt(key, Base64.decode(b)).decodeToString() }.getOrNull()
+                    ?: run {
+                        undecryptable++
+                        null
+                    }
+            }
         return RecordsResult(items, p.seq, rawCount = p.actions.size, undecryptable = undecryptable)
     }
 
@@ -162,9 +190,10 @@ object RelaySync {
         epoch: Int = 0,
     ): Boolean {
         val peerBundle = getKey(recipientId) ?: return false
-        val invite = json.encodeToString(
-            Invite(vaultId, Base64.encode(key), title, dataType, role, ownerKeyB64, ownerDeviceId, epoch)
-        )
+        val invite =
+            json.encodeToString(
+                Invite(vaultId, Base64.encode(key), title, dataType, role, ownerKeyB64, ownerDeviceId, epoch),
+            )
         val blob = Base64.encode(Pqc.encryptTo(peerBundle, invite.encodeToByteArray()))
         return append("inbox:$recipientId", listOf(blob)) != null
     }
@@ -192,9 +221,10 @@ object RelaySync {
         // encodeDefaults so the kind:"req" discriminator actually reaches the
         // wire — with the default Json it equals the default value and kotlinx
         // omits it, leaving readers unable to tell a request from an invite.
-        val req = jsonWithDefaults.encodeToString(
-            JoinRequest(vaultId = vaultId, dataType = dataType, requesterId = requesterId, name = name)
-        )
+        val req =
+            jsonWithDefaults.encodeToString(
+                JoinRequest(vaultId = vaultId, dataType = dataType, requesterId = requesterId, name = name),
+            )
         val blob = Base64.encode(Pqc.encryptTo(ownerBundle, req.encodeToByteArray()))
         return append("inbox:$ownerId", listOf(blob)) != null
     }
@@ -204,15 +234,24 @@ object RelaySync {
      * for backward compatibility) vs join requests (`kind:"req"`). Unparseable/foreign
      * blobs are skipped so one bad item never drops the batch.
      */
-    private fun decodeInvite(text: String, invites: MutableList<Invite>): Invite? =
-        runCatching { json.decodeFromString<Invite>(text) }.getOrNull()?.also { invites.add(it) }
+    private fun decodeInvite(
+        text: String,
+        invites: MutableList<Invite>,
+    ): Invite? = runCatching { json.decodeFromString<Invite>(text) }.getOrNull()?.also { invites.add(it) }
 
     suspend fun pullInbox(since: Int): InboxResult {
         val p = pull("inbox:$deviceId", since) ?: return InboxResult(emptyList(), emptyList(), since)
         val invites = mutableListOf<Invite>()
         val requests = mutableListOf<JoinRequest>()
         for (b in p.actions) {
-            val plain = runCatching { identity.decrypt(Base64.decode(b)) }.getOrNull() ?: continue
+            val plain =
+                try {
+                    identity.decrypt(Base64.decode(b))
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    continue
+                }
             val text = plain.decodeToString()
             val kind = runCatching { json.decodeFromString<InboxEnvelope>(text).kind }.getOrNull().orEmpty()
             if (kind == "req") {
@@ -222,7 +261,8 @@ object RelaySync {
                 // the wire (kotlinx omits default values, so kind:"req" never
                 // left the device) fail Invite decoding: they carry a
                 // requesterId instead of a key, so sort them as requests.
-                runCatching { json.decodeFromString<JoinRequest>(text) }.getOrNull()
+                runCatching { json.decodeFromString<JoinRequest>(text) }
+                    .getOrNull()
                     ?.takeIf { it.requesterId.isNotBlank() }
                     ?.let { requests.add(it) }
             }
@@ -233,19 +273,47 @@ object RelaySync {
     // --- Identity / signing helpers (roster + signed-envelope auth lives in the consumer) ---
 
     suspend fun securityCode(peerBundle: ByteArray): String? =
-        runCatching { Pqc.securityCode(identity.publicBundle, peerBundle) }.getOrNull()
+        try {
+            Pqc.securityCode(identity.publicBundle, peerBundle)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (expected: Exception) {
+            Log.status("RelaySync", "securityCode failed", expected)
+            null
+        }
 
     val publicBundle: ByteArray get() = identity.publicBundle
+
     suspend fun sign(data: ByteArray): ByteArray = identity.sign(data)
-    suspend fun verify(publicBundle: ByteArray, data: ByteArray, signature: ByteArray): Boolean =
-        Pqc.verify(publicBundle, data, signature)
-    suspend fun seal(bundle: ByteArray, data: ByteArray): ByteArray = Pqc.encryptTo(bundle, data)
+
+    suspend fun verify(
+        publicBundle: ByteArray,
+        data: ByteArray,
+        signature: ByteArray,
+    ): Boolean = Pqc.verify(publicBundle, data, signature)
+
+    suspend fun seal(
+        bundle: ByteArray,
+        data: ByteArray,
+    ): ByteArray = Pqc.encryptTo(bundle, data)
+
     suspend fun unseal(data: ByteArray): ByteArray = identity.decrypt(data)
-    suspend fun appendRaw(channel: String, items: List<String>): Int? = append(channel, items)
+
+    suspend fun appendRaw(
+        channel: String,
+        items: List<String>,
+    ): Int? = append(channel, items)
+
     /** Raw pull; null on transport failure (NOT an empty channel — abort, don't merge). */
-    suspend fun pullRaw(channel: String, since: Int): List<String>? = pull(channel, since)?.actions
-    fun decrypt(key: ByteArray, b64: String): String? =
-        runCatching { E2ee.aesDecrypt(key, Base64.decode(b64)).decodeToString() }.getOrNull()
+    suspend fun pullRaw(
+        channel: String,
+        since: Int,
+    ): List<String>? = pull(channel, since)?.actions
+
+    fun decrypt(
+        key: ByteArray,
+        b64: String,
+    ): String? = runCatching { E2ee.aesDecrypt(key, Base64.decode(b64)).decodeToString() }.getOrNull()
 
     // --- Live channel (optional push; vault sync is WorkManager-driven, WS is best-effort) ---
 
@@ -263,65 +331,98 @@ object RelaySync {
         if (liveChannel == channel && liveJob?.isActive == true) return
         stopLive()
         liveChannel = channel
-        liveJob = scope.launch(Dispatchers.IO) {
-            var backoff = RECONNECT_INITIAL_MS
-            while (isActive) {
-                runCatching {
-                    webSocket(WS_URL) {
-                        wsSession = this
-                        send(json.encodeToString(SubMsg("sub", channel)))
-                        backoff = RECONNECT_INITIAL_MS
-                        runCatching { onConnected() }
-                        incoming.collect { frame ->
-                            when (frame) {
-                                is WebSocketClient.WsFrame.Text -> onMessage(frame.text)
-                                else -> Unit
+        liveJob =
+            scope.launch(Dispatchers.IO) {
+                var backoff = RECONNECT_INITIAL_MS
+                while (isActive) {
+                    try {
+                        webSocket(WS_URL) {
+                            wsSession = this
+                            send(json.encodeToString(SubMsg("sub", channel)))
+                            backoff = RECONNECT_INITIAL_MS
+                            try {
+                                onConnected()
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (expected: Exception) {
+                                Log.status("RelaySync", "live onConnected callback failed", expected)
+                            }
+                            incoming.collect { frame ->
+                                when (frame) {
+                                    is WebSocketClient.WsFrame.Text -> onMessage(frame.text)
+                                    else -> Unit
+                                }
                             }
                         }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (expected: Exception) {
+                        Log.status("RelaySync", "live socket disconnected for $channel", expected)
+                    } finally {
+                        wsSession = null
                     }
+                    if (!isActive) break
+                    delay(backoff)
+                    backoff = (backoff * 2).coerceAtMost(RECONNECT_MAX_MS.toLong())
                 }
-                wsSession = null
-                if (!isActive) break
-                delay(backoff)
-                backoff = (backoff * 2).coerceAtMost(RECONNECT_MAX_MS.toLong())
             }
-        }
     }
 
     fun stopLive() {
-        liveJob?.cancel(); liveJob = null; wsSession = null; liveChannel = null
+        liveJob?.cancel()
+        liveJob = null
+        wsSession = null
+        liveChannel = null
     }
 
     /** True while the live WebSocket is connected. */
     val isLive: Boolean get() = wsSession != null
 
     /** Appends AES-encrypted envelopes over the live socket (instant fan-out); false if not connected. */
-    suspend fun liveAppend(channel: String, key: ByteArray, items: List<String>): Boolean {
+    suspend fun liveAppend(
+        channel: String,
+        key: ByteArray,
+        items: List<String>,
+    ): Boolean {
         val session = wsSession ?: return false
         val blobs = items.map { Base64.encode(E2ee.aesEncrypt(key, it.encodeToByteArray())) }
-        return runCatching {
+        return try {
             session.send(json.encodeToString(AppendMsg("append", channel, blobs)))
             true
-        }.getOrDefault(false)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (expected: Exception) {
+            Log.status("RelaySync", "liveAppend failed for $channel", expected)
+            false
+        }
     }
 
     fun parseLive(raw: String): LiveMsg? = runCatching { json.decodeFromString<LiveMsg>(raw) }.getOrNull()
 
     // --- REST plumbing (identical relay contract to office/voxels) ---
 
-    private suspend fun append(channel: String, blobs: List<String>): Int? {
+    private suspend fun append(
+        channel: String,
+        blobs: List<String>,
+    ): Int? {
         val r = raw("/append", AppendReq(channel, blobs)) ?: return null
         if (r.status != HTTP_OK) return null
         return runCatching { json.decodeFromString<SeqResp>(r.body).seq }.getOrNull()
     }
 
-    private suspend fun pull(channel: String, since: Int): PullResp? {
+    private suspend fun pull(
+        channel: String,
+        since: Int,
+    ): PullResp? {
         val r = raw("/pull", PullReq(channel, since)) ?: return null
         if (r.status != HTTP_OK) return null
         return runCatching { json.decodeFromString<PullResp>(r.body) }.getOrNull()
     }
 
-    private suspend inline fun <reified T> post(path: String, body: T): Boolean {
+    private suspend inline fun <reified T> post(
+        path: String,
+        body: T,
+    ): Boolean {
         val r = raw(path, body) ?: return false
         return r.isSuccess
     }
@@ -341,28 +442,51 @@ object RelaySync {
     // "no response" per this function's contract. Cancellation is rethrown so this
     // never swallows structured-concurrency signals.
     @Suppress("TooGenericExceptionCaught")
-    private suspend inline fun <reified T> raw(path: String, body: T) =
-        try {
-            val bodyJson = json.encodeToString(body)
-            transportForTest?.let { it(path, bodyJson) } ?: NetworkClient.performRequest(
-                url = "$URL$path",
-                method = "POST",
-                headers = mapOf("Content-Type" to "application/json"),
-                body = bodyJson,
-            )
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.status("RelaySync", "request failed: $path", e)
-            null
-        }
+    private suspend inline fun <reified T> raw(
+        path: String,
+        body: T,
+    ) = try {
+        val bodyJson = json.encodeToString(body)
+        transportForTest?.let { it(path, bodyJson) } ?: NetworkClient.performRequest(
+            url = "$URL$path",
+            method = "POST",
+            headers = mapOf("Content-Type" to "application/json"),
+            body = bodyJson,
+        )
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.status("RelaySync", "request failed: $path", e)
+        null
+    }
 
-    @Serializable private data class RegisterReq(val id: String, val key: String)
-    @Serializable private data class IdReq(val id: String)
-    @Serializable private data class AppendReq(val channel: String, val actions: List<String>)
-    @Serializable private data class PullReq(val channel: String, val since: Int)
-    @Serializable private data class SeqResp(val seq: Int = 0)
-    @Serializable private data class PullResp(val actions: List<String> = emptyList(), val seq: Int = 0)
+    @Serializable private data class RegisterReq(
+        val id: String,
+        val key: String,
+    )
+
+    @Serializable private data class IdReq(
+        val id: String,
+    )
+
+    @Serializable private data class AppendReq(
+        val channel: String,
+        val actions: List<String>,
+    )
+
+    @Serializable private data class PullReq(
+        val channel: String,
+        val since: Int,
+    )
+
+    @Serializable private data class SeqResp(
+        val seq: Int = 0,
+    )
+
+    @Serializable private data class PullResp(
+        val actions: List<String> = emptyList(),
+        val seq: Int = 0,
+    )
 
     /**
      * An invite to a shared vault: carries everything a device needs to join it.
@@ -389,33 +513,65 @@ object RelaySync {
     )
 
     /** Peeks the discriminator on an inbox blob so invites and requests can share the channel. */
-    @Serializable private data class InboxEnvelope(val kind: String = "")
+    @Serializable private data class InboxEnvelope(
+        val kind: String = "",
+    )
 
     /** An author-signed envelope batch: author id, signature over [payload], and the payload JSON. */
-    @Serializable data class SignedEnvelope(val author: String, val sig: String, val payload: String)
+    @Serializable data class SignedEnvelope(
+        val author: String,
+        val sig: String,
+        val payload: String,
+    )
 
     /** A vault member + their role, distributed as owner-signed records on the members channel. */
-    @Serializable data class Member(val id: String, val name: String = "", val role: String = RelayRoles.EDITOR)
+    @Serializable data class Member(
+        val id: String,
+        val name: String = "",
+        val role: String = RelayRoles.EDITOR,
+    )
 
     /** An owner-signed member record (only records with a valid owner signature are honored). */
-    @Serializable data class SignedMember(val member: Member, val sig: String)
+    @Serializable data class SignedMember(
+        val member: Member,
+        val sig: String,
+    )
 
     /** An owner-signed key epoch for cryptographic read-revocation (mirrors office KeyEpoch). */
-    @Serializable data class KeyEpoch(val epoch: Int, val wraps: Map<String, String>, val sig: String)
+    @Serializable data class KeyEpoch(
+        val epoch: Int,
+        val wraps: Map<String, String>,
+        val sig: String,
+    )
 
     /**
      * An ownership handoff, signed by the *current* owner. Members follow the signed
      * chain from the original owner key to determine the current owner.
      */
-    @Serializable data class OwnerTransfer(val newOwnerId: String, val newOwnerKey: String, val sig: String)
+    @Serializable data class OwnerTransfer(
+        val newOwnerId: String,
+        val newOwnerKey: String,
+        val sig: String,
+    )
 
     /** An owner-signed vault title (latest valid one wins). */
-    @Serializable data class SignedTitle(val title: String, val sig: String)
+    @Serializable data class SignedTitle(
+        val title: String,
+        val sig: String,
+    )
 
     /** Pending vault invites returned by the relay with their inbox sequence. */
-    class InvitesResult(val invites: List<Invite>, val seq: Int)
+    class InvitesResult(
+        val invites: List<Invite>,
+        val seq: Int,
+    )
+
     /** Vault invites and join requests returned by the relay with their sequence. */
-    class InboxResult(val invites: List<Invite>, val requests: List<JoinRequest>, val seq: Int)
+    class InboxResult(
+        val invites: List<Invite>,
+        val requests: List<JoinRequest>,
+        val seq: Int,
+    )
 
     /**
      * One decrypted record-log pull. [rawCount] is the envelope count on the
@@ -434,8 +590,16 @@ object RelaySync {
         val fullyUndecryptable: Boolean get() = rawCount > 0 && items.isEmpty()
     }
 
-    @Serializable private data class SubMsg(val t: String, val channel: String)
-    @Serializable private data class AppendMsg(val t: String, val channel: String, val actions: List<String>)
+    @Serializable private data class SubMsg(
+        val t: String,
+        val channel: String,
+    )
+
+    @Serializable private data class AppendMsg(
+        val t: String,
+        val channel: String,
+        val actions: List<String>,
+    )
 
     /** A live relay message with its type, channel and available actions. */
     @Serializable data class LiveMsg(
@@ -458,6 +622,7 @@ object RelayRoles {
     const val REVOKED = "revoked"
 
     fun canEdit(role: String) = role == OWNER || role == EDITOR
+
     fun canRead(role: String) = role == OWNER || role == EDITOR || role == VIEWER
 
     /** Roles offerable for a data type. Passwords exclude viewer (see above). */
@@ -472,14 +637,21 @@ object RelayLinks {
     const val SHARE_BASE = "https://maproj.org/es/share"
 
     /** `https://maproj.org/es/share#id=<vault>&owner=<device>&type=<dataType>` — ids in fragment. */
-    fun shareLinkFor(vaultId: String, ownerDeviceId: String, dataType: String): String =
-        "$SHARE_BASE#id=$vaultId&owner=$ownerDeviceId&type=$dataType"
+    fun shareLinkFor(
+        vaultId: String,
+        ownerDeviceId: String,
+        dataType: String,
+    ): String = "$SHARE_BASE#id=$vaultId&owner=$ownerDeviceId&type=$dataType"
 
     /** `everysync://join/<vaultId>?owner=<device>&type=<dataType>`; null for any other intent. */
-    fun parseJoinLink(scheme: String?, host: String?, vaultId: String?, ownerId: String?, dataType: String?)
-        : Triple<String, String, String>? {
-        if (scheme != SCHEME || host != HOST_JOIN) return null
-        if (vaultId.isNullOrBlank() || ownerId.isNullOrBlank()) return null
-        return Triple(vaultId, ownerId, dataType.orEmpty())
-    }
+    fun parseJoinLink(
+        scheme: String?,
+        host: String?,
+        vaultId: String?,
+        ownerId: String?,
+        dataType: String?,
+    ): Triple<String, String, String>? =
+        EverySyncEntryIntents.parseJoinLinkParts(scheme, host, vaultId, ownerId, dataType)?.let {
+            Triple(it.vaultId, it.ownerId, it.dataType)
+        }
 }

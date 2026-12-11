@@ -6,8 +6,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.vayunmathur.everysync.R
 import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.FloatingActionButton
 import com.vayunmathur.library.ui.IconAdd
@@ -26,6 +30,7 @@ fun EverysyncLoadingScreen(
     onOpenSettings: () -> Unit,
     onAddAccount: () -> Unit,
 ) {
+    val addAccountDesc = stringResource(R.string.add_account_title)
     AppScaffold(
         isRefreshing = true,
         refreshEnabled = false,
@@ -36,11 +41,18 @@ fun EverysyncLoadingScreen(
             }
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = onAddAccount) {
-                IconAdd()
+            FloatingActionButton(
+                onClick = onAddAccount,
+                modifier = Modifier.semantics { contentDescription = addAccountDesc },
+            ) {
+                Box(Modifier.clearAndSetSemantics {}) {
+                    IconAdd()
+                }
             }
         },
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding))
+        DesktopMaxWidthContainer(modifier = Modifier.padding(padding)) {
+            Box(Modifier.fillMaxSize())
+        }
     }
 }

@@ -6,22 +6,23 @@ import com.vayunmathur.everysync.provider.E2eeProvider
 import com.vayunmathur.everysync.sync.SnapshotStore.SnapshotMeta
 
 /** Maps a vault/snapshot data-type key to its display-label string resource, or null if unknown. */
-fun dataTypeLabelRes(dataType: String): Int? = when (dataType) {
-    E2eeProvider.CH_CONTACTS -> R.string.type_contacts
-    E2eeProvider.CH_CALENDAR -> R.string.type_calendar
-    E2eeProvider.CH_PASSWORDS -> R.string.type_passwords
-    E2eeProvider.CH_NOTES -> R.string.type_notes
-    E2eeProvider.CH_TODOS -> R.string.type_todos
-    else -> null
-}
+fun dataTypeLabelRes(dataType: String): Int? =
+    when (dataType) {
+        E2eeProvider.CH_CONTACTS -> R.string.type_contacts
+        E2eeProvider.CH_CALENDAR -> R.string.type_calendar
+        E2eeProvider.CH_PASSWORDS -> R.string.type_passwords
+        E2eeProvider.CH_NOTES -> R.string.type_notes
+        E2eeProvider.CH_TODOS -> R.string.type_todos
+        else -> null
+    }
 
-/**
+/*
  * The UI contract between the screens and whatever drives them.
  *
  * Screens take a state value plus an actions interface rather than the ViewModel and the
  * nav back stack, so they can be rendered by a `@Preview` — which is what the store listing
- * images are generated from. It lives in `util` rather than `ui` so the dependency runs one
- * way: `ui` depends on `util`, and the `*Screen(backStack, viewModel)` binders are the only
+ * images are generated from. It lives in `platform` rather than `ui` so the dependency runs one
+ * way: `ui` depends on `platform`, and the `*Screen(backStack, viewModel)` binders are the only
  * things that know about either.
  *
  * Navigation is part of the actions here rather than a separate set of lambdas because
@@ -47,6 +48,8 @@ data class AccountsUiState(
     val accounts: List<AccountRow> = emptyList(),
     /** False until the accounts store emits at least once, so an empty list can show a spinner. */
     val hasLoaded: Boolean = true,
+    /** Currently opened account name, highlighted on multi-pane widths. */
+    val selectedAccountName: String? = null,
 )
 
 /** Everything the per-account screen draws. */
@@ -81,8 +84,11 @@ data class SettingsUiState(
  */
 interface AccountsActions {
     fun syncNow(accountName: String) {}
+
     fun openAccount(accountName: String) {}
+
     fun openAddAccount() {}
+
     fun openSettings() {}
 
     /** Provides a no-op AccountsActions for previews and defaults. */
@@ -94,6 +100,7 @@ interface AccountsActions {
 /** Provider-chooser callbacks. Same no-op-default arrangement as [AccountsActions]. */
 interface AddAccountActions {
     fun addRelayAccount(providerId: String) {}
+
     fun back() {}
 
     /** Provides a no-op AddAccountActions for previews and defaults. */
@@ -104,31 +111,55 @@ interface AddAccountActions {
 
 /** Per-account callbacks. Same no-op-default arrangement as [AccountsActions]. */
 interface AccountDetailActions {
-    fun toggleType(accountName: String, type: DataType, enabled: Boolean) {}
+    fun toggleType(
+        accountName: String,
+        type: DataType,
+        enabled: Boolean,
+    ) {}
+
     fun syncNow(accountName: String) {}
+
     fun removeAccount(accountName: String) {}
+
     fun back() {}
+
     /** Restores a daily snapshot (replays its records through the sinks). */
     fun restoreSnapshot(snapshot: SnapshotMeta) {}
+
     /** Pushes the restore-snapshot confirmation dialog route for [snapshot]. */
     fun openRestoreSnapshot(snapshot: SnapshotMeta) {}
+
     /** Takes today's snapshots now (idempotent — same-day vaults are skipped). */
     fun snapshotNow() {}
 
     /** Creates a new owned personal vault for [dataType] (`contacts`/`calendar`) with [title]. */
-    fun createVault(dataType: String, title: String) {}
+    fun createVault(
+        dataType: String,
+        title: String,
+    ) {}
 
     /** Reloads vault members + pending requests from the relay. */
     fun refreshVaults() {}
 
     /** Seals a vault invite to [recipientId]'s inbox with [role]. */
-    fun sendInvite(vaultId: String, recipientId: String, role: String, onResult: (Boolean) -> Unit = {}) {}
+    fun sendInvite(
+        vaultId: String,
+        recipientId: String,
+        role: String,
+        onResult: (Boolean) -> Unit = {},
+    ) {}
 
     /** Approves [requesterId]'s join request on [vaultId], sealing them the invite. */
-    fun approveRequest(vaultId: String, requesterId: String) {}
+    fun approveRequest(
+        vaultId: String,
+        requesterId: String,
+    ) {}
 
     /** Drops [requesterId]'s join request on [vaultId] without granting access. */
-    fun denyRequest(vaultId: String, requesterId: String) {}
+    fun denyRequest(
+        vaultId: String,
+        requesterId: String,
+    ) {}
 
     /** Computes the out-of-band safety code for [recipientId]. */
     fun computeSafetyCode(recipientId: String) {}
@@ -148,8 +179,11 @@ interface AccountDetailActions {
 /** Settings callbacks. Same no-op-default arrangement as [AccountsActions]. */
 interface SettingsActions {
     fun setInterval(minutes: Long) {}
+
     fun setWifiOnly(value: Boolean) {}
+
     fun setConflictPolicy(policy: String) {}
+
     fun back() {}
 
     /** Provides a no-op SettingsActions for previews and defaults. */

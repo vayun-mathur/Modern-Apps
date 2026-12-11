@@ -8,6 +8,7 @@ import com.vayunmathur.everysync.data.sink.ContactsSink
 import com.vayunmathur.everysync.data.sink.NoteSink
 import com.vayunmathur.everysync.data.sink.PasswordSink
 import com.vayunmathur.everysync.data.sink.TodoIpcSink
+import com.vayunmathur.everysync.intents.EverySyncEntryIntents
 import com.vayunmathur.everysync.provider.SyncState
 import com.vayunmathur.everysync.sync.adapters.CalendarKind
 import com.vayunmathur.everysync.sync.adapters.ContactKind
@@ -16,6 +17,11 @@ import com.vayunmathur.everysync.sync.adapters.PasswordKind
 import com.vayunmathur.everysync.sync.adapters.TodoKind
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.DataStoreUtils
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import java.io.File
 import java.security.SecureRandom
 import java.time.Instant
@@ -25,11 +31,6 @@ import javax.crypto.Cipher
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 import kotlin.io.encoding.Base64
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
 
 /**
  * Daily encrypted snapshots of every vault type — the last-resort recovery net.
@@ -78,7 +79,9 @@ object SnapshotStore {
     )
 
     @Serializable
-    private data class StoredIndex(val snapshots: List<SnapshotMeta> = emptyList())
+    private data class StoredIndex(
+        val snapshots: List<SnapshotMeta> = emptyList(),
+    )
 
     @Serializable
     private data class SnapshotPayload(
@@ -87,40 +90,34 @@ object SnapshotStore {
         val blobs: Map<String, String> = emptyMap(),
     )
 
-    private fun vaultDir(context: Context, vaultId: String): File =
-        File(File(context.filesDir, DIR_SNAPSHOTS), vaultId).apply { mkdirs() }
+    private fun vaultDir(
+        context: Context,
+        vaultId: String,
+    ): File = File(File(context.filesDir, DIR_SNAPSHOTS), vaultId).apply { mkdirs() }
 
-    private fun snapshotFile(context: Context, vaultId: String, dayEpochMs: Long): File =
-        File(vaultDir(context, vaultId), "$dayEpochMs$EXT")
+    private fun snapshotFile(
+        context: Context,
+        vaultId: String,
+        dayEpochMs: Long,
+    ): File = File(vaultDir(context, vaultId), "$dayEpochMs$EXT")
 
-    private fun blobDir(context: Context, vaultId: String): File =
-        File(File(vaultDir(context, vaultId), DIR_BLOBS), "").apply { mkdirs() }
-
-    /**
-     * Start (epoch millis) of the local day containing [timestampMs].
-     *
-     * Daily snapshots and the 30-day retention window are user-facing
-     * calendar concepts ("one per day", "keep a month"), so the day boundary
-     * is local midnight in the system default zone. Flooring to the UTC day
-     * instead rolled the snapshot day over in the middle of the local
-     * afternoon/evening (offset-dependent) and pruned against a day the user
-     * never sees.
-     */
-    private fun dayOf(timestampMs: Long): Long = dayStart(localDateOf(timestampMs))
-
-    private fun localDateOf(timestampMs: Long): LocalDate =
-        Instant.ofEpochMilli(timestampMs).atZone(ZoneId.systemDefault()).toLocalDate()
-
-    private fun dayStart(date: LocalDate): Long =
-        date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+    private fun blobDir(
+        context: Context,
+        vaultId: String,
+    ): File = File(File(vaultDir(context, vaultId), DIR_BLOBS), "").apply { mkdirs() }
 
     private fun loadIndex(context: Context): StoredIndex {
         val raw = DataStoreUtils.getInstance(context).getString(KEY_INDEX)
         if (raw.isNullOrBlank()) return StoredIndex()
-        return runCatching { json.decodeFromString<StoredIndex>(raw) }.getOrDefault(StoredIndex())
+        return runCatching { json.decodeFromString<StoredIndex>(raw) }
+            .onFailure { Log.error(TAG, "Failed to decode snapshot index", it) }
+            .getOrDefault(StoredIndex())
     }
 
-    private suspend fun saveIndex(context: Context, index: StoredIndex) {
+    private suspend fun saveIndex(
+        context: Context,
+        index: StoredIndex,
+    ) {
         DataStoreUtils.getInstance(context).setString(KEY_INDEX, json.encodeToString(index))
     }
 
@@ -129,14 +126,22 @@ object SnapshotStore {
         loadIndex(context).snapshots.sortedByDescending { it.dayEpochMs }
 
     /** Snapshots for one vault, newest first. */
-    fun listForVault(context: Context, vaultId: String): List<SnapshotMeta> =
-        listAll(context).filter { it.vaultId == vaultId }
+    fun listForVault(
+        context: Context,
+        vaultId: String,
+    ): List<SnapshotMeta> = listAll(context).filter { it.vaultId == vaultId }
 
     /** True when a snapshot was already taken today for this vault. */
-    fun takenToday(context: Context, vaultId: String, nowMs: Long = System.currentTimeMillis()): Boolean {
-        val last = DataStoreUtils.getInstance(context)
-            .getLong(KEY_LAST_TAKEN_PREFIX + vaultId) ?: 0L
-        return dayOf(last) == dayOf(nowMs)
+    fun takenToday(
+        context: Context,
+        vaultId: String,
+        nowMs: Long = System.currentTimeMillis(),
+    ): Boolean {
+        val last =
+            DataStoreUtils
+                .getInstance(context)
+                .getLong(KEY_LAST_TAKEN_PREFIX + vaultId) ?: 0L
+        return snapshotDayOf(last) == snapshotDayOf(nowMs)
     }
 
     /**
@@ -144,7 +149,10 @@ object SnapshotStore {
      * blobs). Skips vaults already snapshotted today. Prunes entries older
      * than [RETENTION_DAYS] afterwards. Returns how many snapshots were taken.
      */
-    suspend fun snapshotAll(context: Context, nowMs: Long = System.currentTimeMillis()): Int =
+    suspend fun snapshotAll(
+        context: Context,
+        nowMs: Long = System.currentTimeMillis(),
+    ): Int =
         withContext(Dispatchers.IO) {
             var taken = 0
             for (meta in VaultStore.getAll(context)) {
@@ -166,36 +174,43 @@ object SnapshotStore {
         vaultId: String,
         dataType: String,
         nowMs: Long = System.currentTimeMillis(),
-    ): Boolean = withContext(Dispatchers.IO) {
-        val day = dayOf(nowMs)
-        val (records, healthy) = readRecords(context, vaultId, dataType)
-        if (!healthy) {
-            Log.status(TAG, "snapshot skipped for $vaultId/$dataType: unhealthy local read")
-            return@withContext false
-        }
-        val blobs = readBlobs(context, vaultId, dataType)
-        val payload = SnapshotPayload(records, blobs)
-        val plain = json.encodeToString(payload).encodeToByteArray()
-        val sealed = SnapshotKeyStore.seal(plain) ?: run {
-            Log.error(TAG, "snapshot failed for $vaultId/$dataType: keystore unavailable")
-            return@withContext false
-        }
-        runCatching { snapshotFile(context, vaultId, day).writeBytes(sealed) }.getOrNull()
-            ?: run {
-                Log.error(TAG, "snapshot failed for $vaultId/$dataType: write failed")
+    ): Boolean =
+        withContext(Dispatchers.IO) {
+            if (!EverySyncEntryIntents.isSafeId(vaultId)) {
+                Log.status(TAG, "snapshot skipped: invalid vault id")
                 return@withContext false
             }
-        // Blob copies ride inside the sealed payload; the blob dir mirrors the
-        // live files for inspection-free restore (never read back except restore).
-        val index = loadIndex(context)
-        val kept = index.snapshots.filterNot { it.vaultId == vaultId && it.dayEpochMs == day } +
-            SnapshotMeta(vaultId, dataType, day, records.size, blobs.size, nowMs)
-        saveIndex(context, StoredIndex(kept))
-        DataStoreUtils.getInstance(context).setLong(KEY_LAST_TAKEN_PREFIX + vaultId, nowMs)
-        Log.status(TAG, "snapshot taken for $vaultId/$dataType: ${records.size} records, ${blobs.size} blobs")
-        pruneExpired(context, nowMs)
-        true
-    }
+            val day = snapshotDayOf(nowMs)
+            val (records, healthy) = readRecords(context, vaultId, dataType)
+            if (!healthy) {
+                Log.status(TAG, "snapshot skipped for $vaultId/$dataType: unhealthy local read")
+                return@withContext false
+            }
+            val blobs = readBlobs(context, vaultId, dataType)
+            val payload = SnapshotPayload(records, blobs)
+            val plain = json.encodeToString(payload).encodeToByteArray()
+            val sealed =
+                SnapshotKeyStore.seal(plain) ?: run {
+                    Log.error(TAG, "snapshot failed for $vaultId/$dataType: keystore unavailable")
+                    return@withContext false
+                }
+            runCatching { snapshotFile(context, vaultId, day).writeBytes(sealed) }.getOrNull()
+                ?: run {
+                    Log.error(TAG, "snapshot failed for $vaultId/$dataType: write failed")
+                    return@withContext false
+                }
+            // Blob copies ride inside the sealed payload; the blob dir mirrors the
+            // live files for inspection-free restore (never read back except restore).
+            val index = loadIndex(context)
+            val kept =
+                index.snapshots.filterNot { it.vaultId == vaultId && it.dayEpochMs == day } +
+                    SnapshotMeta(vaultId, dataType, day, records.size, blobs.size, nowMs)
+            saveIndex(context, StoredIndex(kept))
+            DataStoreUtils.getInstance(context).setLong(KEY_LAST_TAKEN_PREFIX + vaultId, nowMs)
+            Log.status(TAG, "snapshot taken for $vaultId/$dataType: ${records.size} records, ${blobs.size} blobs")
+            pruneExpired(context, nowMs)
+            true
+        }
 
     /**
      * Restores [snapshot] by replaying its envelopes through the sink
@@ -204,47 +219,70 @@ object SnapshotStore {
      * is force-overwritten and baselines are left for the next sync cycle to
      * reconcile. Returns the restored record count, or null on failure.
      */
-    suspend fun restore(context: Context, snapshot: SnapshotMeta): Int? =
+    suspend fun restore(
+        context: Context,
+        snapshot: SnapshotMeta,
+    ): Int? =
         withContext(Dispatchers.IO) {
-            val sealed = runCatching {
-                snapshotFile(context, snapshot.vaultId, snapshot.dayEpochMs).readBytes()
-            }.getOrNull() ?: return@withContext null
+            if (!EverySyncEntryIntents.isSafeId(snapshot.vaultId)) return@withContext null
+            val sealed =
+                runCatching {
+                    snapshotFile(context, snapshot.vaultId, snapshot.dayEpochMs).readBytes()
+                }.onFailure {
+                    Log.error(TAG, "Failed to read snapshot file for ${snapshot.vaultId}", it)
+                }.getOrNull() ?: return@withContext null
             val plain = SnapshotKeyStore.unseal(sealed) ?: return@withContext null
-            val payload = runCatching {
-                json.decodeFromString<SnapshotPayload>(plain.decodeToString())
-            }.getOrNull() ?: return@withContext null
-            val count = writeRecords(context, snapshot.vaultId, snapshot.dataType, payload.records)
-                ?: return@withContext null
+            val payload =
+                runCatching {
+                    json.decodeFromString<SnapshotPayload>(plain.decodeToString())
+                }.onFailure {
+                    Log.error(TAG, "Failed to decode snapshot payload for ${snapshot.vaultId}", it)
+                }.getOrNull() ?: return@withContext null
+            val count =
+                writeRecords(context, snapshot.vaultId, snapshot.dataType, payload.records)
+                    ?: return@withContext null
             writeBlobs(context, snapshot.vaultId, snapshot.dataType, payload.blobs, snapshot.takenAtMs)
             Log.status(TAG, "restored ${snapshot.vaultId}/${snapshot.dataType} @${snapshot.dayEpochMs}: $count records")
             count
         }
 
     /** Drops snapshots (files + index rows) older than [RETENTION_DAYS]. */
-    suspend fun pruneExpired(context: Context, nowMs: Long = System.currentTimeMillis()) =
-        withContext(Dispatchers.IO) {
-            // Local-calendar retention: exactly RETENTION_DAYS local days
-            // back, not 30 fixed 24h spans (which drift an hour across DST).
-            val cutoff = dayStart(localDateOf(nowMs).minusDays(RETENTION_DAYS))
-            val index = loadIndex(context)
-            val (expired, kept) = index.snapshots.partition { it.dayEpochMs < cutoff }
-            if (expired.isEmpty()) return@withContext
-            for (meta in expired) {
+    suspend fun pruneExpired(
+        context: Context,
+        nowMs: Long = System.currentTimeMillis(),
+    ) = withContext(Dispatchers.IO) {
+        // Local-calendar retention: exactly RETENTION_DAYS local days
+        // back, not 30 fixed 24h spans (which drift an hour across DST).
+        val cutoff = snapshotDayStart(snapshotLocalDateOf(nowMs).minusDays(RETENTION_DAYS))
+        val index = loadIndex(context)
+        val (expired, kept) = index.snapshots.partition { it.dayEpochMs < cutoff }
+        if (expired.isEmpty()) return@withContext
+        for (meta in expired) {
+            if (EverySyncEntryIntents.isSafeId(meta.vaultId)) {
                 runCatching { snapshotFile(context, meta.vaultId, meta.dayEpochMs).delete() }
+                    .onFailure { Log.error(TAG, "Failed to delete expired snapshot for ${meta.vaultId}", it) }
             }
-            // Drop blob mirrors for vaults with no snapshots left.
-            val liveVaults = kept.map { it.vaultId }.toSet()
-            for (meta in expired.filterNot { it.vaultId in liveVaults }) {
-                runCatching { blobDir(context, meta.vaultId).deleteRecursively() }
-            }
-            saveIndex(context, StoredIndex(kept))
-            Log.status(TAG, "pruned ${expired.size} expired snapshots")
         }
+        // Drop blob mirrors for vaults with no snapshots left.
+        val liveVaults = kept.map { it.vaultId }.toSet()
+        for (meta in expired.filterNot { it.vaultId in liveVaults }) {
+            if (EverySyncEntryIntents.isSafeId(meta.vaultId)) {
+                runCatching { blobDir(context, meta.vaultId).deleteRecursively() }
+                    .onFailure { Log.error(TAG, "Failed to delete expired snapshot blobs for ${meta.vaultId}", it) }
+            }
+        }
+        saveIndex(context, StoredIndex(kept))
+        Log.status(TAG, "pruned ${expired.size} expired snapshots")
+    }
 
     // --- Per-type record readers (envelope bytes + health flag) ---
 
-    private fun readRecords(context: Context, vaultId: String, dataType: String): Pair<List<String>, Boolean> {
-        return when (dataType) {
+    private fun readRecords(
+        context: Context,
+        vaultId: String,
+        dataType: String,
+    ): Pair<List<String>, Boolean> =
+        when (dataType) {
             "passwords" -> readPasswordRecords(context, vaultId)
             "notes" -> readNoteRecords(context, vaultId)
             "todos" -> readTodoRecords(context, vaultId)
@@ -252,14 +290,18 @@ object SnapshotStore {
             "calendar" -> readCalendarRecords(context, vaultId)
             else -> emptyList<String>() to false
         }
-    }
 
-    private fun readPasswordRecords(context: Context, vaultId: String): Pair<List<String>, Boolean> {
+    private fun readPasswordRecords(
+        context: Context,
+        vaultId: String,
+    ): Pair<List<String>, Boolean> {
         // Throws on unhealthy read — fail closed, never snapshot partial.
-        val records = runCatching {
-            PasswordSink.listLocalOrThrow(context, vaultId)
-                .map { PasswordKind.toJson(it) }
-        }.getOrNull()
+        val records =
+            runCatching {
+                PasswordSink
+                    .listLocalOrThrow(context, vaultId)
+                    .map { PasswordKind.toJson(it) }
+            }.getOrNull()
         return if (records == null || !PasswordSink.lastListLocalOk) {
             emptyList<String>() to false
         } else {
@@ -267,17 +309,26 @@ object SnapshotStore {
         }
     }
 
-    private fun readNoteRecords(context: Context, vaultId: String): Pair<List<String>, Boolean> {
+    private fun readNoteRecords(
+        context: Context,
+        vaultId: String,
+    ): Pair<List<String>, Boolean> {
         val records = NoteSink.listLocal(context, vaultId).map { NoteKind.toJson(it) }
         return if (!NoteSink.lastListLocalOk) emptyList<String>() to false else records to true
     }
 
-    private fun readTodoRecords(context: Context, vaultId: String): Pair<List<String>, Boolean> {
+    private fun readTodoRecords(
+        context: Context,
+        vaultId: String,
+    ): Pair<List<String>, Boolean> {
         val records = TodoIpcSink.listLocal(context, vaultId).map { TodoKind.toJson(it) }
         return if (!TodoIpcSink.lastListLocalOk) emptyList<String>() to false else records to true
     }
 
-    private fun readContactRecords(context: Context, vaultId: String): Pair<List<String>, Boolean> {
+    private fun readContactRecords(
+        context: Context,
+        vaultId: String,
+    ): Pair<List<String>, Boolean> {
         // Contacts/calendar rows are account-scoped, not vault-scoped:
         // snapshot the bound account's rows (see accountForVault).
         val account = accountForVault(context, vaultId) ?: return emptyList<String>() to false
@@ -285,15 +336,23 @@ object SnapshotStore {
         return if (!ContactsSink.lastListLocalOk) emptyList<String>() to false else records to true
     }
 
-    private fun readCalendarRecords(context: Context, vaultId: String): Pair<List<String>, Boolean> {
+    private fun readCalendarRecords(
+        context: Context,
+        vaultId: String,
+    ): Pair<List<String>, Boolean> {
         val account = accountForVault(context, vaultId) ?: return emptyList<String>() to false
-        val calendarId = CalendarSink.localCalendars(context, account)
-            .firstOrNull() ?: return emptyList<String>() to true
+        val calendarId =
+            CalendarSink
+                .localCalendars(context, account)
+                .firstOrNull() ?: return emptyList<String>() to true
         val records = CalendarSink.listLocal(context, calendarId).map { CalendarKind.toJson(it) }
         return if (!CalendarSink.lastListLocalOk) emptyList<String>() to false else records to true
     }
 
-    private fun accountForVault(context: Context, vaultId: String): String? {
+    private fun accountForVault(
+        context: Context,
+        vaultId: String,
+    ): String? {
         // Reverse the SyncState account->vault binding: scan known vault scopes.
         // The binding key layout is `e2ee_vault_<type>` per account.
         // Fallback: the single account when exactly one exists.
@@ -309,37 +368,24 @@ object SnapshotStore {
         return null
     }
 
-    private fun readBlobs(context: Context, vaultId: String, dataType: String): Map<String, String> {
-        if (dataType != "notes") return emptyMap()
+    private fun readBlobs(
+        context: Context,
+        vaultId: String,
+        dataType: String,
+    ): Map<String, String> {
+        if (dataType != "notes" || !EverySyncEntryIntents.isSafeId(vaultId)) return emptyMap()
         val dir = File(context.filesDir, "relay_blobs/$vaultId")
         if (!dir.isDirectory) return emptyMap()
-        return dir.listFiles()?.filter { it.isFile }?.associate { file ->
-            val bytes = runCatching { file.readBytes() }.getOrNull() ?: return@associate file.name to ""
-            file.name to Base64.encode(bytes)
-        }?.filterValues { it.isNotEmpty() } ?: emptyMap()
-    }
-
-    /**
-     * The subset of [incoming] that may be written over [current]: a local
-     * row stamped strictly after the snapshot record — a newer edit, or a
-     * newer tombstone — wins by LWW and is never force-overwritten by a
-     * restore; without this filter the restored stale row looked like the
-     * only local change to the next merge and was pushed to the relay over
-     * the newer edit. Equal stamps go to the snapshot: an explicit restore
-     * is the tiebreaker, and a tombstone stamped no newer than the snapshot
-     * (e.g. a merge garbage-collection delete) does not block resurrection.
-     */
-    private fun <T> recordsToRestore(
-        incoming: List<T>,
-        current: List<T>,
-        id: (T) -> String,
-        updatedAt: (T) -> Long,
-    ): List<T> {
-        val localById = current.associateBy(id)
-        return incoming.filter { record ->
-            val local = localById[id(record)]
-            local == null || updatedAt(record) >= updatedAt(local)
-        }
+        return dir
+            .listFiles()
+            ?.filter { it.isFile }
+            ?.associate { file ->
+                val bytes =
+                    runCatching { file.readBytes() }
+                        .onFailure { Log.error(TAG, "Failed to read blob ${file.name} for snapshot", it) }
+                        .getOrNull() ?: return@associate file.name to ""
+                file.name to Base64.encode(bytes)
+            }?.filterValues { it.isNotEmpty() } ?: emptyMap()
     }
 
     private fun writeRecords(
@@ -384,21 +430,12 @@ object SnapshotStore {
                 }
                 "calendar" -> {
                     val account = accountForVault(context, vaultId) ?: return null
-                    val calendarId = CalendarSink.getOrCreateCalendarId(
-                        context, account, vaultId, vaultId, null,
-                    )
-                    if (calendarId == -1L) return null
-                    val parsed = records.mapNotNull { CalendarKind.fromJson(it) }
-                    val current = CalendarSink.listLocal(context, calendarId)
-                    check(CalendarSink.lastListLocalOk) { "calendar provider read failed for $calendarId" }
-                    val toRestore = recordsToRestore(
-                        parsed, current, { CalendarKind.syncId(it) }, { it.updatedAt },
-                    )
-                    for (item in toRestore) CalendarSink.upsertEvent(context, account, calendarId, item)
-                    toRestore.size
+                    restoreCalendarRecords(context, account, vaultId, records)
                 }
                 else -> null
             }
+        }.onFailure {
+            Log.error(TAG, "Failed to restore snapshot records for $vaultId/$dataType", it)
         }.getOrNull()
     }
 
@@ -409,16 +446,19 @@ object SnapshotStore {
         blobs: Map<String, String>,
         takenAtMs: Long = 0L,
     ) {
-        if (dataType != "notes" || blobs.isEmpty()) return
+        if (dataType != "notes" || blobs.isEmpty() || !EverySyncEntryIntents.isSafeId(vaultId)) return
         blobs.forEach { (name, b64) ->
-            if (name.isNotBlank()) {
+            if (RelayBlobStore.isSafeBlobName(name)) {
                 runCatching { Base64.decode(b64) }.getOrNull()?.let { bytes ->
                     // Same LWW rule as records: a blob file changed after the
                     // snapshot was taken is newer local state, not restore input.
                     val local = RelayBlobStore.readLocal(context, vaultId, name)
                     val localFile = File(File(context.filesDir, "relay_blobs/$vaultId"), name)
-                    val localIsNewer = takenAtMs > 0L && local != null &&
-                        localFile.lastModified() > takenAtMs && !local.contentEquals(bytes)
+                    val localIsNewer =
+                        takenAtMs > 0L &&
+                            local != null &&
+                            localFile.lastModified() > takenAtMs &&
+                            !local.contentEquals(bytes)
                     if (!localIsNewer) {
                         RelayBlobStore.writeLocal(context, vaultId, name, bytes)
                     }
@@ -426,6 +466,62 @@ object SnapshotStore {
             }
         }
     }
+}
+
+/**
+ * Start (epoch millis) of the local day containing [timestampMs].
+ *
+ * Daily snapshots and the 30-day retention window are user-facing
+ * calendar concepts ("one per day", "keep a month"), so the day boundary
+ * is local midnight in the system default zone.
+ */
+private fun snapshotDayOf(timestampMs: Long): Long = snapshotDayStart(snapshotLocalDateOf(timestampMs))
+
+private fun snapshotLocalDateOf(timestampMs: Long): LocalDate =
+    Instant.ofEpochMilli(timestampMs).atZone(ZoneId.systemDefault()).toLocalDate()
+
+private fun snapshotDayStart(date: LocalDate): Long =
+    date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+
+/**
+ * The subset of [incoming] that may be written over [current]: a local
+ * row stamped strictly after the snapshot record — a newer edit, or a
+ * newer tombstone — wins by LWW and is never force-overwritten by a
+ * restore. Equal stamps go to the snapshot as an explicit restore tiebreaker.
+ */
+private fun <T> recordsToRestore(
+    incoming: List<T>,
+    current: List<T>,
+    id: (T) -> String,
+    updatedAt: (T) -> Long,
+): List<T> {
+    val localById = current.associateBy(id)
+    return incoming.filter { record ->
+        val local = localById[id(record)]
+        local == null || updatedAt(record) >= updatedAt(local)
+    }
+}
+
+private fun restoreCalendarRecords(
+    context: Context,
+    account: String,
+    vaultId: String,
+    records: List<String>,
+): Int? {
+    val calendarId = CalendarSink.getOrCreateCalendarId(context, account, vaultId, vaultId, null)
+    if (calendarId == -1L) return null
+    val parsed = records.mapNotNull { CalendarKind.fromJson(it) }
+    val current = CalendarSink.listLocal(context, calendarId)
+    check(CalendarSink.lastListLocalOk) { "calendar provider read failed for $calendarId" }
+    val toRestore =
+        recordsToRestore(
+            parsed,
+            current,
+            { CalendarKind.syncId(it) },
+            { it.updatedAt },
+        )
+    for (item in toRestore) CalendarSink.upsertEvent(context, account, calendarId, item)
+    return toRestore.size
 }
 
 /**
@@ -450,74 +546,87 @@ internal object SnapshotKeyStore {
 
     private fun secretKey(): javax.crypto.SecretKey {
         secretKeyForTest?.let { return it }
-        val ks = java.security.KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+        val ks =
+            java.security.KeyStore
+                .getInstance(ANDROID_KEYSTORE)
+                .apply { load(null) }
         (ks.getEntry(KEY_ALIAS, null) as? java.security.KeyStore.SecretKeyEntry)?.let { return it.secretKey }
-        val generator = javax.crypto.KeyGenerator.getInstance(
-            android.security.keystore.KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE,
-        )
-        generator.init(
-            android.security.keystore.KeyGenParameterSpec.Builder(
-                KEY_ALIAS,
-                android.security.keystore.KeyProperties.PURPOSE_ENCRYPT or
-                    android.security.keystore.KeyProperties.PURPOSE_DECRYPT,
+        val generator =
+            javax.crypto.KeyGenerator.getInstance(
+                android.security.keystore.KeyProperties.KEY_ALGORITHM_AES,
+                ANDROID_KEYSTORE,
             )
-                .setBlockModes(android.security.keystore.KeyProperties.BLOCK_MODE_GCM)
+        generator.init(
+            android.security.keystore.KeyGenParameterSpec
+                .Builder(
+                    KEY_ALIAS,
+                    android.security.keystore.KeyProperties.PURPOSE_ENCRYPT or
+                        android.security.keystore.KeyProperties.PURPOSE_DECRYPT,
+                ).setBlockModes(android.security.keystore.KeyProperties.BLOCK_MODE_GCM)
                 .setEncryptionPaddings(android.security.keystore.KeyProperties.ENCRYPTION_PADDING_NONE)
                 .build(),
         )
         return generator.generateKey()
     }
 
-    fun seal(plain: ByteArray): ByteArray? = runCatching {
-        // Fresh random content key per snapshot file, wrapped by the Keystore
-        // key: keeps the Keystore key's GCM nonce space unbounded.
-        val contentKey = ByteArray(32).also { SecureRandom().nextBytes(it) }
-        val cipher = Cipher.getInstance(TRANSFORMATION)
-        cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(contentKey, "AES"))
-        val iv = cipher.iv
-        val ct = cipher.doFinal(plain)
-        val wrapCipher = Cipher.getInstance(TRANSFORMATION)
-        wrapCipher.init(Cipher.ENCRYPT_MODE, secretKey())
-        val wrapIv = wrapCipher.iv
-        val wrappedKey = wrapCipher.doFinal(contentKey)
-        // Wrap parameters live alongside the file header (length-prefixed).
-        wrapIv.size.toByteArray() + wrapIv + wrappedKey.size.toByteArray() + wrappedKey +
-            iv.size.toByteArray() + iv + ct
-    }.getOrNull()
+    fun seal(plain: ByteArray): ByteArray? =
+        runCatching {
+            // Fresh random content key per snapshot file, wrapped by the Keystore
+            // key: keeps the Keystore key's GCM nonce space unbounded.
+            val contentKey = ByteArray(32).also { SecureRandom().nextBytes(it) }
+            val cipher = Cipher.getInstance(TRANSFORMATION)
+            cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(contentKey, "AES"))
+            val iv = cipher.iv
+            val ct = cipher.doFinal(plain)
+            val wrapCipher = Cipher.getInstance(TRANSFORMATION)
+            wrapCipher.init(Cipher.ENCRYPT_MODE, secretKey())
+            val wrapIv = wrapCipher.iv
+            val wrappedKey = wrapCipher.doFinal(contentKey)
+            // Wrap parameters live alongside the file header (length-prefixed).
+            wrapIv.size.toByteArray() + wrapIv + wrappedKey.size.toByteArray() + wrappedKey +
+                iv.size.toByteArray() + iv + ct
+        }.getOrNull()
 
-    fun unseal(sealed: ByteArray): ByteArray? = runCatching {
-        var off = 0
-        fun readChunk(): ByteArray {
-            require(off + LENGTH_PREFIX_BYTES <= sealed.size) { "truncated chunk header" }
-            val len = sealed.copyOfRange(off, off + LENGTH_PREFIX_BYTES).toInt()
-            off += LENGTH_PREFIX_BYTES
-            require(len in 0..(sealed.size - off)) { "invalid chunk length" }
-            val chunk = sealed.copyOfRange(off, off + len)
-            off += len
-            return chunk
-        }
-        val wrapIv = readChunk()
-        val wrappedKey = readChunk()
-        val iv = readChunk()
-        val ct = sealed.copyOfRange(off, sealed.size)
-        val unwrapCipher = Cipher.getInstance(TRANSFORMATION)
-        unwrapCipher.init(
-            Cipher.DECRYPT_MODE, secretKey(),
-            GCMParameterSpec(GCM_TAG_BITS, wrapIv),
+    fun unseal(sealed: ByteArray): ByteArray? =
+        runCatching {
+            var off = 0
+
+            fun readChunk(): ByteArray {
+                require(off + LENGTH_PREFIX_BYTES <= sealed.size) { "truncated chunk header" }
+                val len = sealed.copyOfRange(off, off + LENGTH_PREFIX_BYTES).toInt()
+                off += LENGTH_PREFIX_BYTES
+                require(len in 0..(sealed.size - off)) { "invalid chunk length" }
+                val chunk = sealed.copyOfRange(off, off + len)
+                off += len
+                return chunk
+            }
+            val wrapIv = readChunk()
+            val wrappedKey = readChunk()
+            val iv = readChunk()
+            val ct = sealed.copyOfRange(off, sealed.size)
+            val unwrapCipher = Cipher.getInstance(TRANSFORMATION)
+            unwrapCipher.init(
+                Cipher.DECRYPT_MODE,
+                secretKey(),
+                GCMParameterSpec(GCM_TAG_BITS, wrapIv),
+            )
+            val contentKey = unwrapCipher.doFinal(wrappedKey)
+            val cipher = Cipher.getInstance(TRANSFORMATION)
+            cipher.init(
+                Cipher.DECRYPT_MODE,
+                SecretKeySpec(contentKey, "AES"),
+                GCMParameterSpec(GCM_TAG_BITS, iv),
+            )
+            cipher.doFinal(ct)
+        }.getOrNull()
+
+    private fun Int.toByteArray(): ByteArray =
+        byteArrayOf(
+            (this shr SHIFT_24).toByte(),
+            (this shr SHIFT_16).toByte(),
+            (this shr SHIFT_8).toByte(),
+            this.toByte(),
         )
-        val contentKey = unwrapCipher.doFinal(wrappedKey)
-        val cipher = Cipher.getInstance(TRANSFORMATION)
-        cipher.init(
-            Cipher.DECRYPT_MODE, SecretKeySpec(contentKey, "AES"),
-            GCMParameterSpec(GCM_TAG_BITS, iv),
-        )
-        cipher.doFinal(ct)
-    }.getOrNull()
 
-    private fun Int.toByteArray(): ByteArray = byteArrayOf(
-        (this shr SHIFT_24).toByte(), (this shr SHIFT_16).toByte(), (this shr SHIFT_8).toByte(), this.toByte(),
-    )
-
-    private fun ByteArray.toInt(): Int =
-        fold(0) { acc, byte -> (acc shl SHIFT_8) or (byte.toInt() and BYTE_MASK) }
+    private fun ByteArray.toInt(): Int = fold(0) { acc, byte -> (acc shl SHIFT_8) or (byte.toInt() and BYTE_MASK) }
 }

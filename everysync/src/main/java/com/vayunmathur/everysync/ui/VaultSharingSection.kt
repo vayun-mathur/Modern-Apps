@@ -1,21 +1,27 @@
 package com.vayunmathur.everysync.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
@@ -58,8 +64,9 @@ fun VaultSharingSection(
     actions: AccountDetailActions,
     modifier: Modifier = Modifier,
 ) {
-    var newTitle by remember { mutableStateOf("") }
-    var sharing by remember { mutableStateOf<String?>(null) }
+    // Non-secret draft title and currently open vault id survive rotation and process death.
+    var newTitle by rememberSaveable { mutableStateOf("") }
+    var sharing by rememberSaveable { mutableStateOf<String?>(null) }
 
     DetailSection(
         title = stringResource(R.string.vaults_title),
@@ -70,10 +77,11 @@ fun VaultSharingSection(
             onValueChange = { newTitle = it },
             label = { Text(stringResource(R.string.vault_new_title)) },
             singleLine = true,
-            keyboardOptions = KeyboardOptions(
-                capitalization = KeyboardCapitalization.Sentences,
-                imeAction = ImeAction.Done,
-            ),
+            keyboardOptions =
+                KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Sentences,
+                    imeAction = ImeAction.Done,
+                ),
             modifier = Modifier.fillMaxWidth(),
         )
         Row(
@@ -86,7 +94,7 @@ fun VaultSharingSection(
                     newTitle = ""
                 },
                 enabled = newTitle.isNotBlank(),
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
             ) {
                 Text(
                     stringResource(R.string.vault_create_contacts),
@@ -100,7 +108,7 @@ fun VaultSharingSection(
                     newTitle = ""
                 },
                 enabled = newTitle.isNotBlank(),
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
             ) {
                 Text(
                     stringResource(R.string.vault_create_calendar),
@@ -182,9 +190,16 @@ private fun VaultShareDialog(
 }
 
 @Composable
-private fun VaultRow(vault: VaultUiState, onShare: () -> Unit, onRefresh: () -> Unit) {
-    val typeLabel = dataTypeLabelRes(vault.meta.dataType)?.let { stringResource(it) }
-        ?: vault.meta.dataType
+private fun VaultRow(
+    vault: VaultUiState,
+    onShare: () -> Unit,
+    onRefresh: () -> Unit,
+) {
+    val typeLabel =
+        dataTypeLabelRes(vault.meta.dataType)?.let { stringResource(it) }
+            ?: vault.meta.dataType
+    val refreshDesc = stringResource(R.string.vault_refresh_description, vault.meta.title)
+    val shareDesc = stringResource(R.string.vault_share_description, vault.meta.title)
     Card(Modifier.fillMaxWidth()) {
         ListItem(
             content = {
@@ -205,10 +220,25 @@ private fun VaultRow(vault: VaultUiState, onShare: () -> Unit, onRefresh: () -> 
             },
             trailingContent = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onRefresh) { IconRefresh() }
+                    IconButton(
+                        onClick = onRefresh,
+                        modifier = Modifier.semantics { contentDescription = refreshDesc },
+                    ) {
+                        Box(Modifier.clearAndSetSemantics {}) {
+                            IconRefresh()
+                        }
+                    }
                     Spacer(Modifier.width(4.dp))
-                    Button(onClick = onShare) {
-                        IconShare()
+                    Button(
+                        onClick = onShare,
+                        modifier =
+                            Modifier
+                                .heightIn(min = 48.dp)
+                                .semantics { onClick(label = shareDesc, action = null) },
+                    ) {
+                        Box(Modifier.clearAndSetSemantics {}) {
+                            IconShare()
+                        }
                         Spacer(Modifier.width(4.dp))
                         Text(
                             stringResource(R.string.vault_share),

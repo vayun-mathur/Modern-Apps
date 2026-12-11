@@ -3,22 +3,17 @@
      :library module.
 
      Storage audit:
-       file  datastore_default.preferences_pb   One shared DataStore holding everything:
-             - tok_synckey_<account>:<type>  AES vault keys per account + data type (TokenStore)
-             - the AccountConfig list (account names, providers, enabled data types)
-             - vault metadata (vault ids, titles, owner bundles — no secrets)
-             - relay pull cursors per (vault, channel)
-             - global settings: global_interval_minutes, wifi_only, conflict_policy
-       No database, no SharedPreferences, no app-private files or caches. Synced contacts and
-       calendars land in the system providers; passwords/notes/todos live in their apps.
+       file  datastore_default.preferences_pb   One shared DataStore holding:
+             - personalKemPriv / personalDsaPriv (this device's PQC identity private keys)
+             - tok_synckey_<account>:<type> and everysync_vaults (Keystore-sealed AES vault keys)
+             - the AccountConfig list, relay pull cursors, baselines, and global settings
+       dir   files/snapshots/                   Device-local Keystore-sealed recovery snapshots
+       dir   files/relay_blobs/                 Local cache of synced note image blobs
 
-     Secrets are AES-GCM sealed under an AndroidKeyStore key that cannot leave the device, so a
-     cloud copy would be undecryptable ciphertext — but shipping a user's vault keys to any
-     server at all is not a trade worth making, and they are not separable from the settings
-     because they share one DataStore file. Cloud backup is denied. Device transfer keeps the
-     file so account configuration and settings survive a migration; the sealed blobs will
-     fail to decrypt on the new device and TokenStore.load() already returns null in that
-     case, which re-runs vault pairing. -->
+     Both cloud backup and device-to-device transfer are denied so PQC identity private keys,
+     Keystore-sealed vault material, encrypted snapshots, and local blob caches never leave the
+     device through OS backup/transfer channels. Cross-device sync rides the E2EE relay itself:
+     a new device generates its own PQC identity and joins vaults cleanly. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" path="." />
@@ -28,6 +23,10 @@
         <exclude domain="external" path="." />
     </cloud-backup>
     <device-transfer>
-        <include domain="file" path="datastore_default.preferences_pb" />
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
     </device-transfer>
 </data-extraction-rules>

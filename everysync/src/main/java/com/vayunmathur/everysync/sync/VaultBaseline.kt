@@ -1,6 +1,7 @@
 package com.vayunmathur.everysync.sync
 
 import android.content.Context
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.DataStoreUtils
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -19,6 +20,7 @@ import kotlinx.serialization.json.Json
  * Key layout: `relay_baseline:<vaultId>:<kind>` → JSON list of snapshots.
  */
 object VaultBaseline {
+    private const val TAG = "VaultBaseline"
     private val json = Json { ignoreUnknownKeys = true }
 
     @Serializable
@@ -32,18 +34,32 @@ object VaultBaseline {
         val deleted: Boolean = false,
     )
 
-    private fun key(vaultId: String, kind: String) = "relay_baseline:$vaultId:$kind"
+    private fun key(
+        vaultId: String,
+        kind: String,
+    ) = "relay_baseline:$vaultId:$kind"
 
-    fun load(context: Context, vaultId: String, kind: String): Map<String, RelaySnapshot> {
+    fun load(
+        context: Context,
+        vaultId: String,
+        kind: String,
+    ): Map<String, RelaySnapshot> {
         val raw = DataStoreUtils.getInstance(context).getString(key(vaultId, kind))
         if (raw.isNullOrBlank()) return emptyMap()
         return runCatching {
             json.decodeFromString<List<StoredSnapshot>>(raw)
+        }.onFailure {
+            Log.error(TAG, "Failed to decode baseline for $kind", it)
         }.getOrDefault(emptyList())
             .associate { it.syncId to it.toRelay() }
     }
 
-    suspend fun save(context: Context, vaultId: String, kind: String, snapshots: List<RelaySnapshot>) {
+    suspend fun save(
+        context: Context,
+        vaultId: String,
+        kind: String,
+        snapshots: List<RelaySnapshot>,
+    ) {
         if (snapshots.isEmpty()) return
         val ds = DataStoreUtils.getInstance(context)
         val current = load(context, vaultId, kind).toMutableMap()
@@ -53,7 +69,12 @@ object VaultBaseline {
         ds.setString(key(vaultId, kind), json.encodeToString(current.values.map { it.toStored() }))
     }
 
-    suspend fun remove(context: Context, vaultId: String, kind: String, syncIds: List<String>) {
+    suspend fun remove(
+        context: Context,
+        vaultId: String,
+        kind: String,
+        syncIds: List<String>,
+    ) {
         if (syncIds.isEmpty()) return
         val ds = DataStoreUtils.getInstance(context)
         val current = load(context, vaultId, kind).toMutableMap()
@@ -66,28 +87,34 @@ object VaultBaseline {
         }
     }
 
-    suspend fun clearVault(context: Context, vaultId: String, kinds: List<String>) {
+    suspend fun clearVault(
+        context: Context,
+        vaultId: String,
+        kinds: List<String>,
+    ) {
         val ds = DataStoreUtils.getInstance(context)
         ds.removeKeys(kinds.map { key(vaultId, it) })
     }
 
-    private fun StoredSnapshot.toRelay() = RelaySnapshot(
-        syncId = syncId,
-        kind = kind,
-        contentHash = contentHash,
-        localUpdatedAt = localUpdatedAt,
-        remoteModified = remoteModified,
-        lastSyncedAt = lastSyncedAt,
-        deleted = deleted,
-    )
+    private fun StoredSnapshot.toRelay() =
+        RelaySnapshot(
+            syncId = syncId,
+            kind = kind,
+            contentHash = contentHash,
+            localUpdatedAt = localUpdatedAt,
+            remoteModified = remoteModified,
+            lastSyncedAt = lastSyncedAt,
+            deleted = deleted,
+        )
 
-    private fun RelaySnapshot.toStored() = StoredSnapshot(
-        syncId = syncId,
-        kind = kind,
-        contentHash = contentHash,
-        localUpdatedAt = localUpdatedAt,
-        remoteModified = remoteModified,
-        lastSyncedAt = lastSyncedAt,
-        deleted = deleted,
-    )
+    private fun RelaySnapshot.toStored() =
+        StoredSnapshot(
+            syncId = syncId,
+            kind = kind,
+            contentHash = contentHash,
+            localUpdatedAt = localUpdatedAt,
+            remoteModified = remoteModified,
+            lastSyncedAt = lastSyncedAt,
+            deleted = deleted,
+        )
 }

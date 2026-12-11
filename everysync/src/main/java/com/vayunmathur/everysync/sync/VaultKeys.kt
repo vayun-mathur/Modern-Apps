@@ -2,9 +2,11 @@ package com.vayunmathur.everysync.sync
 
 import com.vayunmathur.everysync.network.remote.RelayRoles
 import com.vayunmathur.everysync.network.remote.RelaySync
-import kotlin.io.encoding.Base64
+import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlin.io.encoding.Base64
 
 /**
  * Owner-signed key epochs for a personal E2EE vault: cryptographic
@@ -21,6 +23,7 @@ import kotlinx.serialization.json.Json
  * epoch they can unseal, falling back to the invite (epoch 0) key.
  */
 object VaultKeys {
+    private const val TAG = "VaultKeys"
     private val json = Json { ignoreUnknownKeys = true }
 
     fun keysChannel(vaultId: String): String = "keys:$vaultId"
@@ -30,10 +33,16 @@ object VaultKeys {
      * epoch number and every wrap (sorted by member id for determinism) to the
      * vault — mirrors office `epochSigningBytes`.
      */
-    fun epochSigningBytes(vaultId: String, epoch: Int, wraps: Map<String, String>): ByteArray =
-        (listOf(vaultId, epoch.toString()) +
-            wraps.entries.sortedBy { it.key }.map { "${it.key}=${it.value}" })
-            .joinToString("|").encodeToByteArray()
+    fun epochSigningBytes(
+        vaultId: String,
+        epoch: Int,
+        wraps: Map<String, String>,
+    ): ByteArray =
+        (
+            listOf(vaultId, epoch.toString()) +
+                wraps.entries.sortedBy { it.key }.map { "${it.key}=${it.value}" }
+        ).joinToString("|")
+            .encodeToByteArray()
 
     /**
      * Resolves the current content key: the highest owner-signed epoch this
@@ -54,8 +63,15 @@ object VaultKeys {
         if (ownerKey == null || ownerKey.isEmpty()) return inviteEpoch to inviteKey
         var bestEpoch = inviteEpoch
         var bestKey = inviteKey
-        val blobs = runCatching { RelaySync.pullRaw(keysChannel(vaultId), 0) }.getOrNull()
-            ?: return inviteEpoch to inviteKey
+        val blobs =
+            try {
+                RelaySync.pullRaw(keysChannel(vaultId), 0)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (expected: Exception) {
+                Log.error(TAG, "Failed to pull key epochs for vault $vaultId", expected)
+                null
+            } ?: return inviteEpoch to inviteKey
         for (blob in blobs) {
             val candidate = verifiedEpochKey(blob, vaultId, ownerKey, deviceId) ?: continue
             if (candidate.first >= bestEpoch) {
@@ -76,7 +92,15 @@ object VaultKeys {
         val sig = runCatching { Base64.decode(epoch.sig) }.getOrNull() ?: return null
         if (!RelaySync.verify(ownerKey, epochSigningBytes(vaultId, epoch.epoch, epoch.wraps), sig)) return null
         val wrap = epoch.wraps[deviceId] ?: return null
-        val key = runCatching { RelaySync.unseal(Base64.decode(wrap)) }.getOrNull() ?: return null
+        val key =
+            try {
+                RelaySync.unseal(Base64.decode(wrap))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (expected: Exception) {
+                Log.error(TAG, "Failed to unseal key epoch ${epoch.epoch} for vault $vaultId", expected)
+                null
+            } ?: return null
         return epoch.epoch to key
     }
 
@@ -107,7 +131,15 @@ object VaultKeys {
         wraps[ownerDeviceId] = Base64.encode(RelaySync.seal(ownerBundle, newKey))
         val sig = Base64.encode(RelaySync.sign(epochSigningBytes(vaultId, newEpoch, wraps)))
         val record = Base64.encode(json.encodeToString(RelaySync.KeyEpoch(newEpoch, wraps, sig)).encodeToByteArray())
-        val ok = runCatching { RelaySync.appendRaw(keysChannel(vaultId), listOf(record)) }.getOrNull() != null
+        val ok =
+            try {
+                RelaySync.appendRaw(keysChannel(vaultId), listOf(record)) != null
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (expected: Exception) {
+                Log.error(TAG, "Failed to publish key epoch $newEpoch for vault $vaultId", expected)
+                false
+            }
         return if (ok) newKey else null
     }
 
@@ -127,14 +159,17 @@ object VaultKeys {
         ownerDeviceId: String = RelaySync.deviceId,
     ): ByteArray? {
         if (!VaultRoster.setRole(vaultId, memberId, memberName, role)) return null
-        val remaining = VaultRoster.fetchRoster(vaultId, ownerKey)
-            .filter { it.key != memberId && it.value.role != RelayRoles.REVOKED }
-            .mapNotNull { (id, _) -> memberBundles[id]?.let { id to it } }
-            .toMap()
+        val remaining =
+            VaultRoster
+                .fetchRoster(vaultId, ownerKey)
+                .filter { it.key != memberId && it.value.role != RelayRoles.REVOKED }
+                .mapNotNull { (id, _) -> memberBundles[id]?.let { id to it } }
+                .toMap()
         return rotateKey(vaultId, currentEpoch, remaining, ownerDeviceId)
     }
 
-    private fun decodeEpoch(blob: String): RelaySync.KeyEpoch? = runCatching {
-        json.decodeFromString<RelaySync.KeyEpoch>(Base64.decode(blob).decodeToString())
-    }.getOrNull()
+    private fun decodeEpoch(blob: String): RelaySync.KeyEpoch? =
+        runCatching {
+            json.decodeFromString<RelaySync.KeyEpoch>(Base64.decode(blob).decodeToString())
+        }.getOrNull()
 }

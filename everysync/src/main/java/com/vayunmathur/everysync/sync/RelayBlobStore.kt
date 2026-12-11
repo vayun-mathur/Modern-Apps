@@ -1,15 +1,16 @@
 package com.vayunmathur.everysync.sync
 
 import android.content.Context
+import com.vayunmathur.everysync.intents.EverySyncEntryIntents
 import com.vayunmathur.everysync.network.remote.RelayCursorStore
 import com.vayunmathur.everysync.network.remote.RelaySync
 import com.vayunmathur.library.log.Log
-import java.io.File
-import java.security.MessageDigest
-import kotlin.io.encoding.Base64
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import java.io.File
+import java.security.MessageDigest
+import kotlin.io.encoding.Base64
 
 /**
  * Note-image blob sync over the encrypted relay.
@@ -57,11 +58,17 @@ object RelayBlobStore {
      * or delete files outside `relay_blobs/<vaultId>/`.
      */
     fun isSafeBlobName(name: String): Boolean =
-        name.isNotBlank() && name != "." && name != ".." &&
-            !name.contains('/') && !name.contains('\\')
+        name.isNotBlank() &&
+            name != "." &&
+            name != ".." &&
+            !name.contains('/') &&
+            !name.contains('\\')
 
-    fun fileFor(context: Context, vaultId: String, name: String): File =
-        File(File(context.filesDir, "relay_blobs/$vaultId").apply { mkdirs() }, name)
+    fun fileFor(
+        context: Context,
+        vaultId: String,
+        name: String,
+    ): File = File(File(context.filesDir, "relay_blobs/$vaultId").apply { mkdirs() }, name)
 
     fun sha256(bytes: ByteArray): String {
         val digest = MessageDigest.getInstance("SHA-256")
@@ -69,31 +76,58 @@ object RelayBlobStore {
         return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
-    fun readLocal(context: Context, vaultId: String, name: String): ByteArray? {
-        if (!isSafeBlobName(name)) return null
+    fun readLocal(
+        context: Context,
+        vaultId: String,
+        name: String,
+    ): ByteArray? {
+        if (!EverySyncEntryIntents.isSafeId(vaultId) || !isSafeBlobName(name)) return null
         val f = fileFor(context, vaultId, name)
-        return if (f.exists()) runCatching { f.readBytes() }.getOrNull() else null
+        return if (f.exists()) {
+            runCatching { f.readBytes() }
+                .onFailure { Log.error(TAG, "Failed to read local blob $name", it) }
+                .getOrNull()
+        } else {
+            null
+        }
     }
 
-    fun writeLocal(context: Context, vaultId: String, name: String, bytes: ByteArray) {
-        if (!isSafeBlobName(name)) return
+    fun writeLocal(
+        context: Context,
+        vaultId: String,
+        name: String,
+        bytes: ByteArray,
+    ) {
+        if (!EverySyncEntryIntents.isSafeId(vaultId) || !isSafeBlobName(name)) return
         runCatching { fileFor(context, vaultId, name).writeBytes(bytes) }
+            .onFailure { Log.error(TAG, "Failed to write local blob $name", it) }
     }
 
-    fun deleteLocal(context: Context, vaultId: String, name: String) {
-        if (!isSafeBlobName(name)) return
+    fun deleteLocal(
+        context: Context,
+        vaultId: String,
+        name: String,
+    ) {
+        if (!EverySyncEntryIntents.isSafeId(vaultId) || !isSafeBlobName(name)) return
         runCatching { fileFor(context, vaultId, name).delete() }
+            .onFailure { Log.error(TAG, "Failed to delete local blob $name", it) }
     }
 
-    fun encode(name: String, bytes: ByteArray, updatedAt: Long = SyncStamps.next()): String =
-        json.encodeToString(BlobEnvelope(name, sha256(bytes), Base64.encode(bytes), updatedAt))
+    fun encode(
+        name: String,
+        bytes: ByteArray,
+        updatedAt: Long = SyncStamps.next(),
+    ): String = json.encodeToString(BlobEnvelope(name, sha256(bytes), Base64.encode(bytes), updatedAt))
 
-    fun encodeDelete(name: String, updatedAt: Long = SyncStamps.next()): String =
-        json.encodeToString(BlobEnvelope(name, "", "", updatedAt, true))
+    fun encodeDelete(
+        name: String,
+        updatedAt: Long = SyncStamps.next(),
+    ): String = json.encodeToString(BlobEnvelope(name, "", "", updatedAt, true))
 
-    fun decode(raw: String): BlobEnvelope? = runCatching {
-        json.decodeFromString<BlobEnvelope>(raw)
-    }.getOrNull()
+    fun decode(raw: String): BlobEnvelope? =
+        runCatching {
+            json.decodeFromString<BlobEnvelope>(raw)
+        }.getOrNull()
 
     /**
      * Pulls blob envelopes since the persisted cursor, folds to latest per
@@ -109,6 +143,7 @@ object RelayBlobStore {
         vaultId: String,
         vaultKey: ByteArray,
     ): List<BlobEnvelope> {
+        if (!EverySyncEntryIntents.isSafeId(vaultId)) return emptyList()
         val channel = blobChannel(vaultId)
         val since = RelayCursorStore.get(context, "notes", vaultId, channel)
         val result = RelaySync.pullRecords(channel, vaultKey, since) ?: return emptyList()
@@ -146,7 +181,8 @@ object RelayBlobStore {
 
     private fun latestEnvelopes(items: List<String>): LinkedHashMap<String, BlobEnvelope> {
         val latest = LinkedHashMap<String, BlobEnvelope>()
-        items.mapNotNull { decode(it) }
+        items
+            .mapNotNull { decode(it) }
             .filter { isSafeBlobName(it.name) }
             .forEach { env ->
                 SyncStamps.observe(env.updatedAt)
@@ -157,7 +193,11 @@ object RelayBlobStore {
     }
 
     /** Applies one pulled envelope locally; returns true when it changed a local file. */
-    private fun applyPulledBlob(context: Context, vaultId: String, env: BlobEnvelope): Boolean {
+    private fun applyPulledBlob(
+        context: Context,
+        vaultId: String,
+        env: BlobEnvelope,
+    ): Boolean {
         if (env.deleted) {
             val file = fileFor(context, vaultId, env.name)
             if (!file.exists()) return false

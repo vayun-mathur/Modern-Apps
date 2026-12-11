@@ -45,10 +45,15 @@ fun relayContentHash(canonical: String): String {
  */
 interface RelayStore<T> {
     suspend fun listLocal(): List<T>
+
     suspend fun upsertLocal(items: List<T>)
+
     suspend fun deleteLocal(items: List<T>)
+
     suspend fun loadBaseline(): Map<String, RelaySnapshot>
+
     suspend fun saveSnapshots(snapshots: List<RelaySnapshot>)
+
     suspend fun removeSnapshots(syncIds: List<String>)
 
     /**
@@ -67,19 +72,39 @@ interface RelayStore<T> {
 }
 
 /** Thrown by [RelayStore.listLocal] when the local read cannot be trusted. */
-class LocalReadException(message: String, cause: Throwable? = null) : Exception(message, cause)
+class LocalReadException(
+    message: String,
+    cause: Throwable? = null,
+) : Exception(message, cause)
 
 /** Per-type behaviour for the generic three-way merge. */
 abstract class EntityKind<T> {
     abstract val kind: String
+
     abstract fun syncId(e: T): String
+
     abstract fun updatedAt(e: T): Long
+
     abstract fun isDeleted(e: T): Boolean
+
     abstract fun contentHash(e: T): String
+
     abstract fun contentKey(e: T): String
-    abstract fun rebind(e: T, syncId: String): T
-    abstract fun withDeleted(e: T, deleted: Boolean): T
-    abstract fun withUpdatedAt(e: T, updatedAt: Long): T
+
+    abstract fun rebind(
+        e: T,
+        syncId: String,
+    ): T
+
+    abstract fun withDeleted(
+        e: T,
+        deleted: Boolean,
+    ): T
+
+    abstract fun withUpdatedAt(
+        e: T,
+        updatedAt: Long,
+    ): T
 
     /**
      * Whether this store's local side carries authoritative local delete marks
@@ -138,18 +163,19 @@ class MergeAccumulator<T> {
     var deletedLocal = 0
     var deletedRemote = 0
 
-    fun toPlan(): RelayPlan<T> = RelayPlan(
-        localUpserts = localUpserts,
-        localDeletes = localDeletes,
-        remoteOut = remoteOut,
-        snapshots = snapshots,
-        removedSyncIds = removed,
-        remoteChanged = remoteChanged,
-        pushed = pushed,
-        pulled = pulled,
-        deletedLocal = deletedLocal,
-        deletedRemote = deletedRemote,
-    )
+    fun toPlan(): RelayPlan<T> =
+        RelayPlan(
+            localUpserts = localUpserts,
+            localDeletes = localDeletes,
+            remoteOut = remoteOut,
+            snapshots = snapshots,
+            removedSyncIds = removed,
+            remoteChanged = remoteChanged,
+            pushed = pushed,
+            pulled = pulled,
+            deletedLocal = deletedLocal,
+            deletedRemote = deletedRemote,
+        )
 }
 
 /**
@@ -199,14 +225,22 @@ object RelayMerge {
         // per vault type (soft-delete stores resurrect unmarked absences;
         // hard-delete stores propagate them as genuine deletes).
         reconcileAll(
-            kind, local, remote, baseline, now, accumulator,
+            kind,
+            local,
+            remote,
+            baseline,
+            now,
+            accumulator,
             kind.localDeletesAreAuthoritative,
         )
         return accumulator.toPlan()
     }
 
     /** Persists the local half of [plan]: deletes, upserts, then snapshot bookkeeping. */
-    suspend fun <T> applyLocal(store: RelayStore<T>, plan: RelayPlan<T>) {
+    suspend fun <T> applyLocal(
+        store: RelayStore<T>,
+        plan: RelayPlan<T>,
+    ) {
         if (plan.localDeletes.isNotEmpty()) store.deleteLocal(plan.localDeletes)
         if (plan.localUpserts.isNotEmpty()) store.upsertLocal(plan.localUpserts)
         if (plan.removedSyncIds.isNotEmpty()) store.removeSnapshots(plan.removedSyncIds)
@@ -221,12 +255,14 @@ object RelayMerge {
         // Rows written before the sync columns existed have no identity yet.
         val local = LinkedHashMap<String, T>()
         for (raw in localEntities) {
-            val entity = if (kind.syncId(raw).isBlank()) {
-                kind.withUpdatedAt(kind.rebind(raw, newRelaySyncId()), kind.updatedAt(raw))
-                    .also { accumulator.freshlyIdentified += kind.syncId(it) }
-            } else {
-                raw
-            }
+            val entity =
+                if (kind.syncId(raw).isBlank()) {
+                    kind
+                        .withUpdatedAt(kind.rebind(raw, newRelaySyncId()), kind.updatedAt(raw))
+                        .also { accumulator.freshlyIdentified += kind.syncId(it) }
+                } else {
+                    raw
+                }
             local[kind.syncId(entity)] = entity
         }
         return local
@@ -263,7 +299,11 @@ object RelayMerge {
     }
 
     /** True when [candidate] beats [current] for the same id under the merge LWW rule. */
-    private fun <T> foldWins(kind: EntityKind<T>, candidate: T, current: T): Boolean {
+    private fun <T> foldWins(
+        kind: EntityKind<T>,
+        candidate: T,
+        current: T,
+    ): Boolean {
         val candidateStamp = kind.updatedAt(candidate)
         val currentStamp = kind.updatedAt(current)
         if (candidateStamp != currentStamp) return candidateStamp > currentStamp
@@ -284,8 +324,10 @@ object RelayMerge {
         // first sync against a populated vault does not duplicate everything.
         // Adopted envelopes must be re-appended with their new id (the relay
         // copy still lacks it).
-        val adoptableByContentKey = local.values.filter { kind.syncId(it) !in remote }
-            .associateBy({ kind.contentKey(it) }, { kind.syncId(it) })
+        val adoptableByContentKey =
+            local.values
+                .filter { kind.syncId(it) !in remote }
+                .associateBy({ kind.contentKey(it) }, { kind.syncId(it) })
         // The original blank envelope stays in the append-only log after its
         // identified re-append, so on later cycles it folds in beside that
         // copy. Re-adopting it then would mint a fresh id and duplicate the
@@ -338,7 +380,9 @@ object RelayMerge {
             reconcileLocalOnly(kind, id, localEntity, base, now, accumulator)
             return
         }
-        reconcileRemoteOnly(kind, id, remoteEntity!!, base, now, accumulator, localDeletesAreAuthoritative)
+        if (remoteEntity != null) {
+            reconcileRemoteOnly(kind, id, remoteEntity, base, now, accumulator, localDeletesAreAuthoritative)
+        }
     }
 
     private fun <T> reconcilePresent(
@@ -357,8 +401,17 @@ object RelayMerge {
 
         if (localDeleted || remoteDeleted) {
             resolveTombstone(
-                kind, id, localEntity, remoteEntity, localDeleted, remoteDeleted,
-                localHash, remoteHash, base, now, accumulator,
+                kind,
+                id,
+                localEntity,
+                remoteEntity,
+                localDeleted,
+                remoteDeleted,
+                localHash,
+                remoteHash,
+                base,
+                now,
+                accumulator,
             )
             return
         }
@@ -368,13 +421,14 @@ object RelayMerge {
                 // The relay copy lacks our sync id; re-append it identified.
                 accumulator.remoteOut += kind.rebind(remoteEntity, id)
             }
-            accumulator.snapshots += kind.snapshot(
-                id,
-                localHash,
-                kind.updatedAt(localEntity),
-                kind.updatedAt(remoteEntity),
-                now,
-            )
+            accumulator.snapshots +=
+                kind.snapshot(
+                    id,
+                    localHash,
+                    kind.updatedAt(localEntity),
+                    kind.updatedAt(remoteEntity),
+                    now,
+                )
             return
         }
         reconcileDiverged(kind, id, localEntity, remoteEntity, localHash, remoteHash, base, now, accumulator)
@@ -398,18 +452,20 @@ object RelayMerge {
         val remoteStamp = kind.updatedAt(remoteEntity)
         // Whichever side changed last wins, whether it is the delete or the edit.
         // Deterministic contentHash tiebreak so two devices agree without talking.
-        val localIsNewer = if (localStamp != remoteStamp) {
-            localStamp > remoteStamp
-        } else {
-            ("$localDeleted$localHash") >= ("$remoteDeleted$remoteHash")
-        }
+        val localIsNewer =
+            if (localStamp != remoteStamp) {
+                localStamp > remoteStamp
+            } else {
+                ("$localDeleted$localHash") >= ("$remoteDeleted$remoteHash")
+            }
         val deleteWins = if (localIsNewer) localDeleted else remoteDeleted
         val stamp = maxOf(localStamp, remoteStamp)
         if (deleteWins) {
-            val tombstone = kind.withUpdatedAt(
-                if (localDeleted) localEntity else remoteEntity,
-                stamp,
-            )
+            val tombstone =
+                kind.withUpdatedAt(
+                    if (localDeleted) localEntity else remoteEntity,
+                    stamp,
+                )
             accumulator.localUpserts += tombstone
             if (localHash != remoteHash) {
                 accumulator.remoteOut += tombstone
@@ -421,10 +477,11 @@ object RelayMerge {
                 accumulator.deletedRemote++
             }
         } else {
-            val resurrected = kind.withUpdatedAt(
-                if (localDeleted) remoteEntity else localEntity,
-                stamp,
-            )
+            val resurrected =
+                kind.withUpdatedAt(
+                    if (localDeleted) remoteEntity else localEntity,
+                    stamp,
+                )
             accumulator.localUpserts += resurrected
             accumulator.remoteOut += resurrected
             accumulator.remoteChanged = true
@@ -449,12 +506,13 @@ object RelayMerge {
         val localStamp = kind.updatedAt(localEntity)
         val remoteStamp = kind.updatedAt(remoteEntity)
         // LWW by updatedAt, tiebreak by contentHash so equal timestamps converge.
-        val localWins = when {
-            localDirty && remoteDirty -> {
-                if (localStamp != remoteStamp) localStamp > remoteStamp else localHash >= remoteHash
+        val localWins =
+            when {
+                localDirty && remoteDirty -> {
+                    if (localStamp != remoteStamp) localStamp > remoteStamp else localHash >= remoteHash
+                }
+                else -> localDirty
             }
-            else -> localDirty
-        }
         if (localWins) {
             applyLocalWins(kind, id, localEntity, localHash, now, accumulator)
         } else {
@@ -515,14 +573,15 @@ object RelayMerge {
             accumulator.pushed++
             if (id in accumulator.freshlyIdentified) accumulator.localUpserts += localEntity
             val stamp = kind.updatedAt(localEntity)
-            accumulator.snapshots += kind.snapshot(
-                id,
-                kind.contentHash(localEntity),
-                stamp,
-                stamp,
-                now,
-                kind.isDeleted(localEntity),
-            )
+            accumulator.snapshots +=
+                kind.snapshot(
+                    id,
+                    kind.contentHash(localEntity),
+                    stamp,
+                    stamp,
+                    now,
+                    kind.isDeleted(localEntity),
+                )
             return
         }
         if (base.deleted) {
@@ -536,13 +595,14 @@ object RelayMerge {
                 accumulator.remoteChanged = true
                 accumulator.pushed++
                 val stamp = kind.updatedAt(localEntity)
-                accumulator.snapshots += kind.snapshot(
-                    id,
-                    kind.contentHash(localEntity),
-                    stamp,
-                    stamp,
-                    now,
-                )
+                accumulator.snapshots +=
+                    kind.snapshot(
+                        id,
+                        kind.contentHash(localEntity),
+                        stamp,
+                        stamp,
+                        now,
+                    )
             }
             return
         }
@@ -595,14 +655,16 @@ object RelayMerge {
         }
         accumulator.pulled++
         val stamp = kind.updatedAt(remoteEntity)
-        accumulator.snapshots += kind.snapshot(
-            id,
-            kind.contentHash(rebound),
-            stamp,
-            stamp,
-            now,
-        )
+        accumulator.snapshots +=
+            kind.snapshot(
+                id,
+                kind.contentHash(rebound),
+                stamp,
+                stamp,
+                now,
+            )
     }
+
     private fun <T> propagateHardDelete(
         kind: EntityKind<T>,
         id: String,
@@ -615,20 +677,22 @@ object RelayMerge {
         // delete. Propagate a tombstone so the delete does not resurrect.
         // (driveMerge aborts on failed local reads, so absence here is
         // evidence, not a missed read.)
-        val tombstone = kind.withUpdatedAt(
-            kind.withDeleted(kind.rebind(remoteEntity, id), true),
-            maxOf(kind.updatedAt(remoteEntity), now),
-        )
+        val tombstone =
+            kind.withUpdatedAt(
+                kind.withDeleted(kind.rebind(remoteEntity, id), true),
+                maxOf(kind.updatedAt(remoteEntity), now),
+            )
         accumulator.remoteOut += tombstone
         accumulator.remoteChanged = true
-        accumulator.snapshots += kind.snapshot(
-            id,
-            kind.contentHash(tombstone),
-            kind.updatedAt(tombstone),
-            kind.updatedAt(tombstone),
-            now,
-            true,
-        )
+        accumulator.snapshots +=
+            kind.snapshot(
+                id,
+                kind.contentHash(tombstone),
+                kind.updatedAt(tombstone),
+                kind.updatedAt(tombstone),
+                now,
+                true,
+            )
         accumulator.deletedRemote++
     }
 
@@ -648,14 +712,15 @@ object RelayMerge {
         // arrive with its mark and propagate through the normal path.
         val rebound = kind.rebind(remoteEntity, id)
         if (kind.isDeleted(rebound)) {
-            accumulator.snapshots += kind.snapshot(
-                id,
-                kind.contentHash(rebound),
-                kind.updatedAt(rebound),
-                kind.updatedAt(rebound),
-                now,
-                true,
-            )
+            accumulator.snapshots +=
+                kind.snapshot(
+                    id,
+                    kind.contentHash(rebound),
+                    kind.updatedAt(rebound),
+                    kind.updatedAt(rebound),
+                    now,
+                    true,
+                )
             accumulator.deletedRemote++
             return
         }
@@ -667,13 +732,14 @@ object RelayMerge {
         }
         accumulator.pulled++
         val stamp = kind.updatedAt(remoteEntity)
-        accumulator.snapshots += kind.snapshot(
-            id,
-            kind.contentHash(rebound),
-            stamp,
-            stamp,
-            now,
-        )
+        accumulator.snapshots +=
+            kind.snapshot(
+                id,
+                kind.contentHash(rebound),
+                stamp,
+                stamp,
+                now,
+            )
         return
     }
 
@@ -684,15 +750,15 @@ object RelayMerge {
         now: Long,
         accumulator: MergeAccumulator<T>,
     ) {
-        accumulator.snapshots += kind.snapshot(
-            id,
-            kind.contentHash(rebound),
-            kind.updatedAt(rebound),
-            kind.updatedAt(rebound),
-            now,
-            true,
-        )
+        accumulator.snapshots +=
+            kind.snapshot(
+                id,
+                kind.contentHash(rebound),
+                kind.updatedAt(rebound),
+                kind.updatedAt(rebound),
+                now,
+                true,
+            )
         accumulator.deletedRemote++
     }
-
 }

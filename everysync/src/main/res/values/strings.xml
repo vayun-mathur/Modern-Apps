@@ -16,10 +16,16 @@
     <string name="last_synced">Last synced: <xliff:g id="date" example="Today 10:30 AM">%1$s</xliff:g></string>
     <!-- AccountsScreen: Row status when account never synced before -->
     <string name="never_synced">Never synced</string>
+    <!-- AccountsScreen: TalkBack content description for syncing a specific account. %1$s = account name -->
+    <string name="sync_account_description">Sync <xliff:g id="account" example="Personal vaults">%1$s</xliff:g></string>
+    <!-- AccountDetailPlaceholder: Wide-screen empty detail pane prompt -->
+    <string name="select_account_prompt">Select an account to view sync settings and vaults</string>
 
     <!-- AddAccountScreen: TopAppBar title for provider chooser screen -->
     <string name="add_account_title">Add account</string>
 
+    <!-- AccountDetailScreen: Section heading above per-data-type sync toggles -->
+    <string name="sync_types_title">Synced data</string>
     <!-- AccountDetailScreen: Toggle label for contacts sync capability. Verb phrase -->
     <string name="sync_contacts">Sync contacts</string>
     <!-- AccountDetailScreen: Toggle label for calendar sync capability. Verb phrase -->
@@ -50,12 +56,22 @@
     <string name="type_todos">Todos</string>
     <!-- VaultRow: Button opening the share dialog. Verb -->
     <string name="vault_share">Share</string>
+    <!-- VaultRow: TalkBack label for refreshing a specific vault. %1$s = vault title -->
+    <string name="vault_refresh_description">Refresh <xliff:g id="vault" example="Family contacts">%1$s</xliff:g></string>
+    <!-- VaultRow: TalkBack action label for sharing a specific vault. %1$s = vault title -->
+    <string name="vault_share_description">Share <xliff:g id="vault" example="Family contacts">%1$s</xliff:g></string>
     <!-- VaultSharingSection: Chooser title for the share-link sheet. Noun phrase -->
     <string name="share_link_chooser">Share vault link</string>
     <!-- Vault flow: Snackbar after a sealed invite is delivered. Short confirmation -->
     <string name="invite_sent">Invite sent</string>
     <!-- Vault flow: Snackbar when sealing or delivering an invite fails. Short error -->
     <string name="invite_failed">Could not send invite</string>
+    <!-- Vault flow: Snackbar when approving a join request fails. Short error -->
+    <string name="approve_request_failed">Could not approve join request</string>
+    <!-- Vault flow: Snackbar when denying a join request fails. Short error -->
+    <string name="deny_request_failed">Could not update join requests</string>
+    <!-- Vault flow: Snackbar when refreshing vault sharing inbox fails. Short error -->
+    <string name="vault_refresh_failed">Could not refresh vaults</string>
     <!-- Vault flow: Snackbar after creating a vault. Short confirmation -->
     <string name="vault_created">Vault created</string>
     <!-- Vault flow: Snackbar when vault creation fails. Short error -->
@@ -106,7 +122,13 @@
         <item quantity="other">%1$s · <xliff:g id="count" example="42">%2$d</xliff:g> records</item>
     </plurals>
     <string name="snapshot_restore">Restore</string>
+    <!-- SnapshotSection: TalkBack action label for restoring a specific snapshot. %1$s = date, %2$s = vault type -->
+    <string name="snapshot_restore_description">Restore <xliff:g id="date" example="Oct 13, 2026">%1$s</xliff:g> (<xliff:g id="type" example="Notes">%2$s</xliff:g>)</string>
+    <!-- SnapshotSection: Live status text announced while restoring a snapshot -->
+    <string name="snapshot_restoring">Restoring snapshot…</string>
     <string name="snapshot_take_now">Back up now</string>
+    <!-- ViewModel announce when manual backup fails -->
+    <string name="snapshot_take_failed">Could not create snapshot</string>
     <string name="snapshots_empty">No snapshots yet</string>
     <string name="snapshot_restore_title">Restore snapshot?</string>
     <!-- SnapshotSection restore confirm: %1$s = date, %2$s = vault type -->

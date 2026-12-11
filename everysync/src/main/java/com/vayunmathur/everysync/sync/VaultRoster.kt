@@ -1,9 +1,11 @@
 package com.vayunmathur.everysync.sync
 
 import com.vayunmathur.everysync.network.remote.RelaySync
-import kotlin.io.encoding.Base64
+import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlin.io.encoding.Base64
 
 /**
  * Owner-signed membership roster for a personal E2EE vault.
@@ -20,6 +22,7 @@ import kotlinx.serialization.json.Json
  * access additionally requires a key rotation (see [VaultKeys.rotateKey]).
  */
 object VaultRoster {
+    private const val TAG = "VaultRoster"
     private val json = Json { ignoreUnknownKeys = true }
 
     fun membersChannel(vaultId: String): String = "members:$vaultId"
@@ -29,13 +32,21 @@ object VaultRoster {
      * must be the vault owner (signing uses this device's identity) — enforced
      * by the share flow, not here.
      */
-    suspend fun recordMembers(vaultId: String, members: List<RelaySync.Member>): Boolean =
-        runCatching {
+    suspend fun recordMembers(
+        vaultId: String,
+        members: List<RelaySync.Member>,
+    ): Boolean =
+        try {
             val payload = json.encodeToString(members)
             val sig = Base64.encode(RelaySync.sign(payload.encodeToByteArray()))
             val envelope = json.encodeToString(RelaySync.SignedEnvelope(RelaySync.deviceId, sig, payload))
             RelaySync.appendRaw(membersChannel(vaultId), listOf(envelope)) != null
-        }.getOrDefault(false)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (expected: Exception) {
+            Log.error(TAG, "Failed to record roster members for vault $vaultId", expected)
+            false
+        }
 
     /**
      * Reads + verifies the roster: only envelopes with a valid [ownerKey]
@@ -45,10 +56,20 @@ object VaultRoster {
      * already aborts the record cycle before consulting the roster, and
      * `resolveVault` treats "not on roster" as "skip this vault".
      */
-    suspend fun fetchRoster(vaultId: String, ownerKey: ByteArray): Map<String, RelaySync.Member> {
+    suspend fun fetchRoster(
+        vaultId: String,
+        ownerKey: ByteArray,
+    ): Map<String, RelaySync.Member> {
         if (ownerKey.isEmpty()) return emptyMap()
-        val raw = runCatching { RelaySync.pullRaw(membersChannel(vaultId), 0) }.getOrNull()
-            ?: return emptyMap()
+        val raw =
+            try {
+                RelaySync.pullRaw(membersChannel(vaultId), 0)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (expected: Exception) {
+                Log.error(TAG, "Failed to fetch roster for vault $vaultId", expected)
+                null
+            } ?: return emptyMap()
         val byId = LinkedHashMap<String, RelaySync.Member>()
         for (r in raw) {
             verifiedMembers(r, ownerKey)?.forEach { member ->
@@ -58,10 +79,14 @@ object VaultRoster {
         return byId
     }
 
-    private suspend fun verifiedMembers(raw: String, ownerKey: ByteArray): List<RelaySync.Member>? {
-        val envelope = runCatching {
-            json.decodeFromString<RelaySync.SignedEnvelope>(raw)
-        }.getOrNull() ?: return null
+    private suspend fun verifiedMembers(
+        raw: String,
+        ownerKey: ByteArray,
+    ): List<RelaySync.Member>? {
+        val envelope =
+            runCatching {
+                json.decodeFromString<RelaySync.SignedEnvelope>(raw)
+            }.getOrNull() ?: return null
         val sig = runCatching { Base64.decode(envelope.sig) }.getOrNull() ?: return null
         if (!RelaySync.verify(ownerKey, envelope.payload.encodeToByteArray(), sig)) return null
         return runCatching {
@@ -77,6 +102,10 @@ object VaultRoster {
     ): String? = fetchRoster(vaultId, ownerKey)[deviceId]?.role
 
     /** Owner sets/changes one member's role, or revokes with `role="revoked"`. Owner only. */
-    suspend fun setRole(vaultId: String, memberId: String, name: String = "", role: String): Boolean =
-        recordMembers(vaultId, listOf(RelaySync.Member(memberId, name, role)))
+    suspend fun setRole(
+        vaultId: String,
+        memberId: String,
+        name: String = "",
+        role: String,
+    ): Boolean = recordMembers(vaultId, listOf(RelaySync.Member(memberId, name, role)))
 }

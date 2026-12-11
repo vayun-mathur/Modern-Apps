@@ -2,12 +2,18 @@ package com.vayunmathur.everysync.ui
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import com.vayunmathur.everysync.R
 import com.vayunmathur.everysync.platform.dataTypeLabelRes
 import com.vayunmathur.everysync.sync.SnapshotStore.SnapshotMeta
@@ -42,12 +48,20 @@ fun SnapshotSection(
         OutlinedButton(
             onClick = onSnapshotNow,
             enabled = !restoring,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
         ) {
             Text(
                 stringResource(R.string.snapshot_take_now),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (restoring) {
+            Text(
+                stringResource(R.string.snapshot_restoring),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
         if (snapshots.isEmpty()) {
@@ -59,12 +73,15 @@ fun SnapshotSection(
         }
         Column {
             snapshots.forEach { snapshot ->
-                val day = DateString.dateTime(
-                    Instant.fromEpochMilliseconds(snapshot.dayEpochMs),
-                    is24Hour(context),
-                )
-                val typeLabel = dataTypeLabelRes(snapshot.dataType)?.let { stringResource(it) }
-                    ?: snapshot.dataType
+                val day =
+                    DateString.dateTime(
+                        Instant.fromEpochMilliseconds(snapshot.dayEpochMs),
+                        is24Hour(context),
+                    )
+                val typeLabel =
+                    dataTypeLabelRes(snapshot.dataType)?.let { stringResource(it) }
+                        ?: snapshot.dataType
+                val restoreDesc = stringResource(R.string.snapshot_restore_description, day, typeLabel)
                 ListItem(
                     headlineContent = {
                         Text(
@@ -89,6 +106,10 @@ fun SnapshotSection(
                         OutlinedButton(
                             onClick = { onRestoreRequest(snapshot) },
                             enabled = !restoring,
+                            modifier =
+                                Modifier
+                                    .heightIn(min = 48.dp)
+                                    .semantics { onClick(label = restoreDesc, action = null) },
                         ) {
                             Text(
                                 stringResource(R.string.snapshot_restore),
