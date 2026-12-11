@@ -10,13 +10,20 @@
     <string name="feed_local_no_location">Set your location in Settings for local news.</string>
     <string name="feed_local_open_settings">Open Settings</string>
     <string name="feed_local_empty">No news from %1$s yet.</string>
+    <string name="feed_select_story">Select a story to read.</string>
     <string name="category_world">World</string>
     <string name="category_us">US</string>
     <string name="category_technology">Technology</string>
     <string name="category_science">Science</string>
     <string name="category_local">Local</string>
     <string name="time_just_now">now</string>
+    <!-- Bookmarks & errors -->
+    <string name="bookmark_save">Save for later</string>
+    <string name="bookmark_remove">Remove from saved</string>
+    <string name="error_save_preference">Could not save setting.</string>
+    <string name="error_update_bookmark">Could not update bookmark.</string>
     <!-- ReaderScreen -->
+    <string name="reader_font_style">Font style</string>
     <string name="reader_text_smaller">Smaller text</string>
     <string name="reader_text_larger">Larger text</string>
     <string name="reader_serif">Serif</string>
@@ -44,4 +51,5 @@
     <!-- SavedScreen -->
     <string name="saved_title">Saved for later</string>
     <string name="saved_empty">No saved articles.</string>
+    <string name="saved_select_article">Select a saved article to read.</string>
 </resources>

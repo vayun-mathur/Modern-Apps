@@ -5,7 +5,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class ServerFeedParserTest {
-    private val fixture = """
+    private val fixture =
+        """
         {"generated_at":"2026-11-23T12:00:00Z","articles":[
           {"title":"Server Story","url":"https://example.com/a","source":"bbc",
            "published_at":"2026-11-23T10:00:00Z","image_url":"https://example.com/a.jpg","metered":true,"language":"pt-BR"},
@@ -16,7 +17,7 @@ class ServerFeedParserTest {
           {"title":"German Story","url":"https://example.com/d","source":"tagesschau",
            "published_at":"2026-11-23T07:00:00Z"}
         ]}
-    """.trimIndent()
+        """.trimIndent()
 
     @Test fun parsesContractFixture() {
         val articles = ServerFeedParser.parse(fixture)

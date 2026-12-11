@@ -58,9 +58,10 @@ object ServerFeedParser {
 
     fun parse(text: String): List<FeedArticle> {
         val root = runCatching { json.parseToJsonElement(text).jsonObject }.getOrNull() ?: return emptyList()
-        val articles: JsonArray = root["articles"]?.let {
-            runCatching { it.jsonArray }.getOrNull()
-        } ?: return emptyList()
+        val articles: JsonArray =
+            root["articles"]?.let {
+                runCatching { it.jsonArray }.getOrNull()
+            } ?: return emptyList()
         return articles.mapNotNull { element ->
             val obj = runCatching { element.jsonObject }.getOrNull() ?: return@mapNotNull null
             parseArticle(obj)
@@ -102,12 +103,14 @@ object ServerFeedParser {
             imageUrl = obj.string("image_url")?.takeIf(SitemapParser::isHttpUrl),
             metered = (obj["metered"] as? JsonPrimitive)?.contentOrNull?.toBooleanStrictOrNull() ?: false,
             language = obj.string("language") ?: source?.language,
-            topics = (obj["topics"] as? JsonArray)?.mapNotNull {
-                (it as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf { t -> t.isNotEmpty() }
-            } ?: emptyList(),
+            topics =
+                (obj["topics"] as? JsonArray)?.mapNotNull {
+                    (it as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf { t -> t.isNotEmpty() }
+                } ?: emptyList(),
             serverStoryId = obj.string("story_id"),
-            storyOneLiner = obj.string("story_one_liner") ?: obj.string("story_oneliner")
-                ?: obj.string("story_summary"),
+            storyOneLiner =
+                obj.string("story_one_liner") ?: obj.string("story_oneliner")
+                    ?: obj.string("story_summary"),
             serverStoryTitle = obj.string("story_title"),
         )
     }

@@ -103,13 +103,17 @@ Reuters (401), AP (403), NYT (bot wall + server-side paywall), WSJ/WaPo
 Japan Times (sitemap URL serves HTML, not XML).
 
 ## Architecture / data-flow
-`ui/` feed/reader/saved → `platform/NewsViewModel` →
-`data/NewsRepository` (Room via `library/room`) + `data/NewsPrefs`
-(DataStore owner) → `network/Networking` (the single networking entry
-point, `NetworkClient` with `TrustBundle.SYSTEM` — publisher hosts are
-arbitrary, so no reduced bundle can cover them; SYSTEM also covers
-static.maproj.org, whereas FIRST_PARTY would break
-publisher fetches; the server feed goes through
+`ui/` feed/reader/saved → `platform/NewsViewModel` (persists active
+category filter and search query in `SavedStateHandle`, runs story
+grouping/filtering/ranking and search on `Dispatchers.Default`) →
+`data/NewsRepository` (Room via `library/room`; bounded fallback crawl
+concurrency) + `data/NewsPrefs` (DataStore owner with
+`ReplaceFileCorruptionHandler` recovery to documented defaults) →
+`network/Networking` (the single networking entry point, `NetworkClient`
+with `TrustBundle.SYSTEM` — publisher hosts are arbitrary, so no reduced
+bundle can cover them; SYSTEM also covers static.maproj.org, whereas
+FIRST_PARTY would break publisher fetches; `fetchText` rejects non-HTTP(S)
+URLs and control characters; the server feed goes through
 `Networking.fetchServerFeedText` → `StaticMirror.getStatic`, R2 only,
 no origin fallback) → `domain/` parsers and extractor (pure, no Android
 imports). Startup holds `Route.Loading` (`ui/NewsLoadingScreen.kt`, keeping
@@ -118,6 +122,12 @@ inside `AppScaffold(isRefreshing = true, refreshEnabled = false)` with a
 clean empty body) via `rememberLoadingNavBackStack` until
 `NewsViewModel.hasLoaded` flips true on the first Room cache and
 local-location emission, then crossfades (`LoadingPage()`) to `Route.Feed`.
+On medium/expanded widths `MainNavigation` pairs `Feed`/`Saved`/`Settings`
+(`ListPage`, with detail placeholders on `Feed` and `Saved`) beside
+`Story`/`Reader`/`LocalLocation` (`ListDetailPage`), replacing open detail
+entries in place; standalone wide feeds use an adaptive multi-column grid
+and detail/reader/saved/location screens cap measure with
+`DesktopMaxWidthContainer`.
 
 ## Android XR (same APK on headsets)
 The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost` inside `OfflineAware`: on headsets with spatial UI the news UI renders in a spatial panel; everywhere else it renders directly, unchanged. News has no watch or TV routing, so no other entry point is affected.

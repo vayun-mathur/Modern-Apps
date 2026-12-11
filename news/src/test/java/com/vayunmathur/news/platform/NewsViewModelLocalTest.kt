@@ -29,9 +29,9 @@ import kotlin.test.assertTrue
  */
 @RunWith(RobolectricTestRunner::class)
 class NewsViewModelLocalTest {
-
     // Newest first: NY, then Chicago, then LA — ranked order without a location.
-    private val serverJson = """
+    private val serverJson =
+        """
         {"generated_at":"2026-11-23T12:00:00Z","articles":[
           {"title":"Local NY story","url":"https://srv.example/local-ny","source":"gothamist",
            "published_at":"2026-11-23T11:00:00Z"},
@@ -40,19 +40,23 @@ class NewsViewModelLocalTest {
           {"title":"Local LA story","url":"https://srv.example/local-la","source":"laist",
            "published_at":"2026-11-23T09:00:00Z"}
         ]}
-    """.trimIndent()
+        """.trimIndent()
 
-    private val ours = listOf(
-        "https://srv.example/local-ny",
-        "https://srv.example/local-chi",
-        "https://srv.example/local-la",
-    )
+    private val ours =
+        listOf(
+            "https://srv.example/local-ny",
+            "https://srv.example/local-chi",
+            "https://srv.example/local-la",
+        )
 
     private fun idle() {
         Shadows.shadowOf(Looper.getMainLooper()).idle()
     }
 
-    private fun await(description: String, predicate: () -> Boolean) {
+    private fun await(
+        description: String,
+        predicate: () -> Boolean,
+    ) {
         repeat(100) {
             idle()
             if (predicate()) return
@@ -64,11 +68,12 @@ class NewsViewModelLocalTest {
     @Test fun localFeedShowsOnlyTheSetLocationAndUnsetIsEmpty() {
         val context = ApplicationProvider.getApplicationContext<Application>()
         seedNewsDb(context)
-        val repository = NewsRepository(
-            context,
-            fetch = { throw IOException("offline") },
-            serverFeedFetch = { serverJson },
-        )
+        val repository =
+            NewsRepository(
+                context,
+                fetch = { throw IOException("offline") },
+                serverFeedFetch = { serverJson },
+            )
         runBlocking { repository.refresh(SourceCatalog.sources) }
         val prefs = NewsPrefs(context)
         val viewModel = NewsViewModel(context, repository, prefs)
@@ -92,16 +97,21 @@ class NewsViewModelLocalTest {
             // local sources) are excluded, not merely demoted.
             viewModel.setLocalLocation("Chicago, Illinois, United States")
             await("chicago-only filter did not apply") {
-                viewModel.articles.value.map { it.url }.filter { it in ours } ==
+                viewModel.articles.value
+                    .map { it.url }
+                    .filter { it in ours } ==
                     listOf(ours[1])
             }
             assertEquals("Chicago, Illinois, United States", viewModel.localLocation.value)
             // Search within Local obeys the same filter.
             viewModel.setSearchQuery("Local")
             org.robolectric.shadows.ShadowSystemClock
-                .advanceBy(java.time.Duration.ofMillis(300)); idle()
+                .advanceBy(java.time.Duration.ofMillis(300))
+            idle()
             await("search within local did not filter to chicago") {
-                viewModel.searchResults.value.map { it.url }.filter { it in ours } ==
+                viewModel.searchResults.value
+                    .map { it.url }
+                    .filter { it in ours } ==
                     listOf(ours[1])
             }
             viewModel.setSearchQuery("")

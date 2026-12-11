@@ -8,32 +8,82 @@ package com.vayunmathur.news.domain
  * by tag, class/id hint and link density. Pure: same input, same output.
  */
 object ArticleExtractor {
-    private val chromeTags = setOf(
-        "nav", "header", "footer", "aside", "form", "button", "select",
-        "textarea", "input", "figure", "figcaption",
-    )
-    private val chromeHints = listOf(
-        "nav", "menu", "sidebar", "footer", "header", "advert", "promo",
-        "related", "recommend", "share", "social", "newsletter", "cookie",
-        "consent", "paywall", "subscribe", "signup", "sign-up", "breadcrumb",
-        "pagination", "comment", "toolbar", "masthead", "outbrain", "taboola",
-    )
-    private val dropPhrases = listOf(
-        "read more", "read next", "sign up", "subscribe to", "already a subscriber",
-        "share this", "follow us", "advertisement", "click here",
-    )
+    private val chromeTags =
+        setOf(
+            "nav",
+            "header",
+            "footer",
+            "aside",
+            "form",
+            "button",
+            "select",
+            "textarea",
+            "input",
+            "figure",
+            "figcaption",
+        )
+    private val chromeHints =
+        listOf(
+            "nav",
+            "menu",
+            "sidebar",
+            "footer",
+            "header",
+            "advert",
+            "promo",
+            "related",
+            "recommend",
+            "share",
+            "social",
+            "newsletter",
+            "cookie",
+            "consent",
+            "paywall",
+            "subscribe",
+            "signup",
+            "sign-up",
+            "breadcrumb",
+            "pagination",
+            "comment",
+            "toolbar",
+            "masthead",
+            "outbrain",
+            "taboola",
+        )
+    private val dropPhrases =
+        listOf(
+            "read more",
+            "read next",
+            "sign up",
+            "subscribe to",
+            "already a subscriber",
+            "share this",
+            "follow us",
+            "advertisement",
+            "click here",
+        )
 
-    fun extract(html: String, url: String): ExtractedArticle {
+    fun extract(
+        html: String,
+        url: String,
+    ): ExtractedArticle {
         val doc = HtmlDom.parse(html)
-        val title = metaContent(doc, "og:title")
-            ?: doc.first("h1")?.textContent()?.takeIf { it.isNotBlank() }
-            ?: doc.first("title")?.textContent()?.substringBefore(" | ")?.substringBefore(" - ")
-            ?: ""
-        val byline = metaContent(doc, "author")
-            ?: metaContent(doc, "article:author")
-            ?: doc.findAll("a").firstOrNull { it.attr("rel") == "author" }?.textContent()
-        val published = metaContent(doc, "article:published_time")
-            ?: doc.findAll("time").firstOrNull()?.attr("datetime")
+        val title =
+            metaContent(doc, "og:title")
+                ?: doc.first("h1")?.textContent()?.takeIf { it.isNotBlank() }
+                ?: doc
+                    .first("title")
+                    ?.textContent()
+                    ?.substringBefore(" | ")
+                    ?.substringBefore(" - ")
+                ?: ""
+        val byline =
+            metaContent(doc, "author")
+                ?: metaContent(doc, "article:author")
+                ?: doc.findAll("a").firstOrNull { it.attr("rel") == "author" }?.textContent()
+        val published =
+            metaContent(doc, "article:published_time")
+                ?: doc.findAll("time").firstOrNull()?.attr("datetime")
         val hero = metaContent(doc, "og:image")?.let { resolveUrl(url, it) }
         val main = pickMain(doc)
         val blocks = mutableListOf<ArticleBlock>()
@@ -43,16 +93,25 @@ object ArticleExtractor {
             blocks.add(0, ArticleBlock.Image(hero))
         }
         return ExtractedArticle(
-            url = url, title = title.trim(), byline = byline?.trim()?.takeIf { it.isNotEmpty() },
+            url = url,
+            title = title.trim(),
+            byline = byline?.trim()?.takeIf { it.isNotEmpty() },
             publishedAtMillis = DateParsing.parseMillis(published),
-            heroImageUrl = hero, blocks = blocks,
+            heroImageUrl = hero,
+            blocks = blocks,
         )
     }
 
-    private fun metaContent(doc: HtmlElement, property: String): String? =
-        doc.findAll("meta").firstOrNull {
-            it.attr("property") == property || it.attr("name") == property
-        }?.attr("content")?.takeIf { it.isNotBlank() }
+    private fun metaContent(
+        doc: HtmlElement,
+        property: String,
+    ): String? =
+        doc
+            .findAll("meta")
+            .firstOrNull {
+                it.attr("property") == property || it.attr("name") == property
+            }?.attr("content")
+            ?.takeIf { it.isNotBlank() }
 
     /** The element with the highest paragraph-density score wins, like Readability. */
     private fun pickMain(doc: HtmlElement): HtmlElement? {
@@ -108,7 +167,10 @@ object ArticleExtractor {
         }
     }
 
-    private fun imageOf(img: HtmlElement, baseUrl: String): ArticleBlock.Image? {
+    private fun imageOf(
+        img: HtmlElement,
+        baseUrl: String,
+    ): ArticleBlock.Image? {
         val raw = img.attr("src") ?: img.attr("data-src") ?: return null
         if (raw.startsWith("data:") || raw.contains("pixel") || raw.contains("tracker")) return null
         val resolved = resolveUrl(baseUrl, raw) ?: return null
@@ -135,34 +197,63 @@ object ArticleExtractor {
         return false
     }
 
-    internal fun resolveUrl(base: String, raw: String): String? {
+    internal fun resolveUrl(
+        base: String,
+        raw: String,
+    ): String? {
         val value = raw.trim()
-        if (value.isEmpty()) return null
-        if (value.startsWith("http://", ignoreCase = true) || value.startsWith("https://", ignoreCase = true)) {
-            return value
-        }
-        // Reject explicit non-http(s) schemes such as javascript:, data:, file:, mailto:.
+        if (value.isEmpty() || value.any { it.isISOControl() }) return null
+        if (SitemapParser.isHttpUrl(value)) return value
+        if (hasExplicitScheme(value)) return null
+        val parsedBase = parseHttpBase(base) ?: return null
+        return resolveAgainstBase(parsedBase, value)
+    }
+
+    private fun hasExplicitScheme(value: String): Boolean {
         val colon = value.indexOf(':')
+        if (colon <= 0) return false
         val slash = value.indexOf('/')
-        if (colon > 0 && (slash < 0 || colon < slash) && value.substring(0, colon).all { it.isLetterOrDigit() || it == '+' || it == '-' || it == '.' }) {
-            return null
-        }
-        val schemeEnd = base.indexOf("://")
+        if (slash in 0 until colon) return false
+        return value.substring(0, colon).all { it.isLetterOrDigit() || it == '+' || it == '-' || it == '.' }
+    }
+
+    private data class HttpBase(
+        val scheme: String,
+        val host: String,
+        val rawBase: String,
+        val authorityStart: Int,
+    )
+
+    private fun parseHttpBase(base: String): HttpBase? {
+        val trimmed = base.trim()
+        val schemeEnd = trimmed.indexOf("://")
         if (schemeEnd < 0) return null
-        val scheme = base.substring(0, schemeEnd)
+        val scheme = trimmed.substring(0, schemeEnd).lowercase()
+        if (scheme != "http" && scheme != "https") return null
         val authorityStart = schemeEnd + 3
-        val host = base.substring(authorityStart).substringBefore('/').substringBefore('?')
+        val host = trimmed.substring(authorityStart).substringBefore('/').substringBefore('?')
         if (host.isEmpty()) return null
-        return when {
-            value.startsWith("//") -> "$scheme:$value"
-            value.startsWith("/") -> "$scheme://$host$value"
-            value.startsWith("./") -> "$scheme://$host/${value.drop(2)}"
+        return HttpBase(scheme, host, trimmed, authorityStart)
+    }
+
+    private fun resolveAgainstBase(
+        base: HttpBase,
+        value: String,
+    ): String =
+        when {
+            value.startsWith("//") -> "${base.scheme}:$value"
+            value.startsWith("/") -> "${base.scheme}://${base.host}$value"
+            value.startsWith("./") -> "${base.scheme}://${base.host}/${value.drop(2)}"
             else -> {
-                val baseNoQuery = base.substringBefore('?')
+                val baseNoQuery = base.rawBase.substringBefore('?')
                 val lastSlash = baseNoQuery.lastIndexOf('/')
-                val dir = if (lastSlash >= authorityStart) baseNoQuery.substring(0, lastSlash) else "$scheme://$host"
+                val dir =
+                    if (lastSlash >= base.authorityStart) {
+                        baseNoQuery.substring(0, lastSlash)
+                    } else {
+                        "${base.scheme}://${base.host}"
+                    }
                 "$dir/$value"
             }
         }
-    }
 }

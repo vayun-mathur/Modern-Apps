@@ -2,7 +2,10 @@ package com.vayunmathur.news.domain
 
 /** Feed merging: de-duplicate by normalised URL, newest first. Pure and total. */
 object FeedMerger {
-    fun merge(feeds: Iterable<List<FeedArticle>>, limit: Int = 500): List<FeedArticle> {
+    fun merge(
+        feeds: Iterable<List<FeedArticle>>,
+        limit: Int = 500,
+    ): List<FeedArticle> {
         val seen = HashSet<String>()
         val merged = mutableListOf<FeedArticle>()
         for (article in feeds.flatten()) {
@@ -24,11 +27,15 @@ object FeedMerger {
         val host = rest.substringBefore('/').lowercase()
         val pathAndQuery = rest.substring(host.length)
         val path = pathAndQuery.substringBefore('?').ifEmpty { "/" }
-        val query = pathAndQuery.substringAfter('?', "")
-            .split('&').filter { part ->
-                val name = part.substringBefore('=').lowercase()
-                name.isNotEmpty() && !name.startsWith("utm_") && name != "ref" && name != "fbclid"
-            }.sorted().joinToString("&")
+        val query =
+            pathAndQuery
+                .substringAfter('?', "")
+                .split('&')
+                .filter { part ->
+                    val name = part.substringBefore('=').lowercase()
+                    name.isNotEmpty() && !name.startsWith("utm_") && name != "ref" && name != "fbclid"
+                }.sorted()
+                .joinToString("&")
         val base = "$scheme://$host${path.trimEnd('/')}"
         return if (query.isEmpty()) base else "$base?$query"
     }

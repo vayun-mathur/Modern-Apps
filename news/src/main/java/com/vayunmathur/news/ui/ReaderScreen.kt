@@ -1,5 +1,6 @@
 package com.vayunmathur.news.ui
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -9,16 +10,22 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.library.image.compose.AsyncImage
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
@@ -30,12 +37,13 @@ import com.vayunmathur.library.ui.IconTextTool
 import com.vayunmathur.library.ui.IconZoomIn
 import com.vayunmathur.library.ui.IconZoomOut
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.news.R
 import com.vayunmathur.news.data.NewsPrefs
 import com.vayunmathur.news.domain.ArticleBlock
+import com.vayunmathur.news.domain.ExtractedArticle
 import com.vayunmathur.news.platform.NewsViewModel
+import com.vayunmathur.library.ui.R as UiR
 
 /**
  * First-class reader: the extracted clean article (title, byline, date,
@@ -46,12 +54,16 @@ import com.vayunmathur.news.platform.NewsViewModel
  * row below the title.
  */
 @Composable
-fun ReaderScreen(viewModel: NewsViewModel, url: String, onBack: () -> Unit) {
-    val body by viewModel.readerBody.collectAsState()
-    val error by viewModel.readerError.collectAsState()
-    val bookmarked by viewModel.readerBookmarked.collectAsState()
-    val textSp by viewModel.readerTextSp.collectAsState()
-    val serif by viewModel.readerSerif.collectAsState()
+fun ReaderScreen(
+    viewModel: NewsViewModel,
+    url: String,
+    onBack: () -> Unit,
+) {
+    val body by viewModel.readerBody.collectAsStateWithLifecycle()
+    val error by viewModel.readerError.collectAsStateWithLifecycle()
+    val bookmarked by viewModel.readerBookmarked.collectAsStateWithLifecycle()
+    val textSp by viewModel.readerTextSp.collectAsStateWithLifecycle()
+    val serif by viewModel.readerSerif.collectAsStateWithLifecycle()
     LaunchedEffect(url) { viewModel.openArticle(url) }
     ReaderContent(
         body = body,
@@ -70,11 +82,11 @@ fun ReaderScreen(viewModel: NewsViewModel, url: String, onBack: () -> Unit) {
 /**
  * Stateless reader body behind [ReaderScreen]: every value is a parameter, so
  * Compose previews (src/screenshotTest) render the real screen from a literal
- * [com.vayunmathur.news.domain.ExtractedArticle] fixture.
+ * [ExtractedArticle] fixture.
  */
 @Composable
 internal fun ReaderContent(
-    body: com.vayunmathur.news.domain.ExtractedArticle?,
+    body: ExtractedArticle?,
     error: Boolean,
     bookmarked: Boolean,
     textSp: Int,
@@ -86,8 +98,13 @@ internal fun ReaderContent(
     onRetry: () -> Unit = {},
 ) {
     val scrollState = rememberScrollState()
+    var lastScrolledUrl by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(body?.url) {
-        if (body != null) scrollState.scrollTo(0)
+        val loadedUrl = body?.url ?: return@LaunchedEffect
+        if (lastScrolledUrl != loadedUrl) {
+            scrollState.scrollTo(0)
+            lastScrolledUrl = loadedUrl
+        }
     }
     AppScaffold(
         // No generic "Article" title: the article's own headline is in
@@ -112,10 +129,17 @@ internal fun ReaderContent(
         DesktopMaxWidthContainer(modifier = Modifier.padding(padding)) {
             if (body != null) {
                 Column(
-                    modifier = Modifier.fillMaxSize().verticalScroll(scrollState)
-                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .verticalScroll(scrollState)
+                            .padding(horizontal = 20.dp, vertical = 12.dp),
                 ) {
-                    Text(body.title, style = MaterialTheme.typography.headlineMedium)
+                    Text(
+                        body.title,
+                        style = MaterialTheme.typography.headlineMedium,
+                        modifier = Modifier.semantics { heading() },
+                    )
                     if (!body.byline.isNullOrBlank()) {
                         Text(
                             body.byline,
@@ -141,9 +165,9 @@ internal fun ReaderContent(
 
 /**
  * In-content reader actions: bookmark, serif/sans, and text size.
- * Icon-only (no text labels); each button carries a content description
- * for accessibility, and the serif toggle is tinted primary while serif
- * is active, mirroring the bookmark's filled state.
+ * Icon-only (no text labels); each button carries a single clear content
+ * description for accessibility, and the serif toggle is tinted primary while
+ * serif is active, mirroring the bookmark's filled state.
  */
 @Composable
 private fun ReaderActionRow(
@@ -154,38 +178,59 @@ private fun ReaderActionRow(
     onTextSp: (Int) -> Unit,
     onSerif: (Boolean) -> Unit,
 ) {
-    val serifDescription = stringResource(if (serif) R.string.reader_serif else R.string.reader_sans)
+    val bookmarkDescription =
+        stringResource(
+            if (bookmarked) R.string.bookmark_remove else R.string.bookmark_save,
+        )
+    val fontStyleLabel = stringResource(R.string.reader_font_style)
+    val serifState = stringResource(if (serif) R.string.reader_serif else R.string.reader_sans)
     val smallerDescription = stringResource(R.string.reader_text_smaller)
     val largerDescription = stringResource(R.string.reader_text_larger)
     Row(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
-        IconButton(onClick = onToggleBookmark) {
-            if (bookmarked) IconBookmark() else IconBookmarkBorder()
+        IconButton(
+            onClick = onToggleBookmark,
+            modifier = Modifier.semantics { contentDescription = bookmarkDescription },
+        ) {
+            Box(modifier = Modifier.clearAndSetSemantics {}) {
+                if (bookmarked) IconBookmark() else IconBookmarkBorder()
+            }
         }
         IconButton(
             onClick = { onSerif(!serif) },
-            modifier = Modifier.semantics { contentDescription = serifDescription },
-        ) {
-            IconTextTool(
-                tint = if (serif) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
+            modifier =
+                Modifier.semantics {
+                    contentDescription = fontStyleLabel
+                    stateDescription = serifState
                 },
-            )
+        ) {
+            Box(modifier = Modifier.clearAndSetSemantics {}) {
+                IconTextTool(
+                    tint =
+                        if (serif) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                )
+            }
         }
         IconButton(
             onClick = { onTextSp(textSp - 1) },
             enabled = textSp > NewsPrefs.MIN_TEXT_SP,
             modifier = Modifier.semantics { contentDescription = smallerDescription },
         ) {
-            IconZoomOut()
+            Box(modifier = Modifier.clearAndSetSemantics {}) {
+                IconZoomOut()
+            }
         }
         IconButton(
             onClick = { onTextSp(textSp + 1) },
             enabled = textSp < NewsPrefs.MAX_TEXT_SP,
             modifier = Modifier.semantics { contentDescription = largerDescription },
         ) {
-            IconZoomIn()
+            Box(modifier = Modifier.clearAndSetSemantics {}) {
+                IconZoomIn()
+            }
         }
     }
 }
@@ -199,24 +244,30 @@ private fun ReaderBody(
     val family = if (serif) FontFamily.Serif else FontFamily.SansSerif
     for (block in blocks) {
         when (block) {
-            is ArticleBlock.Heading -> Text(
-                block.text,
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(top = 20.dp, bottom = 6.dp),
-            )
-            is ArticleBlock.Paragraph -> Text(
-                block.text,
-                fontFamily = family,
-                fontSize = textSp.sp,
-                lineHeight = (textSp * 1.55f).sp,
-                modifier = Modifier.padding(bottom = 12.dp),
-            )
-            is ArticleBlock.Image -> AsyncImage(
-                model = block.url,
-                contentDescription = block.caption,
-                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                contentScale = ContentScale.FillWidth,
-            )
+            is ArticleBlock.Heading ->
+                Text(
+                    block.text,
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier =
+                        Modifier
+                            .padding(top = 20.dp, bottom = 6.dp)
+                            .semantics { heading() },
+                )
+            is ArticleBlock.Paragraph ->
+                Text(
+                    block.text,
+                    fontFamily = family,
+                    fontSize = textSp.sp,
+                    lineHeight = (textSp * 1.55f).sp,
+                    modifier = Modifier.padding(bottom = 12.dp),
+                )
+            is ArticleBlock.Image ->
+                AsyncImage(
+                    model = block.url,
+                    contentDescription = block.caption,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    contentScale = ContentScale.FillWidth,
+                )
         }
     }
 }

@@ -1,8 +1,11 @@
 package com.vayunmathur.news.data
 
 import android.content.Context
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -11,10 +14,16 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import java.io.IOException
 
-private val Context.newsDataStore by preferencesDataStore(name = "news")
+private val Context.newsDataStore by preferencesDataStore(
+    name = "news",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+)
 
 /** Cache-coherence state, kept out of the backed-up user prefs (see data_extraction_rules). */
-private val Context.newsFeedCacheDataStore by preferencesDataStore(name = "news_feed_cache")
+private val Context.newsFeedCacheDataStore by preferencesDataStore(
+    name = "news_feed_cache",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+)
 
 /**
  * The app's only preferences owner. Reader settings and the Local
@@ -33,15 +42,17 @@ private val Context.newsFeedCacheDataStore by preferencesDataStore(name = "news_
  * cannot linger or crash anything. Only current preferences are
  * declared here; retired keys live with their cleanup owner.
  */
-class NewsPrefs(context: Context) {
+class NewsPrefs(
+    context: Context,
+) {
     private val appContext = context.applicationContext
 
-    private val safeData: Flow<androidx.datastore.preferences.core.Preferences> =
+    private val safeData: Flow<Preferences> =
         appContext.newsDataStore.data.catch { e ->
-            if (e is IOException) emit(androidx.datastore.preferences.core.emptyPreferences()) else throw e
+            if (e is IOException) emit(emptyPreferences()) else throw e
         }
 
-    val readerTextSp: Flow<Int> = safeData.map { it[TEXT_SP] ?: DEFAULT_TEXT_SP }
+    val readerTextSp: Flow<Int> = safeData.map { (it[TEXT_SP] ?: DEFAULT_TEXT_SP).coerceIn(MIN_TEXT_SP, MAX_TEXT_SP) }
     val readerSerif: Flow<Boolean> = safeData.map { it[SERIF] ?: false }
 
     /**
@@ -59,13 +70,14 @@ class NewsPrefs(context: Context) {
      * until the first successful server-feed merge.
      */
     val serverFeedStamp: Flow<String?> =
-        appContext.newsFeedCacheDataStore.data.catch { e ->
-            if (e is IOException) {
-                emit(androidx.datastore.preferences.core.emptyPreferences())
-            } else {
-                throw e
-            }
-        }.map { it[SERVER_FEED_STAMP]?.takeIf { v -> v.isNotBlank() } }
+        appContext.newsFeedCacheDataStore.data
+            .catch { e ->
+                if (e is IOException) {
+                    emit(emptyPreferences())
+                } else {
+                    throw e
+                }
+            }.map { it[SERVER_FEED_STAMP]?.takeIf { v -> v.isNotBlank() } }
 
     /** Persists the last-merged server feed stamp; null or blank clears it. */
     suspend fun setServerFeedStamp(stamp: String?) {
@@ -101,6 +113,7 @@ class NewsPrefs(context: Context) {
         }
     }
 
+    /** Default and bounding constants for reader preferences and DataStore keys. */
     companion object {
         const val DEFAULT_TEXT_SP = 17
         const val MIN_TEXT_SP = 13

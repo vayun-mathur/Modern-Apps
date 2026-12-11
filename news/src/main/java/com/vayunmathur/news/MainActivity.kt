@@ -25,7 +25,8 @@ class MainActivity : MaActivity() {
         // reduced bundles only cover our own / well-known roots.
         NetworkClient.init(this, TrustBundle.SYSTEM)
         ImageLoader.setDefault(
-            ImageLoader.Builder(this)
+            ImageLoader
+                .Builder(this)
                 .remote { data, _ -> HttpImageFetcher.fetch(data, NetworkClient::getBytes) }
                 .build(),
         )

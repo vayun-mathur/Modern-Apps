@@ -2,9 +2,16 @@ package com.vayunmathur.news.platform
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.CreationExtras
+import androidx.sqlite.SQLiteException
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.util.AppMessages
+import com.vayunmathur.news.R
 import com.vayunmathur.news.data.CachedArticle
 import com.vayunmathur.news.data.NewsPrefs
 import com.vayunmathur.news.data.NewsRepository
@@ -19,6 +26,7 @@ import com.vayunmathur.news.domain.orderedBySearchHits
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -29,8 +37,11 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.io.IOException
 
 /**
+ * UI state and actions for feed, reader and saved screens.
+ *
  * Feed = stories. Grouping ([StoryGrouping]) is purely mechanical —
  * exact server `storyId` key only, no client-side grouping — computed
  * in-memory over the Room article cache per emission (the two server
@@ -40,21 +51,19 @@ import kotlinx.coroutines.launch
  * then newest first. Search hits surface their whole story and keep
  * search relevance order.
  */
-
-/** UI state and actions for feed, reader and saved screens. */
 class NewsViewModel(
     application: Application,
     private val repository: NewsRepository,
     private val prefs: NewsPrefs,
+    private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
 ) : AndroidViewModel(application) {
-
     private val _isRefreshing = MutableStateFlow(false)
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
 
     private val _refreshFailed = MutableStateFlow(false)
     val refreshFailed: StateFlow<Boolean> = _refreshFailed.asStateFlow()
 
-    private val _categoryFilter = MutableStateFlow<NewsCategory?>(null)
+    private val _categoryFilter = MutableStateFlow(restoreCategoryFilter(savedStateHandle))
     val categoryFilter: StateFlow<NewsCategory?> = _categoryFilter.asStateFlow()
 
     private val _hasLoaded = MutableStateFlow(false)
@@ -81,7 +90,7 @@ class NewsViewModel(
      */
     val allStories: StateFlow<List<Story>> = _allStories.asStateFlow()
 
-    private val _searchQuery = MutableStateFlow("")
+    private val _searchQuery = MutableStateFlow(savedStateHandle.get<String>(KEY_SEARCH_QUERY).orEmpty())
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
     private val _searchResults = MutableStateFlow<List<CachedArticle>>(emptyList())
 
@@ -94,50 +103,67 @@ class NewsViewModel(
      * the category while a query is active re-filters the visible
      * results without a new search.
      */
-    val searchResults: StateFlow<List<CachedArticle>> = combine(
-        _searchResults, _categoryFilter, localLocation,
-    ) { results, category, location ->
-        results.filter { article ->
-            // Topic tabs also accept the server's headline topics, as in Story.matchesFeedFilter.
-            if ((category == NewsCategory.SCIENCE || category == NewsCategory.TECHNOLOGY) &&
-                category.name.lowercase() in article.topics.split(",").map { it.trim() }
-            ) {
-                true
-            } else {
-                SourceCatalog.matchesFeedFilter(article.sourceId, category, location)
+    val searchResults: StateFlow<List<CachedArticle>> =
+        combine(
+            _searchResults,
+            _categoryFilter,
+            localLocation,
+        ) { results, category, location ->
+            results.filter { article ->
+                // Topic tabs also accept the server's headline topics, as in Story.matchesFeedFilter.
+                if ((category == NewsCategory.SCIENCE || category == NewsCategory.TECHNOLOGY) &&
+                    category.name.lowercase() in article.topics.split(",").map { it.trim() }
+                ) {
+                    true
+                } else {
+                    SourceCatalog.matchesFeedFilter(article.sourceId, category, location)
+                }
             }
-        }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        }.flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Search hits expanded to their whole stories, relevance order kept. */
-    val searchStories: StateFlow<List<Story>> = combine(
-        allStories, searchResults,
-    ) { stories, hits ->
-        stories.orderedBySearchHits(hits.map { it.url })
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-    private var searchJob: kotlinx.coroutines.Job? = null
+    val searchStories: StateFlow<List<Story>> =
+        combine(
+            allStories,
+            searchResults,
+        ) { stories, hits ->
+            stories.orderedBySearchHits(hits.map { it.url })
+        }.flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    private var searchJob: Job? = null
 
     /** Debounced on-device search (local corpus only); blank query clears results. */
     fun setSearchQuery(query: String) {
         _searchQuery.value = query
+        savedStateHandle[KEY_SEARCH_QUERY] = query
         searchJob?.cancel()
         if (query.isBlank()) {
             _searchResults.value = emptyList()
             return
         }
-        searchJob = viewModelScope.launch {
-            kotlinx.coroutines.delay(SEARCH_DEBOUNCE_MS)
-            val results = try {
-                repository.search(query)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                emptyList()
+        searchJob =
+            viewModelScope.launch {
+                delay(SEARCH_DEBOUNCE_MS)
+                val results =
+                    try {
+                        repository.search(query)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: SQLiteException) {
+                        Log.error(TAG, "Local article search failed", e)
+                        emptyList()
+                    } catch (e: IOException) {
+                        Log.error(TAG, "Local article search failed", e)
+                        emptyList()
+                    } catch (e: IllegalStateException) {
+                        Log.error(TAG, "Local article search failed", e)
+                        emptyList()
+                    }
+                if (_searchQuery.value == query) {
+                    _searchResults.value = results
+                }
             }
-            if (_searchQuery.value == query) {
-                _searchResults.value = results
-            }
-        }
     }
 
     private val _stories = MutableStateFlow<List<Story>>(emptyList())
@@ -155,22 +181,27 @@ class NewsViewModel(
     val cachedByUrl: StateFlow<Map<String, CachedArticle>> = _cachedByUrl.asStateFlow()
 
     /** Representative articles in feed order (kept for existing callers/tests). */
-    val articles: StateFlow<List<CachedArticle>> = combine(
-        stories, cachedByUrl,
-    ) { feedStories, byUrl ->
-        feedStories.mapNotNull { byUrl[it.representative.url] }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val articles: StateFlow<List<CachedArticle>> =
+        combine(
+            stories,
+            cachedByUrl,
+        ) { feedStories, byUrl ->
+            feedStories.mapNotNull { byUrl[it.representative.url] }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Story by id from the full corpus, or null (story page lookup). */
     fun storyById(storyId: String): Story? = allStories.value.firstOrNull { it.id == storyId }
 
-    val bookmarked: StateFlow<List<CachedArticle>> = repository.bookmarked
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val bookmarked: StateFlow<List<CachedArticle>> =
+        repository.bookmarked
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    val readerTextSp: StateFlow<Int> = prefs.readerTextSp
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NewsPrefs.DEFAULT_TEXT_SP)
-    val readerSerif: StateFlow<Boolean> = prefs.readerSerif
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+    val readerTextSp: StateFlow<Int> =
+        prefs.readerTextSp
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NewsPrefs.DEFAULT_TEXT_SP)
+    val readerSerif: StateFlow<Boolean> =
+        prefs.readerSerif
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     private val _readerBody = MutableStateFlow<ExtractedArticle?>(null)
     val readerBody: StateFlow<ExtractedArticle?> = _readerBody.asStateFlow()
@@ -182,28 +213,42 @@ class NewsViewModel(
     private var readerJob: Job? = null
 
     init {
-        viewModelScope.launch { prefs.clearLegacySourcePrefs() }
         viewModelScope.launch {
-            val groupedCache = repository.articles
-                .map { all ->
-                    StoryGrouping.group(all.map { it.toFeedArticle() }) to all.associateBy { it.url }
-                }
-                .flowOn(Dispatchers.Default)
-            combine(groupedCache, _categoryFilter, prefs.localLocation) { (grouped, byUrl), category, location ->
-                val ranked = FeedRanking.rankGroupedStories(
-                    grouped.filter { it.matchesFeedFilter(category, location) },
-                )
-                FeedCacheSnapshot(grouped, byUrl, ranked, location)
-            }.catch { e ->
-                if (e is CancellationException) throw e
-                _hasLoaded.value = true
-            }.collect { snapshot ->
-                _allStories.value = snapshot.allStories
-                _cachedByUrl.value = snapshot.cachedByUrl
-                _localLocation.value = snapshot.localLocation
-                _stories.value = snapshot.stories
-                _hasLoaded.value = true
+            try {
+                prefs.clearLegacySourcePrefs()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: IOException) {
+                Log.error(TAG, "Failed to clear legacy preferences", e)
             }
+        }
+        viewModelScope.launch {
+            val groupedCache =
+                repository.articles
+                    .map { all ->
+                        StoryGrouping.group(all.map { it.toFeedArticle() }) to all.associateBy { it.url }
+                    }
+            combine(groupedCache, _categoryFilter, prefs.localLocation) { (grouped, byUrl), category, location ->
+                val ranked =
+                    FeedRanking.rankGroupedStories(
+                        grouped.filter { it.matchesFeedFilter(category, location) },
+                    )
+                FeedCacheSnapshot(grouped, byUrl, ranked, location)
+            }.flowOn(Dispatchers.Default)
+                .catch { e ->
+                    if (e is CancellationException) throw e
+                    Log.error(TAG, "Feed cache stream failed", e)
+                    _hasLoaded.value = true
+                }.collect { snapshot ->
+                    _allStories.value = snapshot.allStories
+                    _cachedByUrl.value = snapshot.cachedByUrl
+                    _localLocation.value = snapshot.localLocation
+                    _stories.value = snapshot.stories
+                    _hasLoaded.value = true
+                }
+        }
+        if (_searchQuery.value.isNotBlank()) {
+            setSearchQuery(_searchQuery.value)
         }
         refresh()
     }
@@ -211,11 +256,12 @@ class NewsViewModel(
     /** Single-select category filter; null is "All". */
     fun setCategoryFilter(category: NewsCategory?) {
         _categoryFilter.value = category
+        savedStateHandle[KEY_CATEGORY_FILTER] = category?.name
     }
 
     /** Persists the manual Local news location; null/blank clears it. */
     fun setLocalLocation(location: String?) {
-        viewModelScope.launch { prefs.setLocalLocation(location) }
+        launchPrefWrite("localLocation") { prefs.setLocalLocation(location) }
     }
 
     fun refresh() {
@@ -223,13 +269,21 @@ class NewsViewModel(
         viewModelScope.launch {
             _isRefreshing.value = true
             try {
-                val failed = try {
-                    repository.refresh(SourceCatalog.sources)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    listOf("all")
-                }
+                val failed =
+                    try {
+                        repository.refresh(SourceCatalog.sources)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: IOException) {
+                        Log.error(TAG, "Feed refresh failed", e)
+                        listOf("all")
+                    } catch (e: SQLiteException) {
+                        Log.error(TAG, "Feed refresh database write failed", e)
+                        listOf("all")
+                    } catch (e: IllegalStateException) {
+                        Log.error(TAG, "Feed refresh failed", e)
+                        listOf("all")
+                    }
                 _refreshFailed.value = failed.isNotEmpty()
             } finally {
                 _isRefreshing.value = false
@@ -243,23 +297,42 @@ class NewsViewModel(
         _readerBody.value = null
         _readerError.value = false
         readerJob?.cancel()
-        readerJob = viewModelScope.launch {
-            val bookmarked = repository.isBookmarked(url)
-            if (readerUrl == url) _readerBookmarked.value = bookmarked
-            try {
-                val body = repository.articleBody(url)
-                if (readerUrl == url) _readerBody.value = body
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                if (readerUrl == url) _readerError.value = true
+        readerJob =
+            viewModelScope.launch {
+                val bookmarked =
+                    try {
+                        repository.isBookmarked(url)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: SQLiteException) {
+                        Log.error(TAG, "Failed to read bookmark state", e)
+                        false
+                    }
+                if (readerUrl == url) _readerBookmarked.value = bookmarked
+                try {
+                    val body = repository.articleBody(url)
+                    if (readerUrl == url) _readerBody.value = body
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: IOException) {
+                    Log.error(TAG, "Failed to load article body", e)
+                    if (readerUrl == url) _readerError.value = true
+                } catch (e: SQLiteException) {
+                    Log.error(TAG, "Failed to read or cache article body", e)
+                    if (readerUrl == url) _readerError.value = true
+                } catch (e: IllegalArgumentException) {
+                    Log.error(TAG, "Invalid article URL", e)
+                    if (readerUrl == url) _readerError.value = true
+                } catch (e: IllegalStateException) {
+                    Log.error(TAG, "Failed to load article body", e)
+                    if (readerUrl == url) _readerError.value = true
+                }
             }
-        }
     }
 
     fun toggleReaderBookmark() {
         val url = readerUrl ?: return
-        viewModelScope.launch {
+        launchBookmarkWrite {
             val next = !repository.isBookmarked(url)
             repository.setBookmarked(url, next)
             if (readerUrl == url) _readerBookmarked.value = next
@@ -267,19 +340,57 @@ class NewsViewModel(
     }
 
     fun toggleBookmark(article: CachedArticle) {
-        viewModelScope.launch { repository.setBookmarked(article.url, !article.bookmarked) }
+        launchBookmarkWrite { repository.setBookmarked(article.url, !article.bookmarked) }
     }
 
     fun setReaderTextSp(sp: Int) {
-        viewModelScope.launch { prefs.setReaderTextSp(sp) }
+        launchPrefWrite("readerTextSp") { prefs.setReaderTextSp(sp) }
     }
 
     fun setReaderSerif(serif: Boolean) {
-        viewModelScope.launch { prefs.setReaderSerif(serif) }
+        launchPrefWrite("readerSerif") { prefs.setReaderSerif(serif) }
     }
 
+    private fun launchPrefWrite(
+        label: String,
+        block: suspend () -> Unit,
+    ) {
+        viewModelScope.launch {
+            try {
+                block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: IOException) {
+                Log.error(TAG, "Failed to save $label preference", e)
+                AppMessages.show(getApplication<Application>().getString(R.string.error_save_preference))
+            }
+        }
+    }
+
+    private fun launchBookmarkWrite(block: suspend () -> Unit) {
+        viewModelScope.launch {
+            try {
+                block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: SQLiteException) {
+                Log.error(TAG, "Failed to update bookmark", e)
+                AppMessages.show(getApplication<Application>().getString(R.string.error_update_bookmark))
+            }
+        }
+    }
+
+    /** Constants and saved-state keys for [NewsViewModel]. */
     companion object {
+        private const val TAG = "NewsViewModel"
         const val SEARCH_DEBOUNCE_MS = 250L
+        private const val KEY_CATEGORY_FILTER = "category_filter"
+        private const val KEY_SEARCH_QUERY = "search_query"
+
+        private fun restoreCategoryFilter(savedStateHandle: SavedStateHandle): NewsCategory? {
+            val raw = savedStateHandle.get<String>(KEY_CATEGORY_FILTER) ?: return null
+            return NewsCategory.entries.firstOrNull { it.name == raw }
+        }
     }
 }
 
@@ -290,11 +401,23 @@ private data class FeedCacheSnapshot(
     val localLocation: String?,
 )
 
-/** Factory wiring the repository and prefs owners into [NewsViewModel]. */
+/** Factory wiring the repository, prefs, and saved-state handle into [NewsViewModel]. */
 class NewsViewModelFactory(
     private val application: Application,
     private val repository: NewsRepository,
 ) : ViewModelProvider.Factory {
+    @Suppress("UNCHECKED_CAST")
+    override fun <T : ViewModel> create(
+        modelClass: Class<T>,
+        extras: CreationExtras,
+    ): T =
+        NewsViewModel(
+            application = application,
+            repository = repository,
+            prefs = NewsPrefs(application),
+            savedStateHandle = extras.createSavedStateHandle(),
+        ) as T
+
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T =
         NewsViewModel(application, repository, NewsPrefs(application)) as T

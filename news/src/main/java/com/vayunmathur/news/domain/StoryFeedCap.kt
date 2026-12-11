@@ -15,8 +15,10 @@ package com.vayunmathur.news.domain
  * this order only decides *what survives*, never display order).
  */
 object StoryFeedCap {
-
-    fun cap(articles: List<FeedArticle>, limit: Int): List<FeedArticle> {
+    fun cap(
+        articles: List<FeedArticle>,
+        limit: Int,
+    ): List<FeedArticle> {
         if (articles.size <= limit || limit <= 0) return articles
         val ranked = FeedRanking.rankStories(articles)
         val selected = HashSet<String>()
@@ -28,9 +30,10 @@ object StoryFeedCap {
             }
         }
         if (out.size < limit) {
-            val rest = articles
-                .filter { it.url !in selected }
-                .sortedByDescending { it.publishedAtMillis }
+            val rest =
+                articles
+                    .filter { it.url !in selected }
+                    .sortedByDescending { it.publishedAtMillis }
             for (article in rest) {
                 if (out.size >= limit) break
                 if (selected.add(article.url)) out += article

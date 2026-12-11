@@ -6,7 +6,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class ArticleExtractorTest {
-    private val html = """
+    private val html =
+        """
         <html><head><title>Site | Big Story</title>
         <meta property="og:title" content="Big Story"/>
         <meta name="author" content="Jane Doe"/>
@@ -25,7 +26,7 @@ class ArticleExtractorTest {
         </article>
         <footer><p>Footer legal text and subscription prompts that must be stripped from reading.</p></footer>
         </body></html>
-    """.trimIndent()
+        """.trimIndent()
 
     @Test
     fun extractsTitleBylineAndParagraphsInOrder() {

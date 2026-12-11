@@ -21,10 +21,13 @@ package com.vayunmathur.news.domain
  * id, exactly like categories (see [SourceCatalog.regionOf]).
  */
 object LocalNews {
-
     /** Country (last comma component) of [region], or null when blank. */
     fun countryOf(region: String?): String? =
-        region?.split(",")?.map { it.trim() }?.lastOrNull()?.takeIf { it.isNotEmpty() }
+        region
+            ?.split(",")
+            ?.map { it.trim() }
+            ?.lastOrNull()
+            ?.takeIf { it.isNotEmpty() }
 
     /**
      * Whether a source from [sourceRegion] is "from" [location].
@@ -44,7 +47,10 @@ object LocalNews {
      * "Los Angeles, California, United States", and a city pick match
      * the statewide "California, United States" outlet.
      */
-    fun matches(sourceRegion: String?, location: String?): Boolean {
+    fun matches(
+        sourceRegion: String?,
+        location: String?,
+    ): Boolean {
         val chosenCountry = hierarchicalCountry(location)
         val regionCountry = hierarchicalCountry(sourceRegion)
         if (chosenCountry != null && regionCountry != null && chosenCountry != regionCountry) {
@@ -66,15 +72,18 @@ object LocalNews {
     /** Normalised token-set components, country component dropped when hierarchical. */
     private fun specificComponents(value: String?): List<Set<String>> {
         if (value.isNullOrBlank()) return emptyList()
-        val parts = value.split(",")
-            .map { part -> normalise(part) }
-            .filter { it.isNotEmpty() }
+        val parts =
+            value
+                .split(",")
+                .map { part -> normalise(part) }
+                .filter { it.isNotEmpty() }
         val specific = if (parts.size > 1) parts.dropLast(1) else parts
         return specific.map { it.split(" ").toSet() }
     }
 
     private fun normalise(text: String): String =
-        text.lowercase()
+        text
+            .lowercase()
             .replace(Regex("[^\\p{L}\\p{N}]+"), " ")
             .trim()
             .replace(Regex("\\s+"), " ")

@@ -47,6 +47,7 @@ data class CachedBody(
     val fetchedAtMillis: Long = 0L,
 )
 
+/** Room DAO for cached article stubs, downloaded bodies, bookmarks, and local search. */
 @Dao
 interface NewsDao {
     @Query("SELECT * FROM CachedArticle ORDER BY publishedAtMillis DESC")
@@ -96,7 +97,10 @@ interface NewsDao {
     suspend fun upsertBody(body: CachedBody)
 
     @Query("UPDATE CachedArticle SET bookmarked = :bookmarked WHERE url = :url")
-    suspend fun setBookmarked(url: String, bookmarked: Boolean)
+    suspend fun setBookmarked(
+        url: String,
+        bookmarked: Boolean,
+    )
 
     /** Prunes unbookmarked stubs older than the newest [keep] rows. */
     @Query(
@@ -106,22 +110,25 @@ interface NewsDao {
     suspend fun pruneArticles(keep: Int)
 }
 
+/** Encrypted Room database holding the news feed stub and extracted body cache. */
 @Database(entities = [CachedArticle::class, CachedBody::class], version = 3, exportSchema = true)
 abstract class NewsDatabase : RoomDatabase() {
     abstract fun newsDao(): NewsDao
 
+    /** Schema migrations for [NewsDatabase]. */
     companion object : DatabaseMigrations {
-        override val migrations = listOf(
-            // v2: server story grouping fields (nullable, crawl path leaves them null).
-            Migration(1, 2) {
-                it.execSQL("ALTER TABLE `CachedArticle` ADD COLUMN `storyId` TEXT")
-                it.execSQL("ALTER TABLE `CachedArticle` ADD COLUMN `storyOneLiner` TEXT")
-                it.execSQL("ALTER TABLE `CachedArticle` ADD COLUMN `storyTitle` TEXT")
-            },
-            // v3: server headline topics for Science/Technology filing.
-            Migration(2, 3) {
-                it.execSQL("ALTER TABLE `CachedArticle` ADD COLUMN `topics` TEXT NOT NULL DEFAULT ''")
-            },
-        )
+        override val migrations =
+            listOf(
+                // v2: server story grouping fields (nullable, crawl path leaves them null).
+                Migration(1, 2) {
+                    it.execSQL("ALTER TABLE `CachedArticle` ADD COLUMN `storyId` TEXT")
+                    it.execSQL("ALTER TABLE `CachedArticle` ADD COLUMN `storyOneLiner` TEXT")
+                    it.execSQL("ALTER TABLE `CachedArticle` ADD COLUMN `storyTitle` TEXT")
+                },
+                // v3: server headline topics for Science/Technology filing.
+                Migration(2, 3) {
+                    it.execSQL("ALTER TABLE `CachedArticle` ADD COLUMN `topics` TEXT NOT NULL DEFAULT ''")
+                },
+            )
     }
 }

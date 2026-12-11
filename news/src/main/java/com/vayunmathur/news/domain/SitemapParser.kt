@@ -20,8 +20,10 @@ data class ParsedFeed(
  * main thread (see NewsRepository, which parses on Dispatchers.Default).
  */
 object SitemapParser {
-
-    fun parse(xml: String, sourceId: String): ParsedFeed {
+    fun parse(
+        xml: String,
+        sourceId: String,
+    ): ParsedFeed {
         val doc = xml.trimStart('\uFEFF', ' ', '\n', '\r', '\t')
         return when {
             doc.contains("<sitemapindex") -> ParsedFeed(childSitemaps = extractSitemapChildren(doc))
@@ -41,27 +43,40 @@ object SitemapParser {
         return out
     }
 
-    private fun extractUrlset(doc: String, sourceId: String): List<FeedArticle> {
+    private fun extractUrlset(
+        doc: String,
+        sourceId: String,
+    ): List<FeedArticle> {
         val out = mutableListOf<FeedArticle>()
         forEachBlock(doc, "<url>", "</url>") { block ->
             val loc = tagText(block, "loc") ?: return@forEachBlock
             if (!isHttpUrl(loc)) return@forEachBlock
             val title = tagText(block, "news:title") ?: tagText(block, "title") ?: loc
             val date = tagText(block, "news:publication_date") ?: tagText(block, "lastmod")
-            val keywords = tagText(block, "news:keywords")
-                ?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList()
+            val keywords =
+                tagText(block, "news:keywords")
+                    ?.split(",")
+                    ?.map { it.trim() }
+                    ?.filter { it.isNotEmpty() } ?: emptyList()
             val image = tagText(block, "image:loc")?.takeIf(::isHttpUrl)
-            out += FeedArticle(
-                url = loc, sourceId = sourceId, title = title,
-                publishedAtMillis = DateParsing.parseMillis(date) ?: 0L,
-                imageUrl = image, keywords = keywords,
-                language = languageOf(block, sourceId),
-            )
+            out +=
+                FeedArticle(
+                    url = loc,
+                    sourceId = sourceId,
+                    title = title,
+                    publishedAtMillis = DateParsing.parseMillis(date) ?: 0L,
+                    imageUrl = image,
+                    keywords = keywords,
+                    language = languageOf(block, sourceId),
+                )
         }
         return out
     }
 
-    private fun extractRss(doc: String, sourceId: String): List<FeedArticle> {
+    private fun extractRss(
+        doc: String,
+        sourceId: String,
+    ): List<FeedArticle> {
         // Channel-level <language> (before the first item) is the feed default.
         val head = doc.substringBefore("<item")
         val feedLanguage = tagText(head, "language") ?: tagText(head, "dc:language")
@@ -70,25 +85,36 @@ object SitemapParser {
             val link = tagText(block, "link")?.takeIf(::isHttpUrl) ?: return@forEachBlock
             val title = tagText(block, "title") ?: link
             val date = tagText(block, "pubDate") ?: tagText(block, "dc:date")
-            val image = (attributeAfter(block, "media:content", "url")
-                ?: attributeAfter(block, "enclosure", "url"))?.takeIf(::isHttpUrl)
-            val language = tagText(block, "dc:language") ?: tagText(block, "language")
-                ?: feedLanguage ?: SourceCatalog.byId(sourceId)?.language
+            val image =
+                (
+                    attributeAfter(block, "media:content", "url")
+                        ?: attributeAfter(block, "enclosure", "url")
+                )?.takeIf(::isHttpUrl)
+            val language =
+                tagText(block, "dc:language") ?: tagText(block, "language")
+                    ?: feedLanguage ?: SourceCatalog.byId(sourceId)?.language
             out += FeedArticle(link, sourceId, title, DateParsing.parseMillis(date) ?: 0L, image, language = language)
         }
         return out
     }
 
-    private fun extractAtom(doc: String, sourceId: String): List<FeedArticle> {
+    private fun extractAtom(
+        doc: String,
+        sourceId: String,
+    ): List<FeedArticle> {
         val out = mutableListOf<FeedArticle>()
         forEachBlock(doc, "<entry>", "</entry>") { block ->
             val link = attributeAfter(block, "link", "href")?.takeIf(::isHttpUrl) ?: return@forEachBlock
             val title = tagText(block, "title") ?: link
             val date = tagText(block, "published") ?: tagText(block, "updated")
-            out += FeedArticle(
-                link, sourceId, title, DateParsing.parseMillis(date) ?: 0L,
-                language = languageOf(block, sourceId),
-            )
+            out +=
+                FeedArticle(
+                    link,
+                    sourceId,
+                    title,
+                    DateParsing.parseMillis(date) ?: 0L,
+                    language = languageOf(block, sourceId),
+                )
         }
         return out
     }
@@ -98,7 +124,10 @@ object SitemapParser {
      * `dc:language` / `language`), else the source catalog default.
      * Hreflang alternates are not used: they name other editions.
      */
-    private fun languageOf(block: String, sourceId: String): String? =
+    private fun languageOf(
+        block: String,
+        sourceId: String,
+    ): String? =
         tagText(block, "news:language") ?: tagText(block, "dc:language") ?: tagText(block, "language")
             ?: SourceCatalog.byId(sourceId)?.language
 
@@ -110,7 +139,12 @@ object SitemapParser {
      * (`<urlset>` for `<url>`) is not a match. Self-closing and
      * unterminated trailing blocks are ignored.
      */
-    private inline fun forEachBlock(doc: String, open: String, close: String, visit: (String) -> Unit) {
+    private inline fun forEachBlock(
+        doc: String,
+        open: String,
+        close: String,
+        visit: (String) -> Unit,
+    ) {
         val prefix = open.removeSuffix(">")
         var from = 0
         while (true) {
@@ -138,7 +172,10 @@ object SitemapParser {
     }
 
     /** Text of the first `<tag …>…</tag>` inside [block], or null. Linear in the block. */
-    private fun tagText(block: String, tag: String): String? {
+    private fun tagText(
+        block: String,
+        tag: String,
+    ): String? {
         val prefix = "<$tag"
         var from = 0
         while (true) {
@@ -167,7 +204,11 @@ object SitemapParser {
     }
 
     /** Value of attribute [attr] on the first `<tag …>` inside [block] that carries it, or null. */
-    private fun attributeAfter(block: String, tag: String, attr: String): String? {
+    private fun attributeAfter(
+        block: String,
+        tag: String,
+        attr: String,
+    ): String? {
         val prefix = "<$tag"
         var from = 0
         while (true) {
@@ -189,7 +230,10 @@ object SitemapParser {
         }
     }
 
-    private fun findAttrInHeader(header: String, attr: String): String? {
+    private fun findAttrInHeader(
+        header: String,
+        attr: String,
+    ): String? {
         for (quote in charArrayOf('"', '\'')) {
             val key = "$attr=$quote"
             val idx = header.indexOf(key)
@@ -222,11 +266,12 @@ object SitemapParser {
 
     private fun decodeNumericEntity(body: String): String? {
         if (!body.startsWith("#")) return null
-        val cp = if (body.length > 1 && (body[1] == 'x' || body[1] == 'X')) {
-            body.substring(2).toIntOrNull(16)
-        } else {
-            body.substring(1).toIntOrNull()
-        } ?: return null
+        val cp =
+            if (body.length > 1 && (body[1] == 'x' || body[1] == 'X')) {
+                body.substring(2).toIntOrNull(16)
+            } else {
+                body.substring(1).toIntOrNull()
+            } ?: return null
         if (cp !in 1..0x10FFFF || cp in 0xD800..0xDFFF) return null
         return Character.toChars(cp).concatToString()
     }

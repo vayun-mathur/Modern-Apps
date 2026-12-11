@@ -14,7 +14,6 @@ import kotlin.test.assertTrue
  * news location setting lives on the Settings surface, not Sources.
  */
 class NavigationTest {
-
     @Test fun routeDestinations_doNotIncludeSources() {
         val destinations = Route::class.java.declaredClasses.map { it.simpleName }
         assertFalse(

@@ -5,15 +5,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.IconBookmarkBorder
 import com.vayunmathur.news.R
+import com.vayunmathur.news.data.CachedArticle
 import com.vayunmathur.news.platform.NewsViewModel
 
 /** Bookmarked articles; their bodies are cached, so they open offline. */
@@ -23,7 +24,7 @@ fun SavedScreen(
     onOpenArticle: (String) -> Unit,
     onBack: () -> Unit,
 ) {
-    val saved by viewModel.bookmarked.collectAsState()
+    val saved by viewModel.bookmarked.collectAsStateWithLifecycle()
     SavedContent(
         saved = saved,
         onOpenArticle = onOpenArticle,
@@ -39,9 +40,9 @@ fun SavedScreen(
  */
 @Composable
 internal fun SavedContent(
-    saved: List<com.vayunmathur.news.data.CachedArticle>,
+    saved: List<CachedArticle>,
     onOpenArticle: (String) -> Unit,
-    onToggleBookmark: (com.vayunmathur.news.data.CachedArticle) -> Unit,
+    onToggleBookmark: (CachedArticle) -> Unit,
     onBack: () -> Unit,
 ) {
     AppScaffold(

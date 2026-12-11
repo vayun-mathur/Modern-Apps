@@ -2,9 +2,11 @@ package com.vayunmathur.news.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -13,6 +15,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.image.compose.AsyncImage
@@ -40,7 +46,12 @@ fun StoryRow(
     bookmarkEnabled: Boolean = true,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(16.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .clickable(onClick = onClick)
+                .padding(16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(modifier = Modifier.weight(1f)) {
@@ -60,9 +71,9 @@ fun StoryRow(
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (story.oneLiner != null) {
+            story.oneLiner?.let { summary ->
                 Text(
-                    story.oneLiner!!,
+                    summary,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
@@ -79,8 +90,18 @@ fun StoryRow(
                 contentScale = ContentScale.Crop,
             )
         }
-        IconButton(onClick = onToggleBookmark, enabled = bookmarkEnabled) {
-            if (bookmarked) IconBookmark() else IconBookmarkBorder()
+        val bookmarkDescription =
+            stringResource(
+                if (bookmarked) R.string.bookmark_remove else R.string.bookmark_save,
+            )
+        IconButton(
+            onClick = onToggleBookmark,
+            enabled = bookmarkEnabled,
+            modifier = Modifier.semantics { contentDescription = bookmarkDescription },
+        ) {
+            Box(modifier = Modifier.clearAndSetSemantics {}) {
+                if (bookmarked) IconBookmark() else IconBookmarkBorder()
+            }
         }
     }
 }

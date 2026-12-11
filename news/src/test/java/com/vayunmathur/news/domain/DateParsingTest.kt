@@ -6,7 +6,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
 class DateParsingTest {
-
     @Test fun dateOnlyIsoParsesAsMidnightUtc() {
         // Sitemap <lastmod> values are W3C Datetime, which permits the
         // date-only form YYYY-MM-DD (used by plain urlsets).
@@ -22,11 +21,12 @@ class DateParsingTest {
     }
 
     @Test fun sitemapArticleWithDateOnlyLastmodKeepsItsDate() {
-        val xml = """
+        val xml =
+            """
             <urlset>
               <url><loc>https://example.com/dated</loc><lastmod>2026-11-22</lastmod></url>
             </urlset>
-        """.trimIndent()
+            """.trimIndent()
         val parsed = SitemapParser.parse(xml, "ex")
         assertEquals(1, parsed.articles.size)
         assertEquals(

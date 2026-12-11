@@ -8,16 +8,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.EmptyState
@@ -30,7 +31,6 @@ import com.vayunmathur.library.ui.IconNewspaper
 import com.vayunmathur.library.ui.IconSearch
 import com.vayunmathur.library.ui.IconSettings
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.ScaffoldSearch
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.adaptiveGridCells
@@ -38,9 +38,10 @@ import com.vayunmathur.library.ui.isMediumWidth
 import com.vayunmathur.news.R
 import com.vayunmathur.news.data.CachedArticle
 import com.vayunmathur.news.domain.NewsCategory
-import com.vayunmathur.news.domain.SourceCatalog
 import com.vayunmathur.news.domain.Story
 import com.vayunmathur.news.platform.NewsViewModel
+import androidx.compose.foundation.lazy.grid.items as gridItems
+import com.vayunmathur.library.ui.R as UiR
 
 /**
  * Merged story feed with category chips and pull-to-refresh. Every
@@ -59,14 +60,14 @@ fun FeedScreen(
     onOpenStory: (String) -> Unit = { onOpenArticle(it) },
     onOpenSettings: () -> Unit = {},
 ) {
-    val stories by viewModel.stories.collectAsState()
-    val isRefreshing by viewModel.isRefreshing.collectAsState()
-    val refreshFailed by viewModel.refreshFailed.collectAsState()
-    val categoryFilter by viewModel.categoryFilter.collectAsState()
-    val cachedByUrl by viewModel.cachedByUrl.collectAsState()
-    val localLocation by viewModel.localLocation.collectAsState()
-    val searchQuery by viewModel.searchQuery.collectAsState()
-    val searchStories by viewModel.searchStories.collectAsState()
+    val stories by viewModel.stories.collectAsStateWithLifecycle()
+    val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
+    val refreshFailed by viewModel.refreshFailed.collectAsStateWithLifecycle()
+    val categoryFilter by viewModel.categoryFilter.collectAsStateWithLifecycle()
+    val cachedByUrl by viewModel.cachedByUrl.collectAsStateWithLifecycle()
+    val localLocation by viewModel.localLocation.collectAsStateWithLifecycle()
+    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
+    val searchStories by viewModel.searchStories.collectAsStateWithLifecycle()
     FeedContent(
         stories = stories,
         searchStories = searchStories,
@@ -116,11 +117,12 @@ internal fun FeedContent(
         // through the scaffold's search parameter, which renders the field
         // in the bar's title slot — the ListPage / notes / contacts placement.
         title = "",
-        search = ScaffoldSearch(
-            query = searchQuery,
-            onQueryChange = onSearchQueryChange,
-            placeholder = stringResource(UiR.string.search),
-        ),
+        search =
+            ScaffoldSearch(
+                query = searchQuery,
+                onQueryChange = onSearchQueryChange,
+                placeholder = stringResource(UiR.string.search),
+            ),
         isRefreshing = isRefreshing,
         onRefresh = onRefresh,
         actions = {
@@ -131,11 +133,6 @@ internal fun FeedContent(
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
             ExpandVisibility(visible = !searching) {
                 // Category chips (single-select, "All" = no category filter).
-                val categories = remember(categoryFilter) {
-                    (SourceCatalog.categoriesAmong(SourceCatalog.sources) +
-                        listOfNotNull(categoryFilter)).distinct()
-                        .sortedBy { it.ordinal }
-                }
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -153,16 +150,17 @@ internal fun FeedContent(
                             },
                         )
                     }
-                    items(categories) { category ->
+                    items(NewsCategory.entries) { category ->
                         // The Local chip indicates the chosen location, if any.
-                        val label = if (category == NewsCategory.LOCAL && !localLocation.isNullOrBlank()) {
-                            stringResource(
-                                R.string.feed_local_with_location,
-                                localLocation.substringBefore(",").trim(),
-                            )
-                        } else {
-                            categoryLabel(category)
-                        }
+                        val label =
+                            if (category == NewsCategory.LOCAL && !localLocation.isNullOrBlank()) {
+                                stringResource(
+                                    R.string.feed_local_with_location,
+                                    localLocation.substringBefore(",").trim(),
+                                )
+                            } else {
+                                categoryLabel(category)
+                            }
                         FilterChip(
                             selected = categoryFilter == category,
                             onClick = { onCategoryFilterChange(category) },
@@ -184,23 +182,29 @@ internal fun FeedContent(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                    modifier =
+                        Modifier
+                            .padding(horizontal = 16.dp, vertical = 4.dp)
+                            .semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
             if (shownStories.isEmpty() && !isRefreshing) {
                 // Local is honest when empty: no location set, or a set
                 // location with no matching downloaded sources — never a
                 // silent fall-back to national/world/other-local news.
-                val needsLocation = !searching &&
-                    categoryFilter == NewsCategory.LOCAL &&
-                    localLocation.isNullOrBlank()
-                val emptyText = when {
-                    searching -> stringResource(R.string.feed_search_empty)
-                    needsLocation -> stringResource(R.string.feed_local_no_location)
-                    categoryFilter == NewsCategory.LOCAL ->
-                        stringResource(R.string.feed_local_empty, localLocation!!)
-                    else -> stringResource(R.string.feed_empty)
-                }
+                val activeLocalLocation = localLocation?.takeIf { it.isNotBlank() }
+                val needsLocation =
+                    !searching &&
+                        categoryFilter == NewsCategory.LOCAL &&
+                        activeLocalLocation == null
+                val emptyText =
+                    when {
+                        searching -> stringResource(R.string.feed_search_empty)
+                        needsLocation -> stringResource(R.string.feed_local_no_location)
+                        categoryFilter == NewsCategory.LOCAL && activeLocalLocation != null ->
+                            stringResource(R.string.feed_local_empty, activeLocalLocation)
+                        else -> stringResource(R.string.feed_empty)
+                    }
                 EmptyState(
                     title = emptyText,
                     modifier = Modifier.weight(1f),
@@ -211,15 +215,16 @@ internal fun FeedContent(
                             else -> IconNewspaper()
                         }
                     },
-                    action = if (needsLocation) {
-                        {
-                            Button(onClick = onOpenSettings) {
-                                Text(stringResource(R.string.feed_local_open_settings))
+                    action =
+                        if (needsLocation) {
+                            {
+                                Button(onClick = onOpenSettings) {
+                                    Text(stringResource(R.string.feed_local_open_settings))
+                                }
                             }
-                        }
-                    } else {
-                        null
-                    },
+                        } else {
+                            null
+                        },
                 )
             } else if (isMediumWidth()) {
                 // Wide windows get story cards in as many ~280dp columns as fit
@@ -229,6 +234,7 @@ internal fun FeedContent(
                     columns = adaptiveGridCells(280.dp),
                     modifier = Modifier.weight(1f).fillMaxSize(),
                     contentPadding = PaddingValues(horizontal = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     gridItems(shownStories, key = { it.id }) { story ->
                         val representativeCached = cachedByUrl[story.representative.url]
@@ -264,10 +270,11 @@ internal fun FeedContent(
 }
 
 @Composable
-private fun categoryLabel(category: NewsCategory): String = when (category) {
-    NewsCategory.WORLD -> stringResource(R.string.category_world)
-    NewsCategory.US -> stringResource(R.string.category_us)
-    NewsCategory.TECHNOLOGY -> stringResource(R.string.category_technology)
-    NewsCategory.SCIENCE -> stringResource(R.string.category_science)
-    NewsCategory.LOCAL -> stringResource(R.string.category_local)
-}
+internal fun categoryLabel(category: NewsCategory): String =
+    when (category) {
+        NewsCategory.WORLD -> stringResource(R.string.category_world)
+        NewsCategory.US -> stringResource(R.string.category_us)
+        NewsCategory.TECHNOLOGY -> stringResource(R.string.category_technology)
+        NewsCategory.SCIENCE -> stringResource(R.string.category_science)
+        NewsCategory.LOCAL -> stringResource(R.string.category_local)
+    }

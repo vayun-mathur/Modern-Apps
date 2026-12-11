@@ -10,7 +10,6 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
-import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -25,7 +24,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class CoreJourneyTest {
-
     @Test
     fun feedToStoryToReader_coreJourney() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -40,13 +38,21 @@ class CoreJourneyTest {
         val rows = device.findObjects(By.clickable(true))
         val storyRow = rows.firstOrNull { it.visibleBounds.top > 300 && it.visibleBounds.height() > 60 }
         if (storyRow != null) {
-            val b = storyRow.visibleBounds; device.click(b.centerX(), b.centerY())
-            val landed = waitAny(device, "Summary", "How it developed", "1 source", "Story no longer available.", "Search")
+            val b = storyRow.visibleBounds
+            device.click(b.centerX(), b.centerY())
+            val landed =
+                waitAny(device, "Summary", "How it developed", "1 source", "Story no longer available.", "Search")
             if (landed == "Summary" || landed == "How it developed" || landed == "1 source") {
                 // Open the first article in the reader.
                 val arts = device.findObjects(By.clickable(true))
                 val art = arts.firstOrNull { it.visibleBounds.top > 400 }
-                if (art != null) { val ab = art.visibleBounds; device.click(ab.centerX(), ab.centerY()); waitAny(device, "Could not load this article.", "Serif", "Sans") }
+                if (art !=
+                    null
+                ) {
+                    val ab = art.visibleBounds
+                    device.click(ab.centerX(), ab.centerY())
+                    waitAny(device, "Could not load this article.", "Serif", "Sans")
+                }
             }
         } else {
             // Honest offline/no-cache state: no story exists to open.
@@ -55,58 +61,116 @@ class CoreJourneyTest {
         assertEquals(packageName, device.currentPackageName)
     }
 
-
-    fun launch(launcherPkg: String, device: UiDevice, ctx: android.content.Context) {
+    fun launch(
+        launcherPkg: String,
+        device: UiDevice,
+        ctx: android.content.Context,
+    ) {
         val intent = ctx.packageManager.getLaunchIntentForPackage(launcherPkg)
         assertNotNull("no launcher intent for $launcherPkg", intent)
         intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
         ctx.startActivity(intent)
         assertGateAbsent(device)
     }
-    fun launchComponent(pkg: String, cls: String, device: UiDevice, ctx: android.content.Context, action: String? = null) {
+
+    fun launchComponent(
+        pkg: String,
+        cls: String,
+        device: UiDevice,
+        ctx: android.content.Context,
+        action: String? = null,
+    ) {
         val intent = Intent()
         if (action != null) intent.action = action
-        intent.setComponent(ComponentName(pkg, cls))
+        intent
+            .setComponent(ComponentName(pkg, cls))
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
         ctx.startActivity(intent)
         assertGateAbsent(device)
     }
+
     fun assertGateAbsent(device: UiDevice) {
         org.junit.Assert.assertNull("permission gate showing", device.wait(Until.findObject(By.text(GATE)), GATE_MS))
     }
-    fun waitText(device: UiDevice, text: String): UiObject2 {
+
+    fun waitText(
+        device: UiDevice,
+        text: String,
+    ): UiObject2 {
         val o = device.wait(Until.findObject(By.text(text)), TIMEOUT_MS)
-        assertNotNull("never appeared: $text", o); return o!!
+        assertNotNull("never appeared: $text", o)
+        return o!!
     }
-    fun waitAny(device: UiDevice, vararg texts: String): String {
+
+    fun waitAny(
+        device: UiDevice,
+        vararg texts: String,
+    ): String {
         val deadline = System.currentTimeMillis() + TIMEOUT_MS
         while (System.currentTimeMillis() < deadline) {
-            for (t in texts) { device.findObject(By.text(t))?.let { return t } }
+            for (t in texts) {
+                device.findObject(By.text(t))?.let { return t }
+            }
             Thread.sleep(250)
         }
         throw AssertionError("none appeared: ${texts.joinToString()}")
     }
-    fun clickText(device: UiDevice, text: String) {
+
+    fun clickText(
+        device: UiDevice,
+        text: String,
+    ) {
         val o = waitText(device, text)
         // Text itself may not be the clickable node; click its centre hits the parent.
-        val b = o.visibleBounds; device.click(b.centerX(), b.centerY())
+        val b = o.visibleBounds
+        device.click(b.centerX(), b.centerY())
         Thread.sleep(600)
     }
-    fun clickTextIfPresent(device: UiDevice, text: String): Boolean {
+
+    fun clickTextIfPresent(
+        device: UiDevice,
+        text: String,
+    ): Boolean {
         val o = device.wait(Until.findObject(By.text(text)), 3000) ?: return false
-        val b = o.visibleBounds; device.click(b.centerX(), b.centerY()); Thread.sleep(600); return true
-    }
-    fun fillField(device: UiDevice, index: Int, value: String) {
-        val fields = device.wait(Until.findObjects(By.clazz("android.widget.EditText")), TIMEOUT_MS)
-        assertNotNull("no edit fields", fields); assertTrue("missing field $index", fields!!.size > index)
-        fields[index].click(); fields[index].setText(value)
-    }
-    fun grantAll(ua: UiAutomation, pm: PackageManager, pkg: String) {
-        val info = pm.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS)
-        for (p in info.requestedPermissions.orEmpty()) try { ua.executeShellCommand("pm grant $pkg $p").close() } catch (e: Exception) {}
-        for (c in SPECIAL) try { ua.executeShellCommand(c.format(pkg)).close() } catch (e: Exception) {}
+        val b = o.visibleBounds
+        device.click(b.centerX(), b.centerY())
+        Thread.sleep(600)
+        return true
     }
 
+    fun fillField(
+        device: UiDevice,
+        index: Int,
+        value: String,
+    ) {
+        val fields = device.wait(Until.findObjects(By.clazz("android.widget.EditText")), TIMEOUT_MS)
+        assertNotNull("no edit fields", fields)
+        assertTrue("missing field $index", fields!!.size > index)
+        fields[index].click()
+        fields[index].setText(value)
+    }
+
+    fun grantAll(
+        ua: UiAutomation,
+        pm: PackageManager,
+        pkg: String,
+    ) {
+        val info = pm.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS)
+        for (p in info.requestedPermissions.orEmpty()) {
+            try {
+                ua.executeShellCommand("pm grant $pkg $p").close()
+            } catch (
+                e: Exception,
+            ) {
+            }
+        }
+        for (c in SPECIAL) {
+            try {
+                ua.executeShellCommand(c.format(pkg)).close()
+            } catch (e: Exception) {
+            }
+        }
+    }
 
     private companion object {
         const val TIMEOUT_MS = 20_000L

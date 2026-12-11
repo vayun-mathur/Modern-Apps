@@ -24,10 +24,8 @@ package com.vayunmathur.news.domain
  * same source count.
  */
 object FeedRanking {
-
     /** Group [articles] into stories and order them for the feed. */
-    fun rankStories(articles: List<FeedArticle>): List<Story> =
-        rankGroupedStories(StoryGrouping.group(articles))
+    fun rankStories(articles: List<FeedArticle>): List<Story> = rankGroupedStories(StoryGrouping.group(articles))
 
     /** Order already-grouped [stories] (grouping done once, ordering/filtering many times). */
     fun rankGroupedStories(stories: List<Story>): List<Story> =

@@ -1,7 +1,7 @@
 package com.vayunmathur.news.domain
 
-import java.io.InputStream
 import org.brotli.dec.BrotliInputStream
+import java.io.InputStream
 
 /** How a source's feed document is shaped. */
 enum class FeedKind { SITEMAP, RSS }
@@ -90,8 +90,10 @@ object SourceCatalog {
      * including unresolved ids; a specific category matches only when it
      * is among the source's catalog tags.
      */
-    fun matchesCategory(sourceId: String, category: NewsCategory?): Boolean =
-        category == null || category in categoriesOf(sourceId)
+    fun matchesCategory(
+        sourceId: String,
+        category: NewsCategory?,
+    ): Boolean = category == null || category in categoriesOf(sourceId)
 
     /** Region for [sourceId]; null for non-local or unknown sources. */
     fun regionOf(sourceId: String): String? = byId(sourceId)?.region
@@ -110,8 +112,10 @@ object SourceCatalog {
     }
 
     /** Whether [sourceId]'s region matches the user's [LocalNews] location. */
-    fun matchesLocalLocation(sourceId: String, location: String?): Boolean =
-        LocalNews.matches(regionOf(sourceId), location)
+    fun matchesLocalLocation(
+        sourceId: String,
+        location: String?,
+    ): Boolean = LocalNews.matches(regionOf(sourceId), location)
 
     /**
      * The feed/search filter actually shown to the user. "All" (null)
@@ -122,7 +126,11 @@ object SourceCatalog {
      * set). A Local-tagged source from a different city/state/country
      * never passes, and neither does a national/world source.
      */
-    fun matchesFeedFilter(sourceId: String, category: NewsCategory?, location: String?): Boolean =
+    fun matchesFeedFilter(
+        sourceId: String,
+        category: NewsCategory?,
+        location: String?,
+    ): Boolean =
         when (category) {
             null -> true
             NewsCategory.LOCAL -> matchesLocalLocation(sourceId, location)
@@ -133,34 +141,28 @@ object SourceCatalog {
     fun categoriesAmong(sources: List<NewsSource>): List<NewsCategory> =
         NewsCategory.entries.filter { category -> sources.any { category in it.categories } }
 
-    private fun loadCatalog(): List<NewsSource> = runCatching {
-        val stream: InputStream = SourceCatalog::class.java.getResourceAsStream(CATALOG_RESOURCE)
-            ?: return emptyList()
-        BrotliInputStream(stream).bufferedReader(Charsets.UTF_8).useLines { lines ->
-            lines.mapNotNull { parseLine(it) }.toList()
-        }
-    }.getOrDefault(emptyList())
+    private fun loadCatalog(): List<NewsSource> =
+        runCatching {
+            val stream: InputStream =
+                SourceCatalog::class.java.getResourceAsStream(CATALOG_RESOURCE)
+                    ?: return emptyList()
+            BrotliInputStream(stream).bufferedReader(Charsets.UTF_8).useLines { lines ->
+                lines.mapNotNull { parseLine(it) }.toList()
+            }
+        }.getOrDefault(emptyList())
 
     /** One canonical-TSV catalog row; null when the row is malformed. */
     private fun parseLine(line: String): NewsSource? {
         if (line.isBlank()) return null
         val fields = line.split('\t')
         if (fields.size < 6) return null
-        val kind = when (fields[3]) {
-            "S" -> FeedKind.SITEMAP
-            "R" -> FeedKind.RSS
-            else -> return null
-        }
-        val categories = fields[5].split(',').map { code ->
-            when (code) {
-                "W" -> NewsCategory.WORLD
-                "U" -> NewsCategory.US
-                "T" -> NewsCategory.TECHNOLOGY
-                "C" -> NewsCategory.SCIENCE
-                "L" -> NewsCategory.LOCAL
+        val kind =
+            when (fields[3]) {
+                "S" -> FeedKind.SITEMAP
+                "R" -> FeedKind.RSS
                 else -> return null
             }
-        }
+        val categories = parseCategories(fields[5]) ?: return null
         if (fields[0].isBlank() || fields[1].isBlank() || fields[2].isBlank()) return null
         return NewsSource(
             id = fields[0],
@@ -173,6 +175,18 @@ object SourceCatalog {
             region = fields.getOrNull(7)?.takeIf { it.isNotEmpty() },
         )
     }
+
+    private fun parseCategories(raw: String): List<NewsCategory>? =
+        raw.split(',').map { code ->
+            when (code) {
+                "W" -> NewsCategory.WORLD
+                "U" -> NewsCategory.US
+                "T" -> NewsCategory.TECHNOLOGY
+                "C" -> NewsCategory.SCIENCE
+                "L" -> NewsCategory.LOCAL
+                else -> return null
+            }
+        }
 }
 
 /** [articles] kept to [category] via their sources' catalog tags; null keeps all. */
@@ -184,5 +198,7 @@ fun List<FeedArticle>.inCategory(category: NewsCategory?): List<FeedArticle> =
  * like [inCategory], except Local means "from the user's [location]" and
  * keeps nothing when no location is set.
  */
-fun List<FeedArticle>.inFeedFilter(category: NewsCategory?, location: String?): List<FeedArticle> =
-    filter { SourceCatalog.matchesFeedFilter(it.sourceId, category, location) }
+fun List<FeedArticle>.inFeedFilter(
+    category: NewsCategory?,
+    location: String?,
+): List<FeedArticle> = filter { SourceCatalog.matchesFeedFilter(it.sourceId, category, location) }

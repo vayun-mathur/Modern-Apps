@@ -1,9 +1,9 @@
 package com.vayunmathur.news.ui
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.library.ui.SettingsPage
 import com.vayunmathur.news.R
 import com.vayunmathur.news.platform.NewsViewModel
@@ -19,7 +19,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onOpenLocalLocation: () -> Unit,
 ) {
-    val localLocation by viewModel.localLocation.collectAsState()
+    val localLocation by viewModel.localLocation.collectAsStateWithLifecycle()
     SettingsContent(
         localLocation = localLocation,
         onBack = onBack,

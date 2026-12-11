@@ -6,28 +6,31 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.IconClear
 import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.ScaffoldSearch
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.news.R
 import com.vayunmathur.news.domain.LocalNews
 import com.vayunmathur.news.domain.SourceCatalog
 import com.vayunmathur.news.platform.NewsViewModel
+import com.vayunmathur.library.ui.R as UiR
 
 /**
  * Local news location picker: a manual preference, never device
@@ -38,8 +41,11 @@ import com.vayunmathur.news.platform.NewsViewModel
  * clearing) persists via NewsPrefs and returns to the previous screen.
  */
 @Composable
-fun LocalLocationScreen(viewModel: NewsViewModel, onBack: () -> Unit) {
-    val current by viewModel.localLocation.collectAsState()
+fun LocalLocationScreen(
+    viewModel: NewsViewModel,
+    onBack: () -> Unit,
+) {
+    val current by viewModel.localLocation.collectAsStateWithLifecycle()
     LocalLocationContent(
         current = current,
         onSelect = { location ->
@@ -54,8 +60,9 @@ fun LocalLocationScreen(viewModel: NewsViewModel, onBack: () -> Unit) {
  * Stateless location-picker body behind [LocalLocationScreen]: the current
  * preference and the pick callback are parameters, so Compose previews
  * (src/screenshotTest) render the real screen from literal fixtures with no
- * ViewModel or DataStore. The search query stays local UI state here — the
- * *selection* is the callback, never held state in a parent.
+ * ViewModel or DataStore. The search query survives rotation and process death
+ * via [rememberSaveable] — the *selection* is the callback, never held state
+ * in a parent.
  */
 @Composable
 internal fun LocalLocationContent(
@@ -63,29 +70,32 @@ internal fun LocalLocationContent(
     onSelect: (String?) -> Unit,
     onBack: () -> Unit,
 ) {
-    var query by remember { mutableStateOf("") }
+    var query by rememberSaveable { mutableStateOf("") }
     val trimmed = query.trim()
-    val filtered = remember(trimmed) {
-        if (trimmed.isEmpty()) {
-            SourceCatalog.localRegions
-        } else {
-            SourceCatalog.localRegions.filter {
-                it.contains(trimmed, ignoreCase = true)
+    val filtered =
+        remember(trimmed) {
+            if (trimmed.isEmpty()) {
+                SourceCatalog.localRegions
+            } else {
+                SourceCatalog.localRegions.filter {
+                    it.contains(trimmed, ignoreCase = true)
+                }
             }
         }
-    }
-    val grouped = remember(filtered) {
-        filtered.groupBy { LocalNews.countryOf(it) ?: "" }.toSortedMap()
-    }
+    val grouped =
+        remember(filtered) {
+            filtered.groupBy { LocalNews.countryOf(it) ?: "" }.toSortedMap()
+        }
     val exactOffered = trimmed.isNotEmpty() && filtered.any { it.equals(trimmed, ignoreCase = true) }
     AppScaffold(
         title = stringResource(R.string.local_location_title),
         onNavigateBack = onBack,
-        search = ScaffoldSearch(
-            query = query,
-            onQueryChange = { query = it },
-            placeholder = stringResource(UiR.string.search),
-        ),
+        search =
+            ScaffoldSearch(
+                query = query,
+                onQueryChange = { query = it },
+                placeholder = stringResource(UiR.string.search),
+            ),
     ) { padding ->
         if (current == null && filtered.isEmpty() && trimmed.isEmpty()) {
             EmptyState(
@@ -141,7 +151,10 @@ internal fun LocalLocationContent(
                                 color = MaterialTheme.colorScheme.primary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
+                                modifier =
+                                    Modifier
+                                        .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp)
+                                        .semantics { heading() },
                             )
                         }
                     }

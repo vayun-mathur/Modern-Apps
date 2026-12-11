@@ -21,7 +21,6 @@ import kotlin.test.assertNull
  */
 @RunWith(RobolectricTestRunner::class)
 class SourceCatalogAssetTest {
-
     private val sources: List<NewsSource> get() = SourceCatalog.sources
 
     @Test fun catalogLoadsFromBundledAssetWithFrozenTotals() {
@@ -48,9 +47,10 @@ class SourceCatalogAssetTest {
         assertEquals(354, primary[NewsCategory.LOCAL])
         assertEquals(123, primary[NewsCategory.TECHNOLOGY])
         assertEquals(18, primary[NewsCategory.SCIENCE])
-        val tags = NewsCategory.entries.associateWith { category ->
-            sources.count { category in it.categories }
-        }
+        val tags =
+            NewsCategory.entries.associateWith { category ->
+                sources.count { category in it.categories }
+            }
         assertEquals(9581, tags[NewsCategory.WORLD])
         assertEquals(1303, tags[NewsCategory.US])
         assertEquals(354, tags[NewsCategory.LOCAL])
@@ -70,113 +70,118 @@ class SourceCatalogAssetTest {
         assertEquals("nasa-gov", sources.last().id)
     }
 
-    @Test fun spotEntriesMatchTheFrozenCatalogExactly() {
-        assertEquals(
-            NewsSource(
-                "bbc", "BBC News",
-                "https://www.bbc.com/sitemaps/https-sitemap-com-news-1.xml", FeedKind.SITEMAP,
-                categories = listOf(NewsCategory.WORLD),
-            ),
-            SourceCatalog.byId("bbc"),
-        )
-        assertEquals(
-            NewsSource(
-                "guardian", "The Guardian",
-                "https://www.theguardian.com/sitemaps/news.xml", FeedKind.SITEMAP,
-                badge = "No paywall; article pages refused our datacentre verification IP, " +
-                    "so full text is verified on-device only.",
-                categories = listOf(NewsCategory.WORLD),
-            ),
-            SourceCatalog.byId("guardian"),
-        )
-        assertEquals(
-            NewsSource(
-                "elpais", "El País", "https://elpais.com/sitemaps/news.xml", FeedKind.SITEMAP,
-                badge = "Metered: full article text was present in the raw HTML during " +
-                    "verification; some articles may still truncate.",
-                language = "es",
-                categories = listOf(NewsCategory.WORLD),
-            ),
-            SourceCatalog.byId("elpais"),
-        )
-        assertEquals(
-            NewsSource(
-                "ars", "Ars Technica", "https://feeds.arstechnica.com/arstechnica/index", FeedKind.RSS,
-                categories = listOf(NewsCategory.TECHNOLOGY, NewsCategory.SCIENCE),
-            ),
-            SourceCatalog.byId("ars"),
-        )
-        assertEquals(
-            NewsSource(
-                "semafor", "Semafor", "https://www.semafor.com/rss.xml", FeedKind.RSS,
-                categories = listOf(NewsCategory.WORLD, NewsCategory.US),
-            ),
-            SourceCatalog.byId("semafor"),
-        )
-        assertEquals(
-            NewsSource(
-                "latimes", "Los Angeles Times",
-                "https://www.latimes.com/california/rss2.0.xml", FeedKind.RSS,
-                badge = "Metered: full article text was present in the raw HTML during " +
-                    "verification; some articles may still truncate.",
-                categories = listOf(NewsCategory.LOCAL),
-                region = "Los Angeles, California, United States",
-            ),
-            SourceCatalog.byId("latimes"),
-        )
-        // Bulk-catalog entries: non-English, Science-primary, and the tail.
-        assertEquals(
-            NewsSource(
-                "dgabc", "- Diário do Grande ABC", "https://www.dgabc.com.br/rss", FeedKind.RSS,
-                language = "pt",
-                categories = listOf(NewsCategory.WORLD),
-            ),
-            SourceCatalog.byId("dgabc"),
-        )
-        assertEquals(
-            NewsSource(
-                "dominica-weekly", "Dominica Weekly — The Nature Island, Every Week",
-                "https://www.dominica-weekly.com/feed/", FeedKind.RSS,
-                categories = listOf(NewsCategory.SCIENCE),
-            ),
-            SourceCatalog.byId("dominica-weekly"),
-        )
-        assertEquals(
-            NewsSource(
-                "resonancedaily", "გაზეთ რეზონანსის ინტერნეტ-პორტალი",
-                "http://www.resonancedaily.com/sitemap.xml", FeedKind.SITEMAP,
-                categories = listOf(NewsCategory.WORLD),
-            ),
-            SourceCatalog.byId("resonancedaily"),
-        )
-        assertEquals(
-            NewsSource(
-                "journalist-or", "한국기자협회 : 최신기사",
-                "http://www.journalist.or.kr/data/rss/news.xml", FeedKind.RSS,
-                language = "ko",
-                categories = listOf(NewsCategory.WORLD),
-            ),
-            SourceCatalog.byId("journalist-or"),
-        )
-        // Harvested entries (news/scripts/harvest_sources.py): feed-stated
-        // name + language, category from pool metadata.
-        assertEquals(
-            NewsSource(
-                "prothomalo-co", "প্রথম আলো", "https://www.prothomalo.com/feed/", FeedKind.RSS,
-                language = "bn",
-                categories = listOf(NewsCategory.WORLD),
-            ),
-            SourceCatalog.byId("prothomalo-co"),
-        )
-        assertEquals(
-            NewsSource(
-                "nasa-gov", "NASA", "https://www.nasa.gov/rss/dyn/breaking_news.rss",
-                FeedKind.RSS,
-                categories = listOf(NewsCategory.SCIENCE),
-            ),
-            SourceCatalog.byId("nasa-gov"),
-        )
+    @Test fun spotEntriesMatchCuratedCatalogExactly() {
+        val metered =
+            "Metered: full article text was present in the raw HTML during " +
+                "verification; some articles may still truncate."
+        val curated =
+            listOf(
+                NewsSource(
+                    "bbc",
+                    "BBC News",
+                    "https://www.bbc.com/sitemaps/https-sitemap-com-news-1.xml",
+                    FeedKind.SITEMAP,
+                    categories = listOf(NewsCategory.WORLD),
+                ),
+                NewsSource(
+                    "guardian",
+                    "The Guardian",
+                    "https://www.theguardian.com/sitemaps/news.xml",
+                    FeedKind.SITEMAP,
+                    badge =
+                        "No paywall; article pages refused our datacentre verification IP, " +
+                            "so full text is verified on-device only.",
+                    categories = listOf(NewsCategory.WORLD),
+                ),
+                NewsSource(
+                    "elpais",
+                    "El País",
+                    "https://elpais.com/sitemaps/news.xml",
+                    FeedKind.SITEMAP,
+                    badge = metered,
+                    language = "es",
+                    categories = listOf(NewsCategory.WORLD),
+                ),
+                NewsSource(
+                    "ars",
+                    "Ars Technica",
+                    "https://feeds.arstechnica.com/arstechnica/index",
+                    FeedKind.RSS,
+                    categories = listOf(NewsCategory.TECHNOLOGY, NewsCategory.SCIENCE),
+                ),
+                NewsSource(
+                    "semafor",
+                    "Semafor",
+                    "https://www.semafor.com/rss.xml",
+                    FeedKind.RSS,
+                    categories = listOf(NewsCategory.WORLD, NewsCategory.US),
+                ),
+                NewsSource(
+                    "latimes",
+                    "Los Angeles Times",
+                    "https://www.latimes.com/california/rss2.0.xml",
+                    FeedKind.RSS,
+                    badge = metered,
+                    categories = listOf(NewsCategory.LOCAL),
+                    region = "Los Angeles, California, United States",
+                ),
+            )
+        curated.forEach { expected -> assertEquals(expected, SourceCatalog.byId(expected.id)) }
         assertNull(SourceCatalog.byId("not-a-source"))
+    }
+
+    @Test fun spotEntriesMatchBulkAndHarvestedCatalogExactly() {
+        val bulkAndHarvested =
+            listOf(
+                NewsSource(
+                    "dgabc",
+                    "- Diário do Grande ABC",
+                    "https://www.dgabc.com.br/rss",
+                    FeedKind.RSS,
+                    language = "pt",
+                    categories = listOf(NewsCategory.WORLD),
+                ),
+                NewsSource(
+                    "dominica-weekly",
+                    "Dominica Weekly — The Nature Island, Every Week",
+                    "https://www.dominica-weekly.com/feed/",
+                    FeedKind.RSS,
+                    categories = listOf(NewsCategory.SCIENCE),
+                ),
+                NewsSource(
+                    "resonancedaily",
+                    "გაზეთ რეზონანსის ინტერნეტ-პორტალი",
+                    "http://www.resonancedaily.com/sitemap.xml",
+                    FeedKind.SITEMAP,
+                    categories = listOf(NewsCategory.WORLD),
+                ),
+                NewsSource(
+                    "journalist-or",
+                    "한국기자협회 : 최신기사",
+                    "http://www.journalist.or.kr/data/rss/news.xml",
+                    FeedKind.RSS,
+                    language = "ko",
+                    categories = listOf(NewsCategory.WORLD),
+                ),
+                NewsSource(
+                    "prothomalo-co",
+                    "প্রথম আলো",
+                    "https://www.prothomalo.com/feed/",
+                    FeedKind.RSS,
+                    language = "bn",
+                    categories = listOf(NewsCategory.WORLD),
+                ),
+                NewsSource(
+                    "nasa-gov",
+                    "NASA",
+                    "https://www.nasa.gov/rss/dyn/breaking_news.rss",
+                    FeedKind.RSS,
+                    categories = listOf(NewsCategory.SCIENCE),
+                ),
+            )
+        for (expected in bulkAndHarvested) {
+            assertEquals(expected, SourceCatalog.byId(expected.id))
+        }
     }
 
     // The harvested segment (everything after the 5,767 pre-harvest rows)
@@ -185,9 +190,14 @@ class SourceCatalogAssetTest {
     // BCP-47 tags such as pt-BR).
     @Test fun harvestedRowsAreDedupedByDomainAndFeedUrl() {
         val harvested = sources.drop(5767)
-        val domains = harvested.map { source ->
-            java.net.URI(source.feedUrl).host.lowercase().removePrefix("www.")
-        }
+        val domains =
+            harvested.map { source ->
+                java.net
+                    .URI(source.feedUrl)
+                    .host
+                    .lowercase()
+                    .removePrefix("www.")
+            }
         assertEquals(harvested.size, domains.distinct().size)
         assertEquals(harvested.size, harvested.map { it.feedUrl.lowercase() }.distinct().size)
     }
@@ -202,5 +212,4 @@ class SourceCatalogAssetTest {
             assertEquals(true, source.language.isNotEmpty(), source.id)
         }
     }
-
 }

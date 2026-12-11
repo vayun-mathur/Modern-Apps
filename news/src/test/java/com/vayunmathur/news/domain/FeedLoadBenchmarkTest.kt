@@ -14,7 +14,9 @@ class FeedLoadBenchmarkTest {
         for (i in 0 until 2500) {
             if (i > 0) sb.append(',')
             val src = ids[(i * 37) % ids.size]
-            sb.append("{\"title\":\"Benchmark story number $i about a developing event\",\"url\":\"https://example.com/a$i\",\"source\":\"$src\",\"published_at\":\"2026-12-02T01:00:00Z\",\"metered\":false,\"language\":\"en\",\"story_id\":\"s-${i / 2}\"}")
+            sb.append(
+                "{\"title\":\"Benchmark story number $i about a developing event\",\"url\":\"https://example.com/a$i\",\"source\":\"$src\",\"published_at\":\"2026-12-02T01:00:00Z\",\"metered\":false,\"language\":\"en\",\"story_id\":\"s-${i / 2}\"}",
+            )
         }
         sb.append("]}")
         val text = sb.toString()
@@ -31,7 +33,9 @@ class FeedLoadBenchmarkTest {
             t0 = System.nanoTime()
             val stories = FeedRanking.rankGroupedStories(StoryGrouping.group(merged))
             val tGroup = (System.nanoTime() - t0) / 1_000_000
-            println("BENCH iter=$iter parsed=${parsed.size} merged=${merged.size} stories=${stories.size} parseMs=$tParse mergeMs=$tMerge groupRankMs=$tGroup")
+            println(
+                "BENCH iter=$iter parsed=${parsed.size} merged=${merged.size} stories=${stories.size} parseMs=$tParse mergeMs=$tMerge groupRankMs=$tGroup",
+            )
             assertEquals(2500, parsed.size)
         }
         // catalog lookup micro

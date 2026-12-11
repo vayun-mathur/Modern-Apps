@@ -40,7 +40,6 @@ private const val EXPANDED = "spec:width=1280dp,height=800dp,dpi=240"
  *    engine silently discovers no tests.
  */
 class MetadataPreviews {
-
     @PreviewTest
     @Preview(name = "1-feed", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
@@ -110,30 +109,48 @@ private fun PreviewTheme(content: @Composable () -> Unit) {
     DynamicTheme(darkTheme = true) { content() }
 }
 
-private fun fixtureStory(id: String, sourceId: String, title: String, oneLiner: String? = null): Story {
-    val article = FeedArticle(
-        url = "https://example.com/$id",
-        sourceId = sourceId,
-        title = title,
-        publishedAtMillis = 0L,
-        serverStoryId = id,
-        storyOneLiner = oneLiner,
-    )
+private fun fixtureStory(
+    id: String,
+    sourceId: String,
+    title: String,
+    oneLiner: String? = null,
+): Story {
+    val article =
+        FeedArticle(
+            url = "https://example.com/$id",
+            sourceId = sourceId,
+            title = title,
+            publishedAtMillis = 0L,
+            serverStoryId = id,
+            storyOneLiner = oneLiner,
+        )
     return Story(id = "srv:$id", representative = article, articles = listOf(article))
 }
 
-private val fixtureStories = listOf(
-    fixtureStory("s1", "bbc", "City approves the new riverfront plan after a long night of debate", "Councillors backed the scheme 8-3, with construction due to start in spring."),
-    fixtureStory("s2", "techcrunch", "A small chip startup says its new accelerator sips power", null),
-    fixtureStory("s3", "npr", "Morning markets: what to watch before the opening bell", null),
-    fixtureStory("s4", "ars", "Deep-sea survey maps a canyon no one had charted before", "The remotely operated vehicle spent nine days on the survey."),
-    fixtureStory("s5", "aljazeera", "Farmers adapt as the rains arrive later each year", null),
-)
+private val fixtureStories =
+    listOf(
+        fixtureStory(
+            "s1",
+            "bbc",
+            "City approves the new riverfront plan after a long night of debate",
+            "Councillors backed the scheme 8-3, with construction due to start in spring.",
+        ),
+        fixtureStory("s2", "techcrunch", "A small chip startup says its new accelerator sips power", null),
+        fixtureStory("s3", "npr", "Morning markets: what to watch before the opening bell", null),
+        fixtureStory(
+            "s4",
+            "ars",
+            "Deep-sea survey maps a canyon no one had charted before",
+            "The remotely operated vehicle spent nine days on the survey.",
+        ),
+        fixtureStory("s5", "aljazeera", "Farmers adapt as the rains arrive later each year", null),
+    )
 
-private val fixtureCached: Map<String, CachedArticle> = fixtureStories.associate { story ->
-    val a = story.representative
-    a.url to CachedArticle(url = a.url, sourceId = a.sourceId, title = a.title, publishedAtMillis = 0L)
-}
+private val fixtureCached: Map<String, CachedArticle> =
+    fixtureStories.associate { story ->
+        val a = story.representative
+        a.url to CachedArticle(url = a.url, sourceId = a.sourceId, title = a.title, publishedAtMillis = 0L)
+    }
 
 @Composable
 private fun FeedFixture() {
@@ -159,17 +176,25 @@ private fun FeedFixture() {
 @Composable
 private fun ReaderFixture() {
     ReaderContent(
-        body = ExtractedArticle(
-            url = "https://example.com/s1",
-            title = "City approves the new riverfront plan after a long night of debate",
-            byline = "By A. Reporter",
-            blocks = listOf(
-                ArticleBlock.Paragraph("The council voted late on Tuesday to approve the riverfront plan, ending months of argument about flood defences, housing and the old ferry terminal."),
-                ArticleBlock.Paragraph("Supporters said the scheme would open two miles of bank to the public for the first time in a generation. Critics asked who would pay for the upkeep once the initial grant runs out."),
-                ArticleBlock.Heading("What happens next"),
-                ArticleBlock.Paragraph("Construction is due to start in spring, beginning with the flood wall. The first section of path is expected to open the following year."),
+        body =
+            ExtractedArticle(
+                url = "https://example.com/s1",
+                title = "City approves the new riverfront plan after a long night of debate",
+                byline = "By A. Reporter",
+                blocks =
+                    listOf(
+                        ArticleBlock.Paragraph(
+                            "The council voted late on Tuesday to approve the riverfront plan, ending months of argument about flood defences, housing and the old ferry terminal.",
+                        ),
+                        ArticleBlock.Paragraph(
+                            "Supporters said the scheme would open two miles of bank to the public for the first time in a generation. Critics asked who would pay for the upkeep once the initial grant runs out.",
+                        ),
+                        ArticleBlock.Heading("What happens next"),
+                        ArticleBlock.Paragraph(
+                            "Construction is due to start in spring, beginning with the flood wall. The first section of path is expected to open the following year.",
+                        ),
+                    ),
             ),
-        ),
         error = false,
         bookmarked = true,
         textSp = 18,
@@ -185,11 +210,12 @@ private fun ReaderFixture() {
 private fun StoryFixture() {
     val first = fixtureStories.first()
     val second = fixtureStory("s1b", "npr", "Riverfront plan wins final approval in late vote", first.oneLiner)
-    val story = Story(
-        id = first.id,
-        representative = first.representative,
-        articles = listOf(first.representative, second.representative),
-    )
+    val story =
+        Story(
+            id = first.id,
+            representative = first.representative,
+            articles = listOf(first.representative, second.representative),
+        )
     StoryContent(
         story = story,
         cachedByUrl = fixtureCached,
@@ -220,10 +246,17 @@ private fun LocalLocationFixture() {
 @Composable
 private fun SavedFixture() {
     SavedContent(
-        saved = fixtureStories.map { story ->
-            val a = story.representative
-            CachedArticle(url = a.url, sourceId = a.sourceId, title = a.title, publishedAtMillis = 0L, bookmarked = true)
-        },
+        saved =
+            fixtureStories.map { story ->
+                val a = story.representative
+                CachedArticle(
+                    url = a.url,
+                    sourceId = a.sourceId,
+                    title = a.title,
+                    publishedAtMillis = 0L,
+                    bookmarked = true,
+                )
+            },
         onOpenArticle = {},
         onToggleBookmark = {},
         onBack = {},

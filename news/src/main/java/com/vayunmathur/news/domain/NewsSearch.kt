@@ -19,7 +19,6 @@ package com.vayunmathur.news.domain
  * breaks a term-count tie, and recency breaks remaining ties (newest first).
  */
 object NewsSearch {
-
     /** Sort keys for one matched candidate (tier, term coverage, phrase, article). */
     private data class Ranked(
         val tier: Int,
@@ -35,34 +34,42 @@ object NewsSearch {
         val bodyHit: Boolean,
     )
 
-    fun rank(query: String, candidates: List<Candidate>, limit: Int = 50): List<FeedArticle> {
+    fun rank(
+        query: String,
+        candidates: List<Candidate>,
+        limit: Int = 50,
+    ): List<FeedArticle> {
         val phrase = query.trim().lowercase()
         if (phrase.isEmpty()) return emptyList()
         val terms = phrase.split(Regex("\\s+")).filter { it.isNotEmpty() }
+
         fun String.matches(): Boolean =
             lowercase().let { text -> text.contains(phrase) || terms.any { text.contains(it) } }
-        return candidates.mapNotNull { candidate ->
-            val article = candidate.article
-            val tier = when {
-                article.title.matches() -> 0
-                candidate.sourceName.matches() || article.keywords.any { it.matches() } -> 1
-                candidate.bodyHit -> 2
-                else -> return@mapNotNull null
-            }
-            // Relevance within the tier: how many distinct query terms the
-            // searchable text (title, source name, keywords) actually states.
-            // Matching only one of several stated terms must not let recency
-            // bury a candidate stating all of them (the limit below would
-            // then drop the best match entirely).
-            val searchable = listOf(article.title, candidate.sourceName) + article.keywords
-            val matchedTerms = terms.count { term -> searchable.any { it.lowercase().contains(term) } }
-            val phraseInTitle = article.title.lowercase().contains(phrase)
-            Ranked(tier, matchedTerms, phraseInTitle, article)
-        }.sortedWith(
-            compareBy<Ranked> { it.tier }
-                .thenByDescending { it.matchedTerms }
-                .thenByDescending { it.phraseInTitle }
-                .thenByDescending { it.article.publishedAtMillis },
-        ).take(limit).map { it.article }
+        return candidates
+            .mapNotNull { candidate ->
+                val article = candidate.article
+                val tier =
+                    when {
+                        article.title.matches() -> 0
+                        candidate.sourceName.matches() || article.keywords.any { it.matches() } -> 1
+                        candidate.bodyHit -> 2
+                        else -> return@mapNotNull null
+                    }
+                // Relevance within the tier: how many distinct query terms the
+                // searchable text (title, source name, keywords) actually states.
+                // Matching only one of several stated terms must not let recency
+                // bury a candidate stating all of them (the limit below would
+                // then drop the best match entirely).
+                val searchable = listOf(article.title, candidate.sourceName) + article.keywords
+                val matchedTerms = terms.count { term -> searchable.any { it.lowercase().contains(term) } }
+                val phraseInTitle = article.title.lowercase().contains(phrase)
+                Ranked(tier, matchedTerms, phraseInTitle, article)
+            }.sortedWith(
+                compareBy<Ranked> { it.tier }
+                    .thenByDescending { it.matchedTerms }
+                    .thenByDescending { it.phraseInTitle }
+                    .thenByDescending { it.article.publishedAtMillis },
+            ).take(limit)
+            .map { it.article }
     }
 }

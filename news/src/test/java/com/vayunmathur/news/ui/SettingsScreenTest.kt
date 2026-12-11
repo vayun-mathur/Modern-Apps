@@ -25,7 +25,12 @@ class SettingsScreenTest {
     @Test fun localLocationSettingRowNavigatesToPicker() {
         val context = ApplicationProvider.getApplicationContext<Application>()
         seedNewsDb(context)
-        val repository = NewsRepository(context, fetch = { throw IOException("offline") }, serverFeedFetch = { throw IOException("offline") })
+        val repository =
+            NewsRepository(
+                context,
+                fetch = { throw IOException("offline") },
+                serverFeedFetch = { throw IOException("offline") },
+            )
         val viewModel = NewsViewModel(context, repository, NewsPrefs(context))
         var opened = 0
         rule.setContent {

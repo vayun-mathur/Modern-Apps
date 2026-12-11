@@ -47,14 +47,24 @@ data class FeedArticle(
 /** One block of an extracted article body, in reading order. */
 @Serializable
 sealed interface ArticleBlock {
+    /** Plain body prose paragraph. */
     @Serializable
-    data class Paragraph(val text: String) : ArticleBlock
+    data class Paragraph(
+        val text: String,
+    ) : ArticleBlock
 
+    /** Section heading within the article body. */
     @Serializable
-    data class Heading(val text: String) : ArticleBlock
+    data class Heading(
+        val text: String,
+    ) : ArticleBlock
 
+    /** Inline article image with optional alt-text [caption]. */
     @Serializable
-    data class Image(val url: String, val caption: String? = null) : ArticleBlock
+    data class Image(
+        val url: String,
+        val caption: String? = null,
+    ) : ArticleBlock
 }
 
 /** The clean, extracted article the reader renders. */
@@ -68,11 +78,12 @@ data class ExtractedArticle(
     val blocks: List<ArticleBlock> = emptyList(),
 ) {
     /** Plain-text body length; used to judge extraction quality / truncation. */
-    val bodyChars: Int get() = blocks.sumOf {
-        when (it) {
-            is ArticleBlock.Paragraph -> it.text.length
-            is ArticleBlock.Heading -> it.text.length
-            is ArticleBlock.Image -> 0
+    val bodyChars: Int get() =
+        blocks.sumOf {
+            when (it) {
+                is ArticleBlock.Paragraph -> it.text.length
+                is ArticleBlock.Heading -> it.text.length
+                is ArticleBlock.Image -> 0
+            }
         }
-    }
 }

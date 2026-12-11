@@ -14,52 +14,67 @@ import kotlin.test.assertTrue
 /** Prefs: Local location persistence and retired-state cleanup. */
 @RunWith(RobolectricTestRunner::class)
 class NewsPrefsTest {
+    @Test fun legacyCleanupDropsRetiredStateWithoutCrashing() =
+        runBlocking {
+            val context = ApplicationProvider.getApplicationContext<Application>()
+            val prefs = NewsPrefs(context)
+            // Retired per-source state is dropped without crashing. There is
+            // no feed-order preference: NewsPrefs exposes no sort state.
+            prefs.clearLegacySourcePrefs()
+            prefs.setLocalLocation("Chicago, Illinois, United States")
+            assertEquals("Chicago, Illinois, United States", prefs.localLocation.first())
+        }
 
-    @Test fun legacyCleanupDropsRetiredStateWithoutCrashing() = runBlocking {
-        val context = ApplicationProvider.getApplicationContext<Application>()
-        val prefs = NewsPrefs(context)
-        // Retired per-source state is dropped without crashing. There is
-        // no feed-order preference: NewsPrefs exposes no sort state.
-        prefs.clearLegacySourcePrefs()
-        prefs.setLocalLocation("Chicago, Illinois, United States")
-        assertEquals("Chicago, Illinois, United States", prefs.localLocation.first())
-    }
-
-    @Test fun serverFeedStampPersistsAndClears() = runBlocking {
-        val context = ApplicationProvider.getApplicationContext<Application>()
-        val prefs = NewsPrefs(context)
-        prefs.setServerFeedStamp(null)
-        assertNull(prefs.serverFeedStamp.first())
-        prefs.setServerFeedStamp("  2026-11-23T12:00:00Z  ")
-        assertEquals("2026-11-23T12:00:00Z", prefs.serverFeedStamp.first())
-        prefs.setServerFeedStamp(null)
-        assertNull(prefs.serverFeedStamp.first())
-    }
+    @Test fun serverFeedStampPersistsAndClears() =
+        runBlocking {
+            val context = ApplicationProvider.getApplicationContext<Application>()
+            val prefs = NewsPrefs(context)
+            prefs.setServerFeedStamp(null)
+            assertNull(prefs.serverFeedStamp.first())
+            prefs.setServerFeedStamp("  2026-11-23T12:00:00Z  ")
+            assertEquals("2026-11-23T12:00:00Z", prefs.serverFeedStamp.first())
+            prefs.setServerFeedStamp(null)
+            assertNull(prefs.serverFeedStamp.first())
+        }
 
     @Test fun noFeedSortPreferenceExists() {
         // The feed has one ordering only, so the prefs owner must not
         // expose any sort state (member, accessor, or backing key).
-        val members = NewsPrefs::class.java.declaredMethods.map { it.name } +
-            NewsPrefs::class.java.declaredFields.map { it.name } +
-            NewsPrefs.Companion::class.java.declaredFields.map { it.name }
+        val members =
+            NewsPrefs::class.java.declaredMethods.map { it.name } +
+                NewsPrefs::class.java.declaredFields.map { it.name } +
+                NewsPrefs.Companion::class.java.declaredFields.map { it.name }
         assertTrue(members.none { it.contains("sort", ignoreCase = true) }, members.toString())
     }
 
-    @Test fun localLocationDefaultsUnsetAndPersistsAndClears() = runBlocking {
-        val context = ApplicationProvider.getApplicationContext<Application>()
-        val prefs = NewsPrefs(context)
-        prefs.setLocalLocation(null)
-        assertNull(prefs.localLocation.first())
-        prefs.setLocalLocation("  Chicago, Illinois, United States  ")
-        assertEquals("Chicago, Illinois, United States", prefs.localLocation.first())
-        // Free-typed place names persist verbatim (trimmed).
-        prefs.setLocalLocation("Manchester")
-        assertEquals("Manchester", prefs.localLocation.first())
-        prefs.setLocalLocation("   ")
-        assertNull(prefs.localLocation.first())
-        prefs.setLocalLocation("California, United States")
-        assertEquals("California, United States", prefs.localLocation.first())
-        prefs.setLocalLocation(null)
-        assertNull(prefs.localLocation.first())
-    }
+    @Test fun localLocationDefaultsUnsetAndPersistsAndClears() =
+        runBlocking {
+            val context = ApplicationProvider.getApplicationContext<Application>()
+            val prefs = NewsPrefs(context)
+            prefs.setLocalLocation(null)
+            assertNull(prefs.localLocation.first())
+            prefs.setLocalLocation("  Chicago, Illinois, United States  ")
+            assertEquals("Chicago, Illinois, United States", prefs.localLocation.first())
+            // Free-typed place names persist verbatim (trimmed).
+            prefs.setLocalLocation("Manchester")
+            assertEquals("Manchester", prefs.localLocation.first())
+            prefs.setLocalLocation("   ")
+            assertNull(prefs.localLocation.first())
+            prefs.setLocalLocation("California, United States")
+            assertEquals("California, United States", prefs.localLocation.first())
+            prefs.setLocalLocation(null)
+            assertNull(prefs.localLocation.first())
+        }
+
+    @Test fun readerTextSpClampsToDocumentedBounds() =
+        runBlocking {
+            val context = ApplicationProvider.getApplicationContext<Application>()
+            val prefs = NewsPrefs(context)
+            prefs.setReaderTextSp(4)
+            assertEquals(NewsPrefs.MIN_TEXT_SP, prefs.readerTextSp.first())
+            prefs.setReaderTextSp(99)
+            assertEquals(NewsPrefs.MAX_TEXT_SP, prefs.readerTextSp.first())
+            prefs.setReaderTextSp(NewsPrefs.DEFAULT_TEXT_SP)
+            assertEquals(NewsPrefs.DEFAULT_TEXT_SP, prefs.readerTextSp.first())
+        }
 }

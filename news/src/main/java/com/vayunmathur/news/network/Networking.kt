@@ -2,6 +2,7 @@ package com.vayunmathur.news.network
 
 import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.StaticMirror
+import com.vayunmathur.news.domain.SitemapParser
 import java.io.IOException
 
 /**
@@ -35,11 +36,12 @@ object Networking {
      * of slack, then the crawl wins.
      */
     const val STATIC_MAX_AGE_MS = 60L * 60 * 1000
-    private val headers = mapOf(
-        "User-Agent" to "Mozilla/5.0 (Linux; Android 14) NewsReader",
-        "Accept" to "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        "Accept-Language" to "en-GB,en;q=0.8",
-    )
+    private val headers =
+        mapOf(
+            "User-Agent" to "Mozilla/5.0 (Linux; Android 14) NewsReader",
+            "Accept" to "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            "Accept-Language" to "en-GB,en;q=0.8",
+        )
 
     /**
      * The merged server feed as text: the R2 static copy only, fresh
@@ -48,8 +50,9 @@ object Networking {
      * (cached feed, then on-device crawl) takes over.
      */
     suspend fun fetchServerFeedText(): String {
-        val response = StaticMirror.getStatic(STATIC_FEED_URL, STATIC_MAX_AGE_MS)
-            ?: throw IOException("static news feed unavailable or stale: $STATIC_FEED_URL")
+        val response =
+            StaticMirror.getStatic(STATIC_FEED_URL, STATIC_MAX_AGE_MS)
+                ?: throw IOException("static news feed unavailable or stale: $STATIC_FEED_URL")
         return response.text
     }
 
@@ -61,11 +64,18 @@ object Networking {
      * source fetch, see its SOURCE_TIMEOUT_MS).
      */
     suspend fun fetchText(url: String): String {
-        val response = NetworkClient.execute(
-            url, headers = headers,
-            connectTimeoutMs = CONNECT_TIMEOUT_MS, readTimeoutMs = READ_TIMEOUT_MS,
-        )
-        if (!response.isSuccess) throw IOException("HTTP ${response.status} for $url")
+        val trimmed = url.trim()
+        if (!SitemapParser.isHttpUrl(trimmed) || trimmed.any { it.isISOControl() }) {
+            throw IOException("Unsupported URL scheme or control characters")
+        }
+        val response =
+            NetworkClient.execute(
+                trimmed,
+                headers = headers,
+                connectTimeoutMs = CONNECT_TIMEOUT_MS,
+                readTimeoutMs = READ_TIMEOUT_MS,
+            )
+        if (!response.isSuccess) throw IOException("HTTP ${response.status} for $trimmed")
         return response.text
     }
 

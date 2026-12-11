@@ -9,9 +9,13 @@ import com.vayunmathur.news.data.NewsDatabase
 fun seedNewsDb(context: Context) {
     synchronized(databases) {
         if (databases[NewsDatabase::class] !is NewsDatabase) {
-            databases[NewsDatabase::class] = Room.inMemoryDatabaseBuilder(
-                context.applicationContext, NewsDatabase::class.java,
-            ).allowMainThreadQueries().build()
+            databases[NewsDatabase::class] =
+                Room
+                    .inMemoryDatabaseBuilder(
+                        context.applicationContext,
+                        NewsDatabase::class.java,
+                    ).allowMainThreadQueries()
+                    .build()
         }
     }
 }

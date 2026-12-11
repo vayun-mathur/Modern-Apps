@@ -3,8 +3,12 @@ package com.vayunmathur.news.domain
 /** Minimal HTML element node built by [HtmlDom]; text children are [HtmlText]. */
 sealed interface HtmlNode
 
-data class HtmlText(val text: String) : HtmlNode
+/** Text leaf node inside an [HtmlElement]. */
+data class HtmlText(
+    val text: String,
+) : HtmlNode
 
+/** Element node with lowercase [tag], decoded [attrs], and ordered [children]. */
 data class HtmlElement(
     val tag: String,
     val attrs: Map<String, String> = emptyMap(),
@@ -13,6 +17,7 @@ data class HtmlElement(
     /** All descendant text, entity-decoded and whitespace-collapsed. */
     fun textContent(): String {
         val sb = StringBuilder()
+
         fun walk(node: HtmlNode) {
             when (node) {
                 is HtmlText -> sb.append(node.text).append(' ')
@@ -25,6 +30,7 @@ data class HtmlElement(
 
     fun findAll(tag: String): List<HtmlElement> {
         val out = mutableListOf<HtmlElement>()
+
         fun walk(node: HtmlNode) {
             if (node is HtmlElement) {
                 if (node.tag == tag) out += node
@@ -46,10 +52,23 @@ data class HtmlElement(
  * tags by auto-closing at the parent boundary. Never throws.
  */
 object HtmlDom {
-    private val voidTags = setOf(
-        "area", "base", "br", "col", "embed", "hr", "img", "input",
-        "link", "meta", "param", "source", "track", "wbr",
-    )
+    private val voidTags =
+        setOf(
+            "area",
+            "base",
+            "br",
+            "col",
+            "embed",
+            "hr",
+            "img",
+            "input",
+            "link",
+            "meta",
+            "param",
+            "source",
+            "track",
+            "wbr",
+        )
     private val dropTags = setOf("script", "style", "noscript", "template", "svg")
 
     fun parse(html: String): HtmlElement {
@@ -74,17 +93,24 @@ object HtmlDom {
         return root.build()
     }
 
-    private fun skipComment(html: String, lt: Int): Int {
+    private fun skipComment(
+        html: String,
+        lt: Int,
+    ): Int {
         val end = html.indexOf("-->", lt + 4)
         return if (end < 0) html.length else end + 3
     }
 
     /** Handles one tag at [lt]; returns the next scan index, or -1 to stop. */
-    private fun handleTag(html: String, lt: Int, stack: ArrayDeque<Builder>): Int {
+    private fun handleTag(
+        html: String,
+        lt: Int,
+        stack: ArrayDeque<Builder>,
+    ): Int {
         val gt = findTagEnd(html, lt)
         if (gt < 0) return -1
         val rawTag = html.substring(lt + 1, gt).trim()
-        var next = gt + 1
+        val next = gt + 1
         if (rawTag.isEmpty() || rawTag.startsWith("!") || rawTag.startsWith("?")) return next
         if (rawTag.startsWith("/")) {
             closeTag(rawTag, stack)
@@ -92,26 +118,48 @@ object HtmlDom {
         }
         val selfClosing = rawTag.endsWith("/")
         val tagBody = if (selfClosing) rawTag.dropLast(1).trim() else rawTag
-        val nameEnd = tagBody.indexOfFirst { it.isWhitespace() || it == '/' }.let { if (it < 0) tagBody.length else it }
-        val name = tagBody.substring(0, nameEnd).lowercase()
+        val name = extractTagName(tagBody)
         if (name.isEmpty()) return next
-        if (name in dropTags) {
-            if (!selfClosing) {
-                val close = html.indexOf("</$name", next, ignoreCase = true)
-                next = if (close < 0) html.length else close
-            }
-            return next
-        }
-        val builder = Builder(name, parseAttrs(tagBody.substring(name.length)))
-        if (selfClosing || name in voidTags || stack.size >= MAX_DOM_DEPTH) {
+        if (name in dropTags) return skipDroppedElement(html, name, next, selfClosing)
+        pushElement(Builder(name, parseAttrs(tagBody.substring(name.length))), selfClosing, stack)
+        return next
+    }
+
+    private fun extractTagName(tagBody: String): String {
+        val nameEnd =
+            tagBody
+                .indexOfFirst { it.isWhitespace() || it == '/' }
+                .let { if (it < 0) tagBody.length else it }
+        return tagBody.substring(0, nameEnd).lowercase()
+    }
+
+    private fun skipDroppedElement(
+        html: String,
+        name: String,
+        afterOpen: Int,
+        selfClosing: Boolean,
+    ): Int {
+        if (selfClosing) return afterOpen
+        val close = html.indexOf("</$name", afterOpen, ignoreCase = true)
+        return if (close < 0) html.length else close
+    }
+
+    private fun pushElement(
+        builder: Builder,
+        selfClosing: Boolean,
+        stack: ArrayDeque<Builder>,
+    ) {
+        if (selfClosing || builder.tag in voidTags || stack.size >= MAX_DOM_DEPTH) {
             stack.last().children += builder.build()
         } else {
             stack.addLast(builder)
         }
-        return next
     }
 
-    private fun closeTag(rawTag: String, stack: ArrayDeque<Builder>) {
+    private fun closeTag(
+        rawTag: String,
+        stack: ArrayDeque<Builder>,
+    ) {
         val trimmed = rawTag.substring(1).trim()
         val nameEnd = trimmed.indexOfFirst { it.isWhitespace() || it == '/' }.let { if (it < 0) trimmed.length else it }
         val name = trimmed.substring(0, nameEnd).lowercase()
@@ -124,7 +172,10 @@ object HtmlDom {
         }
     }
 
-    private fun findTagEnd(html: String, lt: Int): Int {
+    private fun findTagEnd(
+        html: String,
+        lt: Int,
+    ): Int {
         var quote: Char? = null
         var j = lt + 1
         while (j < html.length) {
@@ -151,14 +202,19 @@ object HtmlDom {
         return out
     }
 
-    internal fun decode(text: String): String = SitemapParser.decodeEntities(
-        text.replace("&nbsp;", " ").replace("&#160;", " "),
-    )
+    internal fun decode(text: String): String =
+        SitemapParser.decodeEntities(
+            text.replace("&nbsp;", " ").replace("&#160;", " "),
+        )
 
     private const val MAX_DOM_DEPTH = 256
 
-    private class Builder(val tag: String, val attrs: Map<String, String> = emptyMap()) {
+    private class Builder(
+        val tag: String,
+        val attrs: Map<String, String> = emptyMap(),
+    ) {
         val children = mutableListOf<HtmlNode>()
+
         fun build() = HtmlElement(tag, attrs, children.toList())
     }
 }

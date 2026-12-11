@@ -31,32 +31,42 @@ data class Story(
 ) {
     /** Server canonical title verbatim if present, else representative's. */
     val title: String
-        get() = articles.firstNotNullOfOrNull { it.serverStoryTitle?.takeIf { t -> t.isNotBlank() } }
-            ?: representative.title
+        get() =
+            articles.firstNotNullOfOrNull { it.serverStoryTitle?.takeIf { t -> t.isNotBlank() } }
+                ?: representative.title
+
     /** Server one-liner summary (generated, never extracted text), if any. */
     val oneLiner: String?
         get() = articles.firstNotNullOfOrNull { it.storyOneLiner?.takeIf { t -> t.isNotBlank() } }
+
     /** Server story id of this story, or null for a singleton. */
     val serverStoryId: String?
         get() = articles.firstNotNullOfOrNull { it.serverStoryId?.takeIf { s -> s.isNotBlank() } }
+
     /** Distinct source ids carrying this story, sorted. */
     val sources: List<String> get() = articles.map { it.sourceId }.distinct().sorted()
     val sourceCount: Int get() = sources.size
+
     /** Card/header label for [sourceCount]: "1 source" or "N sources". */
     val sourceCountLabel: String get() = if (sourceCount == 1) "1 source" else "$sourceCount sources"
     val articleCount: Int get() = articles.size
+
     /** Earliest known publication, or 0 when every member is unstamped. */
     val firstSeenMillis: Long
         get() = articles.map { it.publishedAtMillis }.filter { it > 0 }.minOrNull() ?: 0L
+
     /** Latest known publication (the feed's "last updated"), or 0. */
     val latestMillis: Long
         get() = articles.map { it.publishedAtMillis }.maxOrNull() ?: 0L
+
     /** Union of member sources' category tags, taxonomy order. */
     val categories: List<NewsCategory>
         get() = NewsCategory.entries.filter { cat -> articles.any { cat in SourceCatalog.categoriesOf(it.sourceId) } }
+
     /** Distinct BCP-47 languages of members, sorted. */
     val languages: List<String>
         get() = articles.mapNotNull { it.language }.distinct().sorted()
+
     /**
      * Best hero image: the latest article that carries an image
      * (freshest visual wins), else null. (The representative is the
@@ -75,7 +85,10 @@ data class Story(
      * whose source region matches the user's [location]; with no
      * location set, no story is Local.
      */
-    fun matchesFeedFilter(category: NewsCategory?, location: String?): Boolean =
+    fun matchesFeedFilter(
+        category: NewsCategory?,
+        location: String?,
+    ): Boolean =
         when (category) {
             null -> true
             // Local semantics unchanged: any member from the user's
@@ -122,7 +135,6 @@ data class Story(
  * [articles]; callers that display them re-order with [FeedRanking].
  */
 object StoryGrouping {
-
     fun group(articles: List<FeedArticle>): List<Story> {
         if (articles.isEmpty()) return emptyList()
         // Exact key only: non-blank server storyId, else a unique
@@ -134,16 +146,18 @@ object StoryGrouping {
             byKey.getOrPut(key) { mutableListOf() } += article
         }
         return byKey.entries.map { (key, membersUnsorted) ->
-            val members = membersUnsorted.sortedWith(
-                compareBy<FeedArticle> { if (it.publishedAtMillis > 0) it.publishedAtMillis else Long.MAX_VALUE }
-                    .thenBy { it.url },
-            )
-            val representative = members.minWithOrNull(
-                compareBy<FeedArticle> { if (it.publishedAtMillis > 0) it.publishedAtMillis else Long.MAX_VALUE }
-                    .thenByDescending { it.imageUrl != null }
-                    .thenByDescending { it.keywords.size }
-                    .thenBy { it.url },
-            ) ?: members.first()
+            val members =
+                membersUnsorted.sortedWith(
+                    compareBy<FeedArticle> { if (it.publishedAtMillis > 0) it.publishedAtMillis else Long.MAX_VALUE }
+                        .thenBy { it.url },
+                )
+            val representative =
+                members.minWithOrNull(
+                    compareBy<FeedArticle> { if (it.publishedAtMillis > 0) it.publishedAtMillis else Long.MAX_VALUE }
+                        .thenByDescending { it.imageUrl != null }
+                        .thenByDescending { it.keywords.size }
+                        .thenBy { it.url },
+                ) ?: members.first()
             Story(
                 id = if (key.startsWith("srv:")) key else representative.url,
                 representative = representative,

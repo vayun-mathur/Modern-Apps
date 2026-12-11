@@ -16,11 +16,15 @@ sealed interface Route : NavKey {
 
     @Serializable
     /** Story page for the story with [storyId] (see domain Story.id). */
-    data class Story(val storyId: String) : Route
+    data class Story(
+        val storyId: String,
+    ) : Route
 
     @Serializable
     /** Clean reader (or original web view) for the article at [url]. */
-    data class Reader(val url: String) : Route
+    data class Reader(
+        val url: String,
+    ) : Route
 
     @Serializable
     /** Bookmarked articles, readable offline. */

@@ -42,7 +42,9 @@ package com.vayunmathur.news.domain
  * with a catalog source id directly. An unresolved source id has no
  * categories: it matches "All" only, never a specific category.
  */
-enum class NewsCategory(val label: String) {
+enum class NewsCategory(
+    val label: String,
+) {
     WORLD("World"),
     US("US"),
     TECHNOLOGY("Technology"),

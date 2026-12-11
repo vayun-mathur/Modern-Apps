@@ -12,14 +12,26 @@ import kotlin.test.assertTrue
  * Science 5 -> 0).
  */
 class StoryFeedCapTest {
-
-    private fun article(source: String, url: String, published: Long, story: String? = null, topics: List<String> = emptyList()) =
-        FeedArticle(url = url, sourceId = source, title = "Story $url", publishedAtMillis = published, serverStoryId = story, topics = topics)
+    private fun article(
+        source: String,
+        url: String,
+        published: Long,
+        story: String? = null,
+        topics: List<String> = emptyList(),
+    ) = FeedArticle(
+        url = url,
+        sourceId = source,
+        title = "Story $url",
+        publishedAtMillis = published,
+        serverStoryId = story,
+        topics = topics,
+    )
 
     @Test fun capKeepsWholePopularStoryOverNewerSingletons() {
-        val popular = listOf("bbc", "guardian", "npr", "cbc").mapIndexed { i, s ->
-            article(s, "https://e/pop$i", published = 1_000L + i, story = "s-pop")
-        }
+        val popular =
+            listOf("bbc", "guardian", "npr", "cbc").mapIndexed { i, s ->
+                article(s, "https://e/pop$i", published = 1_000L + i, story = "s-pop")
+            }
         val newer = (0 until 10).map { article("bbc", "https://e/new$it", published = 9_000L + it) }
         val capped = StoryFeedCap.cap(popular + newer, limit = 8)
         assertEquals(8, capped.size)
@@ -32,13 +44,17 @@ class StoryFeedCapTest {
     }
 
     @Test fun topicTaggedGeneralistMatchesScienceAndTechnology() {
-        val science = StoryGrouping.group(
-            listOf(article("bbc", "https://e/sci", 1L, topics = listOf("science"))),
-        ).single()
+        val science =
+            StoryGrouping
+                .group(
+                    listOf(article("bbc", "https://e/sci", 1L, topics = listOf("science"))),
+                ).single()
         assertTrue(science.matchesFeedFilter(NewsCategory.SCIENCE, null))
-        val tech = StoryGrouping.group(
-            listOf(article("bbc", "https://e/tech", 1L, topics = listOf("technology"))),
-        ).single()
+        val tech =
+            StoryGrouping
+                .group(
+                    listOf(article("bbc", "https://e/tech", 1L, topics = listOf("technology"))),
+                ).single()
         assertTrue(tech.matchesFeedFilter(NewsCategory.TECHNOLOGY, null))
     }
 
@@ -46,12 +62,14 @@ class StoryFeedCapTest {
         // Live case: the Chelsea-Liverpool story's lead article is a
         // Spanish World-source live blog; a US-tagged member further
         // down must not file the story under US.
-        val story = StoryGrouping.group(
-            listOf(
-                article("tn", "https://e/1", published = 1_000L, story = "s-che"),
-                article("talksport", "https://e/2", published = 2_000L, story = "s-che"),
-            ),
-        ).single()
+        val story =
+            StoryGrouping
+                .group(
+                    listOf(
+                        article("tn", "https://e/1", published = 1_000L, story = "s-che"),
+                        article("talksport", "https://e/2", published = 2_000L, story = "s-che"),
+                    ),
+                ).single()
         assertTrue(story.matchesFeedFilter(NewsCategory.WORLD, null))
         assertEquals(false, story.matchesFeedFilter(NewsCategory.US, null))
     }

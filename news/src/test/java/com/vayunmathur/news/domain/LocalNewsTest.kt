@@ -7,7 +7,6 @@ import kotlin.test.assertTrue
 
 /** Region mapping, location matching, and Local ordering. */
 class LocalNewsTest {
-
     @Test fun everyLocalSourceCarriesARegionAndNonLocalCarryNone() {
         val locals = SourceCatalog.sources.filter { NewsCategory.LOCAL in it.categories }
         // 36 curated + 319 generated (curate.py + curate_r2.py provenance;
@@ -43,7 +42,9 @@ class LocalNewsTest {
     }
 
     @Test fun matchingIsComponentWiseAndHierarchyAware() {
-        assertTrue(LocalNews.matches("Los Angeles, California, United States", "Los Angeles, California, United States"))
+        assertTrue(
+            LocalNews.matches("Los Angeles, California, United States", "Los Angeles, California, United States"),
+        )
         // State pick matches its cities, and a city pick matches statewide outlets.
         assertTrue(LocalNews.matches("Los Angeles, California, United States", "California, United States"))
         assertTrue(LocalNews.matches("California, United States", "Los Angeles, California, United States"))
@@ -103,8 +104,15 @@ class LocalNewsTest {
         // These feeds are from Georgia (country, .ge) and Cuba (.icrt.cu);
         // the harvest had tagged them as the US states Georgia/Florida.
         for (id in listOf(
-            "apsny", "frontnews", "news-3", "georgiatoday", "eng-ghn",
-            "kvirispalitra", "netgazeti", "resonancedaily", "radioflorida-icrt",
+            "apsny",
+            "frontnews",
+            "news-3",
+            "georgiatoday",
+            "eng-ghn",
+            "kvirispalitra",
+            "netgazeti",
+            "resonancedaily",
+            "radioflorida-icrt",
         )) {
             val source = SourceCatalog.byId(id)!!
             assertEquals(NewsCategory.WORLD, source.primaryCategory, id)
@@ -115,15 +123,21 @@ class LocalNewsTest {
     }
 
     @Test fun localFilterKeepsOnlyTheUsersPlace() {
-        val input = listOf(
-            article("gothamist"), article("latimes"), article("block-club"),
-            article("laist"), article("calmatters"), article("bbc"),
-        )
+        val input =
+            listOf(
+                article("gothamist"),
+                article("latimes"),
+                article("block-club"),
+                article("laist"),
+                article("calmatters"),
+                article("bbc"),
+            )
         // Metro pick: the city's outlets plus the statewide outlet for
         // its state; a distant city and a world source are excluded.
         assertEquals(
             listOf("latimes", "laist", "calmatters"),
-            input.inFeedFilter(NewsCategory.LOCAL, "Los Angeles, California, United States")
+            input
+                .inFeedFilter(NewsCategory.LOCAL, "Los Angeles, California, United States")
                 .map { it.sourceId },
         )
         // State pick: every outlet in that state, nothing from other states.
@@ -133,7 +147,8 @@ class LocalNewsTest {
         )
         assertEquals(
             listOf("block-club"),
-            input.inFeedFilter(NewsCategory.LOCAL, "Chicago, Illinois, United States")
+            input
+                .inFeedFilter(NewsCategory.LOCAL, "Chicago, Illinois, United States")
                 .map { it.sourceId },
         )
         // No location (or a place with no catalog sources): Local is
@@ -146,7 +161,8 @@ class LocalNewsTest {
         assertEquals(input, input.inFeedFilter(null, null))
         assertEquals(
             listOf("bbc"),
-            input.inFeedFilter(NewsCategory.WORLD, "Los Angeles, California, United States")
+            input
+                .inFeedFilter(NewsCategory.WORLD, "Los Angeles, California, United States")
                 .map { it.sourceId },
         )
     }

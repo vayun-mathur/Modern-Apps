@@ -38,7 +38,12 @@ class FeedScreenTest {
     private fun viewModel(): NewsViewModel {
         val context = ApplicationProvider.getApplicationContext<Application>()
         seedNewsDb(context)
-        val repository = NewsRepository(context, fetch = { throw IOException("offline") }, serverFeedFetch = { throw IOException("offline") })
+        val repository =
+            NewsRepository(
+                context,
+                fetch = { throw IOException("offline") },
+                serverFeedFetch = { throw IOException("offline") },
+            )
         return NewsViewModel(context, repository, NewsPrefs(context))
     }
 
@@ -84,7 +89,9 @@ class FeedScreenTest {
         rule.onNodeWithContentDescription("Close").assertIsDisplayed()
         // Let the 250ms debounce fire; results replace the feed content.
         ShadowSystemClock.advanceBy(Duration.ofMillis(300))
-        org.robolectric.Shadows.shadowOf(Looper.getMainLooper()).idle()
+        org.robolectric.Shadows
+            .shadowOf(Looper.getMainLooper())
+            .idle()
         rule.waitForIdle()
         rule.onNodeWithText("No matching articles.").assertIsDisplayed()
         // Clearing returns to feed mode: placeholder back, source chips back.
@@ -105,12 +112,21 @@ class FeedScreenTest {
     ) {
         rule.setContent {
             FeedContent(
-                stories = emptyList(), searchStories = emptyList(), cachedByUrl = emptyMap(),
-                isRefreshing = false, refreshFailed = false,
+                stories = emptyList(),
+                searchStories = emptyList(),
+                cachedByUrl = emptyMap(),
+                isRefreshing = false,
+                refreshFailed = false,
                 categoryFilter = com.vayunmathur.news.domain.NewsCategory.LOCAL,
-                localLocation = location, searchQuery = "",
-                onSearchQueryChange = {}, onRefresh = {}, onCategoryFilterChange = {},
-                onToggleBookmark = {}, onOpenSaved = {}, onOpenStory = {}, onOpenSettings = onOpenSettings,
+                localLocation = location,
+                searchQuery = "",
+                onSearchQueryChange = {},
+                onRefresh = {},
+                onCategoryFilterChange = {},
+                onToggleBookmark = {},
+                onOpenSaved = {},
+                onOpenStory = {},
+                onOpenSettings = onOpenSettings,
             )
         }
     }
@@ -159,7 +175,9 @@ class FeedScreenTest {
     @Test fun viewModelHasLoadedFlipsTrueEvenWhenEmpty() {
         val vm = viewModel()
         rule.waitUntil(timeoutMillis = 5_000) {
-            org.robolectric.Shadows.shadowOf(Looper.getMainLooper()).idle()
+            org.robolectric.Shadows
+                .shadowOf(Looper.getMainLooper())
+                .idle()
             vm.hasLoaded.value
         }
         assertEquals(true, vm.hasLoaded.value)

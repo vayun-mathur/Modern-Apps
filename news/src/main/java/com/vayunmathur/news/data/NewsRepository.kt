@@ -23,10 +23,13 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import java.io.IOException
 
 /**
  * Owns the Room cache and all feed/article fetching. The [fetch] seam
@@ -53,9 +56,10 @@ class NewsRepository internal constructor(
     private val serverFeedFetch: suspend () -> String = { Networking.fetchServerFeedText() },
     private val prefs: NewsPrefs? = null,
 ) : RoomRepository<NewsDatabase>(context, NewsDatabase::class, DB_NAME) {
-
     constructor(context: Context) : this(
-        context, Networking::fetchText, prefs = NewsPrefs(context),
+        context,
+        Networking::fetchText,
+        prefs = NewsPrefs(context),
     )
 
     /** Stamp of the feed this process already merged (cold-start persistence is [prefs]). */
@@ -69,8 +73,10 @@ class NewsRepository internal constructor(
 
     suspend fun isBookmarked(url: String): Boolean = dao.article(url)?.bookmarked == true
 
-    suspend fun setBookmarked(url: String, bookmarked: Boolean) =
-        dao.setBookmarked(url, bookmarked)
+    suspend fun setBookmarked(
+        url: String,
+        bookmarked: Boolean,
+    ) = dao.setBookmarked(url, bookmarked)
 
     /**
      * Primary path: one fetch of the server feed (its R2 static copy
@@ -98,11 +104,15 @@ class NewsRepository internal constructor(
             // Story-aware cap at the server feed's own size: a flat
             // newest-first cap cut popular stories' older members
             // (see StoryFeedCap). The crawl path keeps the 500 cap.
-            val capped = StoryFeedCap.cap(serverFeed.articles, limit = MAX_SERVER_FEED_ARTICLES)
-            if (capped.isNotEmpty()) {
-                publish(capped)
-                dao.pruneArticles(keep = MAX_SERVER_FEED_ARTICLES)
-            }
+            val capped =
+                withContext(feedDispatcher) {
+                    val selected = StoryFeedCap.cap(serverFeed.articles, limit = MAX_SERVER_FEED_ARTICLES)
+                    if (selected.isNotEmpty()) {
+                        publish(selected)
+                        dao.pruneArticles(keep = MAX_SERVER_FEED_ARTICLES)
+                    }
+                    selected
+                }
             if (capped.isNotEmpty()) rememberFeedStamp(serverFeed.stamp)
             Log.dev(TAG, "refresh server feed landed articles=${capped.size}")
             return emptyList()
@@ -112,17 +122,38 @@ class NewsRepository internal constructor(
     }
 
     /** A fetched server feed: parsed [articles], or [unchanged] when its stamp is already merged. */
-    private class ServerFeed(val articles: List<FeedArticle>, val stamp: String?, val unchanged: Boolean)
+    private class ServerFeed(
+        val articles: List<FeedArticle>,
+        val stamp: String?,
+        val unchanged: Boolean,
+    )
 
     private suspend fun rememberFeedStamp(stamp: String?) {
         if (stamp == null) return
         mergedFeedStamp = stamp
-        runCatching { prefs?.setServerFeedStamp(stamp) }
+        try {
+            prefs?.setServerFeedStamp(stamp)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IOException) {
+            Log.dev(TAG, "failed to persist server feed stamp", e)
+        }
     }
 
-    private suspend fun knownFeedStamp(): String? =
-        mergedFeedStamp ?: prefs?.let { runCatching { it.serverFeedStamp.first() }.getOrNull() }
-            ?.also { mergedFeedStamp = it }
+    private suspend fun knownFeedStamp(): String? {
+        mergedFeedStamp?.let { return it }
+        val loaded =
+            try {
+                prefs?.serverFeedStamp?.first()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: IOException) {
+                Log.dev(TAG, "failed to read server feed stamp", e)
+                null
+            }
+        if (loaded != null) mergedFeedStamp = loaded
+        return loaded
+    }
 
     /**
      * Server feed, or null on transport failure / timeout / empty parse.
@@ -132,40 +163,52 @@ class NewsRepository internal constructor(
      * feed already shows exactly these articles.
      */
     private suspend fun fetchServerFeed(): ServerFeed? {
-        val fetched = try {
-            withTimeoutOrNull(sourceTimeoutMs) {
-                withContext(feedDispatcher) {
-                    val text = serverFeedFetch()
-                    val stamp = ServerFeedParser.feedStamp(text)
-                    if (stamp != null && stamp == knownFeedStamp()) {
-                        ServerFeed(emptyList(), stamp, unchanged = true)
-                    } else {
-                        ServerFeed(ServerFeedParser.parse(text), stamp, unchanged = false)
+        val fetched =
+            try {
+                withTimeoutOrNull(sourceTimeoutMs) {
+                    withContext(feedDispatcher) {
+                        val text = serverFeedFetch()
+                        val stamp = ServerFeedParser.feedStamp(text)
+                        if (stamp != null && stamp == knownFeedStamp()) {
+                            ServerFeed(emptyList(), stamp, unchanged = true)
+                        } else {
+                            ServerFeed(ServerFeedParser.parse(text), stamp, unchanged = false)
+                        }
                     }
                 }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: IOException) {
+                Log.dev(TAG, "server feed failed ${e.javaClass.simpleName}", e)
+                null
+            } catch (e: IllegalArgumentException) {
+                Log.dev(TAG, "server feed invalid ${e.javaClass.simpleName}", e)
+                null
+            } catch (e: IllegalStateException) {
+                Log.dev(TAG, "server feed state failure ${e.javaClass.simpleName}", e)
+                null
             }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.dev(TAG, "server feed failed ${e.javaClass.simpleName}")
-            null
-        }
         return fetched?.takeIf { it.unchanged || it.articles.isNotEmpty() }
     }
 
     /**
-     * Fallback crawl: fetches every source in parallel; each
+     * Fallback crawl: fetches sources with bounded concurrency; each
      * source publishes to Room as soon as it lands. Returns the names
      * of sources that failed or timed out (a failing source never
      * fails the refresh).
      */
-    suspend fun refreshFromSources(sources: List<NewsSource>): List<String> = coroutineScope {
-        val failed = sources.map { source ->
-            async { fetchAndPublish(source) }
-        }.awaitAll().filterNotNull()
-        if (sources.isNotEmpty()) dao.pruneArticles(keep = MAX_CACHED_ARTICLES)
-        failed
-    }
+    suspend fun refreshFromSources(sources: List<NewsSource>): List<String> =
+        coroutineScope {
+            val permits = Semaphore(MAX_CONCURRENT_SOURCES)
+            val failed =
+                sources
+                    .map { source ->
+                        async { permits.withPermit { fetchAndPublish(source) } }
+                    }.awaitAll()
+                    .filterNotNull()
+            if (sources.isNotEmpty()) dao.pruneArticles(keep = MAX_CACHED_ARTICLES)
+            failed
+        }
 
     /**
      * On-device search over the local corpus only (no server search):
@@ -173,58 +216,72 @@ class NewsRepository internal constructor(
      * already-downloaded bodies. Ranked by [NewsSearch] (title hits
      * first, then source/keyword, then body-only); see its ceiling doc.
      */
-    suspend fun search(query: String): List<CachedArticle> {
-        val terms = query.trim().lowercase().split(Regex("\\s+")).filter { it.length >= 2 }
-        if (terms.isEmpty()) return emptyList()
-        val stubsByUrl = LinkedHashMap<String, CachedArticle>()
-        val bodyHits = mutableSetOf<String>()
-        for (term in terms) {
-            dao.searchStubHits(term).forEach { stubsByUrl[it.url] = it }
-            bodyHits += dao.bodyHitUrls(term)
-        }
-        // Source-name hits: resolve matching catalog names/ids, then pull their stubs.
-        val matchingSourceIds = SourceCatalog.sources
-            .filter { source -> terms.any { source.name.lowercase().contains(it) || source.id.contains(it) } }
-            .map { it.id }
-        if (matchingSourceIds.isNotEmpty()) {
-            matchingSourceIds.chunked(SQLITE_MAX_BIND_PARAMS).forEach { chunk ->
-                dao.articlesForSources(chunk).forEach { stubsByUrl[it.url] = it }
+    suspend fun search(query: String): List<CachedArticle> =
+        withContext(feedDispatcher) {
+            val terms =
+                query
+                    .trim()
+                    .lowercase()
+                    .split(Regex("\\s+"))
+                    .filter { it.length >= 2 }
+            if (terms.isEmpty()) return@withContext emptyList()
+            val stubsByUrl = LinkedHashMap<String, CachedArticle>()
+            val bodyHits = mutableSetOf<String>()
+            for (term in terms) {
+                dao.searchStubHits(term).forEach { stubsByUrl[it.url] = it }
+                bodyHits += dao.bodyHitUrls(term)
             }
-        }
-        // Body-only hits may be stubs the title/keyword queries missed.
-        val missingBodyUrls = bodyHits.filter { it !in stubsByUrl }
-        if (missingBodyUrls.isNotEmpty()) {
-            missingBodyUrls.chunked(SQLITE_MAX_BIND_PARAMS).forEach { chunk ->
-                dao.articlesByUrls(chunk).forEach { stubsByUrl[it.url] = it }
+            // Source-name hits: resolve matching catalog names/ids, then pull their stubs.
+            val matchingSourceIds =
+                SourceCatalog.sources
+                    .filter { source -> terms.any { source.name.lowercase().contains(it) || source.id.contains(it) } }
+                    .map { it.id }
+            if (matchingSourceIds.isNotEmpty()) {
+                matchingSourceIds.chunked(SQLITE_MAX_BIND_PARAMS).forEach { chunk ->
+                    dao.articlesForSources(chunk).forEach { stubsByUrl[it.url] = it }
+                }
             }
+            // Body-only hits may be stubs the title/keyword queries missed.
+            val missingBodyUrls = bodyHits.filter { it !in stubsByUrl }
+            if (missingBodyUrls.isNotEmpty()) {
+                missingBodyUrls.chunked(SQLITE_MAX_BIND_PARAMS).forEach { chunk ->
+                    dao.articlesByUrls(chunk).forEach { stubsByUrl[it.url] = it }
+                }
+            }
+            val candidates =
+                stubsByUrl.values.map { article ->
+                    NewsSearch.Candidate(
+                        article = article.toFeedArticle(),
+                        sourceName = SourceCatalog.byId(article.sourceId)?.name ?: article.sourceId,
+                        bodyHit = article.url in bodyHits,
+                    )
+                }
+            val rankedUrls = NewsSearch.rank(query, candidates).map { it.url }
+            val byUrl = stubsByUrl.toMap()
+            rankedUrls.mapNotNull { byUrl[it] }
         }
-        val candidates = stubsByUrl.values.map { article ->
-            NewsSearch.Candidate(
-                article = article.toFeedArticle(),
-                sourceName = SourceCatalog.byId(article.sourceId)?.name ?: article.sourceId,
-                bodyHit = article.url in bodyHits,
-            )
-        }
-        val rankedUrls = NewsSearch.rank(query, candidates).map { it.url }
-        val byUrl = stubsByUrl.toMap()
-        return rankedUrls.mapNotNull { byUrl[it] }
-    }
 
     /** Fetches + publishes one source; returns its name on failure/timeout, else null. */
     private suspend fun fetchAndPublish(source: NewsSource): String? {
         val startedNanos = System.nanoTime()
         Log.dev(TAG, "refresh source=${source.id} started")
-        val articles = try {
-            withTimeoutOrNull(sourceTimeoutMs) {
-                withContext(feedDispatcher) { fetchFeed(source.feedUrl, source.id, depth = 0) }
+        val articles =
+            try {
+                withTimeoutOrNull(sourceTimeoutMs) {
+                    withContext(feedDispatcher) { fetchFeed(source.feedUrl, source.id, depth = 0) }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: IOException) {
+                logSourceFailure(source.id, startedNanos, e)
+                return source.name
+            } catch (e: IllegalArgumentException) {
+                logSourceFailure(source.id, startedNanos, e)
+                return source.name
+            } catch (e: IllegalStateException) {
+                logSourceFailure(source.id, startedNanos, e)
+                return source.name
             }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            val elapsedMs = (System.nanoTime() - startedNanos) / 1_000_000
-            Log.dev(TAG, "refresh source=${source.id} failed ${e.javaClass.simpleName} after ${elapsedMs}ms")
-            return source.name
-        }
         val elapsedMs = (System.nanoTime() - startedNanos) / 1_000_000
         if (articles == null) {
             Log.dev(TAG, "refresh source=${source.id} failed timeout after ${elapsedMs}ms")
@@ -237,6 +294,15 @@ class NewsRepository internal constructor(
         return null
     }
 
+    private fun logSourceFailure(
+        sourceId: String,
+        startedNanos: Long,
+        error: Throwable,
+    ) {
+        val elapsedMs = (System.nanoTime() - startedNanos) / 1_000_000
+        Log.dev(TAG, "refresh source=$sourceId failed ${error.javaClass.simpleName} after ${elapsedMs}ms", error)
+    }
+
     /**
      * Upserts one landed batch, preserving existing bookmark flags.
      * Returns false (and writes nothing) when the batch is already the
@@ -246,25 +312,34 @@ class NewsRepository internal constructor(
      */
     private suspend fun publish(articles: List<FeedArticle>): Boolean {
         val now = System.currentTimeMillis()
-        val bookmarked = articles.map { it.url }
-            .chunked(SQLITE_MAX_BIND_PARAMS)
-            .flatMap { dao.bookmarkedUrls(it) }
-            .toSet()
-        val rows = articles.map { article ->
-            CachedArticle(
-                url = article.url, sourceId = article.sourceId, title = article.title,
-                publishedAtMillis = article.publishedAtMillis, imageUrl = article.imageUrl,
-                keywords = article.keywords.joinToString(","),
-                fetchedAtMillis = now, bookmarked = article.url in bookmarked,
-                storyId = article.serverStoryId, storyOneLiner = article.storyOneLiner,
-                storyTitle = article.serverStoryTitle,
-                topics = article.topics.joinToString(","),
-            )
-        }
+        val bookmarked =
+            articles
+                .map { it.url }
+                .chunked(SQLITE_MAX_BIND_PARAMS)
+                .flatMap { dao.bookmarkedUrls(it) }
+                .toSet()
+        val rows =
+            articles.map { article ->
+                CachedArticle(
+                    url = article.url,
+                    sourceId = article.sourceId,
+                    title = article.title,
+                    publishedAtMillis = article.publishedAtMillis,
+                    imageUrl = article.imageUrl,
+                    keywords = article.keywords.joinToString(","),
+                    fetchedAtMillis = now,
+                    bookmarked = article.url in bookmarked,
+                    storyId = article.serverStoryId,
+                    storyOneLiner = article.storyOneLiner,
+                    storyTitle = article.serverStoryTitle,
+                    topics = article.topics.joinToString(","),
+                )
+            }
         val existingByUrl = dao.allArticles().associateBy { it.url }
-        val unchanged = rows.all { row ->
-            existingByUrl[row.url]?.let { it.copy(fetchedAtMillis = row.fetchedAtMillis) == row } == true
-        }
+        val unchanged =
+            rows.all { row ->
+                existingByUrl[row.url]?.let { it.copy(fetchedAtMillis = row.fetchedAtMillis) == row } == true
+            }
         if (unchanged) return false
         dao.upsertArticles(rows)
         return true
@@ -276,21 +351,28 @@ class NewsRepository internal constructor(
      * [MAX_INDEX_DEPTH] levels deep). Runs in the caller's context —
      * [fetchAndPublish] confines it to [feedDispatcher].
      */
-    private suspend fun fetchFeed(url: String, sourceId: String, depth: Int): List<FeedArticle> {
+    private suspend fun fetchFeed(
+        url: String,
+        sourceId: String,
+        depth: Int,
+    ): List<FeedArticle> {
         val parsed = SitemapParser.parse(fetch(url), sourceId)
         if (parsed.childSitemaps.isEmpty() || depth >= MAX_INDEX_DEPTH) return parsed.articles
         // Indexes list newest child first; the first few carry today's news.
         return coroutineScope {
-            parsed.childSitemaps.take(MAX_INDEX_CHILDREN).map { child ->
-                async {
-                    runCatching { fetchFeed(child, sourceId, depth + 1) }
-                        .getOrElse {
-                            if (it is CancellationException) throw it
-                            Log.dev(TAG, "refresh source=$sourceId child fetch failed url=$child")
-                            emptyList()
-                        }
-                }
-            }.awaitAll().flatten()
+            parsed.childSitemaps
+                .take(MAX_INDEX_CHILDREN)
+                .map { child ->
+                    async {
+                        runCatching { fetchFeed(child, sourceId, depth + 1) }
+                            .getOrElse {
+                                if (it is CancellationException) throw it
+                                Log.dev(TAG, "refresh source=$sourceId child fetch failed url=$child")
+                                emptyList()
+                            }
+                    }
+                }.awaitAll()
+                .flatten()
         }
     }
 
@@ -303,11 +385,13 @@ class NewsRepository internal constructor(
         return extracted
     }
 
+    /** Singleton accessor and crawl/cache sizing constants for [NewsRepository]. */
     companion object {
         private const val TAG = "NewsRepository"
 
         /** Overall per-source budget: fetch + follow index + parse + publish. */
         const val SOURCE_TIMEOUT_MS = 20_000L
+        private const val MAX_CONCURRENT_SOURCES = 16
         private const val MAX_INDEX_DEPTH = 2
         private const val MAX_INDEX_CHILDREN = 3
         private const val MAX_ARTICLES_PER_SOURCE = 200
@@ -329,26 +413,41 @@ class NewsRepository internal constructor(
     }
 }
 
-internal fun CachedArticle.toFeedArticle(): FeedArticle = FeedArticle(
-    url = url, sourceId = sourceId, title = title, publishedAtMillis = publishedAtMillis,
-    imageUrl = imageUrl,
-    keywords = keywords.split(",").map { it.trim() }.filter { it.isNotEmpty() },
-    language = SourceCatalog.byId(sourceId)?.language,
-    serverStoryId = storyId, storyOneLiner = storyOneLiner, serverStoryTitle = storyTitle,
-    topics = topics.split(",").map { it.trim() }.filter { it.isNotEmpty() },
-)
+internal fun CachedArticle.toFeedArticle(): FeedArticle =
+    FeedArticle(
+        url = url,
+        sourceId = sourceId,
+        title = title,
+        publishedAtMillis = publishedAtMillis,
+        imageUrl = imageUrl,
+        keywords = keywords.split(",").map { it.trim() }.filter { it.isNotEmpty() },
+        language = SourceCatalog.byId(sourceId)?.language,
+        serverStoryId = storyId,
+        storyOneLiner = storyOneLiner,
+        serverStoryTitle = storyTitle,
+        topics = topics.split(",").map { it.trim() }.filter { it.isNotEmpty() },
+    )
 
-internal fun ExtractedArticle.toCached(json: Json): CachedBody = CachedBody(
-    url = url, title = title, byline = byline, publishedAtMillis = publishedAtMillis,
-    heroImageUrl = heroImageUrl,
-    blocksJson = json.encodeToString(ListSerializer(ArticleBlock.serializer()), blocks),
-    fetchedAtMillis = System.currentTimeMillis(),
-)
+internal fun ExtractedArticle.toCached(json: Json): CachedBody =
+    CachedBody(
+        url = url,
+        title = title,
+        byline = byline,
+        publishedAtMillis = publishedAtMillis,
+        heroImageUrl = heroImageUrl,
+        blocksJson = json.encodeToString(ListSerializer(ArticleBlock.serializer()), blocks),
+        fetchedAtMillis = System.currentTimeMillis(),
+    )
 
-internal fun CachedBody.toExtracted(json: Json): ExtractedArticle = ExtractedArticle(
-    url = url, title = title, byline = byline, publishedAtMillis = publishedAtMillis,
-    heroImageUrl = heroImageUrl,
-    blocks = runCatching {
-        json.decodeFromString(ListSerializer(ArticleBlock.serializer()), blocksJson)
-    }.getOrDefault(emptyList()),
-)
+internal fun CachedBody.toExtracted(json: Json): ExtractedArticle =
+    ExtractedArticle(
+        url = url,
+        title = title,
+        byline = byline,
+        publishedAtMillis = publishedAtMillis,
+        heroImageUrl = heroImageUrl,
+        blocks =
+            runCatching {
+                json.decodeFromString(ListSerializer(ArticleBlock.serializer()), blocksJson)
+            }.getOrDefault(emptyList()),
+    )

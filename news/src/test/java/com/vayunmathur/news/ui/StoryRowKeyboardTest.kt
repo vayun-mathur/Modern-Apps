@@ -32,12 +32,13 @@ class StoryRowKeyboardTest {
     @Test fun enterActivatesCard_tabReachesBookmark_enterTogglesIt() {
         var clicks = 0
         var toggles = 0
-        val article = FeedArticle(
-            url = "https://example.com/a",
-            sourceId = "bbc",
-            title = "Keyboard story",
-            publishedAtMillis = 0L,
-        )
+        val article =
+            FeedArticle(
+                url = "https://example.com/a",
+                sourceId = "bbc",
+                title = "Keyboard story",
+                publishedAtMillis = 0L,
+            )
         rule.setContent {
             StoryRow(
                 story = Story(id = "s1", representative = article, articles = listOf(article)),
@@ -64,8 +65,14 @@ class StoryRowKeyboardTest {
     }
 
     @Test fun cardShowsSourceCountOnly_noLeadSourceName() {
-        fun art(source: String, url: String) = FeedArticle(
-            url = url, sourceId = source, title = "Headline $url", publishedAtMillis = 0L,
+        fun art(
+            source: String,
+            url: String,
+        ) = FeedArticle(
+            url = url,
+            sourceId = source,
+            title = "Headline $url",
+            publishedAtMillis = 0L,
         )
         val articles = listOf(art("bbc", "https://e/1"), art("dw", "https://e/2"), art("npr", "https://e/3"))
         rule.setContent {
@@ -84,9 +91,13 @@ class StoryRowKeyboardTest {
     }
 
     @Test fun singletonCardShowsOneSource() {
-        val article = FeedArticle(
-            url = "https://example.com/a", sourceId = "bbc", title = "Solo story", publishedAtMillis = 0L,
-        )
+        val article =
+            FeedArticle(
+                url = "https://example.com/a",
+                sourceId = "bbc",
+                title = "Solo story",
+                publishedAtMillis = 0L,
+            )
         rule.setContent {
             StoryRow(
                 story = Story(id = "s1", representative = article, articles = listOf(article)),
