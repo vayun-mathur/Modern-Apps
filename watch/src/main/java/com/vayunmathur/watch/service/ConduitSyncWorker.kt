@@ -8,9 +8,8 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
 import com.vayunmathur.library.wearlink.conduit.ConduitRuntime
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
 
 internal fun shouldRunPeriodicSync(linkState: String): Boolean = linkState == ConduitProtocol.STATUS_CONNECTED
@@ -30,10 +29,13 @@ class ConduitSyncWorker(
         if (!shouldRunPeriodicSync(ConduitRuntime.state.value.linkState)) {
             return Result.success()
         }
-        ConduitSyncScheduler(applicationContext, CoroutineScope(SupervisorJob() + Dispatchers.IO)).dispatchAll()
+        withContext(Dispatchers.IO) {
+            ConduitSyncScheduler.dispatchAll(applicationContext)
+        }
         return Result.success()
     }
 
+    /** Scheduling entry point for [ConduitSyncWorker]. */
     companion object {
         private const val UNIQUE_NAME = "conduit_sync_trigger"
 

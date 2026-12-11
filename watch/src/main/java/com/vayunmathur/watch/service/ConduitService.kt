@@ -3,6 +3,7 @@ package com.vayunmathur.watch.service
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -19,6 +20,7 @@ import com.vayunmathur.library.wearlink.conduit.ConduitRuntime
 import com.vayunmathur.library.wearlink.conduit.ConduitStartMode
 import com.vayunmathur.library.wearlink.conduit.ForegroundPromotion
 import com.vayunmathur.library.wearlink.conduit.startWithForegroundFallback
+import com.vayunmathur.watch.MainActivity
 import com.vayunmathur.watch.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -149,6 +151,8 @@ class ConduitService : Service() {
 
     override fun onDestroy() {
         scope.cancel()
+        MediaSessionBridge.stop()
+        WatchFacesBridge.stop()
         host.stop()
         super.onDestroy()
     }
@@ -193,14 +197,27 @@ class ConduitService : Service() {
         }
     }
 
-    private fun buildNotification(): Notification =
-        NotificationCompat
+    private fun buildNotification(): Notification {
+        val openIntent =
+            Intent(this, MainActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            }
+        val contentIntent =
+            PendingIntent.getActivity(
+                this,
+                0,
+                openIntent,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+        return NotificationCompat
             .Builder(this, CHANNEL_ID)
             .setContentTitle(getString(R.string.conduit_notification_title))
             .setContentText(getString(R.string.conduit_notification_text))
             .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
+            .setContentIntent(contentIntent)
             .setOngoing(true)
             .build()
+    }
 
     private fun createChannel() {
         val manager = getSystemService(NotificationManager::class.java) ?: return
@@ -213,6 +230,7 @@ class ConduitService : Service() {
         )
     }
 
+    /** Lifecycle entry points and startup readiness state for [ConduitService]. */
     companion object {
         private const val TAG = "WatchConduitService"
         private const val CHANNEL_ID = "watch_conduit"

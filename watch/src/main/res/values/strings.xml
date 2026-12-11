@@ -14,10 +14,13 @@
     <string name="link_state_failed">Failed</string>
     <string name="peer_label">Watch: %1$s</string>
     <string name="grant_permission">Allow Bluetooth</string>
+    <string name="bluetooth_permission_denied">Bluetooth permission is required to connect to your watch.</string>
+    <string name="bluetooth_permission_unavailable">Permission prompt unavailable</string>
     <string name="registered_apps">Registered apps</string>
     <string name="no_apps">No registered apps</string>
     <string name="cached_items">Cached items: %1$d</string>
     <string name="traffic">Msgs %1$d↑ %2$d↓ · Data %3$d↑ %4$d↓ · Streams %5$d↑ %6$d↓</string>
+    <string name="traffic_content_description">Messages: %1$d sent, %2$d received. Data: %3$d sent, %4$d received. Streams: %5$d sent, %6$d received.</string>
     <string name="media_controls">Media controls</string>
     <string name="media_listener_needed">Allow notification access to control media on your watch.</string>
     <string name="grant_listener">Allow notification access</string>
@@ -36,5 +39,8 @@
     <string name="face_add_to_watch">Add to watch</string>
     <string name="face_push_sent">Adding face to watch</string>
     <string name="face_confirm_on_watch">Confirm on your watch</string>
+    <string name="face_send_failed">Could not send request to watch</string>
+    <string name="face_preview_content_description">%1$s watch face preview</string>
+    <string name="face_action_content_description">%1$s: %2$s</string>
     <string name="faces_watch_disconnected">Watch not connected</string>
 </resources>

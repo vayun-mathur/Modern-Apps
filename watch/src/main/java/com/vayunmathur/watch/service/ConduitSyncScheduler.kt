@@ -11,6 +11,7 @@ import com.vayunmathur.library.wearlink.conduit.ConduitSync
 import com.vayunmathur.library.wearlink.conduit.ConduitSyncDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Persisted supplement to package-manager discovery: every appId that
@@ -22,27 +23,44 @@ import kotlinx.coroutines.launch
  * registered before ever declaring a sync-trigger receiver.
  */
 object ConduitSyncRegistry {
+    private const val TAG = "ConduitSyncRegistry"
     private const val PREFS = "conduit_sync_registry"
 
     fun load(context: Context): Map<String, String> =
-        context
-            .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .all
-            .entries
-            .mapNotNull { (key, value) ->
-                (value as? String)?.takeIf { it != ConduitSync.SENDER_PACKAGE }?.let { key to it }
-            }.toMap()
+        runCatching {
+            context
+                .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .all
+                .entries
+                .mapNotNull { (key, value) ->
+                    val pkg = value as? String
+                    if (key.isBlank() || pkg.isNullOrBlank() || pkg == ConduitSync.SENDER_PACKAGE) {
+                        null
+                    } else {
+                        key to pkg
+                    }
+                }.toMap()
+        }.onFailure { err ->
+            Log.status(TAG, "conduit sync registry load failed: ${err.message}")
+        }.getOrDefault(emptyMap())
 
     /** Merge [packages] into the persisted registry; returns the full registry. */
     fun record(
         context: Context,
         packages: Map<String, String>,
     ): Map<String, String> {
-        val external = packages.filterValues { it != ConduitSync.SENDER_PACKAGE }
+        val external =
+            packages.filter { (appId, pkg) ->
+                appId.isNotBlank() && pkg.isNotBlank() && pkg != ConduitSync.SENDER_PACKAGE
+            }
         if (external.isNotEmpty()) {
-            val editor = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            for ((appId, pkg) in external) editor.putString(appId, pkg)
-            editor.apply()
+            runCatching {
+                val editor = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                for ((appId, pkg) in external) editor.putString(appId, pkg)
+                editor.apply()
+            }.onFailure { err ->
+                Log.status(TAG, "conduit sync registry record failed: ${err.message}")
+            }
         }
         return load(context)
     }
@@ -139,25 +157,20 @@ internal class ConduitSyncPlanner(
  * and need no scheduler involvement.
  */
 class ConduitSyncScheduler(
-    private val context: Context,
+    context: Context,
     private val scope: CoroutineScope,
 ) {
     private val appContext = context.applicationContext
 
-    private val dispatcher =
-        ConduitSyncDispatcher(
-            send = { appId, packageName -> sendTrigger(appId, packageName) },
-            discover = { discoverSyncPackages() },
-        )
+    private val dispatcher = createDispatcher(appContext)
 
-    private var started = false
+    private val started = AtomicBoolean(false)
 
     fun start() {
-        if (started) return
-        started = true
-        runCatching { ConduitSyncWorker.schedule(appContext) }
-            .onFailure { Log.status(TAG, "periodic sync worker schedule failed: ${it.message}") }
+        if (!started.compareAndSet(false, true)) return
         scope.launch {
+            runCatching { ConduitSyncWorker.schedule(appContext) }
+                .onFailure { Log.status(TAG, "periodic sync worker schedule failed: ${it.message}") }
             val planner = ConduitSyncPlanner(initialRecordedPackages = ConduitSyncRegistry.load(appContext))
             ConduitRuntime.state.collect { snapshot ->
                 val plan = planner.onSnapshot(snapshot, SystemClock.elapsedRealtime())
@@ -175,56 +188,77 @@ class ConduitSyncScheduler(
         }
     }
 
-    /** Trigger every sync-capable app (the periodic worker's entry). */
+    /** Trigger every sync-capable app. */
     fun dispatchAll() {
         val delivered = dispatcher.dispatchAll(ConduitSyncRegistry.load(appContext))
         Log.status(TAG, "sync trigger delivered to $delivered")
     }
 
-    /**
-     * Packages declaring a broadcast receiver for [ConduitSync.ACTION]
-     * under the [ConduitSync.PERMISSION] signature permission — the
-     * sync-capable phone apps, including ones that have never run (and
-     * so never registered) since install/reboot. Their manifest
-     * receivers wake them when the package-addressed trigger arrives.
-     */
-    private fun discoverSyncPackages(): List<String> =
-        runCatching {
-            val intent = Intent(ConduitSync.ACTION)
-            appContext.packageManager
-                .queryBroadcastReceivers(intent, 0)
-                .filter { it.activityInfo?.permission == ConduitSync.PERMISSION }
-                .mapNotNull { it.activityInfo?.packageName }
-                .filter { it != ConduitSync.SENDER_PACKAGE }
-                .distinct()
-        }.getOrDefault(emptyList())
-
-    private fun sendTrigger(
-        appId: String,
-        packageName: String,
-    ): Boolean {
-        if (packageName == ConduitSync.SENDER_PACKAGE) return false
-        // Tolerates an app uninstalled between discovery and this send.
-        val installed =
-            runCatching {
-                appContext.packageManager.getPackageInfo(packageName, 0)
-                true
-            }.getOrDefault(false)
-        if (!installed) return false
-        val intent =
-            Intent(ConduitSync.ACTION).apply {
-                setPackage(packageName)
-                // Wake stopped (never-launched / force-stopped) apps too:
-                // without this flag the platform drops the broadcast.
-                addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES)
-                putExtra(ConduitSync.EXTRA_APP_ID, appId)
-            }
-        // Only receivers holding the signature permission may receive it.
-        appContext.sendBroadcast(intent, ConduitSync.PERMISSION)
-        return true
-    }
-
+    /** Stateless one-shot sync dispatch and constants for [ConduitSyncScheduler]. */
     companion object {
         private const val TAG = "ConduitSyncScheduler"
+
+        /** Trigger every sync-capable app without owning a coroutine scope (periodic worker entry). */
+        fun dispatchAll(context: Context) {
+            val appContext = context.applicationContext
+            val delivered = createDispatcher(appContext).dispatchAll(ConduitSyncRegistry.load(appContext))
+            Log.status(TAG, "sync trigger delivered to $delivered")
+        }
+
+        private fun createDispatcher(appContext: Context): ConduitSyncDispatcher =
+            ConduitSyncDispatcher(
+                send = { appId, packageName -> sendTrigger(appContext, appId, packageName) },
+                discover = { discoverSyncPackages(appContext) },
+            )
+
+        /**
+         * Packages declaring a broadcast receiver for [ConduitSync.ACTION]
+         * under the [ConduitSync.PERMISSION] signature permission — the
+         * sync-capable phone apps, including ones that have never run (and
+         * so never registered) since install/reboot. Their manifest
+         * receivers wake them when the package-addressed trigger arrives.
+         */
+        private fun discoverSyncPackages(appContext: Context): List<String> =
+            runCatching {
+                val intent = Intent(ConduitSync.ACTION)
+                appContext.packageManager
+                    .queryBroadcastReceivers(intent, 0)
+                    .filter { it.activityInfo?.permission == ConduitSync.PERMISSION }
+                    .mapNotNull { it.activityInfo?.packageName }
+                    .filter { it != ConduitSync.SENDER_PACKAGE }
+                    .distinct()
+            }.onFailure { err ->
+                Log.status(TAG, "sync package discovery failed: ${err.message}")
+            }.getOrDefault(emptyList())
+
+        private fun sendTrigger(
+            appContext: Context,
+            appId: String,
+            packageName: String,
+        ): Boolean {
+            if (packageName == ConduitSync.SENDER_PACKAGE) return false
+            // Tolerates an app uninstalled between discovery and this send.
+            val installed =
+                runCatching {
+                    appContext.packageManager.getPackageInfo(packageName, 0)
+                    true
+                }.getOrDefault(false)
+            if (!installed) return false
+            val intent =
+                Intent(ConduitSync.ACTION).apply {
+                    setPackage(packageName)
+                    // Wake stopped (never-launched / force-stopped) apps too:
+                    // without this flag the platform drops the broadcast.
+                    addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES)
+                    putExtra(ConduitSync.EXTRA_APP_ID, appId)
+                }
+            // Only receivers holding the signature permission may receive it.
+            return runCatching {
+                appContext.sendBroadcast(intent, ConduitSync.PERMISSION)
+                true
+            }.onFailure { err ->
+                Log.status(TAG, "sync broadcast to $packageName failed: ${err.message}")
+            }.getOrDefault(false)
+        }
     }
 }

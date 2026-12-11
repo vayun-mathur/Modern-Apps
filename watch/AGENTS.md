@@ -23,7 +23,8 @@ service.
 **Architecture / data-flow:** `service/ConduitService` (foreground,
 `connectedDevice`) hosts `ConduitHost` -> `ConduitRouter`, which
 routes by first path segment between local Messenger clients and
-the peer. `platform/BootReceiver` restarts it on boot/replacement.
+the peer, and stops `MediaSessionBridge` and `WatchFacesBridge` in
+`onDestroy()`. `platform/BootReceiver` restarts it on boot/replacement.
 Foreground promotion is best-effort via `:library:wearlink`
 `ForegroundPromotion`: a background start denied foreground state
 keeps the plain started/bound service, its dial loop and the sync
@@ -31,9 +32,10 @@ scheduler running, and promotion retries on the next start command
 or bind; `ConduitService.start` falls back from
 `startForegroundService` to a plain start so boot/replacement
 receivers never throw.
-The single status screen renders `ConduitRuntime.state` (link state,
-registered apps, per-app counters) and offers the Bluetooth
-permission grant.
+The status screen (`ui/WatchStatusContent`) renders `ConduitRuntime.state`
+(link state, registered apps, per-app counters) inside
+`DesktopMaxWidthContainer` with a two-column wide-screen layout on
+medium+ widths, and offers the Bluetooth permission grant.
 **Media controls (phone half):** `service/MediaNotificationListenerService`
 holds the user-granted notification-listener component that makes
 `service/MediaSessionBridge` a valid `MediaSessionManager.getActiveSessions`
@@ -63,21 +65,23 @@ the appId.
 **Watch faces (phone side):** The `Faces` route (`ui/FacesScreen` →
 `ui/FacesContent`) renders the face catalogue the watch publishes over
 the conduit (appId `watchfaces`, shared types in `:library:wearlink`
-`watchfaces/`): every installed face's label/component, our 34 faces
-with preview art decoded from this app's own bundled copies of the
-provider preview vectors (`platform/FacePreviews`, keyed by service
-simple class name), and the watch's hint-matched current face when it
-identifies one (unidentified means no badge, never a guess). Tapping a
-face sends a select request via `service/WatchFacesBridge`; the watch
-delivers the picker open through a background-launch-safe pending
-intent (tappable notification fallback) and the user confirms the
-switch there. No public Wear OS API lets a third-party app set the current
-face, so this app never claims to set it. The route is also the
-only place faces are added: its "Add watch face" section lists
-the Watch Face Push faces (`PushFaces` in `:library:wearlink`
-`watchfaces/`), and "Add to watch" sends a `PUSH_FACE` op; the
-watch pushes its bundled validated APK into the system carousel.
-The watch app has no add-face UI and never pushes on open.
+`watchfaces/`) in an adaptive `LazyVerticalGrid` (single column on
+phones, multi-column on tablets/foldables): every installed face's
+label/component, our 34 faces with preview art decoded off the main
+thread from this app's own bundled copies of the provider preview
+vectors (`platform/FacePreviews`, keyed by service simple class name),
+and the watch's hint-matched current face when it identifies one
+(unidentified means no badge, never a guess). Tapping a face sends a
+select request via `service/WatchFacesBridge`; the watch delivers the
+picker open through a background-launch-safe pending intent (tappable
+notification fallback) and the user confirms the switch there. No
+public Wear OS API lets a third-party app set the current face, so this
+app never claims to set it. The route is also the only place faces are
+added: its "Add watch face" section lists the Watch Face Push faces
+(`PushFaces` in `:library:wearlink` `watchfaces/`), and "Add to watch"
+sends a `PUSH_FACE` op; the watch pushes its bundled validated APK into
+the system carousel. The watch app has no add-face UI and never pushes
+on open.
 **Entry points + reading order:** `Route` (`Loading` resolves in place to `Status` once `ConduitService.hasLoaded` emits) → `MainActivity.kt`
 → `Navigation.kt` (`rememberLoadingNavBackStack` with `LoadingPage()` rendering `ui/WatchLoadingScreen.kt`) → `ui/WatchStatusScreen.kt`; service side:
 `service/ConduitService.kt` → `:library:wearlink` conduit package.
@@ -99,20 +103,22 @@ The watch app has no add-face UI and never pushes on open.
 - com/vayunmathur/watch/MainActivity.kt
 - com/vayunmathur/watch/Navigation.kt
 - com/vayunmathur/watch/Route.kt
-### service/ — conduit host + media bridge
+### service/ — conduit host, sync scheduler, media + face bridges
 - com/vayunmathur/watch/service/ConduitService.kt
+- com/vayunmathur/watch/service/ConduitSyncScheduler.kt
+- com/vayunmathur/watch/service/ConduitSyncWorker.kt
 - com/vayunmathur/watch/service/MediaNotificationListenerService.kt
 - com/vayunmathur/watch/service/MediaSessionBridge.kt
-### platform/ — boot restart
+- com/vayunmathur/watch/service/WatchFacesBridge.kt — watchfaces conduit client (catalogue in, select/push ops out)
+### platform/ — boot restart + face previews
 - com/vayunmathur/watch/platform/BootReceiver.kt
-### ui/ — status + media screens
+- com/vayunmathur/watch/platform/FacePreviews.kt — own-face preview resource map + cached bitmap decoding
+### ui/ — status, media, and face screens
 - com/vayunmathur/watch/ui/WatchLoadingScreen.kt — stateless startup loading screen for `Route.Loading` (home app bar + scaffold refresh indicator, clean empty body)
 - com/vayunmathur/watch/ui/WatchStatusScreen.kt + WatchStatusContent.kt
 - com/vayunmathur/watch/ui/MediaControlsScreen.kt
 - com/vayunmathur/watch/ui/MediaControlsContent.kt
-- com/vayunmathur/watch/ui/FacesScreen.kt + FacesContent.kt — face catalogue; taps send select requests
-- com/vayunmathur/watch/service/WatchFacesBridge.kt — watchfaces conduit client (catalogue in, select ops out)
-- com/vayunmathur/watch/platform/FacePreviews.kt — own-face preview resource map + bitmap decoding
+- com/vayunmathur/watch/ui/FacesScreen.kt + FacesContent.kt — adaptive face catalogue grid; taps send select/push requests
 
 ## Verify (this module only)
 ```

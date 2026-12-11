@@ -7,6 +7,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.rememberLoadingNavBackStack
@@ -26,11 +29,18 @@ fun Navigation() {
             target = { Route.Status },
         )
     val context = LocalContext.current
+    val messenger = rememberMessenger()
+    val permissionDeniedText = stringResource(R.string.bluetooth_permission_denied)
+    val permissionUnavailableText = stringResource(R.string.bluetooth_permission_unavailable)
     val permissionLauncher =
         rememberLauncherForActivityResult(
             ActivityResultContracts.RequestPermission(),
         ) { granted ->
-            if (granted) ConduitService.start(context)
+            if (granted) {
+                ConduitService.start(context)
+            } else {
+                messenger.show(permissionDeniedText)
+            }
         }
     MainNavigation(backStack) {
         entry<Route.Loading>(metadata = LoadingPage()) {
@@ -45,7 +55,12 @@ fun Navigation() {
         entry<Route.Status> {
             WatchStatusScreen(
                 onGrantPermission = {
-                    permissionLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT)
+                    runCatching {
+                        permissionLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT)
+                    }.onFailure { err ->
+                        Log.status("WatchNavigation", "bluetooth permission request launch failed: ${err.message}")
+                        messenger.show(permissionUnavailableText)
+                    }
                 },
                 onOpenMedia = { backStack.pushOrReplace(Route.Media) },
                 onOpenFaces = { backStack.pushOrReplace(Route.Faces) },

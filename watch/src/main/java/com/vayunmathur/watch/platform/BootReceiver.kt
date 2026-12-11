@@ -3,7 +3,11 @@ package com.vayunmathur.watch.platform
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.watch.service.ConduitService
+
+internal fun isSupportedBootAction(action: String?): Boolean =
+    action == Intent.ACTION_BOOT_COMPLETED || action == Intent.ACTION_MY_PACKAGE_REPLACED
 
 /**
  * Restarts the conduit service after boot or app replacement. The
@@ -14,12 +18,17 @@ import com.vayunmathur.watch.service.ConduitService
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(
         context: Context,
-        intent: Intent,
+        intent: Intent?,
     ) {
-        when (intent.action) {
-            Intent.ACTION_BOOT_COMPLETED,
-            Intent.ACTION_MY_PACKAGE_REPLACED,
-            -> runCatching { ConduitService.start(context) }
-        }
+        if (!isSupportedBootAction(intent?.action)) return
+        runCatching { ConduitService.start(context) }
+            .onFailure { err ->
+                Log.status(TAG, "conduit boot start failed: ${err.message}")
+            }
+    }
+
+    /** Constants for [BootReceiver]. */
+    companion object {
+        private const val TAG = "WatchBootReceiver"
     }
 }

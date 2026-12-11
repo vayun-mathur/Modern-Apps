@@ -24,17 +24,21 @@ import com.vayunmathur.library.wearlink.mediacontrols.capMediaSession
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import java.util.concurrent.atomic.AtomicLong
 
 internal const val PLAYBACK_POSITION_UNKNOWN_MS = -1L
+internal const val MAX_ADJUST_VOLUME_STEPS = 5
 
 /**
  * Computes the live extrapolated playback position at [elapsedRealtimeMs].
@@ -119,7 +123,8 @@ internal fun supportsPause(actions: Long): Boolean =
     actions and (PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE) != 0L
 
 /** Bounded signed step count in `-5..5` for `ADJUST_VOLUME`, safe even for `Int.MIN_VALUE`. */
-internal fun clampAdjustVolumeSteps(volumeDelta: Int): Int = volumeDelta.coerceIn(-5, 5)
+internal fun clampAdjustVolumeSteps(volumeDelta: Int): Int =
+    volumeDelta.coerceIn(-MAX_ADJUST_VOLUME_STEPS, MAX_ADJUST_VOLUME_STEPS)
 
 /**
  * Phone media-session bridge: snapshots active [MediaController]s and
@@ -137,9 +142,7 @@ internal fun clampAdjustVolumeSteps(volumeDelta: Int): Int = volumeDelta.coerceI
  */
 object MediaSessionBridge {
     private const val TAG = "MediaSessionBridge"
-    private val stateScope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
-    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val publishChannel = Channel<MediaControlsState>(Channel.CONFLATED)
+    private val lifecycleLock = Any()
     private val stateLock = Any()
     private val generation = AtomicLong(0L)
     private val mainHandler: Handler by lazy { Handler(Looper.getMainLooper()) }
@@ -147,13 +150,16 @@ object MediaSessionBridge {
     private val _state = MutableStateFlow(MediaControlsState())
     val state: StateFlow<MediaControlsState> = _state.asStateFlow()
 
+    @Volatile private var publishChannel = Channel<MediaControlsState>(Channel.CONFLATED)
+
     @Volatile private var node: WearLinkClientNode? = null
 
-    @Volatile private var observingLink = false
-
-    @Volatile private var publisherStarted = false
-
     @Volatile private var appContext: Context? = null
+
+    private var stateScope: CoroutineScope? = null
+    private var ioScope: CoroutineScope? = null
+    private var publisherJob: Job? = null
+    private var linkObserverJob: Job? = null
 
     private var controllers: List<MediaController> = emptyList()
     private var selectedSessionId: String? = null
@@ -168,6 +174,8 @@ object MediaSessionBridge {
                 if (path != WearMediaControlsProtocol.OP_PATH) return
                 runCatching {
                     applyOp(WearMediaControlsProtocol.json.decodeFromString<MediaControlOp>(body.decodeToString()))
+                }.onFailure { err ->
+                    Log.status(TAG, "ignoring invalid media op: ${err::class.simpleName}")
                 }
             }
         }
@@ -186,14 +194,27 @@ object MediaSessionBridge {
     private val sessionsListener = MediaSessionManager.OnActiveSessionsChangedListener { refresh() }
 
     fun start(context: Context) {
-        appContext = context.applicationContext
+        val ctx = context.applicationContext
         val client =
-            synchronized(this) {
-                node ?: WearLinkClientNode(
-                    context.applicationContext,
-                    WearMediaControlsProtocol.APP_ID,
-                    listener,
-                ).also { node = it }
+            synchronized(lifecycleLock) {
+                appContext = ctx
+                if (stateScope?.isActive != true) {
+                    stateScope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
+                }
+                val activeIoScope =
+                    ioScope?.takeIf { it.isActive }
+                        ?: CoroutineScope(SupervisorJob() + Dispatchers.IO).also {
+                            ioScope = it
+                        }
+                val activeNode =
+                    node ?: WearLinkClientNode(
+                        ctx,
+                        WearMediaControlsProtocol.APP_ID,
+                        listener,
+                    ).also { node = it }
+                ensurePublisherStartedLocked(activeIoScope, publishChannel)
+                observeLinkLocked(activeIoScope, activeNode)
+                activeNode
             }
         // WearLinkClientNode.start() is a no-op while bound and retries
         // a bind that failed (Watch app absent, service unavailable), so
@@ -202,30 +223,62 @@ object MediaSessionBridge {
         // death, and the conduit host drops sends from unregistered
         // clients.
         client.start()
-        ensurePublisherStarted()
-        observeLink(client)
         refresh()
     }
 
-    private fun ensurePublisherStarted() {
-        synchronized(this) {
-            if (publisherStarted) return
-            publisherStarted = true
+    /** Release bridge coroutines, conduit binding, and media session listeners. */
+    fun stop() {
+        val oldNode: WearLinkClientNode?
+        val oldStateScope: CoroutineScope?
+        val oldIoScope: CoroutineScope?
+        val oldChannel: Channel<MediaControlsState>
+        val oldContext: Context?
+        synchronized(lifecycleLock) {
+            oldNode = node
+            node = null
+            oldStateScope = stateScope
+            stateScope = null
+            oldIoScope = ioScope
+            ioScope = null
+            publisherJob?.cancel()
+            publisherJob = null
+            linkObserverJob?.cancel()
+            linkObserverJob = null
+            oldChannel = publishChannel
+            publishChannel = Channel(Channel.CONFLATED)
+            oldContext = appContext
         }
-        ioScope.launch {
-            for (snapshot in publishChannel) {
-                try {
-                    node?.putData(
-                        WearMediaControlsProtocol.STATE_PATH,
-                        WearMediaControlsProtocol.json.encodeToString(snapshot).encodeToByteArray(),
-                    )
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Log.status(TAG, "media state publish failed: ${e.message}")
-                }
+        oldChannel.close()
+        oldIoScope?.cancel()
+        oldStateScope?.cancel()
+        oldNode?.stop()
+        if (oldContext != null) {
+            synchronized(stateLock) {
+                clearControllersLocked(oldContext)
             }
         }
+    }
+
+    private fun ensurePublisherStartedLocked(
+        activeIoScope: CoroutineScope,
+        channel: Channel<MediaControlsState>,
+    ) {
+        if (publisherJob?.isActive == true) return
+        publisherJob =
+            activeIoScope.launch {
+                for (snapshot in channel) {
+                    try {
+                        node?.putData(
+                            WearMediaControlsProtocol.STATE_PATH,
+                            WearMediaControlsProtocol.json.encodeToString(snapshot).encodeToByteArray(),
+                        )
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (expected: Exception) {
+                        Log.status(TAG, "media state publish failed: ${expected.message}")
+                    }
+                }
+            }
     }
 
     /**
@@ -238,23 +291,25 @@ object MediaSessionBridge {
      * Every other conduit publisher republishes on Connected the same
      * way.
      */
-    private fun observeLink(client: WearLinkClientNode) {
-        synchronized(this) {
-            if (observingLink) return
-            observingLink = true
-        }
-        ioScope.launch {
-            var wasConnected = false
-            client.state.collect { linkState ->
-                val connected = linkState is WearLinkState.Connected
-                if (connected && !wasConnected) refresh()
-                wasConnected = connected
+    private fun observeLinkLocked(
+        activeIoScope: CoroutineScope,
+        client: WearLinkClientNode,
+    ) {
+        if (linkObserverJob?.isActive == true) return
+        linkObserverJob =
+            activeIoScope.launch {
+                var wasConnected = false
+                client.state.collect { linkState ->
+                    val connected = linkState is WearLinkState.Connected
+                    if (connected && !wasConnected) refresh()
+                    wasConnected = connected
+                }
             }
-        }
     }
 
     fun refresh() {
-        stateScope.launch {
+        val activeStateScope = synchronized(lifecycleLock) { stateScope } ?: return
+        activeStateScope.launch {
             synchronized(stateLock) {
                 refreshLocked()
             }
@@ -262,7 +317,8 @@ object MediaSessionBridge {
     }
 
     fun applyOp(op: MediaControlOp) {
-        stateScope.launch {
+        val activeStateScope = synchronized(lifecycleLock) { stateScope } ?: return
+        activeStateScope.launch {
             synchronized(stateLock) {
                 applyOpLocked(op)
             }
@@ -288,6 +344,8 @@ object MediaSessionBridge {
             val found =
                 runCatching {
                     manager(context)?.getActiveSessions(listenerComponent(context))
+                }.onFailure { err ->
+                    Log.debug(TAG, "getActiveSessions failed: ${err::class.simpleName}")
                 }.getOrNull()
             if (found != null) {
                 if (!sessionsListenerRegistered) {
@@ -298,11 +356,18 @@ object MediaSessionBridge {
                             mainHandler,
                         )
                         sessionsListenerRegistered = true
+                    }.onFailure { err ->
+                        Log.status(TAG, "active sessions listener registration failed: ${err::class.simpleName}")
                     }
                 }
                 controllers.forEach { runCatching { it.unregisterCallback(callback) } }
                 controllers = found.take(WearMediaControlsProtocol.MAX_SESSIONS)
-                controllers.forEach { runCatching { it.registerCallback(callback, mainHandler) } }
+                controllers.forEach { controller ->
+                    runCatching { controller.registerCallback(callback, mainHandler) }
+                        .onFailure { err ->
+                            Log.debug(TAG, "controller callback registration failed: ${err::class.simpleName}")
+                        }
+                }
                 snapshots = controllers.map { it.snapshot(context) }
             } else {
                 clearControllersLocked(context)
@@ -330,24 +395,10 @@ object MediaSessionBridge {
 
     private fun applyOpLocked(op: MediaControlOp) {
         val context = appContext ?: return
-        val audio = context.getSystemService(AudioManager::class.java)
         when (op.kind) {
-            MediaOpKind.SET_VOLUME -> {
-                val maxVolume = runCatching { audio?.getStreamMaxVolume(AudioManager.STREAM_MUSIC) }.getOrNull() ?: 0
-                val targetVolume = resolveSetVolume(op.volume, maxVolume)
-                if (targetVolume != null) {
-                    runCatching { audio?.setStreamVolume(AudioManager.STREAM_MUSIC, targetVolume, 0) }
-                        .onFailure { Log.status(TAG, "setStreamVolume failed: ${it.message}") }
-                }
-            }
-            MediaOpKind.ADJUST_VOLUME -> {
-                val steps = clampAdjustVolumeSteps(op.volumeDelta)
-                val direction = if (steps > 0) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER
-                repeat(kotlin.math.abs(steps)) {
-                    runCatching { audio?.adjustStreamVolume(AudioManager.STREAM_MUSIC, direction, 0) }
-                        .onFailure { Log.status(TAG, "adjustStreamVolume failed: ${it.message}") }
-                }
-            }
+            MediaOpKind.SET_VOLUME,
+            MediaOpKind.ADJUST_VOLUME,
+            -> applyVolumeOpLocked(context.getSystemService(AudioManager::class.java), op)
             else -> {
                 if (!isListenerGranted(context)) {
                     clearControllersLocked(context)
@@ -362,33 +413,63 @@ object MediaSessionBridge {
                     return
                 }
                 val controller = resolveControllerLocked(op.sessionId) ?: return
-                runCatching {
-                    val controls = controller.transportControls
-                    when (op.kind) {
-                        MediaOpKind.PLAY -> controls.play()
-                        MediaOpKind.PAUSE -> controls.pause()
-                        MediaOpKind.PLAY_PAUSE ->
-                            if (isActivePlaybackState(controller.playbackState?.state)) {
-                                controls.pause()
-                            } else {
-                                controls.play()
-                            }
-                        MediaOpKind.SKIP_NEXT -> controls.skipToNext()
-                        MediaOpKind.SKIP_PREVIOUS -> controls.skipToPrevious()
-                        MediaOpKind.SEEK_TO -> controls.seekTo(op.positionMs.coerceAtLeast(0L))
-                        MediaOpKind.SEEK_BY -> {
-                            val durationMs =
-                                (controller.metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L)
-                                    .coerceAtLeast(0L)
-                            val currentPositionMs = livePositionMs(controller.playbackState, durationMs)
-                            controls.seekTo(computeSeekByTarget(currentPositionMs, op.deltaMs, durationMs))
-                        }
-                        else -> Unit
-                    }
-                }.onFailure { Log.status(TAG, "media transport op ${op.kind} failed: ${it.message}") }
+                applyTransportOpLocked(controller, op)
             }
         }
         refreshLocked()
+    }
+
+    private fun applyVolumeOpLocked(
+        audio: AudioManager?,
+        op: MediaControlOp,
+    ) {
+        when (op.kind) {
+            MediaOpKind.SET_VOLUME -> {
+                val maxVolume = runCatching { audio?.getStreamMaxVolume(AudioManager.STREAM_MUSIC) }.getOrNull() ?: 0
+                val targetVolume = resolveSetVolume(op.volume, maxVolume) ?: return
+                runCatching { audio?.setStreamVolume(AudioManager.STREAM_MUSIC, targetVolume, 0) }
+                    .onFailure { Log.status(TAG, "setStreamVolume failed: ${it.message}") }
+            }
+            MediaOpKind.ADJUST_VOLUME -> {
+                val steps = clampAdjustVolumeSteps(op.volumeDelta)
+                val direction = if (steps > 0) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER
+                repeat(kotlin.math.abs(steps)) {
+                    runCatching { audio?.adjustStreamVolume(AudioManager.STREAM_MUSIC, direction, 0) }
+                        .onFailure { Log.status(TAG, "adjustStreamVolume failed: ${it.message}") }
+                }
+            }
+            else -> Unit
+        }
+    }
+
+    private fun applyTransportOpLocked(
+        controller: MediaController,
+        op: MediaControlOp,
+    ) {
+        runCatching {
+            val controls = controller.transportControls
+            when (op.kind) {
+                MediaOpKind.PLAY -> controls.play()
+                MediaOpKind.PAUSE -> controls.pause()
+                MediaOpKind.PLAY_PAUSE ->
+                    if (isActivePlaybackState(controller.playbackState?.state)) {
+                        controls.pause()
+                    } else {
+                        controls.play()
+                    }
+                MediaOpKind.SKIP_NEXT -> controls.skipToNext()
+                MediaOpKind.SKIP_PREVIOUS -> controls.skipToPrevious()
+                MediaOpKind.SEEK_TO -> controls.seekTo(op.positionMs.coerceAtLeast(0L))
+                MediaOpKind.SEEK_BY -> {
+                    val durationMs =
+                        (controller.metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L)
+                            .coerceAtLeast(0L)
+                    val currentPositionMs = livePositionMs(controller.playbackState, durationMs)
+                    controls.seekTo(computeSeekByTarget(currentPositionMs, op.deltaMs, durationMs))
+                }
+                else -> Unit
+            }
+        }.onFailure { Log.status(TAG, "media transport op ${op.kind} failed: ${it.message}") }
     }
 
     private fun resolveControllerLocked(requestedSessionId: String): MediaController? {

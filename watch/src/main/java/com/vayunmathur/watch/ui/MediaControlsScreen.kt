@@ -11,9 +11,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.watch.R
 import com.vayunmathur.watch.service.MediaSessionBridge
+
+private const val TAG = "MediaControlsScreen"
 
 /** Phone media-controls destination: grant state plus the sessions the watch can control. */
 @Composable
@@ -38,14 +41,15 @@ fun MediaControlsScreen(onNavigateBack: (() -> Unit)? = null) {
     MediaControlsContent(
         state = state,
         onGrantListener = {
-            val opened =
-                runCatching {
-                    context.startActivity(
-                        Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                    )
-                }.isSuccess
-            if (!opened) messenger.show(unavailableText)
+            runCatching {
+                context.startActivity(
+                    Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            }.onFailure { err ->
+                Log.status(TAG, "notification listener settings launch failed: ${err.message}")
+                messenger.show(unavailableText)
+            }
         },
         onNavigateBack = onNavigateBack,
     )

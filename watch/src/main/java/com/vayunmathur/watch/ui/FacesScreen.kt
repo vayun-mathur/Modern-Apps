@@ -10,6 +10,8 @@ import com.vayunmathur.library.wearlink.watchfaces.PushFaces
 import com.vayunmathur.watch.R
 import com.vayunmathur.watch.platform.FacePreviews
 import com.vayunmathur.watch.service.WatchFacesBridge
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** Phone face list destination: the watch-published catalogue plus select requests. */
 @Composable
@@ -23,7 +25,12 @@ fun FacesScreen(onNavigateBack: (() -> Unit)? = null) {
     val disconnectedText = stringResource(R.string.faces_watch_disconnected)
     FacesContent(
         state = state,
-        previewBitmap = { className -> FacePreviews.loadPreviewImageBitmap(context, className) },
+        previewBitmap = { className -> FacePreviews.peekCachedImageBitmap(className) },
+        loadPreviewBitmap = { className ->
+            withContext(Dispatchers.Default) {
+                FacePreviews.loadPreviewImageBitmap(context, className)
+            }
+        },
         onSelectFace = { component ->
             val sent = WatchFacesBridge.selectFace(component)
             messenger.show(if (sent) confirmText else disconnectedText)

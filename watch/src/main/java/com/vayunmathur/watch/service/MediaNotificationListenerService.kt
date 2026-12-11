@@ -19,4 +19,9 @@ class MediaNotificationListenerService : NotificationListenerService() {
     override fun onListenerDisconnected() {
         MediaSessionBridge.refresh()
     }
+
+    override fun onDestroy() {
+        MediaSessionBridge.refresh()
+        super.onDestroy()
+    }
 }

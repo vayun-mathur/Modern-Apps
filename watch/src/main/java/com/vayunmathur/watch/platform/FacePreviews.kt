@@ -6,7 +6,9 @@ import androidx.annotation.DrawableRes
 import androidx.collection.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toBitmap
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.watch.R
 
 /**
@@ -21,90 +23,56 @@ import com.vayunmathur.watch.R
  * here and render with a label-only row.
  */
 object FacePreviews {
+    private const val TAG = "FacePreviews"
     private const val DEFAULT_PREVIEW_SIZE_PX = 192
     private const val PREVIEW_CACHE_MAX_ENTRIES = 64
 
     private val imageCache = LruCache<String, ImageBitmap>(PREVIEW_CACHE_MAX_ENTRIES)
 
+    private val previewResByClassName: Map<String, Int> =
+        linkedMapOf(
+            "AnalogWatchFaceService" to R.drawable.face_analog_preview,
+            "PilotWatchFaceService" to R.drawable.face_pilot_preview,
+            "ConcentricWatchFaceService" to R.drawable.face_concentric_preview,
+            "DigitalBoldWatchFaceService" to R.drawable.face_digital_bold_preview,
+            "ModularWatchFaceService" to R.drawable.face_modular_preview,
+            "AnalogArcsWatchFaceService" to R.drawable.face_analog_arcs_preview,
+            "AnalogBoldWatchFaceService" to R.drawable.face_analog_bold_preview,
+            "PilotBoldWatchFaceService" to R.drawable.face_pilot_bold_preview,
+            "AdventureWatchFaceService" to R.drawable.face_adventure_preview,
+            "FieldWatchFaceService" to R.drawable.face_field_preview,
+            "ExpeditionWatchFaceService" to R.drawable.face_expedition_preview,
+            "PacificWatchFaceService" to R.drawable.face_pacific_preview,
+            "ChronographWatchFaceService" to R.drawable.face_chronograph_preview,
+            "VistaWatchFaceService" to R.drawable.face_vista_preview,
+            "LargeScaleWatchFaceService" to R.drawable.face_large_scale_preview,
+            "BoldUtilityWatchFaceService" to R.drawable.face_bold_utility_preview,
+            "RevealWatchFaceService" to R.drawable.face_reveal_preview,
+            "PrimeWatchFaceService" to R.drawable.face_prime_preview,
+            "CorsaWatchFaceService" to R.drawable.face_corsa_preview,
+            "RotationWatchFaceService" to R.drawable.face_rotation_preview,
+            "CreateWatchFaceService" to R.drawable.face_create_preview,
+            "ActiveWatchFaceService" to R.drawable.face_active_preview,
+            "BedtimeWatchFaceService" to R.drawable.face_bedtime_preview,
+            "DowntimeWatchFaceService" to R.drawable.face_downtime_preview,
+            "SchoolWatchFaceService" to R.drawable.face_school_preview,
+            "TrackWatchFaceService" to R.drawable.face_track_preview,
+            "TimeInTimeWatchFaceService" to R.drawable.face_time_in_time_preview,
+            "AbstractWatchFaceService" to R.drawable.face_abstract_preview,
+            "ArtsCultureWatchFaceService" to R.drawable.face_arts_culture_preview,
+            "ColorformWatchFaceService" to R.drawable.face_colorform_preview,
+            "ShapesWatchFaceService" to R.drawable.face_shapes_preview,
+            "InkWatchFaceService" to R.drawable.face_ink_preview,
+            "WeaveWatchFaceService" to R.drawable.face_weave_preview,
+            "CurryWatchFaceService" to R.drawable.face_curry_preview,
+        )
+
     /** Bundled preview drawable for a face service [simpleClassName], or 0 when not one of ours. */
     @DrawableRes
-    fun previewRes(simpleClassName: String): Int =
-        when (simpleClassName) {
-            "AnalogWatchFaceService" -> R.drawable.face_analog_preview
-            "PilotWatchFaceService" -> R.drawable.face_pilot_preview
-            "ConcentricWatchFaceService" -> R.drawable.face_concentric_preview
-            "DigitalBoldWatchFaceService" -> R.drawable.face_digital_bold_preview
-            "ModularWatchFaceService" -> R.drawable.face_modular_preview
-            "AnalogArcsWatchFaceService" -> R.drawable.face_analog_arcs_preview
-            "AnalogBoldWatchFaceService" -> R.drawable.face_analog_bold_preview
-            "PilotBoldWatchFaceService" -> R.drawable.face_pilot_bold_preview
-            "AdventureWatchFaceService" -> R.drawable.face_adventure_preview
-            "FieldWatchFaceService" -> R.drawable.face_field_preview
-            "ExpeditionWatchFaceService" -> R.drawable.face_expedition_preview
-            "PacificWatchFaceService" -> R.drawable.face_pacific_preview
-            "ChronographWatchFaceService" -> R.drawable.face_chronograph_preview
-            "VistaWatchFaceService" -> R.drawable.face_vista_preview
-            "LargeScaleWatchFaceService" -> R.drawable.face_large_scale_preview
-            "BoldUtilityWatchFaceService" -> R.drawable.face_bold_utility_preview
-            "RevealWatchFaceService" -> R.drawable.face_reveal_preview
-            "PrimeWatchFaceService" -> R.drawable.face_prime_preview
-            "CorsaWatchFaceService" -> R.drawable.face_corsa_preview
-            "RotationWatchFaceService" -> R.drawable.face_rotation_preview
-            "CreateWatchFaceService" -> R.drawable.face_create_preview
-            "ActiveWatchFaceService" -> R.drawable.face_active_preview
-            "BedtimeWatchFaceService" -> R.drawable.face_bedtime_preview
-            "DowntimeWatchFaceService" -> R.drawable.face_downtime_preview
-            "SchoolWatchFaceService" -> R.drawable.face_school_preview
-            "TrackWatchFaceService" -> R.drawable.face_track_preview
-            "TimeInTimeWatchFaceService" -> R.drawable.face_time_in_time_preview
-            "AbstractWatchFaceService" -> R.drawable.face_abstract_preview
-            "ArtsCultureWatchFaceService" -> R.drawable.face_arts_culture_preview
-            "ColorformWatchFaceService" -> R.drawable.face_colorform_preview
-            "ShapesWatchFaceService" -> R.drawable.face_shapes_preview
-            "InkWatchFaceService" -> R.drawable.face_ink_preview
-            "WeaveWatchFaceService" -> R.drawable.face_weave_preview
-            "CurryWatchFaceService" -> R.drawable.face_curry_preview
-            else -> 0
-        }
+    fun previewRes(simpleClassName: String): Int = previewResByClassName[simpleClassName] ?: 0
 
     /** Every own face service simple name with bundled preview art (34). */
-    val ownFaceClassNames: List<String> =
-        listOf(
-            "AnalogWatchFaceService",
-            "PilotWatchFaceService",
-            "ConcentricWatchFaceService",
-            "DigitalBoldWatchFaceService",
-            "ModularWatchFaceService",
-            "AnalogArcsWatchFaceService",
-            "AnalogBoldWatchFaceService",
-            "PilotBoldWatchFaceService",
-            "AdventureWatchFaceService",
-            "FieldWatchFaceService",
-            "ExpeditionWatchFaceService",
-            "PacificWatchFaceService",
-            "ChronographWatchFaceService",
-            "VistaWatchFaceService",
-            "LargeScaleWatchFaceService",
-            "BoldUtilityWatchFaceService",
-            "RevealWatchFaceService",
-            "PrimeWatchFaceService",
-            "CorsaWatchFaceService",
-            "RotationWatchFaceService",
-            "CreateWatchFaceService",
-            "ActiveWatchFaceService",
-            "BedtimeWatchFaceService",
-            "DowntimeWatchFaceService",
-            "SchoolWatchFaceService",
-            "TrackWatchFaceService",
-            "TimeInTimeWatchFaceService",
-            "AbstractWatchFaceService",
-            "ArtsCultureWatchFaceService",
-            "ColorformWatchFaceService",
-            "ShapesWatchFaceService",
-            "InkWatchFaceService",
-            "WeaveWatchFaceService",
-            "CurryWatchFaceService",
-        )
+    val ownFaceClassNames: List<String> = previewResByClassName.keys.toList()
 
     /** Decode the bundled preview for [simpleClassName] at [sizePx]; null when not one of ours. */
     fun loadPreviewBitmap(
@@ -113,10 +81,22 @@ object FacePreviews {
         sizePx: Int = DEFAULT_PREVIEW_SIZE_PX,
     ): Bitmap? {
         val res = previewRes(simpleClassName)
-        if (res == 0) return null
+        if (res == 0 || sizePx <= 0) return null
         return runCatching {
-            context.resources.getDrawable(res, null)?.toBitmap(sizePx, sizePx)
+            ContextCompat.getDrawable(context, res)?.toBitmap(sizePx, sizePx)
+        }.onFailure { err ->
+            Log.status(TAG, "preview decode failed for $simpleClassName: ${err.message}")
         }.getOrNull()
+    }
+
+    /** Return an already-cached preview [ImageBitmap] without decoding, or null on a miss. */
+    fun peekCachedImageBitmap(
+        simpleClassName: String,
+        sizePx: Int = DEFAULT_PREVIEW_SIZE_PX,
+    ): ImageBitmap? {
+        if (previewRes(simpleClassName) == 0 || sizePx <= 0) return null
+        val key = cacheKey(simpleClassName, sizePx)
+        return synchronized(imageCache) { imageCache[key] }
     }
 
     /**
@@ -129,7 +109,7 @@ object FacePreviews {
         simpleClassName: String,
         sizePx: Int = DEFAULT_PREVIEW_SIZE_PX,
     ): ImageBitmap? {
-        if (previewRes(simpleClassName) == 0) return null
+        if (previewRes(simpleClassName) == 0 || sizePx <= 0) return null
         return getOrPutCached(imageCache, cacheKey(simpleClassName, sizePx)) {
             loadPreviewBitmap(context, simpleClassName, sizePx)?.asImageBitmap()
         }

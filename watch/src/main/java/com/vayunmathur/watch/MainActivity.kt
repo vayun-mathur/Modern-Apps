@@ -22,6 +22,8 @@ class MainActivity : MaActivity() {
         if (shouldStartConduitOnResume(WearLinkPermissions.isGranted(this), ConduitRuntime.state.value.linkState)) {
             ConduitService.start(this)
         }
+        MediaSessionBridge.start(this)
+        WatchFacesBridge.start(this)
     }
 
     @Composable

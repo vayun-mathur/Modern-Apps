@@ -16,6 +16,9 @@ class FacePreviewsTest {
         // pinned so a face cannot be added without its phone preview.
         assertEquals("AnalogWatchFaceService", FacePreviews.ownFaceClassNames.first())
         assertEquals("CurryWatchFaceService", FacePreviews.ownFaceClassNames.last())
+        assertEquals(0, FacePreviews.previewRes("UnknownThirdPartyFaceService"))
+        assertNull(FacePreviews.peekCachedImageBitmap("UnknownThirdPartyFaceService"))
+        assertNull(FacePreviews.peekCachedImageBitmap("AnalogWatchFaceService", sizePx = 0))
     }
 
     @Test

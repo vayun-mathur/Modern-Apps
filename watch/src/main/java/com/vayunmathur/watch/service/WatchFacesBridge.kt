@@ -2,6 +2,7 @@ package com.vayunmathur.watch.service
 
 import android.content.Context
 import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.library.wearlink.WearLinkListener
 import com.vayunmathur.library.wearlink.WearLinkState
 import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
@@ -9,13 +10,17 @@ import com.vayunmathur.library.wearlink.watchfaces.WatchFaceOp
 import com.vayunmathur.library.wearlink.watchfaces.WatchFaceOpKind
 import com.vayunmathur.library.wearlink.watchfaces.WatchFacesState
 import com.vayunmathur.library.wearlink.watchfaces.WearWatchFacesProtocol
+import com.vayunmathur.watch.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
@@ -33,7 +38,8 @@ import kotlinx.serialization.encodeToString
  */
 object WatchFacesBridge {
     private const val TAG = "WatchFacesBridge"
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val lifecycleLock = Any()
+
     private val _state = MutableStateFlow(WatchFacesState())
     val state: StateFlow<WatchFacesState> = _state.asStateFlow()
 
@@ -42,7 +48,10 @@ object WatchFacesBridge {
 
     @Volatile private var node: WearLinkClientNode? = null
 
-    @Volatile private var observingLink = false
+    @Volatile private var appContext: Context? = null
+
+    private var bridgeScope: CoroutineScope? = null
+    private var linkObserverJob: Job? = null
 
     private val listener =
         object : WearLinkListener {
@@ -53,30 +62,59 @@ object WatchFacesBridge {
                 if (path != WearWatchFacesProtocol.STATE_PATH) return
                 runCatching {
                     _state.value = WearWatchFacesProtocol.json.decodeFromString<WatchFacesState>(body.decodeToString())
+                }.onFailure { err ->
+                    Log.status(TAG, "ignoring invalid watchfaces state: ${err::class.simpleName}")
                 }
             }
         }
 
     fun start(context: Context) {
+        val ctx = context.applicationContext
         val client =
-            synchronized(this) {
-                node ?: WearLinkClientNode(context.applicationContext, WearWatchFacesProtocol.APP_ID, listener)
-                    .also { node = it }
+            synchronized(lifecycleLock) {
+                appContext = ctx
+                val activeScope =
+                    bridgeScope?.takeIf { it.isActive }
+                        ?: CoroutineScope(SupervisorJob() + Dispatchers.IO).also {
+                            bridgeScope = it
+                        }
+                val activeNode =
+                    node ?: WearLinkClientNode(ctx, WearWatchFacesProtocol.APP_ID, listener)
+                        .also { node = it }
+                observeLinkLocked(activeScope, activeNode)
+                activeNode
             }
         client.start()
-        observeLink(client)
     }
 
-    private fun observeLink(client: WearLinkClientNode) {
-        synchronized(this) {
-            if (observingLink) return
-            observingLink = true
+    /** Release bridge coroutines and conduit client binding. */
+    fun stop() {
+        val oldNode: WearLinkClientNode?
+        val oldScope: CoroutineScope?
+        synchronized(lifecycleLock) {
+            oldNode = node
+            node = null
+            oldScope = bridgeScope
+            bridgeScope = null
+            linkObserverJob?.cancel()
+            linkObserverJob = null
+            _isConnected.value = false
         }
-        scope.launch {
-            client.state.collect { linkState ->
-                _isConnected.value = linkState is WearLinkState.Connected
+        oldScope?.cancel()
+        oldNode?.stop()
+    }
+
+    private fun observeLinkLocked(
+        activeScope: CoroutineScope,
+        client: WearLinkClientNode,
+    ) {
+        if (linkObserverJob?.isActive == true) return
+        linkObserverJob =
+            activeScope.launch {
+                client.state.collect { linkState ->
+                    _isConnected.value = linkState is WearLinkState.Connected
+                }
             }
-        }
     }
 
     /** Ask the watch to open its system picker at [component] for the user to confirm there. */
@@ -89,18 +127,31 @@ object WatchFacesBridge {
     fun openPicker(): Boolean = sendOp(WatchFaceOp(WatchFaceOpKind.OPEN_PICKER))
 
     private fun sendOp(op: WatchFaceOp): Boolean {
-        val client = node ?: return false
+        val client: WearLinkClientNode
+        val activeScope: CoroutineScope
+        val ctx: Context?
+        synchronized(lifecycleLock) {
+            client = node ?: return false
+            activeScope = bridgeScope?.takeIf { it.isActive } ?: return false
+            ctx = appContext
+        }
         if (!client.isConnected) return false
-        scope.launch {
-            try {
-                client.sendMessage(
-                    WearWatchFacesProtocol.OP_PATH,
-                    WearWatchFacesProtocol.json.encodeToString(op).encodeToByteArray(),
-                )
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.status(TAG, "watchface op ${op.kind} send failed: ${e.message}")
+        activeScope.launch {
+            val sent =
+                try {
+                    client.sendMessage(
+                        WearWatchFacesProtocol.OP_PATH,
+                        WearWatchFacesProtocol.json.encodeToString(op).encodeToByteArray(),
+                    )
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (expected: Exception) {
+                    Log.status(TAG, "watchface op ${op.kind} send failed: ${expected.message}")
+                    false
+                }
+            if (!sent) {
+                Log.status(TAG, "watchface op ${op.kind} was not delivered")
+                ctx?.getString(R.string.face_send_failed)?.let { AppMessages.show(it) }
             }
         }
         return true
