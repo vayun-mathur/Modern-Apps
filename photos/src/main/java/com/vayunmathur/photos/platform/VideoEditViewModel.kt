@@ -190,14 +190,7 @@ class VideoEditViewModel(
             effects.add(HslAdjustment.Builder().adjustSaturation(state.saturation * SATURATION_PERCENT).build())
         }
         if (state.isCropped) {
-            val l = state.cropLeft!!.coerceIn(0f, 1f)
-            val t = state.cropTop!!.coerceIn(0f, 1f)
-            val r = state.cropRight!!.coerceIn(0f, 1f)
-            val b = state.cropBottom!!.coerceIn(0f, 1f)
-            if (l < r && t < b) {
-                // Normalized [0,1] top-left rect → NDC [-1,1] (Crop: left, right, bottom, top).
-                effects.add(Crop(l * 2f - 1f, r * 2f - 1f, 1f - b * 2f, 1f - t * 2f))
-            }
+            cropEffect(state)?.let(effects::add)
         }
         if (state.rotationDegrees != 0 || state.flipHorizontal) {
             val builder = ScaleAndRotateTransformation.Builder()
@@ -206,6 +199,16 @@ class VideoEditViewModel(
             effects.add(builder.build())
         }
         return effects
+    }
+
+    private fun cropEffect(state: VideoEditState): Crop? {
+        val l = state.cropLeft?.coerceIn(0f, 1f) ?: return null
+        val t = state.cropTop?.coerceIn(0f, 1f) ?: return null
+        val r = state.cropRight?.coerceIn(0f, 1f) ?: return null
+        val b = state.cropBottom?.coerceIn(0f, 1f) ?: return null
+        if (l >= r || t >= b) return null
+        // Normalized [0,1] top-left rect → NDC [-1,1] (Crop: left, right, bottom, top).
+        return Crop(l * 2f - 1f, r * 2f - 1f, 1f - b * 2f, 1f - t * 2f)
     }
 
     // --- export ---------------------------------------------------------------

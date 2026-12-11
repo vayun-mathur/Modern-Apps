@@ -22,7 +22,11 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -31,7 +35,9 @@ import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.ui.ZoomState
 import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.library.ui.isExpandedWidth
@@ -58,7 +64,12 @@ fun PhotoPage(galleryViewModel: GalleryViewModel, photoMapViewModel: PhotoMapVie
     val coroutineScope = rememberCoroutineScope()
     // Photos deleted from within this viewer, hidden immediately so the pager
     // advances to the next photo without waiting for the MediaStore resync.
-    val locallyDeleted = remember { mutableStateListOf<Long>() }
+    val locallyDeleted: SnapshotStateList<Long> = rememberSaveable(
+        saver = listSaver(
+            save = { it.toList() },
+            restore = { it.toMutableStateList() },
+        ),
+    ) { mutableStateListOf() }
     // Re-derive the paging list from the view-model by [sourceKey] instead of
     // carrying a serialized copy in the route. Each origin flow is already in
     // the order its grid showed (DAO/search/people/albums are date-descending;
@@ -95,7 +106,7 @@ fun PhotoPage(galleryViewModel: GalleryViewModel, photoMapViewModel: PhotoMapVie
     //
     // Declared before the delete launcher: its result callback resets the chrome
     // so the photo the pager falls through to keeps its info card.
-    var isMetadataVisible by remember { mutableStateOf(true) }
+    var isMetadataVisible by rememberSaveable { mutableStateOf(true) }
     var pendingDelete by remember { mutableStateOf<Photo?>(null) }
     val deleteLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartIntentSenderForResult()
@@ -125,9 +136,11 @@ fun PhotoPage(galleryViewModel: GalleryViewModel, photoMapViewModel: PhotoMapVie
                     context.contentResolver, listOf(p.uri.toUri()), true
                 )
                 deleteLauncher.launch(IntentSenderRequest.Builder(pendingIntent.intentSender).build())
-            } catch (_: IllegalArgumentException) {
+            } catch (e: IllegalArgumentException) {
+                Log.error("PhotoPage", "MediaStore trash request rejected URI for photo ${p.id}", e)
                 pendingDelete = null
-            } catch (_: SecurityException) {
+            } catch (e: SecurityException) {
+                Log.error("PhotoPage", "MediaStore trash request denied for photo ${p.id}", e)
                 pendingDelete = null
             }
         }
@@ -243,7 +256,7 @@ fun PhotoPage(galleryViewModel: GalleryViewModel, photoMapViewModel: PhotoMapVie
                                 Intent(context, activityClass).apply {
                                     putExtra("photo_id", photo.id)
                                 }
-                            context.startActivity(intent)
+                            ExternalIntents.launch(context, intent)
                         },
                         onSetWallpaper = { p ->
                             if (p.videoData != null || p.isGif) {

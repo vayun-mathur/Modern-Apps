@@ -63,6 +63,7 @@ fun SecureFolderPage(
     val photos by secureFolderViewModel.photos.collectAsState()
     val context = LocalContext.current
     var columnCount by LocalColumnCount.current
+    val gridColumns = adaptivePhotoGridColumns(columnCount)
     val selectedIds by secureFolderViewModel.selectedIds.collectAsState()
     val isSelectionMode = selectedIds.isNotEmpty()
 
@@ -108,7 +109,7 @@ fun SecureFolderPage(
                     .pinchToZoomColumns({ columnCount }, { columnCount = it })
             ) {
                 LazyVerticalGrid(
-                    GridCells.Fixed(columnCount.roundToInt().coerceIn(2, 8)),
+                    GridCells.Fixed(gridColumns),
                     Modifier.padding(paddingValues).fillMaxSize(),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)

@@ -52,6 +52,7 @@ fun TrashScreen(
     },
 ) {
     var columnCount by LocalColumnCount.current
+    val gridColumns = adaptivePhotoGridColumns(columnCount)
     val resources = LocalResources.current
     val isSelectionMode = selectedIds.isNotEmpty()
     val initialGrouping = remember { groupPhotosByMonth(photos, resources) }
@@ -87,7 +88,7 @@ fun TrashScreen(
                     .pinchToZoomColumns({ columnCount }, { columnCount = it }),
             ) {
                 LazyVerticalGrid(
-                    GridCells.Fixed(columnCount.roundToInt().coerceIn(2, 8)),
+                    GridCells.Fixed(gridColumns),
                     Modifier.padding(paddingValues),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),

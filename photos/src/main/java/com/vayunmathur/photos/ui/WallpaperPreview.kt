@@ -73,20 +73,20 @@ internal fun WallpaperPreview(
         val containerH = constraints.maxHeight.toFloat()
         val density = LocalDensity.current
 
+        val bmp = bitmap
         when {
             loadState == WallpaperLoadState.Loading ||
-                (bitmap == null && loadState == WallpaperLoadState.Idle) -> {
+                (bmp == null && loadState == WallpaperLoadState.Idle) -> {
                 // Viewer context without a scaffold: text affordance, no loading icon.
                 Text("Loading…", color = Color.White)
             }
-            loadState == WallpaperLoadState.Failed || bitmap == null -> {
+            loadState == WallpaperLoadState.Failed || bmp == null -> {
                 Text(
                     stringResource(R.string.wallpaper_load_failed),
                     color = Color.White,
                 )
             }
             else -> {
-                val bmp = bitmap!!
 
                 val fitScale = minOf(
                     containerW / bmp.width.toFloat(),

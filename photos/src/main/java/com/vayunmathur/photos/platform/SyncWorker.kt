@@ -19,7 +19,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.ListenableWorker.Result as WorkResult
 import com.vayunmathur.library.ocr.OcrEngine
-import com.vayunmathur.library.util.DataStoreUtils
+import com.vayunmathur.photos.data.PhotosPrefs
 import com.vayunmathur.photos.data.ClipResult
 import com.vayunmathur.photos.data.FaceRepository
 import com.vayunmathur.photos.data.OcrResult
@@ -56,7 +56,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         trySetForeground(createForegroundInfo(), "SyncWorker")
         val repository = PhotosRepository.get(applicationContext)
         val scanRepository = PhotoScanRepository.get(applicationContext)
-        val dataStore = DataStoreUtils.getInstance(applicationContext)
+        val dataStore = PhotosPrefs.get(applicationContext)
         
         val triggeredUris = triggeredContentUris
         val lastGeneration = dataStore.getLong("last_photos_generation") ?: 0L
@@ -201,7 +201,7 @@ internal interface OneTimeFlag {
 }
 
 private class DataStoreOneTimeFlag(
-    private val dataStore: DataStoreUtils,
+    private val dataStore: PhotosPrefs,
     private val key: String,
 ) : OneTimeFlag {
     override suspend fun isSet(): Boolean = dataStore.getBooleanAwait(key)

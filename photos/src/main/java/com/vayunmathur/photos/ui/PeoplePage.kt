@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -38,6 +39,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -91,7 +93,7 @@ fun PeoplePage(
     // the launch — the same pending-state shape PhotoPage's delete flow uses.
     // An activity-result launcher can't live on a ViewModel, so it lives here in
     // the binder and PeopleScreen just gets a lambda (see GalleryActions' KDoc).
-    var pendingClusterId by remember { mutableStateOf<Long?>(null) }
+    var pendingClusterId by rememberSaveable { mutableStateOf<Long?>(null) }
     val pickContact = rememberLauncherForActivityResult(ActivityResultContracts.PickContact()) { uri ->
         val clusterId = pendingClusterId
         pendingClusterId = null
@@ -172,7 +174,7 @@ internal fun PeopleGrid(
     onClick: (PersonCluster) -> Unit,
     backStack: NavBackStack<Route>? = null,
 ) {
-    var menuPersonId by remember { mutableStateOf<Long?>(null) }
+    var menuPersonId by rememberSaveable { mutableStateOf<Long?>(null) }
     LazyVerticalGrid(
         columns = adaptiveGridCells(100.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -234,16 +236,21 @@ internal fun PeopleGrid(
                 // The name is its own tap target: the avatar keeps opening the
                 // person's photos, and tapping an existing name is how renaming
                 // works (it just reopens the picker).
-                Text(
-                    text = person.name ?: stringResource(R.string.people_unnamed),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                Box(
                     modifier = Modifier
-                        .padding(top = 4.dp)
+                        .heightIn(min = 48.dp)
                         .invisibleClickable { onNameClick(person) },
-                )
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = person.name ?: stringResource(R.string.people_unnamed),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
+                }
                 Text(
                     text = pluralStringResource(R.plurals.people_photo_count, person.photos.size, person.photos.size),
                     style = MaterialTheme.typography.bodySmall,
@@ -291,7 +298,7 @@ internal fun FaceThumbnail(person: PersonCluster, modifier: Modifier) {
     }
     AsyncImage(
         model = request,
-        contentDescription = null,
+        contentDescription = person.name ?: stringResource(R.string.people_unnamed),
         contentScale = ContentScale.Crop,
         modifier = modifier,
     )

@@ -116,8 +116,11 @@ fun PhotosMapHost(
 
     // Prepare raw GPS positions
     val positions = remember(photos) {
-        photos.filter { it.lat != null && it.long != null }
-            .map { (it.lat!! to it.long!!) to it }
+        photos.mapNotNull { photo ->
+            val lat = photo.lat
+            val lon = photo.long
+            if (lat != null && lon != null) (lat to lon) to photo else null
+        }
     }
 
     val cameraState = state.cameraState

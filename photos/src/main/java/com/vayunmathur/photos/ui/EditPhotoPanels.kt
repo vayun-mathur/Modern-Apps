@@ -9,9 +9,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import com.vayunmathur.library.ui.IconBack
 import com.vayunmathur.library.ui.IconButton
@@ -28,6 +31,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -36,7 +43,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import com.vayunmathur.library.ui.IconBack
 import com.vayunmathur.library.ui.IconBrush
 import com.vayunmathur.library.ui.IconCopy
 import com.vayunmathur.library.ui.IconCrop
@@ -46,24 +52,58 @@ import com.vayunmathur.library.ui.IconEraser
 import com.vayunmathur.library.ui.IconSettings
 import com.vayunmathur.library.ui.IconStar
 import com.vayunmathur.library.ui.IconVisible
+import com.vayunmathur.photos.R
 import com.vayunmathur.photos.data.DrawingTool
 
 @Composable
-internal fun CategoryBar(onSelect: (ToolCategory) -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp).horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        ToolCategory.entries.forEach { cat ->
-            Column(
-                modifier = Modifier.clickable { onSelect(cat) }.padding(horizontal = 8.dp, vertical = 4.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                CategoryIcon(cat)
-                Text(stringResource(cat.labelRes), fontSize = 11.sp)
+internal fun CategoryBar(sidePanel: Boolean = false, onSelect: (ToolCategory) -> Unit) {
+    if (sidePanel) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            ToolCategory.entries.chunked(2).forEach { pair ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    pair.forEach { cat ->
+                        CategoryTile(cat, onSelect, Modifier.weight(1f))
+                    }
+                    if (pair.size == 1) {
+                        Box(Modifier.weight(1f))
+                    }
+                }
             }
         }
+    } else {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp).horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            ToolCategory.entries.forEach { cat ->
+                CategoryTile(cat, onSelect)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CategoryTile(
+    cat: ToolCategory,
+    onSelect: (ToolCategory) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+            .clickable(role = Role.Button) { onSelect(cat) }
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+    ) {
+        CategoryIcon(cat)
+        Text(stringResource(cat.labelRes), fontSize = 11.sp)
     }
 }
 
@@ -104,18 +144,29 @@ internal fun ToolScreen(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 categoryTools[category].orEmpty().forEach { entry ->
+                    val isSelected = editorMode == entry.mode
                     Surface(
-                        modifier = Modifier.clickable { onToolSelected(entry.mode) },
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .selectable(
+                                selected = isSelected,
+                                role = Role.Tab,
+                                onClick = { onToolSelected(entry.mode) },
+                            ),
                         shape = RoundedCornerShape(8.dp),
-                        color = if (editorMode == entry.mode) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
                     ) {
-                        Text(
-                            stringResource(entry.labelRes),
-                            fontSize = 12.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                        Box(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                        )
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                stringResource(entry.labelRes),
+                                fontSize = 12.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                 }
             }
@@ -140,18 +191,19 @@ internal fun InfoHint(text: String) {
     if (text.isBlank()) return
     var open by remember { mutableStateOf(false) }
     val gapPx = with(LocalDensity.current) { 4.dp.roundToPx() }
+    val infoLabel = stringResource(R.string.action_info)
     Box {
-        Text(
-            "ⓘ",
-            fontSize = 15.sp,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp).clickable { open = !open },
-        )
+        Box(
+            modifier = Modifier
+                .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                .clickable(role = Role.Button) { open = !open }
+                .semantics { contentDescription = infoLabel },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("ⓘ", fontSize = 15.sp, color = MaterialTheme.colorScheme.primary)
+        }
         if (open) {
-            Popup(
-                popupPositionProvider = AbovePopupPositionProvider(gapPx),
-                onDismissRequest = { open = false },
-            ) {
+            Popup(popupPositionProvider = AbovePopupPositionProvider(gapPx), onDismissRequest = { open = false }) {
                 Surface(
                     shape = RoundedCornerShape(8.dp),
                     color = MaterialTheme.colorScheme.inverseSurface,
@@ -172,17 +224,13 @@ internal fun InfoHint(text: String) {
 @Composable
 internal fun SmallButton(label: String, enabled: Boolean, onClick: () -> Unit) {
     Surface(
-        modifier = Modifier.clickable(enabled = enabled) { onClick() },
+        modifier = Modifier.heightIn(min = 48.dp).clickable(enabled = enabled, role = Role.Button) { onClick() },
         shape = RoundedCornerShape(6.dp),
         color = if (enabled) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
     ) {
-        Text(
-            label,
-            fontSize = 12.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-        )
+        Box(modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
+            Text(label, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 
@@ -200,19 +248,25 @@ internal fun DrawingToolbar(
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ToolIcon(active = activeTool == DrawingTool.Pointer, onClick = onSelectPointer) { IconVisible() }
-        ToolIcon(active = activeTool == DrawingTool.Pen, onClick = onSelectPen) { IconDraw() }
-        ToolIcon(active = activeTool == DrawingTool.Highlighter, onClick = onSelectHighlighter) { IconBrush() }
-        ToolIcon(active = activeTool == DrawingTool.Eraser, onClick = onSelectEraser) { IconEraser() }
-        ToolIcon(active = activeTool == DrawingTool.Text, onClick = onSelectText) {
+        ToolIcon(stringResource(R.string.draw_tool_pointer), activeTool == DrawingTool.Pointer, onSelectPointer) { IconVisible() }
+        ToolIcon(stringResource(R.string.draw_tool_pen), activeTool == DrawingTool.Pen, onSelectPen) { IconDraw() }
+        ToolIcon(stringResource(R.string.draw_tool_highlighter), activeTool == DrawingTool.Highlighter, onSelectHighlighter) { IconBrush() }
+        ToolIcon(stringResource(R.string.draw_tool_eraser), activeTool == DrawingTool.Eraser, onSelectEraser) { IconEraser() }
+        ToolIcon(stringResource(R.string.draw_tool_text), activeTool == DrawingTool.Text, onSelectText) {
             Text("T", fontSize = 24.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
 
 @Composable
-private fun ToolIcon(active: Boolean, onClick: () -> Unit, content: @Composable () -> Unit) {
-    IconButton(onClick = onClick) {
+private fun ToolIcon(label: String, active: Boolean, onClick: () -> Unit, content: @Composable () -> Unit) {
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier.semantics {
+            contentDescription = label
+            selected = active
+        },
+    ) {
         Box(
             modifier = Modifier.size(40.dp).then(
                 if (active) Modifier.background(MaterialTheme.colorScheme.secondaryContainer, CircleShape) else Modifier
@@ -228,10 +282,7 @@ internal fun PanelContainer(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-            .padding(8.dp),
+        modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)).padding(8.dp),
         verticalArrangement = verticalArrangement,
         content = content,
     )
@@ -246,16 +297,12 @@ internal fun SelectableChip(
     horizontalPadding: Dp = 12.dp,
 ) {
     Surface(
-        modifier = Modifier.clickable(onClick = onClick),
+        modifier = Modifier.heightIn(min = 48.dp).selectable(selected = selected, role = Role.Button, onClick = onClick),
         shape = RoundedCornerShape(cornerRadius),
         color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
     ) {
-        Text(
-            label,
-            fontSize = 12.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = horizontalPadding, vertical = 6.dp),
-        )
+        Box(modifier = Modifier.padding(horizontal = horizontalPadding, vertical = 6.dp), contentAlignment = Alignment.Center) {
+            Text(label, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }

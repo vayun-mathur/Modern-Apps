@@ -21,7 +21,7 @@ import com.vayunmathur.library.ui.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
@@ -54,7 +54,7 @@ fun EditPhotoTextDialog(
                         val index = texts.indexOfFirst { it.id == textElement.id }
                         if (index != -1) texts[index] = transform(texts[index])
                     }
-                    var localText by remember(textElement.id) { mutableStateOf(textElement.text) }
+                    var localText by rememberSaveable(textElement.id) { mutableStateOf(textElement.text) }
                     val current = texts.firstOrNull { it.id == textElement.id } ?: textElement
                     TextField(
                         value = localText,

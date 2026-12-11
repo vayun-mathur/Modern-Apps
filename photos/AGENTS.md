@@ -35,7 +35,8 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/photos/MainActivity.kt — entry, pushPhoto, relock logic
 - com/vayunmathur/photos/Route.kt — sealed `Route` incl. dialog destinations
 - com/vayunmathur/photos/Navigation.kt — nav graph + dialog entries
-### data/ — Room + edit-document model
+### data/ — Room, preferences, + edit-document model
+- com/vayunmathur/photos/data/PhotosPrefs.kt — single preferences owner (delegates to shared `DataStoreUtils` with corruption recovery and bounded column-count defaults)
 - com/vayunmathur/photos/data/PhotosRepository.kt
 - com/vayunmathur/photos/data/PhotoDatabase.kt
 - com/vayunmathur/photos/data/Photo.kt
@@ -85,7 +86,8 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/photos/domain/AvifGainMap.kt — ISOBMFF `tmap` gain-map detection for AVIF Ultra HDR (box-level, works on a header prefix)
 - com/vayunmathur/photos/domain/ImageDimensions.kt — JPEG SOF / AVIF primary-`ispe` header dimensions; the MediaStore sync derives a still's size from its file header when the MediaStore row reports 0, so a valid file never displays 0x0
 - com/vayunmathur/photos/domain/GainMapPlayback.kt — HDR vs SDR viewer decision + linear-light gain-map reconstruction math
-### intents/ — assistant IPC (metadata only)
+### intents/ — assistant IPC + exported media intent validation
+- com/vayunmathur/photos/intents/MediaIntentContract.kt — validates exported `ACTION_VIEW` (`MainActivity`) and `ACTION_EDIT` (`EditActivity`/`VideoEditActivity`) intents: allows external `content://` URIs only, rejects `file://`/web/malformed schemes and self-authority `FileProvider` URIs
 - com/vayunmathur/photos/intents/SearchPhotosIntent.kt — `photos_search_photos`: filtered (file-name/folder/date) metadata search over `PhotoDao.searchPhotoMetadata`; returns the matching count plus at most 10 hits (`library.intents.photos.PhotoHitData`: id, file name, taken date, dimensions, album, MIME). Never returns image bytes, thumbnails, URIs/paths, location, OCR text or embeddings; trashed items are excluded in SQL and the secure-folder vault is never opened. Guarded by the signature permission `com.vayunmathur.photos.permissions.ACCESS_PHOTOS`.
 - com/vayunmathur/photos/intents/PhotosSearchContract.kt — provider-side validation/clamping (limit 1–10, text/date-range normalisation) and row→hit mapping
 ### widget/ — home widget

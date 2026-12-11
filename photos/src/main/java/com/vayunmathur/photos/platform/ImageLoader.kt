@@ -23,6 +23,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.vayunmathur.library.image.ImageLoader as LibImageLoader
@@ -108,7 +110,7 @@ object ImageLoader {
             AsyncImage(
                 model = thumbnailRequest(context, photo),
                 imageLoader = loader(context),
-                contentDescription = null,
+                contentDescription = photo.name,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
@@ -176,6 +178,9 @@ object ImageLoader {
                     onClick = onClick,
                     onLongClick = onToggleSelection
                 )
+                .semantics {
+                    if (isSelectionMode) selected = isSelected
+                }
                 .then(
                     if (sharedKey == null) Modifier
                     else Modifier.sharedContainer("photo-image-$sharedKey")

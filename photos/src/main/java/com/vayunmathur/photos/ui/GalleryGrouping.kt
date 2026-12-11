@@ -33,8 +33,9 @@ internal fun groupPhotosByMonth(
     var cachedStart = Long.MIN_VALUE
     var cachedEnd = Long.MIN_VALUE
     for (photo in photos) {
-        val month = if (photo.date in cachedStart until cachedEnd) {
-            cachedMonth!!
+        val currentMonth = cachedMonth
+        val month = if (currentMonth != null && photo.date in cachedStart until cachedEnd) {
+            currentMonth
         } else {
             val date = Instant.fromEpochMilliseconds(photo.date)
                 .toLocalDateTime(zone)

@@ -40,15 +40,14 @@ import kotlin.uuid.Uuid
 
 /** Photo viewport: image, ink canvas, pointer selection, and all tool overlays. */
 @Composable
-internal fun ColumnScope.EditPhotoCanvas(
+internal fun EditPhotoCanvas(
     state: EditPhotoEditorState,
     topPaddingDp: androidx.compose.ui.unit.Dp,
+    modifier: Modifier = Modifier,
 ) {
     val preview by state.vm.compositedPreview.collectAsState()
     BoxWithConstraints(
-        modifier = Modifier
-            .fillMaxWidth()
-            .weight(1f)
+        modifier = modifier
             .padding(top = topPaddingDp)
             .padding(8.dp),
         contentAlignment = Alignment.Center,
@@ -121,7 +120,7 @@ internal fun ColumnScope.EditPhotoCanvas(
                 display.let { bitmap ->
                     Image(
                         bitmap = bitmap.asImageBitmap(),
-                        contentDescription = null,
+                        contentDescription = state.photo?.name,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }

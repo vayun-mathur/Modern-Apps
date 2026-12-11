@@ -12,9 +12,14 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.photos.R
@@ -35,7 +40,12 @@ fun TrashPage(backStack: NavBackStack<Route>, galleryViewModel: GalleryViewModel
         enqueueSyncWork(context)
     }
 
-    val selectedIds = remember { mutableStateListOf<Long>() }
+    val selectedIds: SnapshotStateList<Long> = rememberSaveable(
+        saver = listSaver(
+            save = { it.toList() },
+            restore = { it.toMutableStateList() },
+        ),
+    ) { mutableStateListOf() }
 
     val trashLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartIntentSenderForResult(),
@@ -65,10 +75,10 @@ fun TrashPage(backStack: NavBackStack<Route>, galleryViewModel: GalleryViewModel
                     MediaStore.createDeleteRequest(context.contentResolver, uris)
                 }
                 trashLauncher.launch(IntentSenderRequest.Builder(pendingIntent.intentSender).build())
-            } catch (_: IllegalArgumentException) {
-                // MediaStore rejected stale/non-MediaStore URI.
-            } catch (_: SecurityException) {
-                // MediaStore denied write access.
+            } catch (e: IllegalArgumentException) {
+                Log.error("TrashPage", "MediaStore trash/delete request rejected URI", e)
+            } catch (e: SecurityException) {
+                Log.error("TrashPage", "MediaStore denied trash/delete access", e)
             }
         }
     }

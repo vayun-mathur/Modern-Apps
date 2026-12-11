@@ -14,7 +14,7 @@ import com.vayunmathur.photos.data.FaceRepository
 import com.vayunmathur.photos.data.Photo
 import com.vayunmathur.photos.data.PhotoScanRepository
 import com.vayunmathur.photos.data.PhotosRepository
-import com.vayunmathur.library.util.DataStoreUtils
+import com.vayunmathur.photos.data.PhotosPrefs
 import com.vayunmathur.photos.platform.FavoriteToggler
 import com.vayunmathur.photos.platform.MediaStoreFavoriteRequests
 import java.io.IOException
@@ -60,7 +60,7 @@ class GalleryViewModel(
     private val faceRepository: FaceStore = FaceStoreRepository(application),
 ) : AndroidViewModel(application), GalleryActions {
 
-    private val dataStore = DataStoreUtils.getInstance(application)
+    private val dataStore = PhotosPrefs.get(application)
 
     /**
      * User-chosen album covers, `albumName -> photoId`. MediaStore has no per-folder

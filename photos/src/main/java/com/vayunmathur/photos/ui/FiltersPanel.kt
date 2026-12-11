@@ -22,7 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,10 +50,10 @@ import com.vayunmathur.photos.R
 
 @Composable
 fun FiltersPanel(onAddFx: (com.vayunmathur.photos.data.LayerAdjustment) -> Unit) = PanelColumn {
-    var tool by remember { mutableStateOf("Sharpen") }
-    var amount by remember { mutableFloatStateOf(50f) }
-    var radius by remember { mutableFloatStateOf(2f) }
-    var angle by remember { mutableFloatStateOf(0f) }
+    var tool by rememberSaveable { mutableStateOf("Sharpen") }
+    var amount by rememberSaveable { mutableFloatStateOf(50f) }
+    var radius by rememberSaveable { mutableFloatStateOf(2f) }
+    var angle by rememberSaveable { mutableFloatStateOf(0f) }
     val tools = listOf("Sharpen", "Gaussian", "Motion", "Radial", "Spin", "Noise", "Find Edges", "Emboss")
     ButtonGroup(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
         tools.forEach { t -> toggleableItem(checked = tool == t, label = t, onCheckedChange = { tool = t }) }

@@ -24,7 +24,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.ListenableWorker.Result as WorkResult
 import com.vayunmathur.library.ocr.OcrEngine
-import com.vayunmathur.library.util.DataStoreUtils
+import com.vayunmathur.photos.data.PhotosPrefs
 import com.vayunmathur.photos.data.ClipResult
 import com.vayunmathur.photos.data.ExifResult
 import com.vayunmathur.photos.data.FaceRepository
@@ -111,7 +111,7 @@ suspend fun runFaceIndexing(
     scanRepository: PhotoScanRepository,
     context: Context,
 ) {
-    val dataStore = DataStoreUtils.getInstance(context)
+    val dataStore = PhotosPrefs.get(context)
 
     // Feature is inert without the on-device models (see FaceRecognizer docs).
     // Return WITHOUT marking photos scanned so they get processed once the

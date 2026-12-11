@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -18,6 +20,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -27,6 +33,7 @@ import com.vayunmathur.library.ui.IconVisible
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.photos.R
 import com.vayunmathur.photos.data.AdjustmentLayer
 import com.vayunmathur.photos.data.DrawingLayer
 import com.vayunmathur.photos.data.Layer
@@ -52,7 +59,13 @@ internal fun LayerRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            IconButton(onClick = { onToggleVisibility(!layer.visible) }, modifier = Modifier.size(28.dp)) {
+            val visibilityDesc = stringResource(R.string.layer_toggle_visibility, layer.name)
+            IconButton(
+                onClick = { onToggleVisibility(!layer.visible) },
+                modifier = Modifier
+                    .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                    .semantics { contentDescription = visibilityDesc },
+            ) {
                 if (layer.visible) IconVisible()
                 else Text("–", fontSize = 16.sp)
             }
@@ -109,19 +122,25 @@ private fun LayerThumbnail(layer: Layer) {
 @Composable
 internal fun ActionChip(label: String, enabled: Boolean = true, onClick: () -> Unit) {
     Surface(
-        modifier = Modifier.clickable(enabled = enabled) { onClick() },
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .clickable(enabled = enabled, role = Role.Button) { onClick() },
         shape = RoundedCornerShape(6.dp),
         color = if (enabled) MaterialTheme.colorScheme.secondaryContainer
         else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
     ) {
-        Text(
-            label,
-            fontSize = 12.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+        Box(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-            color = if (enabled) MaterialTheme.colorScheme.onSecondaryContainer
-            else MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                label,
+                fontSize = 12.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                color = if (enabled) MaterialTheme.colorScheme.onSecondaryContainer
+                else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }

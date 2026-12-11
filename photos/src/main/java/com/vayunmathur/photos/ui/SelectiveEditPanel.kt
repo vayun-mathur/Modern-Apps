@@ -6,8 +6,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.vayunmathur.library.ui.ButtonGroup
 import com.vayunmathur.library.ui.MaterialTheme
@@ -18,6 +20,7 @@ import com.vayunmathur.library.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -83,7 +86,15 @@ fun SelectiveEditPanel(
         }
 
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .toggleable(
+                    value = showMask,
+                    role = Role.Switch,
+                    onValueChange = onShowMaskChanged,
+                )
+                .padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
@@ -95,7 +106,7 @@ fun SelectiveEditPanel(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f).padding(end = 12.dp),
             )
-            Switch(checked = showMask, onCheckedChange = onShowMaskChanged)
+            Switch(checked = showMask, onCheckedChange = null)
         }
 
         SelectiveAdjustmentSlider("Brightness", mask.adjustments.brightness, -100f, 100f) {
@@ -116,15 +127,23 @@ fun SelectiveEditPanel(
             horizontalArrangement = Arrangement.Center,
         ) {
             Surface(
-                modifier = Modifier.clickable { onAddMask() }.padding(4.dp),
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .clickable(role = Role.Button) { onAddMask() }
+                    .padding(4.dp),
                 shape = RoundedCornerShape(4.dp),
                 color = MaterialTheme.colorScheme.primaryContainer,
             ) {
-                Text(stringResource(R.string.add_mask),
-                    fontSize = 12.sp,
+                Row(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                )
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        stringResource(R.string.add_mask),
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                }
             }
         }
     }

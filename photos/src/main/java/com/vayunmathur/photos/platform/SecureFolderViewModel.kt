@@ -14,7 +14,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.core.net.toUri
 import com.vayunmathur.library.biometric.unlockDatabaseWithBiometrics
-import com.vayunmathur.library.util.DataStoreUtils
+import com.vayunmathur.photos.data.PhotosPrefs
 import com.vayunmathur.photos.data.Photo
 import com.vayunmathur.photos.data.PhotosRepository
 import com.vayunmathur.photos.data.VaultPhoto
@@ -64,14 +64,14 @@ class SecureFolderViewModel(application: Application) : AndroidViewModel(applica
 
     private val sfm: SecureFolderManager by lazy { SecureFolderManager(application) }
 
-    private val dataStore: DataStoreUtils by lazy {
-        DataStoreUtils.getInstance(application.applicationContext)
+    private val prefs: PhotosPrefs by lazy {
+        PhotosPrefs.get(application.applicationContext)
     }
 
     private val _relockOnExit = MutableStateFlow(
         // Read synchronously at construction; the default (false) preserves the
         // current stay-unlocked behaviour until the user opts into re-locking.
-        DataStoreUtils.getInstance(application.applicationContext)
+        PhotosPrefs.get(application.applicationContext)
             .getBoolean(RELOCK_ON_EXIT_KEY, false)
     )
     val relockOnExit: StateFlow<Boolean> = _relockOnExit.asStateFlow()
@@ -79,7 +79,7 @@ class SecureFolderViewModel(application: Application) : AndroidViewModel(applica
     fun setRelockOnExit(value: Boolean) {
         _relockOnExit.value = value
         viewModelScope.launch {
-            dataStore.setBoolean(RELOCK_ON_EXIT_KEY, value)
+            prefs.setBoolean(RELOCK_ON_EXIT_KEY, value)
         }
     }
 
@@ -152,8 +152,9 @@ class SecureFolderViewModel(application: Application) : AndroidViewModel(applica
         onFailure: (message: String?) -> Unit = {},
     ) {
         val existingDao = _vaultPhotoDao.value
-        if (existingDao != null) {
-            onSuccess(existingDao, _vaultPassword.value!!)
+        val existingPassword = _vaultPassword.value
+        if (existingDao != null && existingPassword != null) {
+            onSuccess(existingDao, existingPassword)
             return
         }
         unlockDatabaseWithBiometrics(

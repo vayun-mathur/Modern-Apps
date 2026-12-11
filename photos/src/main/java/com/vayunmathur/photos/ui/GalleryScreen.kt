@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.LinearProgressIndicator
 import com.vayunmathur.library.ui.adaptiveGridCells
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
@@ -43,6 +44,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -104,7 +106,8 @@ fun GalleryScreen(
     thumbnail: @Composable (Photo, Modifier) -> Unit = { photo, modifier -> ImageLoader.PhotoItem(photo, modifier) },
 ) {
     var columnCount by LocalColumnCount.current
-    var searchActive by remember { mutableStateOf(initialSearchActive) }
+    val gridColumns = adaptivePhotoGridColumns(columnCount)
+    var searchActive by rememberSaveable { mutableStateOf(initialSearchActive) }
     val isSelectionMode = state.selectedIds.isNotEmpty()
     val allFavorite = remember(state.photos, state.selectedIds) {
         !FavoriteRule.targetValue(state.photos.filter { it.id in state.selectedIds }.map { it.isFavorite })
@@ -234,36 +237,40 @@ fun GalleryScreen(
                                 }
                             }
                         } else {
-                            // Show on-device indexing progress (text + visual).
-                            if (state.ocrTargetCount > 0) {
-                                val pct = state.ocrCount * 100 / state.ocrTargetCount
-                                ListItem(
-                                    content = { Text(stringResource(R.string.of_photos_processed, pct)) },
-                                    supportingContent = {
-                                        Column {
-                                            Text(pluralStringResource(R.plurals.photos_indexed_for_text_search, state.ocrTargetCount, state.ocrCount, state.ocrTargetCount))
-                                            LinearProgressIndicator(
-                                                progress = { state.ocrCount.toFloat() / state.ocrTargetCount },
-                                                modifier = Modifier.fillMaxWidth(),
-                                            )
-                                        }
+                            DesktopMaxWidthContainer {
+                                Column {
+                                    // Show on-device indexing progress (text + visual).
+                                    if (state.ocrTargetCount > 0) {
+                                        val pct = state.ocrCount * 100 / state.ocrTargetCount
+                                        ListItem(
+                                            content = { Text(stringResource(R.string.of_photos_processed, pct)) },
+                                            supportingContent = {
+                                                Column {
+                                                    Text(pluralStringResource(R.plurals.photos_indexed_for_text_search, state.ocrTargetCount, state.ocrCount, state.ocrTargetCount))
+                                                    LinearProgressIndicator(
+                                                        progress = { state.ocrCount.toFloat() / state.ocrTargetCount },
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                    )
+                                                }
+                                            }
+                                        )
                                     }
-                                )
-                            }
-                            if (state.clipTargetCount > 0) {
-                                val pct = state.clipCount * 100 / state.clipTargetCount
-                                ListItem(
-                                    content = { Text(stringResource(R.string.of_photos_processed, pct)) },
-                                    supportingContent = {
-                                        Column {
-                                            Text(pluralStringResource(R.plurals.photos_indexed_for_visual_search, state.clipTargetCount, state.clipCount, state.clipTargetCount))
-                                            LinearProgressIndicator(
-                                                progress = { state.clipCount.toFloat() / state.clipTargetCount },
-                                                modifier = Modifier.fillMaxWidth(),
-                                            )
-                                        }
+                                    if (state.clipTargetCount > 0) {
+                                        val pct = state.clipCount * 100 / state.clipTargetCount
+                                        ListItem(
+                                            content = { Text(stringResource(R.string.of_photos_processed, pct)) },
+                                            supportingContent = {
+                                                Column {
+                                                    Text(pluralStringResource(R.plurals.photos_indexed_for_visual_search, state.clipTargetCount, state.clipCount, state.clipTargetCount))
+                                                    LinearProgressIndicator(
+                                                        progress = { state.clipCount.toFloat() / state.clipTargetCount },
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                    )
+                                                }
+                                            }
+                                        )
                                     }
-                                )
+                                }
                             }
                         }
                     }
@@ -289,7 +296,7 @@ fun GalleryScreen(
                         message = stringResource(R.string.gallery_empty_message),
                     )
                 } else LazyVerticalGrid(
-                    GridCells.Fixed(columnCount.roundToInt().coerceIn(2, 8)),
+                    GridCells.Fixed(gridColumns),
                     Modifier,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)

@@ -15,7 +15,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.ListenableWorker.Result as WorkResult
-import com.vayunmathur.library.util.DataStoreUtils
+import com.vayunmathur.photos.data.PhotosPrefs
 import com.vayunmathur.photos.data.ClipResult
 import com.vayunmathur.photos.data.PhotoScanRepository
 import com.vayunmathur.photos.data.PhotoScanTarget
@@ -80,7 +80,7 @@ class ClipWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
  * (pair not downloaded), skip indexing and leave `clipScanned=0` so OCR/filename search still works.
  */
 suspend fun runClipIndexing(scanRepository: PhotoScanRepository, context: Context) = coroutineScope {
-    val dataStore = DataStoreUtils.getInstance(context)
+    val dataStore = PhotosPrefs.get(context)
 
     // The ET pair is a runtime download, so this fails until the download completes.
     if (ClipEmbedder.embeddingSupport(context) != ClipEmbedder.Support.READY) {

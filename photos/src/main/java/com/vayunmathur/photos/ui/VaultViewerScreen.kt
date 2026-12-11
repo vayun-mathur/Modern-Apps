@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,7 +51,7 @@ fun VaultViewerScreen(
     isVideo: Boolean,
     onBack: () -> Unit,
 ) {
-    var isChromeVisible by remember { mutableStateOf(true) }
+    var isChromeVisible by rememberSaveable { mutableStateOf(true) }
     var zoom by remember { mutableStateOf(ZoomState()) }
     // Live reader, not a snapshot: gesture handlers read the latest zoom without
     // recomposing this screen on every pinch frame.

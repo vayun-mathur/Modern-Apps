@@ -11,9 +11,11 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.ListenableWorker.Result as WorkResult
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.photos.data.ExifResult
 import com.vayunmathur.photos.data.PhotoScanRepository
 import com.vayunmathur.photos.domain.PanoXmpParser
+import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -101,8 +103,18 @@ suspend fun setExifData(scanRepository: PhotoScanRepository, context: Context) =
                     )
                 } catch (e: CancellationException) {
                     throw e
-                } catch (_: Exception) {
+                } catch (e: IOException) {
                     // Mark as set even on error to avoid retry every time.
+                    Log.status("ExifWorker", "Failed to read EXIF for photo ${target.id}", e)
+                    ExifResult(id = target.id, lat = null, long = null, pano = null)
+                } catch (e: SecurityException) {
+                    Log.status("ExifWorker", "Denied EXIF read for photo ${target.id}", e)
+                    ExifResult(id = target.id, lat = null, long = null, pano = null)
+                } catch (e: IllegalArgumentException) {
+                    Log.status("ExifWorker", "Invalid EXIF URI for photo ${target.id}", e)
+                    ExifResult(id = target.id, lat = null, long = null, pano = null)
+                } catch (e: IllegalStateException) {
+                    Log.status("ExifWorker", "EXIF parse error for photo ${target.id}", e)
                     ExifResult(id = target.id, lat = null, long = null, pano = null)
                 }
             }

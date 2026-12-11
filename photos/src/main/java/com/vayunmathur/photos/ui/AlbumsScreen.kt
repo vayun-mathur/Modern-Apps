@@ -26,6 +26,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -106,7 +107,10 @@ fun AlbumsScreen(
                 // Stable key = album name so Compose reuses tiles across re-emissions
                 // instead of recreating (and re-loading) them during syncs.
                 items(state.albums, key = { it.name }) { album ->
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.semantics(mergeDescendants = true) {},
+                    ) {
                         Box(
                             Modifier
                                 .fillMaxWidth()
@@ -152,7 +156,10 @@ private fun DefaultAlbumTile(
         DefaultAlbumKind.TRASH -> stringResource(R.string.label_trash)
         DefaultAlbumKind.SECURE_FOLDER -> stringResource(R.string.label_secure_folder)
     }
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.semantics(mergeDescendants = true) {},
+    ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()

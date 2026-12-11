@@ -11,7 +11,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.vayunmathur.library.ui.DynamicTheme
 import com.vayunmathur.library.util.DialogPage
@@ -19,6 +19,7 @@ import com.vayunmathur.library.util.FullscreenPage
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.rememberNavBackStack
 import com.vayunmathur.photos.data.PhotosRepository
+import com.vayunmathur.photos.intents.validateEditIntent
 import com.vayunmathur.photos.platform.PhotoEditViewModel
 import com.vayunmathur.photos.platform.PhotoEditViewModelFactory
 import kotlinx.coroutines.Dispatchers
@@ -34,24 +35,26 @@ class EditActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
+        val validated = validateEditIntent(intent, packageName)
         setContent {
             DynamicTheme {
-                var photoId by remember { mutableLongStateOf(intent.getLongExtra("photo_id", -1L)) }
-                var photoUri by remember { mutableStateOf<String?>(null) }
+                var photoId by rememberSaveable { mutableLongStateOf(validated?.photoId ?: -1L) }
+                var photoUri by rememberSaveable { mutableStateOf<String?>(null) }
 
                 LaunchedEffect(Unit) {
-                    if (photoId == -1L && (intent.action == Intent.ACTION_EDIT || intent.action == Intent.ACTION_VIEW)) {
-                        intent.data?.let { uri ->
-                            val uriString = uri.toString()
-                            val existing = withContext(Dispatchers.IO) { PhotosRepository.get(applicationContext).getByUri(uriString) }
-                            if (existing.isNotEmpty()) {
-                                photoId = existing.first().id
-                            } else {
-                                photoId = 0L
-                                photoUri = uriString
-                            }
-                        } ?: finish()
-                    } else if (photoId == -1L) {
+                    if (photoId != -1L || photoUri != null) return@LaunchedEffect
+                    val targetUri = validated?.photoUri
+                    if (targetUri != null) {
+                        val existing = withContext(Dispatchers.IO) {
+                            PhotosRepository.get(applicationContext).getByUri(targetUri)
+                        }
+                        if (existing.isNotEmpty()) {
+                            photoId = existing.first().id
+                        } else {
+                            photoId = 0L
+                            photoUri = targetUri
+                        }
+                    } else {
                         finish()
                     }
                 }

@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
 import android.util.Size
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.photos.data.VaultPhoto
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -28,8 +29,9 @@ import javax.crypto.spec.SecretKeySpec
 class SecureFolderManager(val context: Context) {
     private val secureFolder = File(context.filesDir, "secure_vault")
 
-    init {
+    private fun ensureSecureFolder(): File {
         if (!secureFolder.exists()) secureFolder.mkdirs()
+        return secureFolder
     }
 
     private fun getSecretKey(password: String): SecretKey {
@@ -55,6 +57,7 @@ class SecureFolderManager(val context: Context) {
     // with a fresh random IV and written as: [MAGIC(4)][IV(12)][len(4)][ciphertext].
     /** Shared constants and helpers for SecureFolderManager. */
     companion object {
+        private const val TAG = "SecureFolderManager"
         private const val GCM_IV_LENGTH = 12
         private const val CHUNK_SIZE = 1024 * 1024 // 1 MiB
         private val MAGIC_SEC2 = byteArrayOf(0x53, 0x45, 0x43, 0x32) // "SEC2" = Secure v2 chunked
@@ -209,8 +212,9 @@ class SecureFolderManager(val context: Context) {
         val fileName = "${timestamp}_${unique}_${safeName}.enc"
         val thumbName = "${timestamp}_${unique}_${safeName}_thumb.enc"
 
-        val outputFile = File(secureFolder, fileName)
-        val thumbFile = File(secureFolder, thumbName)
+        val folder = ensureSecureFolder()
+        val outputFile = File(folder, fileName)
+        val thumbFile = File(folder, thumbName)
 
         try {
             // 1. Generate Thumbnail
@@ -272,7 +276,8 @@ class SecureFolderManager(val context: Context) {
                     BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
                 }
             }
-        } catch (_: IOException) {
+        } catch (e: IOException) {
+            Log.error(TAG, "decryptThumbnail failed for $path", e)
             null
         }
     }
@@ -280,9 +285,9 @@ class SecureFolderManager(val context: Context) {
     /**
      * Decrypt the vault file at [path] into the app cache so it can be viewed
      * full-screen without touching the MediaStore. The output lives under
-     * [cacheDir]/vault_view/ and is plaintext while it exists, so callers must
-     * serve it via FileProvider (never a file:// Uri to another app) and delete
-     * it when the viewer closes (see [clearViewerCache]).
+     * [cacheDir]/vault_view/ and is plaintext while it exists; it stays strictly
+     * in-process (never exposed via FileProvider or shared with another app) and
+     * must be deleted when the viewer closes (see [clearViewerCache]).
      * Returns null when the file is missing or decryption fails.
      */
     fun decryptToCacheFile(
@@ -312,7 +317,8 @@ class SecureFolderManager(val context: Context) {
                 return null
             }
             outputFile
-        } catch (_: IOException) {
+        } catch (e: IOException) {
+            Log.error(TAG, "decryptToCacheFile failed for $path", e)
             outputFile.delete()
             null
         }
@@ -336,9 +342,11 @@ class SecureFolderManager(val context: Context) {
                     decryptToOutputStream(fis, output, key)
                 }
             } ?: false
-        } catch (_: IOException) {
+        } catch (e: IOException) {
+            Log.error(TAG, "decryptAndRestore failed for ${vaultPhoto.name}", e)
             false
-        } catch (_: SecurityException) {
+        } catch (e: SecurityException) {
+            Log.error(TAG, "decryptAndRestore denied for ${vaultPhoto.name}", e)
             false
         }
 

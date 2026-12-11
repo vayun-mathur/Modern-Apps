@@ -8,6 +8,10 @@ import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ml.SegmentationMask
 import com.vayunmathur.library.ml.SubjectSegmenter
 import com.vayunmathur.photos.data.Selection
+import java.io.IOException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Auto-select the foreground subject with an on-device neural model —
@@ -18,7 +22,7 @@ import com.vayunmathur.photos.data.Selection
  * U²-Net predicts a general per-pixel saliency map, so it selects arbitrary
  * subjects. Pixels above [FG_THRESHOLD] form the selection; the hard edge is
  * feathered slightly so cutouts aren't jagged. Runs off the main thread;
- * [onResult] is posted to the main thread (null on failure).
+ * returns null on failure.
  *
  * Input 320×320 RGB, ImageNet-normalised; output a 320×320 saliency map through a
  * sigmoid. Both the resize and the normalisation now happen in
@@ -29,9 +33,33 @@ import com.vayunmathur.photos.data.Selection
  * without Vulkan fp16 compute this returns null, which the caller already treats as "no
  * subject found".
  */
+suspend fun segmentSubject(context: Context, bitmap: Bitmap): Selection? {
+    val appContext = context.applicationContext
+    return withContext(Dispatchers.Default) {
+        try {
+            runSegmenter(appContext, bitmap)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IOException) {
+            Log.error("MlSegmentation", "segmentation failed", e)
+            null
+        } catch (e: IllegalStateException) {
+            Log.error("MlSegmentation", "segmentation failed", e)
+            null
+        } catch (e: IllegalArgumentException) {
+            Log.error("MlSegmentation", "segmentation failed", e)
+            null
+        } catch (e: LinkageError) {
+            Log.error("MlSegmentation", "segmentation native library incomplete", e)
+            null
+        }
+    }
+}
+
 fun segmentSubject(context: Context, bitmap: Bitmap, onResult: (Selection?) -> Unit) {
+    val appContext = context.applicationContext
     Thread {
-        val sel = runCatching { runSegmenter(context, bitmap) }
+        val sel = runCatching { runSegmenter(appContext, bitmap) }
             .getOrElse { Log.error("MlSegmentation", "segmentation failed", it); null }
         Handler(Looper.getMainLooper()).post { onResult(sel) }
     }.start()

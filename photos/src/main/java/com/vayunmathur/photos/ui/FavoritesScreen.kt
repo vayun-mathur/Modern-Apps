@@ -66,6 +66,7 @@ fun FavoritesScreen(
         !FavoriteRule.targetValue(photos.filter { it.id in state.selectedIds }.map { it.isFavorite })
     }
     var columnCount by LocalColumnCount.current
+    val gridColumns = adaptivePhotoGridColumns(columnCount)
     val resources = LocalResources.current
 
     // Same off-main-thread grouping as the album and gallery grids; the seed
@@ -104,7 +105,7 @@ fun FavoritesScreen(
                         .pinchToZoomColumns({ columnCount }, { columnCount = it })
                 ) {
                     LazyVerticalGrid(
-                        columns = GridCells.Fixed(columnCount.roundToInt().coerceIn(2, 8)),
+                        columns = GridCells.Fixed(gridColumns),
                         modifier = Modifier.fillMaxSize().padding(4.dp),
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),

@@ -36,7 +36,6 @@ import com.vayunmathur.library.ui.AppPermissionsGate
 import com.vayunmathur.library.ui.AppPermissionsSpec
 import com.vayunmathur.library.ui.MaFragmentActivity
 import com.vayunmathur.library.ui.PermissionRequirement
-import com.vayunmathur.library.util.DataStoreUtils
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.MorphPage
 import com.vayunmathur.library.util.SiblingPage
@@ -50,7 +49,8 @@ import com.vayunmathur.library.util.rememberNavBackStack
 import com.vayunmathur.library.widgets.updateWidgetPreviews
 import com.vayunmathur.library.xr.ui.SpatialAppHost
 import com.vayunmathur.photos.data.Photo
-import com.vayunmathur.photos.ui.COLUMN_COUNT_KEY
+import com.vayunmathur.photos.data.PhotosPrefs
+import com.vayunmathur.photos.intents.validateViewIntent
 import com.vayunmathur.photos.ui.LocalColumnCount
 import com.vayunmathur.photos.ui.MAX_COLUMN_COUNT
 import com.vayunmathur.photos.ui.MIN_COLUMN_COUNT
@@ -72,6 +72,7 @@ import com.vayunmathur.photos.platform.PhotoMapViewModelFactory
 import com.vayunmathur.photos.platform.SecureFolderViewModel
 import com.vayunmathur.photos.platform.SecureFolderViewModelFactory
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.serialization.Serializable
 import kotlin.math.roundToInt
 
@@ -95,14 +96,18 @@ class MainActivity : MaFragmentActivity() {
 
     @Composable
     override fun Content() {
-        val dataStore = DataStoreUtils.getInstance(applicationContext)
+        val prefs = remember { PhotosPrefs.get(applicationContext) }
         val columnCount = rememberSaveable {
-            mutableFloatStateOf(dataStore.getLong(COLUMN_COUNT_KEY)?.toFloat() ?: 3f)
+            mutableFloatStateOf(prefs.columnCountSnapshot().toFloat())
         }
         LaunchedEffect(Unit) {
+            prefs.getColumnCountAwait()?.let { saved ->
+                columnCount.floatValue = saved.toFloat()
+            }
             snapshotFlow { columnCount.floatValue.roundToInt().coerceIn(MIN_COLUMN_COUNT, MAX_COLUMN_COUNT) }
                 .distinctUntilChanged()
-                .collect { dataStore.setLong(COLUMN_COUNT_KEY, it.toLong()) }
+                .drop(1)
+                .collect { prefs.setColumnCount(it) }
         }
         // No OfflineAware banner: photos is offline-first (its only network
         // use is basemap tile ranges behind the map view, via the
@@ -116,7 +121,7 @@ class MainActivity : MaFragmentActivity() {
             // gallery navigation and the persistent map host (composed
             // behind the nav display in Navigation) inside the one panel.
             SpatialAppHost {
-                PermissionsWrapper(viewUri = if (intent?.action == Intent.ACTION_VIEW) intent?.data else null)
+                PermissionsWrapper(viewUri = validateViewIntent(intent, packageName))
             }
         }
     }

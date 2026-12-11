@@ -80,7 +80,7 @@ fun PhotoDetailMedia(
         if (photo.isGif) {
             AnimatedImage(
                 uri = photo.uri.toUri(),
-                contentDescription = null,
+                contentDescription = photo.name,
                 modifier = imageModifier
             )
         } else {
@@ -102,7 +102,7 @@ fun PhotoDetailMedia(
                         // memory cache measured in tens of MB.
                         .size(viewerImageSize)
                         .build(),
-                contentDescription = null,
+                contentDescription = photo.name,
                 modifier = imageModifier,
                 contentScale = ContentScale.Fit
             )

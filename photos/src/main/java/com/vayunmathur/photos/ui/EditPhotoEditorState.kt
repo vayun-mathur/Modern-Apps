@@ -3,6 +3,7 @@ package com.vayunmathur.photos.ui
 import android.app.Activity
 import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -10,6 +11,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.geometry.Offset
@@ -42,17 +44,23 @@ internal class EditPhotoEditorState(
     private val photoState: State<Photo?>,
     internal val baseBitmapState: State<Bitmap?>,
     internal val selectionState: State<Selection?>,
+    activeCategoryState: MutableState<ToolCategory?> = mutableStateOf(null),
+    editorModeState: MutableState<EditorMode> = mutableStateOf(EditorMode.None),
+    selectedAdjustmentState: MutableState<AdjustmentType> = mutableStateOf(AdjustmentType.Brightness),
+    selectedCurveChannelState: MutableState<CurveChannel> = mutableStateOf(CurveChannel.Combined),
+    selectedHslRangeState: MutableState<HslColorRange> = mutableStateOf(HslColorRange.Red),
+    activeToolState: MutableState<DrawingTool> = mutableStateOf(DrawingTool.Pointer),
 ) {
     internal val document: EditDocument get() = documentState.value
     internal val photo: Photo? get() = photoState.value
     internal val baseBitmap: Bitmap? get() = baseBitmapState.value
     internal val selection: Selection? get() = selectionState.value
 
-    var activeCategory by mutableStateOf<ToolCategory?>(null)
-    var editorMode by mutableStateOf(EditorMode.None)
-    var selectedAdjustment by mutableStateOf(AdjustmentType.Brightness)
-    var selectedCurveChannel by mutableStateOf(CurveChannel.Combined)
-    var selectedHslRange by mutableStateOf(HslColorRange.Red)
+    var activeCategory by activeCategoryState
+    var editorMode by editorModeState
+    var selectedAdjustment by selectedAdjustmentState
+    var selectedCurveChannel by selectedCurveChannelState
+    var selectedHslRange by selectedHslRangeState
 
     var isCropping by mutableStateOf(false)
     /** True while the Draw category is active (ink, highlighter, eraser, text, pointer). */
@@ -120,7 +128,7 @@ internal class EditPhotoEditorState(
     // Drawing
     val inkStrokes = mutableStateListOf<InkStroke>()
     val redoStrokes = mutableStateListOf<InkStroke>()
-    var activeTool by mutableStateOf(DrawingTool.Pointer)
+    var activeTool by activeToolState
     var penColor by mutableStateOf(Color.Red)
     var penSize by mutableFloatStateOf(10f)
     var highlighterColor by mutableStateOf(Color.Yellow)
@@ -210,8 +218,9 @@ internal class EditPhotoEditorState(
     // Combine a freshly built selection with the existing base, apply feather,
     // and push to the VM. All selection tools funnel through here.
     fun applySelection(fresh: Selection) {
-        val base = if (selectionCombine == SelectionCombine.New || selectionBase == null) fresh
-        else selectionBase!!.combine(fresh, selectionCombine)
+        val prev = selectionBase
+        val base = if (selectionCombine == SelectionCombine.New || prev == null) fresh
+        else prev.combine(fresh, selectionCombine)
         selectionBase = base
         val featherScaled = selectionFeather * (base.width.toFloat() / document.canvasWidth.coerceAtLeast(1))
         vm.setSelection(if (featherScaled > 0f) base.applyFeather(featherScaled) else base)
@@ -291,7 +300,26 @@ internal fun rememberEditPhotoEditorState(vm: PhotoEditViewModel, context: Activ
     val photo = vm.photo.collectAsState()
     val baseBitmap = vm.baseBitmap.collectAsState()
     val selection = vm.selection.collectAsState()
+    val activeCategoryState = rememberSaveable { mutableStateOf<ToolCategory?>(null) }
+    val editorModeState = rememberSaveable { mutableStateOf(EditorMode.None) }
+    val selectedAdjustmentState = rememberSaveable { mutableStateOf(AdjustmentType.Brightness) }
+    val selectedCurveChannelState = rememberSaveable { mutableStateOf(CurveChannel.Combined) }
+    val selectedHslRangeState = rememberSaveable { mutableStateOf(HslColorRange.Red) }
+    val activeToolState = rememberSaveable { mutableStateOf(DrawingTool.Pointer) }
     return remember(vm, context) {
-        EditPhotoEditorState(vm, context, document, photo, baseBitmap, selection)
+        EditPhotoEditorState(
+            vm = vm,
+            context = context,
+            documentState = document,
+            photoState = photo,
+            baseBitmapState = baseBitmap,
+            selectionState = selection,
+            activeCategoryState = activeCategoryState,
+            editorModeState = editorModeState,
+            selectedAdjustmentState = selectedAdjustmentState,
+            selectedCurveChannelState = selectedCurveChannelState,
+            selectedHslRangeState = selectedHslRangeState,
+            activeToolState = activeToolState,
+        )
     }
 }

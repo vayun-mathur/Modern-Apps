@@ -7,9 +7,10 @@ import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import com.vayunmathur.library.util.AppMessages
-import com.vayunmathur.library.util.DataStoreUtils
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.photos.R
+import com.vayunmathur.photos.data.PhotosPrefs
 import com.vayunmathur.photos.service.LiveWallpaperService
 
 /**
@@ -18,12 +19,13 @@ import com.vayunmathur.photos.service.LiveWallpaperService
  * Android does not allow a third-party app to silently apply an animated wallpaper.
  */
 object LiveWallpaperLauncher {
+    private const val TAG = "LiveWallpaperLauncher"
 
     @OptIn(UnstableApi::class)
     suspend fun apply(context: Context, uri: String, isVideo: Boolean) {
-        val ds = DataStoreUtils.getInstance(context.applicationContext)
-        ds.setString(LiveWallpaperService.KEY_WALLPAPER_URI, uri)
-        ds.setBoolean(LiveWallpaperService.KEY_WALLPAPER_IS_VIDEO, isVideo)
+        val prefs = PhotosPrefs.get(context.applicationContext)
+        prefs.setString(LiveWallpaperService.KEY_WALLPAPER_URI, uri)
+        prefs.setBoolean(LiveWallpaperService.KEY_WALLPAPER_IS_VIDEO, isVideo)
 
         val component = ComponentName(context, LiveWallpaperService::class.java)
         val direct = Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).apply {
@@ -36,7 +38,8 @@ object LiveWallpaperLauncher {
         try {
             context.startActivity(direct)
             return
-        } catch (_: ActivityNotFoundException) {
+        } catch (e: ActivityNotFoundException) {
+            Log.status(TAG, "Direct live-wallpaper intent unavailable; trying chooser", e)
         }
 
         // Some devices don't honour the direct component intent; fall back to the
@@ -44,12 +47,10 @@ object LiveWallpaperLauncher {
         val chooser = Intent(WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        try {
-            context.startActivity(chooser)
-            return
-        } catch (_: ActivityNotFoundException) {
-        }
-
-        AppMessages.show(context.getString(R.string.live_wallpaper_unavailable))
+        ExternalIntents.launch(
+            context,
+            chooser,
+            failureMessage = context.getString(R.string.live_wallpaper_unavailable),
+        )
     }
 }

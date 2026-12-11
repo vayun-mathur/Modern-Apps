@@ -1,6 +1,8 @@
 package com.vayunmathur.photos.platform
 
 import android.content.Context
+import com.vayunmathur.library.log.Log
+import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -180,7 +182,11 @@ class ClipTokenizer private constructor(
                 for (i in merges.indices) bpeRanks[merges[i]] = i
 
                 ClipTokenizer(encoder, bpeRanks, byteEncoder.byteToStr)
-            } catch (_: Exception) {
+            } catch (e: IOException) {
+                Log.error("ClipTokenizer", "Failed to load CLIP vocabulary", e)
+                null
+            } catch (e: IllegalArgumentException) {
+                Log.error("ClipTokenizer", "Failed to parse CLIP vocabulary", e)
                 null
             }
         }

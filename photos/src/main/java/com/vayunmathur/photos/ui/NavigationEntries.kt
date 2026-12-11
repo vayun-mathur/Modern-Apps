@@ -76,9 +76,14 @@ internal fun SecureFolderEntry(
     isUnlocked: Boolean,
     vaultPassword: String?,
 ) {
-    val activity = LocalActivity.current as FragmentActivity
-    if (!isUnlocked) {
-        LaunchedEffect(Unit) {
+    val activity = LocalActivity.current as? FragmentActivity
+    val password = vaultPassword
+    if (!isUnlocked || password == null) {
+        LaunchedEffect(activity) {
+            if (activity == null) {
+                backStack.pop()
+                return@LaunchedEffect
+            }
             secureFolderViewModel.unlock(
                 activity,
                 onSuccess = { _, _ -> },
@@ -95,6 +100,6 @@ internal fun SecureFolderEntry(
             Text("Loading…")
         }
     } else {
-        SecureFolderPage(backStack, vaultPassword!!, secureFolderViewModel)
+        SecureFolderPage(backStack, password, secureFolderViewModel)
     }
 }

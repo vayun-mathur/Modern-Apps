@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -23,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -53,11 +55,16 @@ import androidx.media3.common.util.UnstableApi
 
 @OptIn(UnstableApi::class)
 @Composable
-internal fun ToolPanel(vm: VideoEditViewModel, state: VideoEditState, tool: VideoTool) {
+internal fun ToolPanel(
+    vm: VideoEditViewModel,
+    state: VideoEditState,
+    tool: VideoTool,
+    modifier: Modifier = Modifier.heightIn(max = 260.dp),
+) {
     Column(
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier
+            .fillMaxWidth()
             .background(Color(0xFF121212))
-            .heightIn(max = 260.dp)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
@@ -212,10 +219,18 @@ private fun ToolTab(
 ) {
     val tint = if (tool == selected) MaterialTheme.colorScheme.primary else Color.White
     Column(
-        modifier = modifier.padding(horizontal = 4.dp),
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .selectable(
+                selected = tool == selected,
+                role = Role.Tab,
+                onClick = { onSelect(tool) },
+            )
+            .padding(horizontal = 4.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
     ) {
-        IconButton(onClick = { onSelect(tool) }) { icon(tint) }
+        icon(tint)
         Text(
             label,
             color = tint,

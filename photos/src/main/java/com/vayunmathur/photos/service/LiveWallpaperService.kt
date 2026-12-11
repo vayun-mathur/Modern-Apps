@@ -14,7 +14,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
-import com.vayunmathur.library.util.DataStoreUtils
+import com.vayunmathur.photos.data.PhotosPrefs
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -70,9 +70,9 @@ class LiveWallpaperService : WallpaperService() {
             super.onSurfaceCreated(holder)
             surfaceJob?.cancel()
             surfaceJob = scope.launch {
-                val ds = DataStoreUtils.getInstance(applicationContext)
-                val uriStr = ds.getStringAwait(KEY_WALLPAPER_URI) ?: return@launch
-                isVideo = ds.getBooleanAwait(KEY_WALLPAPER_IS_VIDEO)
+                val prefs = PhotosPrefs.get(applicationContext)
+                val uriStr = prefs.getStringAwait(KEY_WALLPAPER_URI) ?: return@launch
+                isVideo = prefs.getBooleanAwait(KEY_WALLPAPER_IS_VIDEO)
                 uri = uriStr.toUri()
                 if (isVideo) startVideo(holder) else loadAndStartGif()
             }

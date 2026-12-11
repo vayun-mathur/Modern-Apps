@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
@@ -77,8 +78,9 @@ fun AlbumDetailScreen(
     val isUnknown = albumName == Album.UNKNOWN_NAME
     val title = if (isUnknown) stringResource(R.string.albums_unknown) else albumName
     val isSelectionMode = selectedIds.isNotEmpty()
-    var menuExpanded by remember { mutableStateOf(false) }
+    var menuExpanded by rememberSaveable { mutableStateOf(false) }
     var columnCount by LocalColumnCount.current
+    val gridColumns = adaptivePhotoGridColumns(columnCount)
 
     val photos = album?.photos.orEmpty()
     val resources = LocalResources.current
@@ -150,7 +152,7 @@ fun AlbumDetailScreen(
                         .pinchToZoomColumns({ columnCount }, { columnCount = it })
                 ) {
                     LazyVerticalGrid(
-                        columns = GridCells.Fixed(columnCount.roundToInt().coerceIn(2, 8)),
+                        columns = GridCells.Fixed(gridColumns),
                         modifier = Modifier.fillMaxSize().padding(4.dp),
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),

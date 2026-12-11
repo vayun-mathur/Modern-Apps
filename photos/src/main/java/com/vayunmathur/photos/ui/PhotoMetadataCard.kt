@@ -66,7 +66,7 @@ internal fun PhotoMetadataCard(
                     // Keep the metadata fade-out tied to the swiping distance
                     alpha = 1f - pageOffset.coerceIn(0f, 1f)
                 }
-                .background(Color.Black.copy(alpha = 0.6f))
+                .background(Color.Black.copy(alpha = 0.75f))
                 .padding(16.dp)
     ) {
         Text(

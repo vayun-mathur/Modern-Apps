@@ -224,7 +224,13 @@ object FaceRecognizer {
             val out = createBitmap(INPUT_SIZE, INPUT_SIZE)
             Canvas(out).drawBitmap(src, matrix, Paint(Paint.FILTER_BITMAP_FLAG))
             out
-        } catch (_: Exception) { null }
+        } catch (e: IllegalArgumentException) {
+            Log.error(TAG, "alignFace failed", e)
+            null
+        } catch (e: IllegalStateException) {
+            Log.error(TAG, "alignFace failed", e)
+            null
+        }
     }
 
     /** Cosine similarity of two embeddings (range roughly -1..1). */

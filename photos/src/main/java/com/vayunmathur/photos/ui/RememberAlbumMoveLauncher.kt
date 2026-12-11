@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.photos.R
 import com.vayunmathur.photos.data.Photo
@@ -67,11 +68,13 @@ fun rememberAlbumMoveLauncher(
                         AlbumMediaStore.urisOf(photos),
                     )
                     launcher.launch(IntentSenderRequest.Builder(pendingIntent.intentSender).build())
-                } catch (_: IllegalArgumentException) {
+                } catch (e: IllegalArgumentException) {
+                    Log.error("AlbumMoveLauncher", "MediaStore write request rejected URI", e)
                     galleryViewModel.abandonPendingMove()
                     pendingDone = null
                     onDone(false)
-                } catch (_: SecurityException) {
+                } catch (e: SecurityException) {
+                    Log.error("AlbumMoveLauncher", "MediaStore write request denied", e)
                     galleryViewModel.abandonPendingMove()
                     pendingDone = null
                     onDone(false)

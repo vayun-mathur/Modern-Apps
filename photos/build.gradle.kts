@@ -79,6 +79,7 @@ rustNativeTests {
     // belongs here. All other classes batch.
     isolatedClasses.addAll(
         listOf(
+            "com.vayunmathur.photos.intents.MediaIntentAndSecurityAuditTest",
             "com.vayunmathur.photos.MainActivityRealLaunchTest",
             "com.vayunmathur.photos.service.LiveWallpaperServiceRealTest",
             "com.vayunmathur.photos.ui.AlbumDetailAndPickerTest",

@@ -5,9 +5,12 @@ import android.app.WallpaperManager
 import android.graphics.Rect
 import android.view.WindowManager
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -28,6 +31,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.IconNavigation
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.AppScaffold
@@ -36,6 +40,7 @@ import com.vayunmathur.library.ui.SnackbarHostState
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TopAppBar
 import com.vayunmathur.library.ui.TopAppBarDefaults
+import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.photos.R
 import com.vayunmathur.photos.Route
@@ -128,11 +133,9 @@ fun WallpaperPage(
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-        ) {
+        val currentBmp = bitmap
+        val isWide = isExpandedWidth()
+        val previewContent: @Composable (Modifier) -> Unit = { previewModifier ->
             WallpaperPreview(
                 bitmap = bitmap,
                 loadState = loadState,
@@ -152,13 +155,10 @@ fun WallpaperPage(
                     }
                 },
                 onSnapshot = { latestPreview = it },
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
+                modifier = previewModifier,
             )
-
-            // ----- bottom controls -----------------------------------------
-            val currentBmp = bitmap
+        }
+        val controlsContent: @Composable (Modifier) -> Unit = { controlsModifier ->
             WallpaperControls(
                 which = which,
                 onWhichChange = { which = it },
@@ -229,7 +229,23 @@ fun WallpaperPage(
                         }
                     }
                 },
+                modifier = controlsModifier,
             )
+        }
+        if (isWide) {
+            Row(modifier = Modifier.fillMaxSize().padding(padding)) {
+                previewContent(Modifier.weight(1f).fillMaxHeight())
+                controlsContent(Modifier.width(360.dp).fillMaxHeight())
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding),
+            ) {
+                previewContent(Modifier.weight(1f).fillMaxWidth())
+                controlsContent(Modifier.fillMaxWidth())
+            }
         }
     }
 }

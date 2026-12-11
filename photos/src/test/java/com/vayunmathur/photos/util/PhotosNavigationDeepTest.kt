@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.printToLog
@@ -88,6 +89,8 @@ class PhotosNavigationDeepTest {
         // The detail page's header names the album it opened.
         assertTrue(rule.onAllNodesWithText("Camera", substring = true).fetchSemanticsNodes().isNotEmpty())
         // Back to the tab host, then People and Map tabs compose.
+        rule.onNodeWithContentDescription("Back").performClick()
+        rule.waitForIdle()
         rule.onNodeWithText("People").performClick()
         rule.waitForIdle()
         rule.onNodeWithText("Map").performClick()

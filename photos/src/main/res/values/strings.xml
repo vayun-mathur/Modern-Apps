@@ -553,4 +553,22 @@
     <string name="edit_with_label">Edit with Photos</string>
     <string name="live_wallpaper_description">Animated wallpaper from your photos</string>
     <string name="live_wallpaper_unavailable">Live wallpapers are not supported on this device</string>
+    <!-- Content description for photo editor redo button. Verb -->
+    <string name="action_redo">Redo</string>
+    <!-- Content description for inline tool help icon. Noun phrase -->
+    <string name="action_info">Tool info</string>
+    <!-- Content description for drawing toolbar pointer tool. Verb phrase -->
+    <string name="draw_tool_pointer">Select and move</string>
+    <!-- Content description for drawing toolbar pen tool. Noun -->
+    <string name="draw_tool_pen">Pen</string>
+    <!-- Content description for drawing toolbar highlighter tool. Noun -->
+    <string name="draw_tool_highlighter">Highlighter</string>
+    <!-- Content description for drawing toolbar eraser tool. Noun -->
+    <string name="draw_tool_eraser">Eraser</string>
+    <!-- Content description for drawing toolbar text tool. Noun -->
+    <string name="draw_tool_text">Text</string>
+    <!-- Content description for layer visibility toggle button. %1$s = layer name -->
+    <string name="layer_toggle_visibility">Toggle visibility for <xliff:g id="name" example="Layer 1">%1$s</xliff:g></string>
+    <!-- Content description for a color swatch button. %1$d = 1-based swatch number -->
+    <string name="color_swatch">Color <xliff:g id="index" example="1">%1$d</xliff:g></string>
 </resources>

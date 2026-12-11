@@ -45,6 +45,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.IconCheck
 import com.vayunmathur.library.ui.IconUnarchive
@@ -90,7 +92,10 @@ fun VaultPhotoItem(
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onLongClick
-            ),
+            )
+            .semantics {
+                if (isSelectionMode) selected = isSelected
+            },
         contentAlignment = Alignment.Center
     ) {
         // Guard against recycled bitmaps - defense in depth for the LRU cache bug.
@@ -100,7 +105,7 @@ fun VaultPhotoItem(
         if (currentBitmap != null && !currentBitmap.isRecycled) {
             Image(
                 bitmap = currentBitmap.asImageBitmap(),
-                contentDescription = null,
+                contentDescription = photo.name,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )

@@ -7,12 +7,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ink.deserialize
 import com.vayunmathur.library.ui.IconBack
@@ -27,21 +30,37 @@ import com.vayunmathur.photos.data.DrawingLayer
 import com.vayunmathur.photos.data.DrawingTool
 import com.vayunmathur.photos.data.TextLayer
 import com.vayunmathur.photos.platform.segmentSubject
+import kotlinx.coroutines.launch
 
-// Bottom controls: Home (category bar) or a tool screen. Placed below the image in a
-// Column so opening a panel shrinks the image instead of covering it. The Surface fills
-// to the screen bottom (covering the navigation-bar area) while its content is inset above
-// the nav bar via navigationBarsPadding, so there is no gap and no tools under the bar.
+// Editor controls: bottom bar on compact/medium windows or a scrollable side panel on
+// expanded windows. Placed beside or below the image so opening a panel shrinks the image
+// instead of covering it. The Surface fills to the screen edge while its content is inset
+// above the nav bar via navigationBarsPadding.
 @Composable
-internal fun EditPhotoBottomControls(state: EditPhotoEditorState, backStack: NavBackStack<EditRoute>) {
+internal fun EditPhotoBottomControls(
+    state: EditPhotoEditorState,
+    backStack: NavBackStack<EditRoute>,
+    modifier: Modifier = Modifier.fillMaxWidth(),
+    sidePanel: Boolean = false,
+    topPaddingDp: Dp = 0.dp,
+) {
     val cat = state.activeCategory
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier,
         color = MaterialTheme.colorScheme.surface,
     ) {
-        Box(modifier = Modifier.navigationBarsPadding()) {
+        val contentModifier = Modifier
+            .navigationBarsPadding()
+            .then(
+                if (sidePanel) {
+                    Modifier.padding(top = topPaddingDp).verticalScroll(rememberScrollState())
+                } else {
+                    Modifier
+                }
+            )
+        Box(modifier = contentModifier) {
             when (cat) {
-                null -> CategoryBar(onSelect = { state.openCategory(it) })
+                null -> CategoryBar(sidePanel = sidePanel, onSelect = { state.openCategory(it) })
                 ToolCategory.Draw -> DrawControls(state, backStack)
                 else -> ToolScreen(
                     category = cat,
@@ -257,8 +276,12 @@ internal fun EditorPanelHost(state: EditPhotoEditorState) {
         },
         onSelectSubject = {
             state.baseBitmap?.let { bmp ->
-                segmentSubject(state.context, bmp) { sel ->
-                    if (sel != null) { state.selectionBase = sel; state.reapplyFeather() }
+                state.vm.editScope.launch {
+                    val sel = segmentSubject(state.context, bmp)
+                    if (sel != null) {
+                        state.selectionBase = sel
+                        state.reapplyFeather()
+                    }
                 }
             }
         },

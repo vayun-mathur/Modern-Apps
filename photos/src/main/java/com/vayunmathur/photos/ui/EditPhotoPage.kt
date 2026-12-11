@@ -10,12 +10,18 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.DropdownMenu
 import com.vayunmathur.library.ui.DropdownMenuItem
@@ -25,6 +31,7 @@ import com.vayunmathur.library.ui.IconSave
 import com.vayunmathur.library.ui.IconUndo
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.isExpandedWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -61,7 +68,7 @@ fun EditPhotoPage(
     initialUri: String? = null,
 ) {
     val vm = photoEditViewModel
-    val context = LocalActivity.current!!
+    val context = LocalActivity.current ?: return
     LaunchedEffect(id, initialUri) { vm.loadPhoto(id, initialUri) }
     val photo by vm.photo.collectAsState()
 
@@ -123,12 +130,14 @@ fun EditPhotoPage(
                 },
                 enabled = strokeUndo || canUndo,
             ) { IconUndo() }
+            val redoDescription = stringResource(R.string.action_redo)
             IconButton(
                 onClick = {
                     if (strokeRedo) state.inkStrokes.add(state.redoStrokes.removeAt(state.redoStrokes.size - 1))
                     else vm.redo()
                 },
                 enabled = strokeRedo || canRedo,
+                modifier = Modifier.semantics { contentDescription = redoDescription },
             ) {
                 Text("↻", fontSize = 20.sp)
             }
@@ -156,53 +165,75 @@ fun EditPhotoPage(
         },
     ) { paddingValues ->
         val layoutDirection = LocalLayoutDirection.current
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(
-                    start = paddingValues.calculateStartPadding(layoutDirection),
-                    end = paddingValues.calculateEndPadding(layoutDirection),
-                )
-                .background(MaterialTheme.colorScheme.background),
-        ) {
-            EditPhotoCanvas(state, topPaddingDp = paddingValues.calculateTopPadding())
+        val isWide = isExpandedWidth()
+        val topPaddingDp = paddingValues.calculateTopPadding()
+        val bodyModifier = Modifier
+            .fillMaxSize()
+            .padding(
+                start = paddingValues.calculateStartPadding(layoutDirection),
+                end = paddingValues.calculateEndPadding(layoutDirection),
+            )
+            .background(MaterialTheme.colorScheme.background)
 
-            // Commit healing stroke
-            LaunchedEffect(state.currentHealingPoints.size) {
-                if (state.currentHealingPoints.isNotEmpty() && state.editorMode == EditorMode.Healing) {
-                    kotlinx.coroutines.delay(300)
-                    val sx = state.healingSourceX; val sy = state.healingSourceY
-                    if (sx != null && sy != null && state.currentHealingPoints.isNotEmpty()) {
-                        val stroke = HealingStroke(sx, sy, state.currentHealingPoints, state.healingBrushSize, HealMode.Heal)
-                        vm.pixel.applyToActivePixelLayer { HealingStrokes(listOf(stroke)).applyHealingToBitmap(it) }
-                        state.currentHealingPoints = emptyList()
-                    }
+        // Commit healing stroke
+        LaunchedEffect(state.currentHealingPoints.size) {
+            if (state.currentHealingPoints.isNotEmpty() && state.editorMode == EditorMode.Healing) {
+                kotlinx.coroutines.delay(300)
+                val sx = state.healingSourceX; val sy = state.healingSourceY
+                if (sx != null && sy != null && state.currentHealingPoints.isNotEmpty()) {
+                    val stroke = HealingStroke(sx, sy, state.currentHealingPoints, state.healingBrushSize, HealMode.Heal)
+                    vm.pixel.applyToActivePixelLayer { HealingStrokes(listOf(stroke)).applyHealingToBitmap(it) }
+                    state.currentHealingPoints = emptyList()
                 }
             }
+        }
 
-            // Commit dodge/burn/smudge stroke
-            LaunchedEffect(state.retouchPoints.size) {
-                if (state.retouchPoints.isNotEmpty() && (state.editorMode == EditorMode.DodgeBurn || state.editorMode == EditorMode.Smudge)) {
-                    kotlinx.coroutines.delay(300)
-                    val pts = state.retouchPoints
-                    if (pts.isNotEmpty()) {
-                        when (state.editorMode) {
-                            EditorMode.DodgeBurn -> {
-                                val s = DodgeBurnStroke(pts, state.dodgeBurnMode, exposure = 0.5f, brushSize = state.brushSize)
-                                vm.pixel.applyToActivePixelLayer { DodgeBurnStrokes(listOf(s)).applyToBitmap(it) }
-                            }
-                            EditorMode.Smudge -> {
-                                val s = SmudgeStroke(pts, strength = 0.5f, brushSize = state.brushSize)
-                                vm.pixel.applyToActivePixelLayer { SmudgeStrokes(listOf(s)).applyToBitmap(it) }
-                            }
-                            else -> {}
+        // Commit dodge/burn/smudge stroke
+        LaunchedEffect(state.retouchPoints.size) {
+            if (state.retouchPoints.isNotEmpty() && (state.editorMode == EditorMode.DodgeBurn || state.editorMode == EditorMode.Smudge)) {
+                kotlinx.coroutines.delay(300)
+                val pts = state.retouchPoints
+                if (pts.isNotEmpty()) {
+                    when (state.editorMode) {
+                        EditorMode.DodgeBurn -> {
+                            val s = DodgeBurnStroke(pts, state.dodgeBurnMode, exposure = 0.5f, brushSize = state.brushSize)
+                            vm.pixel.applyToActivePixelLayer { DodgeBurnStrokes(listOf(s)).applyToBitmap(it) }
                         }
-                        state.retouchPoints = emptyList()
+                        EditorMode.Smudge -> {
+                            val s = SmudgeStroke(pts, strength = 0.5f, brushSize = state.brushSize)
+                            vm.pixel.applyToActivePixelLayer { SmudgeStrokes(listOf(s)).applyToBitmap(it) }
+                        }
+                        else -> {}
                     }
+                    state.retouchPoints = emptyList()
                 }
             }
+        }
 
-            EditPhotoBottomControls(state, backStack)
+        if (isWide) {
+            Row(modifier = bodyModifier) {
+                EditPhotoCanvas(
+                    state = state,
+                    topPaddingDp = topPaddingDp,
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                )
+                EditPhotoBottomControls(
+                    state = state,
+                    backStack = backStack,
+                    modifier = Modifier.width(360.dp).fillMaxHeight(),
+                    sidePanel = true,
+                    topPaddingDp = topPaddingDp,
+                )
+            }
+        } else {
+            Column(modifier = bodyModifier) {
+                EditPhotoCanvas(
+                    state = state,
+                    topPaddingDp = topPaddingDp,
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                )
+                EditPhotoBottomControls(state, backStack)
+            }
         }
     }
 
