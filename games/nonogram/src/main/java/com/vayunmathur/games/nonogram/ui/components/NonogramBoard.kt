@@ -26,6 +26,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -57,19 +60,28 @@ fun NonogramBoard(
 ) {
     val size = game.size
     // Widest clue list decides the gutter, so a row needing "3 1 2" is not cut off.
-    val rowGutterCells = game.puzzle.rowClues.maxOf { it.size }.coerceAtLeast(1)
-    val colGutterCells = game.puzzle.colClues.maxOf { it.size }.coerceAtLeast(1)
+    val rowGutterCells =
+        game.puzzle.rowClues
+            .maxOfOrNull { it.size }
+            ?.coerceAtLeast(1) ?: 1
+    val colGutterCells =
+        game.puzzle.colClues
+            .maxOfOrNull { it.size }
+            ?.coerceAtLeast(1) ?: 1
+    val clueCompletedLabel = stringResource(R.string.cd_clue_completed)
+    val resetZoomLabel = stringResource(R.string.cd_reset_zoom)
 
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         // The clue gutters are narrower than a cell: they only ever hold a one or two digit number.
         // Fitted to both axes: sizing from width alone overflowed a landscape phone, where the board
         // is far wider than it is tall. Unbounded height (a scrolling parent) falls back to width.
         val fromWidth = maxWidth / (size + rowGutterCells * CLUE_CELL_FRACTION)
-        val fromHeight = if (constraints.hasBoundedHeight) {
-            maxHeight / (size + colGutterCells * CLUE_CELL_FRACTION)
-        } else {
-            fromWidth
-        }
+        val fromHeight =
+            if (constraints.hasBoundedHeight) {
+                maxHeight / (size + colGutterCells * CLUE_CELL_FRACTION)
+            } else {
+                fromWidth
+            }
         val cell: Dp = minOf(fromWidth, fromHeight)
         val clueCell = cell * CLUE_CELL_FRACTION
         // Sized from the clue slot, not the grid cell, and paired with a line height equal to the
@@ -83,23 +95,26 @@ fun NonogramBoard(
         // scale back out, which is what pins the rendered height to the slot.
         val density = LocalDensity.current
         val textSize = minOf(clueCell * CLUE_TEXT_FRACTION, ClueTextPreferred * density.fontScale)
-        val metrics = ClueMetrics(
-            cell = cell,
-            clueCell = clueCell,
-            fontSize = with(density) { textSize.toSp() },
-            lineHeight = with(density) { clueCell.toSp() },
-        )
+        val metrics =
+            ClueMetrics(
+                cell = cell,
+                clueCell = clueCell,
+                fontSize = with(density) { textSize.toSp() },
+                lineHeight = with(density) { clueCell.toSp() },
+                completedLabel = clueCompletedLabel,
+            )
 
         // Pinch-zoom of the grid, shared with the clue gutters so they stay aligned with it. Kept
         // across recreation (it is stored in units of the grid side, so it survives the grid changing
         // size on rotation) and reset by a new puzzle. Only read inside layout, draw and gesture
         // callbacks, so a pinch never recomposes the board.
-        val zoom = rememberSaveable(game.puzzle, stateSaver = BoardZoomSaver) {
-            mutableStateOf(BoardZoom.Identity)
-        }
+        val zoom =
+            rememberSaveable(game.puzzle, stateSaver = BoardZoomSaver) {
+                mutableStateOf(BoardZoom.Identity)
+            }
         // Enough zoom to bring a cell up to MaxZoomedCell, within MAX_ZOOM: 4x on a 15x15 phone grid,
         // about 1.5x on a 5x5 whose cells are already big.
-        val maxZoom = (MaxZoomedCell / cell).coerceIn(1f, MAX_ZOOM)
+        val maxZoom = if (cell > 0.dp) (MaxZoomedCell / cell).coerceIn(1f, MAX_ZOOM) else 1f
         // A zoom saved on a smaller grid can exceed this one's limit; pull it back in.
         LaunchedEffect(zoom, maxZoom) { zoom.value = zoom.value.clamped(maxZoom) }
 
@@ -108,11 +123,27 @@ fun NonogramBoard(
             // have to fire immediately, which rules out waiting to see whether a second tap follows.
             Modifier.pointerInput(zoom) {
                 detectTapGestures(onDoubleTap = { zoom.value = BoardZoom.Identity })
-            }
+            },
         ) {
             Row {
-                // Empty corner where the two gutters meet.
-                Box(Modifier.size(clueCell * rowGutterCells, clueCell * colGutterCells))
+                // Empty corner where the two gutters meet; exposes a TalkBack reset action while zoomed.
+                Box(
+                    Modifier
+                        .size(clueCell * rowGutterCells, clueCell * colGutterCells)
+                        .then(
+                            if (zoom.value.isZoomed) {
+                                Modifier.semantics {
+                                    contentDescription = resetZoomLabel
+                                    onClick(label = resetZoomLabel) {
+                                        zoom.value = BoardZoom.Identity
+                                        true
+                                    }
+                                }
+                            } else {
+                                Modifier
+                            },
+                        ),
+                )
                 ColumnClues(game, colGutterCells, metrics, zoom)
             }
             Row {
@@ -125,13 +156,24 @@ fun NonogramBoard(
 
 /** How the grid is drawn and labelled: the mark mode (for TalkBack labels), cell size and zoom limit. */
 @Immutable
-private data class GridStyle(val markMode: MarkMode, val cell: Dp, val maxZoom: Float)
-
-/** Saves a [BoardZoom] as its three numbers. */
-private val BoardZoomSaver = listSaver<BoardZoom, Float>(
-    save = { listOf(it.scale, it.offsetX, it.offsetY) },
-    restore = { BoardZoom(it[0], it[1], it[2]) },
+private data class GridStyle(
+    val markMode: MarkMode,
+    val cell: Dp,
+    val maxZoom: Float,
 )
+
+/** Saves a [BoardZoom] as its three numbers, falling back to [BoardZoom.Identity] if malformed. */
+internal val BoardZoomSaver =
+    listSaver<BoardZoom, Float>(
+        save = { listOf(it.scale, it.offsetX, it.offsetY) },
+        restore = { values ->
+            if (values.size >= 3 && values[0].isFinite() && values[1].isFinite() && values[2].isFinite()) {
+                BoardZoom(values[0], values[1], values[2])
+            } else {
+                BoardZoom.Identity
+            }
+        },
+    )
 
 @Composable
 private fun Grid(
@@ -144,15 +186,16 @@ private fun Grid(
     val cell = style.cell
     val scheme = MaterialTheme.colorScheme
     // Resolved once per grid rather than once per cell per tap.
-    val labels = CellLabels(
-        filled = stringResource(R.string.cd_filled),
-        crossed = stringResource(R.string.cd_crossed),
-        revealed = stringResource(R.string.cd_revealed),
-        blank = stringResource(R.string.cd_blank),
-        fill = stringResource(R.string.action_fill),
-        cross = stringResource(R.string.action_cross),
-        uncross = stringResource(R.string.action_uncross),
-    )
+    val labels =
+        CellLabels(
+            filled = stringResource(R.string.cd_filled),
+            crossed = stringResource(R.string.cd_crossed),
+            revealed = stringResource(R.string.cd_revealed),
+            blank = stringResource(R.string.cd_blank),
+            fill = stringResource(R.string.action_fill),
+            cross = stringResource(R.string.action_cross),
+            uncross = stringResource(R.string.action_uncross),
+        )
     val over = game.isOver
     val n = game.size
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -177,7 +220,7 @@ private fun Grid(
                 drawContent()
                 val viewport = GridViewport(size.width, n, rtl, zoom.value)
                 drawGridLines(viewport, scheme.outlineVariant, scheme.onSurface)
-            }
+            },
     ) {
         Column(
             Modifier.graphicsLayer {
@@ -189,7 +232,7 @@ private fun Grid(
                 scaleY = z.scale
                 translationX = z.offsetX * size.width
                 translationY = z.offsetY * size.height
-            }
+            },
         ) {
             for (row in 0 until n) {
                 Row {
@@ -206,10 +249,14 @@ private fun Grid(
                             index = index,
                             position = CellPosition(row, col),
                             stateWord = labels.wordFor(mark),
-                            tapLabel = labels.tapLabel(mark, markMode, game.isAutoCrossed(index))
-                                .takeIf { actionable },
-                            longPressLabel = labels.longPressLabel(mark, markMode, game.isAutoCrossed(index))
-                                .takeIf { actionable },
+                            tapLabel =
+                                labels
+                                    .tapLabel(mark, markMode, game.isAutoCrossed(index))
+                                    .takeIf { actionable },
+                            longPressLabel =
+                                labels
+                                    .longPressLabel(mark, markMode, game.isAutoCrossed(index))
+                                    .takeIf { actionable },
                             onTap = tap,
                             onLongPress = longPress,
                             modifier = Modifier.size(cell),

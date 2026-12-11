@@ -3,7 +3,7 @@ package com.vayunmathur.games.nonogram.domain
 import com.vayunmathur.games.nonogram.data.NonogramPuzzle
 import kotlin.random.Random
 
-/**
+/*
  * Paints a random pattern, derives its clues, and keeps it only if [NonogramSolver] can crack it
  * without guessing.
  *

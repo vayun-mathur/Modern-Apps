@@ -38,30 +38,42 @@ internal data class CellLabels(
     val cross: String,
     val uncross: String,
 ) {
-    fun wordFor(mark: CellMark): String = when (mark) {
-        CellMark.FILLED -> filled
-        CellMark.CROSSED -> crossed
-        CellMark.REVEALED -> revealed
-        CellMark.BLANK -> blank
-    }
+    fun wordFor(mark: CellMark): String =
+        when (mark) {
+            CellMark.FILLED -> filled
+            CellMark.CROSSED -> crossed
+            CellMark.REVEALED -> revealed
+            CellMark.BLANK -> blank
+        }
 
     /** What a tap (TalkBack double tap) does: the mode's own mark. */
-    fun tapLabel(mark: CellMark, mode: MarkMode, autoCrossed: Boolean = false): String =
-        if (mode == MarkMode.FILL) fill else noteLabel(mark, autoCrossed)
+    fun tapLabel(
+        mark: CellMark,
+        mode: MarkMode,
+        autoCrossed: Boolean = false,
+    ): String = if (mode == MarkMode.FILL) fill else noteLabel(mark, autoCrossed)
 
     /** What a long press (TalkBack double tap and hold) does: the other mark. */
-    fun longPressLabel(mark: CellMark, mode: MarkMode, autoCrossed: Boolean = false): String =
-        if (mode == MarkMode.FILL) noteLabel(mark, autoCrossed) else fill
+    fun longPressLabel(
+        mark: CellMark,
+        mode: MarkMode,
+        autoCrossed: Boolean = false,
+    ): String = if (mode == MarkMode.FILL) noteLabel(mark, autoCrossed) else fill
 
     // An auto-cross is not the player's to uncross: the note action on it
     // promotes it to the player's own cross instead.
-    private fun noteLabel(mark: CellMark, autoCrossed: Boolean = false) =
-        if (mark == CellMark.CROSSED && !autoCrossed) uncross else cross
+    private fun noteLabel(
+        mark: CellMark,
+        autoCrossed: Boolean = false,
+    ) = if (mark == CellMark.CROSSED && !autoCrossed) uncross else cross
 }
 
 /** Zero-based row and column, kept together so the cell signature stays short. */
 @Immutable
-internal data class CellPosition(val row: Int, val col: Int)
+internal data class CellPosition(
+    val row: Int,
+    val col: Int,
+)
 
 @Composable
 internal fun NonogramCell(
@@ -81,11 +93,12 @@ internal fun NonogramCell(
     // into a revealed blank instead. That revealed blank gets a tinted cell and an error-coloured X so
     // it reads as "the game told you" rather than the player's own grey note: colour plus a filled
     // background, so it does not rely on hue alone.
-    val background = when (mark) {
-        CellMark.FILLED -> scheme.onSurface
-        CellMark.REVEALED -> scheme.errorContainer
-        else -> Color.Transparent
-    }
+    val background =
+        when (mark) {
+            CellMark.FILLED -> scheme.onSurface
+            CellMark.REVEALED -> scheme.errorContainer
+            else -> Color.Transparent
+        }
     val description = stringResource(R.string.cd_cell_position, position.row + 1, position.col + 1)
 
     Box(
@@ -98,8 +111,18 @@ internal fun NonogramCell(
             .clearAndSetSemantics {
                 contentDescription = description
                 stateDescription = stateWord
-                if (tapLabel != null) onClick(label = tapLabel) { onTap(index); true }
-                if (longPressLabel != null) onLongClick(label = longPressLabel) { onLongPress(index); true }
+                if (tapLabel != null) {
+                    onClick(label = tapLabel) {
+                        onTap(index)
+                        true
+                    }
+                }
+                if (longPressLabel != null) {
+                    onLongClick(label = longPressLabel) {
+                        onLongPress(index)
+                        true
+                    }
+                }
             },
         contentAlignment = Alignment.Center,
     ) {
@@ -112,7 +135,7 @@ internal fun NonogramCell(
                     .drawCross(
                         color = if (revealed) scheme.onErrorContainer else scheme.onSurfaceVariant,
                         width = if (revealed) RevealedCrossWidth else NoteCrossWidth,
-                    )
+                    ),
             )
         }
     }
@@ -127,7 +150,10 @@ private val NoteCrossWidth = 1.5.dp
 /** A blank a mistake revealed: heavier, so it differs in weight as well as colour. */
 private val RevealedCrossWidth = 2.5.dp
 
-private fun Modifier.drawCross(color: Color, width: Dp) = drawBehind {
+private fun Modifier.drawCross(
+    color: Color,
+    width: Dp,
+) = drawBehind {
     val stroke = width.toPx()
     drawLine(color, Offset(0f, 0f), Offset(size.width, size.height), stroke)
     drawLine(color, Offset(size.width, 0f), Offset(0f, size.height), stroke)
@@ -140,7 +166,11 @@ private fun Modifier.drawCross(color: Color, width: Dp) = drawBehind {
  * without losing their place. Drawn in one pass in viewport space, through the zoom, so shared edges
  * are painted once and the strokes stay hairline-thin however far the grid is zoomed in.
  */
-internal fun DrawScope.drawGridLines(viewport: GridViewport, thin: Color, thick: Color) {
+internal fun DrawScope.drawGridLines(
+    viewport: GridViewport,
+    thin: Color,
+    thick: Color,
+) {
     val thinPx = 1.dp.toPx()
     val thickPx = 2f * thinPx
     val n = viewport.n

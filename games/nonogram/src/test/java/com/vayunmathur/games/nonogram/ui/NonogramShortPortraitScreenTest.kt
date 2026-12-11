@@ -37,10 +37,16 @@ class NonogramShortPortraitScreenTest {
         rule.setContent {
             NonogramGameScreen(NonogramUiState(game = g, level = 25), NonogramScreensTest.Recording(), {}, {})
         }
-        val lastCell = rule.onNodeWithContentDescription(ctx.getString(R.string.cd_cell_position, 15, 15))
-            .fetchSemanticsNode().boundsInRoot
-        val toggle = rule.onNodeWithText(ctx.getString(R.string.mode_fill))
-            .fetchSemanticsNode().boundsInRoot
+        val lastCell =
+            rule
+                .onNodeWithContentDescription(ctx.getString(R.string.cd_cell_position, 15, 15))
+                .fetchSemanticsNode()
+                .boundsInRoot
+        val toggle =
+            rule
+                .onNodeWithText(ctx.getString(R.string.mode_fill))
+                .fetchSemanticsNode()
+                .boundsInRoot
         // Stacked: the controls sit under the board, not beside it.
         assertTrue(
             toggle.top >= lastCell.bottom - 0.5f,

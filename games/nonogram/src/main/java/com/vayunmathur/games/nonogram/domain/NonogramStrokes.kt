@@ -44,7 +44,10 @@ data class Stroke(
 )
 
 /** A board and the stroke that produced it. */
-data class StrokeStep(val game: NonogramGameState, val stroke: Stroke)
+data class StrokeStep(
+    val game: NonogramGameState,
+    val stroke: Stroke,
+)
 
 /**
  * Drag-to-fill, as pure functions over a [NonogramGameState].
@@ -66,7 +69,6 @@ data class StrokeStep(val game: NonogramGameState, val stroke: Stroke)
  *    cost more than one heart.
  */
 object NonogramStrokes {
-
     /**
      * The action a stroke would take if it started on [index], or null if that cell takes no input.
      *
@@ -74,26 +76,39 @@ object NonogramStrokes {
      * note there promotes the automatic cross to the player's own (see [NonogramMoves.setNote])
      * rather than clearing a cross the game will immediately re-derive.
      */
-    fun actionFor(game: NonogramGameState, index: Int, mode: MarkMode): StrokeAction? = when {
-        game.isLocked(index) -> null
-        mode == MarkMode.FILL -> StrokeAction.FILL
-        index in game.crossed -> StrokeAction.CLEAR
-        else -> StrokeAction.CROSS
-    }
+    fun actionFor(
+        game: NonogramGameState,
+        index: Int,
+        mode: MarkMode,
+    ): StrokeAction? =
+        when {
+            game.isLocked(index) -> null
+            mode == MarkMode.FILL -> StrokeAction.FILL
+            index in game.crossed -> StrokeAction.CLEAR
+            else -> StrokeAction.CROSS
+        }
 
     /** Starts a stroke on [index] and applies it to that cell. */
-    fun begin(game: NonogramGameState, index: Int, mode: MarkMode): StrokeStep =
-        visit(game, Stroke(mode = mode, anchor = index), index)
+    fun begin(
+        game: NonogramGameState,
+        index: Int,
+        mode: MarkMode,
+    ): StrokeStep = visit(game, Stroke(mode = mode, anchor = index), index)
 
     /** Moves the stroke on to the cell under the finger, [index], marking every cell on the way. */
-    fun extend(game: NonogramGameState, stroke: Stroke, index: Int): StrokeStep {
+    fun extend(
+        game: NonogramGameState,
+        stroke: Stroke,
+        index: Int,
+    ): StrokeStep {
         if (stroke.stopped || index == stroke.anchor && stroke.axis == null) return StrokeStep(game, stroke)
         val n = game.size
         val axis = stroke.axis ?: axisTowards(stroke.anchor, index, n)
-        val target = when (axis) {
-            StrokeAxis.ROW -> stroke.anchor / n * n + index % n
-            StrokeAxis.COLUMN -> index / n * n + stroke.anchor % n
-        }
+        val target =
+            when (axis) {
+                StrokeAxis.ROW -> stroke.anchor / n * n + index % n
+                StrokeAxis.COLUMN -> index / n * n + stroke.anchor % n
+            }
         val step = (if (axis == StrokeAxis.ROW) 1 else n) * (target - stroke.head).sign
         var current = StrokeStep(game, stroke.copy(axis = axis))
         var cursor = stroke.head
@@ -104,13 +119,21 @@ object NonogramStrokes {
         return current.copy(stroke = current.stroke.copy(head = cursor))
     }
 
-    private fun axisTowards(anchor: Int, index: Int, n: Int): StrokeAxis {
+    private fun axisTowards(
+        anchor: Int,
+        index: Int,
+        n: Int,
+    ): StrokeAxis {
         val dRow = abs(index / n - anchor / n)
         val dCol = abs(index % n - anchor % n)
         return if (dCol >= dRow) StrokeAxis.ROW else StrokeAxis.COLUMN
     }
 
-    private fun visit(game: NonogramGameState, stroke: Stroke, index: Int): StrokeStep {
+    private fun visit(
+        game: NonogramGameState,
+        stroke: Stroke,
+        index: Int,
+    ): StrokeStep {
         if (stroke.stopped || index in stroke.visited) return StrokeStep(game, stroke)
         val seen = stroke.copy(visited = stroke.visited + index)
         val decided = seen.action
@@ -120,9 +143,14 @@ object NonogramStrokes {
         return StrokeStep(next, seen.copy(action = action, stopped = wrongFill || next.isOver))
     }
 
-    private fun apply(game: NonogramGameState, action: StrokeAction, index: Int, deciding: Boolean) =
-        when (action) {
-            StrokeAction.FILL -> when {
+    private fun apply(
+        game: NonogramGameState,
+        action: StrokeAction,
+        index: Int,
+        deciding: Boolean,
+    ) = when (action) {
+        StrokeAction.FILL ->
+            when {
                 deciding -> NonogramMoves.guess(game, index)
                 game.markAt(index) != CellMark.BLANK -> game
                 // An earlier fill in this stroke may have completed this
@@ -133,15 +161,16 @@ object NonogramStrokes {
                 index in NonogramClues.autoCrossedCells(game) -> game
                 else -> NonogramMoves.guess(game, index)
             }
-            StrokeAction.CROSS -> when {
+        StrokeAction.CROSS ->
+            when {
                 game.markAt(index) == CellMark.BLANK -> NonogramMoves.setNote(game, index, true)
                 // Already crossed, but only automatically: this stroke's note promotes it.
                 game.isAutoCrossed(index) && !game.isManuallyCrossed(index) ->
                     NonogramMoves.setNote(game, index, true)
                 else -> game
             }
-            StrokeAction.CLEAR ->
-                // Only the player's own crosses clear; an auto-cross is the game's to remove.
-                if (game.isManuallyCrossed(index)) NonogramMoves.setNote(game, index, false) else game
-        }
+        StrokeAction.CLEAR ->
+            // Only the player's own crosses clear; an auto-cross is the game's to remove.
+            if (game.isManuallyCrossed(index)) NonogramMoves.setNote(game, index, false) else game
+    }
 }

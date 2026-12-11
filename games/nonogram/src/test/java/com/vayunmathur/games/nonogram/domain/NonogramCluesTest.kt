@@ -11,29 +11,32 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class NonogramCluesTest {
-
     // # filled, . blank, X player's cross, R revealed blank. X/R/. all terminate
     // a run but none of them is a fill.
-    private fun marks(line: String): List<CellMark> = line.map {
-        when (it) {
-            '#' -> CellMark.FILLED
-            'X' -> CellMark.CROSSED
-            'R' -> CellMark.REVEALED
-            else -> CellMark.BLANK
+    private fun marks(line: String): List<CellMark> =
+        line.map {
+            when (it) {
+                '#' -> CellMark.FILLED
+                'X' -> CellMark.CROSSED
+                'R' -> CellMark.REVEALED
+                else -> CellMark.BLANK
+            }
         }
-    }
 
-    private fun grey(clues: List<Int>, line: String): ClueGreying =
-        NonogramClues.greying(clues, marks(line))
+    private fun grey(
+        clues: List<Int>,
+        line: String,
+    ): ClueGreying = NonogramClues.greying(clues, marks(line))
 
     // 3x3 plus sign: picture cells 1, 3, 4, 5, 7; rows/cols are [1], [3], [1].
-    private val plus = puzzle(
-        """
+    private val plus =
+        puzzle(
+            """
         .#.
         ###
         .#.
-        """
-    )
+        """,
+        )
 
     private fun state(
         filled: Set<Int> = emptySet(),
@@ -55,14 +58,16 @@ class NonogramCluesTest {
 
     @Test fun emptyLineGreysNothing() {
         val g = grey(listOf(2, 1), ".....")
-        assertEquals(0, g.prefixMatched); assertEquals(0, g.suffixMatched)
+        assertEquals(0, g.prefixMatched)
+        assertEquals(0, g.suffixMatched)
         assertEquals(listOf(false, false), g.greyed)
     }
 
     @Test fun exactPrefixRunGreysFirstClueOnly() {
         // Two fills closed by a blank match "2"; the trailing "1" has no run yet.
         val g = grey(listOf(2, 1), "##...")
-        assertEquals(1, g.prefixMatched); assertEquals(listOf(true, false), g.greyed)
+        assertEquals(1, g.prefixMatched)
+        assertEquals(listOf(true, false), g.greyed)
     }
 
     @Test fun prefixSkipsLeadingNonFillsAndAnyNonFillTerminates() {
@@ -80,7 +85,8 @@ class NonogramCluesTest {
     @Test fun oversizedRunIsNotAMatchedCluePlusExtra() {
         // One run of three is not a "2" with a fill left over.
         val g = grey(listOf(2, 1), "###..")
-        assertEquals(0, g.prefixMatched); assertEquals(listOf(false, false), g.greyed)
+        assertEquals(0, g.prefixMatched)
+        assertEquals(listOf(false, false), g.greyed)
     }
 
     @Test fun wrongFirstRunLengthBlocksTheWholePrefix() {
@@ -99,7 +105,8 @@ class NonogramCluesTest {
     @Test fun suffixOnlyMatchGreysLastClue() {
         // The first run (1) does not match the leading 2, so only the end greys.
         val g = grey(listOf(2, 1), "#...#")
-        assertEquals(0, g.prefixMatched); assertEquals(1, g.suffixMatched)
+        assertEquals(0, g.prefixMatched)
+        assertEquals(1, g.suffixMatched)
         assertEquals(listOf(false, true), g.greyed)
     }
 
@@ -110,7 +117,8 @@ class NonogramCluesTest {
     @Test fun oversizedSuffixRunGreysNothingFromTheEnd() {
         // The final run is 3, not the trailing clue 1.
         val g = grey(listOf(2, 1), "...###")
-        assertEquals(0, g.suffixMatched); assertEquals(listOf(false, false), g.greyed)
+        assertEquals(0, g.suffixMatched)
+        assertEquals(listOf(false, false), g.greyed)
     }
 
     @Test fun incompleteSuffixRunGreysNothing() {
@@ -122,13 +130,15 @@ class NonogramCluesTest {
 
     @Test fun fullyMatchedLineGreysEveryClue() {
         val g = grey(listOf(2, 1), "##.#")
-        assertEquals(2, g.prefixMatched); assertEquals(listOf(true, true), g.greyed)
+        assertEquals(2, g.prefixMatched)
+        assertEquals(listOf(true, true), g.greyed)
     }
 
     @Test fun bothEndsCanGreyWithAnUnmatchedMiddle() {
         // Runs are 2, (nothing for the 1), 2: first and last grey, middle does not.
         val g = grey(listOf(2, 1, 2), "##...##")
-        assertEquals(1, g.prefixMatched); assertEquals(1, g.suffixMatched)
+        assertEquals(1, g.prefixMatched)
+        assertEquals(1, g.suffixMatched)
         assertEquals(listOf(true, false, true), g.greyed, "no speculative middle matching")
     }
 
@@ -143,7 +153,8 @@ class NonogramCluesTest {
         // One fill is one run: it can satisfy the first "1" or the second, but
         // counting it from both ends greys both clues while a run is still missing.
         val g = grey(listOf(1, 1), "#....")
-        assertEquals(1, g.prefixMatched); assertEquals(0, g.suffixMatched)
+        assertEquals(1, g.prefixMatched)
+        assertEquals(0, g.suffixMatched)
         assertEquals(listOf(true, false), g.greyed)
     }
 
@@ -158,13 +169,14 @@ class NonogramCluesTest {
 
     @Test fun rowGreyingDoesNotReuseTheSameRunForBothClues() {
         // Top row of this board is "#.#" (clues [1, 1]); only its first cell is filled.
-        val board = puzzle(
-            """
+        val board =
+            puzzle(
+                """
             #.#
             ###
             #.#
-            """
-        )
+            """,
+            )
         val s = NonogramGameState(board, setOf(0), emptySet(), emptySet(), STARTING_HEARTS, GameMode.CASUAL, 1)
         assertEquals(listOf(true, false), NonogramClues.rowGreying(s, 0).greyed)
     }
@@ -215,39 +227,44 @@ class NonogramCluesTest {
         assertEquals(emptySet(), s.crossed, "auto crosses are not the player's crosses")
         for (i in setOf(0, 2, 6, 8)) {
             assertEquals(CellMark.CROSSED, s.markAt(i))
-            assertTrue(s.isAutoCrossed(i)); assertFalse(s.isManuallyCrossed(i))
+            assertTrue(s.isAutoCrossed(i))
+            assertFalse(s.isManuallyCrossed(i))
         }
         assertSame(s, NonogramClues.withAutoCrosses(s), "derivation is idempotent")
     }
 
     @Test fun zeroClueLinesAutoCrossFromTheStart() {
-        val striped = puzzle(
-            """
+        val striped =
+            puzzle(
+                """
             ##.
             ...
             ##.
-            """
-        )
-        val s = NonogramClues.withAutoCrosses(
-            NonogramGameState(striped, emptySet(), emptySet(), emptySet(), STARTING_HEARTS, GameMode.CASUAL, 1)
-        )
+            """,
+            )
+        val s =
+            NonogramClues.withAutoCrosses(
+                NonogramGameState(striped, emptySet(), emptySet(), emptySet(), STARTING_HEARTS, GameMode.CASUAL, 1),
+            )
         // Middle row (clue []) and right column (clue []) need no fills.
         assertEquals(setOf(2, 3, 4, 5, 8), s.autoCrossed)
     }
 
     @Test fun manualAndRevealedCellsAreNeverTurnedIntoAutoCrosses() {
-        val s = NonogramClues.withAutoCrosses(
-            state(filled = setOf(3, 4, 5), crossed = setOf(0), revealed = setOf(2))
-        )
+        val s =
+            NonogramClues.withAutoCrosses(
+                state(filled = setOf(3, 4, 5), crossed = setOf(0), revealed = setOf(2)),
+            )
         assertEquals(setOf(6, 8), s.autoCrossed)
         assertEquals(setOf(0), s.crossed, "the player's cross stays the player's")
         assertEquals(CellMark.REVEALED, s.markAt(2))
     }
 
     @Test fun removingAJustifyingFillRemovesItsAutoCrossesOnly() {
-        val derived = NonogramClues.withAutoCrosses(
-            state(filled = setOf(3, 4, 5), crossed = setOf(0))
-        )
+        val derived =
+            NonogramClues.withAutoCrosses(
+                state(filled = setOf(3, 4, 5), crossed = setOf(0)),
+            )
         assertEquals(setOf(2, 6, 8), derived.autoCrossed)
         // Take the left middle fill back: the row and column 0 are incomplete
         // again, so 6 (justified only by them) drops; 2 and 8 stay, because
@@ -262,9 +279,10 @@ class NonogramCluesTest {
     @Test fun undoThenRederiveDropsAutoCrosses() {
         val before = state()
         val played = NonogramClues.withAutoCrosses(NonogramMoves.guess(before, 3))
-        val swept = NonogramClues.withAutoCrosses(
-            NonogramMoves.guess(NonogramMoves.guess(played, 4), 5)
-        )
+        val swept =
+            NonogramClues.withAutoCrosses(
+                NonogramMoves.guess(NonogramMoves.guess(played, 4), 5),
+            )
         assertEquals(setOf(0, 2, 6, 8), swept.autoCrossed)
         val undone = NonogramClues.withAutoCrosses(NonogramMoves.undo(swept, before))
         assertEquals(emptySet(), undone.filled)
@@ -272,9 +290,21 @@ class NonogramCluesTest {
     }
 
     @Test fun autoCrossesDoNotWinOrLoseTheGame() {
-        val blanks = plus.solution.indices.filterNot { plus.solution[it] }.toSet()
-        val won = NonogramClues.withAutoCrosses(state(filled = plus.solution.indices.filter { plus.solution[it] }.toSet()))
-        assertTrue(won.isWon); assertEquals(blanks, won.autoCrossed)
+        val blanks =
+            plus.solution.indices
+                .filterNot { plus.solution[it] }
+                .toSet()
+        val won =
+            NonogramClues.withAutoCrosses(
+                state(
+                    filled =
+                        plus.solution.indices
+                            .filter { plus.solution[it] }
+                            .toSet(),
+                ),
+            )
+        assertTrue(won.isWon)
+        assertEquals(blanks, won.autoCrossed)
         val notWon = NonogramClues.withAutoCrosses(state(filled = setOf(3, 4, 5)))
         assertFalse(notWon.isWon, "auto crosses never substitute for a missing fill")
         assertFalse(notWon.isFailed)

@@ -6,8 +6,11 @@ import kotlin.test.assertTrue
 
 class BoardGeometryTest {
     // 5x5 grid in a 100px viewport: 20px cells.
-    private fun viewport(rtl: Boolean = false, zoom: BoardZoom = BoardZoom.Identity, side: Float = 100f) =
-        GridViewport(side, 5, rtl, zoom)
+    private fun viewport(
+        rtl: Boolean = false,
+        zoom: BoardZoom = BoardZoom.Identity,
+        side: Float = 100f,
+    ) = GridViewport(side, 5, rtl, zoom)
 
     @Test fun ltrMapsPixelsToRowMajorCells() {
         assertEquals(0, viewport().cellAt(1f, 1f))
@@ -44,11 +47,13 @@ class BoardGeometryTest {
     @Test fun zoomSurvivesASizeChange() {
         // The same zoom on a viewport twice the size shows the same cells at the same relative spots.
         val z = BoardZoom(scale = 3f, offsetX = -1.2f, offsetY = -0.4f)
-        for (fx in listOf(0.05f, 0.33f, 0.5f, 0.97f)) for (fy in listOf(0.1f, 0.6f, 0.9f)) {
-            assertEquals(
-                viewport(zoom = z, side = 100f).cellAt(fx * 100f, fy * 100f),
-                viewport(zoom = z, side = 237f).cellAt(fx * 237f, fy * 237f),
-            )
+        for (fx in listOf(0.05f, 0.33f, 0.5f, 0.97f)) {
+            for (fy in listOf(0.1f, 0.6f, 0.9f)) {
+                assertEquals(
+                    viewport(zoom = z, side = 100f).cellAt(fx * 100f, fy * 100f),
+                    viewport(zoom = z, side = 237f).cellAt(fx * 237f, fy * 237f),
+                )
+            }
         }
     }
 
@@ -62,22 +67,27 @@ class BoardGeometryTest {
             val y = v.rowCenter(i)
             if (y in 0f..100f) assertEquals(i, v.cellAt(50f, y) / 5)
         }
-        assertEquals(10f, viewport().columnCenter(0)); assertEquals(90f, viewport(rtl = true).columnCenter(0))
+        assertEquals(10f, viewport().columnCenter(0))
+        assertEquals(90f, viewport(rtl = true).columnCenter(0))
         assertEquals(10f * 2 - 50f, v.columnCenter(0))
     }
 
     @Test fun pinchZoomsAboutTheFingersAndClamps() {
         // Pinching 2x about the centre keeps the centre still.
         val z = BoardZoom.Identity.transformed(PinchFrame(0.5f, 0.5f, factor = 2f), maxScale = 4f)
-        assertEquals(2f, z.scale); assertEquals(-0.5f, z.offsetX); assertEquals(-0.5f, z.offsetY)
+        assertEquals(2f, z.scale)
+        assertEquals(-0.5f, z.offsetX)
+        assertEquals(-0.5f, z.offsetY)
         // Never past the max, never below 1x, and never panned past an edge.
         assertEquals(4f, z.transformed(PinchFrame(0.5f, 0.5f, factor = 10f), 4f).scale)
         assertEquals(BoardZoom.Identity, z.transformed(PinchFrame(0.5f, 0.5f, factor = 0.1f), 4f))
         val panned = z.transformed(PinchFrame(0.9f, 0.9f, panX = 0.9f, panY = 0.9f), 4f)
-        assertEquals(0f, panned.offsetX); assertEquals(0f, panned.offsetY)
+        assertEquals(0f, panned.offsetX)
+        assertEquals(0f, panned.offsetY)
         // A zoom saved on a grid that allowed more is pulled back inside the new limit.
         val big = BoardZoom(4f, -3f, -3f).clamped(2f)
-        assertEquals(2f, big.scale); assertTrue(big.offsetX >= -1f && big.offsetY >= -1f)
+        assertEquals(2f, big.scale)
+        assertTrue(big.offsetX >= -1f && big.offsetY >= -1f)
     }
 
     @Test fun zeroSizeViewportDoesNotCrash() {

@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Nonogram. Audited state: filesDir/datastore/settings.preferences_pb, holding the
-  current level, the filled and crossed cells on it, the daily board with the day
-  it belongs to, and the show-mistakes preference; plus
+  current level, the filled/crossed/auto-crossed/revealed cells and hearts on it,
+  the daily board with the day it belongs to, the game/mark modes, and the
+  completed-puzzle counter and win keys; plus
   filesDir/datastore_default.preferences_pb, the shared DataStoreUtils file
   holding the DailyChallengeStore("nonogram_daily") streak, the daily reminder
   settings and the AchievementsManager unlocks. No SharedPreferences, no Room

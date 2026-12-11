@@ -38,10 +38,11 @@ data class ClueGreying(
  * beyond it stays un-greyed from that end.
  */
 object NonogramClues {
-
     /** Greying for [clues] over a line of cell [marks]; only filled cells form runs. */
-    fun greying(clues: List<Int>, marks: List<CellMark>): ClueGreying =
-        greyingFromFilled(clues, marks.map { it == CellMark.FILLED })
+    fun greying(
+        clues: List<Int>,
+        marks: List<CellMark>,
+    ): ClueGreying = greyingFromFilled(clues, marks.map { it == CellMark.FILLED })
 
     /**
      * Greying for [clues] over a line where [filled] says which cells are filled.
@@ -49,7 +50,10 @@ object NonogramClues {
      * An empty clue list has nothing to grey. The displayed `0` clue (used for an
      * empty line in the UI) greys exactly when the line holds no fill at all.
      */
-    fun greyingFromFilled(clues: List<Int>, filled: List<Boolean>): ClueGreying {
+    fun greyingFromFilled(
+        clues: List<Int>,
+        filled: List<Boolean>,
+    ): ClueGreying {
         if (clues.isEmpty()) return ClueGreying(0, 0, emptyList())
         if (clues == listOf(0)) {
             val matched = filled.none { it }
@@ -83,7 +87,10 @@ object NonogramClues {
     }
 
     /** How many leading clues the runs from the start of the line match exactly. */
-    private fun countPrefix(clues: List<Int>, runs: List<Int>): Int {
+    private fun countPrefix(
+        clues: List<Int>,
+        runs: List<Int>,
+    ): Int {
         var matched = 0
         while (matched < clues.size && matched < runs.size && runs[matched] == clues[matched]) {
             matched++
@@ -98,9 +105,14 @@ object NonogramClues {
      * same run would be counted from both ends, so one placed run could grey
      * two clues (e.g. `[1, 1]` over a single fill greying both numbers).
      */
-    private fun countSuffix(clues: List<Int>, runs: List<Int>, prefixMatched: Int): Int {
+    private fun countSuffix(
+        clues: List<Int>,
+        runs: List<Int>,
+        prefixMatched: Int,
+    ): Int {
         var matched = 0
-        while (matched < clues.size && matched < runs.size - prefixMatched &&
+        while (matched < clues.size &&
+            matched < runs.size - prefixMatched &&
             runs[runs.lastIndex - matched] == clues[clues.lastIndex - matched]
         ) {
             matched++
@@ -109,13 +121,19 @@ object NonogramClues {
     }
 
     /** Greying for row [row] of [game], in clue order. */
-    fun rowGreying(game: NonogramGameState, row: Int): ClueGreying {
+    fun rowGreying(
+        game: NonogramGameState,
+        row: Int,
+    ): ClueGreying {
         val n = game.size
         return greying(game.puzzle.rowClues[row], (0 until n).map { game.markAt(row * n + it) })
     }
 
     /** Greying for column [col] of [game], in clue order. */
-    fun colGreying(game: NonogramGameState, col: Int): ClueGreying {
+    fun colGreying(
+        game: NonogramGameState,
+        col: Int,
+    ): ClueGreying {
         val n = game.size
         return greying(game.puzzle.colClues[col], (0 until n).map { game.markAt(it * n + col) })
     }
@@ -126,7 +144,10 @@ object NonogramClues {
      * The clue sum is the requirement: an empty clue (or the displayed `0`)
      * requires no fills, so such a line is complete from the start.
      */
-    fun isLineComplete(clues: List<Int>, filledCount: Int): Boolean = filledCount == clues.sum()
+    fun isLineComplete(
+        clues: List<Int>,
+        filledCount: Int,
+    ): Boolean = filledCount == clues.sum()
 
     /**
      * The cells that should currently carry an automatic cross on [game]: every
@@ -135,18 +156,20 @@ object NonogramClues {
      */
     fun autoCrossedCells(game: NonogramGameState): Set<Int> {
         val n = game.size
-        val rowComplete = (0 until n).map { row ->
-            isLineComplete(
-                game.puzzle.rowClues[row],
-                (0 until n).count { (row * n + it) in game.filled },
-            )
-        }
-        val colComplete = (0 until n).map { col ->
-            isLineComplete(
-                game.puzzle.colClues[col],
-                (0 until n).count { (it * n + col) in game.filled },
-            )
-        }
+        val rowComplete =
+            (0 until n).map { row ->
+                isLineComplete(
+                    game.puzzle.rowClues[row],
+                    (0 until n).count { (row * n + it) in game.filled },
+                )
+            }
+        val colComplete =
+            (0 until n).map { col ->
+                isLineComplete(
+                    game.puzzle.colClues[col],
+                    (0 until n).count { (it * n + col) in game.filled },
+                )
+            }
         return (0 until n * n).filterTo(mutableSetOf()) { index ->
             val row = index / n
             val col = index % n

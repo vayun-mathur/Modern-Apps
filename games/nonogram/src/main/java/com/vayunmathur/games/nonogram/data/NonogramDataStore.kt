@@ -1,16 +1,33 @@
 package com.vayunmathur.games.nonogram.data
 
 import android.content.Context
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
+import java.io.IOException
 
-private val Context.dataStore by preferencesDataStore(name = "settings")
+internal fun nonogramCorruptionHandler(): ReplaceFileCorruptionHandler<Preferences> =
+    ReplaceFileCorruptionHandler { error ->
+        Log.error(NONOGRAM_STORE_TAG, "Corrupted Nonogram preferences; resetting to defaults", error)
+        emptyPreferences()
+    }
+
+private val Context.dataStore by preferencesDataStore(
+    name = "settings",
+    corruptionHandler = nonogramCorruptionHandler(),
+)
+
+private const val NONOGRAM_STORE_TAG = "NonogramDataStore"
 
 /**
  * Everything the game remembers.
@@ -19,44 +36,58 @@ private val Context.dataStore by preferencesDataStore(name = "settings")
  * record, because advancing clears the marks and there is no way back. Daily progress is kept
  * separately and stamped with the day it belongs to, so yesterday's work can never bleed into today's
  * puzzle — see [dailyDay] and `ensureDailyDay`.
+ *
+ * Recovers from corrupted preference files via [nonogramCorruptionHandler] and guards read streams
+ * against [IOException], falling back to documented defaults and clamping out-of-range stored values.
  */
-class NonogramDataStore(private val context: Context) {
+class NonogramDataStore(
+    private val context: Context,
+) {
+    private val safeData: Flow<Preferences> =
+        context.dataStore.data.catch { error ->
+            if (error is IOException) {
+                Log.error(NONOGRAM_STORE_TAG, "Failed to read Nonogram preferences", error)
+                emit(emptyPreferences())
+            } else {
+                throw error
+            }
+        }
 
-    val currentLevel: Flow<Int> = context.dataStore.data.map { it[LEVEL_KEY] ?: 1 }
+    val currentLevel: Flow<Int> = safeData.map { (it[LEVEL_KEY] ?: 1).coerceAtLeast(1) }
 
-    val filledCells: Flow<Set<Int>> = context.dataStore.data.map { it[FILLED_KEY].toCells() }
-    val crossedCells: Flow<Set<Int>> = context.dataStore.data.map { it[CROSSED_KEY].toCells() }
-    val autoCrossedCells: Flow<Set<Int>> = context.dataStore.data.map { it[AUTO_CROSSED_KEY].toCells() }
-    val revealedBlanks: Flow<Set<Int>> = context.dataStore.data.map { it[REVEALED_KEY].toCells() }
-    val hearts: Flow<Int> = context.dataStore.data.map { it[HEARTS_KEY] ?: STARTING_HEARTS }
+    val filledCells: Flow<Set<Int>> = safeData.map { it[FILLED_KEY].toCells() }
+    val crossedCells: Flow<Set<Int>> = safeData.map { it[CROSSED_KEY].toCells() }
+    val autoCrossedCells: Flow<Set<Int>> = safeData.map { it[AUTO_CROSSED_KEY].toCells() }
+    val revealedBlanks: Flow<Set<Int>> = safeData.map { it[REVEALED_KEY].toCells() }
+    val hearts: Flow<Int> = safeData.map { (it[HEARTS_KEY] ?: STARTING_HEARTS).coerceIn(0, STARTING_HEARTS) }
 
-    val gameMode: Flow<GameMode> = context.dataStore.data.map { prefs ->
-        prefs[GAME_MODE_KEY]?.let { runCatching { GameMode.valueOf(it) }.getOrNull() }
-            ?: GameMode.CASUAL
-    }
+    val gameMode: Flow<GameMode> =
+        safeData.map { prefs ->
+            decodeEnum(prefs[GAME_MODE_KEY], GameMode.CASUAL, "game_mode") { GameMode.valueOf(it) }
+        }
 
     /** Which mark a tap places. Kept so the choice survives leaving and returning to the board. */
-    val markMode: Flow<MarkMode> = context.dataStore.data.map { prefs ->
-        prefs[MARK_MODE_KEY]?.let { runCatching { MarkMode.valueOf(it) }.getOrNull() }
-            ?: MarkMode.FILL
-    }
+    val markMode: Flow<MarkMode> =
+        safeData.map { prefs ->
+            decodeEnum(prefs[MARK_MODE_KEY], MarkMode.FILL, "mark_mode") { MarkMode.valueOf(it) }
+        }
 
     /** Lifetime count of completed puzzles, which survives [saveLevel] clearing the board. */
-    val puzzlesCompleted: Flow<Int> = context.dataStore.data.map { it[COMPLETED_KEY] ?: 0 }
+    val puzzlesCompleted: Flow<Int> = safeData.map { (it[COMPLETED_KEY] ?: 0).coerceAtLeast(0) }
 
     // ---- Daily ----
 
-    val dailyDay: Flow<Long> = context.dataStore.data.map { it[DAILY_DAY_KEY] ?: NO_DAY }
+    val dailyDay: Flow<Long> = safeData.map { it[DAILY_DAY_KEY] ?: NO_DAY }
     val dailyFilledCells: Flow<Set<Int>> =
-        context.dataStore.data.map { it[DAILY_FILLED_KEY].toCells() }
+        safeData.map { it[DAILY_FILLED_KEY].toCells() }
     val dailyCrossedCells: Flow<Set<Int>> =
-        context.dataStore.data.map { it[DAILY_CROSSED_KEY].toCells() }
+        safeData.map { it[DAILY_CROSSED_KEY].toCells() }
     val dailyAutoCrossedCells: Flow<Set<Int>> =
-        context.dataStore.data.map { it[DAILY_AUTO_CROSSED_KEY].toCells() }
+        safeData.map { it[DAILY_AUTO_CROSSED_KEY].toCells() }
     val dailyRevealedBlanks: Flow<Set<Int>> =
-        context.dataStore.data.map { it[DAILY_REVEALED_KEY].toCells() }
+        safeData.map { it[DAILY_REVEALED_KEY].toCells() }
     val dailyHearts: Flow<Int> =
-        context.dataStore.data.map { it[DAILY_HEARTS_KEY] ?: STARTING_HEARTS }
+        safeData.map { (it[DAILY_HEARTS_KEY] ?: STARTING_HEARTS).coerceIn(0, STARTING_HEARTS) }
 
     suspend fun setGameMode(mode: GameMode) {
         context.dataStore.edit { it[GAME_MODE_KEY] = mode.name }
@@ -90,15 +121,18 @@ class NonogramDataStore(private val context: Context) {
      * separately, so a combine of them can briefly pair the fills of one write with the hearts of the
      * previous one.
      */
-    fun board(daily: Boolean): Flow<StoredBoard> = context.dataStore.data.map { prefs ->
-        StoredBoard(
-            filled = prefs[if (daily) DAILY_FILLED_KEY else FILLED_KEY].toCells(),
-            crossed = prefs[if (daily) DAILY_CROSSED_KEY else CROSSED_KEY].toCells(),
-            autoCrossed = prefs[if (daily) DAILY_AUTO_CROSSED_KEY else AUTO_CROSSED_KEY].toCells(),
-            revealed = prefs[if (daily) DAILY_REVEALED_KEY else REVEALED_KEY].toCells(),
-            hearts = prefs[if (daily) DAILY_HEARTS_KEY else HEARTS_KEY] ?: STARTING_HEARTS,
-        )
-    }
+    fun board(daily: Boolean): Flow<StoredBoard> =
+        safeData.map { prefs ->
+            StoredBoard(
+                filled = prefs[if (daily) DAILY_FILLED_KEY else FILLED_KEY].toCells(),
+                crossed = prefs[if (daily) DAILY_CROSSED_KEY else CROSSED_KEY].toCells(),
+                autoCrossed = prefs[if (daily) DAILY_AUTO_CROSSED_KEY else AUTO_CROSSED_KEY].toCells(),
+                revealed = prefs[if (daily) DAILY_REVEALED_KEY else REVEALED_KEY].toCells(),
+                hearts =
+                    (prefs[if (daily) DAILY_HEARTS_KEY else HEARTS_KEY] ?: STARTING_HEARTS)
+                        .coerceIn(0, STARTING_HEARTS),
+            )
+        }
 
     /**
      * Writes the board the ViewModel holds in memory, in one edit.
@@ -109,7 +143,12 @@ class NonogramDataStore(private val context: Context) {
      * different casual [level] or daily [day]: a snapshot that was queued behind "Next level" or a
      * daily rollover must not paint the previous puzzle's marks onto the new one.
      */
-    suspend fun saveBoard(board: StoredBoard, daily: Boolean, level: Int, day: Long) {
+    suspend fun saveBoard(
+        board: StoredBoard,
+        daily: Boolean,
+        level: Int,
+        day: Long,
+    ) {
         context.dataStore.edit { prefs ->
             if (daily && prefs[DAILY_DAY_KEY] != day) return@edit
             if (!daily && (prefs[LEVEL_KEY] ?: 1) != level) return@edit
@@ -200,6 +239,21 @@ data class StoredBoard(
 
 /** Cell indices are stored as strings because DataStore has no int-set type. */
 private fun Set<String>?.toCells(): Set<Int> =
-    this?.mapNotNullTo(mutableSetOf()) { it.toIntOrNull() } ?: emptySet()
+    this?.mapNotNullTo(mutableSetOf()) { it.toIntOrNull()?.takeIf { idx -> idx >= 0 } } ?: emptySet()
 
 private fun Set<Int>.toStrings(): Set<String> = mapTo(mutableSetOf()) { it.toString() }
+
+private fun <T> decodeEnum(
+    raw: String?,
+    default: T,
+    keyName: String,
+    parse: (String) -> T,
+): T {
+    if (raw == null) return default
+    return try {
+        parse(raw)
+    } catch (e: IllegalArgumentException) {
+        Log.status(NONOGRAM_STORE_TAG, "Invalid stored value '$raw' for $keyName; using default", e)
+        default
+    }
+}

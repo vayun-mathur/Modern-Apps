@@ -8,15 +8,15 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class NonogramGeneratorTest {
-
     @Test
     fun everyGeneratedPuzzleIsSolvableWithoutGuessing() {
         // The whole promise of the generator.
         for (size in listOf(5, 10, 15)) {
-            val puzzle = assertNotNull(
-                NonogramGenerator.generateSeeded(size, seed = 31L),
-                "no ${size}x$size puzzle found",
-            )
+            val puzzle =
+                assertNotNull(
+                    NonogramGenerator.generateSeeded(size, seed = 31L),
+                    "no ${size}x$size puzzle found",
+                )
             assertTrue(
                 NonogramSolver.isLineSolvable(size, puzzle.rowClues, puzzle.colClues),
                 "${size}x$size needed guesswork",
@@ -36,9 +36,10 @@ class NonogramGeneratorTest {
     fun theSolvedGridEqualsTheIntendedPicture() {
         // Full determination implies uniqueness, so the recovered picture must be the generated one.
         val puzzle = assertNotNull(NonogramGenerator.generateSeeded(10, seed = 123L))
-        val solved = assertNotNull(
-            NonogramSolver.solve(puzzle.size, puzzle.rowClues, puzzle.colClues)
-        )
+        val solved =
+            assertNotNull(
+                NonogramSolver.solve(puzzle.size, puzzle.rowClues, puzzle.colClues),
+            )
         assertEquals(puzzle.solution, solved.map { it == CellState.FILLED })
     }
 
@@ -83,9 +84,10 @@ class NonogramGeneratorTest {
     }
 
     /** Mirrors the production level-to-size ramp closely enough to exercise all three sizes. */
-    private fun sizeFor(level: Int): Int = when {
-        level <= 8 -> 5
-        level <= 20 -> 10
-        else -> 15
-    }
+    private fun sizeFor(level: Int): Int =
+        when {
+            level <= 8 -> 5
+            level <= 20 -> 10
+            else -> 15
+        }
 }

@@ -12,20 +12,34 @@ import kotlin.test.assertTrue
 
 class NonogramStrokesTest {
     // 5x5, row-major. Row 0 = # # . # #, row 1 = # # # # #, others blank except column 0.
-    private val rows = listOf(
-        "##.##",
-        "#####",
-        "#....",
-        "#....",
-        "#....",
-    )
+    private val rows =
+        listOf(
+            "##.##",
+            "#####",
+            "#....",
+            "#....",
+            "#....",
+        )
     private val puzzle = NonogramPuzzle.from(5, rows.joinToString("").map { it == '#' })
-    private fun game(crossed: Set<Int> = emptySet(), filled: Set<Int> = emptySet(), hearts: Int = STARTING_HEARTS, auto: Set<Int> = emptySet()) =
-        NonogramGameState(puzzle, filled, crossed, emptySet(), hearts, GameMode.CASUAL, 1, autoCrossed = auto)
-    private fun idx(row: Int, col: Int) = row * 5 + col
+
+    private fun game(
+        crossed: Set<Int> = emptySet(),
+        filled: Set<Int> = emptySet(),
+        hearts: Int = STARTING_HEARTS,
+        auto: Set<Int> = emptySet(),
+    ) = NonogramGameState(puzzle, filled, crossed, emptySet(), hearts, GameMode.CASUAL, 1, autoCrossed = auto)
+
+    private fun idx(
+        row: Int,
+        col: Int,
+    ) = row * 5 + col
 
     /** Runs a whole stroke: down on [cells].first(), then the finger over each following cell. */
-    private fun stroke(start: NonogramGameState, mode: MarkMode, vararg cells: Int): StrokeStep {
+    private fun stroke(
+        start: NonogramGameState,
+        mode: MarkMode,
+        vararg cells: Int,
+    ): StrokeStep {
         var step = NonogramStrokes.begin(start, cells.first(), mode)
         for (c in cells.drop(1)) step = NonogramStrokes.extend(step.game, step.stroke, c)
         return step
@@ -138,23 +152,35 @@ class NonogramStrokesTest {
         // over them exactly like a slow cell-by-cell drag whose commits
         // derive the auto-crosses between pointer events: no heart, no
         // reveal, and the outcome cannot depend on pointer sampling.
-        val topRow = NonogramPuzzle.from(
-            5,
-            listOf(
-                "###..",
-                ".....",
-                ".....",
-                ".....",
-                "....#",
-            ).joinToString("").map { it == '#' },
-        )
-        val start = NonogramGameState(
-            topRow, emptySet(), emptySet(), emptySet(), STARTING_HEARTS, GameMode.CASUAL, 1,
-        )
+        val topRow =
+            NonogramPuzzle.from(
+                5,
+                listOf(
+                    "###..",
+                    ".....",
+                    ".....",
+                    ".....",
+                    "....#",
+                ).joinToString("").map { it == '#' },
+            )
+        val start =
+            NonogramGameState(
+                topRow,
+                emptySet(),
+                emptySet(),
+                emptySet(),
+                STARTING_HEARTS,
+                GameMode.CASUAL,
+                1,
+            )
         val swiped = stroke(start, MarkMode.FILL, idx(0, 0), idx(0, 4))
         assertEquals(setOf(idx(0, 0), idx(0, 1), idx(0, 2)), swiped.game.filled)
         assertEquals(emptySet(), swiped.game.revealedBlanks)
-        assertEquals(STARTING_HEARTS, swiped.game.hearts, "a blank the completed row proves empty must not cost a heart")
+        assertEquals(
+            STARTING_HEARTS,
+            swiped.game.hearts,
+            "a blank the completed row proves empty must not cost a heart",
+        )
         val stepped = stroke(start, MarkMode.FILL, idx(0, 0), idx(0, 1), idx(0, 2), idx(0, 3), idx(0, 4))
         assertEquals(swiped.game.filled, stepped.game.filled)
         assertEquals(swiped.game.revealedBlanks, stepped.game.revealedBlanks)
@@ -169,9 +195,13 @@ class NonogramStrokesTest {
 
     @Test fun theFinalFillEndsTheStroke() {
         // Fill everything but the last picture cell, then sweep row 1 to win mid-stroke.
-        val picture = puzzle.solution.indices.filter { puzzle.solution[it] }.toSet()
+        val picture =
+            puzzle.solution.indices
+                .filter { puzzle.solution[it] }
+                .toSet()
         val start = game(filled = picture - idx(1, 4))
         val s = stroke(start, MarkMode.FILL, idx(1, 4))
-        assertTrue(s.game.isWon); assertTrue(s.stroke.stopped)
+        assertTrue(s.game.isWon)
+        assertTrue(s.stroke.stopped)
     }
 }

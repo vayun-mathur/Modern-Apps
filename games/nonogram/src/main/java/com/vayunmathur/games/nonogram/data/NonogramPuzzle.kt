@@ -33,15 +33,21 @@ data class NonogramPuzzle(
         }
 
         /** Clues for every row and column of [solution]. */
-        fun from(size: Int, solution: List<Boolean>): NonogramPuzzle = NonogramPuzzle(
-            size = size,
-            solution = solution,
-            rowClues = (0 until size).map { row ->
-                cluesFor((0 until size).map { solution[row * size + it] })
-            },
-            colClues = (0 until size).map { col ->
-                cluesFor((0 until size).map { solution[it * size + col] })
-            },
-        )
+        fun from(
+            size: Int,
+            solution: List<Boolean>,
+        ): NonogramPuzzle =
+            NonogramPuzzle(
+                size = size,
+                solution = solution,
+                rowClues =
+                    (0 until size).map { row ->
+                        cluesFor((0 until size).map { solution[row * size + it] })
+                    },
+                colClues =
+                    (0 until size).map { col ->
+                        cluesFor((0 until size).map { solution[it * size + col] })
+                    },
+            )
     }
 }

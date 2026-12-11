@@ -25,7 +25,9 @@ class MainActivityTest {
         assertTrue(Route.GameCenter != Route.Settings)
     }
 
-    @Test @Config(sdk = [34]) fun activityLaunchesAndShowsContent() {
+    @Test
+    @Config(sdk = [34])
+    fun activityLaunchesAndShowsContent() {
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         val activity = controller.get()
         assertNotNull(activity)

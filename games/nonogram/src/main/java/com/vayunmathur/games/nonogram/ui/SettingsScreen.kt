@@ -12,7 +12,11 @@ import com.vayunmathur.library.ui.R as UiR
 /** The settings screen, ViewModel-free so a preview or unit test can render it. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(state: SettingsUiState, actions: SettingsActions, onBack: () -> Unit) {
+fun SettingsScreen(
+    state: SettingsUiState,
+    actions: SettingsActions,
+    onBack: () -> Unit,
+) {
     DetailScaffold(
         title = stringResource(UiR.string.settings),
         onNavigateBack = onBack,

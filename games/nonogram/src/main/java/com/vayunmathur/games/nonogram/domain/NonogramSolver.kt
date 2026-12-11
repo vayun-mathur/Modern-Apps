@@ -16,14 +16,17 @@ enum class CellState { UNKNOWN, FILLED, EMPTY }
  * holds candidates to.
  */
 object NonogramSolver {
-
     /**
      * Solves [rowClues] / [colClues] as far as line logic reaches.
      *
      * Returns the grid — which may still hold [CellState.UNKNOWN] cells if the puzzle needs guessing
      * — or null if the clues contradict each other and no arrangement exists.
      */
-    fun solve(size: Int, rowClues: List<List<Int>>, colClues: List<List<Int>>): List<CellState>? {
+    fun solve(
+        size: Int,
+        rowClues: List<List<Int>>,
+        colClues: List<List<Int>>,
+    ): List<CellState>? {
         val grid = MutableList(size * size) { CellState.UNKNOWN }
 
         var changed = true
@@ -44,7 +47,11 @@ object NonogramSolver {
     }
 
     /** True when line logic alone pins down every cell. */
-    fun isLineSolvable(size: Int, rowClues: List<List<Int>>, colClues: List<List<Int>>): Boolean {
+    fun isLineSolvable(
+        size: Int,
+        rowClues: List<List<Int>>,
+        colClues: List<List<Int>>,
+    ): Boolean {
         val solved = solve(size, rowClues, colClues) ?: return false
         return solved.none { it == CellState.UNKNOWN }
     }
@@ -90,7 +97,11 @@ object NonogramSolver {
         var orMask = 0
         var found = false
 
-        fun place(clueIndex: Int, from: Int, mask: Int) {
+        fun place(
+            clueIndex: Int,
+            from: Int,
+            mask: Int,
+        ) {
             if (clueIndex == clues.size) {
                 // Everything left over has to be blank, so a known-filled cell rules this out.
                 for (i in from until n) if (known[i] == CellState.FILLED) return
@@ -146,11 +157,12 @@ object NonogramSolver {
         var changed = false
         for (i in indices.indices) {
             val bit = 1 shl i
-            val deduced = when {
-                andMask and bit != 0 -> CellState.FILLED
-                orMask and bit == 0 -> CellState.EMPTY
-                else -> null
-            } ?: continue
+            val deduced =
+                when {
+                    andMask and bit != 0 -> CellState.FILLED
+                    orMask and bit == 0 -> CellState.EMPTY
+                    else -> null
+                } ?: continue
             if (grid[indices[i]] == CellState.UNKNOWN) {
                 grid[indices[i]] = deduced
                 changed = true

@@ -26,7 +26,11 @@ data class BoardZoom(
      * The content point that was under the previous centroid ends up under the current one, scaled
      * about it — so the grid zooms where the fingers are and follows them as they move.
      */
-    fun transformed(frame: PinchFrame, maxScale: Float): BoardZoom {
+    fun transformed(
+        frame: PinchFrame,
+        maxScale: Float,
+    ): BoardZoom {
+        if (!isFiniteZoom() || !frame.isFinite() || !maxScale.isFinite()) return clamped(maxScale)
         val newScale = (scale * frame.factor).coerceIn(1f, max(1f, maxScale))
         val contentX = (frame.centroidX - frame.panX - offsetX) / scale
         val contentY = (frame.centroidY - frame.panY - offsetY) / scale
@@ -39,10 +43,16 @@ data class BoardZoom(
 
     /** This zoom pulled back inside the limits for a grid whose largest scale is [maxScale]. */
     fun clamped(maxScale: Float): BoardZoom {
-        val s = scale.coerceIn(1f, max(1f, maxScale))
+        val safeMax = if (maxScale.isFinite()) max(1f, maxScale) else 1f
+        val safeScale = if (scale.isFinite()) scale else 1f
+        val s = safeScale.coerceIn(1f, safeMax)
         val least = 1f - s
-        return BoardZoom(s, offsetX.coerceIn(least, 0f), offsetY.coerceIn(least, 0f))
+        val safeX = if (offsetX.isFinite()) offsetX else 0f
+        val safeY = if (offsetY.isFinite()) offsetY else 0f
+        return BoardZoom(s, safeX.coerceIn(least, 0f), safeY.coerceIn(least, 0f))
     }
+
+    private fun isFiniteZoom(): Boolean = scale.isFinite() && scale > 0f && offsetX.isFinite() && offsetY.isFinite()
 
     /** Holds [Identity]. */
     companion object {
@@ -66,7 +76,15 @@ data class PinchFrame(
     val panX: Float = 0f,
     val panY: Float = 0f,
     val factor: Float = 1f,
-)
+) {
+    internal fun isFinite(): Boolean =
+        centroidX.isFinite() &&
+            centroidY.isFinite() &&
+            panX.isFinite() &&
+            panY.isFinite() &&
+            factor.isFinite() &&
+            factor > 0f
+}
 
 /**
  * Pure geometry of the grid's on-screen square, for touch input and clue placement.
@@ -95,11 +113,16 @@ internal data class GridViewport(
      * overshoots the board — or the visible part of a zoomed board — keeps extending along the edge it
      * left by, and never edits a cell that is scrolled out of view.
      */
-    fun cellAt(x: Float, y: Float): Int {
-        if (sidePx <= EDGE_EPSILON) return 0
+    fun cellAt(
+        x: Float,
+        y: Float,
+    ): Int {
+        if (n <= 0 || sidePx <= EDGE_EPSILON || !zoom.scale.isFinite() || zoom.scale <= 0f) return 0
+        val safeX = if (x.isFinite()) x else 0f
+        val safeY = if (y.isFinite()) y else 0f
         val inside = sidePx - EDGE_EPSILON
-        val contentX = (x.coerceIn(0f, inside) - zoom.offsetX * sidePx) / zoom.scale
-        val contentY = (y.coerceIn(0f, inside) - zoom.offsetY * sidePx) / zoom.scale
+        val contentX = (safeX.coerceIn(0f, inside) - zoom.offsetX * sidePx) / zoom.scale
+        val contentY = (safeY.coerceIn(0f, inside) - zoom.offsetY * sidePx) / zoom.scale
         val physicalCol = floor(contentX / cellPx).toInt().coerceIn(0, n - 1)
         val row = floor(contentY / cellPx).toInt().coerceIn(0, n - 1)
         val col = if (rtl) n - 1 - physicalCol else physicalCol
@@ -116,7 +139,10 @@ internal data class GridViewport(
     fun rowCenter(row: Int): Float = (row + HALF) * cellPx * zoom.scale + zoom.offsetY * sidePx
 
     /** Where grid line [i] (0..n, from the physical left or top) is drawn, along [offset]'s axis. */
-    fun linePosition(i: Int, offset: Float): Float = i * cellPx * zoom.scale + offset * sidePx
+    fun linePosition(
+        i: Int,
+        offset: Float,
+    ): Float = i * cellPx * zoom.scale + offset * sidePx
 
     private companion object {
         /** Keeps a clamped point strictly inside the last cell rather than on its far edge. */

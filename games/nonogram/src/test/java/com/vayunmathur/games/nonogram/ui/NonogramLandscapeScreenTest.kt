@@ -14,7 +14,6 @@ import com.vayunmathur.games.nonogram.data.NonogramGameState
 import com.vayunmathur.games.nonogram.data.STARTING_HEARTS
 import com.vayunmathur.games.nonogram.domain.NonogramGenerator
 import com.vayunmathur.games.nonogram.platform.NonogramUiState
-import com.vayunmathur.library.ui.R as UiR
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -22,6 +21,7 @@ import org.robolectric.annotation.Config
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import com.vayunmathur.library.ui.R as UiR
 
 /** A landscape phone: medium width, compact height — the case that used to overflow. */
 @RunWith(RobolectricTestRunner::class)
@@ -32,7 +32,10 @@ class NonogramLandscapeScreenTest {
 
     private fun solved15(): NonogramGameState {
         val p = requireNotNull(NonogramGenerator.generateSeeded(15, 25L))
-        val answer = p.solution.indices.filter { p.solution[it] }.toSet()
+        val answer =
+            p.solution.indices
+                .filter { p.solution[it] }
+                .toSet()
         return NonogramGameState(p, answer, emptySet(), emptySet(), STARTING_HEARTS, GameMode.CASUAL, 25)
     }
 
@@ -45,10 +48,20 @@ class NonogramLandscapeScreenTest {
 
     @Test fun boardFitsTheWindowHeight() {
         val g = solved15().copy(filled = emptySet())
-        rule.setContent { NonogramGameScreen(NonogramUiState(game = g, level = 25), NonogramScreensTest.Recording(), {}, {}) }
+        rule.setContent {
+            NonogramGameScreen(
+                NonogramUiState(game = g, level = 25),
+                NonogramScreensTest.Recording(),
+                {},
+                {},
+            )
+        }
         val root = rule.onRoot().fetchSemanticsNode().boundsInRoot
-        val lastCell = rule.onNodeWithContentDescription(ctx.getString(R.string.cd_cell_position, 15, 15))
-            .fetchSemanticsNode().boundsInRoot
+        val lastCell =
+            rule
+                .onNodeWithContentDescription(ctx.getString(R.string.cd_cell_position, 15, 15))
+                .fetchSemanticsNode()
+                .boundsInRoot
         assertTrue(lastCell.bottom <= root.bottom + 0.5f, "bottom row at ${lastCell.bottom} overflows ${root.bottom}")
         assertTrue(lastCell.right <= root.right + 0.5f)
         // Side panel: the controls sit beside the board, not under it.
@@ -66,11 +79,17 @@ class NonogramLandscapeScreenTest {
                 {},
             )
         }
-        val lastCell = rule.onNodeWithContentDescription(ctx.getString(R.string.cd_cell_position, 15, 15))
-            .fetchSemanticsNode().boundsInRoot
-        val streak = rule.onNodeWithText(
-            ctx.resources.getQuantityString(UiR.plurals.game_daily_streak, 4, 4)
-        ).fetchSemanticsNode().boundsInRoot
+        val lastCell =
+            rule
+                .onNodeWithContentDescription(ctx.getString(R.string.cd_cell_position, 15, 15))
+                .fetchSemanticsNode()
+                .boundsInRoot
+        val streak =
+            rule
+                .onNodeWithText(
+                    ctx.resources.getQuantityString(UiR.plurals.game_daily_streak, 4, 4),
+                ).fetchSemanticsNode()
+                .boundsInRoot
         assertTrue(streak.left >= lastCell.right, "daily streak should sit in the side panel")
     }
 }

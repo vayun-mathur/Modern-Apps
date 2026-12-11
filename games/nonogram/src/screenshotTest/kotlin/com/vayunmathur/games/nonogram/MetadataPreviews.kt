@@ -31,7 +31,6 @@ private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
  * [NonogramGameScreen] has no polling `LaunchedEffect`, so a preview settles on the first frame.
  */
 class MetadataPreviews {
-
     @PreviewTest
     @Preview(name = "1-level", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
@@ -49,7 +48,7 @@ class MetadataPreviews {
                 // One cell the player got wrong, which is what the missing heart paid for.
                 revealedBlanks = setOf(blanks.first()),
                 hearts = STARTING_HEARTS - 1,
-            )
+            ),
         )
     }
 
@@ -62,9 +61,12 @@ class MetadataPreviews {
             game(
                 puzzle = puzzle,
                 level = 6,
-                filled = puzzle.solution.indices.filter { puzzle.solution[it] }.toSet(),
+                filled =
+                    puzzle.solution.indices
+                        .filter { puzzle.solution[it] }
+                        .toSet(),
                 crossed = emptySet(),
-            )
+            ),
         )
     }
 
@@ -96,19 +98,23 @@ class MetadataPreviews {
     }
 
     @Composable
-    private fun Board(game: NonogramGameState, streak: Long = 0) {
+    private fun Board(
+        game: NonogramGameState,
+        streak: Long = 0,
+    ) {
         // The same derivation the ViewModel applies to every move, so the
         // listing board carries the auto-crosses a played board would.
         val derived = NonogramClues.withAutoCrosses(game)
         // Layoutlib has no wallpaper to sample, so Material You falls back to the default palette.
         DynamicTheme(darkTheme = true) {
             NonogramGameScreen(
-                state = NonogramUiState(
-                    game = derived,
-                    mode = derived.mode,
-                    level = derived.level,
-                    dailyStreak = streak,
-                ),
+                state =
+                    NonogramUiState(
+                        game = derived,
+                        mode = derived.mode,
+                        level = derived.level,
+                        dailyStreak = streak,
+                    ),
                 actions = NonogramGameActions.Noop,
                 onOpenSettings = {},
                 onOpenGameCenter = {},

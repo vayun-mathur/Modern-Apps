@@ -68,13 +68,14 @@ data class NonogramGameState(
 ) {
     val size: Int get() = puzzle.size
 
-    fun markAt(index: Int): CellMark = when {
-        index in filled -> CellMark.FILLED
-        index in revealedBlanks -> CellMark.REVEALED
-        index in crossed -> CellMark.CROSSED
-        index in autoCrossed -> CellMark.CROSSED
-        else -> CellMark.BLANK
-    }
+    fun markAt(index: Int): CellMark =
+        when {
+            index in filled -> CellMark.FILLED
+            index in revealedBlanks -> CellMark.REVEALED
+            index in crossed -> CellMark.CROSSED
+            index in autoCrossed -> CellMark.CROSSED
+            else -> CellMark.BLANK
+        }
 
     /** Whether [index] carries the player's own cross (as opposed to an automatic one). */
     fun isManuallyCrossed(index: Int): Boolean = index in crossed
@@ -117,11 +118,12 @@ data class NonogramGameState(
  * The ramp exists so the first few levels teach the mechanic on a grid small enough to hold in your
  * head, and so a new player is not handed a 15x15 as their introduction.
  */
-fun sizeForLevel(level: Int): Int = when {
-    level <= SMALL_MAX_LEVEL -> SMALL_SIZE
-    level <= MEDIUM_MAX_LEVEL -> MEDIUM_SIZE
-    else -> LARGE_SIZE
-}
+fun sizeForLevel(level: Int): Int =
+    when {
+        level <= SMALL_MAX_LEVEL -> SMALL_SIZE
+        level <= MEDIUM_MAX_LEVEL -> MEDIUM_SIZE
+        else -> LARGE_SIZE
+    }
 
 private const val SMALL_MAX_LEVEL = 8
 private const val MEDIUM_MAX_LEVEL = 20

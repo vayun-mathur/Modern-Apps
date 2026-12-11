@@ -22,7 +22,9 @@ private sealed interface Press {
     data object Tap : Press
 
     /** Left touch slop before the long-press timeout: a drag in the mode's own mark. */
-    data class Drag(val position: Offset) : Press
+    data class Drag(
+        val position: Offset,
+    ) : Press
 
     /** A second finger came down: zoom and pan, never a mark. */
     data object Pinch : Press
@@ -32,7 +34,11 @@ private sealed interface Press {
 }
 
 /** The grid's size, layout direction and zoom limits, which the gesture handler restarts on. */
-internal data class GridInput(val n: Int, val rtl: Boolean, val maxZoom: Float)
+internal data class GridInput(
+    val n: Int,
+    val rtl: Boolean,
+    val maxZoom: Float,
+)
 
 /**
  * One gesture handler for the whole grid, turning touches into strokes on [actions] and pinches into
@@ -55,43 +61,50 @@ internal fun Modifier.boardGestures(
     zoom: MutableState<BoardZoom>,
     actions: () -> NonogramGameActions,
     onLongPress: () -> Unit,
-): Modifier = pointerInput(input, zoom) {
-    fun cellAt(position: Offset) =
-        GridViewport(size.width.toFloat(), input.n, input.rtl, zoom.value).cellAt(position.x, position.y)
+): Modifier =
+    pointerInput(input, zoom) {
+        fun cellAt(position: Offset) =
+            GridViewport(size.width.toFloat(), input.n, input.rtl, zoom.value).cellAt(position.x, position.y)
 
-    awaitEachGesture {
-        val down = awaitFirstDown(requireUnconsumed = false)
-        down.consume()
-        val start = cellAt(down.position)
-        val press = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
-            awaitTapOrDrag(down.id, down.position, viewConfiguration.touchSlop)
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            down.consume()
+            val start = cellAt(down.position)
+            val press =
+                withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                    awaitTapOrDrag(down.id, down.position, viewConfiguration.touchSlop)
+                }
+            val pinchAfter =
+                when (press) {
+                    Press.Tap -> {
+                        actions().beginStroke(start, alternate = false)
+                        actions().endStroke()
+                        false
+                    }
+                    is Press.Drag -> {
+                        actions().beginStroke(start, alternate = false)
+                        actions().extendStroke(cellAt(press.position))
+                        followStroke(down.id, actions, ::cellAt)
+                    }
+                    null -> {
+                        onLongPress()
+                        actions().beginStroke(start, alternate = true)
+                        followStroke(down.id, actions, ::cellAt)
+                    }
+                    Press.Pinch -> true
+                    Press.Cancelled -> false
+                }
+            if (pinchAfter) trackPinch(zoom, input.maxZoom)
         }
-        val pinchAfter = when (press) {
-            Press.Tap -> {
-                actions().beginStroke(start, alternate = false)
-                actions().endStroke()
-                false
-            }
-            is Press.Drag -> {
-                actions().beginStroke(start, alternate = false)
-                actions().extendStroke(cellAt(press.position))
-                followStroke(down.id, actions, ::cellAt)
-            }
-            null -> {
-                onLongPress()
-                actions().beginStroke(start, alternate = true)
-                followStroke(down.id, actions, ::cellAt)
-            }
-            Press.Pinch -> true
-            Press.Cancelled -> false
-        }
-        if (pinchAfter) trackPinch(zoom, input.maxZoom)
     }
-}
 
 private fun PointerEvent.pressedCount() = changes.count { it.pressed }
 
-private suspend fun AwaitPointerEventScope.awaitTapOrDrag(id: PointerId, origin: Offset, slop: Float): Press {
+private suspend fun AwaitPointerEventScope.awaitTapOrDrag(
+    id: PointerId,
+    origin: Offset,
+    slop: Float,
+): Press {
     while (true) {
         val event = awaitPointerEvent()
         if (event.pressedCount() > 1) return Press.Pinch
@@ -128,7 +141,10 @@ private suspend fun AwaitPointerEventScope.followStroke(
 }
 
 /** Zooms about the fingers' centre and pans with it until every finger has lifted. */
-private suspend fun AwaitPointerEventScope.trackPinch(zoom: MutableState<BoardZoom>, maxZoom: Float) {
+private suspend fun AwaitPointerEventScope.trackPinch(
+    zoom: MutableState<BoardZoom>,
+    maxZoom: Float,
+) {
     while (true) {
         val event = awaitPointerEvent()
         if (event.pressedCount() == 0) break
@@ -136,13 +152,14 @@ private suspend fun AwaitPointerEventScope.trackPinch(zoom: MutableState<BoardZo
         val centroid = event.calculateCentroid(useCurrent = true)
         if (centroid.isSpecified && side > 0f) {
             val pan = event.calculatePan()
-            val frame = PinchFrame(
-                centroidX = centroid.x / side,
-                centroidY = centroid.y / side,
-                panX = pan.x / side,
-                panY = pan.y / side,
-                factor = event.calculateZoom(),
-            )
+            val frame =
+                PinchFrame(
+                    centroidX = centroid.x / side,
+                    centroidY = centroid.y / side,
+                    panX = pan.x / side,
+                    panY = pan.y / side,
+                    factor = event.calculateZoom(),
+                )
             zoom.value = zoom.value.transformed(frame, maxZoom)
         }
         event.changes.forEach { it.consume() }

@@ -11,14 +11,16 @@ import com.vayunmathur.games.nonogram.data.NonogramGameState
  * a cell the game has already settled), which is what lets callers fire them freely.
  */
 object NonogramMoves {
-
     /**
      * A fill attempt on [index].
      *
      * A cell that belongs to the picture is filled; one that does not is revealed as blank and costs a
      * heart. Either way any note on the cell is dropped, since the game has now settled it.
      */
-    fun guess(game: NonogramGameState, index: Int): NonogramGameState {
+    fun guess(
+        game: NonogramGameState,
+        index: Int,
+    ): NonogramGameState {
         if (game.isOver || game.isLocked(index)) return game
         return if (game.belongsToPicture(index)) {
             game.copy(
@@ -45,12 +47,19 @@ object NonogramMoves {
      * an auto-cross straight back if the line still justifies it, so an automatic cross cannot
      * be cleared while its line is complete — only a manual one can.
      */
-    fun setNote(game: NonogramGameState, index: Int, crossed: Boolean): NonogramGameState {
+    fun setNote(
+        game: NonogramGameState,
+        index: Int,
+        crossed: Boolean,
+    ): NonogramGameState {
         if (game.isOver || game.isLocked(index)) return game
         val notes = if (crossed) game.crossed + index else game.crossed - index
         val auto = game.autoCrossed - index
-        return if (notes == game.crossed && auto == game.autoCrossed) game
-        else game.copy(crossed = notes, autoCrossed = auto)
+        return if (notes == game.crossed && auto == game.autoCrossed) {
+            game
+        } else {
+            game.copy(crossed = notes, autoCrossed = auto)
+        }
     }
 
     /**
@@ -61,7 +70,10 @@ object NonogramMoves {
      * wrong guess and try the cell again. A note that sat on a cell the undone move revealed is not
      * restored, since that cell is settled now.
      */
-    fun undo(current: NonogramGameState, before: NonogramGameState): NonogramGameState =
+    fun undo(
+        current: NonogramGameState,
+        before: NonogramGameState,
+    ): NonogramGameState =
         current.copy(
             filled = before.filled - current.revealedBlanks,
             crossed = before.crossed - current.revealedBlanks,
@@ -71,6 +83,8 @@ object NonogramMoves {
         )
 
     /** Flips the note on [index]: the single-tap behaviour of cross mode. */
-    fun toggleNote(game: NonogramGameState, index: Int): NonogramGameState =
-        setNote(game, index, crossed = index !in game.crossed && index !in game.autoCrossed)
+    fun toggleNote(
+        game: NonogramGameState,
+        index: Int,
+    ): NonogramGameState = setNote(game, index, crossed = index !in game.crossed && index !in game.autoCrossed)
 }

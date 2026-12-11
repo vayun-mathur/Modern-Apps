@@ -7,14 +7,14 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class NonogramGameStateTest {
-
-    private val cross = puzzle(
-        """
+    private val cross =
+        puzzle(
+            """
         .#.
         ###
         .#.
-        """
-    )
+        """,
+        )
 
     private fun state(
         filled: Set<Int> = emptySet(),
@@ -34,7 +34,10 @@ class NonogramGameStateTest {
     )
 
     /** Indices of the cells that make up the picture. */
-    private val answer = cross.solution.indices.filter { cross.solution[it] }.toSet()
+    private val answer =
+        cross.solution.indices
+            .filter { cross.solution[it] }
+            .toSet()
 
     /** A cell that is not part of the picture. */
     private val blankCell = cross.solution.indices.first { !cross.solution[it] }
@@ -54,7 +57,10 @@ class NonogramGameStateTest {
 
     @Test
     fun crossesDoNotAffectTheWinCheck() {
-        val blanks = cross.solution.indices.filterNot { cross.solution[it] }.toSet()
+        val blanks =
+            cross.solution.indices
+                .filterNot { cross.solution[it] }
+                .toSet()
         assertTrue(state(filled = answer, crossed = blanks).isWon)
         assertTrue(state(filled = answer).isWon)
     }
@@ -103,8 +109,10 @@ class NonogramGameStateTest {
         assertFalse(s.isManuallyCrossed(blankCell))
         assertFalse(s.isLocked(blankCell), "only fills and revealed blanks are locked")
         assertFalse(state(filled = answer, autoCrossed = setOf(blankCell)).isFailed)
-        assertTrue(state(filled = answer, autoCrossed = setOf(blankCell)).isWon,
-            "auto crosses do not affect the win check either")
+        assertTrue(
+            state(filled = answer, autoCrossed = setOf(blankCell)).isWon,
+            "auto crosses do not affect the win check either",
+        )
     }
 
     @Test

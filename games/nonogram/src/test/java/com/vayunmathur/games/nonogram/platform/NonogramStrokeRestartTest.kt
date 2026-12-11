@@ -34,7 +34,10 @@ class NonogramStrokeRestartTest {
         vmStore.clear()
     }
 
-    private fun pumpUntil(desc: String, cond: () -> Boolean) {
+    private fun pumpUntil(
+        desc: String,
+        cond: () -> Boolean,
+    ) {
         for (step in 0 until 2_000) {
             Shadows.shadowOf(Looper.getMainLooper()).idle()
             if (step % 20 == 19) {
@@ -51,10 +54,16 @@ class NonogramStrokeRestartTest {
         val vm = NonogramViewModel(app).also { vmStore.put("vm", it) }
         pumpUntil("board loaded") { vm.uiState.value.game != null && !vm.uiState.value.generating }
 
-        val puzzleBefore = vm.uiState.value.game!!.puzzle
+        val puzzleBefore =
+            vm.uiState.value.game!!
+                .puzzle
         vm.setMarkMode(MarkMode.CROSS)
         assertFalse(vm.uiState.value.generating, "toggling markMode must not flash generating")
-        assertEquals(puzzleBefore, vm.uiState.value.game!!.puzzle)
+        assertEquals(
+            puzzleBefore,
+            vm.uiState.value.game!!
+                .puzzle,
+        )
 
         // Start a stroke, then restart mid-stroke: extending/ending must not paint onto the fresh board.
         vm.beginStroke(0, alternate = false)

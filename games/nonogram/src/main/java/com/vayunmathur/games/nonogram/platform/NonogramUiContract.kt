@@ -25,7 +25,10 @@ interface NonogramGameActions {
      * A finger went down on [index] and the gesture became a stroke: a tap, a drag, or (with
      * [alternate]) a long press, which paints with the other mark for the rest of the stroke.
      */
-    fun beginStroke(index: Int, alternate: Boolean) {}
+    fun beginStroke(
+        index: Int,
+        alternate: Boolean,
+    ) {}
 
     /** The stroke's finger is now over [index]. */
     fun extendStroke(index: Int) {}
@@ -37,7 +40,9 @@ interface NonogramGameActions {
     fun undo() {}
 
     fun setMarkMode(mode: MarkMode) {}
+
     fun nextLevel() {}
+
     fun restartLevel() {}
 
     /**
@@ -47,10 +52,13 @@ interface NonogramGameActions {
      * retrigger generation, and re-running the same seed would find the same nothing.
      */
     fun retryGeneration() {}
+
     fun setGameMode(mode: GameMode) {}
 
     /** Holds the no-op [NonogramGameActions] used by previews. */
-    companion object { val Noop: NonogramGameActions = object : NonogramGameActions {} }
+    companion object {
+        val Noop: NonogramGameActions = object : NonogramGameActions {}
+    }
 }
 
 /** What the board needs to draw itself. [game] is null only while a puzzle is being generated. */
@@ -72,10 +80,16 @@ data class NonogramUiState(
 /** Actions the Nonogram settings screen can request. */
 interface SettingsActions {
     fun setReminderEnabled(enabled: Boolean) {}
-    fun setReminderTime(hour: Int, minute: Int) {}
+
+    fun setReminderTime(
+        hour: Int,
+        minute: Int,
+    ) {}
 
     /** Holds the no-op [SettingsActions] used by previews. */
-    companion object { val Noop: SettingsActions = object : SettingsActions {} }
+    companion object {
+        val Noop: SettingsActions = object : SettingsActions {}
+    }
 }
 
 /** State the Nonogram settings screen renders, including daily-reminder preferences. */

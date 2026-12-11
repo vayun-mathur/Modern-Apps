@@ -13,6 +13,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -20,6 +24,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
+import com.vayunmathur.games.nonogram.R
 import com.vayunmathur.games.nonogram.data.NonogramGameState
 import com.vayunmathur.games.nonogram.domain.NonogramClues
 import com.vayunmathur.library.ui.MaterialTheme
@@ -33,6 +38,7 @@ import kotlin.math.roundToInt
  * @property clueCell one clue slot's depth into its gutter.
  * @property fontSize clue text size, already fitted to the slot.
  * @property lineHeight clue line box, equal to the slot.
+ * @property completedLabel TalkBack state word for a satisfied clue.
  */
 @Immutable
 internal data class ClueMetrics(
@@ -40,6 +46,7 @@ internal data class ClueMetrics(
     val clueCell: Dp,
     val fontSize: TextUnit,
     val lineHeight: TextUnit,
+    val completedLabel: String = "",
 )
 
 /**
@@ -61,10 +68,11 @@ internal fun ColumnClues(
             val displayed = game.puzzle.colClues[col].ifEmpty { listOf(0) }
             // Display-only derived state: recomputed from the placed fills on
             // every recomposition, never stored on the game state.
-            val greying = NonogramClues.greying(
-                displayed,
-                (0 until game.size).map { game.markAt(it * game.size + col) },
-            )
+            val greying =
+                NonogramClues.greying(
+                    displayed,
+                    (0 until game.size).map { game.markAt(it * game.size + col) },
+                )
             Column(
                 Modifier.size(metrics.cell, metrics.clueCell * gutterCells),
                 // Bottom-aligned so the last clue sits against the grid it describes.
@@ -73,9 +81,10 @@ internal fun ColumnClues(
             ) {
                 displayed.forEachIndexed { index, clue ->
                     ClueText(
-                        clue,
-                        metrics,
-                        Modifier.size(metrics.cell, metrics.clueCell),
+                        clue = clue,
+                        description = stringResource(R.string.cd_col_clue, col + 1, clue),
+                        metrics = metrics,
+                        modifier = Modifier.size(metrics.cell, metrics.clueCell),
                         greyed = greying.isGreyed(index),
                     )
                 }
@@ -95,10 +104,11 @@ internal fun RowClues(
     ZoomedLine(horizontal = false, zoom = zoom) {
         for (row in 0 until game.size) {
             val displayed = game.puzzle.rowClues[row].ifEmpty { listOf(0) }
-            val greying = NonogramClues.greying(
-                displayed,
-                (0 until game.size).map { game.markAt(row * game.size + it) },
-            )
+            val greying =
+                NonogramClues.greying(
+                    displayed,
+                    (0 until game.size).map { game.markAt(row * game.size + it) },
+                )
             Row(
                 Modifier.size(metrics.clueCell * gutterCells, metrics.cell),
                 // End-aligned for the same reason: the final clue abuts the grid.
@@ -107,9 +117,10 @@ internal fun RowClues(
             ) {
                 displayed.forEachIndexed { index, clue ->
                     ClueText(
-                        clue,
-                        metrics,
-                        Modifier.size(metrics.clueCell, metrics.cell),
+                        clue = clue,
+                        description = stringResource(R.string.cd_row_clue, row + 1, clue),
+                        metrics = metrics,
+                        modifier = Modifier.size(metrics.clueCell, metrics.cell),
                         greyed = greying.isGreyed(index),
                     )
                 }
@@ -126,7 +137,11 @@ internal fun RowClues(
  * without recomposing or re-measuring any of them.
  */
 @Composable
-private fun ZoomedLine(horizontal: Boolean, zoom: State<BoardZoom>, content: @Composable () -> Unit) {
+private fun ZoomedLine(
+    horizontal: Boolean,
+    zoom: State<BoardZoom>,
+    content: @Composable () -> Unit,
+) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Layout(content, Modifier.clipToBounds()) { measurables, _ ->
         val placeables = measurables.map { it.measure(Constraints()) }
@@ -150,13 +165,22 @@ private fun ZoomedLine(horizontal: Boolean, zoom: State<BoardZoom>, content: @Co
 @Composable
 private fun ClueText(
     clue: Int,
+    description: String,
     metrics: ClueMetrics,
     modifier: Modifier = Modifier,
     greyed: Boolean = false,
 ) {
+    val isCompleted = clue == 0 || greyed
     Box(modifier, contentAlignment = Alignment.Center) {
         Text(
             text = clue.toString(),
+            modifier =
+                Modifier.semantics {
+                    contentDescription = description
+                    if (isCompleted && metrics.completedLabel.isNotEmpty()) {
+                        stateDescription = metrics.completedLabel
+                    }
+                },
             fontSize = metrics.fontSize,
             lineHeight = metrics.lineHeight,
             maxLines = 1,
@@ -164,11 +188,12 @@ private fun ClueText(
             fontWeight = FontWeight.Medium,
             textAlign = TextAlign.Center,
             // Greyed numbers keep their slot and size; only the colour subdues.
-            color = if (clue == 0 || greyed) {
-                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-            } else {
-                MaterialTheme.colorScheme.onSurface
-            },
+            color =
+                if (isCompleted) {
+                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
             overflow = TextOverflow.Ellipsis,
         )
     }
