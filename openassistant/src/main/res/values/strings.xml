@@ -61,4 +61,26 @@
     <string name="wear_thinking">Thinking&#8230;</string>
     <!-- Wear: answer is being spoken -->
     <string name="wear_speaking">Speaking&#8230;</string>
+
+    <!-- Snackbar error when an external app or link cannot be opened -->
+    <string name="error_open_app_failed">Couldn\'t open app</string>
+    <string name="error_open_link_failed">Couldn\'t open link</string>
+
+    <!-- Accessibility content descriptions -->
+    <string name="cd_open_conversations">Open conversations</string>
+    <string name="cd_new_conversation">New conversation</string>
+    <string name="cd_open_settings">Settings</string>
+    <string name="cd_attach_image">Attach image</string>
+    <string name="cd_record_voice">Record voice message</string>
+    <string name="cd_send_message">Send message</string>
+    <string name="cd_remove_image">Remove attached image</string>
+    <string name="cd_cancel_recording">Cancel recording</string>
+    <string name="cd_copy_message">Copy message</string>
+    <string name="cd_delete_conversation">Delete conversation</string>
+    <string name="cd_delete_memory">Delete memory</string>
+    <string name="cd_attached_image">Attached image</string>
+    <string name="cd_decrease">Decrease</string>
+    <string name="cd_increase">Increase</string>
+    <string name="cd_wear_mic">Tap to ask assistant</string>
+    <string name="cd_wear_stop">Stop speaking</string>
 </resources>

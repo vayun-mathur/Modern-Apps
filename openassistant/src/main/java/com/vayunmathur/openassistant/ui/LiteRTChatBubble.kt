@@ -3,7 +3,6 @@ package com.vayunmathur.openassistant.ui
 import android.content.ClipData
 import android.content.Intent
 import androidx.a2ui.engine.model.A2uiCoreSurfaceModel
-import com.vayunmathur.library.log.Log
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,6 +24,8 @@ import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -32,8 +33,10 @@ import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import com.vayunmathur.library.image.ImageRequest
 import com.vayunmathur.library.image.compose.AsyncImage
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
+import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconCopy
 import com.vayunmathur.library.ui.IconInfo
@@ -43,6 +46,7 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.rememberMessenger
+import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.library.util.parseMarkdown
 import com.vayunmathur.openassistant.R
 import com.vayunmathur.openassistant.data.Message
@@ -62,9 +66,16 @@ fun ChatBubble(message: Message, surface: A2uiCoreSurfaceModel? = null, a2uiEnab
     val scope = rememberCoroutineScope()
     val messenger = rememberMessenger()
     val copiedText = stringResource(R.string.copied)
+    val openLinkFailedText = stringResource(R.string.error_open_link_failed)
+    val attachedImageDesc = stringResource(R.string.cd_attached_image)
+    val copyMessageDesc = stringResource(R.string.cd_copy_message)
     Column(Modifier.fillMaxWidth(), horizontalAlignment = if (isUser) Alignment.End else Alignment.Start) {
         if (isUser) {
-            Surface(color = MaterialTheme.colorScheme.primary, shape = RoundedCornerShape(20.dp, 20.dp, 4.dp, 20.dp), modifier = Modifier.widthIn(max = 300.dp)) {
+            Surface(
+                color = MaterialTheme.colorScheme.primary,
+                shape = RoundedCornerShape(20.dp, 20.dp, 4.dp, 20.dp),
+                modifier = Modifier.widthIn(max = 300.dp),
+            ) {
                 Column(Modifier.padding(if (message.imagePaths.isNotEmpty() || message.hasAudio) 4.dp else 12.dp)) {
                     message.imagePaths.forEach { path ->
                         AsyncImage(
@@ -72,37 +83,51 @@ fun ChatBubble(message: Message, surface: A2uiCoreSurfaceModel? = null, a2uiEnab
                                 .data(path)
                                 .memoryCacheKey("chat-msg-$path")
                                 .build(),
-                            null,
+                            attachedImageDesc,
                             Modifier.fillMaxWidth().heightIn(max = 240.dp).clip(RoundedCornerShape(16.dp)),
-                            contentScale = ContentScale.Crop
+                            contentScale = ContentScale.Crop,
                         )
                     }
-                    if (message.hasAudio) Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        IconMic(tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(16.dp))
+                    if (message.hasAudio) {
+                        Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            IconMic(tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(16.dp))
+                            Text(
+                                stringResource(R.string.voice_message),
+                                Modifier.padding(start = 8.dp),
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                fontWeight = FontWeight.Normal,
+                                fontSize = 14.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    if (message.text.isNotBlank()) {
                         Text(
-                            stringResource(R.string.voice_message),
-                            Modifier.padding(start = 8.dp),
+                            message.text,
+                            Modifier.padding(8.dp, 4.dp),
                             color = MaterialTheme.colorScheme.onPrimary,
-                            fontWeight = FontWeight.Normal,
-                            fontSize = 14.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            fontSize = 15.sp,
                         )
                     }
-                    if (message.text.isNotBlank()) Text(message.text, Modifier.padding(8.dp, 4.dp), color = MaterialTheme.colorScheme.onPrimary, fontSize = 15.sp)
                 }
             }
         } else if (isTool) {
             val linkRegex = remember { Regex("\\[(.*?)\\]\\((.*?)\\)") }
             val match = remember(message.text) { linkRegex.find(message.text) }
-            val cleanText = remember(message.text, match) {
-                if (match != null) message.text.replace(match.value, match.groups[1]!!.value)
-                else message.text
+            val linkLabel = match?.groups?.get(1)?.value
+            val linkUrl = match?.groups?.get(2)?.value
+            val cleanText = remember(message.text, match, linkLabel) {
+                if (match != null && linkLabel != null) {
+                    message.text.replace(match.value, linkLabel)
+                } else {
+                    message.text
+                }
             }
             Surface(
                 color = MaterialTheme.colorScheme.secondaryContainer,
                 shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.padding(vertical = 4.dp).widthIn(max = 350.dp)
+                modifier = Modifier.padding(vertical = 4.dp).widthIn(max = 350.dp),
             ) {
                 Column(Modifier.padding(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -112,16 +137,14 @@ fun ChatBubble(message: Message, surface: A2uiCoreSurfaceModel? = null, a2uiEnab
                             cleanText,
                             modifier = Modifier.weight(1f),
                             color = MaterialTheme.colorScheme.onSecondaryContainer,
-                            style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.sp)
+                            style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.sp),
                         )
                     }
-                    if (match != null) {
-                        val url = match.groups[2]!!.value
-                        val label = match.groups[1]!!.value
+                    if (linkLabel != null && linkUrl != null) {
                         Spacer(Modifier.padding(top = 8.dp))
                         Button(
                             onClick = {
-                                val uri = runCatching { url.trim().toUri() }.getOrNull()
+                                val uri = runCatching { linkUrl.trim().toUri() }.getOrNull()
                                 val scheme = uri?.scheme?.lowercase()
                                 if (scheme != "http" && scheme != "https") {
                                     Log.status("LiteRTChatUi", "Refused non-web link scheme '$scheme'")
@@ -131,14 +154,17 @@ fun ChatBubble(message: Message, surface: A2uiCoreSurfaceModel? = null, a2uiEnab
                                     val intent = Intent(Intent.ACTION_VIEW, uri).apply {
                                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                                     }
-                                    context.startActivity(intent)
-                                } catch (expected: Exception) {
-                                    Log.status("LiteRTChatUi", "Failed to open link: $url", expected)
+                                    if (!ExternalIntents.launch(context, intent)) {
+                                        Log.status("LiteRTChatUi", "No app available to open link: $linkUrl")
+                                    }
+                                } catch (expected: SecurityException) {
+                                    Log.status("LiteRTChatUi", "Failed to open link: $linkUrl", expected)
+                                    AppMessages.show(openLinkFailedText)
                                 }
                             },
-                            modifier = Modifier.align(Alignment.End)
+                            modifier = Modifier.align(Alignment.End),
                         ) {
-                            Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(linkLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -147,7 +173,7 @@ fun ChatBubble(message: Message, surface: A2uiCoreSurfaceModel? = null, a2uiEnab
             Text(
                 parseMarkdown(message.text, showMarkers = false),
                 Modifier.widthIn(max = 600.dp).padding(vertical = 4.dp),
-                style = LocalTextStyle.current.copy(fontSize = 16.sp, lineHeight = 22.sp)
+                style = LocalTextStyle.current.copy(fontSize = 16.sp, lineHeight = 22.sp),
             )
         }
         if (surface != null && !isUser) {
@@ -159,7 +185,9 @@ fun ChatBubble(message: Message, surface: A2uiCoreSurfaceModel? = null, a2uiEnab
                     scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("message", message.text))) }
                     messenger.show(copiedText)
                 },
-                modifier = Modifier.padding(top = 4.dp).size(40.dp)
+                modifier = Modifier
+                    .padding(top = 4.dp)
+                    .semantics { contentDescription = copyMessageDesc },
             ) {
                 IconCopy(tint = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
             }

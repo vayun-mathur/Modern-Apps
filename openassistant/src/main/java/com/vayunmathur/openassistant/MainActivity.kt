@@ -1,5 +1,6 @@
 package com.vayunmathur.openassistant
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.viewModels
@@ -8,13 +9,16 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.vayunmathur.library.downloadservice.InitialModelDownloadChecker
 import com.vayunmathur.library.downloadservice.ModelUrls
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.MaActivity
-import com.vayunmathur.library.util.DataStoreUtils
+import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.library.util.IntentLauncher
 import com.vayunmathur.library.xr.ui.SpatialAppHost
+import com.vayunmathur.openassistant.data.OpenAssistantPrefs
 import com.vayunmathur.openassistant.data.OpenAssistantRepository
+import com.vayunmathur.openassistant.intents.AssistantEntryContract
 import com.vayunmathur.openassistant.platform.AssistantViewModel
 import com.vayunmathur.openassistant.platform.FormFactor
 import com.vayunmathur.openassistant.sync.WearAssistantSync
@@ -31,6 +35,7 @@ import com.vayunmathur.openassistant.ui.WearMainActivity
 class MainActivity : MaActivity() {
     /** Shared constants and helpers for MainActivity. */
     companion object {
+        private const val TAG = "MainActivity"
         lateinit var intentLauncher: IntentLauncher
     }
 
@@ -49,7 +54,12 @@ class MainActivity : MaActivity() {
         routedToWear = FormFactor.isWatch(this)
         super.onCreate(savedInstanceState)
         if (routedToWear) {
-            startActivity(Intent(this, WearMainActivity::class.java))
+            try {
+                startActivity(Intent(this, WearMainActivity::class.java))
+            } catch (expected: ActivityNotFoundException) {
+                Log.error(TAG, "Watch activity unavailable", expected)
+                AppMessages.show(getString(R.string.error_open_app_failed))
+            }
             finish()
         }
     }
@@ -74,7 +84,7 @@ class MainActivity : MaActivity() {
         // On a watch this activity is finishing towards WearMainActivity;
         // compose nothing (and touch no phone state) in the meantime.
         if (routedToWear) return
-        val ds = DataStoreUtils.getInstance(this)
+        val ds = OpenAssistantPrefs.dataStore(this)
         // No OfflineAware banner here: download gating already surfaces
         // offline state via InitialModelDownloadChecker, and web tools
         // report their own clean error strings when the network is down.
@@ -100,7 +110,7 @@ class MainActivity : MaActivity() {
      */
     private fun readAssistScreenContext(intent: Intent?) {
         if (routedToWear) return
-        val screenText = intent?.getStringExtra("assist_screen_text")
+        val screenText = AssistantEntryContract.parseAssistScreenContext(intent)
         if (!screenText.isNullOrBlank()) {
             assistantViewModel.setScreenContext(screenText)
         }

@@ -75,7 +75,6 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.runBlocking
 import com.vayunmathur.openassistant.MainActivity
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
@@ -107,16 +106,14 @@ internal abstract class AssistantCoreToolIntents(
             " Try to help the user with your own knowledge instead."
     }
 
-    fun runTool(block: suspend () -> String): String = runBlocking {
-        try {
-            block()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: MissingAppException) {
-            handleMissingApp(e.packageName)
-        } catch (expected: Exception) {
-            "Error: ${expected.message}"
-        }
+    suspend fun runTool(block: suspend () -> String): String = try {
+        block()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: MissingAppException) {
+        handleMissingApp(e.packageName)
+    } catch (expected: Exception) {
+        "Error: ${expected.message}"
     }
 
     suspend fun getNotes(): String = summarizeNotes(

@@ -21,6 +21,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Phone side of the wear sync over the Watch conduit client
@@ -40,8 +42,10 @@ import kotlinx.coroutines.launch
 class WearAssistantSync private constructor(
     context: Context,
 ) {
+    /** Shared singleton accessor and constants for [WearAssistantSync]. */
     companion object {
         private const val TAG = "WearAssistantSync"
+        private const val INFERENCE_SAFETY_TIMEOUT_MILLIS = 330_000L
 
         @Volatile
         private var instance: WearAssistantSync? = null
@@ -81,11 +85,10 @@ class WearAssistantSync private constructor(
             listener,
         )
 
-    private var started = false
+    private val started = AtomicBoolean(false)
 
     fun start() {
-        if (started) return
-        started = true
+        if (!started.compareAndSet(false, true)) return
         node.start()
     }
 
@@ -94,7 +97,9 @@ class WearAssistantSync private constructor(
         id: String,
         text: String,
     ) {
-        val answer = runInference(text)
+        val answer =
+            withTimeoutOrNull(INFERENCE_SAFETY_TIMEOUT_MILLIS) { runInference(text) }
+                ?: InferenceAnswer(error = "Assistant timed out")
         val capped =
             WearAssistantAnswer(
                 id = id,
@@ -148,12 +153,14 @@ class WearAssistantSync private constructor(
             try {
                 appContext.startForegroundService(intent)
             } catch (e: SecurityException) {
+                Log.error(TAG, "Security failure starting InferenceService for wear query", e)
                 if (cont.isActive) {
                     cont.resumeWith(
                         Result.success(InferenceAnswer(error = "Couldn't start assistant")),
                     )
                 }
             } catch (e: IllegalStateException) {
+                Log.error(TAG, "Failed to start InferenceService for wear query", e)
                 if (cont.isActive) {
                     cont.resumeWith(
                         Result.success(InferenceAnswer(error = "Couldn't start assistant")),

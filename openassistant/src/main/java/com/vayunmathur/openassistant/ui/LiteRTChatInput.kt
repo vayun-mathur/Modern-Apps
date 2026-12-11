@@ -24,6 +24,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
@@ -67,6 +69,12 @@ fun ChatInput(
 ) {
     val context = LocalContext.current
     val canSend = enabled && (inputText.isNotBlank() || selectedImageUris.isNotEmpty() || isRecording)
+    val attachedImageDesc = stringResource(R.string.cd_attached_image)
+    val removeImageDesc = stringResource(R.string.cd_remove_image)
+    val cancelRecordingDesc = stringResource(R.string.cd_cancel_recording)
+    val attachImageDesc = stringResource(R.string.cd_attach_image)
+    val recordVoiceDesc = stringResource(R.string.cd_record_voice)
+    val sendMessageDesc = stringResource(R.string.cd_send_message)
     Column(modifier.fillMaxWidth().padding(16.dp, 8.dp)) {
         ExpandVisibility(visible = selectedImageUris.isNotEmpty() || isRecording) {
             Row(
@@ -83,26 +91,42 @@ fun ChatInput(
                                         .data(uri)
                                         .memoryCacheKey("chat-attach-$uri")
                                         .build(),
-                                    null,
-                                    Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
-                                    contentScale = ContentScale.Crop
+                                    attachedImageDesc,
+                                    Modifier.fillMaxSize()
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                                    contentScale = ContentScale.Crop,
                                 )
                                 IconButton(
                                     onClick = { onRemoveImage(uri) },
                                     modifier = Modifier
                                         .align(Alignment.TopEnd)
-                                        .padding(4.dp)
-                                        .size(28.dp)
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.8f)),
-                                ) { IconClose() }
+                                        .size(48.dp)
+                                        .semantics { contentDescription = removeImageDesc },
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(28.dp)
+                                            .clip(CircleShape)
+                                            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.8f)),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        IconClose()
+                                    }
+                                }
                             }
                         }
                     }
                 }
                 if (isRecording) {
-                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer), shape = RoundedCornerShape(12.dp)) {
-                        Row(Modifier.padding(start = 12.dp, top = 4.dp, bottom = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+                        shape = RoundedCornerShape(12.dp),
+                    ) {
+                        Row(
+                            Modifier.padding(start = 12.dp, top = 4.dp, bottom = 4.dp, end = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
                             Text(
                                 stringResource(R.string.recording),
                                 style = MaterialTheme.typography.bodySmall,
@@ -110,7 +134,10 @@ fun ChatInput(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
-                            IconButton(onCancelMedia) { IconClose() }
+                            IconButton(
+                                onClick = onCancelMedia,
+                                modifier = Modifier.semantics { contentDescription = cancelRecordingDesc },
+                            ) { IconClose() }
                         }
                     }
                 }
@@ -119,8 +146,16 @@ fun ChatInput(
 
         Surface(tonalElevation = 3.dp, shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(8.dp, 4.dp)) {
-                IconButton(onClick = onAddImage, enabled = enabled) { IconAdd() }
-                IconButton(onClick = onRecord, enabled = enabled) { IconMic() }
+                IconButton(
+                    onClick = onAddImage,
+                    enabled = enabled,
+                    modifier = Modifier.semantics { contentDescription = attachImageDesc },
+                ) { IconAdd() }
+                IconButton(
+                    onClick = onRecord,
+                    enabled = enabled,
+                    modifier = Modifier.semantics { contentDescription = recordVoiceDesc },
+                ) { IconMic() }
                 TextField(
                     value = inputText,
                     onValueChange = onTextChange,
@@ -147,8 +182,18 @@ fun ChatInput(
                         unfocusedIndicatorColor = Color.Transparent,
                     ),
                 )
-                IconButton(enabled = canSend, onClick = onSend) {
-                    IconSend(tint = if (canSend) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f))
+                IconButton(
+                    enabled = canSend,
+                    onClick = onSend,
+                    modifier = Modifier.semantics { contentDescription = sendMessageDesc },
+                ) {
+                    IconSend(
+                        tint = if (canSend) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                        },
+                    )
                 }
             }
         }

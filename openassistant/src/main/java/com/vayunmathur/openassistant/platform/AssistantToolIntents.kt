@@ -62,7 +62,6 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.runBlocking
 import com.vayunmathur.openassistant.MainActivity
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json

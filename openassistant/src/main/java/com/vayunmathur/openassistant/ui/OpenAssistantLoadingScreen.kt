@@ -4,19 +4,25 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowSizeClass.Companion.WIDTH_DP_EXPANDED_LOWER_BOUND
 import com.vayunmathur.library.ui.AppBarAlignment
 import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.DesktopContentMaxWidth
 import com.vayunmathur.library.ui.DrawerValue
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.IconButton
@@ -52,6 +58,8 @@ fun OpenAssistantLoadingScreen(
     }
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
+    val openConversationsDesc = stringResource(R.string.cd_open_conversations)
+    val openSettingsDesc = stringResource(R.string.cd_open_settings)
 
     NavigationSuiteScaffold(layoutType = navType, navigationSuiteItems = {}) {
         ModalNavigationDrawer(
@@ -61,32 +69,44 @@ fun OpenAssistantLoadingScreen(
                 }
             },
             drawerState = drawerState,
+            gesturesEnabled = navType == NavigationSuiteType.None,
         ) {
             AppScaffold(
                 title = stringResource(R.string.new_conversation),
                 alignment = AppBarAlignment.Center,
                 navigationIcon = {
                     if (navType == NavigationSuiteType.None) {
-                        IconButton(onClick = { scope.launch { drawerState.open() } }) { IconMenu() }
+                        IconButton(
+                            onClick = { scope.launch { drawerState.open() } },
+                            modifier = Modifier.semantics { contentDescription = openConversationsDesc },
+                        ) { IconMenu() }
                     }
                 },
                 actions = {
-                    IconButton(onClick = onOpenSettings) { IconSettings() }
+                    IconButton(
+                        onClick = onOpenSettings,
+                        modifier = Modifier.semantics { contentDescription = openSettingsDesc },
+                    ) { IconSettings() }
                 },
                 bottomBar = {
-                    ChatInput(
-                        modifier = Modifier.windowInsetsPadding(composerInsets),
-                        inputText = "",
-                        onTextChange = {},
-                        selectedImageUris = emptyList(),
-                        isRecording = false,
-                        onAddImage = {},
-                        onRecord = {},
-                        onSend = {},
-                        onCancelMedia = {},
-                        onRemoveImage = {},
-                        enabled = false,
-                    )
+                    Box(
+                        modifier = Modifier.fillMaxWidth().windowInsetsPadding(composerInsets),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        ChatInput(
+                            modifier = Modifier.widthIn(max = DesktopContentMaxWidth),
+                            inputText = "",
+                            onTextChange = {},
+                            selectedImageUris = emptyList(),
+                            isRecording = false,
+                            onAddImage = {},
+                            onRecord = {},
+                            onSend = {},
+                            onCancelMedia = {},
+                            onRemoveImage = {},
+                            enabled = false,
+                        )
+                    }
                 },
                 isRefreshing = true,
                 refreshEnabled = false,

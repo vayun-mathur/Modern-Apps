@@ -9,6 +9,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
@@ -33,6 +36,7 @@ fun SettingsScreen(
     actions: SettingsActions,
 ) {
     val memories = state.memories
+    val systemPromptTitle = stringResource(R.string.system_prompt)
 
     DetailLazyColumn(
         title = stringResource(R.string.settings_title),
@@ -40,19 +44,19 @@ fun SettingsScreen(
     ) {
         item {
             Text(
-                text = stringResource(R.string.system_prompt),
+                text = systemPromptTitle,
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(bottom = 8.dp),
+                modifier = Modifier.padding(bottom = 8.dp).semantics { heading() },
             )
         }
         item {
             OutlinedTextField(
                 value = state.systemPrompt,
                 onValueChange = { actions.setSystemPrompt(it) },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = systemPromptTitle },
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 minLines = 5,
                 maxLines = 12,
@@ -82,7 +86,7 @@ fun SettingsScreen(
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
+                modifier = Modifier.padding(top = 16.dp, bottom = 8.dp).semantics { heading() },
             )
         }
         if (memories.isEmpty()) {

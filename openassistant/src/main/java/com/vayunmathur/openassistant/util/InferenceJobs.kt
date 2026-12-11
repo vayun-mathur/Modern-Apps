@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.os.ResultReceiver
 import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.asContextElement
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -35,6 +36,9 @@ internal object ConversationTitleRouter {
 
     private val activeConversationId = ThreadLocal<Long?>()
     private val pendingByConversation = ConcurrentHashMap<Long, String>()
+
+    /** Coroutine context element binding [conversationId] across suspensions on any thread. */
+    fun contextElement(conversationId: Long?) = activeConversationId.asContextElement(value = conversationId)
 
     /** Binds [conversationId] on the current thread while [block] runs synchronously. */
     inline fun <T> withTarget(conversationId: Long?, block: () -> T): T {

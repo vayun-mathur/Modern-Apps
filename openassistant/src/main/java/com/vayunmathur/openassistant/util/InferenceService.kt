@@ -5,23 +5,50 @@ package com.vayunmathur.openassistant.util
 import android.annotation.SuppressLint
 import android.app.Service
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import android.os.IBinder
-import android.os.ResultReceiver
-import com.vayunmathur.library.log.Log
-import androidx.core.content.IntentCompat
-import com.vayunmathur.library.util.SecureResultReceiver
-import com.vayunmathur.library.util.DataStoreUtils
 import com.vayunmathur.library.downloadservice.ModelUrls
-import com.vayunmathur.openassistant.platform.AssistantTools
-import com.vayunmathur.openassistant.service.WearInferenceRunner
-import com.vayunmathur.openassistant.service.startInferenceForegroundTask
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.ml.GEMMA4_EXPECTED_BYTES
+import com.vayunmathur.library.ml.Gemma4Handle
+import com.vayunmathur.library.network.NetworkClient
+import com.vayunmathur.library.network.TrustBundle
+import com.vayunmathur.openassistant.R
+import com.vayunmathur.openassistant.data.AuditRecord
+import com.vayunmathur.openassistant.data.AuditRecordDao
+import com.vayunmathur.openassistant.data.ConversationDao
+import com.vayunmathur.openassistant.data.MemoryDao
+import com.vayunmathur.openassistant.data.MessageDao
+import com.vayunmathur.openassistant.data.OpenAssistantPrefs
+import com.vayunmathur.openassistant.data.OpenAssistantRepository
+import com.vayunmathur.openassistant.data.PendingToolCallDao
+import com.vayunmathur.openassistant.domain.JsonExtractor
+import com.vayunmathur.openassistant.domain.JsonSchemaValidator
+import com.vayunmathur.openassistant.domain.ParsedToolCall
+import com.vayunmathur.openassistant.domain.PendingToolCall
+import com.vayunmathur.openassistant.domain.ReplyStreamBuffer
+import com.vayunmathur.openassistant.domain.TtftTiming
+import com.vayunmathur.openassistant.domain.TurnGate
+import com.vayunmathur.openassistant.domain.applyStreamChunks
+import com.vayunmathur.openassistant.domain.historyForCurrentTurn
+import com.vayunmathur.openassistant.domain.hostCancelId
+import com.vayunmathur.openassistant.domain.hostConfirmId
+import com.vayunmathur.openassistant.domain.hostSendMsgJson
+import com.vayunmathur.openassistant.domain.modelLoadException
+import com.vayunmathur.openassistant.domain.redactedArgsSummary
+import com.vayunmathur.openassistant.domain.splitA2ui
+import com.vayunmathur.openassistant.domain.withA2uiBlock
+import com.vayunmathur.openassistant.intents.InferenceRequestContract
+import com.vayunmathur.openassistant.platform.A2uiTemplates
 import com.vayunmathur.openassistant.platform.AssistantCatalog
+import com.vayunmathur.openassistant.platform.AssistantTools
 import com.vayunmathur.openassistant.platform.ChatRequest
 import com.vayunmathur.openassistant.platform.ChatResult
 import com.vayunmathur.openassistant.platform.HistoryTurn
 import com.vayunmathur.openassistant.platform.MamlChatEngine
+import com.vayunmathur.openassistant.platform.copyUriToFile
+import com.vayunmathur.openassistant.service.WearInferenceRunner
+import com.vayunmathur.openassistant.service.startInferenceForegroundTask
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -31,6 +58,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -39,43 +67,14 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
-import java.io.File
-import kotlin.time.Clock
-import com.vayunmathur.openassistant.data.AuditRecord
-import com.vayunmathur.openassistant.data.AuditRecordDao
-import com.vayunmathur.openassistant.data.ConversationDao
-import com.vayunmathur.openassistant.data.MemoryDao
-import com.vayunmathur.openassistant.data.MessageDao
-import com.vayunmathur.openassistant.data.PendingToolCallDao
-import com.vayunmathur.openassistant.domain.ParsedToolCall
-import com.vayunmathur.openassistant.domain.historyForCurrentTurn
-import com.vayunmathur.openassistant.domain.PendingToolCall
-import com.vayunmathur.openassistant.domain.redactedArgsSummary
-import com.vayunmathur.openassistant.platform.A2uiTemplates
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import com.vayunmathur.openassistant.data.Message as DbMessage
-import com.vayunmathur.openassistant.data.OpenAssistantRepository
-import com.vayunmathur.openassistant.R
-import com.vayunmathur.library.ml.GEMMA4_EXPECTED_BYTES
-import com.vayunmathur.library.ml.Gemma4Handle
-import com.vayunmathur.openassistant.domain.modelLoadException
-import com.vayunmathur.openassistant.domain.hostCancelId
-import com.vayunmathur.openassistant.domain.hostConfirmId
-import com.vayunmathur.openassistant.domain.hostSendMsgJson
-import com.vayunmathur.openassistant.domain.splitA2ui
-import com.vayunmathur.openassistant.domain.withA2uiBlock
-import kotlinx.coroutines.channels.Channel
-import com.vayunmathur.openassistant.domain.JsonSchemaValidator
-import com.vayunmathur.openassistant.domain.JsonExtractor
-import com.vayunmathur.openassistant.domain.TtftTiming
+import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
-import kotlinx.coroutines.withTimeoutOrNull
-import com.vayunmathur.openassistant.domain.ReplyStreamBuffer
-import com.vayunmathur.openassistant.domain.TurnGate
-import com.vayunmathur.openassistant.domain.applyStreamChunks
-import com.vayunmathur.openassistant.platform.copyUriToFile
+import kotlin.time.Clock
+import com.vayunmathur.openassistant.data.Message as DbMessage
 
 /** Inference Service: a service implementation for inference service. */
 // This class's fully-qualified name (com.vayunmathur.openassistant.util.InferenceService) is a
@@ -89,7 +88,7 @@ class InferenceService : Service() {
         @Volatile var halt: Boolean = false
 
         /** DataStore key holding the user-editable chat system prompt. */
-        const val KEY_SYSTEM_PROMPT = "system_prompt"
+        const val KEY_SYSTEM_PROMPT = OpenAssistantPrefs.KEY_SYSTEM_PROMPT
         private const val RESULT_ERROR_CODE = -1
         private const val RESULT_OK_CODE = 0
 
@@ -171,10 +170,13 @@ class InferenceService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        NetworkClient.init(applicationContext, TrustBundle.FIRST_PARTY)
         startInferenceForegroundTask()
         serviceScope.launch {
             try {
                 ensureEngineInitialized()
+            } catch (e: CancellationException) {
+                throw e
             } catch (expected: Exception) {
                 Log.error("InferenceService", "Error pre-warming engine", expected)
             }
@@ -266,95 +268,68 @@ class InferenceService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         Log.debug("InferenceService", "onStartCommand received intent")
-        if (intent == null) return START_STICKY
-        intent.setExtrasClassLoader(SecureResultReceiver::class.java.classLoader)
-
-        // Extras come from other processes: unmarshalling can throw (BadParcelable/ClassCast),
-        // which uncaught kills the process. Read the receiver first so a later bad extra can
-        // still be answered; a bad receiver itself leaves no channel, so it is only logged.
-        val receiver = try {
-            IntentCompat.getParcelableExtra(intent, "RECEIVER", ResultReceiver::class.java)
-        } catch (expected: RuntimeException) {
-            Log.error("InferenceService", "Unreadable RECEIVER extra; dropping request", expected)
-            return START_STICKY
-        }
-
-        val conversationId: Long
-        val userMessageId: Long
-        val userText: String
-        val audioPath: String?
-        val schema: String?
-        val imageUris: ArrayList<Uri>?
-        val staticImagePaths: Array<String>
-        try {
-            conversationId = intent.getLongExtra("conversation_id", -1L)
-            userMessageId = intent.getLongExtra("user_message_id", -1L)
-            userText = intent.getStringExtra("user_text") ?: ""
-            audioPath = intent.getStringExtra("audio_path")
-            schema = intent.getStringExtra("schema")
-            imageUris = IntentCompat.getParcelableArrayListExtra(intent, "image_uris", Uri::class.java)
-            staticImagePaths = intent.getStringArrayExtra("image_paths") ?: emptyArray()
-        } catch (expected: RuntimeException) {
-            Log.error("InferenceService", "Unreadable intent extras; dropping request", expected)
-            receiver?.send(
-                RESULT_ERROR_CODE,
-                Bundle().apply { putString("error", "Unreadable request extras") },
-            )
-            return START_STICKY
-        }
-
-        serviceScope.launch {
-            // Any failure here must answer the receiver with an error, never drop it silently.
-            try {
-                val imagePathsFromUris = imageUris?.mapNotNull { uri ->
-                    copyUriToFile(this@InferenceService, uri)?.absolutePath
-                }?.toTypedArray() ?: emptyArray()
-
-                val imagePaths = staticImagePaths + imagePathsFromUris
-
-                if (receiver != null && schema != null) {
-                    Log.status("InferenceService", "Queueing Intent Inference request")
-                    intentQueue.trySend(InferenceJob.Intent(userText, imagePaths, schema, receiver, nowMillis()))
-                } else if (receiver != null && intent.getBooleanExtra(EXTRA_WEAR_QUERY, false)) {
-                    // Watch-originated spoken query: tool-enabled chat, plain-text
-                    // reply, nothing persisted as a chat conversation.
-                    Log.status("InferenceService", "Queueing Wear Inference request")
-                    wearQueue.trySend(InferenceJob.Wear(userText, receiver, nowMillis()))
-                } else if (conversationId != -1L) {
-                    Log.dev("InferenceService", "Queueing standard inference for conversation: $conversationId")
-                    standardQueue.trySend(
-                        InferenceJob.Standard(conversationId, userText, imagePaths, audioPath, userMessageId, nowMillis()),
-                    )
-                } else if (receiver != null) {
-                    Log.error("InferenceService", "Inference request with receiver but no schema; answering with error", null)
-                    runCatching {
-                        receiver.send(
-                            RESULT_ERROR_CODE,
-                            Bundle().apply { putString("error", "Malformed inference request") },
-                        )
-                    }
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (expected: Throwable) {
-                Log.error("InferenceService", "Failed to dispatch inference request", expected)
-                receiver?.let {
-                    runCatching {
-                        it.send(
-                            RESULT_ERROR_CODE,
-                            Bundle().apply {
-                                putString(
-                                    "error",
-                                    expected.localizedMessage ?: getString(R.string.error_ai_engine_failed),
-                                )
-                            },
-                        )
-                    }
-                }
+        when (val parsed = InferenceRequestContract.parse(intent)) {
+            InferenceRequestContract.ParseResult.Empty,
+            InferenceRequestContract.ParseResult.UnreadableReceiver,
+            -> return START_STICKY
+            is InferenceRequestContract.ParseResult.UnreadableExtras -> {
+                parsed.receiver?.let { sendInferenceError(it, RESULT_ERROR_CODE, "Unreadable request extras") }
+                return START_STICKY
+            }
+            is InferenceRequestContract.ParseResult.Valid -> {
+                serviceScope.launch { dispatchParsedRequest(parsed) }
             }
         }
-
         return START_STICKY
+    }
+
+    private fun dispatchParsedRequest(request: InferenceRequestContract.ParseResult.Valid) {
+        // Any failure here must answer the receiver with an error, never drop it silently.
+        try {
+            val uriPaths = request.imageUris.mapNotNull { copyUriToFile(this, it)?.absolutePath }
+            val imagePaths = (request.staticImagePaths + uriPaths).toTypedArray()
+            val receiver = request.receiver
+            when {
+                receiver != null && request.schema != null -> {
+                    Log.status("InferenceService", "Queueing Intent Inference request")
+                    intentQueue.trySend(
+                        InferenceJob.Intent(request.userText, imagePaths, request.schema, receiver, nowMillis()),
+                    )
+                }
+                receiver != null && request.isWearQuery -> {
+                    Log.status("InferenceService", "Queueing Wear Inference request")
+                    wearQueue.trySend(InferenceJob.Wear(request.userText, receiver, nowMillis()))
+                }
+                request.conversationId != -1L -> {
+                    Log.dev("InferenceService", "Queueing standard inference: ${request.conversationId}")
+                    standardQueue.trySend(
+                        InferenceJob.Standard(
+                            request.conversationId,
+                            request.userText,
+                            imagePaths,
+                            request.audioPath,
+                            request.userMessageId,
+                            nowMillis(),
+                        ),
+                    )
+                }
+                receiver != null -> {
+                    Log.error("InferenceService", "Inference request with receiver but no schema", null)
+                    sendInferenceError(receiver, RESULT_ERROR_CODE, "Malformed inference request")
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (expected: Throwable) {
+            Log.error("InferenceService", "Failed to dispatch inference request", expected)
+            request.receiver?.let {
+                sendInferenceError(
+                    it,
+                    RESULT_ERROR_CODE,
+                    expected.localizedMessage ?: getString(R.string.error_ai_engine_failed),
+                )
+            }
+        }
     }
 
     private suspend fun executeIntentInference(job: InferenceJob.Intent) {
@@ -401,9 +376,19 @@ class InferenceService : Service() {
 
     // The just-sent echo is excluded by row id (see domain historyForCurrentTurn),
     // not the old 1 s recency window that kept it text-only on slow starts (#929).
-    private suspend fun loadHistory(conversationId: Long, userText: String, userMessageId: Long = -1L): List<HistoryTurn> =
-        historyForCurrentTurn(store.history(conversationId), userMessageId, userText, { it.id }, { it.role == "user" }, { it.text })
-            .map { HistoryTurn(it.role != "assistant", withA2uiBlock(it.text, it.a2ui), it.imagePaths) }
+    private suspend fun loadHistory(
+        conversationId: Long,
+        userText: String,
+        userMessageId: Long = -1L,
+    ): List<HistoryTurn> =
+        historyForCurrentTurn(
+            store.history(conversationId),
+            userMessageId,
+            userText,
+            { it.id },
+            { it.role == "user" },
+            { it.text },
+        ).map { HistoryTurn(it.role != "assistant", withA2uiBlock(it.text, it.a2ui), it.imagePaths) }
 
     private suspend fun executeStandardInference(job: InferenceJob.Standard) {
         // Resolve host markers once before the retry boundary so a confirmed write never re-runs.
@@ -532,8 +517,7 @@ class InferenceService : Service() {
 
     /** The user's (or default) prompt plus the A2UI section, which custom prompts must not lose. */
     private suspend fun systemPrompt(): String {
-        val stored = DataStoreUtils.getInstance(applicationContext).getStringAwait(KEY_SYSTEM_PROMPT)
-        val base = if (stored.isNullOrBlank()) DEFAULT_SYSTEM_PROMPT else stored
+        val base = OpenAssistantPrefs.systemPromptAwait(applicationContext)
         return base + "\n\n" + AssistantCatalog.PROMPT_SECTION
     }
 
@@ -789,5 +773,13 @@ class InferenceService : Service() {
         toClose?.close()
         super.onDestroy()
     }
+}
+
+private fun sendInferenceError(
+    receiver: android.os.ResultReceiver,
+    code: Int,
+    message: String,
+) {
+    runCatching { receiver.send(code, Bundle().apply { putString("error", message) }) }
 }
 

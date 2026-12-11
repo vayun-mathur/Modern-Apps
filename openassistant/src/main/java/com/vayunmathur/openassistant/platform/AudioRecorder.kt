@@ -71,7 +71,8 @@ class WavRecorder(val context: Context, val outputFile: File, val scope: Corouti
                 if (record.state == AudioRecord.STATE_INITIALIZED) {
                     try {
                         record.stop()
-                    } catch (_: IllegalStateException) {
+                    } catch (expected: IllegalStateException) {
+                        Log.debug("WavRecorder", "AudioRecord already stopped during cleanup", expected)
                     }
                 }
                 record.release()
@@ -86,7 +87,8 @@ class WavRecorder(val context: Context, val outputFile: File, val scope: Corouti
         if (record.state == AudioRecord.STATE_INITIALIZED) {
             try {
                 record.stop()
-            } catch (_: IllegalStateException) {
+            } catch (expected: IllegalStateException) {
+                Log.debug("WavRecorder", "AudioRecord already stopped on stop()", expected)
             }
         }
         // When the IO writer is active, it owns record.release() in its finally block once

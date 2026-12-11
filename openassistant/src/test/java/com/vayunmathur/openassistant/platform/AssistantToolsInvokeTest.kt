@@ -6,6 +6,7 @@ import com.vayunmathur.openassistant.data.AppDatabase
 import com.vayunmathur.openassistant.domain.ParsedToolCall
 import com.vayunmathur.openassistant.util.InferenceService
 import com.vayunmathur.openassistant.util.ShadowUnresolvableIntent
+import kotlinx.coroutines.runBlocking
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -37,7 +38,7 @@ class AssistantToolsInvokeTest {
     @AfterTest fun tearDown() { db.close() }
 
     private fun call(name: String, vararg args: Pair<String, String>) =
-        tools.invoke(ParsedToolCall(name, mapOf(*args)))
+        runBlocking { tools.invoke(ParsedToolCall(name, mapOf(*args))) }
 
     @Test fun unknownAndInvalidCalls() {
         assertEquals("Error: unknown tool 'nope'", call("nope"))
@@ -126,7 +127,7 @@ class AssistantToolsInvokeTest {
         assertTrue(call("get_memories").contains("second"))
     }
 
-    @Test fun memoryToolsWithoutDaoError() {
+    @Test fun memoryToolsWithoutDaoError() = runBlocking {
         val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
         val noDao = AssistantTools(ctx, null)
         assertEquals("Error: MemoryDao is null", noDao.invoke(ParsedToolCall("get_memories", emptyMap())))
@@ -149,7 +150,7 @@ class AssistantToolsInvokeTest {
         assertEquals("Success: Added memory", call("add_to_memory", "content" to "likes tea"))
     }
 
-    @Test fun invokeConfirmedIsIdempotentAndChecksExpiry() {
+    @Test fun invokeConfirmedIsIdempotentAndChecksExpiry() = runBlocking {
         val ctx2 = ApplicationProvider.getApplicationContext<android.content.Context>()
         var now = 1_000_000L
         var seq = 0
@@ -202,7 +203,7 @@ class AssistantToolsInvokeTest {
         tools.consumePendingRenderUi()
     }
 
-    @Test fun webToolsRunThroughHandlersWithFakeTransport() {
+    @Test fun webToolsRunThroughHandlersWithFakeTransport() = runBlocking {
         val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
         val fake = com.vayunmathur.openassistant.network.AssistantWebTools(
             transport = {

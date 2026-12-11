@@ -99,4 +99,13 @@ class RepositoryAndSettingsBindingTest {
         assertEquals(listOf(memory), deleted)
         assertEquals(2, stack.backStack.size)
     }
+
+    @Test fun prefsFallbackAndRoundTrip() = runBlocking {
+        OpenAssistantPrefs.setSystemPrompt(app, "   ")
+        assertEquals(OpenAssistantPrefs.defaultSystemPrompt, OpenAssistantPrefs.systemPromptAwait(app))
+        OpenAssistantPrefs.setSystemPrompt(app, "custom concise prompt")
+        assertEquals("custom concise prompt", OpenAssistantPrefs.systemPromptAwait(app))
+        OpenAssistantPrefs.resetSystemPrompt(app)
+        assertEquals(OpenAssistantPrefs.defaultSystemPrompt, OpenAssistantPrefs.systemPromptAwait(app))
+    }
 }

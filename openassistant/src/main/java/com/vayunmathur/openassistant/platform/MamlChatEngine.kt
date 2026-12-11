@@ -307,10 +307,13 @@ open class MamlChatEngine(private val modelDir: File) : AutoCloseable {
                 // plus the next generation round. The next generated
                 // token overwrites this with the cumulative reply text.
                 onText(toolProgressLabel(call.name))
-                withContext(Dispatchers.IO) {
-                    com.vayunmathur.openassistant.util.ConversationTitleRouter.withTarget(request.conversationId) {
-                        tools.invoke(call)
-                    }
+                withContext(
+                    Dispatchers.IO +
+                        com.vayunmathur.openassistant.util.ConversationTitleRouter.contextElement(
+                            request.conversationId,
+                        ),
+                ) {
+                    tools.invoke(call)
                 }.also {
                     Log.status(TAG, "tool ${call.name} -> ${it.take(LOG_CHARS)}")
                 }

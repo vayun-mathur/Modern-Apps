@@ -29,7 +29,6 @@ import com.vayunmathur.openassistant.platform.AssistantToolIntents
 import com.vayunmathur.openassistant.network.AssistantWebTools
 import com.vayunmathur.library.intents.shop.CartData as ShopCartData
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -74,7 +73,7 @@ class AssistantTools(
             renderUiStash.value = value
         }
 
-    private val handlers: Map<String, (ToolArgs) -> String> = assistantToolHandlers(
+    private val handlers: Map<String, suspend (ToolArgs) -> String> = assistantToolHandlers(
         intents = intents,
         device = device,
         webTools = webTools,
@@ -115,7 +114,7 @@ class AssistantTools(
     fun removePending(id: String) = pendingStore.remove(id)
 
     /** Runs [call]. Never throws: unknown tools and bad arguments come back as an error string. */
-    fun invoke(call: ParsedToolCall): String {
+    suspend fun invoke(call: ParsedToolCall): String {
         val spec = specs[call.name] ?: return "Error: unknown tool '${call.name}'"
         return when (val coerced = coerceToolArgs(spec, call.arguments)) {
             is ToolArgsResult.Invalid -> coerced.message
@@ -132,7 +131,7 @@ class AssistantTools(
      * Executes a pending call exactly once. Unknown, expired or consumed ids
      * return an error and never execute the handler.
      */
-    fun invokeConfirmed(pendingId: String): String {
+    suspend fun invokeConfirmed(pendingId: String): String {
         val pending = pendingStore.get(pendingId)
             ?: return "Error: pending tool call not found"
         val spec = specs[pending.name]
@@ -226,7 +225,7 @@ class AssistantTools(
         "$title $variantTitle × $quantity — " +
             formatMoney(price * quantity, currency)
 
-    private fun execute(name: String, args: ToolArgs): String = try {
+    private suspend fun execute(name: String, args: ToolArgs): String = try {
         handlers.getValue(name)(args)
     } catch (e: CancellationException) {
         throw e

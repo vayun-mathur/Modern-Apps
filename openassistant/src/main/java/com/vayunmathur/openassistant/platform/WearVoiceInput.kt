@@ -149,7 +149,8 @@ class WearVoiceInput(
     private fun onDeviceAvailable(): Boolean =
         try {
             SpeechRecognizer.isOnDeviceRecognitionAvailable(appContext)
-        } catch (e: RuntimeException) {
+        } catch (expected: RuntimeException) {
+            Log.debug(TAG, "On-device speech recognition availability check failed", expected)
             false
         }
 

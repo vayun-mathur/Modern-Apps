@@ -1,15 +1,16 @@
 package com.vayunmathur.openassistant.platform
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import androidx.core.net.toUri
+import android.net.Uri
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.openassistant.data.Memory
 import com.vayunmathur.openassistant.data.MemoryDao
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
-import com.vayunmathur.openassistant.util.InferenceService
 
 /**
  * Device-local tools (app list, messaging, memories, clock helpers) backing
@@ -36,32 +37,48 @@ internal class AssistantDeviceTools(private val context: Context) {
         val intent = context.packageManager.getLaunchIntentForPackage(packageId)
             ?: return onMissing(packageId)
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        context.startActivity(intent)
-        return "Success: Opened $packageId"
+        return try {
+            context.startActivity(intent)
+            "Success: Opened $packageId"
+        } catch (expected: ActivityNotFoundException) {
+            Log.status(TAG, "No activity found for package $packageId", expected)
+            onMissing(packageId)
+        } catch (expected: SecurityException) {
+            Log.error(TAG, "Permission denied launching $packageId", expected)
+            "Error: ${expected.message}"
+        }
     }
 
     fun sendMessage(recipient: String, message: String): String = try {
         context.startActivity(
             Intent(Intent.ACTION_SENDTO).apply {
-                data = "smsto:$recipient".toUri()
+                data = Uri.fromParts("smsto", recipient.trim(), null)
                 putExtra("sms_body", message)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             },
         )
         "Opened messaging app."
-    } catch (expected: Exception) {
+    } catch (expected: ActivityNotFoundException) {
+        Log.status(TAG, "No messaging app found", expected)
+        "Error: No messaging app found"
+    } catch (expected: SecurityException) {
+        Log.error(TAG, "Permission denied opening messaging app", expected)
         "Error: ${expected.message}"
     }
 
     fun makePhoneCall(recipient: String): String = try {
         context.startActivity(
             Intent(Intent.ACTION_DIAL).apply {
-                data = "tel:$recipient".toUri()
+                data = Uri.fromParts("tel", recipient.trim(), null)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             },
         )
         "Opened dialer."
-    } catch (expected: Exception) {
+    } catch (expected: ActivityNotFoundException) {
+        Log.status(TAG, "No dialer app found", expected)
+        "Error: No phone dialer app found"
+    } catch (expected: SecurityException) {
+        Log.error(TAG, "Permission denied opening dialer", expected)
         "Error: ${expected.message}"
     }
 
@@ -92,5 +109,9 @@ internal class AssistantDeviceTools(private val context: Context) {
         if (memoryDao == null) return "Error: MemoryDao is null"
         memoryDao.upsert(Memory(content))
         return "Success: Added memory"
+    }
+
+    private companion object {
+        const val TAG = "AssistantDeviceTools"
     }
 }

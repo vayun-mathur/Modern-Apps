@@ -10,6 +10,9 @@ import androidx.a2ui.model.protocol.A2uiClientEventMessage
 import androidx.a2ui.model.protocol.A2uiDeleteSurfaceMessage
 import androidx.core.net.toUri
 import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.ui.ExternalIntents
+import com.vayunmathur.library.util.AppMessages
+import com.vayunmathur.openassistant.R
 import com.vayunmathur.openassistant.data.Message
 import com.vayunmathur.openassistant.domain.a2uiSurfaceId
 import com.vayunmathur.openassistant.domain.actionTurnText
@@ -109,9 +112,12 @@ class A2uiController(
             return
         }
         try {
-            appContext.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        } catch (expected: Exception) {
+            if (!ExternalIntents.launch(appContext, Intent(Intent.ACTION_VIEW, uri))) {
+                Log.status(TAG, "No app available to open $url")
+            }
+        } catch (expected: SecurityException) {
             Log.status(TAG, "Failed to open $url", expected)
+            AppMessages.show(appContext.getString(R.string.error_open_link_failed))
         }
     }
 

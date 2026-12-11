@@ -29,12 +29,10 @@ import com.vayunmathur.openassistant.platform.AssistantToolIntents
 import com.vayunmathur.openassistant.network.AssistantWebTools
 import com.vayunmathur.library.intents.shop.CartData as ShopCartData
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import java.util.UUID
-import kotlinx.coroutines.runBlocking
 
 /** Mutable holder for the render_ui envelope a tool handler stashes. */
 internal class PendingRenderUi {
@@ -56,7 +54,7 @@ internal fun assistantToolHandlers(
     renderUi: (String, String) -> String,
     renderShopCart: (com.vayunmathur.library.intents.shop.CartData) -> Unit,
     shopCartLineText: (String, String, Int, Long, String) -> String,
-): Map<String, (ToolArgs) -> String> = mapOf(
+): Map<String, suspend (ToolArgs) -> String> = mapOf(
 
     "get_notes" to { _ -> intents.runTool { intents.getNotes() } },
     "create_note" to { a ->
@@ -613,13 +611,13 @@ internal fun assistantToolHandlers(
     },
     "web_search" to { a ->
         val count = a.number("count").toInt().takeIf { it > 0 } ?: 5
-        val result = runBlocking { webTools.webSearch(a.string("query"), count, a.string("kind", "text")) }
+        val result = webTools.webSearch(a.string("query"), count, a.string("kind", "text"))
         webTools.takeTemplate()?.let { renderUiStash.value = it }
         result
     },
-    "web_read" to { a -> runBlocking { webTools.webRead(a.string("url")) } },
+    "web_read" to { a -> webTools.webRead(a.string("url")) },
     "web_read_result" to { a ->
-        runBlocking { webTools.webReadResult(a.number("index").toInt(), a.number("offset").toInt()) }
+        webTools.webReadResult(a.number("index").toInt(), a.number("offset").toInt())
     },
     "render_ui" to { a -> renderUi(a.string("components_json"), a.string("data_json")) },
     "translate_text" to { a ->

@@ -2,13 +2,12 @@ package com.vayunmathur.openassistant.service
 
 import android.app.assist.AssistContent
 import android.app.assist.AssistStructure
+import android.content.ActivityNotFoundException
 import android.content.Context
-import android.content.Intent
 import android.graphics.Bitmap
-import android.os.Bundle
 import android.service.voice.VoiceInteractionSession
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.openassistant.MainActivity
+import com.vayunmathur.openassistant.intents.AssistantEntryContract
 import java.io.File
 import java.io.FileOutputStream
 
@@ -98,12 +97,16 @@ class OpenAssistantSession(context: Context) : VoiceInteractionSession(context) 
     }
 
     private fun handOffToChat(text: String) {
-        val intent = Intent(context, MainActivity::class.java).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            putExtra(EXTRA_SCREEN_TEXT, text)
-            screenshotPath?.let { putExtra(EXTRA_SCREENSHOT_PATH, it) }
+        val intent = AssistantEntryContract.createAssistIntent(context, text, screenshotPath)
+        try {
+            startVoiceActivity(intent)
+        } catch (expected: ActivityNotFoundException) {
+            Log.error(TAG, "Failed to hand off assist session to MainActivity", expected)
+        } catch (expected: SecurityException) {
+            Log.error(TAG, "Security failure handing off assist session to MainActivity", expected)
+        } catch (expected: IllegalStateException) {
+            Log.error(TAG, "Assist session not ready for handoff", expected)
         }
-        startVoiceActivity(intent)
     }
 
     /** Shared constants and helpers for OpenAssistantSession. */
@@ -112,7 +115,7 @@ class OpenAssistantSession(context: Context) : VoiceInteractionSession(context) 
         private const val MAX_CHARS = 6000
         private const val SCREENSHOT_QUALITY = 90
 
-        const val EXTRA_SCREEN_TEXT = "assist_screen_text"
-        const val EXTRA_SCREENSHOT_PATH = "assist_screenshot_path"
+        const val EXTRA_SCREEN_TEXT = AssistantEntryContract.EXTRA_SCREEN_TEXT
+        const val EXTRA_SCREENSHOT_PATH = AssistantEntryContract.EXTRA_SCREENSHOT_PATH
     }
 }

@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -21,6 +23,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.image.ImageRequest
@@ -34,6 +40,7 @@ import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.RadioButton
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.openassistant.R
 import com.vayunmathur.openassistant.platform.ComposeComponentRegistry
 import com.vayunmathur.openassistant.platform.ComposeDataModel
 
@@ -177,23 +184,21 @@ private class SurfaceRenderer(
                         val optionId = map["id"]?.toString().orEmpty()
                         val optionTitle = (map["label"] ?: map["title"] ?: map["name"] ?: optionId).toString()
                         val optionCaption = map["caption"]?.toString().orEmpty()
+                        val isSelected = optionId == selected
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            RadioButton(
-                                selected = optionId == selected,
-                                onClick = {
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .selectable(selected = isSelected, enabled = enabled, role = Role.RadioButton) {
                                     if (enabled) {
-                                        // Update the bound value first, then fire the action
-                                        // with the chosen id in its context.
                                         boundPath(dataPath, props["value"])?.let { data.update(it, optionId) }
                                         dispatch(id, dataPath, actionWith(props["action"], "id", optionId))
                                     }
                                 },
-                                enabled = enabled,
-                            )
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(selected = isSelected, onClick = null, enabled = enabled)
                             map["imageUrl"]?.toString()?.takeIf { it.isNotEmpty() }?.let { url ->
                                 AsyncImage(
                                     ImageRequest.Builder(LocalContext.current).data(url).build(),
@@ -233,27 +238,48 @@ private class SurfaceRenderer(
                     boundPath(dataPath, props["value"])?.let { data.update(it, stored) }
                     props["action"]?.let { dispatch(id, dataPath, actionWith(it, "value", stored)) }
                 }
+                val labelText = props["label"]?.let { str("label") }
+                val decreaseBase = stringResource(R.string.cd_decrease)
+                val increaseBase = stringResource(R.string.cd_increase)
+                val decreaseDesc = if (labelText.isNullOrBlank()) decreaseBase else "$decreaseBase $labelText"
+                val increaseDesc = if (labelText.isNullOrBlank()) increaseBase else "$increaseBase $labelText"
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    props["label"]?.let {
+                    if (labelText != null) {
                         Text(
-                            str("label"),
+                            labelText,
                             modifier = Modifier.weight(1f, fill = false),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    OutlinedButton({ step(-1.0) }, enabled = enabled && current > min) { Text("-") }
+                    OutlinedButton(
+                        onClick = { step(-1.0) },
+                        enabled = enabled && current > min,
+                        modifier = Modifier.semantics { contentDescription = decreaseDesc },
+                    ) { Text("-") }
                     Text(formatNumber(current))
-                    OutlinedButton({ step(1.0) }, enabled = enabled && current < max) { Text("+") }
+                    OutlinedButton(
+                        onClick = { step(1.0) },
+                        enabled = enabled && current < max,
+                        modifier = Modifier.semantics { contentDescription = increaseDesc },
+                    ) { Text("+") }
                 }
             }
-            "CheckBox" -> Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(
-                    checked = evaluate(id, dataPath, props["value"]) == true,
-                    onCheckedChange = { checked -> if (enabled) boundPath(dataPath, props["value"])?.let { data.update(it, checked) } },
-                    enabled = enabled,
-                )
-                Text(str("label"), modifier = Modifier.weight(1f, fill = false))
+            "CheckBox" -> {
+                val checked = evaluate(id, dataPath, props["value"]) == true
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .toggleable(value = checked, enabled = enabled, role = Role.Checkbox) { next ->
+                            if (enabled) boundPath(dataPath, props["value"])?.let { data.update(it, next) }
+                        },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Checkbox(checked = checked, onCheckedChange = null, enabled = enabled)
+                    Text(str("label"), modifier = Modifier.weight(1f, fill = false))
+                }
             }
             "Image" -> AsyncImage(
                 ImageRequest.Builder(LocalContext.current).data(str("url")).build(),

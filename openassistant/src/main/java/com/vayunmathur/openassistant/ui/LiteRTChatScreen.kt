@@ -1,13 +1,16 @@
 package com.vayunmathur.openassistant.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -16,11 +19,16 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppBarAlignment
 import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.DesktopContentMaxWidth
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.IconAdd
@@ -46,6 +54,9 @@ fun ChatScreen(
     composerInsets: WindowInsets = WindowInsets.navigationBars.union(WindowInsets.ime),
 ) {
     val listState = rememberLazyListState()
+    val openSettingsDesc = stringResource(R.string.cd_open_settings)
+    val newConversationDesc = stringResource(R.string.cd_new_conversation)
+    val openConversationsDesc = stringResource(R.string.cd_open_conversations)
 
     LaunchedEffect(state.messages.size) {
         if (state.messages.isNotEmpty()) listState.animateScrollToItem(state.messages.size - 1)
@@ -55,11 +66,24 @@ fun ChatScreen(
         title = state.title ?: stringResource(R.string.new_conversation),
         alignment = AppBarAlignment.Center,
         actions = {
-            IconButton({ actions.openSettings() }) { IconSettings() }
-            if (state.showNewChatButton) IconButton({ actions.newConversation() }) { IconAdd() }
+            IconButton(
+                onClick = { actions.openSettings() },
+                modifier = Modifier.semantics { contentDescription = openSettingsDesc },
+            ) { IconSettings() }
+            if (state.showNewChatButton) {
+                IconButton(
+                    onClick = { actions.newConversation() },
+                    modifier = Modifier.semantics { contentDescription = newConversationDesc },
+                ) { IconAdd() }
+            }
         },
         navigationIcon = {
-            if (state.showConversationsButton) IconButton({ actions.openConversations() }) { IconMenu() }
+            if (state.showConversationsButton) {
+                IconButton(
+                    onClick = { actions.openConversations() },
+                    modifier = Modifier.semantics { contentDescription = openConversationsDesc },
+                ) { IconMenu() }
+            }
         },
         bottomBar = {
             // The bottomBar slot sits outside the shared Scaffold
@@ -70,43 +94,47 @@ fun ChatScreen(
             // not sum: a visible keyboard already covers the nav bar.
             // The scaffold measures this bar (inset included) into the
             // content padding, so the message list lifts exactly once.
-            ChatInput(
-                Modifier.windowInsetsPadding(composerInsets),
-                inputText = state.inputText,
-                onTextChange = { actions.setInputText(it) },
-                selectedImageUris = state.attachments,
-                isRecording = state.isRecording,
-                onAddImage = { actions.addImage() },
-                onRecord = { actions.record() },
-                onSend = { actions.send() },
-                onCancelMedia = { actions.cancelMedia() },
-                onRemoveImage = { actions.removeImage(it) },
-            )
+            Box(
+                modifier = Modifier.fillMaxWidth().windowInsetsPadding(composerInsets),
+                contentAlignment = Alignment.Center,
+            ) {
+                ChatInput(
+                    modifier = Modifier.widthIn(max = DesktopContentMaxWidth),
+                    inputText = state.inputText,
+                    onTextChange = { actions.setInputText(it) },
+                    selectedImageUris = state.attachments,
+                    isRecording = state.isRecording,
+                    onAddImage = { actions.addImage() },
+                    onRecord = { actions.record() },
+                    onSend = { actions.send() },
+                    onCancelMedia = { actions.cancelMedia() },
+                    onRemoveImage = { actions.removeImage(it) },
+                )
+            }
         },
     ) { padding ->
-        if (state.messages.isEmpty()) {
-            EmptyState(
-                title = stringResource(R.string.chat_empty_prompt),
-                modifier = Modifier.padding(padding),
-            )
-        } else {
-            SelectionContainer {
-                // Only the latest A2UI surface stays interactive; older cards are inert scrollback.
-                val latestA2uiMessageId = remember(state.messages) {
-                    state.messages.lastOrNull { it.a2ui != null }?.id
-                }
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.padding(padding).fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    items(state.messages, key = { it.id }) {
-                        ChatBubble(
-                            it,
-                            state.surfaces[a2uiSurfaceId(it.id)],
-                            a2uiEnabled = it.id == latestA2uiMessageId,
-                        )
+        DesktopMaxWidthContainer(modifier = Modifier.padding(padding)) {
+            if (state.messages.isEmpty()) {
+                EmptyState(title = stringResource(R.string.chat_empty_prompt))
+            } else {
+                SelectionContainer {
+                    // Only the latest A2UI surface stays interactive; older cards are inert scrollback.
+                    val latestA2uiMessageId = remember(state.messages) {
+                        state.messages.lastOrNull { it.a2ui != null }?.id
+                    }
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        items(state.messages, key = { it.id }) {
+                            ChatBubble(
+                                it,
+                                state.surfaces[a2uiSurfaceId(it.id)],
+                                a2uiEnabled = it.id == latestA2uiMessageId,
+                            )
+                        }
                     }
                 }
             }

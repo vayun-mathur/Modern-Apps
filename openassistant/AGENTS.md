@@ -4,7 +4,7 @@
 
 _Install: ./install openassistant (dev by default)._
 - Gradle: :openassistant / dir: openassistant/
-- Package roots present: ui, data, domain, platform, network, service, sync, util
+- Package roots present: ui, data, domain, platform, network, intents, service, sync, util
 - Entry files: MainActivity.kt (sole launcher; routes watches to WearMainActivity), Route.kt, Navigation.kt, ui/WearMainActivity.kt
 - Deps: :library:room, :library:image, :library:ml, :library:downloadservice, :library:wearlink, :library:log, :library:xr, Wear Compose material, androidx.a2ui (model + engine)
 - Metadata: metadata_data/openassistant.md (present)
@@ -61,13 +61,17 @@ This module is the single OpenAssistant APK for phones and watches: same `applic
 - com/vayunmathur/openassistant/service/StubRecognitionService.kt — placeholder recognizer hook
 ### network/ — web tools
 - com/vayunmathur/openassistant/network/AssistantWebTools.kt — the app's networking entry point for web tools: `web_search` calls the server's `GET /api/search` (type=text/news) through `NetworkClient` (FIRST_PARTY bundle inited in MainActivity) and reshapes results on device into {title,url,snippet} hits (n<=10); `web_read`/`web_read_result` fetch the page on device (per-request system trust, since page hosts are arbitrary) and extract readable text locally via `domain/WebPageExtractor` — http/https only, localhost/.local/private IP literals refused, 10s timeouts, 2M-char body cap, 6000-char pages paged by character offset. Extracts are cached process-wide (LRU, 4 pages × 24k chars, raw HTML never retained) so paging or re-reading a page fetches once. Tool failures are typed `Error: ...` strings, never silent empties
-### data/ — chats + repository
+### data/ — chats, prefs + repository
 - com/vayunmathur/openassistant/data/Database.kt — `DB_NAME` (`passwords-db`) + `openAssistantDbConfigs` for the backup agent
+- com/vayunmathur/openassistant/data/OpenAssistantPrefs.kt — single DataStore preferences owner (corruption recovery via `DataStoreUtils`, system prompt read/write/reset with default fallback, legacy key cleanup)
 - com/vayunmathur/openassistant/data/OpenAssistantRepository.kt
+### intents/ — validated exported IPC contracts
+- com/vayunmathur/openassistant/intents/AssistantEntryContract.kt — validated in-process Assist handoff contract for exported `MainActivity` (per-process token prevents external `assist_screen_text` injection; defensive extra parsing and length capping)
+- com/vayunmathur/openassistant/intents/InferenceRequestContract.kt — defensive extra parser for exported `InferenceService` (`RECEIVER`, conversation, wear query, and schema extras)
 ### ui/ — loading, chat + settings
 - com/vayunmathur/openassistant/ui/OpenAssistantLoadingScreen.kt — stateless startup loading screen for `Route.Loading` (adaptive drawer, top app bar with drawer button and settings action, disabled composer bar, scaffold refresh indicator, clean empty body)
 - com/vayunmathur/openassistant/ui/LiteRTChatUi.kt
-- com/vayunmathur/openassistant/ui/LiteRTChatScreen.kt
+- com/vayunmathur/openassistant/ui/LiteRTChatScreen.kt — chat list + composer, centered at `DesktopContentMaxWidth` on expanded screens while full-bleed on phones
 - com/vayunmathur/openassistant/ui/LiteRTChatBubble.kt
 - com/vayunmathur/openassistant/ui/LiteRTChatInput.kt
 - com/vayunmathur/openassistant/ui/SettingsPage.kt
@@ -91,15 +95,8 @@ This module is the single OpenAssistant APK for phones and watches: same `applic
 - com/vayunmathur/openassistant/platform/AssistantViewModel.kt
 - com/vayunmathur/openassistant/platform/MamlChatEngine.kt
 - com/vayunmathur/openassistant/platform/AssistantDeviceTools.kt
-- com/vayunmathur/openassistant/platform/AssistantCoreToolIntents.kt — core cross-app intent back ends (notes/todo/contacts/calendar/family/music/email/clock/weather/maps incl. `maps_search_places`/`maps_get_saved_places`/taxi) with host summarizers that re-cap place rows (≤10, name/address ≤120 chars)
-- com/vayunmathur/openassistant/platform/AssistantToolIntents.kt
-- com/vayunmathur/openassistant/platform/AssistantCoreToolIntents.kt — core cross-app intent back ends (notes/todo/contacts/calendar/family/music/email/clock/weather/calculator/maps/taxi)
-- com/vayunmathur/openassistant/platform/AssistantToolIntents.kt — includes `summarizeAstronomyTonight` (host cap for `astronomy_get_tonight`)
-- com/vayunmathur/openassistant/platform/AssistantCoreToolIntents.kt — core cross-app launches incl. Astronomy `TonightIntent`
-- com/vayunmathur/openassistant/platform/AssistantToolIntents.kt — commerce/communicate/travel intent back ends + host summarizers (`travel_get_trips` summaries capped at 10)
-- com/vayunmathur/openassistant/platform/AssistantCoreToolIntents.kt — core cross-app handlers incl. `translateText`; `summarizeTranslateResult` (in AssistantToolIntents.kt) re-caps at 2,000 chars and surfaces truncation notices
-- com/vayunmathur/openassistant/platform/AssistantToolIntents.kt — includes `photos_search_photos` (Photos metadata only: count + file names/dates/dimensions/folder, capped at 10 hits; summarised by `summarizePhotoSearch`)
-- com/vayunmathur/openassistant/platform/AssistantToolIntents.kt — cross-app intent back ends + host summarizers (incl. YouPipe latest-subscription videos: `youpipe_get_subscriptions_latest`, metadata-only, capped at 10)
+- com/vayunmathur/openassistant/platform/AssistantCoreToolIntents.kt — core cross-app intent back ends (notes/todo/contacts/calendar/family/music/email/clock/weather/calculator/maps incl. `maps_search_places`/`maps_get_saved_places`/taxi/astronomy `TonightIntent`/translate `translateText`) with host summarizers
+- com/vayunmathur/openassistant/platform/AssistantToolIntents.kt — commerce/communicate/travel/photos/youpipe intent back ends + host summarizers (`summarizeAstronomyTonight`, `travel_get_trips`, `summarizeTranslateResult`, `photos_search_photos`, `youpipe_get_subscriptions_latest`, all host-capped)
 - com/vayunmathur/openassistant/platform/AudioRecorder.kt
 - com/vayunmathur/openassistant/platform/AssistantTools.kt
 - com/vayunmathur/openassistant/platform/AssistantCatalog.kt — A2UI component catalog + its prompt section

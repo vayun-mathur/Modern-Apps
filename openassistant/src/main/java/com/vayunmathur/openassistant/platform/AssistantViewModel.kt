@@ -3,26 +3,35 @@ package com.vayunmathur.openassistant.platform
 import android.app.Application
 import android.content.Intent
 import android.net.Uri
-import androidx.core.net.toUri
-import com.vayunmathur.library.log.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
+import androidx.core.net.toUri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.vayunmathur.library.util.DataStoreUtils
 import com.vayunmathur.library.downloadservice.ModelUrls
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.ui.ExternalIntents
+import com.vayunmathur.library.util.AppMessages
+import com.vayunmathur.openassistant.R
 import com.vayunmathur.openassistant.data.Conversation
 import com.vayunmathur.openassistant.data.Memory
 import com.vayunmathur.openassistant.data.Message
+import com.vayunmathur.openassistant.data.OpenAssistantPrefs
 import com.vayunmathur.openassistant.data.OpenAssistantRepository
-import com.vayunmathur.openassistant.platform.A2uiController
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
+import com.vayunmathur.openassistant.domain.hostCancelId
+import com.vayunmathur.openassistant.domain.hostConfirmId
+import com.vayunmathur.openassistant.domain.hostSendMsgJson
+import com.vayunmathur.openassistant.network.AssistantWebTools
+import com.vayunmathur.openassistant.util.InferenceService
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -32,17 +41,10 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import java.io.File
 import kotlin.time.Clock
-import com.vayunmathur.openassistant.domain.hostCancelId
-import com.vayunmathur.openassistant.domain.hostConfirmId
-import com.vayunmathur.openassistant.domain.hostSendMsgJson
-import com.vayunmathur.openassistant.network.AssistantWebTools
-import com.vayunmathur.openassistant.util.InferenceService
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 
 /**
  * ViewModel for the OpenAssistant app.
@@ -140,7 +142,8 @@ class AssistantViewModel(
                     repository.getMessage(messageId)
                 } catch (e: CancellationException) {
                     throw e
-                } catch (_: Throwable) {
+                } catch (expected: Throwable) {
+                    Log.error(TAG, "Failed to read message $messageId for A2UI data snapshot", expected)
                     null
                 }
                 if (existing != null && existing.a2uiData != dataJson) {
@@ -208,14 +211,18 @@ class AssistantViewModel(
             Log.status(TAG, "Refused disallowed URL scheme '$scheme' from A2UI action")
             return false
         }
-        openUrl(url)
+        launchExternalView(getApplication(), url.toUri(), R.string.error_open_link_failed)
         return true
     }
 
     private fun openConversationFromContext(context: Map<String, Any?>): Boolean {
-        val address = context["address"]?.toString().orEmpty()
+        val address = context["address"]?.toString().orEmpty().trim()
         if (address.isBlank()) return false
-        openConversation(address)
+        launchExternalView(
+            getApplication(),
+            Uri.fromParts("sms", address, null),
+            R.string.error_open_app_failed,
+        )
         return true
     }
 
@@ -223,7 +230,7 @@ class AssistantViewModel(
         conversationId: Long,
         context: Map<String, Any?>,
     ): Boolean {
-        val index = contextIndex(context) ?: return false
+        val index = extractContextIndex(context) ?: return false
         viewModelScope.launch {
             // Fresh instance: NetworkClient is already inited in
             // MainActivity, and the last-search slot is process-wide
@@ -252,42 +259,12 @@ class AssistantViewModel(
         return true
     }
 
-    private fun contextIndex(context: Map<String, Any?>): Int? {
-        val raw = context["index"] ?: return null
-        return (raw as? Number)?.toInt() ?: raw.toString().toDoubleOrNull()?.toInt()
-    }
-
-    /** Opens a 1:1 conversation for [address] via the sms: deep link (Communicate parses it). */
-    private fun openConversation(address: String) {
-        try {
-            val app = getApplication<Application>()
-            app.startActivity(
-                Intent(Intent.ACTION_VIEW, "sms:$address".toUri())
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            )
-        } catch (expected: Exception) {
-            Log.status(TAG, "Failed to open conversation for $address", expected)
-        }
-    }
-
-    private fun openUrl(url: String) {
-        try {
-            val app = getApplication<Application>()
-            app.startActivity(
-                Intent(Intent.ACTION_VIEW, url.toUri())
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            )
-        } catch (expected: Exception) {
-            Log.status(TAG, "Failed to open $url", expected)
-        }
-    }
-
     init {
         cleanupLegacyModelFile()
         cleanupStaleSiglipModels()
         // Pre-warm the inference engine so the first user prompt is responsive.
         val context = getApplication<Application>()
-        context.startService(Intent(context, InferenceService::class.java))
+        startInferenceServiceSafely(context, Intent(context, InferenceService::class.java))
     }
 
     /**
@@ -327,6 +304,14 @@ class AssistantViewModel(
     fun deleteMemory(memory: Memory) {
         memoryDeleter?.let { it(memory); return }
         viewModelScope.launch(Dispatchers.IO) { repository.deleteMemory(memory) }
+    }
+
+    /** Persists the custom system prompt on [viewModelScope] so leaving Settings never cancels it. */
+    fun saveSystemPrompt(prompt: String) {
+        val context = getApplication<Application>()
+        viewModelScope.launch(Dispatchers.IO) {
+            OpenAssistantPrefs.setSystemPrompt(context, prompt)
+        }
     }
 
     /**
@@ -470,13 +455,16 @@ class AssistantViewModel(
             userText
         }
         val context = getApplication<Application>()
-        context.startService(Intent(context, InferenceService::class.java).apply {
-            putExtra("conversation_id", conversationId)
-            putExtra("user_text", effectiveText)
-            putExtra("image_paths", imagePaths.toTypedArray())
-            putExtra("audio_path", audioPath)
-            if (userMessageId != null) putExtra("user_message_id", userMessageId)
-        })
+        startInferenceServiceSafely(
+            context,
+            Intent(context, InferenceService::class.java).apply {
+                putExtra("conversation_id", conversationId)
+                putExtra("user_text", effectiveText)
+                putExtra("image_paths", imagePaths.toTypedArray())
+                putExtra("audio_path", audioPath)
+                if (userMessageId != null) putExtra("user_message_id", userMessageId)
+            },
+        )
     }
 
     /**
@@ -494,6 +482,8 @@ class AssistantViewModel(
                 for (file in legacy.orEmpty()) {
                     if (file.delete()) Log.status(TAG, "Deleted legacy model file ${file.name}")
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (expected: Exception) {
                 Log.error(TAG, "Error cleaning up legacy model file", expected)
             }
@@ -510,12 +500,13 @@ class AssistantViewModel(
         val context = getApplication<Application>()
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                val ds = DataStoreUtils.getInstance(context)
                 val externalDir = context.getExternalFilesDir(null)
                 for (name in LEGACY_SIGLIP_FILES) {
                     externalDir?.let { File(it, name).delete(); File(it, "$name.part").delete() }
                 }
-                ds.removeKeys(LEGACY_SIGLIP_FILES.map { "dlid_$it" } + "siglip_model_version")
+                OpenAssistantPrefs.removeLegacySiglipKeys(context, LEGACY_SIGLIP_FILES)
+            } catch (e: CancellationException) {
+                throw e
             } catch (expected: Exception) {
                 Log.error(TAG, "Error deleting legacy SigLIP2 model files", expected)
             }
@@ -546,5 +537,38 @@ class AssistantViewModelFactory(
             "Unexpected ViewModel class: $modelClass"
         }
         return AssistantViewModel(application, repository) as T
+    }
+}
+
+private fun extractContextIndex(context: Map<String, Any?>): Int? {
+    val raw = context["index"] ?: return null
+    return (raw as? Number)?.toInt() ?: raw.toString().toDoubleOrNull()?.toInt()
+}
+
+private fun launchExternalView(
+    app: Application,
+    uri: Uri,
+    fallbackErrorRes: Int,
+) {
+    try {
+        if (!ExternalIntents.launch(app, Intent(Intent.ACTION_VIEW, uri))) {
+            Log.status("AssistantViewModel", "No app available to open $uri")
+        }
+    } catch (expected: SecurityException) {
+        Log.status("AssistantViewModel", "Failed to open $uri", expected)
+        AppMessages.show(app.getString(fallbackErrorRes))
+    }
+}
+
+private fun startInferenceServiceSafely(
+    app: Application,
+    intent: Intent,
+) {
+    try {
+        app.startService(intent)
+    } catch (expected: IllegalStateException) {
+        Log.error("AssistantViewModel", "Failed to start InferenceService", expected)
+    } catch (expected: SecurityException) {
+        Log.error("AssistantViewModel", "Permission denied starting InferenceService", expected)
     }
 }

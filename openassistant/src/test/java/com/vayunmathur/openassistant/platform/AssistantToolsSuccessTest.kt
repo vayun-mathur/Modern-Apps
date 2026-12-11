@@ -13,6 +13,7 @@ import com.vayunmathur.library.util.IntentLauncher
 import com.vayunmathur.openassistant.MainActivity
 import com.vayunmathur.openassistant.data.AppDatabase
 import com.vayunmathur.openassistant.domain.ParsedToolCall
+import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
@@ -54,7 +55,7 @@ class AssistantToolsSuccessTest {
     private fun call(name: String, vararg args: Pair<String, String>) =
         ParsedToolCall(name, mapOf(*args))
 
-    @Test fun memoryToolsRoundTrip() {
+    @Test fun memoryToolsRoundTrip() = runBlocking {
         // Memory tools are local DAO calls, no intent involved.
         assertEquals("Success: Added memory", tools.invoke(call("add_to_memory", "content" to "likes tea")))
         val listed = tools.invoke(call("get_memories"))
