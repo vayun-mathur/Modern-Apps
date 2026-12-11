@@ -7,11 +7,12 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
-import com.vayunmathur.library.log.Log
 import androidx.core.app.NotificationManagerCompat
-import com.vayunmathur.fooddelivery.network.BitesOrders
 import com.vayunmathur.fooddelivery.data.Order
+import com.vayunmathur.fooddelivery.network.BitesOrders
 import com.vayunmathur.fooddelivery.platform.AppInit
+import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -96,7 +97,15 @@ class OrderTrackingService : Service() {
         // The saved auth token is restored by the background warm-up.
         AppInit.awaitReady()
         while (true) {
-            val orders = runCatching { BitesOrders.getOrdersOrNull() }.getOrNull()
+            val orders =
+                try {
+                    BitesOrders.getOrdersOrNull()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (expected: Exception) {
+                    Log.error(TAG, "poll failed for order $orderId", expected)
+                    null
+                }
             if (orders == null) {
                 // Transient network/server failure: keep tracking and retry next interval.
                 delay(POLL_MS)

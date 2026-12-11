@@ -2,19 +2,21 @@ package com.vayunmathur.fooddelivery.data
 
 import android.content.Context
 import androidx.core.content.edit
+import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 /** Persists the single-merchant cart as JSON in SharedPreferences, with writes serialised on one dispatcher. */
 @OptIn(ExperimentalCoroutinesApi::class)
 object CartStore {
-
+    private const val TAG = "CartStore"
     private const val PREFS_NAME = "fooddelivery_cart"
 
     /**
@@ -37,19 +39,37 @@ object CartStore {
     /** Outlives composition: a cart edit has to be persisted even if the screen goes away. */
     private val scope = CoroutineScope(SupervisorJob() + io)
 
-    suspend fun getAll(context: Context): List<CartItem> = withContext(io) {
-        val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getString(KEY, null) ?: return@withContext emptyList()
-        try {
-            json.decodeFromString<List<CartItem>>(raw)
-        } catch (_: Exception) { emptyList() }
-    }
+    suspend fun getAll(context: Context): List<CartItem> =
+        withContext(io) {
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val raw =
+                try {
+                    prefs.getString(KEY, null)
+                } catch (e: ClassCastException) {
+                    Log.status(TAG, "corrupt cart preference entry; resetting", e)
+                    prefs.edit { remove(KEY) }
+                    null
+                } ?: return@withContext emptyList()
+            try {
+                json.decodeFromString<List<CartItem>>(raw)
+            } catch (e: SerializationException) {
+                Log.status(TAG, "corrupt saved cart JSON; recovering empty cart", e)
+                emptyList()
+            } catch (e: IllegalArgumentException) {
+                Log.status(TAG, "corrupt saved cart JSON; recovering empty cart", e)
+                emptyList()
+            }
+        }
 
-    fun save(context: Context, items: List<CartItem>) {
+    fun save(
+        context: Context,
+        items: List<CartItem>,
+    ) {
         val appCtx = context.applicationContext
         val snapshot = items.toList()
         scope.launch {
-            appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            appCtx
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                 .edit { putString(KEY, json.encodeToString(snapshot)) }
         }
     }
@@ -57,7 +77,8 @@ object CartStore {
     fun clear(context: Context) {
         val appCtx = context.applicationContext
         scope.launch {
-            appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            appCtx
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                 .edit { remove(KEY) }
         }
     }

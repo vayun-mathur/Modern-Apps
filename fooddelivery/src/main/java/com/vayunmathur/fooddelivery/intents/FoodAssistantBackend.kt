@@ -26,6 +26,25 @@ import com.vayunmathur.library.intents.fooddelivery.OrderSummaryData
 import com.vayunmathur.library.intents.fooddelivery.PrepareOrder
 import com.vayunmathur.library.intents.fooddelivery.RestaurantData
 import com.vayunmathur.library.intents.fooddelivery.SetCart
+import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.CancellationException
+
+private const val ASSISTANT_TAG = "FoodAssistantBackend"
+private const val MAX_LATITUDE = 90.0
+private const val MAX_LONGITUDE = 180.0
+
+private inline fun <T> safeBackendCall(
+    op: String,
+    block: () -> T,
+): T? =
+    try {
+        block()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (expected: Exception) {
+        Log.error(ASSISTANT_TAG, "$op failed", expected)
+        null
+    }
 
 /** Typed failure codes returned in `error` fields (never thrown across the wire). */
 internal const val ERROR_INVALID_MERCHANT = "INVALID_MERCHANT"
@@ -184,14 +203,24 @@ internal fun Order.toOrderData(): OrderData = OrderData(
 
 // --- Intent logic (context is only used by the real backend's stores) ---
 
+private fun isValidCoordinate(
+    lat: Double,
+    lng: Double,
+): Boolean {
+    val finite = lat.isFinite() && lng.isFinite()
+    return finite && lat in -MAX_LATITUDE..MAX_LATITUDE && lng in -MAX_LONGITUDE..MAX_LONGITUDE
+}
+
 internal suspend fun findRestaurants(
     context: Context,
     input: FindRestaurants,
     backend: FoodAssistantBackend,
 ): List<RestaurantData> {
+    if (!isValidCoordinate(input.lat, input.lng)) {
+        return emptyList()
+    }
     backend.warmUp(context)
-    val merchants = runCatching { backend.getMerchants(input.lat, input.lng) }
-        .getOrDefault(emptyList())
+    val merchants = safeBackendCall("getMerchants") { backend.getMerchants(input.lat, input.lng) }.orEmpty()
     val query = input.query?.trim().orEmpty()
     val filtered = if (query.isEmpty()) {
         merchants
@@ -218,7 +247,7 @@ internal suspend fun getMenu(
         return MenuData(merchantId = input.merchantId, error = ERROR_INVALID_MERCHANT)
     }
     backend.warmUp(context)
-    val detail = runCatching { backend.getMerchantDetail(input.merchantId) }.getOrNull()
+    val detail = safeBackendCall("getMerchantDetail") { backend.getMerchantDetail(input.merchantId) }
         ?: return MenuData(merchantId = input.merchantId, error = ERROR_MERCHANT_NOT_FOUND)
     return detail.toMenuData()
 }
@@ -228,7 +257,7 @@ internal suspend fun getCart(
     backend: FoodAssistantBackend,
 ): CartData {
     backend.warmUp(context)
-    return runCatching { backend.getCart(context) }.getOrDefault(emptyList()).toCartData()
+    return safeBackendCall("getCart") { backend.getCart(context) }.orEmpty().toCartData()
 }
 
 /**
@@ -304,14 +333,14 @@ internal suspend fun setCart(
     backend: FoodAssistantBackend,
 ): CartData {
     backend.warmUp(context)
-    val current = runCatching { backend.getCart(context) }.getOrDefault(emptyList())
+    val current = safeBackendCall("getCart") { backend.getCart(context) }.orEmpty()
     if (input.merchantId <= 0) return current.toCartData(error = ERROR_INVALID_MERCHANT)
     if (input.items.isEmpty()) {
         // Replacing with nothing clears the cart (single atomic write).
         backend.saveCart(context, emptyList())
         return CartData(merchantId = 0, error = null)
     }
-    val detail = runCatching { backend.getMerchantDetail(input.merchantId) }.getOrNull()
+    val detail = safeBackendCall("getMerchantDetail") { backend.getMerchantDetail(input.merchantId) }
         ?: return current.toCartData(error = ERROR_MERCHANT_NOT_FOUND)
     val (built, error) = buildValidatedCart(detail, input)
     if (error != null || built == null) {
@@ -329,7 +358,7 @@ internal suspend fun prepareOrder(
     backend: FoodAssistantBackend,
 ): OrderSummaryData {
     backend.warmUp(context)
-    val cart = runCatching { backend.getCart(context) }.getOrDefault(emptyList())
+    val cart = safeBackendCall("getCart") { backend.getCart(context) }.orEmpty()
     val cartData = cart.toCartData()
     fun summary(error: String?) = OrderSummaryData(
         merchantId = cartData.merchantId,
@@ -354,7 +383,7 @@ internal suspend fun prepareOrder(
     }
     val addressId = input.addressId?.trim()?.ifBlank { null }
     if (addressId != null) {
-        val addresses = runCatching { backend.getAddresses(context) }.getOrDefault(emptyList())
+        val addresses = safeBackendCall("getAddresses") { backend.getAddresses(context) }.orEmpty()
         if (addresses.none { it.id == addressId }) return summary(ERROR_UNKNOWN_ADDRESS)
     }
     // No order is created and no checkout call is made: there is no server
@@ -368,6 +397,6 @@ internal suspend fun getOrders(
     backend: FoodAssistantBackend,
 ): List<OrderData> {
     backend.warmUp(context)
-    return runCatching { backend.getOrders() }.getOrDefault(emptyList())
+    return safeBackendCall("getOrders") { backend.getOrders() }.orEmpty()
         .map { it.toOrderData() }
 }

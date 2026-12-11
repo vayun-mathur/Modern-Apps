@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
@@ -17,6 +16,8 @@ import com.vayunmathur.fooddelivery.data.Merchant
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.IconHome
+import com.vayunmathur.library.ui.adaptiveGridCells
+import com.vayunmathur.library.ui.paneContentMargin
 
 /**
  * The nearby-restaurant list, with no API call or address lookup of its own so it can be
@@ -30,6 +31,7 @@ fun HomeContent(
     noAddress: Boolean = false,
     onMerchantClick: (Int) -> Unit = {},
 ) {
+    val margin = paneContentMargin()
     AppScaffold(topBar = {}, isRefreshing = loading) { padding ->
         if (loading) {
             // First load: content stays under the scaffold refresh indicator, no premature empty/no-address state.
@@ -49,11 +51,11 @@ fun HomeContent(
             )
         } else {
             LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 300.dp),
-                contentPadding = PaddingValues(16.dp),
+                columns = adaptiveGridCells(minCellSize = 300.dp),
+                contentPadding = PaddingValues(horizontal = margin, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.padding(padding)
+                modifier = Modifier.padding(padding),
             ) {
                 // Deliberately unkeyed: /merchants/all/stores can return several store rows
                 // per merchant and Merchant has no id-independent identity, so a key risks the

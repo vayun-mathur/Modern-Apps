@@ -2,18 +2,17 @@ package com.vayunmathur.fooddelivery.ui
 
 import android.content.Context
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.res.stringResource
-import androidx.core.content.edit
 import com.vayunmathur.fooddelivery.R
 import com.vayunmathur.fooddelivery.Route
 import com.vayunmathur.fooddelivery.data.CartItem
 import com.vayunmathur.fooddelivery.data.CartStore
 import com.vayunmathur.fooddelivery.data.Customer
 import com.vayunmathur.fooddelivery.data.FeedbackRequest
-import com.vayunmathur.fooddelivery.network.BitesAuth
 import com.vayunmathur.fooddelivery.network.BitesCustomers
 import com.vayunmathur.fooddelivery.network.BitesOrders
+import com.vayunmathur.fooddelivery.platform.AppInit
 import com.vayunmathur.fooddelivery.platform.canAddFromSameMerchant
 import com.vayunmathur.fooddelivery.ui.dialogs.DeleteAccountDialog
 import com.vayunmathur.fooddelivery.ui.dialogs.EditProfileDialog
@@ -33,10 +32,6 @@ const val RESULT_PROFILE_UPDATED = "fooddelivery.profile-updated"
 /** Result key: the account was deleted; the account screen must sign out locally. */
 const val RESULT_ACCOUNT_DELETED = "fooddelivery.account-deleted"
 
-// Same prefs the account screen and AppInit use for the persisted token.
-private const val PREFS_NAME = "fooddelivery_prefs"
-private const val KEY_TOKEN = "token_json"
-
 /**
  * Dialog destinations for fooddelivery: every dialog is a [Route] with
  * `DialogPage()` metadata, its identity in the route arguments, never
@@ -45,7 +40,7 @@ private const val KEY_TOKEN = "token_json"
  */
 internal fun EntryProviderScope<Route>.dialogEntries(
     backStack: NavBackStack<Route>,
-    cart: androidx.compose.runtime.snapshots.SnapshotStateList<CartItem>,
+    cart: SnapshotStateList<CartItem>,
     context: Context,
 ) {
     entry<Route.EditProfileDialog>(metadata = DialogPage()) { route ->
@@ -75,9 +70,7 @@ internal fun EntryProviderScope<Route>.dialogEntries(
             onConfirm = {
                 scope.launch {
                     if (BitesCustomers.deleteCustomer()) {
-                        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                            .edit { remove(KEY_TOKEN) }
-                        BitesAuth.clearToken()
+                        AppInit.clearPersistedToken(context)
                         registry.dispatchResult(RESULT_ACCOUNT_DELETED, true)
                         backStack.pop()
                     } else {
@@ -91,11 +84,12 @@ internal fun EntryProviderScope<Route>.dialogEntries(
         ModifierDialog(
             item = route.item,
             initialSelection = route.initialSelection,
-            confirmLabel = if (route.cartIndex >= 0) {
-                stringResource(R.string.save_changes)
-            } else {
-                null
-            },
+            confirmLabel =
+                if (route.cartIndex >= 0) {
+                    stringResource(R.string.save_changes)
+                } else {
+                    null
+                },
             onDismiss = { backStack.pop() },
             onConfirm = { selected ->
                 backStack.pop()
@@ -106,12 +100,13 @@ internal fun EntryProviderScope<Route>.dialogEntries(
                         CartStore.save(context, cart)
                     }
                 } else {
-                    val item = CartItem(
-                        menuItem = route.item,
-                        merchantId = route.item.merchantId,
-                        merchantName = route.merchantName,
-                        selectedModifiers = selected,
-                    )
+                    val item =
+                        CartItem(
+                            menuItem = route.item,
+                            merchantId = route.item.merchantId,
+                            merchantName = route.merchantName,
+                            selectedModifiers = selected,
+                        )
                     if (cart.canAddFromSameMerchant(item)) {
                         cart.add(item)
                         CartStore.save(context, cart)
@@ -124,8 +119,9 @@ internal fun EntryProviderScope<Route>.dialogEntries(
     }
     entry<Route.PendingCartDialog>(metadata = DialogPage()) { route ->
         PendingCartDialog(
-            currentName = cart.firstOrNull()?.merchantName?.ifBlank { "another restaurant" }
-                ?: "another restaurant",
+            currentName =
+                cart.firstOrNull()?.merchantName?.ifBlank { "another restaurant" }
+                    ?: "another restaurant",
             newName = route.item.merchantName.ifBlank { "a different restaurant" },
             onDismiss = { backStack.pop() },
             onConfirm = {
@@ -142,17 +138,18 @@ internal fun EntryProviderScope<Route>.dialogEntries(
             onDismiss = { backStack.pop() },
             onSubmit = { rating, note, extraTipCents ->
                 scope.launch {
-                    val submitted = route.orderUuid?.let {
-                        BitesOrders.submitFeedback(
-                            it,
-                            FeedbackRequest(
-                                orderId = route.orderId,
-                                rating = rating,
-                                feedback = note.ifBlank { null },
-                                tips = extraTipCents,
-                            ),
-                        )
-                    } == true
+                    val submitted =
+                        route.orderUuid?.let {
+                            BitesOrders.submitFeedback(
+                                it,
+                                FeedbackRequest(
+                                    orderId = route.orderId,
+                                    rating = rating,
+                                    feedback = note.ifBlank { null },
+                                    tips = extraTipCents,
+                                ),
+                            )
+                        } == true
                     // Only dismiss on success: closing unconditionally made a failed
                     // submit look exactly like a delivered rating.
                     if (submitted) {

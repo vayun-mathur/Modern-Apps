@@ -13,27 +13,34 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.fooddelivery.R
 import com.vayunmathur.fooddelivery.data.AddressStore
 import com.vayunmathur.fooddelivery.data.SavedAddress
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.Card
+import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.IconHome
-import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
-import kotlin.uuid.Uuid
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import kotlin.uuid.Uuid
 
 internal data class AddressFormState(
     val label: String = "",
@@ -50,6 +57,52 @@ internal data class AddressFormState(
     val error: String? = null,
     val triedSubmit: Boolean = false,
 )
+
+private val addressFormJson = Json { ignoreUnknownKeys = true }
+
+internal val AddressFormStateSaver =
+    listSaver<AddressFormState, Any?>(
+        save = { form ->
+            listOf(
+                form.label,
+                form.street,
+                form.city,
+                form.state,
+                form.zip,
+                form.aptUnit,
+                form.gateCode,
+                form.instructions,
+                form.editing?.let { addressFormJson.encodeToString(it) },
+                form.showing,
+                form.triedSubmit,
+            )
+        },
+        restore = { saved ->
+            val editingJson = saved[8] as? String
+            val editing =
+                editingJson?.let { raw ->
+                    try {
+                        addressFormJson.decodeFromString<SavedAddress>(raw)
+                    } catch (e: IllegalArgumentException) {
+                        Log.status("AddressForm", "corrupt saved editing address", e)
+                        null
+                    }
+                }
+            AddressFormState(
+                label = saved[0] as? String ?: "",
+                street = saved[1] as? String ?: "",
+                city = saved[2] as? String ?: "",
+                state = saved[3] as? String ?: "",
+                zip = saved[4] as? String ?: "",
+                aptUnit = saved[5] as? String ?: "",
+                gateCode = saved[6] as? String ?: "",
+                instructions = saved[7] as? String ?: "",
+                editing = editing,
+                showing = saved[9] as? Boolean ?: false,
+                triedSubmit = saved[10] as? Boolean ?: false,
+            )
+        },
+    )
 
 @Composable
 internal fun AccountAddressesSection(
@@ -133,15 +186,19 @@ internal fun AccountAddressesSection(
                             }
                         }
                     }
-                    IconButton(onClick = {
-                        scope.launch {
-                            AddressStore.delete(context, addr.id)
-                            onAddressesChange(AddressStore.getAll(context))
-                        }
-                    }) {
+                    val deleteLabel = "Delete ${addr.label.ifEmpty { addr.addressStreet }}"
+                    IconButton(
+                        onClick = {
+                            scope.launch {
+                                AddressStore.delete(context, addr.id)
+                                onAddressesChange(AddressStore.getAll(context))
+                            }
+                        },
+                        modifier = Modifier.semantics { contentDescription = deleteLabel },
+                    ) {
                         IconDelete(
                             modifier = Modifier.size(20.dp),
-                            tint = MaterialTheme.colorScheme.error
+                            tint = MaterialTheme.colorScheme.error,
                         )
                     }
                 }
@@ -241,16 +298,20 @@ internal fun AccountAddressesSection(
 @Suppress("DEPRECATION")
 internal suspend fun geocodeAddress(
     context: Context,
-    address: String
-): Pair<Double, Double>? {
-    return withContext(Dispatchers.IO) {
+    address: String,
+): Pair<Double, Double>? =
+    withContext(Dispatchers.IO) {
         try {
             val results = Geocoder(context).getFromLocationName(address, 1)
             if (!results.isNullOrEmpty()) {
                 Pair(results[0].latitude, results[0].longitude)
-            } else null
-        } catch (_: Exception) {
+            } else {
+                null
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (expected: Exception) {
+            Log.status("AddressGeocode", "Address geocoding failed", expected)
             null
         }
     }
-}

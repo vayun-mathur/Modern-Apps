@@ -38,10 +38,11 @@ fun CheckoutPlaceOrderCard(
     payTotal: Double?,
     onPayingChange: (Boolean) -> Unit,
     paymentSheet: PaymentSheet,
+    modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    Card(Modifier.fillMaxWidth().padding(16.dp)) {
+    Card(modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
             Button(
                 onClick = {
@@ -78,7 +79,7 @@ fun CheckoutPlaceOrderCard(
                     }
                 },
                 enabled = !checkoutResponse?.clientSecret.isNullOrBlank() && !paying && !fetchingPrices,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
             ) {
                 // Busy is encoded by the disabled button (enabled= above), no spinner icon.
                 if (payTotal != null) {

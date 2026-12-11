@@ -1,24 +1,15 @@
 package com.vayunmathur.fooddelivery.ui
 
-import androidx.compose.ui.res.stringResource
-import com.vayunmathur.fooddelivery.R
-import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -31,22 +22,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.vayunmathur.fooddelivery.R
+import com.vayunmathur.fooddelivery.data.AddressStore
+import com.vayunmathur.fooddelivery.data.Merchant
+import com.vayunmathur.fooddelivery.network.BitesMerchants
+import com.vayunmathur.fooddelivery.platform.AppInit
 import com.vayunmathur.library.image.compose.AsyncImage
-import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
-import com.vayunmathur.library.ui.IconHome
 import com.vayunmathur.library.ui.IconStar
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.sharedContainer
 import com.vayunmathur.library.util.sharedText
-import com.vayunmathur.fooddelivery.network.BitesMerchants
-import com.vayunmathur.fooddelivery.data.AddressStore
-import com.vayunmathur.fooddelivery.data.Merchant
-import com.vayunmathur.fooddelivery.platform.AppInit
+import java.util.Locale
 
 @Composable
 fun HomeScreen(onMerchantClick: (Int) -> Unit) {
@@ -61,11 +55,12 @@ fun HomeScreen(onMerchantClick: (Int) -> Unit) {
         AppInit.awaitReady()
         val defaultAddr = AddressStore.getDefault(context)
         if (defaultAddr != null) {
-            merchants = BitesMerchants.getMerchants(
-                lat = defaultAddr.latitude,
-                lng = defaultAddr.longitude,
-            )
-                .sortedBy { it.distance ?: Double.MAX_VALUE }
+            merchants =
+                BitesMerchants
+                    .getMerchants(
+                        lat = defaultAddr.latitude,
+                        lng = defaultAddr.longitude,
+                    ).sortedBy { it.distance ?: Double.MAX_VALUE }
             noAddress = false
         } else {
             noAddress = true
@@ -81,40 +76,46 @@ fun HomeScreen(onMerchantClick: (Int) -> Unit) {
     )
 }
 
-
 @Composable
-internal fun MerchantCard(merchant: Merchant, onClick: () -> Unit) {
+internal fun MerchantCard(
+    merchant: Merchant,
+    onClick: () -> Unit,
+) {
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Column {
             if (merchant.displayImage.isNotEmpty()) {
                 AsyncImage(
                     model = merchant.displayImage,
-                    contentDescription = merchant.name,
+                    contentDescription = null,
                     contentScale = ContentScale.Crop,
                     // Keyed on imageUrl, not displayImage: the restaurant header draws that same
                     // server field and draws nothing when it is empty, so the brand fallback shown
                     // here in that case has no counterpart to travel to.
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(16f / 9f)
-                        .then(
-                            if (merchant.imageUrl.isEmpty()) Modifier
-                            else Modifier.sharedContainer("food-merchant-${merchant.id}")
-                        )
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(16f / 9f)
+                            .then(
+                                if (merchant.imageUrl.isEmpty()) {
+                                    Modifier
+                                } else {
+                                    Modifier.sharedContainer("food-merchant-${merchant.id}")
+                                },
+                            ),
                 )
             }
             Column(Modifier.padding(12.dp)) {
                 Row(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                         if (merchant.displayLogo.isNotEmpty()) {
                             AsyncImage(
                                 model = merchant.displayLogo,
                                 contentDescription = null,
-                                modifier = Modifier.size(40.dp).clip(CircleShape)
+                                modifier = Modifier.size(40.dp).clip(CircleShape),
                             )
                             Spacer(Modifier.width(8.dp))
                         }
@@ -125,7 +126,7 @@ internal fun MerchantCard(merchant: Merchant, onClick: () -> Unit) {
                                 style = MaterialTheme.typography.titleSmall,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.sharedText("food-merchant-name-${merchant.id}")
+                                modifier = Modifier.sharedText("food-merchant-name-${merchant.id}"),
                             )
                             if (merchant.merchantTags.isNotEmpty()) {
                                 Text(
@@ -134,19 +135,27 @@ internal fun MerchantCard(merchant: Merchant, onClick: () -> Unit) {
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.sharedText("food-merchant-tags-${merchant.id}")
+                                    modifier = Modifier.sharedText("food-merchant-tags-${merchant.id}"),
                                 )
                             }
                         }
                     }
                     if (merchant.displayRating > 0) {
+                        val ratingText = "%.1f".format(Locale.US, merchant.displayRating)
                         Spacer(Modifier.width(8.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            IconStar(modifier = Modifier.size(16.dp),
-                                tint = MaterialTheme.colorScheme.primary)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier =
+                                Modifier.semantics(mergeDescendants = true) {
+                                    contentDescription = "Rated $ratingText stars"
+                                },
+                        ) {
+                            IconStar(
+                                modifier = Modifier.size(16.dp),
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
                             Spacer(Modifier.width(2.dp))
-                            Text("%.1f".format(merchant.displayRating),
-                                style = MaterialTheme.typography.labelMedium)
+                            Text(ratingText, style = MaterialTheme.typography.labelMedium)
                         }
                     }
                 }
@@ -172,9 +181,11 @@ internal fun MerchantCard(merchant: Merchant, onClick: () -> Unit) {
                 Spacer(Modifier.height(4.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (merchant.distance != null) {
-                        Text("%.1f mi".format(merchant.distance),
+                        Text(
+                            "%.1f mi".format(Locale.US, merchant.distance),
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     } else if (merchant.address.isNotEmpty()) {
                         Text(
                             merchant.addressCity.ifEmpty { merchant.address },
@@ -186,17 +197,22 @@ internal fun MerchantCard(merchant: Merchant, onClick: () -> Unit) {
                         )
                     }
                     if ((merchant.doordashMarkup ?: 0) > 0) {
-                        val saving = ((merchant.doordashMarkupComparison ?: 0) - (merchant.doordashMarkup ?: 0)) / 100.0
+                        val saving =
+                            ((merchant.doordashMarkupComparison ?: 0) - (merchant.doordashMarkup ?: 0)) / 100.0
                         if (saving > 0) {
-                            Text("Save $%.0f vs DoorDash".format(saving),
+                            Text(
+                                "Save $%.0f vs DoorDash".format(Locale.US, saving),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.primary)
+                                color = MaterialTheme.colorScheme.primary,
+                            )
                         }
                     }
                     if (merchant.displayRewardsPercentage > 0) {
-                        Text(stringResource(R.string.back, merchant.displayRewardsPercentage.toInt()),
+                        Text(
+                            stringResource(R.string.back, merchant.displayRewardsPercentage.toInt()),
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary)
+                            color = MaterialTheme.colorScheme.primary,
+                        )
                     }
                 }
             }

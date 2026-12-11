@@ -10,6 +10,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
+import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Contextual notification ask for a confirmed checkout: only when an order is
@@ -18,20 +22,36 @@ import androidx.core.content.ContextCompat
 @Composable
 fun CheckoutNotificationPermissionEffect(orderSuccess: Boolean) {
     val context = LocalContext.current
-    val notificationsLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) {}
+    val notificationsLauncher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.RequestPermission(),
+        ) {}
     LaunchedEffect(orderSuccess) {
         if (orderSuccess && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val prefs = context.getSharedPreferences("fooddelivery_prefs", Context.MODE_PRIVATE)
-            if (!prefs.getBoolean("has_asked_notifications", false)) {
-                prefs.edit().putBoolean("has_asked_notifications", true).apply()
-                if (ContextCompat.checkSelfPermission(
-                        context, Manifest.permission.POST_NOTIFICATIONS,
-                    ) != PackageManager.PERMISSION_GRANTED
-                ) {
-                    notificationsLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            val shouldAsk =
+                withContext(Dispatchers.IO) {
+                    val prefs = context.getSharedPreferences("fooddelivery_prefs", Context.MODE_PRIVATE)
+                    val alreadyAsked =
+                        try {
+                            prefs.getBoolean("has_asked_notifications", false)
+                        } catch (e: ClassCastException) {
+                            Log.status("CheckoutNotif", "corrupt notification pref; resetting", e)
+                            prefs.edit { remove("has_asked_notifications") }
+                            false
+                        }
+                    if (!alreadyAsked) {
+                        prefs.edit { putBoolean("has_asked_notifications", true) }
+                    }
+                    !alreadyAsked
                 }
+            if (
+                shouldAsk &&
+                ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.POST_NOTIFICATIONS,
+                ) != PackageManager.PERMISSION_GRANTED
+            ) {
+                notificationsLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
         }
     }

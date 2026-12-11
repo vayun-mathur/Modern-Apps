@@ -13,6 +13,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -27,6 +29,7 @@ import com.vayunmathur.library.ui.IconPerson
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
+import java.util.Locale
 
 @Composable
 internal fun AccountProfileCard(
@@ -39,7 +42,7 @@ internal fun AccountProfileCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconPerson(
                         modifier = Modifier.size(48.dp),
-                        tint = MaterialTheme.colorScheme.primary
+                        tint = MaterialTheme.colorScheme.primary,
                     )
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
@@ -88,25 +91,26 @@ internal fun AccountSavingsCard(savings: CustomerSavings?) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconEmojiEvents(
                         modifier = Modifier.size(24.dp),
-                        tint = MaterialTheme.colorScheme.primary
+                        tint = MaterialTheme.colorScheme.primary,
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
                         stringResource(R.string.your_savings),
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.semantics { heading() },
                     )
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "$%.2f".format(savingsAmount),
+                    "$%.2f".format(Locale.US, savingsAmount),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
+                    color = MaterialTheme.colorScheme.primary,
                 )
                 Text(
                     stringResource(R.string.saved_vs_delivery_apps),
-                    style = MaterialTheme.typography.bodySmall
+                    style = MaterialTheme.typography.bodySmall,
                 )
             }
         }
@@ -124,13 +128,14 @@ internal fun AccountReferralsCard(
                 Text(
                     stringResource(R.string.referrals),
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.semantics { heading() },
                 )
                 Spacer(Modifier.height(8.dp))
                 referrals.forEach { r ->
                     Row(
                         Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Text(
                             r.code ?: "#${r.id}",
@@ -158,7 +163,7 @@ internal fun AccountReferralsCard(
             Text(
                 stringResource(
                     R.string.platform_savings,
-                    "$%.2f".format(ps.customerSavingsDollars)
+                    "$%.2f".format(Locale.US, ps.customerSavingsDollars),
                 ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

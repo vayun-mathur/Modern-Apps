@@ -12,35 +12,41 @@ import kotlinx.serialization.json.put
 /** Signed-in customer profile, referrals, loyalty and email verification. */
 object BitesCustomers {
 
-    suspend fun getCustomer(): Customer? = withContext(Dispatchers.Default) {
-        try {
-            val resp = BitesCore.authenticatedRequest("${BitesCore.API}/customers/me")
-            if (resp.isSuccess) {
-                BitesCore.unwrap(resp.body, Customer.serializer())
-            } else {
+    suspend fun getCustomer(): Customer? =
+        withContext(Dispatchers.Default) {
+            try {
+                val resp = BitesCore.authenticatedRequest("${BitesCore.API}/customers/me")
+                if (resp.isSuccess) {
+                    BitesCore.unwrap(resp.body, Customer.serializer())
+                } else {
+                    null
+                }
+            } catch (e: java.io.IOException) {
+                Log.error(TAG, "getCustomer failed", e)
+                null
+            } catch (e: IllegalArgumentException) {
+                Log.error(TAG, "getCustomer failed", e)
                 null
             }
-        } catch (_: java.io.IOException) {
-            null
-        } catch (_: IllegalArgumentException) {
-            null
         }
-    }
 
-    suspend fun getCustomerSavings(): CustomerSavings? = withContext(Dispatchers.Default) {
-        try {
-            val resp = BitesCore.authenticatedRequest("${BitesCore.API}/orders/me/savings")
-            if (resp.isSuccess) {
-                BitesCore.unwrap(resp.body, CustomerSavings.serializer())
-            } else {
+    suspend fun getCustomerSavings(): CustomerSavings? =
+        withContext(Dispatchers.Default) {
+            try {
+                val resp = BitesCore.authenticatedRequest("${BitesCore.API}/orders/me/savings")
+                if (resp.isSuccess) {
+                    BitesCore.unwrap(resp.body, CustomerSavings.serializer())
+                } else {
+                    null
+                }
+            } catch (e: java.io.IOException) {
+                Log.error(TAG, "getCustomerSavings failed", e)
+                null
+            } catch (e: IllegalArgumentException) {
+                Log.error(TAG, "getCustomerSavings failed", e)
                 null
             }
-        } catch (_: java.io.IOException) {
-            null
-        } catch (_: IllegalArgumentException) {
-            null
         }
-    }
 
     /** POST /customers/me — create or update the signed-in customer. */
     suspend fun createOrUpdateCustomer(customer: Customer): Customer? =

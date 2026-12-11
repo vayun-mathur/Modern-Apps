@@ -2,11 +2,11 @@ package com.vayunmathur.fooddelivery.platform
 
 import android.content.Context
 import android.content.SharedPreferences
-import com.vayunmathur.library.image.fetchers.HttpImageFetcher
-import com.vayunmathur.library.image.ImageLoader
-import com.vayunmathur.library.log.Log
 import androidx.core.content.edit
 import com.vayunmathur.fooddelivery.network.BitesAuth
+import com.vayunmathur.library.image.ImageLoader
+import com.vayunmathur.library.image.fetchers.HttpImageFetcher
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.TrustBundle
 import kotlinx.coroutines.CompletableDeferred
@@ -22,8 +22,9 @@ import java.util.concurrent.atomic.AtomicBoolean
  * [NetworkClient.init] opens and X.509-parses the bundled DER roots, fills a KeyStore and
  * initialises an SSLContext, and the saved auth token has to be read out of
  * SharedPreferences, Keystore-unsealed and JSON-decoded — none of which may happen on the main thread or a
- * binder thread. Both process entry points ([com.vayunmathur.fooddelivery.FoodDeliveryApplication]
- * and [com.vayunmathur.fooddelivery.intents.OrderLookupIntent], which may launch into a cold
+ * binder thread. Process entry points ([com.vayunmathur.fooddelivery.MainActivity],
+ * [com.vayunmathur.fooddelivery.notifications.OrderTrackingService], and
+ * [com.vayunmathur.fooddelivery.intents.OrderLookupIntent], which may launch into a cold
  * process) call [start], which is idempotent; anything that needs the token or the pinned trust
  * anchors awaits [awaitReady] from a coroutine instead of blocking.
  *
@@ -36,7 +37,6 @@ import java.util.concurrent.atomic.AtomicBoolean
  * Activity.
  */
 object AppInit {
-
     private const val PREFS_NAME = "fooddelivery_prefs"
     private const val KEY_TOKEN = "token_json"
     private const val KEY_ALIAS = "fooddelivery_token_key"
@@ -59,7 +59,10 @@ object AppInit {
         // the fetch function is built here from NetworkClient so no
         // library-to-library edge is needed (#884).
         ImageLoader.setDefault(
-            ImageLoader.Builder(appCtx).remote { data, _ -> HttpImageFetcher.fetch(data, NetworkClient::getBytes) }.build(),
+            ImageLoader
+                .Builder(appCtx)
+                .remote { data, _ -> HttpImageFetcher.fetch(data, NetworkClient::getBytes) }
+                .build(),
         )
         scope.launch {
             // Kept in separate try blocks: a trust-bundle failure must not also skip the token
@@ -90,13 +93,32 @@ object AppInit {
                     }
                 }
                 BitesAuth.onTokenCleared = { prefs.edit { remove(KEY_TOKEN) } }
-                prefs.getString(KEY_TOKEN, null)?.let { stored -> restorePersistedToken(prefs, stored) }
+                val stored =
+                    try {
+                        prefs.getString(KEY_TOKEN, null)
+                    } catch (e: ClassCastException) {
+                        Log.status("AppInit", "corrupt token preference entry; clearing", e)
+                        prefs.edit { remove(KEY_TOKEN) }
+                        null
+                    }
+                stored?.let { restorePersistedToken(prefs, it) }
             } catch (e: SecurityException) {
                 Log.status("AppInit", "token warm-up failed", e)
             } catch (e: IllegalArgumentException) {
                 Log.status("AppInit", "token warm-up failed", e)
             }
             ready.complete(Unit)
+        }
+    }
+
+    /** Clears the in-memory token and removes any persisted copy off the main thread. */
+    fun clearPersistedToken(context: Context) {
+        BitesAuth.clearToken()
+        val appCtx = context.applicationContext
+        scope.launch {
+            appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit {
+                remove(KEY_TOKEN)
+            }
         }
     }
 
@@ -107,11 +129,15 @@ object AppInit {
      * changed since the read. A sealed value that cannot be unsealed (restored on
      * another device, lost Keystore key) starts signed-out — never a crash.
      */
-    private fun restorePersistedToken(prefs: SharedPreferences, stored: String) {
+    private fun restorePersistedToken(
+        prefs: SharedPreferences,
+        stored: String,
+    ) {
         val sealer = activeSealer()
         if (!sealer.isSealed(stored)) {
             try {
-                kotlinx.serialization.json.Json.parseToJsonElement(stored)
+                kotlinx.serialization.json.Json
+                    .parseToJsonElement(stored)
             } catch (e: IllegalArgumentException) {
                 Log.status("AppInit", "stored token is not valid JSON; not restoring", e)
                 return

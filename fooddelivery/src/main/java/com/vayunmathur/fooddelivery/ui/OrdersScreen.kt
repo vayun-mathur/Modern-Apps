@@ -12,8 +12,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -45,14 +45,17 @@ import com.vayunmathur.library.ui.IconPerson
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.adaptiveGridCells
+import com.vayunmathur.library.ui.paneContentMargin
 import com.vayunmathur.library.ui.rememberIs24Hour
+import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.library.util.sharedText
-import java.util.Locale
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
+import java.util.Locale
 
 @Composable
 fun OrdersScreen(
@@ -84,7 +87,12 @@ fun OrdersScreen(
         onRateOrder = onRateOrder,
         onPickUp = { order ->
             scope.launch {
-                if (BitesOrders.pickUpOrder(order.uuid ?: "")) orders = BitesOrders.getOrders()
+                val uuid = order.uuid.orEmpty()
+                if (uuid.isNotBlank() && BitesOrders.pickUpOrder(uuid)) {
+                    orders = BitesOrders.getOrders()
+                } else {
+                    AppMessages.show("Couldn't mark order picked up")
+                }
             }
         },
     )
@@ -100,6 +108,7 @@ internal fun OrdersContent(
     onRateOrder: (Order) -> Unit = {},
     onPickUp: (Order) -> Unit = {},
 ) {
+    val margin = paneContentMargin()
     AppScaffold(topBar = {}, isRefreshing = loading) { padding ->
         if (loading) {
             Box(Modifier.fillMaxSize().padding(padding))
@@ -125,35 +134,47 @@ internal fun OrdersContent(
             // defaults — would still collide, and Compose throws on a duplicate key, so any
             // repeat gets an ordinal. Keying is worth it here because marking a pickup collected
             // replaces the whole list.
-            val orderKeys = remember(orders) {
-                val seen = mutableMapOf<String, Int>()
-                orders.map { order ->
-                    val base = "${order.uuid.orEmpty()}#${order.id}"
-                    val n = (seen[base] ?: 0) + 1
-                    seen[base] = n
-                    if (n == 1) base else "$base~$n"
+            val orderKeys =
+                remember(orders) {
+                    val seen = mutableMapOf<String, Int>()
+                    orders.map { order ->
+                        val base = "${order.uuid.orEmpty()}#${order.id}"
+                        val n = (seen[base] ?: 0) + 1
+                        seen[base] = n
+                        if (n == 1) base else "$base~$n"
+                    }
                 }
-            }
-            LazyColumn(
-                contentPadding = PaddingValues(16.dp),
+            LazyVerticalGrid(
+                columns = adaptiveGridCells(minCellSize = 340.dp),
+                contentPadding = PaddingValues(horizontal = margin, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.padding(padding)
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.padding(padding),
             ) {
                 itemsIndexed(orders, key = { index, _ -> orderKeys[index] }) { _, order ->
                     OrderCard(
                         order = order,
                         // Only in-flight deliveries have anything to track.
-                        onTrack = if (!order.isDone && order.isDelivery) {
-                            { onTrackOrder(order.id) }
-                        } else null,
+                        onTrack =
+                            if (!order.isDone && order.isDelivery) {
+                                { onTrackOrder(order.id) }
+                            } else {
+                                null
+                            },
                         // Only finished orders can be rated; pickup orders that haven't been
                         // collected get the pick-up action instead.
-                        onRate = if (order.isDone && order.uuid != null) {
-                            { onRateOrder(order) }
-                        } else null,
-                        onPickUp = if (!order.isDone && !order.isDelivery && order.uuid != null) {
-                            { onPickUp(order) }
-                        } else null,
+                        onRate =
+                            if (order.isDone && order.uuid != null) {
+                                { onRateOrder(order) }
+                            } else {
+                                null
+                            },
+                        onPickUp =
+                            if (!order.isDone && !order.isDelivery && order.uuid != null) {
+                                { onPickUp(order) }
+                            } else {
+                                null
+                            },
                     )
                 }
             }
@@ -161,15 +182,22 @@ internal fun OrdersContent(
     }
 }
 
-private fun formatDate(iso: String?, is24Hour: Boolean): String {
+private fun formatDate(
+    iso: String?,
+    is24Hour: Boolean,
+): String {
     if (iso.isNullOrEmpty()) return ""
     return try {
-        val ldt = LocalDateTime.parse(iso.substringBefore(".").substringBefore("Z"))
-            .toInstant(TimeZone.UTC)
-            .toLocalDateTime(TimeZone.currentSystemDefault())
+        val ldt =
+            LocalDateTime
+                .parse(iso.substringBefore(".").substringBefore("Z"))
+                .toInstant(TimeZone.UTC)
+                .toLocalDateTime(TimeZone.currentSystemDefault())
         DateString.monthDayYear(ldt.date, Locale.US) + ", " +
             DateString.time(ldt.time, is24Hour = is24Hour, locale = Locale.US)
-    } catch (_: Exception) { iso }
+    } catch (_: IllegalArgumentException) {
+        iso
+    }
 }
 
 @Composable
@@ -188,14 +216,14 @@ private fun OrderCard(
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                     if (merchantImage.isNotEmpty()) {
                         AsyncImage(
                             model = merchantImage,
                             contentDescription = null,
-                            modifier = Modifier.size(36.dp).clip(CircleShape)
+                            modifier = Modifier.size(36.dp).clip(CircleShape),
                         )
                         Spacer(Modifier.width(8.dp))
                     }
@@ -206,7 +234,7 @@ private fun OrderCard(
                             style = MaterialTheme.typography.titleSmall,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.sharedText("food-order-merchant-${order.id}")
+                            modifier = Modifier.sharedText("food-order-merchant-${order.id}"),
                         )
                         Text(
                             formatDate(order.createdAt, is24),
@@ -224,7 +252,7 @@ private fun OrderCard(
             order.orderItems.forEach { item ->
                 Row(
                     Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text(
@@ -244,19 +272,27 @@ private fun OrderCard(
                         }
                     }
                     Spacer(Modifier.width(8.dp))
-                    Text("$%.2f".format(item.priceDollars * item.quantity),
-                        style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        "$%.2f".format(Locale.US, item.priceDollars * item.quantity),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
                 }
             }
             Spacer(Modifier.height(8.dp))
             Row(
                 Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text(stringResource(R.string.total), fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.bodyMedium)
-                Text("$%.2f".format(order.displayTotal), fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    stringResource(R.string.total),
+                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    "$%.2f".format(Locale.US, order.displayTotal),
+                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
             }
 
             if (onRate != null || onPickUp != null || onTrack != null) {

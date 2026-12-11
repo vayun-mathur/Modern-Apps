@@ -2,10 +2,12 @@ package com.vayunmathur.fooddelivery.data
 
 import android.content.Context
 import androidx.core.content.edit
+import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
@@ -61,13 +63,14 @@ fun checkoutDraftAction(
     draft: CheckoutDraft?,
     existingOrderFound: Boolean,
     currentMerchantId: Int,
-): CheckoutDraftAction = when {
-    draft == null -> CheckoutDraftAction.None
-    draft.merchantId != 0 && draft.merchantId != currentMerchantId -> CheckoutDraftAction.None
-    existingOrderFound -> CheckoutDraftAction.RestorePlaced
-    draft.paymentPresented -> CheckoutDraftAction.CheckOrders
-    else -> CheckoutDraftAction.ResumeDraft
-}
+): CheckoutDraftAction =
+    when {
+        draft == null -> CheckoutDraftAction.None
+        draft.merchantId != 0 && draft.merchantId != currentMerchantId -> CheckoutDraftAction.None
+        existingOrderFound -> CheckoutDraftAction.RestorePlaced
+        draft.paymentPresented -> CheckoutDraftAction.CheckOrders
+        else -> CheckoutDraftAction.ResumeDraft
+    }
 
 /** Extracts the PaymentIntent id from a `pi_…_secret_…` client secret, or null when malformed. */
 fun paymentIntentId(clientSecret: String?): String? =
@@ -76,30 +79,48 @@ fun paymentIntentId(clientSecret: String?): String? =
 /** Persists the single in-flight checkout draft as JSON in SharedPreferences (CartStore pattern). */
 @OptIn(ExperimentalCoroutinesApi::class)
 object CheckoutDraftStore {
-
+    private const val TAG = "CheckoutDraftStore"
     private const val PREFS_NAME = "fooddelivery_checkout"
     private const val KEY = "checkout_draft_v1"
 
     private val json = Json { ignoreUnknownKeys = true }
     private val io = Dispatchers.IO.limitedParallelism(1)
 
-    suspend fun get(context: Context): CheckoutDraft? = withContext(io) {
-        val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getString(KEY, null) ?: return@withContext null
-        try {
-            json.decodeFromString<CheckoutDraft>(raw)
-        } catch (_: Exception) {
-            null
+    suspend fun get(context: Context): CheckoutDraft? =
+        withContext(io) {
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val raw =
+                try {
+                    prefs.getString(KEY, null)
+                } catch (e: ClassCastException) {
+                    Log.status(TAG, "corrupt checkout draft preference entry; resetting", e)
+                    prefs.edit { remove(KEY) }
+                    null
+                } ?: return@withContext null
+            try {
+                json.decodeFromString<CheckoutDraft>(raw)
+            } catch (e: SerializationException) {
+                Log.status(TAG, "corrupt checkout draft JSON; ignoring", e)
+                null
+            } catch (e: IllegalArgumentException) {
+                Log.status(TAG, "corrupt checkout draft JSON; ignoring", e)
+                null
+            }
         }
-    }
 
-    suspend fun save(context: Context, draft: CheckoutDraft) = withContext(io) {
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    suspend fun save(
+        context: Context,
+        draft: CheckoutDraft,
+    ) = withContext(io) {
+        context
+            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit { putString(KEY, json.encodeToString(draft)) }
     }
 
-    suspend fun clear(context: Context) = withContext(io) {
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit { remove(KEY) }
-    }
+    suspend fun clear(context: Context) =
+        withContext(io) {
+            context
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit { remove(KEY) }
+        }
 }

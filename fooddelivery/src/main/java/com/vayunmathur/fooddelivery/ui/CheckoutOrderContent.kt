@@ -7,9 +7,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.vayunmathur.fooddelivery.R
 import com.vayunmathur.fooddelivery.data.CartItem
 import com.vayunmathur.fooddelivery.data.Deal
 import com.vayunmathur.fooddelivery.data.SavedAddress
@@ -46,11 +47,13 @@ fun CheckoutOrderContent(
     displayTotal: Double?,
     error: String?,
     modifier: Modifier = Modifier,
+    showTotals: Boolean = true,
+    contentPadding: PaddingValues = PaddingValues(16.dp),
 ) {
     LazyColumn(
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = modifier
+        modifier = modifier,
     ) {
         item { CheckoutOrderSummary(items) }
         item { CheckoutOrderTypePicker(isPickup) { onPickupChange(it) } }
@@ -80,25 +83,31 @@ fun CheckoutOrderContent(
             )
         }
 
-        item {
-            CheckoutTotals(
-                subtotal = subtotal,
-                fetchingPrices = fetchingPrices,
-                taxesDollars = taxesDollars,
-                deliveryFeeDollars = deliveryFeeDollars,
-                feesDollars = feesDollars,
-                tipsDollars = tipsDollars,
-                rewardsApplied = rewardsApplied,
-                payTotal = payTotal,
-                displayTotal = displayTotal,
-            )
-        }
-
-        if (error != null) {
+        if (showTotals) {
             item {
-                Spacer(Modifier.height(8.dp))
-                Text(error, color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall)
+                CheckoutTotals(
+                    subtotal = subtotal,
+                    fetchingPrices = fetchingPrices,
+                    taxesDollars = taxesDollars,
+                    deliveryFeeDollars = deliveryFeeDollars,
+                    feesDollars = feesDollars,
+                    tipsDollars = tipsDollars,
+                    rewardsApplied = rewardsApplied,
+                    payTotal = payTotal,
+                    displayTotal = displayTotal,
+                )
+            }
+
+            if (error != null) {
+                item {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        error,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
             }
         }
     }

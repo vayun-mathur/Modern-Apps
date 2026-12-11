@@ -15,10 +15,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.fooddelivery.R
@@ -31,6 +34,7 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
+import java.util.Locale
 import com.vayunmathur.library.ui.R as UiR
 
 /** Rate a completed order: 1-5 stars, an optional note, and an optional extra tip. */
@@ -39,9 +43,9 @@ fun OrderFeedbackDialog(
     onDismiss: () -> Unit,
     onSubmit: (rating: Int, note: String, extraTipCents: Int) -> Unit,
 ) {
-    var rating by remember { mutableIntStateOf(5) }
-    var note by remember { mutableStateOf("") }
-    var extraTip by remember { mutableIntStateOf(0) }
+    var rating by rememberSaveable { mutableIntStateOf(5) }
+    var note by rememberSaveable { mutableStateOf("") }
+    var extraTip by rememberSaveable { mutableIntStateOf(0) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -53,11 +57,22 @@ fun OrderFeedbackDialog(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     for (star in 1..5) {
-                        IconButton(onClick = { rating = star }) {
+                        IconButton(
+                            onClick = { rating = star },
+                            modifier =
+                                Modifier.semantics {
+                                    contentDescription = "$star out of 5 stars"
+                                    selected = star <= rating
+                                },
+                        ) {
                             IconStar(
                                 modifier = Modifier.size(28.dp),
-                                tint = if (star <= rating) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                                tint =
+                                    if (star <= rating) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
                             )
                         }
                     }
@@ -82,7 +97,11 @@ fun OrderFeedbackDialog(
                         FilterChip(
                             selected = extraTip == cents,
                             onClick = { extraTip = cents },
-                            label = { Text(if (cents == 0) "None" else "$%.2f".format(cents / 100.0)) },
+                            label = {
+                                Text(
+                                    if (cents == 0) "None" else "$%.2f".format(Locale.US, cents / 100.0),
+                                )
+                            },
                         )
                     }
                 }

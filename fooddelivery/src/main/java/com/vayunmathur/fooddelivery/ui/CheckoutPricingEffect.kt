@@ -105,11 +105,17 @@ fun CheckoutPricingEffect(
         if (orderSuccess) { onFetchingPricesChange(false); return@LaunchedEffect }
         val response = BitesOrders.checkout(merchantId, request)
         if (BuildConfig.DEV_BUILD) {
-            Log.dev("Checkout", "response.order=${response?.order}")
-            Log.dev("Checkout", "response.clientSecret=${response?.clientSecret?.take(20)}")
-            Log.dev("Checkout", "response.serviceable=${response?.serviceable}")
+            Log.dev(
+                "Checkout",
+                "orderId=${response?.order?.id} hasSecret=${!response?.clientSecret.isNullOrBlank()} " +
+                    "serviceable=${response?.isServiceable}",
+            )
             response?.order?.let { o ->
-                Log.dev("Checkout", "order: foodTotal=${o.foodTotal} taxes=${o.taxes} deliveryFee=${o.deliveryFee} fees=${o.fees} tips=${o.tips} displayTotal=${o.displayTotal}")
+                Log.dev(
+                    "Checkout",
+                    "order: foodTotal=${o.foodTotal} taxes=${o.taxes} deliveryFee=${o.deliveryFee} " +
+                        "fees=${o.fees} tips=${o.tips} displayTotal=${o.displayTotal}",
+                )
             }
         }
         // Reuse the draft order on the next re-price; drop it if this call failed so we

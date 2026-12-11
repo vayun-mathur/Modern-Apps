@@ -32,9 +32,11 @@ object BitesMerchants {
             } else {
                 emptyList()
             }
-        } catch (_: java.io.IOException) {
+        } catch (e: java.io.IOException) {
+            Log.error(TAG, "getMerchants failed", e)
             emptyList()
-        } catch (_: IllegalArgumentException) {
+        } catch (e: IllegalArgumentException) {
+            Log.error(TAG, "getMerchants failed", e)
             emptyList()
         }
     }
@@ -50,9 +52,11 @@ object BitesMerchants {
                 } else {
                     null
                 }
-            } catch (_: java.io.IOException) {
+            } catch (e: java.io.IOException) {
+                Log.error(TAG, "getMerchantDetail failed", e)
                 null
-            } catch (_: IllegalArgumentException) {
+            } catch (e: IllegalArgumentException) {
+                Log.error(TAG, "getMerchantDetail failed", e)
                 null
             }
         }
