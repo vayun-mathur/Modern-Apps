@@ -7,6 +7,10 @@ import kotlinx.serialization.Serializable
 /** Navigation destinations for Screen Time. */
 sealed interface Route : NavKey {
     @Serializable
+    /** Startup loading destination shown until initial usage stats, apps, and Room rules load. */
+    data object Loading : Route
+
+    @Serializable
     /** The usage dashboard, reached from Settings > Digital Wellbeing. */
     data object Dashboard : Route
 

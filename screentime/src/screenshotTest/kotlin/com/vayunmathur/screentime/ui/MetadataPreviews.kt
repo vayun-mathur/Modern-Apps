@@ -182,15 +182,9 @@ class MetadataPreviews {
     @Composable
     fun Preview6Loading() {
         DynamicTheme(darkTheme = true) {
-            DashboardScreen(
-                state = ScreenTimeUiState(
-                    period = UsagePeriod.Week,
-                    anchorDate = ANCHOR,
-                    loading = true,
-                    hasUsageAccess = true,
-                    installedLoaded = false,
-                ),
-                actions = noActions,
+            ScreenTimeLoadingScreen(
+                period = UsagePeriod.Week,
+                onSetPeriod = {},
             )
         }
     }

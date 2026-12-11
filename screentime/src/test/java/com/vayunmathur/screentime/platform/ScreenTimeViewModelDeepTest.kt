@@ -57,6 +57,7 @@ class ScreenTimeViewModelDeepTest {
         assertEquals(UsagePeriod.Week, vm.state.value.period)
         assertEquals(LocalDate.now(), vm.state.value.anchorDate)
         assertTrue(vm.state.value.loading)
+        assertFalse(vm.hasLoaded.value)
 
         // The transitions write the period/anchor/detail flows synchronously; the
         // combined UiState itself is computed from the rules database flows, which

@@ -13,13 +13,18 @@ import com.vayunmathur.screentime.data.ScreenTimeRules
 import com.vayunmathur.screentime.data.WindDownSchedule
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -82,6 +87,7 @@ class ScreenTimeViewModel(app: Application) : AndroidViewModel(app) {
     private val history = UsageHistory(app)
     private val installed = MutableStateFlow<List<Pair<String, String>>>(emptyList())
     private val installedLoaded = MutableStateFlow(false)
+    private val usageLoaded = MutableStateFlow(false)
     private val hasUsageAccess = MutableStateFlow(false)
     private val period = MutableStateFlow(UsagePeriod.Week)
     private val anchorDate = MutableStateFlow(LocalDate.now())
@@ -100,6 +106,7 @@ class ScreenTimeViewModel(app: Application) : AndroidViewModel(app) {
         period,
         anchorDate,
         rangeHistory,
+        usageLoaded,
     ) { flows ->
         @Suppress("UNCHECKED_CAST")
         val timerList = flows[0] as List<AppTimer>
@@ -112,6 +119,7 @@ class ScreenTimeViewModel(app: Application) : AndroidViewModel(app) {
         val periodValue = flows[6] as UsagePeriod
         val anchor = flows[7] as LocalDate
         val hist = flows[8] as UsageHistoryData
+        val usageReady = flows[9] as Boolean
         val byPackage = timerList.associateBy { it.packageName }
         // Keep timed apps even at 0 ms; keep used-but-untimed apps even under a minute.
         val timed = apps.mapNotNull { (pkg, label) ->
@@ -128,11 +136,24 @@ class ScreenTimeViewModel(app: Application) : AndroidViewModel(app) {
             apps = timed,
             paused = paused,
             windDown = windDown,
-            loading = !appsLoaded,
+            loading = !(appsLoaded && usageReady),
             hasUsageAccess = access,
             installedLoaded = appsLoaded,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ScreenTimeUiState())
+
+    private val _hasLoaded = MutableStateFlow(false)
+
+    /**
+     * Flips true once initial usage stats, installed launchable apps, and Room
+     * timers/paused/wind-down rules have all emitted at least once (even when
+     * empty or usage access is denied), so [Route.Loading] never resolves to a
+     * premature empty or no-access state.
+     */
+    val hasLoaded: StateFlow<Boolean> = merge(
+        _hasLoaded,
+        state.filter { !it.loading }.map { true }.onEach { _hasLoaded.value = true },
+    ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), false)
 
     val detailState: StateFlow<AppDetailsUiState> = combine(
         detailPackage,
@@ -206,6 +227,7 @@ class ScreenTimeViewModel(app: Application) : AndroidViewModel(app) {
             // the chart for the day now on screen (yesterday's bars under today's label).
             if (period.value == periodValue && anchorDate.value == anchor) {
                 rangeHistory.value = fresh
+                usageLoaded.value = true
             }
             detailPackage.value?.let { pkg ->
                 val detailFresh = history.forPackage(periodValue, anchor, pkg)
@@ -334,7 +356,7 @@ class ScreenTimeViewModel(app: Application) : AndroidViewModel(app) {
      * deferred until the combined state is actually collected.
      */
     private fun <T> deferredRules(read: (ScreenTimeRules) -> Flow<T>): Flow<T> =
-        flow { emitAll(read(rules)) }
+        flow { emitAll(read(rules)) }.flowOn(Dispatchers.IO)
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L

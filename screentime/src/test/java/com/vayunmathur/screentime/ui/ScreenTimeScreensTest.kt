@@ -8,6 +8,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performScrollTo
+import com.vayunmathur.screentime.Route
 import com.vayunmathur.screentime.data.AppTimer
 import com.vayunmathur.screentime.data.PausedApps
 import com.vayunmathur.screentime.data.WindDownSchedule
@@ -16,6 +17,7 @@ import com.vayunmathur.screentime.platform.ScreenTimeUiState
 import com.vayunmathur.screentime.platform.TimedApp
 import com.vayunmathur.screentime.platform.UsageBar
 import com.vayunmathur.screentime.platform.UsagePeriod
+import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -32,6 +34,32 @@ class ScreenTimeScreensTest {
     private val actions = DashboardActions(onSetPeriod = {}, onStep = {}, onOpenApp = {})
     private fun app(pkg: String, label: String, millis: Long) =
         TimedApp(packageName = pkg, label = label, usedMillis = millis, timer = null)
+
+    @Test fun routeSerializationRoundTrips() {
+        val routes: List<Route> = listOf(
+            Route.Loading,
+            Route.Dashboard,
+            Route.AppDetails("com.example.app"),
+            Route.WindDown,
+            Route.AppTimerPickerDialog("com.example.app"),
+        )
+        for (route in routes) {
+            val encoded = Json.encodeToString(Route.serializer(), route)
+            assertEquals(route, Json.decodeFromString(Route.serializer(), encoded))
+        }
+    }
+
+    @Test fun loadingScreen_showsChromeAndPeriodToggleWithoutEmptyState() {
+        var period: UsagePeriod? = null
+        rule.setContent {
+            ScreenTimeLoadingScreen(period = UsagePeriod.Week, onSetPeriod = { period = it })
+        }
+        rule.onNodeWithText("Screen Time").assertIsDisplayed()
+        rule.onNodeWithText("Nothing used yet").assertDoesNotExist()
+        rule.onNodeWithText("No apps found").assertDoesNotExist()
+        rule.onNodeWithText("Day").performClick()
+        rule.runOnIdle { assertEquals(UsagePeriod.Day, period) }
+    }
 
     @Test fun dashboard_loading() {
         rule.setContent { DashboardScreen(ScreenTimeUiState(loading = true), actions) }
