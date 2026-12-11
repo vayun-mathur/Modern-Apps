@@ -5,7 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -39,7 +39,7 @@ fun GameScreen(
     // The clock starts on the first reveal, not on entering the screen, and stops while a
     // confirmation dialog or the result overlay (isOver) covers the field and whenever the screen
     // is not resumed — see GameClock.
-    var dialogShown by remember { mutableStateOf(false) }
+    var dialogShown by rememberSaveable { mutableStateOf(false) }
     val running = uiState.game?.let { it.started && !it.isOver } == true && !dialogShown
     GameClock(running = running, onTick = viewModel::incrementTimer)
 

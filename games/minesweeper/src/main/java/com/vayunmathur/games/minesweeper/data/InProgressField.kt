@@ -2,7 +2,10 @@ package com.vayunmathur.games.minesweeper.data
 
 import android.content.Context
 import androidx.core.content.edit
+import com.vayunmathur.library.log.Log
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
@@ -23,6 +26,7 @@ data class SavedMinesweeperGame(
  * that does not fit [config] (dimensions, mine count, lengths, mine total) is dropped.
  */
 object MinesweeperProgressCodec {
+    private const val TAG = "MinesweeperProgressCodec"
     private const val VERSION = 1
 
     fun encode(saved: SavedMinesweeperGame): String {
@@ -43,71 +47,138 @@ object MinesweeperProgressCodec {
         }.toString()
     }
 
-    fun decode(json: String, config: GameConfig): SavedMinesweeperGame? = runCatching {
-        val root = Json.parseToJsonElement(json).jsonObject
-        if (root["v"]?.jsonPrimitive?.int != VERSION) return null
-        val cols = root.getValue("cols").jsonPrimitive.int
-        val rows = root.getValue("rows").jsonPrimitive.int
-        if (cols != config.size.cols || rows != config.size.rows) return null
-        val mineCount = root.getValue("mineCount").jsonPrimitive.int
-        if (mineCount != config.difficulty.mineCount(config.size)) return null
-        val cells = cols * rows
-        val mines = bits(root.getValue("mines").jsonPrimitive.content, cells) ?: return null
-        val revealed = bits(root.getValue("revealed").jsonPrimitive.content, cells) ?: return null
-        val flagged = bits(root.getValue("flagged").jsonPrimitive.content, cells) ?: return null
-        val started = root.getValue("started").jsonPrimitive.content.toBooleanStrict()
-        if (started && mines.count { it } != mineCount) return null
-        if (!started && (mines.any { it } || revealed.any { it } || flagged.any { it })) return null
-        // Laying the mines and opening the tapped cell are one step, and only the
-        // opened result is ever saved, so a started field always has a cell open.
-        // Restoring one with none open would trust started, never re-lay, and let
-        // the opening tap land on a laid mine.
-        if (started && revealed.none { it }) return null
-        if (revealed.indices.any { revealed[it] && flagged[it] }) return null
-        val placedAnyFlag = root.getValue("placedFlag").jsonPrimitive.content.toBooleanStrict()
-        // A flag can only appear through the ViewModel, which records the
-        // placement before the field can be saved. A board carrying a flag
-        // while claiming none was placed is inconsistent: restoring it would
-        // let the flagged field be cleared as though no flag had been used.
-        if (!placedAnyFlag && flagged.any { it }) return null
+    fun decode(
+        json: String,
+        config: GameConfig,
+    ): SavedMinesweeperGame? =
+        try {
+            decodeRoot(Json.parseToJsonElement(json).jsonObject, config)
+        } catch (e: SerializationException) {
+            Log.error(TAG, "Failed to decode saved Minesweeper field", e)
+            null
+        } catch (e: IllegalArgumentException) {
+            Log.error(TAG, "Invalid saved Minesweeper field payload", e)
+            null
+        } catch (e: NoSuchElementException) {
+            Log.error(TAG, "Saved Minesweeper field missing required key", e)
+            null
+        }
+
+    private fun decodeRoot(
+        root: JsonObject,
+        config: GameConfig,
+    ): SavedMinesweeperGame? {
+        if (!matchesConfig(root, config)) return null
+        val cols = config.size.cols
+        val rows = config.size.rows
+        val mineCount = config.difficulty.mineCount(config.size)
+        val layers = parseLayers(root, cols * rows) ?: return null
+        val started =
+            root
+                .getValue("started")
+                .jsonPrimitive
+                .content
+                .toBooleanStrict()
+        val placedAnyFlag =
+            root
+                .getValue("placedFlag")
+                .jsonPrimitive
+                .content
+                .toBooleanStrict()
+        if (!areLayersConsistent(layers, mineCount, started, placedAnyFlag)) return null
+
         val elapsed = root.getValue("elapsed").jsonPrimitive.int
-        if (elapsed < 0) return null
-        val game = MinesweeperGameState(
-            cols = cols,
-            rows = rows,
-            mineCount = mineCount,
-            mines = mines,
-            neighbourCounts = neighbourCounts(mines, cols, rows),
-            revealed = revealed,
-            flagged = flagged,
-            outcome = GameOutcome.PLAYING,
-            explodedAt = root.getValue("explodedAt").jsonPrimitive.int,
-            started = started,
-        )
-        if (game.explodedAt != -1 || game.isOver) return null
-        // A revealed mine is a lost field and a fully revealed safe field is a won
-        // one; neither is ever written (finished fields clear their slot), so a
-        // save claiming either while PLAYING is inconsistent and must be dropped
-        // rather than restored as a game that can still be won or lost.
-        if (revealed.indices.any { revealed[it] && mines[it] }) return null
-        if (game.isCleared) return null
-        SavedMinesweeperGame(
+        val explodedAt = root.getValue("explodedAt").jsonPrimitive.int
+        if (elapsed < 0 || explodedAt != -1) return null
+
+        val game =
+            MinesweeperGameState(
+                cols = cols,
+                rows = rows,
+                mineCount = mineCount,
+                mines = layers.mines,
+                neighbourCounts = neighbourCounts(layers.mines, cols, rows),
+                revealed = layers.revealed,
+                flagged = layers.flagged,
+                outcome = GameOutcome.PLAYING,
+                explodedAt = explodedAt,
+                started = started,
+            )
+        if (game.isOver || game.isCleared) return null
+        return SavedMinesweeperGame(
             game = game,
             elapsedSeconds = elapsed,
             tapMode = TapMode.valueOf(root.getValue("tapMode").jsonPrimitive.content),
             placedAnyFlag = placedAnyFlag,
         )
-    }.getOrNull()
+    }
 
-    private fun bits(values: List<Boolean>): String =
-        values.joinToString("") { if (it) "1" else "0" }
+    private fun matchesConfig(
+        root: JsonObject,
+        config: GameConfig,
+    ): Boolean {
+        if (root["v"]?.jsonPrimitive?.int != VERSION) return false
+        val cols = root.getValue("cols").jsonPrimitive.int
+        val rows = root.getValue("rows").jsonPrimitive.int
+        val mineCount = root.getValue("mineCount").jsonPrimitive.int
+        return cols == config.size.cols &&
+            rows == config.size.rows &&
+            mineCount == config.difficulty.mineCount(config.size)
+    }
 
-    private fun bits(raw: String, cells: Int): List<Boolean>? {
+    private fun parseLayers(
+        root: JsonObject,
+        cells: Int,
+    ): BoardLayers? {
+        val mines = bits(root.getValue("mines").jsonPrimitive.content, cells) ?: return null
+        val revealed = bits(root.getValue("revealed").jsonPrimitive.content, cells) ?: return null
+        val flagged = bits(root.getValue("flagged").jsonPrimitive.content, cells) ?: return null
+        return BoardLayers(mines = mines, revealed = revealed, flagged = flagged)
+    }
+
+    private fun areLayersConsistent(
+        layers: BoardLayers,
+        mineCount: Int,
+        started: Boolean,
+        placedAnyFlag: Boolean,
+    ): Boolean {
+        val hasAnyBit = layers.mines.any { it } || layers.revealed.any { it } || layers.flagged.any { it }
+        val startStateValid =
+            if (started) {
+                // Laying the mines and opening the tapped cell are one step, and only the
+                // opened result is ever saved, so a started field always has a cell open.
+                layers.mines.count { it } == mineCount && layers.revealed.any { it }
+            } else {
+                !hasAnyBit
+            }
+        if (!startStateValid) return false
+        // A flag can only appear through the ViewModel, which records the placement before any save.
+        if (!placedAnyFlag && layers.flagged.any { it }) return false
+        // Revealed cells cannot also be flagged or mines (finished fields clear their slot).
+        return layers.revealed.indices.none { layers.revealed[it] && (layers.flagged[it] || layers.mines[it]) }
+    }
+
+    private data class BoardLayers(
+        val mines: List<Boolean>,
+        val revealed: List<Boolean>,
+        val flagged: List<Boolean>,
+    )
+
+    private fun bits(values: List<Boolean>): String = values.joinToString("") { if (it) "1" else "0" }
+
+    private fun bits(
+        raw: String,
+        cells: Int,
+    ): List<Boolean>? {
         if (raw.length != cells || raw.any { it != '0' && it != '1' }) return null
         return raw.map { it == '1' }
     }
 
-    private fun neighbourCounts(mines: List<Boolean>, cols: Int, rows: Int): List<Int> =
+    private fun neighbourCounts(
+        mines: List<Boolean>,
+        cols: Int,
+        rows: Int,
+    ): List<Int> =
         List(cols * rows) { index ->
             // Mirrors FieldGenerator: a mine cell's own count is 0, never read.
             if (mines[index]) 0 else neighbourIndices(cols, rows, index).count { mines[it] }
@@ -118,14 +189,37 @@ object MinesweeperProgressCodec {
  * Unfinished fields, one encoded string per variant, so process death never loses a
  * game in progress. Own prefs file, following unblockjam's InProgressBoards.
  */
-class InProgressField(context: Context) {
-    private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+class InProgressField(
+    context: Context,
+) {
+    private val appContext = context.applicationContext
+    private val prefs by lazy { appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE) }
 
-    fun load(config: GameConfig): SavedMinesweeperGame? =
-        prefs.getString(config.variant, null)
-            ?.let { MinesweeperProgressCodec.decode(it, config) }
+    /** Touches the backing preferences file so initial disk loading can happen off the main thread. */
+    fun warmUp() {
+        prefs
+    }
 
-    fun save(config: GameConfig, saved: SavedMinesweeperGame) {
+    fun load(config: GameConfig): SavedMinesweeperGame? {
+        val raw =
+            try {
+                prefs.getString(config.variant, null)
+            } catch (e: ClassCastException) {
+                Log.error(TAG, "Corrupted in-progress preference type for ${config.variant}; clearing", e)
+                clear(config.variant)
+                return null
+            } ?: return null
+        val decoded = MinesweeperProgressCodec.decode(raw, config)
+        if (decoded == null) {
+            clear(config.variant)
+        }
+        return decoded
+    }
+
+    fun save(
+        config: GameConfig,
+        saved: SavedMinesweeperGame,
+    ) {
         prefs.edit { putString(config.variant, MinesweeperProgressCodec.encode(saved)) }
     }
 
@@ -133,7 +227,9 @@ class InProgressField(context: Context) {
         prefs.edit { remove(variant) }
     }
 
-    private companion object {
+    /** Storage constants for [InProgressField]. */
+    companion object {
+        private const val TAG = "InProgressField"
         const val PREFS_NAME = "minesweeper_in_progress"
     }
 }

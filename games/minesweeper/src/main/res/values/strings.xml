@@ -3,6 +3,8 @@
     <!-- Manifest / HomeScreen TopAppBar: App name. Noun, proper -->
     <string name="app_name" translatable="false">Minesweeper</string>
 
+    <!-- HomeScreen: Section heading above the per-size statistics cards. Noun -->
+    <string name="stats_heading">Statistics</string>
     <!-- GameConfigDialog: Title of the size and density picker dialog. Noun phrase -->
     <string name="new_field">New Field</string>
     <!-- GameConfigDialog: Label above the field size segmented buttons. Noun -->
@@ -58,6 +60,8 @@
     <string name="cd_wrong_flag">Wrong flag, no mine</string>
     <!-- GameBoardScreen: Content description of a revealed mine. Noun -->
     <string name="cd_mine">Mine</string>
+    <!-- GameBoardScreen: Content description of the mine that exploded and ended the game. Noun phrase -->
+    <string name="cd_exploded_mine">Exploded mine</string>
     <!-- GameBoardScreen: Content description of an open cell touching no mines. Adjective -->
     <string name="cd_empty">Empty</string>
     <!-- GameBoardScreen: Content description of an open cell, giving its mine count. %1$d = number of adjacent mines, 1 to 8, e.g. 3 -->
@@ -67,4 +71,30 @@
     </plurals>
     <!-- GameBoardScreen: Content description prefix locating a cell. %1$d = row number starting at 1, e.g. 4. %2$d = column number starting at 1, e.g. 6 -->
     <string name="cd_position">Row <xliff:g id="row" example="4">%1$d</xliff:g>, column <xliff:g id="column" example="6">%2$d</xliff:g></string>
+    <!-- GameBoardScreen: TalkBack description for remaining unflagged mines. %1$d = count >= 0 -->
+    <plurals name="cd_mines_remaining">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> mine remaining</item>
+        <item quantity="other"><xliff:g id="count" example="21">%1$d</xliff:g> mines remaining</item>
+    </plurals>
+    <!-- GameBoardScreen: TalkBack description when more flags are placed than mines exist. %1$d = excess flags >= 1 -->
+    <plurals name="cd_overflagged">
+        <item quantity="one">Over-flagged by <xliff:g id="count" example="1">%1$d</xliff:g> mine</item>
+        <item quantity="other">Over-flagged by <xliff:g id="count" example="2">%1$d</xliff:g> mines</item>
+    </plurals>
+    <!-- GameBoardScreen: TalkBack description for the game timer in the app bar. %1$s = formatted duration e.g. 01:05 -->
+    <string name="cd_elapsed_time">Elapsed time: <xliff:g id="time" example="01:05">%1$s</xliff:g></string>
+    <!-- GameBoardScreen: TalkBack description for each Dig/Flag mode button. %1$s = Dig or Flag -->
+    <string name="cd_tap_mode_option">Tap mode: <xliff:g id="mode" example="Dig">%1$s</xliff:g></string>
+    <!-- MineFieldGrid: TalkBack action label for digging a cell. Verb, imperative -->
+    <string name="cd_action_dig">Dig</string>
+    <!-- MineFieldGrid: TalkBack action label for toggling a flag on a cell. Verb, imperative -->
+    <string name="cd_action_flag">Flag</string>
+    <!-- MineFieldGrid: TalkBack action label for chording a revealed number cell. Verb phrase -->
+    <string name="cd_action_chord">Open neighbours</string>
+    <!-- GameConfigDialog: TalkBack summary of the selected mine count and board size. %1$d = mines, %2$d = total cells -->
+    <string name="cd_mine_summary"><xliff:g id="mines" example="21">%1$d</xliff:g> mines in <xliff:g id="cells" example="140">%2$d</xliff:g> cells</string>
+    <!-- HomeScreen: TalkBack summary of a size statistics card without a best time. %1$s = size name, %2$d = won, %3$d = played -->
+    <string name="cd_size_stats"><xliff:g id="size" example="Medium">%1$s</xliff:g>, <xliff:g id="won" example="3">%2$d</xliff:g> of <xliff:g id="played" example="5">%3$d</xliff:g> cleared</string>
+    <!-- HomeScreen: TalkBack summary of a size statistics card with a best time. %1$s = size name, %2$d = won, %3$d = played, %4$s = formatted best time -->
+    <string name="cd_size_stats_with_best"><xliff:g id="size" example="Medium">%1$s</xliff:g>, <xliff:g id="won" example="3">%2$d</xliff:g> of <xliff:g id="played" example="5">%3$d</xliff:g> cleared, best time <xliff:g id="best" example="00:45">%4$s</xliff:g></string>
 </resources>

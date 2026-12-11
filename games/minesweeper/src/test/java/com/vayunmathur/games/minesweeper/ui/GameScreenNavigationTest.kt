@@ -16,28 +16,34 @@ import com.vayunmathur.games.minesweeper.data.Difficulty
 import com.vayunmathur.games.minesweeper.data.GameConfig
 import com.vayunmathur.games.minesweeper.platform.MinesweeperViewModel
 import com.vayunmathur.library.util.NavBackStack
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
-import org.junit.Rule
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 
 /** GameScreen's deal-if-missing behaviour and the top-level Navigation host. */
 @RunWith(RobolectricTestRunner::class)
 class GameScreenNavigationTest {
+    @get:Rule
+    val rule = createComposeRule()
 
-    @get:Rule val rule = createComposeRule()
     private val app: Application get() = ApplicationProvider.getApplicationContext()
+
     private fun str(id: Int) = app.getString(id)
+
     private fun backStack() = NavBackStack(arrayOf<Route>(Route.Home))
 
     @BeforeTest
     fun clearStats() {
-        app.getSharedPreferences("minesweeper_stats", Context.MODE_PRIVATE)
-            .edit().clear().commit()
+        app
+            .getSharedPreferences("minesweeper_stats", Context.MODE_PRIVATE)
+            .edit()
+            .clear()
+            .commit()
     }
 
     @Test
@@ -66,7 +72,8 @@ class GameScreenNavigationTest {
         rule.waitForIdle()
         // Entering the route must not redeal over a live field, whatever the route carries.
         assertEquals(before, vm.uiState.value.game)
-        assertEquals(216, vm.uiState.value.game!!.cellCount)
+        val current = vm.uiState.value.game!!
+        assertEquals(216, current.cellCount)
     }
 
     @Test
@@ -81,8 +88,10 @@ class GameScreenNavigationTest {
     fun navigationOpensGameCenterAndBackReturnsHome() {
         val vm = MinesweeperViewModel(app)
         rule.setContent { Navigation(vm) }
+        rule.waitUntil(timeoutMillis = 5_000) { vm.achievementsManager.value != null }
         rule.onNodeWithContentDescription("Badges").performClick()
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.title_game_center))
+        rule
+            .onNodeWithText(str(com.vayunmathur.library.ui.R.string.title_game_center))
             .assertExists()
         rule.onNodeWithText("Swept").assertExists()
     }
@@ -115,10 +124,10 @@ class GameScreenNavigationTest {
         rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.easy)).assertExists()
         rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.hard)).assertExists()
         // Medium is shared by a size and a difficulty.
-        assertEquals(
-            2,
-            rule.onAllNodesWithText(str(com.vayunmathur.library.ui.R.string.medium))
-                .fetchSemanticsNodes().size,
-        )
+        val mediumNodes =
+            rule
+                .onAllNodesWithText(str(com.vayunmathur.library.ui.R.string.medium))
+                .fetchSemanticsNodes()
+        assertEquals(2, mediumNodes.size)
     }
 }

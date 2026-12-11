@@ -11,10 +11,14 @@ import kotlin.math.roundToInt
  * absent — it is unusable at this width.
  */
 @Serializable
-enum class BoardSize(val cols: Int, val rows: Int) {
+enum class BoardSize(
+    val cols: Int,
+    val rows: Int,
+) {
     SMALL(cols = 8, rows = 10),
     MEDIUM(cols = 10, rows = 14),
-    LARGE(cols = 12, rows = 18);
+    LARGE(cols = 12, rows = 18),
+    ;
 
     val cellCount: Int get() = cols * rows
 }
@@ -26,11 +30,14 @@ enum class BoardSize(val cols: Int, val rows: Int) {
  * presets sit around 0.12 (beginner) to 0.21 (expert), which is roughly the range spanned here.
  */
 @Serializable
-enum class Difficulty(val mineFraction: Double) {
+enum class Difficulty(
+    val mineFraction: Double,
+) {
     EASY(mineFraction = 0.10),
     MEDIUM(mineFraction = 0.15),
     HARD(mineFraction = 0.19),
-    EXPERT(mineFraction = 0.23);
+    EXPERT(mineFraction = 0.23),
+    ;
 
     /**
      * Mines on a [size] field.
@@ -92,9 +99,12 @@ data class MinesweeperGameState(
     val outcome: GameOutcome = GameOutcome.PLAYING,
     /** The mine that ended it, so the board can single it out from the ones merely shown. */
     val explodedAt: Int = -1,
-    // The clock is deliberately not here: it ticks every second, and every tick would hand the
-    // field a new state and redraw all 80-216 cells. MinesweeperViewModel.elapsedSeconds owns it.
-    /** False until the first reveal, which is when the mines are laid and the clock starts. */
+    /**
+     * False until the first reveal, which is when the mines are laid and the clock starts.
+     *
+     * The clock itself is deliberately not here: it ticks every second, and every tick would hand
+     * the field a new state and redraw all 80-216 cells. MinesweeperViewModel.elapsedSeconds owns it.
+     */
     val started: Boolean = false,
 ) {
     val cellCount: Int get() = cols * rows
@@ -119,14 +129,19 @@ data class MinesweeperGameState(
          * The player sees a blank grid and the first tap decides where the mines go, so the opening
          * move is always safe and always opens an area.
          */
-        fun empty(config: GameConfig): MinesweeperGameState = of(
-            cols = config.size.cols,
-            rows = config.size.rows,
-            mineCount = config.difficulty.mineCount(config.size),
-        )
+        fun empty(config: GameConfig): MinesweeperGameState =
+            of(
+                cols = config.size.cols,
+                rows = config.size.rows,
+                mineCount = config.difficulty.mineCount(config.size),
+            )
 
         /** A blank field of arbitrary dimensions. */
-        fun of(cols: Int, rows: Int, mineCount: Int): MinesweeperGameState {
+        fun of(
+            cols: Int,
+            rows: Int,
+            mineCount: Int,
+        ): MinesweeperGameState {
             val cells = cols * rows
             return MinesweeperGameState(
                 cols = cols,
@@ -142,7 +157,12 @@ data class MinesweeperGameState(
 }
 
 /** Indices of the up-to-eight cells touching [index] on a [cols] x [rows] field, diagonals included. */
-fun neighbourIndices(cols: Int, rows: Int, index: Int): List<Int> {
+fun neighbourIndices(
+    cols: Int,
+    rows: Int,
+    index: Int,
+): List<Int> {
+    if (cols <= 0 || rows <= 0 || index !in 0 until cols * rows) return emptyList()
     val row = index / cols
     val col = index % cols
     val out = ArrayList<Int>(8)

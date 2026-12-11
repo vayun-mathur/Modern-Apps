@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -15,13 +16,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -48,10 +54,20 @@ import com.vayunmathur.library.ui.game.GameResultOverlay
 import com.vayunmathur.library.ui.game.formatDuration
 import com.vayunmathur.library.ui.isCompactHeight
 import com.vayunmathur.library.ui.isExpandedWidth
+import com.vayunmathur.library.ui.isMediumWidth
 import com.vayunmathur.library.ui.R as UiR
 
-/** Caps the field on tablets, where a full-width board would give absurdly large cells. */
+/** Caps the stacked field on narrow tablets so cells stay a comfortable thumb size. */
 private val FieldMaxWidth = 480.dp
+
+/** Caps the paired controls + field row on ultra-wide desktops so HUD and board stay together. */
+private val WideBoardMaxWidth = 1080.dp
+
+/** Caps the controls column inside side-by-side layouts so buttons do not over-stretch. */
+private val SideControlsMaxWidth = 360.dp
+
+/** Minimum accessible touch target height for interactive controls. */
+private val MinTouchTarget = 48.dp
 
 /** The field's share of a side-by-side row, against 1 for the controls. */
 private const val SIDE_FIELD_WEIGHT = 1.6f
@@ -79,16 +95,17 @@ fun GameBoardScreen(
     // mines: a fresh field restarts into an identical blank one, and giving up
     // on it records no loss.
     val hasProgress = game?.let { it.started && !it.isOver } == true
-    var confirmRestart by remember { mutableStateOf(false) }
-    var confirmGiveUp by remember { mutableStateOf(false) }
+    var confirmRestart by rememberSaveable { mutableStateOf(false) }
+    var confirmGiveUp by rememberSaveable { mutableStateOf(false) }
     val dialogShownChange by rememberUpdatedState(onDialogShownChange)
     val dialogShown = confirmRestart || confirmGiveUp
     LaunchedEffect(dialogShown) { dialogShownChange(dialogShown) }
     AppScaffold(
         // Size name plus the mine count rather than size plus density name: the two enums share
         // labels ("Medium" and "Medium"), and the raw count is what a player actually wants to know.
-        title = "${state.config.size.displayName()} · " +
-            pluralStringResource(R.plurals.mine_count, mineCount, mineCount),
+        title =
+            "${state.config.size.displayName()} · " +
+                pluralStringResource(R.plurals.mine_count, mineCount, mineCount),
         onNavigateBack = onExit,
         alignment = AppBarAlignment.Center,
         actions = {
@@ -118,14 +135,15 @@ fun GameBoardScreen(
             }
             // The field is never inside a scroll container: cells are fitted to whichever of the
             // width or height runs out first (see MineFieldGrid), so the whole field is always on
-            // screen. In the old scrolling column a landscape field was ~670dp tall, and a slow
-            // scroll that rested on a cell long enough fired the long press and planted a flag.
-            // Short windows (landscape phones) and wide landscape windows put the controls beside
-            // the field rather than under it, so the field gets the full height.
-            val sideBySide = isCompactHeight() || (isExpandedWidth() && maxWidth > maxHeight)
+            // screen. Expanded windows (tablets, unfolded foldables, desktop), landscape medium
+            // windows, and short windows (landscape phones) place the controls beside the field
+            // rather than under it, so the field gets the full height.
+            val sideBySide =
+                isExpandedWidth() || isCompactHeight() || (isMediumWidth() && maxWidth > maxHeight)
             if (sideBySide) {
                 Row(
                     Modifier
+                        .widthIn(max = WideBoardMaxWidth)
                         .fillMaxSize()
                         .padding(horizontal = Spacing.md, vertical = Spacing.sm),
                     horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
@@ -141,15 +159,23 @@ fun GameBoardScreen(
                         verticalArrangement = Arrangement.spacedBy(Spacing.md),
                     ) {
                         MinesRemaining(game.minesRemaining)
-                        FieldControls(state, actions, onNewField, onGiveUp)
+                        FieldControls(
+                            state = state,
+                            actions = actions,
+                            onNewField = onNewField,
+                            onGiveUp = onGiveUp,
+                            modifier = Modifier.widthIn(max = SideControlsMaxWidth),
+                        )
                     }
                     MineFieldGrid(
                         game = game,
                         onTap = actions::tapCell,
                         onLongPress = actions::flagCell,
-                        modifier = Modifier
-                            .weight(SIDE_FIELD_WEIGHT)
-                            .fillMaxHeight(),
+                        modifier =
+                            Modifier
+                                .weight(SIDE_FIELD_WEIGHT)
+                                .fillMaxHeight(),
+                        tapMode = state.tapMode,
                     )
                 }
             } else {
@@ -169,11 +195,18 @@ fun GameBoardScreen(
                         game = game,
                         onTap = actions::tapCell,
                         onLongPress = actions::flagCell,
-                        modifier = Modifier
-                            .weight(1f, fill = false)
-                            .fillMaxWidth(),
+                        modifier =
+                            Modifier
+                                .weight(1f, fill = false)
+                                .fillMaxWidth(),
+                        tapMode = state.tapMode,
                     )
-                    FieldControls(state, actions, onNewField, onGiveUp)
+                    FieldControls(
+                        state = state,
+                        actions = actions,
+                        onNewField = onNewField,
+                        onGiveUp = onGiveUp,
+                    )
                 }
             }
 
@@ -211,12 +244,14 @@ fun GameBoardScreen(
                     won = won,
                     onPlayAgain = { actions.restart() },
                     onBack = onExit,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 ) {
                     // A losing time is not an achievement, so it is only shown on a win.
                     if (won) {
                         Text(
                             "${stringResource(UiR.string.game_time)}: " +
-                                formatDuration(elapsedSeconds())
+                                formatDuration(elapsedSeconds()),
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                         )
                     }
                 }
@@ -228,11 +263,21 @@ fun GameBoardScreen(
 /** The flag counter above the field: mines left to find, negative when over-flagged. */
 @Composable
 private fun MinesRemaining(count: Int) {
+    val description =
+        if (count >= 0) {
+            pluralStringResource(R.plurals.cd_mines_remaining, count, count)
+        } else {
+            pluralStringResource(R.plurals.cd_overflagged, -count, -count)
+        }
     Row(
+        modifier =
+            Modifier.semantics(mergeDescendants = true) {
+                contentDescription = description
+            },
         horizontalArrangement = Arrangement.spacedBy(Spacing.xs, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconFlag(tint = MaterialTheme.colorScheme.error)
+        IconFlag(Modifier.clearAndSetSemantics {}, tint = MaterialTheme.colorScheme.error)
         Text(
             count.toString(),
             style = MaterialTheme.typography.titleMedium,
@@ -249,8 +294,10 @@ private fun FieldControls(
     actions: MinesweeperActions,
     onNewField: () -> Unit,
     onGiveUp: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Column(
+        modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
@@ -258,12 +305,16 @@ private fun FieldControls(
             // Follows the mode, so the hint never describes a gesture the toggle has swapped.
             Text(
                 stringResource(
-                    if (state.tapMode == TapMode.FLAG) R.string.how_to_play_flag
-                    else R.string.how_to_play
+                    if (state.tapMode == TapMode.FLAG) {
+                        R.string.how_to_play_flag
+                    } else {
+                        R.string.how_to_play
+                    },
                 ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
 
@@ -273,14 +324,20 @@ private fun FieldControls(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
-            Button(onClick = onNewField, modifier = Modifier.weight(1f)) {
+            Button(
+                onClick = onNewField,
+                modifier = Modifier.weight(1f).heightIn(min = MinTouchTarget),
+            ) {
                 Text(
                     stringResource(R.string.new_field),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            TextButton(onClick = onGiveUp, modifier = Modifier.weight(1f)) {
+            TextButton(
+                onClick = onGiveUp,
+                modifier = Modifier.weight(1f).heightIn(min = MinTouchTarget),
+            ) {
                 Text(
                     stringResource(R.string.give_up),
                     maxLines = 1,
@@ -294,12 +351,17 @@ private fun FieldControls(
 /** Its own restart scope, so the per-second tick recomposes this text and nothing else. */
 @Composable
 private fun ClockText(elapsedSeconds: () -> Int) {
+    val formatted = formatDuration(elapsedSeconds())
+    val description = stringResource(R.string.cd_elapsed_time, formatted)
     Text(
-        formatDuration(elapsedSeconds()),
+        formatted,
         style = MaterialTheme.typography.titleMedium,
         maxLines = 1,
         softWrap = false,
-        modifier = Modifier.padding(end = Spacing.lg),
+        modifier =
+            Modifier
+                .padding(end = Spacing.lg)
+                .semantics { contentDescription = description },
     )
 }
 
@@ -312,17 +374,26 @@ private fun ClockText(elapsedSeconds: () -> Int) {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TapModeToggle(mode: TapMode, onSelect: (TapMode) -> Unit) {
+private fun TapModeToggle(
+    mode: TapMode,
+    onSelect: (TapMode) -> Unit,
+) {
     SingleChoiceSegmentedButtonRow {
         val options = listOf(TapMode.DIG to R.string.mode_dig, TapMode.FLAG to R.string.mode_flag)
         options.forEachIndexed { index, (value, label) ->
+            val labelText = stringResource(label)
+            val optionDescription = stringResource(R.string.cd_tap_mode_option, labelText)
             SegmentedButton(
                 shape = SegmentedButtonDefaults.itemShape(index, options.size),
                 onClick = { onSelect(value) },
                 selected = mode == value,
+                modifier =
+                    Modifier
+                        .heightIn(min = MinTouchTarget)
+                        .semantics { contentDescription = optionDescription },
             ) {
                 Text(
-                    stringResource(label),
+                    labelText,
                     maxLines = 1,
                     softWrap = false,
                     overflow = TextOverflow.Ellipsis,

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -15,16 +16,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import com.vayunmathur.games.minesweeper.R
 import com.vayunmathur.games.minesweeper.Route
 import com.vayunmathur.games.minesweeper.data.BoardSize
+import com.vayunmathur.games.minesweeper.data.GameStats
 import com.vayunmathur.games.minesweeper.platform.MinesweeperViewModel
 import com.vayunmathur.games.minesweeper.ui.dialogs.GameConfigDialog
 import com.vayunmathur.library.ui.AppScaffold
@@ -37,8 +43,14 @@ import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.game.GameTopBarActions
 import com.vayunmathur.library.ui.game.formatDuration
+import com.vayunmathur.library.ui.isCompactHeight
+import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.ui.R as UiR
+
+private val HomeWideMaxWidth = 960.dp
+private val MinTouchTarget = 48.dp
+private const val SIDE_STATS_WEIGHT = 1.5f
 
 @Composable
 fun HomeScreen(
@@ -46,8 +58,10 @@ fun HomeScreen(
     viewModel: MinesweeperViewModel,
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val sizeStats by viewModel.sizeStats.collectAsState()
     val hasActiveGame = uiState.game?.isOver == false
-    var showConfig by remember { mutableStateOf(false) }
+    var showConfig by rememberSaveable { mutableStateOf(false) }
+    val sideBySide = isExpandedWidth() || isCompactHeight()
 
     AppScaffold(
         title = stringResource(R.string.app_name),
@@ -55,49 +69,53 @@ fun HomeScreen(
             GameTopBarActions(onOpenGameCenter = { backStack.add(Route.GameCenter) })
         },
     ) { padding ->
-        // Menu column; letterboxed on expanded windows so buttons and stat
-        // cards keep a readable measure on desktop.
-        DesktopMaxWidthContainer(Modifier.padding(padding)) {
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(Spacing.lg),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(Spacing.md),
+        if (sideBySide) {
+            DesktopMaxWidthContainer(
+                modifier = Modifier.padding(padding),
+                maxWidth = HomeWideMaxWidth,
             ) {
-                ExpandVisibility(visible = hasActiveGame) {
-                    Button(
-                        onClick = { backStack.add(Route.Game(uiState.config)) },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(
-                            stringResource(UiR.string.continue_label),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-                Button(
-                    onClick = { showConfig = true },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(
-                        stringResource(UiR.string.new_game),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-
                 Row(
                     Modifier
-                        .fillMaxWidth()
-                        .height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(Spacing.lg),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.xl),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    BoardSize.entries.forEach { size ->
-                        SizeStatsCard(size, viewModel, Modifier.weight(1f).fillMaxHeight())
-                    }
+                    HomeActionsColumn(
+                        hasActiveGame = hasActiveGame,
+                        onContinue = { backStack.add(Route.Game(uiState.config)) },
+                        onNewGame = { showConfig = true },
+                        modifier = Modifier.weight(1f),
+                    )
+                    HomeStatsSection(
+                        sizeStats = sizeStats,
+                        modifier = Modifier.weight(SIDE_STATS_WEIGHT),
+                    )
+                }
+            }
+        } else {
+            // Menu column; letterboxed on medium/wide portrait windows so buttons and stat
+            // cards keep a readable measure.
+            DesktopMaxWidthContainer(Modifier.padding(padding)) {
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(Spacing.lg),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(Spacing.md),
+                ) {
+                    HomeActionsColumn(
+                        hasActiveGame = hasActiveGame,
+                        onContinue = { backStack.add(Route.Game(uiState.config)) },
+                        onNewGame = { showConfig = true },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    HomeStatsSection(
+                        sizeStats = sizeStats,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
             }
         }
@@ -118,13 +136,103 @@ fun HomeScreen(
 }
 
 @Composable
-private fun SizeStatsCard(
-    size: BoardSize,
-    viewModel: MinesweeperViewModel,
+private fun HomeActionsColumn(
+    hasActiveGame: Boolean,
+    onContinue: () -> Unit,
+    onNewGame: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val stats = viewModel.getSizeStats(size)
-    Card(modifier) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Spacing.md),
+    ) {
+        ExpandVisibility(visible = hasActiveGame) {
+            Button(
+                onClick = onContinue,
+                modifier = Modifier.fillMaxWidth().heightIn(min = MinTouchTarget),
+            ) {
+                Text(
+                    stringResource(UiR.string.continue_label),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        Button(
+            onClick = onNewGame,
+            modifier = Modifier.fillMaxWidth().heightIn(min = MinTouchTarget),
+        ) {
+            Text(
+                stringResource(UiR.string.new_game),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun HomeStatsSection(
+    sizeStats: Map<BoardSize, GameStats>,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+    ) {
+        Text(
+            text = stringResource(R.string.stats_heading),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.semantics { heading() },
+        )
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        ) {
+            BoardSize.entries.forEach { size ->
+                SizeStatsCard(
+                    size = size,
+                    stats = sizeStats[size] ?: GameStats(),
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SizeStatsCard(
+    size: BoardSize,
+    stats: GameStats,
+    modifier: Modifier = Modifier,
+) {
+    val sizeName = size.displayName()
+    val summaryDescription =
+        if (stats.bestTimeSeconds < Int.MAX_VALUE) {
+            stringResource(
+                R.string.cd_size_stats_with_best,
+                sizeName,
+                stats.gamesWon,
+                stats.gamesPlayed,
+                formatDuration(stats.bestTimeSeconds),
+            )
+        } else {
+            stringResource(
+                R.string.cd_size_stats,
+                sizeName,
+                stats.gamesWon,
+                stats.gamesPlayed,
+            )
+        }
+    Card(
+        modifier.semantics(mergeDescendants = true) {
+            contentDescription = summaryDescription
+        },
+    ) {
         Column(
             Modifier
                 .padding(Spacing.md)
@@ -133,7 +241,7 @@ private fun SizeStatsCard(
             verticalArrangement = Arrangement.spacedBy(Spacing.xs),
         ) {
             Text(
-                size.displayName(),
+                sizeName,
                 style = MaterialTheme.typography.titleSmall,
                 textAlign = TextAlign.Center,
                 maxLines = 1,

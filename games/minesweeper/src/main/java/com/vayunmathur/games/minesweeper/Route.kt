@@ -12,11 +12,13 @@ sealed interface Route : NavKey {
     data object Home : Route
 
     /**
-     * Carries the [GameConfig] so the board can deal itself a field if it is ever entered without one
-     * in memory — the ViewModel holds the field but nothing restores it after process death.
+     * Carries the [GameConfig] so the board can restore the saved in-progress field for that
+     * variant (or deal a fresh one when none exists) after process death.
      */
     @Serializable
-    data class Game(val config: GameConfig) : Route
+    data class Game(
+        val config: GameConfig,
+    ) : Route
 
     /** Destination for the shared game-center screen. */
     @Serializable

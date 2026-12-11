@@ -10,15 +10,17 @@ import com.vayunmathur.games.minesweeper.data.MinesweeperGameState
  * subtly wrong — can be unit tested without an Android dependency.
  */
 object MinesweeperRules {
-
     /**
      * Reveals [index] and, when it sees no mines, everything reachable from it.
      *
      * Flagged cells are skipped: the player has asserted a mine there, and opening it from a cascade
      * would throw away that judgement (and usually end the game). Revealing a mine loses.
      */
-    fun reveal(state: MinesweeperGameState, index: Int): MinesweeperGameState {
-        if (state.isOver || index !in 0 until state.cellCount || state.revealed[index] || state.flagged[index]) return state
+    fun reveal(
+        state: MinesweeperGameState,
+        index: Int,
+    ): MinesweeperGameState {
+        if (!canReveal(state, index)) return state
 
         if (state.mines[index]) {
             return state.copy(
@@ -59,7 +61,10 @@ object MinesweeperRules {
      * Only unrevealed cells can be flagged; a revealed cell's state is already known, so flagging it
      * would be meaningless and would corrupt the remaining-mines count.
      */
-    fun toggleFlag(state: MinesweeperGameState, index: Int): MinesweeperGameState {
+    fun toggleFlag(
+        state: MinesweeperGameState,
+        index: Int,
+    ): MinesweeperGameState {
         if (state.isOver || index !in 0 until state.cellCount || state.revealed[index]) return state
         return state.copy(flagged = state.flagged.replacing(index, !state.flagged[index]))
     }
@@ -72,7 +77,10 @@ object MinesweeperRules {
      * chord uncovers a mine and the game is lost, which is the accepted risk that makes it a
      * meaningful shortcut rather than a free action.
      */
-    fun chord(state: MinesweeperGameState, index: Int): MinesweeperGameState {
+    fun chord(
+        state: MinesweeperGameState,
+        index: Int,
+    ): MinesweeperGameState {
         if (state.isOver || index !in 0 until state.cellCount || !state.revealed[index]) return state
         val count = state.neighbourCounts[index]
         if (count == 0) return state
@@ -88,6 +96,14 @@ object MinesweeperRules {
             }
         }
         return next.settleIfCleared()
+    }
+
+    private fun canReveal(
+        state: MinesweeperGameState,
+        index: Int,
+    ): Boolean {
+        if (state.isOver || index !in 0 until state.cellCount) return false
+        return !state.revealed[index] && !state.flagged[index]
     }
 
     /**
@@ -106,5 +122,7 @@ object MinesweeperRules {
 }
 
 /** [this] with [index] replaced by [value]. */
-internal fun <T> List<T>.replacing(index: Int, value: T): List<T> =
-    toMutableList().also { it[index] = value }
+internal fun <T> List<T>.replacing(
+    index: Int,
+    value: T,
+): List<T> = toMutableList().also { it[index] = value }

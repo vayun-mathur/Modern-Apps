@@ -21,10 +21,12 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -35,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import com.vayunmathur.games.minesweeper.R
 import com.vayunmathur.games.minesweeper.data.GameOutcome
 import com.vayunmathur.games.minesweeper.data.MinesweeperGameState
+import com.vayunmathur.games.minesweeper.data.TapMode
 import com.vayunmathur.library.ui.IconClear
 import com.vayunmathur.library.ui.IconFlag
 import com.vayunmathur.library.ui.IconMine
@@ -55,6 +58,7 @@ import com.vayunmathur.library.ui.rememberHaptics
  * delivering the tap that would open the cell.
  *
  * @param onLongPress returns whether a flag actually changed; the press buzzes only then.
+ * @param tapMode current tap mode, used for contextual TalkBack action labels on cells.
  */
 @Composable
 fun MineFieldGrid(
@@ -62,6 +66,7 @@ fun MineFieldGrid(
     onTap: (Int) -> Unit,
     onLongPress: (Int) -> Boolean,
     modifier: Modifier = Modifier,
+    tapMode: TapMode = TapMode.DIG,
 ) {
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         // Whole pixels: a fractional dp cell rounds up per cell, and 18 rounded-up rows overflow
@@ -77,6 +82,7 @@ fun MineFieldGrid(
                         MineCell(
                             game = game,
                             index = index,
+                            tapMode = tapMode,
                             onTap = { onTap(index) },
                             onLongPress = { onLongPress(index) },
                             cell = cell,
@@ -93,6 +99,7 @@ fun MineFieldGrid(
 private fun MineCell(
     game: MinesweeperGameState,
     index: Int,
+    tapMode: TapMode,
     onTap: () -> Unit,
     onLongPress: () -> Boolean,
     cell: Dp,
@@ -109,6 +116,7 @@ private fun MineCell(
     val isMine = game.mines[index]
     val count = game.neighbourCounts[index]
     val lost = game.outcome == GameOutcome.LOST
+    val isExploded = index == game.explodedAt
 
     // Mines are hidden during play - they are the thing being deduced. On a loss the field is opened
     // up; on a win the mines are shown as the flags the player earned rather than as bare mines.
@@ -118,25 +126,45 @@ private fun MineCell(
     // out, as in classic Minesweeper, so the player can see which deductions failed.
     val wrongFlag = showFlag && lost && !isMine
 
-    val background = when {
-        index == game.explodedAt -> scheme.error
-        revealed || showMine -> scheme.surfaceContainerLowest
-        else -> scheme.surfaceContainerHighest
-    }
+    val background =
+        when {
+            isExploded -> scheme.error
+            revealed || showMine -> scheme.surfaceContainerLowest
+            else -> scheme.surfaceContainerHighest
+        }
 
-    val position = stringResource(
-        R.string.cd_position,
-        index / game.cols + 1,
-        index % game.cols + 1,
-    )
-    val stateWord = when {
-        showMine -> stringResource(R.string.cd_mine)
-        wrongFlag -> stringResource(R.string.cd_wrong_flag)
-        showFlag -> stringResource(R.string.cd_flagged)
-        !revealed -> stringResource(R.string.cd_covered)
-        count == 0 -> stringResource(R.string.cd_empty)
-        else -> pluralStringResource(R.plurals.cd_count, count, count)
-    }
+    val position =
+        stringResource(
+            R.string.cd_position,
+            index / game.cols + 1,
+            index % game.cols + 1,
+        )
+    val stateWord =
+        when {
+            isExploded -> stringResource(R.string.cd_exploded_mine)
+            showMine -> stringResource(R.string.cd_mine)
+            wrongFlag -> stringResource(R.string.cd_wrong_flag)
+            showFlag -> stringResource(R.string.cd_flagged)
+            !revealed -> stringResource(R.string.cd_covered)
+            count == 0 -> stringResource(R.string.cd_empty)
+            else -> pluralStringResource(R.plurals.cd_count, count, count)
+        }
+    val digLabel = stringResource(R.string.cd_action_dig)
+    val flagLabel = stringResource(R.string.cd_action_flag)
+    val chordLabel = stringResource(R.string.cd_action_chord)
+    val tapActionLabel =
+        when {
+            !game.started -> digLabel
+            revealed -> chordLabel
+            tapMode == TapMode.FLAG -> flagLabel
+            else -> digLabel
+        }
+    val longPressActionLabel =
+        when {
+            tapMode == TapMode.DIG -> flagLabel
+            revealed -> chordLabel
+            else -> digLabel
+        }
 
     Box(
         modifier
@@ -153,42 +181,50 @@ private fun MineCell(
                         if (currentOnLongPress()) haptics.longPress()
                     },
                 )
-            }
-            .clearAndSetSemantics {
+            }.clearAndSetSemantics {
                 contentDescription = "$position, $stateWord"
-                // Screen-reader activation. Semantics-only on purpose: a clickable
-                // modifier would also deliver a tap on press-and-hold and break the
-                // tap/long-press split that detectTapGestures above preserves.
-                onClick { onTap(); true }
-                onLongClick {
-                    if (onLongPress()) haptics.longPress()
-                    true
+                if (!game.isOver) {
+                    role = Role.Button
+                    // Screen-reader activation. Semantics-only on purpose: a clickable
+                    // modifier would also deliver a tap on press-and-hold and break the
+                    // tap/long-press split that detectTapGestures above preserves.
+                    onClick(label = tapActionLabel) {
+                        currentOnTap()
+                        true
+                    }
+                    onLongClick(label = longPressActionLabel) {
+                        if (currentOnLongPress()) haptics.longPress()
+                        true
+                    }
                 }
             },
         contentAlignment = Alignment.Center,
     ) {
         when {
-            showMine -> IconMine(
-                Modifier.fillMaxSize(0.7f),
-                tint = if (index == game.explodedAt) scheme.onError else scheme.onSurfaceVariant,
-            )
+            showMine ->
+                IconMine(
+                    Modifier.fillMaxSize(0.7f),
+                    tint = if (isExploded) scheme.onError else scheme.onSurfaceVariant,
+                )
 
-            wrongFlag -> Box(Modifier.fillMaxSize(0.65f), contentAlignment = Alignment.Center) {
-                IconFlag(Modifier.fillMaxSize(), tint = scheme.error.copy(alpha = WRONG_FLAG_ALPHA))
-                IconClear(Modifier.fillMaxSize(), tint = scheme.onSurface, contentDescription = null)
-            }
+            wrongFlag ->
+                Box(Modifier.fillMaxSize(0.65f), contentAlignment = Alignment.Center) {
+                    IconFlag(Modifier.fillMaxSize(), tint = scheme.error.copy(alpha = WRONG_FLAG_ALPHA))
+                    IconClear(Modifier.fillMaxSize(), tint = scheme.onSurface, contentDescription = null)
+                }
 
             showFlag -> IconFlag(Modifier.fillMaxSize(0.65f), tint = scheme.error)
 
-            revealed && count > 0 -> Text(
-                text = count.toString(),
-                color = countColor(count, dark = scheme.surfaceContainerLowest.luminance() < HALF),
-                fontWeight = FontWeight.Bold,
-                // 15sp follows the font setting only until the digit fills the cell: a Large
-                // field's ~27dp cells overflowed at 200% font, and the number spilled out.
-                fontSize = density.fitSp(15.sp, (cell - CellGap * 2).coerceAtLeast(1.dp) * COUNT_CELL_FRACTION),
-                lineHeight = COUNT_LINE_EM.em,
-            )
+            revealed && count > 0 ->
+                Text(
+                    text = count.toString(),
+                    color = countColor(count, dark = scheme.surfaceContainerLowest.luminance() < HALF),
+                    fontWeight = FontWeight.Bold,
+                    // 15sp follows the font setting only until the digit fills the cell: a Large
+                    // field's ~27dp cells overflowed at 200% font, and the number spilled out.
+                    fontSize = density.fitSp(15.sp, (cell - CellGap * 2).coerceAtLeast(1.dp) * COUNT_CELL_FRACTION),
+                    lineHeight = COUNT_LINE_EM.em,
+                )
         }
     }
 }
@@ -212,8 +248,10 @@ private const val COUNT_LINE_EM = 1.15f
  * [preferred], unless at the current font scale it would render taller than [cap] — then [cap].
  * Compared in pixels, so Android 14's non-linear font scaling is handled.
  */
-private fun Density.fitSp(preferred: TextUnit, cap: Dp): TextUnit =
-    if (preferred.toPx() > cap.toPx()) cap.toSp() else preferred
+private fun Density.fitSp(
+    preferred: TextUnit,
+    cap: Dp,
+): TextUnit = if (preferred.toPx() > cap.toPx()) cap.toSp() else preferred
 
 /**
  * The traditional per-number colours, as a fixed palette with a light and a dark variant.
@@ -225,15 +263,31 @@ private fun Density.fitSp(preferred: TextUnit, cap: Dp): TextUnit =
  * revealed-cell background of its variant. The variant follows the cell background rather than the
  * system setting, so an app-level theme override is respected.
  */
-internal fun countColor(count: Int, dark: Boolean): Color =
-    (if (dark) DarkCounts else LightCounts)[(count - 1).coerceIn(0, LightCounts.lastIndex)]
+internal fun countColor(
+    count: Int,
+    dark: Boolean,
+): Color = (if (dark) DarkCounts else LightCounts)[(count - 1).coerceIn(0, LightCounts.lastIndex)]
 
-private val LightCounts = listOf(
-    Color(0xFF1565C0), Color(0xFF2E7D32), Color(0xFFC62828), Color(0xFF6A1B9A),
-    Color(0xFFA15C00), Color(0xFF00838F), Color(0xFF212121), Color(0xFF757575),
-)
+private val LightCounts =
+    listOf(
+        Color(0xFF1565C0),
+        Color(0xFF2E7D32),
+        Color(0xFFC62828),
+        Color(0xFF6A1B9A),
+        Color(0xFFA15C00),
+        Color(0xFF00838F),
+        Color(0xFF212121),
+        Color(0xFF757575),
+    )
 
-private val DarkCounts = listOf(
-    Color(0xFF82B1FF), Color(0xFF81C784), Color(0xFFFF8A80), Color(0xFFCE93D8),
-    Color(0xFFFFB74D), Color(0xFF4DD0E1), Color(0xFFF5F5F5), Color(0xFF9E9E9E),
-)
+private val DarkCounts =
+    listOf(
+        Color(0xFF82B1FF),
+        Color(0xFF81C784),
+        Color(0xFFFF8A80),
+        Color(0xFFCE93D8),
+        Color(0xFFFFB74D),
+        Color(0xFF4DD0E1),
+        Color(0xFFF5F5F5),
+        Color(0xFF9E9E9E),
+    )
