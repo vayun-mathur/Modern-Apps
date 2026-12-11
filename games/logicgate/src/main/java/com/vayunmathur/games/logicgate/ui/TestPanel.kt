@@ -21,15 +21,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.games.logicgate.R
 import com.vayunmathur.games.logicgate.domain.model.Pin
@@ -51,28 +56,34 @@ import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 
 /**
- * Test results under the board. Collapsed it is one status line; expanded it lists every row with
- * inputs, wanted and actual outputs. Tapping a row probes it, putting that row's values on the
- * wires; sequential levels step tick by tick with ◀ ▶.
+ * Test results under the board (or beside it on wide screens). Collapsed it is one status line;
+ * expanded it lists every row with inputs, wanted and actual outputs. Tapping a row probes it,
+ * putting that row's values on the wires; sequential levels step tick by tick with ◀ ▶.
  */
 @Composable
 fun TestPanel(
     state: GameUiState,
     actions: LogicActions,
     modifier: Modifier = Modifier,
+    tallList: Boolean = false,
 ) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
+    var expanded by rememberSaveable(state.level?.id) { mutableStateOf(false) }
     val verify = state.verify
     if (state.level == null) {
         SandboxStatus(state, modifier)
         return
     }
+    val expandStateDesc =
+        stringResource(if (expanded) R.string.lg_cd_tests_expanded else R.string.lg_cd_tests_collapsed)
+    val toggleLabel = stringResource(R.string.lg_cd_toggle_tests)
     Surface(modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface) {
         Column {
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .clickable { expanded = !expanded }
+                    .heightIn(min = MIN_TOUCH_TARGET)
+                    .clickable(role = Role.Button, onClickLabel = toggleLabel) { expanded = !expanded }
+                    .semantics { stateDescription = expandStateDesc }
                     .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
@@ -99,7 +110,7 @@ fun TestPanel(
                     style = MaterialTheme.typography.titleSmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
                 )
                 Text(
                     stringResource(R.string.lg_cost, state.cost),
@@ -108,13 +119,24 @@ fun TestPanel(
                     softWrap = false,
                 )
                 StarRating(state.stars, size = 16.dp)
-                if (expanded) IconKeyboardArrowDown() else IconKeyboardArrowUp()
+                if (expanded) {
+                    IconKeyboardArrowDown(Modifier.clearAndSetSemantics {})
+                } else {
+                    IconKeyboardArrowUp(Modifier.clearAndSetSemantics {})
+                }
             }
             ExpandVisibility(expanded) {
                 Column(Modifier.padding(horizontal = Spacing.lg).padding(bottom = Spacing.sm)) {
                     Notes(state)
                     ProbeControls(state, actions)
-                    if (verify != null) CaseList(state, verify.cases, actions)
+                    if (verify != null) {
+                        CaseList(
+                            state = state,
+                            cases = verify.cases,
+                            actions = actions,
+                            maxHeight = if (tallList) TALL_LIST_MAX_HEIGHT else LIST_MAX_HEIGHT,
+                        )
+                    }
                 }
             }
         }
@@ -128,7 +150,7 @@ private fun SandboxStatus(
 ) {
     Surface(modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface) {
         Row(
-            Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm),
+            Modifier.heightIn(min = MIN_TOUCH_TARGET).padding(horizontal = Spacing.lg, vertical = Spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
@@ -158,6 +180,7 @@ private fun Notes(state: GameUiState) {
             stringResource(R.string.lg_oscillating),
             color = MaterialTheme.colorScheme.error,
             style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
     }
     if (verify.problem == VerifyProblem.NO_RAM) {
@@ -165,6 +188,7 @@ private fun Notes(state: GameUiState) {
             stringResource(R.string.lg_no_ram),
             color = MaterialTheme.colorScheme.error,
             style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
     }
 }
@@ -188,8 +212,14 @@ private fun ProbeControls(
             )
             return@Row
         }
+        val prevLabel = stringResource(R.string.lg_cd_prev_test)
+        val nextLabel = stringResource(R.string.lg_cd_next_test)
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { actions.probe(probe - 1) }, enabled = probe > 0) { IconKeyboardArrowLeft() }
+            IconButton(
+                onClick = { actions.probe(probe - 1) },
+                enabled = probe > 0,
+                modifier = Modifier.semantics { contentDescription = prevLabel },
+            ) { IconKeyboardArrowLeft(Modifier.clearAndSetSemantics {}) }
             val title =
                 state.verify
                     ?.cases
@@ -203,8 +233,12 @@ private fun ProbeControls(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
             )
-            IconButton(onClick = { actions.probe(probe + 1) }, enabled = probe + 1 < total) {
-                IconKeyboardArrowRight()
+            IconButton(
+                onClick = { actions.probe(probe + 1) },
+                enabled = probe + 1 < total,
+                modifier = Modifier.semantics { contentDescription = nextLabel },
+            ) {
+                IconKeyboardArrowRight(Modifier.clearAndSetSemantics {})
             }
         }
         TextButton(onClick = { actions.probe(null) }) {
@@ -218,6 +252,7 @@ private fun CaseList(
     state: GameUiState,
     cases: List<CaseResult>,
     actions: LogicActions,
+    maxHeight: Dp,
 ) {
     val listState = rememberLazyListState()
     LaunchedEffect(state.probeCase) { state.probeCase?.let { listState.animateScrollToItem(it) } }
@@ -227,7 +262,7 @@ private fun CaseList(
         background = Color.Transparent,
         actualColor = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    LazyColumn(Modifier.heightIn(max = LIST_MAX_HEIGHT), state = listState) {
+    LazyColumn(Modifier.heightIn(max = maxHeight), state = listState) {
         itemsIndexed(cases) { i, c ->
             val background =
                 when {
@@ -247,6 +282,7 @@ private fun CaseList(
                 actualColor = if (c.ok) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
                 modifier =
                     Modifier
+                        .heightIn(min = MIN_TOUCH_TARGET)
                         .clickable(onClick = toggleProbe)
                         .clearAndSetSemantics {
                             contentDescription = described
@@ -281,6 +317,7 @@ private fun CaseRow(
             .fillMaxWidth()
             .background(background)
             .padding(vertical = Spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
         val style = MaterialTheme.typography.bodySmall
@@ -304,5 +341,7 @@ private fun CaseRow(
     }
 }
 
+private val MIN_TOUCH_TARGET = 48.dp
 private val LIST_MAX_HEIGHT = 200.dp
+private val TALL_LIST_MAX_HEIGHT = 360.dp
 private const val TITLE_WEIGHT = 3f

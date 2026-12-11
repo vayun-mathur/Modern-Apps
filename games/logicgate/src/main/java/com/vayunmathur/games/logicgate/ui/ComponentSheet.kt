@@ -14,12 +14,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.games.logicgate.R
@@ -59,8 +63,8 @@ fun ComponentSheet(
     val mode = state.sandbox ?: return
     var name by rememberSaveable(mode.id) { mutableStateOf(mode.name) }
     var group by rememberSaveable(mode.id) { mutableStateOf(mode.group) }
-    val pinNames = remember(mode.id) { mutableStateMapOf<NodeId, String>() }
-    var confirmDelete by remember { mutableStateOf(false) }
+    val pinNames = rememberSaveable(mode.id, saver = PinNamesSaver) { mutableStateMapOf<NodeId, String>() }
+    var confirmDelete by rememberSaveable(mode.id) { mutableStateOf(false) }
     val groups =
         remember(state.catalog) {
             state.catalog.customs
@@ -110,7 +114,11 @@ fun ComponentSheet(
                     }
                 }
             }
-            Text(stringResource(R.string.lg_component_pins), style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(R.string.lg_component_pins),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.semantics { heading() },
+            )
             Text(
                 stringResource(R.string.lg_component_pins_hint),
                 style = MaterialTheme.typography.bodySmall,
@@ -177,10 +185,33 @@ private fun PinRow(
             modifier = Modifier.weight(1f),
         )
         IconButton(onClick = onDelete, modifier = Modifier.semantics { contentDescription = deleteDescription }) {
-            IconDelete(tint = MaterialTheme.colorScheme.error)
+            IconDelete(Modifier.clearAndSetSemantics {}, tint = MaterialTheme.colorScheme.error)
         }
     }
 }
+
+private val PinNamesSaver =
+    listSaver<SnapshotStateMap<NodeId, String>, Any>(
+        save = { map ->
+            buildList(map.size * 2) {
+                for ((id, label) in map) {
+                    add(id.raw)
+                    add(label)
+                }
+            }
+        },
+        restore = { saved ->
+            mutableStateMapOf<NodeId, String>().apply {
+                var i = 0
+                while (i + 1 < saved.size) {
+                    val rawId = saved[i] as? Int
+                    val label = saved[i + 1] as? String
+                    if (rawId != null && label != null) put(NodeId(rawId), label)
+                    i += 2
+                }
+            }
+        },
+    )
 
 private fun pinOf(
     board: Board,

@@ -9,6 +9,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.games.logicgate.R
 import com.vayunmathur.games.logicgate.domain.model.ChipInfo
@@ -44,6 +46,7 @@ fun ChipInfoSheet(
                 style = MaterialTheme.typography.headlineSmall,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { heading() },
             )
             Text(
                 stringResource(R.string.lg_cost, chip.nandCost),

@@ -9,14 +9,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -26,12 +28,14 @@ import com.vayunmathur.games.logicgate.platform.LevelCard
 import com.vayunmathur.games.logicgate.platform.ProgressionUiState
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Card
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.IconLock
 import com.vayunmathur.library.ui.LinearProgressIndicator
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.adaptiveGridCells
 import com.vayunmathur.library.ui.game.GameTopBarActions
 
 /** The level map: chapters in order, each level with its lock, stars and best cost. */
@@ -47,23 +51,27 @@ fun ProgressionScreen(
         modifier = modifier,
         actions = { GameTopBarActions(onOpenGameCenter = onOpenGameCenter) },
     ) { padding ->
-        LazyColumn(
-            Modifier.fillMaxSize(),
-            contentPadding =
-                PaddingValues(
-                    start = Spacing.lg,
-                    end = Spacing.lg,
-                    top = padding.calculateTopPadding() + Spacing.sm,
-                    bottom = padding.calculateBottomPadding() + Spacing.xl,
-                ),
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-        ) {
-            item(key = "header") { Header(state) }
-            for (chapter in Chapter.entries) {
-                val cards = state.levels.filter { it.chapter == chapter }
-                if (cards.isEmpty()) continue
-                item(key = chapter.name) { ChapterHeader(chapter) }
-                items(cards, key = { it.id }) { card -> LevelRow(card, onOpenLevel) }
+        DesktopMaxWidthContainer(maxWidth = LEVEL_GRID_MAX_WIDTH) {
+            LazyVerticalGrid(
+                columns = adaptiveGridCells(LEVEL_CARD_MIN_WIDTH),
+                modifier = Modifier.fillMaxSize(),
+                contentPadding =
+                    PaddingValues(
+                        start = Spacing.lg,
+                        end = Spacing.lg,
+                        top = padding.calculateTopPadding() + Spacing.sm,
+                        bottom = padding.calculateBottomPadding() + Spacing.xl,
+                    ),
+                verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            ) {
+                item(key = "header", span = { GridItemSpan(maxLineSpan) }) { Header(state) }
+                for (chapter in Chapter.entries) {
+                    val cards = state.levels.filter { it.chapter == chapter }
+                    if (cards.isEmpty()) continue
+                    item(key = chapter.name, span = { GridItemSpan(maxLineSpan) }) { ChapterHeader(chapter) }
+                    items(cards, key = { it.id }) { card -> LevelRow(card, onOpenLevel) }
+                }
             }
         }
     }
@@ -102,6 +110,7 @@ private fun ChapterHeader(chapter: Chapter) {
             color = MaterialTheme.colorScheme.primary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.semantics { heading() },
         )
         Text(
             stringResource(desc),
@@ -169,3 +178,5 @@ private fun LevelRow(
 }
 
 private val NUMBER_SIZE = 36.dp
+private val LEVEL_CARD_MIN_WIDTH = 260.dp
+private val LEVEL_GRID_MAX_WIDTH = 1080.dp

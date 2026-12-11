@@ -2,6 +2,7 @@ package com.vayunmathur.games.logicgate.platform
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.vayunmathur.games.logicgate.data.CircuitStore
 import com.vayunmathur.games.logicgate.data.ComponentStore
@@ -20,6 +21,8 @@ import com.vayunmathur.games.logicgate.domain.model.PinChips
 import com.vayunmathur.games.logicgate.domain.model.pinRemap
 import com.vayunmathur.games.logicgate.domain.model.remapChipPins
 import com.vayunmathur.games.logicgate.domain.sim.Scoring
+import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -27,19 +30,24 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerializationException
+import java.io.IOException
 import java.util.UUID
 
 /**
  * Owns progression, the player's sandbox components, and the open [editor]. Components are kept
  * in memory and saved as a whole; when an edit moves a component's pins, every circuit that uses
- * it is rewired to follow.
+ * it is rewired to follow. Transient editor UI state (brief visibility, open chip sheet, probed
+ * test row, manual board inputs) is mirrored to [savedStateHandle] to survive process death.
  */
 class LogicViewModel
     @JvmOverloads
     constructor(
         application: Application,
+        private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
         compute: CoroutineDispatcher = Dispatchers.Default,
         private val io: CoroutineDispatcher = Dispatchers.IO,
     ) : AndroidViewModel(application) {
@@ -47,17 +55,10 @@ class LogicViewModel
         private val components = ComponentStore(application, io)
         private val progress = ProgressStore(application)
 
-        val achievementsManager: LogicAchievements =
-            LogicAchievements(
-                application,
-                application.assets
-                    .open("achievements.json")
-                    .bufferedReader()
-                    .use { it.readText() },
-                progress,
-            )
+        private val _achievementsManager = MutableStateFlow<LogicAchievements?>(null)
+        val achievementsManager: StateFlow<LogicAchievements?> = _achievementsManager.asStateFlow()
 
-        val editor = EditorSession(viewModelScope, compute, ::persist, ::recordSolve)
+        val editor = EditorSession(viewModelScope, compute, ::persist, ::recordSolve, ::saveUiState)
         val game: StateFlow<GameUiState?> = editor.state
 
         private val _progression = MutableStateFlow(ProgressionUiState())
@@ -78,16 +79,49 @@ class LogicViewModel
         init {
             viewModelScope.launch {
                 try {
-                    setCustoms(withContext(io) { components.load() }, save = false)
+                    val loaded =
+                        withContext(io) {
+                            try {
+                                components.load()
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: IOException) {
+                                Log.error(TAG, "Failed to load sandbox components", e)
+                                emptyList()
+                            }
+                        }
+                    setCustoms(loaded, save = false)
                 } finally {
                     componentsLoaded.complete(Unit)
                 }
                 refreshProgression()
-                withContext(io) { achievementsManager.checkExistingAchievements() }
+                val manager = withContext(io) { loadAchievements(application) }
+                if (!isActive) {
+                    manager?.close()
+                    return@launch
+                }
+                _achievementsManager.value = manager
+                if (manager != null) {
+                    withContext(io) { manager.checkExistingAchievements() }
+                }
             }
         }
 
-        fun dismissAchievement() = achievementsManager.dismissNotification()
+        fun dismissAchievement() = _achievementsManager.value?.dismissNotification()
+
+        /** Flushes any debounced circuit or component writes immediately, e.g. on ON_STOP. */
+        fun flushPendingSaves() {
+            circuits.flushNow()
+            components.flushNow()
+        }
+
+        override fun onCleared() {
+            super.onCleared()
+            openJob?.cancel()
+            circuits.flushAndClose()
+            components.flushAndClose()
+            _achievementsManager.value?.close()
+        }
 
         fun openLevel(id: String) {
             if (game.value?.level?.id == id && game.value?.catalog === _catalog.value) return
@@ -97,28 +131,53 @@ class LogicViewModel
             openJob =
                 viewModelScope.launch {
                     componentsLoaded.await()
-                    val saved = withContext(io) { circuits.load(id) }
-                    val firstVisit = withContext(io) { progress.markBriefSeen(id) }
+                    val saved =
+                        withContext(io) {
+                            try {
+                                circuits.load(id)
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: IOException) {
+                                Log.error(TAG, "Failed to load saved circuit for level $id", e)
+                                null
+                            }
+                        }
+                    val firstVisit =
+                        withContext(io) {
+                            try {
+                                progress.markBriefSeen(id)
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: IOException) {
+                                Log.error(TAG, "Failed to mark brief seen for level $id", e)
+                                false
+                            }
+                        }
                     val catalog = _catalog.value
                     val circuit = (saved ?: Circuit.forLevel(level.io)).sanitized(level.io, catalog.lookup(level.io))
                     val chips = levelChips(level, catalog)
+                    val target = LEVEL_TARGET_PREFIX + id
+                    val restored = restoreUiState(target, level.inputs.size, firstVisit, chips)
                     val state =
                         GameUiState(
                             mode = EditorMode.Level(level),
                             board = Board(circuit, level.io),
                             catalog = catalog,
                             chips = chips,
-                            manualInputs = List(level.inputs.size) { 0 },
+                            manualInputs = restored.manualInputs,
                             tray = ChipGroups.sections(chips, catalog),
                             defaultGroup = TrayGroup.Builtin(level.chapter),
+                            probeCase = restored.probeCase,
                             bestCost =
                                 _progression.value.levels
                                     .firstOrNull { it.id == id }
                                     ?.bestCost,
-                            showBrief = firstVisit,
+                            showBrief = restored.showBrief,
+                            infoChip = restored.infoChip,
                             fitToken = ++fitToken,
                             nextLevelId = LevelRegistry.next(id)?.id,
                         )
+                    saveUiState(state)
                     editor.open(state.copy(cost = cost(state, circuit)))
                 }
         }
@@ -144,19 +203,23 @@ class LogicViewModel
             val pins = chip.board.io
             val board = chip.board.copy(circuit = chip.board.circuit.sanitized(pins, catalog.lookup(pins)))
             val chips = sandboxChips(id, catalog)
+            val target = COMPONENT_TARGET_PREFIX + id
+            val restored = restoreUiState(target, board.io.inputs.size, id == justCreated, chips)
             val state =
                 GameUiState(
                     mode = EditorMode.Sandbox(id, chip.name, chip.group),
                     board = board,
                     catalog = catalog,
                     chips = chips,
-                    manualInputs = List(board.io.inputs.size) { 0 },
+                    manualInputs = restored.manualInputs,
                     tray = ChipGroups.sections(chips, catalog),
                     defaultGroup = TrayGroup.Builtin(Chapter.BASICS),
-                    showBrief = id == justCreated,
+                    showBrief = restored.showBrief,
+                    infoChip = restored.infoChip,
                     fitToken = ++fitToken,
                 )
             justCreated = null
+            saveUiState(state)
             editor.open(state.copy(cost = cost(state, board.circuit)))
         }
 
@@ -177,6 +240,9 @@ class LogicViewModel
             if (game.value?.sandbox?.id == id) {
                 openJob?.cancel()
                 editor.open(null)
+            }
+            if (savedStateHandle.get<String>(KEY_TARGET) == COMPONENT_TARGET_PREFIX + id) {
+                clearSavedUiState()
             }
             setCustoms(_catalog.value.customs.filterNot { it.id == id })
         }
@@ -205,7 +271,15 @@ class LogicViewModel
             setCustoms(customs)
             editor.update { if (it.sandbox?.id == chip.id) it.copy(catalog = _catalog.value) else it }
             if (remap != null) {
-                viewModelScope.launch(io) { circuits.rewriteAll { it.remapChipPins(chip.id, remap) } }
+                viewModelScope.launch(io) {
+                    try {
+                        circuits.rewriteAll { it.remapChipPins(chip.id, remap) }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: IOException) {
+                        Log.error(TAG, "Failed to rewrite circuits after pin remap for ${chip.id}", e)
+                    }
+                }
             }
         }
 
@@ -249,7 +323,7 @@ class LogicViewModel
             viewModelScope.launch {
                 withContext(io) {
                     progress.record(level.id, state.cost)
-                    achievementsManager.checkExistingAchievements()
+                    _achievementsManager.value?.checkExistingAchievements()
                 }
                 refreshProgression()
             }
@@ -274,5 +348,84 @@ class LogicViewModel
                     },
                 )
             editor.update { s -> s.level?.let { s.copy(bestCost = best[it.id]) } ?: s }
+        }
+
+        private fun loadAchievements(application: Application): LogicAchievements? =
+            try {
+                val json =
+                    application.assets
+                        .open("achievements.json")
+                        .bufferedReader()
+                        .use { it.readText() }
+                LogicAchievements(application, json, progress)
+            } catch (e: IOException) {
+                Log.error(TAG, "Failed to read achievements.json", e)
+                null
+            } catch (e: SerializationException) {
+                Log.error(TAG, "Failed to parse achievements.json", e)
+                null
+            }
+
+        private data class RestoredUiState(
+            val manualInputs: List<Int>,
+            val probeCase: Int?,
+            val showBrief: Boolean,
+            val infoChip: ChipSpec?,
+        )
+
+        private fun restoreUiState(
+            target: String,
+            inputCount: Int,
+            defaultShowBrief: Boolean,
+            chips: List<ChipSpec>,
+        ): RestoredUiState {
+            if (savedStateHandle.get<String>(KEY_TARGET) != target) {
+                return RestoredUiState(
+                    manualInputs = List(inputCount) { 0 },
+                    probeCase = null,
+                    showBrief = defaultShowBrief,
+                    infoChip = null,
+                )
+            }
+            val savedInputs = savedStateHandle.get<IntArray>(KEY_MANUAL_INPUTS)
+            val manualInputs = List(inputCount) { i -> savedInputs?.getOrNull(i) ?: 0 }
+            val probeCase = savedStateHandle.get<Int>(KEY_PROBE_CASE)?.takeIf { it >= 0 }
+            val showBrief = savedStateHandle.get<Boolean>(KEY_SHOW_BRIEF) ?: defaultShowBrief
+            val infoChipId = savedStateHandle.get<String>(KEY_INFO_CHIP)
+            val infoChip = infoChipId?.let { id -> chips.firstOrNull { it.id == id } }
+            return RestoredUiState(manualInputs, probeCase, showBrief, infoChip)
+        }
+
+        private fun saveUiState(state: GameUiState) {
+            val target =
+                when (val mode = state.mode) {
+                    is EditorMode.Level -> LEVEL_TARGET_PREFIX + mode.def.id
+                    is EditorMode.Sandbox -> COMPONENT_TARGET_PREFIX + mode.id
+                }
+            savedStateHandle[KEY_TARGET] = target
+            savedStateHandle[KEY_MANUAL_INPUTS] = state.manualInputs.toIntArray()
+            savedStateHandle[KEY_PROBE_CASE] = state.probeCase ?: NO_PROBE_CASE
+            savedStateHandle[KEY_SHOW_BRIEF] = state.showBrief
+            savedStateHandle[KEY_INFO_CHIP] = state.infoChip?.id
+        }
+
+        private fun clearSavedUiState() {
+            savedStateHandle.remove<String>(KEY_TARGET)
+            savedStateHandle.remove<IntArray>(KEY_MANUAL_INPUTS)
+            savedStateHandle.remove<Int>(KEY_PROBE_CASE)
+            savedStateHandle.remove<Boolean>(KEY_SHOW_BRIEF)
+            savedStateHandle.remove<String>(KEY_INFO_CHIP)
+        }
+
+        private companion object {
+            const val TAG = "LogicViewModel"
+            const val LEVEL_TARGET_PREFIX = "level:"
+            const val COMPONENT_TARGET_PREFIX = "component:"
+            const val KEY_TARGET = "lg_editor_target"
+            const val KEY_MANUAL_INPUTS = "lg_editor_manual_inputs"
+            const val KEY_PROBE_CASE = "lg_editor_probe_case"
+            const val KEY_SHOW_BRIEF = "lg_editor_show_brief"
+            const val KEY_INFO_CHIP = "lg_editor_info_chip"
+            const val NO_PROBE_CASE = -1
         }
     }

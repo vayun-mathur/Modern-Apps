@@ -11,13 +11,16 @@ import com.vayunmathur.games.logicgate.domain.model.PinRef
 import com.vayunmathur.games.logicgate.domain.model.PinSide
 import com.vayunmathur.games.logicgate.domain.model.Point
 import com.vayunmathur.games.logicgate.domain.model.Wire
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.DataStoreUtils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
@@ -25,6 +28,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import java.io.IOException
 import kotlin.coroutines.coroutineContext
 
 /** Saved node. [kind] is `gate`, `in` or `out`. */
@@ -75,8 +79,13 @@ class CircuitStore(
     context: Context,
     dispatcher: CoroutineDispatcher,
 ) {
-    private val ds = DataStoreUtils.getInstance(context)
-    private val scope = CoroutineScope(SupervisorJob() + dispatcher)
+    private val appContext = context.applicationContext
+    private val ds by lazy { DataStoreUtils.getInstance(appContext) }
+    private val exceptionHandler =
+        CoroutineExceptionHandler { _, throwable ->
+            Log.error(TAG, "Unexpected circuit persistence error", throwable)
+        }
+    private val scope = CoroutineScope(SupervisorJob() + dispatcher + exceptionHandler)
     private val json = Json { ignoreUnknownKeys = true }
     private val lock = Any()
     private val latest = mutableMapOf<String, CircuitDto>()
@@ -97,6 +106,38 @@ class CircuitStore(
                 scope.launch {
                     delay(SAVE_DEBOUNCE_MS)
                     writePending()
+                }
+        }
+    }
+
+    /** Flushes any debounced drafts immediately, e.g. when the activity stops. */
+    fun flushNow() {
+        synchronized(lock) {
+            if (latest.isEmpty()) return
+            flush?.cancel()
+            flush =
+                scope.launch {
+                    writePending()
+                }
+        }
+    }
+
+    /** Flushes any pending drafts and cancels the store's coroutine scope. */
+    fun flushAndClose() {
+        val hasPending = synchronized(lock) { latest.isNotEmpty() }
+        if (!hasPending) {
+            scope.cancel()
+            return
+        }
+        synchronized(lock) {
+            flush?.cancel()
+            flush =
+                scope.launch {
+                    try {
+                        writePending()
+                    } finally {
+                        scope.cancel()
+                    }
                 }
         }
     }
@@ -137,7 +178,18 @@ class CircuitStore(
             }
         // Past this point the snapshot lives only in this job: a cancel must not drop it.
         withContext(NonCancellable) {
-            ds.updateString(KEY) { old -> json.encodeToString(decode(old) + snapshot) }
+            try {
+                ds.updateString(KEY) { old -> json.encodeToString(decode(old) + snapshot) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: IOException) {
+                Log.error(TAG, "Failed to persist circuit drafts", e)
+                synchronized(lock) {
+                    for ((k, v) in snapshot) {
+                        if (k !in latest) latest[k] = v
+                    }
+                }
+            }
         }
     }
 
@@ -145,12 +197,17 @@ class CircuitStore(
         if (raw.isNullOrEmpty()) return emptyMap()
         return try {
             json.decodeFromString<Map<String, CircuitDto>>(raw)
-        } catch (ignored: SerializationException) {
+        } catch (e: SerializationException) {
+            Log.error(TAG, "Failed to decode saved circuits; falling back to empty", e)
+            emptyMap()
+        } catch (e: IllegalArgumentException) {
+            Log.error(TAG, "Invalid saved circuits payload; falling back to empty", e)
             emptyMap()
         }
     }
 
     private companion object {
+        const val TAG = "CircuitStore"
         const val KEY = "logicgate2_circuits"
         const val SAVE_DEBOUNCE_MS = 400L
     }
@@ -168,7 +225,7 @@ private fun Node.toDto(): NodeDto =
     }
 
 private fun NodeDto.toDomain(): Node? {
-    val p = Point(x, y)
+    val p = Point(if (x.isFinite()) x else 0f, if (y.isFinite()) y else 0f)
     return when (kind) {
         "gate" -> chip?.let { Gate(NodeId(id), it, p) }
         "in" -> LevelInput(NodeId(id), index, p)

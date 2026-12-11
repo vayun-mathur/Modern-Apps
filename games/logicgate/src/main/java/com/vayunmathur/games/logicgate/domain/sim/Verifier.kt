@@ -79,15 +79,20 @@ object Verifier {
         val osc: Set<NodeId> =
             when (tests) {
                 is TestSpec.Comb -> {
-                    sim.setInputs(tests.cases[caseIndex].inputs.toIntArray())
+                    val case = tests.cases.getOrNull(caseIndex) ?: return Probe(emptyMap(), emptySet())
+                    sim.setInputs(case.inputs.toIntArray())
                     sim.settle()
                 }
                 is TestSpec.Seq -> {
+                    val target = tests.ticks.getOrNull(caseIndex) ?: return Probe(emptyMap(), emptySet())
                     for (t in 0 until caseIndex) sim.step(tests.ticks[t].inputs.toIntArray())
-                    sim.setInputs(tests.ticks[caseIndex].inputs.toIntArray())
+                    sim.setInputs(target.inputs.toIntArray())
                     sim.settle()
                 }
-                is TestSpec.Programs -> run(sim, io, tests.programs[caseIndex], tests.harness).oscillating
+                is TestSpec.Programs -> {
+                    val program = tests.programs.getOrNull(caseIndex) ?: return Probe(emptyMap(), emptySet())
+                    run(sim, io, program, tests.harness).oscillating
+                }
             }
         return Probe(sim.pinValues(), osc)
     }
@@ -195,7 +200,11 @@ object Verifier {
             var osc: Set<NodeId> = emptySet()
             repeat(HARNESS_PASSES) {
                 val out = sim.outputs()
-                val next = intArrayOf(ram[out[pc] and 0xF], ram[out[addr] and 0xF])
+                val next =
+                    intArrayOf(
+                        ram[out.getOrElse(pc) { 0 } and 0xF],
+                        ram[out.getOrElse(addr) { 0 } and 0xF],
+                    )
                 if (next.contentEquals(inputs)) return osc
                 inputs = next
                 sim.setInputs(inputs)
@@ -205,7 +214,9 @@ object Verifier {
         }
 
         fun write(outputs: IntArray) {
-            if (outputs[we] == 1) ram[outputs[addr] and 0xF] = outputs[dout]
+            if (outputs.getOrElse(we) { 0 } == 1) {
+                ram[outputs.getOrElse(addr) { 0 } and 0xF] = outputs.getOrElse(dout) { 0 }
+            }
         }
     }
 

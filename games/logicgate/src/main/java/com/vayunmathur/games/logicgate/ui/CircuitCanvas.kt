@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -81,7 +82,7 @@ fun CircuitCanvas(
     val controller = remember(cameraState, trash) { CanvasController(cameraState, density, trash) }
     val shake = remember { Animatable(0f) }
     var shakePin by remember { mutableStateOf<PinRef?>(null) }
-    var editingInput by remember { mutableStateOf<Int?>(null) }
+    var editingInput by rememberSaveable(state.level?.id, state.sandbox?.id) { mutableStateOf<Int?>(null) }
     val labels = rememberChipLabels()
     val text = remember(measurer) { TextCache(measurer) }
     // Built from the committed circuit only: a dragged gate is offset at draw time, so a drag
@@ -197,13 +198,15 @@ private fun rejectMessage(
     check: ConnectCheck,
 ): String =
     when (check) {
-        is ConnectCheck.WidthMismatch ->
+        is ConnectCheck.WidthMismatch -> {
+            val adapter = adapterFor(check.fromWidth, check.toWidth)
             res.getString(
                 R.string.lg_wire_width,
                 check.fromWidth,
                 check.toWidth,
-                labels.getValue(adapterFor(check.fromWidth, check.toWidth)),
+                labels[adapter] ?: adapter,
             )
+        }
         else -> res.getString(R.string.lg_wire_same_side)
     }
 

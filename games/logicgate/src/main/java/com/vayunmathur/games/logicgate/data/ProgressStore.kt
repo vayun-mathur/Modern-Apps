@@ -1,6 +1,7 @@
 package com.vayunmathur.games.logicgate.data
 
 import android.content.Context
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.DataStoreUtils
 import com.vayunmathur.library.util.LevelStatsRepository
 
@@ -11,21 +12,35 @@ import com.vayunmathur.library.util.LevelStatsRepository
 class ProgressStore(
     context: Context,
 ) {
-    private val stats = LevelStatsRepository(context, PREFS_NAME)
-    private val ds = DataStoreUtils.getInstance(context)
+    private val appContext = context.applicationContext
+    private val stats by lazy { LevelStatsRepository(appContext, PREFS_NAME) }
+    private val ds by lazy { DataStoreUtils.getInstance(appContext) }
 
-    fun bestCosts(): Map<String, Int> = stats.getLevelStats().mapValues { it.value.bestScore }
+    fun bestCosts(): Map<String, Int> =
+        try {
+            stats.getLevelStats().mapValues { it.value.bestScore }
+        } catch (e: ClassCastException) {
+            Log.error(TAG, "Corrupted level stats preference type; falling back to empty", e)
+            emptyMap()
+        }
 
     fun record(
         levelId: String,
         cost: Int,
-    ) = stats.updateBestScore(levelId, cost)
+    ) {
+        try {
+            stats.updateBestScore(levelId, cost)
+        } catch (e: ClassCastException) {
+            Log.error(TAG, "Failed to update corrupted level stats preference", e)
+        }
+    }
 
     /** Marks the brief for [levelId] seen; true when this is the first visit. */
     suspend fun markBriefSeen(levelId: String): Boolean = ds.addStringToSetIfAbsent(BRIEFS_KEY, levelId)
 
     /** Storage names. */
     companion object {
+        private const val TAG = "ProgressStore"
         const val PREFS_NAME = "logicgate2_stats"
         private const val BRIEFS_KEY = "logicgate2_briefs_seen"
     }

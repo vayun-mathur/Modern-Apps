@@ -14,6 +14,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.games.logicgate.R
@@ -66,8 +69,9 @@ fun SelectionBar(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
+                val clearSelectionLabel = stringResource(R.string.lg_cd_clear_selection)
                 TextButton(onClick = actions::deleteSelection) {
-                    IconDelete(tint = MaterialTheme.colorScheme.error)
+                    IconDelete(Modifier.clearAndSetSemantics {}, tint = MaterialTheme.colorScheme.error)
                     Spacer(Modifier.width(Spacing.xs))
                     Text(
                         stringResource(R.string.lg_delete),
@@ -76,7 +80,10 @@ fun SelectionBar(
                         softWrap = false,
                     )
                 }
-                IconButton(onClick = { actions.select(null) }) { IconClose() }
+                IconButton(
+                    onClick = { actions.select(null) },
+                    modifier = Modifier.semantics { contentDescription = clearSelectionLabel },
+                ) { IconClose(Modifier.clearAndSetSemantics {}) }
             }
         }
     }

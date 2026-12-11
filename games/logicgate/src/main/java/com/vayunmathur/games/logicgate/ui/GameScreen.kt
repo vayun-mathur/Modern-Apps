@@ -27,6 +27,9 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
@@ -50,14 +53,15 @@ import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.isCompactHeight
+import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.library.ui.rememberHaptics
 import kotlin.math.roundToInt
 
 /**
  * The editor, for a level or a sandbox component: the board fills the screen, with tests and the
- * chip tray beneath it, or beside it when [sideBySide] (short windows such as a landscape phone).
- * [onNext] opens the following level from the completion overlay; [onDelete] deletes the open
- * component.
+ * chip tray beneath it, or beside it when [sideBySide] (expanded wide windows such as tablets and
+ * desktops, or short windows such as a landscape phone). [onNext] opens the following level from
+ * the completion overlay; [onDelete] deletes the open component.
  */
 @Composable
 fun GameScreen(
@@ -67,7 +71,7 @@ fun GameScreen(
     onNext: (String) -> Unit,
     modifier: Modifier = Modifier,
     onDelete: () -> Unit = {},
-    sideBySide: Boolean = isCompactHeight(),
+    sideBySide: Boolean = isExpandedWidth() || isCompactHeight(),
 ) {
     val density = LocalDensity.current.density
     val lift = with(LocalDensity.current) { GHOST_LIFT.toPx() }
@@ -76,6 +80,8 @@ fun GameScreen(
     val labels = rememberChipLabels()
     val level = state.level
     val number = level?.let { LevelRegistry.indexOf(it.id) + 1 } ?: 0
+    val expandedSidePanel = sideBySide && isExpandedWidth() && !isCompactHeight()
+    val sidePanelWidth = if (expandedSidePanel) SIDE_PANEL_EXPANDED_WIDTH else SIDE_PANEL_WIDTH
     var trayDrag by remember { mutableStateOf<TrayDrag?>(null) }
     val trash = remember { TrashZone() }
     val haptics = rememberHaptics()
@@ -98,12 +104,15 @@ fun GameScreen(
         modifier = modifier,
         onNavigateBack = onBack,
         actions = {
-            IconButton(onClick = actions::undo, enabled = state.canUndo) { IconUndo() }
-            IconButton(onClick = actions::redo, enabled = state.canRedo) { IconRedo() }
-            IconButton(
-                onClick = { cameraState.fit(CircuitLayout(state.circuit, lookup, labels).bounds) },
-            ) { IconFullscreen() }
-            IconButton(onClick = { actions.showBrief(true) }) { IconInfo() }
+            EditorTopBarActions(
+                canUndo = state.canUndo,
+                canRedo = state.canRedo,
+                isLevel = level != null,
+                onUndo = actions::undo,
+                onRedo = actions::redo,
+                onFit = { cameraState.fit(CircuitLayout(state.circuit, lookup, labels).bounds) },
+                onInfo = { actions.showBrief(true) },
+            )
         },
     ) { padding ->
         Box(
@@ -127,7 +136,7 @@ fun GameScreen(
             }
             val controls = @Composable { m: Modifier ->
                 Box(m.onGloballyPositioned { trash.bounds = Rect(it.positionInRoot(), it.size.toSize()) }) {
-                    // Side by side the panel has the full height but not much of it: let it scroll.
+                    // Side by side the panel has the full height but may still overflow: let it scroll.
                     val column =
                         if (sideBySide) {
                             Modifier
@@ -138,7 +147,7 @@ fun GameScreen(
                             Modifier
                         }
                     Column(column) {
-                        TestPanel(state, actions)
+                        TestPanel(state, actions, tallList = expandedSidePanel)
                         ChipTray(
                             sections = state.tray,
                             defaultGroup = state.defaultGroup,
@@ -159,11 +168,9 @@ fun GameScreen(
                 }
             }
             if (sideBySide) {
-                // A short window (landscape phone) has no height to stack tests and tray under
-                // the board, so they move to a side panel and the board keeps the full height.
                 Row(Modifier.fillMaxSize()) {
                     board(Modifier.weight(1f).fillMaxHeight())
-                    controls(Modifier.width(SIDE_PANEL_WIDTH).fillMaxHeight())
+                    controls(Modifier.width(sidePanelWidth).fillMaxHeight())
                 }
             } else {
                 Column(Modifier.fillMaxSize()) {
@@ -204,6 +211,31 @@ fun GameScreen(
     }
 }
 
+@Composable
+private fun EditorTopBarActions(
+    canUndo: Boolean,
+    canRedo: Boolean,
+    isLevel: Boolean,
+    onUndo: () -> Unit,
+    onRedo: () -> Unit,
+    onFit: () -> Unit,
+    onInfo: () -> Unit,
+) {
+    val fitLabel = stringResource(R.string.lg_cd_fit_board)
+    val infoLabel =
+        stringResource(if (isLevel) R.string.lg_cd_level_brief else R.string.lg_cd_component_settings)
+    IconButton(onClick = onUndo, enabled = canUndo) { IconUndo() }
+    IconButton(onClick = onRedo, enabled = canRedo) { IconRedo() }
+    IconButton(
+        onClick = onFit,
+        modifier = Modifier.semantics { contentDescription = fitLabel },
+    ) { IconFullscreen(Modifier.clearAndSetSemantics {}) }
+    IconButton(
+        onClick = onInfo,
+        modifier = Modifier.semantics { contentDescription = infoLabel },
+    ) { IconInfo(Modifier.clearAndSetSemantics {}) }
+}
+
 /** Covers the tray while a gate is carried, so it reads as the place to throw it away. */
 @Composable
 private fun TrashOverlay(
@@ -223,7 +255,7 @@ private fun TrashOverlay(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
             ) {
-                IconDelete(tint = MaterialTheme.colorScheme.onError)
+                IconDelete(Modifier.clearAndSetSemantics {}, tint = MaterialTheme.colorScheme.onError)
                 Text(
                     stringResource(if (trash.hovering) R.string.lg_release_to_delete else R.string.lg_drag_to_delete),
                     color = MaterialTheme.colorScheme.onError,
@@ -265,6 +297,7 @@ private fun DragGhost(
 
 private val GHOST_LIFT = 48.dp
 private val SIDE_PANEL_WIDTH = 320.dp
+private val SIDE_PANEL_EXPANDED_WIDTH = 360.dp
 
 /** Test tag of the board area. */
 const val BOARD_TAG = "lg_board"

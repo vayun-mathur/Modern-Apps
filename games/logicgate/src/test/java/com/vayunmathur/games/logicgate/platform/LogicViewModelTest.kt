@@ -1,7 +1,9 @@
 package com.vayunmathur.games.logicgate.platform
 
 import android.app.Application
+import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
+import com.vayunmathur.games.logicgate.domain.model.Chips
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.resetMain
@@ -55,7 +57,7 @@ class LogicViewModelTest {
             vm.sandbox.value.components
                 .isEmpty(),
         )
-        assertNotNull(vm.achievementsManager)
+        assertNotNull(vm.achievementsManager.value)
         vm.dismissAchievement()
     }
 
@@ -82,7 +84,9 @@ class LogicViewModelTest {
         val customId = vm.createComponent("Helper", "")
         vm.openLevel("not")
         await("not reloaded with new component") {
-            vm.game.value?.chips?.any { it.id == customId } == true
+            vm.game.value
+                ?.chips
+                ?.any { it.id == customId } == true
         }
         vm.deleteComponent(customId)
         vm.openLevel("and")
@@ -172,5 +176,60 @@ class LogicViewModelTest {
             "two groups that differ only by case must merge, not let one " +
                 "silently replace the other in the sandbox list",
         )
+    }
+
+    @Test fun `saved state handle restores editor ui state after process death`() {
+        val handle = SavedStateHandle()
+        val firstVm =
+            LogicViewModel(
+                app,
+                savedStateHandle = handle,
+                compute = Dispatchers.Unconfined,
+                io = Dispatchers.Unconfined,
+            )
+        await("progression") {
+            firstVm.progression.value.levels
+                .isNotEmpty()
+        }
+        firstVm.openLevel("not")
+        await("level open") {
+            firstVm.game.value
+                ?.level
+                ?.id == "not"
+        }
+        val nand =
+            requireNotNull(
+                firstVm.game.value
+                    ?.chips
+                    ?.firstOrNull { it.id == Chips.NAND },
+            )
+        firstVm.editor.setInput(0, 1)
+        firstVm.editor.probe(1)
+        firstVm.editor.showBrief(true)
+        firstVm.editor.showChipInfo(nand)
+
+        // Recreate the ViewModel with the same SavedStateHandle to simulate process death.
+        val restoredVm =
+            LogicViewModel(
+                app,
+                savedStateHandle = handle,
+                compute = Dispatchers.Unconfined,
+                io = Dispatchers.Unconfined,
+            )
+        await("restored progression") {
+            restoredVm.progression.value.levels
+                .isNotEmpty()
+        }
+        restoredVm.openLevel("not")
+        await("restored level") {
+            restoredVm.game.value
+                ?.level
+                ?.id == "not"
+        }
+        val restored = requireNotNull(restoredVm.game.value)
+        assertEquals(listOf(1), restored.manualInputs)
+        assertEquals(1, restored.probeCase)
+        assertEquals(true, restored.showBrief)
+        assertEquals(Chips.NAND, restored.infoChip?.id)
     }
 }

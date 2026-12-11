@@ -16,6 +16,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.games.logicgate.R
 import com.vayunmathur.games.logicgate.domain.levels.LevelDef
@@ -50,6 +55,7 @@ fun BriefSheet(
                 style = MaterialTheme.typography.headlineSmall,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { heading() },
             )
             Text(stringResource(level.brief), style = MaterialTheme.typography.bodyLarge)
             PinLine(stringResource(R.string.lg_brief_inputs), level.inputs)
@@ -67,16 +73,16 @@ fun BriefSheet(
                 Surface(
                     color = MaterialTheme.colorScheme.secondaryContainer,
                     shape = MaterialTheme.shapes.medium,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
                 ) {
                     Row(Modifier.padding(Spacing.md), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                        IconLightbulb(tint = MaterialTheme.colorScheme.tertiary)
+                        IconLightbulb(Modifier.clearAndSetSemantics {}, tint = MaterialTheme.colorScheme.tertiary)
                         Text(stringResource(level.hint), modifier = Modifier.weight(1f))
                     }
                 }
             } else {
                 TextButton(onClick = { hintShown = true }) {
-                    IconLightbulb()
+                    IconLightbulb(Modifier.clearAndSetSemantics {})
                     Spacer(Modifier.width(Spacing.xs))
                     Text(stringResource(R.string.lg_show_hint))
                 }

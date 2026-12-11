@@ -88,21 +88,33 @@ class SimulatorTest {
         // (1 -> 0), not the LOW wire listed second (0 -> 1).
         val io = LevelIo(listOf(Pin("a")), listOf(Pin("o")))
         var c = Circuit.forLevel(io)
-        val notId: com.vayunmathur.games.logicgate.domain.model.NodeId
-        val lowId: com.vayunmathur.games.logicgate.domain.model.NodeId
-        c.addGate(Chips.NOT, Point(0f, 0f)).let { c = it.first; notId = it.second }
-        c.addGate(Chips.LOW, Point(0f, 0f)).let { c = it.first; lowId = it.second }
-        val inputId = c.nodes.filterIsInstance<LevelInput>().first().id
-        val outputId = c.nodes.filterIsInstance<LevelOutput>().first().id
+        val (c1, notId) = c.addGate(Chips.NOT, Point(0f, 0f))
+        val (c2, lowId) = c1.addGate(Chips.LOW, Point(0f, 0f))
+        c = c2
+        val inputId =
+            c.nodes
+                .filterIsInstance<LevelInput>()
+                .first()
+                .id
+        val outputId =
+            c.nodes
+                .filterIsInstance<LevelOutput>()
+                .first()
+                .id
+
         fun outPin(id: com.vayunmathur.games.logicgate.domain.model.NodeId) = PinRef(id, PinSide.OUT, 0)
+
         fun inPin(id: com.vayunmathur.games.logicgate.domain.model.NodeId) = PinRef(id, PinSide.IN, 0)
-        c = c.copy(
-            wires = listOf(
-                Wire(outPin(inputId), inPin(notId)),
-                Wire(outPin(lowId), inPin(notId)),
-                Wire(outPin(notId), inPin(outputId)),
-            ),
-        )
+
+        c =
+            c.copy(
+                wires =
+                    listOf(
+                        Wire(outPin(inputId), inPin(notId)),
+                        Wire(outPin(lowId), inPin(notId)),
+                        Wire(outPin(notId), inPin(outputId)),
+                    ),
+            )
         assertContentEquals(intArrayOf(0), Simulator(c, io).step(intArrayOf(1)).outputs)
     }
 
@@ -139,8 +151,16 @@ class SimulatorTest {
         val io = LevelIo(listOf(Pin("a")), listOf(Pin("o")))
         val lookup = Chips.lookup(io)
         var c = Circuit.forLevel(io)
-        val inputId = c.nodes.filterIsInstance<LevelInput>().first().id
-        val outputId = c.nodes.filterIsInstance<LevelOutput>().first().id
+        val inputId =
+            c.nodes
+                .filterIsInstance<LevelInput>()
+                .first()
+                .id
+        val outputId =
+            c.nodes
+                .filterIsInstance<LevelOutput>()
+                .first()
+                .id
         var prev = PinRef(inputId, PinSide.OUT, 0)
         // 4,000 chained NOT gates would overflow a recursive Tarjan DFS on typical JVM stacks.
         val depth = 4_000
@@ -165,10 +185,30 @@ class SimulatorTest {
             Circuit(
                 nodes =
                     listOf(
-                        LevelInput(com.vayunmathur.games.logicgate.domain.model.NodeId(0), 0, Point(0f, 0f)),
-                        LevelInput(com.vayunmathur.games.logicgate.domain.model.NodeId(1), 0, Point(0f, 50f)),
-                        LevelOutput(com.vayunmathur.games.logicgate.domain.model.NodeId(2), 0, Point(400f, 0f)),
-                        LevelOutput(com.vayunmathur.games.logicgate.domain.model.NodeId(3), 0, Point(400f, 50f)),
+                        LevelInput(
+                            com.vayunmathur.games.logicgate.domain.model
+                                .NodeId(0),
+                            0,
+                            Point(0f, 0f),
+                        ),
+                        LevelInput(
+                            com.vayunmathur.games.logicgate.domain.model
+                                .NodeId(1),
+                            0,
+                            Point(0f, 50f),
+                        ),
+                        LevelOutput(
+                            com.vayunmathur.games.logicgate.domain.model
+                                .NodeId(2),
+                            0,
+                            Point(400f, 0f),
+                        ),
+                        LevelOutput(
+                            com.vayunmathur.games.logicgate.domain.model
+                                .NodeId(3),
+                            0,
+                            Point(400f, 50f),
+                        ),
                     ),
                 nextId = 4,
             )

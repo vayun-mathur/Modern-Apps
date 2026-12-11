@@ -2,7 +2,7 @@
 
 > Scoped supplement. Global rules in root `AGENTS.md` apply. Stay inside `games/logicgate/` + allowed shared modules. Do not root-scan.
 
-_Install: ./install games/logicgate (dev by default)._
+_Install: ./install <device> games/logicgate (release by default)._
 - Gradle: :games:logicgate / dir: games/logicgate/
 - Package roots present: domain, data, platform, ui
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
@@ -12,7 +12,8 @@ _Install: ./install games/logicgate (dev by default)._
 
 ## Overview
 **Purpose:** NAND-to-computer circuit puzzle. Two bottom-bar tabs. **Computer** has 28 levels in 5 chapters (Basics, Routing & buses, Arithmetic, Memory, CPU), each checked by a real cycle-accurate simulator, finishing with a CPU that runs three programs out of RAM. In **Sandbox**, players build their own components (custom pins, unlocked built-ins and other components) and can then use them in any level. 100% offline.
-**Game shape:** `domain/` (pure Kotlin: circuit model, chip catalog, simulator, verifier, levels) → `platform/LogicViewModel` (progression, components, catalog) + `platform/EditorSession` (undo/redo, debounced re-verify on `Dispatchers.Default`) → `ui/` (one-canvas editor, grouped chip tray, test panel, level map, sandbox list). `data/` persists drafts (DataStore key `logicgate2_circuits`), components (DataStore key `logicgate2_components`) and best costs (`LevelStatsRepository` prefs `logicgate2_stats`).
+**Game shape:** `domain/` (pure Kotlin: circuit model, chip catalog, simulator, verifier, levels) → `platform/LogicViewModel` (progression, components, catalog, `SavedStateHandle` UI survival, async `achievements.json` loading on `Dispatchers.IO`, `ON_STOP` flush + `onCleared()` store/achievement teardown) + `platform/EditorSession` (undo/redo, debounced re-verify on `Dispatchers.Default`) → `ui/` (one-canvas editor, grouped chip tray, test panel, level map, sandbox list). `data/` persists drafts (`CircuitStore`, DataStore key `logicgate2_circuits`), components (`ComponentStore`, DataStore key `logicgate2_components`) and best costs (`ProgressStore` / `LevelStatsRepository` prefs `logicgate2_stats`), all with corruption recovery, error logging via `Log.error`, and explicit `flushNow()`/`flushAndClose()` lifecycle hooks.
+**Layout & accessibility:** `ProgressionScreen` and `SandboxScreen` use `LazyVerticalGrid` with `adaptiveGridCells(260.dp)` inside `DesktopMaxWidthContainer(1080.dp)` (1 column on phone, multi-column grid on Medium/Expanded, full-span chapter/group headings with `heading()` semantics). `GameScreen` places the test panel and chip tray beside the canvas when `isExpandedWidth() || isCompactHeight()` (360dp side panel + taller test list on tall Expanded tablets, 320dp on short landscape phones). Interactive controls enforce >=48dp touch targets (including `TestPanel` header/rows and `BusValueDialog` 4-bit nibble rows), top bar/stepper buttons expose contextual TalkBack labels, and `TestPanel` status/warnings, `BriefSheet` hints, and `LevelCompleteOverlay` announce changes via `LiveRegionMode.Polite`.
 **Entry points:** `Route` → `MainActivity.kt` → `Navigation.kt` → `ui/GamePage.kt` / `ui/ComponentPage.kt` → `ui/GameScreen.kt` → `platform/EditorSession.kt` → `domain/sim/Verifier.kt`.
 **Model:**
 - Signals are `Int` bit masks on typed 1/4/8-bit pins. SPLIT/JOIN chips convert widths, and wires must match widths.

@@ -36,6 +36,7 @@ class EditorSession(
     private val compute: CoroutineDispatcher,
     private val persist: (GameUiState) -> Unit,
     private val solved: (GameUiState) -> Unit,
+    private val onUiChange: (GameUiState) -> Unit = {},
 ) : LogicActions {
     private val _state = MutableStateFlow<GameUiState?>(null)
     val state: StateFlow<GameUiState?> = _state.asStateFlow()
@@ -137,17 +138,25 @@ class EditorSession(
         update { s ->
             s.copy(manualInputs = s.manualInputs.mapIndexed { i, v -> if (i == index) value else v }, probeCase = null)
         }
+        _state.value?.let(onUiChange)
         refreshLive()
     }
 
     override fun probe(caseIndex: Int?) {
         update { it.copy(probeCase = caseIndex) }
+        _state.value?.let(onUiChange)
         refreshLive()
     }
 
-    override fun showBrief(show: Boolean) = update { it.copy(showBrief = show) }
+    override fun showBrief(show: Boolean) {
+        update { it.copy(showBrief = show) }
+        _state.value?.let(onUiChange)
+    }
 
-    override fun showChipInfo(chip: ChipSpec?) = update { it.copy(infoChip = chip) }
+    override fun showChipInfo(chip: ChipSpec?) {
+        update { it.copy(infoChip = chip) }
+        _state.value?.let(onUiChange)
+    }
 
     override fun dismissWin() = update { it.copy(won = false) }
 
@@ -200,6 +209,7 @@ class EditorSession(
                 cost = cost(s, board.circuit),
             )
         _state.value = next
+        onUiChange(next)
         persist(next)
         if (next.level != null) reverify(announce = true) else refreshLive()
     }

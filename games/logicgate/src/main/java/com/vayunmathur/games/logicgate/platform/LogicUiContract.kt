@@ -59,14 +59,16 @@ data class SandboxUiState(
     val components: List<ComponentCard> = emptyList(),
 ) {
     val groups: List<Pair<String, List<ComponentCard>>>
-        get() = components
-            // Group names are free text, so "Adders" and "adders" are the
-            // same filing group: keying the sort map case-insensitively
-            // while grouping case-sensitively made the second list
-            // silently replace the first, dropping its components.
-            .groupBy { it.group.lowercase() }
-            .values.map { cards -> cards.first().group to cards }
-            .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.first })
+        get() =
+            components
+                // Group names are free text, so "Adders" and "adders" are the
+                // same filing group: keying the sort map case-insensitively
+                // while grouping case-sensitively made the second list
+                // silently replace the first, dropping its components.
+                .groupBy { it.group.lowercase() }
+                .values
+                .map { cards -> cards.first().group to cards }
+                .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.first })
 }
 
 /** What the editor is editing. */

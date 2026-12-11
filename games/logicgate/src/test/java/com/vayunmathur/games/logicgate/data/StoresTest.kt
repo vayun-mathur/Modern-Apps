@@ -1,10 +1,12 @@
 package com.vayunmathur.games.logicgate.data
 
 import android.content.Context
+import androidx.core.content.edit
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.games.logicgate.domain.ReferenceCircuits
 import com.vayunmathur.games.logicgate.domain.model.Board
 import com.vayunmathur.games.logicgate.domain.model.CustomChip
+import com.vayunmathur.library.util.DataStoreUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
@@ -105,5 +107,38 @@ class StoresTest {
             assertEquals(5, store.bestCosts()["not"])
             assertEquals(true, store.markBriefSeen("brief-test-level"))
             assertEquals(false, store.markBriefSeen("brief-test-level"))
+        }
+
+    @Test fun `stores recover from corrupted persisted json and wrong pref types`() =
+        runBlocking {
+            val ds = DataStoreUtils.getInstance(ctx)
+            ds.setString("logicgate2_circuits", "{corrupt json")
+            ds.setString("logicgate2_components", "not-a-json-list")
+            val circuits = CircuitStore(ctx, Dispatchers.IO)
+            val components = ComponentStore(ctx, Dispatchers.IO)
+            assertNull(circuits.load("not"))
+            assertTrue(components.load().isEmpty())
+            circuits.flushAndClose()
+            components.flushAndClose()
+
+            // Corrupted SharedPreferences type (Int stored under a String key) must not crash.
+            val prefs = ctx.getSharedPreferences(ProgressStore.PREFS_NAME, Context.MODE_PRIVATE)
+            prefs.edit(commit = true) { putInt("level_stats_map", 42) }
+            val progress = ProgressStore(ctx)
+            assertTrue(progress.bestCosts().isEmpty())
+        }
+
+    @Test fun `flush and close persists pending debounced edits immediately`() =
+        runBlocking {
+            val store = CircuitStore(ctx, Dispatchers.IO)
+            val circuit = ReferenceCircuits.build("not")
+            store.save("flush-close-test", circuit)
+            store.flushAndClose()
+            await("flushed before close") {
+                val fresh = CircuitStore(ctx, Dispatchers.IO)
+                val loaded = runBlocking { fresh.load("flush-close-test") }
+                fresh.flushAndClose()
+                loaded != null
+            }
         }
 }

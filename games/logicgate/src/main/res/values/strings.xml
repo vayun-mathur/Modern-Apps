@@ -545,4 +545,28 @@
     <string name="lg_cd_case_pass"><xliff:g id="title" example="1 OR 1 = 1">%1$s</xliff:g>: passed, got <xliff:g id="actual" example="1">%2$s</xliff:g></string>
     <!-- Test panel: TalkBack description of a failing test row. %1$s = row title e.g. "1 OR 1 = 1", %2$s = outputs the circuit gave e.g. 0 -->
     <string name="lg_cd_case_fail"><xliff:g id="title" example="1 OR 1 = 1">%1$s</xliff:g>: failed, got <xliff:g id="actual" example="0">%2$s</xliff:g></string>
+    <!-- Editor app bar: TalkBack description for the button that centers and zooms the circuit to fit the screen. Verb phrase -->
+    <string name="lg_cd_fit_board">Fit circuit to view</string>
+    <!-- Editor app bar: TalkBack description for opening the level brief sheet. Noun phrase -->
+    <string name="lg_cd_level_brief">Level brief</string>
+    <!-- Editor app bar: TalkBack description for opening the sandbox component settings sheet. Noun phrase -->
+    <string name="lg_cd_component_settings">Component settings</string>
+    <!-- Selection bar: TalkBack description for dismissing the current gate or wire selection. Verb phrase -->
+    <string name="lg_cd_clear_selection">Clear selection</string>
+    <!-- Test panel: TalkBack description for stepping to the previous test case. Noun phrase -->
+    <string name="lg_cd_prev_test">Previous test case</string>
+    <!-- Test panel: TalkBack description for stepping to the next test case. Noun phrase -->
+    <string name="lg_cd_next_test">Next test case</string>
+    <!-- Test panel: TalkBack state when the test case list is open. Adjective -->
+    <string name="lg_cd_tests_expanded">Expanded</string>
+    <!-- Test panel: TalkBack state when the test case list is closed. Adjective -->
+    <string name="lg_cd_tests_collapsed">Collapsed</string>
+    <!-- Test panel: TalkBack action label for expanding or collapsing the test cases. Verb phrase -->
+    <string name="lg_cd_toggle_tests">Toggle test cases</string>
+    <!-- Bus input dialog: TalkBack description for decrementing the bus value by one. Verb phrase -->
+    <string name="lg_cd_decrease_value">Decrease value</string>
+    <!-- Bus input dialog: TalkBack description for incrementing the bus value by one. Verb phrase -->
+    <string name="lg_cd_increase_value">Increase value</string>
+    <!-- Bus input dialog: TalkBack description for one bit toggle. %1$d = bit index 0..7, %2$d = value 0 or 1 -->
+    <string name="lg_cd_bit">Bit <xliff:g id="bit" example="3">%1$d</xliff:g>, <xliff:g id="value" example="1">%2$d</xliff:g></string>
 </resources>

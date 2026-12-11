@@ -72,7 +72,8 @@ fun ChipTray(
     onDrop: (TrayDrag) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var selectedKey by rememberSaveable { mutableStateOf(defaultGroup?.let(::groupKey)) }
+    val defaultKey = defaultGroup?.let(::groupKey)
+    var selectedKey by rememberSaveable(defaultKey) { mutableStateOf(defaultKey) }
     val current =
         sections.firstOrNull { groupKey(it.group) == selectedKey }
             ?: sections.firstOrNull { it.group == defaultGroup }
