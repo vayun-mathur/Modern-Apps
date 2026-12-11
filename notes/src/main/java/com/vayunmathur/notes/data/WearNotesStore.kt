@@ -12,9 +12,11 @@ import com.vayunmathur.library.wearlink.notes.isEditableOnWatch
 import com.vayunmathur.library.wearlink.notes.mergeWearSnapshot
 import com.vayunmathur.library.wearlink.notes.reflectedOps
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -72,7 +74,13 @@ class WearNotesStore internal constructor(
     private val pendingFile = File(filesDir, "wear-notes-pending.json")
     private val lock = Any()
     private val persistMutex = Mutex()
-    private val persistScope = CoroutineScope(SupervisorJob() + ioDispatcher)
+    private val persistScope =
+        CoroutineScope(
+            SupervisorJob() + ioDispatcher +
+                CoroutineExceptionHandler { _, throwable ->
+                    safeLog("persist coroutine failed: ${throwable.message}")
+                },
+        )
 
     private var lastSnapshot: WearNotesSnapshot = loadSnapshot()
     private val _pendingOps = MutableStateFlow(loadPending())
@@ -249,15 +257,28 @@ class WearNotesStore internal constructor(
         }
     }
 
-    private fun loadSnapshot(): WearNotesSnapshot =
-        runCatching {
-            WearNotesProtocol.json.decodeFromString<WearNotesSnapshot>(snapshotFile.readText())
-        }.getOrDefault(WearNotesSnapshot())
+    /** Cancels background persistence coroutines; intended for disposable/test instances. */
+    internal fun close() {
+        persistScope.cancel()
+    }
 
-    private fun loadPending(): List<WearNoteOp> =
-        runCatching {
+    private fun loadSnapshot(): WearNotesSnapshot {
+        if (!snapshotFile.exists()) return WearNotesSnapshot()
+        return runCatching {
+            WearNotesProtocol.json.decodeFromString<WearNotesSnapshot>(snapshotFile.readText())
+        }.onFailure {
+            safeLog("corrupt snapshot file, resetting to empty: ${it.message}")
+        }.getOrDefault(WearNotesSnapshot())
+    }
+
+    private fun loadPending(): List<WearNoteOp> {
+        if (!pendingFile.exists()) return emptyList()
+        return runCatching {
             WearNotesProtocol.json.decodeFromString<List<WearNoteOp>>(pendingFile.readText())
+        }.onFailure {
+            safeLog("corrupt pending ops file, resetting to empty: ${it.message}")
         }.getOrDefault(emptyList())
+    }
 
     private fun safeLog(message: String) {
         runCatching { Log.status(TAG, message) }

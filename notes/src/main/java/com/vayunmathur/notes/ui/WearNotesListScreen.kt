@@ -4,14 +4,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
@@ -33,8 +37,8 @@ fun WearNotesListScreen(
     onOpenNote: (String) -> Unit,
     onCreateNote: () -> Unit,
 ) {
-    val notes by store.notes.collectAsState()
-    val pending by store.pendingOps.collectAsState()
+    val notes by store.notes.collectAsStateWithLifecycle()
+    val pending by store.pendingOps.collectAsStateWithLifecycle()
     WearNotesListContent(notes = notes, pendingCount = pending.size, onOpenNote = onOpenNote, onCreateNote = onCreateNote)
 }
 
@@ -60,7 +64,10 @@ internal fun WearNotesListContent(
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp)
+                    .semantics { heading() },
             )
         }
         if (pendingCount > 0) {
@@ -69,7 +76,10 @@ internal fun WearNotesListContent(
                     pluralStringResource(R.plurals.wear_pending, pendingCount, pendingCount),
                     style = MaterialTheme.typography.body2,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 4.dp)
+                        .semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
         }

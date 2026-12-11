@@ -10,6 +10,7 @@ import com.vayunmathur.library.wearlink.notes.WearNotesProtocol
 import com.vayunmathur.library.wearlink.notes.WearNotesSnapshot
 import com.vayunmathur.library.wearlink.notes.WearWatchState
 import com.vayunmathur.notes.data.WearNotesStore
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -29,7 +30,13 @@ import kotlinx.serialization.encodeToString
  */
 object WearLinkBridge {
     private const val TAG = "WearLinkBridge"
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope =
+        CoroutineScope(
+            SupervisorJob() + Dispatchers.IO +
+                CoroutineExceptionHandler { _, throwable ->
+                    Log.error(TAG, "WearLinkBridge background coroutine failed", throwable)
+                },
+        )
 
     @Volatile
     private var node: WearLinkClientNode? = null

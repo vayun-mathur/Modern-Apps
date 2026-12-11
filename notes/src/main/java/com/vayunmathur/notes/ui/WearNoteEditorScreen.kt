@@ -11,20 +11,22 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Chip
@@ -49,7 +51,7 @@ fun WearNoteEditorScreen(
     syncId: String?,
     onDone: () -> Unit,
 ) {
-    val notes by store.notes.collectAsState()
+    val notes by store.notes.collectAsStateWithLifecycle()
     val existing = syncId?.let { id -> notes.firstOrNull { it.syncId == id } }
     WearNoteEditorContent(
         initialTitle = existing?.title.orEmpty(),
@@ -76,8 +78,8 @@ internal fun WearNoteEditorContent(
     onDone: () -> Unit,
     syncId: String? = null,
 ) {
-    var title by remember(syncId) { mutableStateOf(initialTitle) }
-    var body by remember(syncId) { mutableStateOf(initialBody) }
+    var title by rememberSaveable(syncId) { mutableStateOf(initialTitle) }
+    var body by rememberSaveable(syncId) { mutableStateOf(initialBody) }
     val canSave = title.isNotBlank() || body.isNotBlank()
     val listState = rememberScalingLazyListState()
     val titleLabel = stringResource(R.string.title)
@@ -90,7 +92,10 @@ internal fun WearNoteEditorContent(
                 style = MaterialTheme.typography.caption1,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 4.dp)
+                    .semantics { heading() },
             )
         }
         item {
@@ -108,7 +113,10 @@ internal fun WearNoteEditorContent(
                 style = MaterialTheme.typography.caption1,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 4.dp)
+                    .semantics { heading() },
             )
         }
         item {

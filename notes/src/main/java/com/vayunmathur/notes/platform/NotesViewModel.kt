@@ -16,14 +16,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.AnnotatedString
 import androidx.core.net.toUri
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.CreationExtras
+import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.library.util.IntentHelper
 import com.vayunmathur.library.util.parseMarkdown
 import com.vayunmathur.notes.R
 import com.vayunmathur.notes.data.Note
 import com.vayunmathur.notes.data.NotesRepository
+import com.vayunmathur.notes.intents.LaunchIntentContract
 import com.vayunmathur.notes.domain.TagCount
 import com.vayunmathur.notes.domain.filterIndexedNotes
 import com.vayunmathur.notes.domain.noteSearchHaystack
@@ -55,6 +60,7 @@ import java.io.ByteArrayOutputStream
 class NotesViewModel(
     application: Application,
     private val repository: NotesRepository,
+    private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
 ) : AndroidViewModel(application) {
 
     private val loadedNotes: StateFlow<Pair<List<Note>, Boolean>> =
@@ -71,18 +77,16 @@ class NotesViewModel(
         .map { list -> countTags(list.map { it.tags }) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    private val _searchQuery = MutableStateFlow("")
-    val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+    val searchQuery: StateFlow<String> = savedStateHandle.getStateFlow(KEY_SEARCH_QUERY, "")
 
-    private val _selectedTag = MutableStateFlow<String?>(null)
-    val selectedTag: StateFlow<String?> = _selectedTag.asStateFlow()
+    val selectedTag: StateFlow<String?> = savedStateHandle.getStateFlow(KEY_SELECTED_TAG, null)
 
     fun setSearchQuery(query: String) {
-        _searchQuery.value = query
+        savedStateHandle[KEY_SEARCH_QUERY] = query
     }
 
     fun setSelectedTag(tag: String?) {
-        _selectedTag.value = tag
+        savedStateHandle[KEY_SELECTED_TAG] = tag
     }
 
     /**
@@ -114,8 +118,8 @@ class NotesViewModel(
     @OptIn(FlowPreview::class)
     val filteredNotes: StateFlow<List<Note>> = combine(
         searchIndex,
-        _searchQuery.debounce { if (it.isEmpty()) 0L else SEARCH_DEBOUNCE_MS },
-        _selectedTag,
+        searchQuery.debounce { if (it.isEmpty()) 0L else SEARCH_DEBOUNCE_MS },
+        selectedTag,
     ) { (indexed, loaded), query, tag ->
         filterIndexedNotes(indexed, query, tag) to loaded
     }
@@ -168,17 +172,17 @@ class NotesViewModel(
     }
 
     fun renameTag(from: String, to: String) {
-        val selected = _selectedTag.value
+        val selected = selectedTag.value
         if (selected != null && tagKey(selected) == tagKey(from)) {
-            _selectedTag.value = to
+            setSelectedTag(to)
         }
         viewModelScope.launch(Dispatchers.IO) { repository.renameTag(from, to) }
     }
 
     fun deleteTag(tag: String) {
-        val selected = _selectedTag.value
+        val selected = selectedTag.value
         if (selected != null && tagKey(selected) == tagKey(tag)) {
-            _selectedTag.value = null
+            setSelectedTag(null)
         }
         viewModelScope.launch(Dispatchers.IO) { repository.deleteTag(tag) }
     }
@@ -327,7 +331,12 @@ class NotesViewModel(
         if (uris.isEmpty()) return
         val ctx = getApplication<Application>()
         viewModelScope.launch(Dispatchers.IO) {
+            var anyFailed = false
             uris.forEach { uri ->
+                if (!LaunchIntentContract.isAllowedExternalUri(ctx, uri)) {
+                    anyFailed = true
+                    return@forEach
+                }
                 try {
                     val content = readBoundedText(ctx, uri, MAX_IMPORT_BYTES)
                     if (content != null) {
@@ -335,18 +344,21 @@ class NotesViewModel(
                         repository.upsert(Note(0, name, content))
                     } else {
                         Log.status(TAG, "skipping oversized import (> $MAX_IMPORT_BYTES bytes): $uri")
+                        anyFailed = true
                     }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     Log.error(TAG, "Error importing file: $uri", e)
+                    anyFailed = true
                 }
             }
+            if (anyFailed) AppMessages.show(ctx.getString(R.string.import_file_failed))
         }
     }
 
-    // Best-effort share export: disk/provider errors log and skip emitting
-    // rather than crashing viewModelScope.
+    // Best-effort share export: disk/provider errors log and notify the user
+    // rather than crashing viewModelScope or failing silently.
     @Suppress("TooGenericExceptionCaught")
     fun requestShare(note: Note) {
         val ctx = getApplication<Application>()
@@ -363,7 +375,11 @@ class NotesViewModel(
                     null
                 }
             }
-            if (share != null) _shareRequests.emit(share)
+            if (share != null) {
+                _shareRequests.emit(share)
+            } else {
+                AppMessages.show(ctx.getString(R.string.share_note_failed))
+            }
         }
     }
 
@@ -407,6 +423,7 @@ class NotesViewModel(
         val ctx = getApplication<Application>()
         try {
             val uri = uriString.toUri()
+            if (!LaunchIntentContract.isAllowedExternalUri(ctx, uri)) return@withContext null
             // Bounded like imports: an arbitrary shared file must not OOM the
             // editor via readText(). Oversized reads return null, which the
             // caller surfaces as the existing "couldn't open file" message.
@@ -430,7 +447,9 @@ class NotesViewModel(
         viewModelScope.launch {
             val ok = withContext(Dispatchers.IO) {
                 try {
-                    ctx.contentResolver.openOutputStream(uriString.toUri(), "wt")?.use {
+                    val uri = uriString.toUri()
+                    if (!LaunchIntentContract.isAllowedExternalUri(ctx, uri)) return@withContext false
+                    ctx.contentResolver.openOutputStream(uri, "wt")?.use {
                         it.write(content.toByteArray())
                     } ?: return@withContext false
                     true
@@ -455,6 +474,8 @@ class NotesViewModel(
     /** Constants for NotesViewModel. */
     companion object {
         private const val TAG = "NotesViewModel"
+        private const val KEY_SEARCH_QUERY = "search_query"
+        private const val KEY_SELECTED_TAG = "selected_tag"
         private const val SAVE_DEBOUNCE_MS = 300L
         private const val SEARCH_DEBOUNCE_MS = 150L
         // Largest importable file: readText() on an arbitrary shared file is an
@@ -464,11 +485,17 @@ class NotesViewModel(
     }
 }
 
-/** Factory for constructing [NotesViewModel] with the repository. */
+/** Factory for constructing [NotesViewModel] with the repository and SavedStateHandle. */
 class NotesViewModelFactory(
     private val application: Application,
     private val repository: NotesRepository,
 ) : ViewModelProvider.Factory {
+    @Suppress("UNCHECKED_CAST")
+    override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T {
+        require(modelClass.isAssignableFrom(NotesViewModel::class.java)) { "Unexpected ViewModel class: $modelClass" }
+        return NotesViewModel(application, repository, extras.createSavedStateHandle()) as T
+    }
+
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         require(modelClass.isAssignableFrom(NotesViewModel::class.java)) { "Unexpected ViewModel class: $modelClass" }

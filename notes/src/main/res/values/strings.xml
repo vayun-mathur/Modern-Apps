@@ -51,4 +51,44 @@
         <item quantity="one">Removes tag from %1$d note; note is kept.</item>
         <item quantity="other">Removes tag from %1$d notes; notes are kept.</item>
     </plurals>
+    <!-- Wide-screen detail placeholder when no note is open. -->
+    <string name="select_note_prompt">Select a note or create a new one</string>
+    <!-- Wide-screen detail placeholder primary button. Verb phrase. -->
+    <string name="new_note">New note</string>
+    <!-- NotePage: Error message when importing an image fails. -->
+    <string name="import_image_failed">Couldn\'t import image</string>
+    <!-- NotePage: Error message when copying a note to clipboard fails. -->
+    <string name="copy_note_failed">Couldn\'t copy note</string>
+    <!-- NotesViewModel: Error message when preparing a note share fails. -->
+    <string name="share_note_failed">Couldn\'t share note</string>
+    <!-- NotesViewModel: Error message when importing dropped files fails or skips oversized files. -->
+    <string name="import_file_failed">Couldn\'t import file</string>
+    <!-- NotesListScreen: Accessibility label for long-pressing a note to start multi-select. -->
+    <string name="select_note">Select note</string>
+    <!-- NotesListScreen: Accessibility announcement for how many notes are selected. -->
+    <plurals name="selected_notes_count">
+        <item quantity="one">%1$d note selected</item>
+        <item quantity="other">%1$d notes selected</item>
+    </plurals>
+    <!-- NoteScreen: Accessibility label for tapping whitespace below blocks to focus editor. -->
+    <string name="edit_note_body">Edit note body</string>
+    <!-- ImageBlock: Accessibility content description for an embedded note image. -->
+    <string name="note_image">Note image</string>
+    <!-- InkBlock: Accessibility label for tapping a drawing preview to edit it. -->
+    <string name="edit_drawing">Edit drawing</string>
+    <!-- InkEditor: Tool labels for TalkBack. -->
+    <string name="ink_tool_pen">Pen</string>
+    <string name="ink_tool_highlighter">Highlighter</string>
+    <string name="ink_tool_eraser">Eraser</string>
+    <!-- InkEditor: Slider accessibility label. -->
+    <string name="ink_stroke_width">Stroke width</string>
+    <!-- InkEditor: Preset ink color names for TalkBack. -->
+    <string name="ink_color_slate">Slate</string>
+    <string name="ink_color_silver">Silver</string>
+    <string name="ink_color_red">Red</string>
+    <string name="ink_color_orange">Orange</string>
+    <string name="ink_color_yellow">Yellow</string>
+    <string name="ink_color_green">Green</string>
+    <string name="ink_color_blue">Blue</string>
+    <string name="ink_color_purple">Purple</string>
 </resources>

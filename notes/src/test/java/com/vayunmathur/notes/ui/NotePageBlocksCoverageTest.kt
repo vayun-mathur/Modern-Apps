@@ -71,12 +71,12 @@ class NotePageBlocksCoverageTest {
             runCatching { rule.onNodeWithText("Block Note").assertIsDisplayed(); true }.getOrDefault(false)
         }
         // Only image/ink blocks carry move/delete controls; they render inline.
-        val downs = rule.onAllNodesWithContentDescription("Down").fetchSemanticsNodes()
-        assertTrue(downs.isNotEmpty(), "no Down block controls rendered")
-        rule.onAllNodesWithContentDescription("Down")[0].performClick()
+        val downs = rule.onAllNodesWithContentDescription("Move down").fetchSemanticsNodes()
+        assertTrue(downs.isNotEmpty(), "no Move down block controls rendered")
+        rule.onNodeWithContentDescription("Move down").performClick()
         idle()
         assertEquals(Route.Note(id), stack.last())
-        rule.onAllNodesWithContentDescription("Up")[0].performClick()
+        rule.onNodeWithContentDescription("Move up").performClick()
         idle()
         // Delete the image block; the editor stays open on the same note.
         val deletes = rule.onAllNodesWithContentDescription("Delete").fetchSemanticsNodes()
@@ -85,7 +85,7 @@ class NotePageBlocksCoverageTest {
         idle()
         assertEquals(Route.Note(id), stack.last())
         // The image block's controls are gone once the block is deleted.
-        assertEquals(0, rule.onAllNodesWithContentDescription("Down").fetchSemanticsNodes().size)
+        assertEquals(0, rule.onAllNodesWithContentDescription("Move down").fetchSemanticsNodes().size)
     }
 
     @Test fun notePageAddDrawingPushesInkEditorRoute() {

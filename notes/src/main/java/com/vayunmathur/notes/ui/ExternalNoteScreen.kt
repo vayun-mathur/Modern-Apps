@@ -8,10 +8,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.IconAdd
 import com.vayunmathur.library.ui.IconButton
@@ -23,6 +26,17 @@ import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.notes.R
 import com.vayunmathur.notes.Route
 import com.vayunmathur.notes.platform.NotesViewModel
+
+private const val MAX_SAVEABLE_CONTENT_CHARS = 64_000
+
+/**
+ * Saves edited external markdown in the instance-state Bundle only when it fits comfortably
+ * below the Binder transaction ceiling; larger files restore as null and reload from disk.
+ */
+private val boundedContentSaver = Saver<String?, String>(
+    save = { value -> value?.takeIf { it.length <= MAX_SAVEABLE_CONTENT_CHARS } },
+    restore = { it },
+)
 
 /**
  * Standalone markdown editor for a file opened from outside the app (VIEW/EDIT/SEND).
@@ -44,13 +58,14 @@ fun ExternalNoteScreen(
     val savedMsg = stringResource(R.string.external_saved)
     val saveFailedMsg = stringResource(R.string.external_save_failed)
 
-    var loaded by remember(uri) { mutableStateOf(false) }
+    var title by rememberSaveable(uri) { mutableStateOf("") }
+    var content by rememberSaveable(uri, stateSaver = boundedContentSaver) { mutableStateOf<String?>(null) }
     var isSaving by remember(uri) { mutableStateOf(false) }
     var isAdding by remember(uri) { mutableStateOf(false) }
-    var title by remember(uri) { mutableStateOf("") }
-    var content by remember(uri) { mutableStateOf("") }
+    val loaded = content != null
 
     LaunchedEffect(uri) {
+        if (content != null) return@LaunchedEffect
         val result = notesViewModel.readExternal(uri)
         if (result == null) {
             // Post via AppMessages so the snackbar survives the immediate pop below.
@@ -62,7 +77,6 @@ fun ExternalNoteScreen(
         }
         title = result.title
         content = result.content
-        loaded = true
     }
 
     AppScaffold(
@@ -74,8 +88,9 @@ fun ExternalNoteScreen(
             // the external file to an empty string.
             IconButton(
                 onClick = {
+                    val body = content ?: return@IconButton
                     isSaving = true
-                    notesViewModel.saveExternal(uri, content) { ok ->
+                    notesViewModel.saveExternal(uri, body) { ok ->
                         isSaving = false
                         messenger.show(if (ok) savedMsg else saveFailedMsg)
                     }
@@ -84,8 +99,9 @@ fun ExternalNoteScreen(
             ) { IconSave() }
             IconButton(
                 onClick = {
+                    val body = content ?: return@IconButton
                     isAdding = true
-                    notesViewModel.addExternalToApp(title, content) { id ->
+                    notesViewModel.addExternalToApp(title, body) { id ->
                         isAdding = false
                         if (backStack.backStack.lastOrNull() == Route.ExternalNote(uri)) {
                             backStack.pop()
@@ -97,12 +113,15 @@ fun ExternalNoteScreen(
             ) { IconAdd() }
         },
     ) { paddingValues ->
-        if (loaded) {
-            OdfMarkdownEditor(
-                initialMarkdown = content,
-                onMarkdownChanged = { content = it },
-                modifier = Modifier.fillMaxSize().padding(paddingValues),
-            )
+        val loadedContent = content
+        if (loadedContent != null) {
+            DesktopMaxWidthContainer(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
+                OdfMarkdownEditor(
+                    initialMarkdown = loadedContent,
+                    onMarkdownChanged = { content = it },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
         } else {
             Box(Modifier.fillMaxSize().padding(paddingValues))
         }

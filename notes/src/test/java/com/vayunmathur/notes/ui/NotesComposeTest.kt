@@ -237,14 +237,14 @@ class NotesComposeTest {
             )
         }
         rule.waitForIdle()
-        // order: shrink(Down), grow(Up), then BlockControls Up, Down, Delete
-        rule.onAllNodesWithContentDescription("Down")[0].performClick()
+        // order: shrink(Decrease size), grow(Increase size), then BlockControls Move up, Move down, Delete
+        rule.onNodeWithContentDescription("Decrease size").performClick()
         assertEquals(0.25f, resized)
-        rule.onAllNodesWithContentDescription("Up")[0].performClick()
+        rule.onNodeWithContentDescription("Increase size").performClick()
         assertEquals(0.75f, resized)
-        rule.onAllNodesWithContentDescription("Up")[1].performClick()
+        rule.onNodeWithContentDescription("Move up").performClick()
         assertEquals(1, up)
-        rule.onAllNodesWithContentDescription("Down")[1].performClick()
+        rule.onNodeWithContentDescription("Move down").performClick()
         assertEquals(1, down)
         rule.onNodeWithContentDescription("Delete").performClick()
         assertEquals(1, del)
@@ -255,8 +255,8 @@ class NotesComposeTest {
         rule.setContent {
             com.vayunmathur.notes.ui.components.BlockControls(onMoveUp = { up++ }, onMoveDown = { down++ }, onDelete = { del++ })
         }
-        rule.onNodeWithContentDescription("Up").performClick()
-        rule.onNodeWithContentDescription("Down").performClick()
+        rule.onNodeWithContentDescription("Move up").performClick()
+        rule.onNodeWithContentDescription("Move down").performClick()
         rule.onNodeWithContentDescription("Delete").performClick()
         assertEquals(1 to 1, up to down)
         assertEquals(1, del)

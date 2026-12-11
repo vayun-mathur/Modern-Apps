@@ -45,7 +45,8 @@ object NoteImageStore {
             } else {
                 File(base, INVALID_FILE_SENTINEL)
             }
-        } catch (_: IOException) {
+        } catch (e: IOException) {
+            Log.status(TAG, "canonical path check failed for $fileName", e)
             File(base, INVALID_FILE_SENTINEL)
         }
     }
@@ -95,7 +96,8 @@ object NoteImageStore {
         try {
             val target = fileFor(context, fileName)
             if (target.name != INVALID_FILE_SENTINEL) target.delete()
-        } catch (_: Exception) {
+        } catch (e: SecurityException) {
+            Log.status(TAG, "delete failed for $fileName", e)
         }
     }
 
@@ -110,7 +112,8 @@ object NoteImageStore {
         val directory = dir(context)
         val files = try {
             directory.listFiles()?.toList().orEmpty()
-        } catch (_: Exception) {
+        } catch (e: SecurityException) {
+            Log.status(TAG, "listing note_images failed", e)
             return emptyMap()
         }
         val renames = mutableMapOf<String, String>()
@@ -158,7 +161,8 @@ object NoteImageStore {
             if (!old.startsWith("img_")) continue
             try {
                 File(dir(context), old).delete()
-            } catch (_: Exception) {
+            } catch (e: SecurityException) {
+                Log.status(TAG, "prune failed for $old", e)
             }
         }
     }

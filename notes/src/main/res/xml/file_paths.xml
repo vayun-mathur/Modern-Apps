@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
-    <files-path name="my_docs" path="." />
-    <cache-path name="my_cache" path="." />
+    <cache-path name="shared_notes" path="shared_notes/" />
 </paths>

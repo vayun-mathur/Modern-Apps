@@ -1,12 +1,8 @@
 package com.vayunmathur.notes.ui
 
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.Box
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -14,53 +10,58 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.vayunmathur.library.ui.Button
-import com.vayunmathur.library.ui.ScaffoldSearch
 import com.vayunmathur.library.ui.EmptyState
-import com.vayunmathur.library.util.sharedText
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.FloatingActionButton
 import com.vayunmathur.library.ui.IconAdd
+import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconClose
 import com.vayunmathur.library.ui.IconDelete
-import com.vayunmathur.library.ui.IconDragHandle
-import com.vayunmathur.library.ui.IconButton
-import com.vayunmathur.library.ui.ListItem
-import com.vayunmathur.library.ui.ListItemDefaults
-import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.LazyListScaffold
-import com.vayunmathur.library.ui.Surface
-import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.TopAppBar
 import com.vayunmathur.library.ui.ReorderableItem
 import com.vayunmathur.library.ui.ReorderableLazyListState
-import com.vayunmathur.library.ui.rememberReorderableLazyListState
-import com.vayunmathur.library.ui.reorderDragHandle
+import com.vayunmathur.library.ui.ScaffoldSearch
+import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.TopAppBar
 import com.vayunmathur.library.ui.animatedDp
+import com.vayunmathur.library.ui.isMediumWidth
+import com.vayunmathur.library.ui.rememberReorderableLazyListState
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.notes.R
-import com.vayunmathur.notes.data.Note
 import com.vayunmathur.notes.domain.reorderNotes
 import com.vayunmathur.notes.domain.tagCounts
 import com.vayunmathur.notes.domain.tagKey
-import com.vayunmathur.notes.ui.components.NoteTagsLine
-import com.vayunmathur.notes.ui.components.TagFilterRow
 import com.vayunmathur.notes.platform.NotesListActions
 import com.vayunmathur.notes.platform.NotesListUiState
+import com.vayunmathur.notes.ui.components.NoteListItem
+import com.vayunmathur.notes.ui.components.TagFilterRow
+
+private val selectedIdsSaver = listSaver<SnapshotStateList<Long>, Long>(
+    save = { it.toList() },
+    restore = { it.toMutableStateList() },
+)
 
 /**
  * The notes list, with no dependency on the ViewModel or the back stack so it can be
@@ -83,9 +84,10 @@ fun NotesListScreen(
     // The selection only applies while some note still carries the tag.
     val activeTag = state.selectedTag?.let { sel -> tags.firstOrNull { tagKey(it.name) == tagKey(sel) }?.name }
     val filtered = state.filteredNotes
+    val isTwoPane = isMediumWidth()
 
     val hapticFeedback = LocalHapticFeedback.current
-    val selectedIds = remember { mutableStateListOf<Long>() }
+    val selectedIds = rememberSaveable(saver = selectedIdsSaver) { mutableListOf<Long>().toMutableStateList() }
     val isSelectionMode by remember { derivedStateOf { selectedIds.isNotEmpty() } }
 
     BackHandler(enabled = isSelectionMode) {
@@ -166,6 +168,12 @@ fun NotesListScreen(
         }
     }
 
+    val canShowDragHandles = searchQuery.isBlank() &&
+        activeTag == null &&
+        localData.size > 1 &&
+        selectedIds.size < localData.size &&
+        (!isSelectionMode || isContiguous)
+
     LazyListScaffold(
         isRefreshing = !state.hasLoaded,
         search = if (isSelectionMode) null else ScaffoldSearch(
@@ -176,12 +184,21 @@ fun NotesListScreen(
         actions = backupButtons,
         topBar = if (!isSelectionMode) null else {
             {
+                val selectionAnnouncement = pluralStringResource(
+                    R.plurals.selected_notes_count,
+                    selectedIds.size,
+                    selectedIds.size,
+                )
                 TopAppBar(
                     title = {
                         Text(
                             selectedIds.size.toString(),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.semantics {
+                                liveRegion = LiveRegionMode.Polite
+                                contentDescription = selectionAnnouncement
+                            },
                         )
                     },
                     navigationIcon = {
@@ -197,7 +214,7 @@ fun NotesListScreen(
                         }) {
                             IconDelete()
                         }
-                    }
+                    },
                 )
             }
         },
@@ -210,137 +227,81 @@ fun NotesListScreen(
         },
         state = listState,
     ) {
-            // Tag filter used to pin under the bar; with search owning the bar's
-            // title slot it now leads the list and scrolls with it.
-            if (tags.isNotEmpty()) {
-                item(key = "tag-filter") {
-                    TagFilterRow(
-                        tags = tags,
-                        totalCount = state.notes.size,
-                        selected = activeTag,
-                        onSelect = { actions.setSelectedTag(it) },
-                        onRenameClick = { actions.openRenameTag(it) },
-                        onDeleteClick = { actions.openDeleteTag(it) },
-                    )
-                }
+        // Tag filter used to pin under the bar; with search owning the bar's
+        // title slot it now leads the list and scrolls with it.
+        if (tags.isNotEmpty()) {
+            item(key = "tag-filter") {
+                TagFilterRow(
+                    tags = tags,
+                    totalCount = state.notes.size,
+                    selected = activeTag,
+                    onSelect = { actions.setSelectedTag(it) },
+                    onRenameClick = { actions.openRenameTag(it) },
+                    onDeleteClick = { actions.openDeleteTag(it) },
+                )
             }
-            if (!state.hasLoaded && filtered.isEmpty()) {
-                item(key = "loading") {
-                    Box(Modifier.fillParentMaxSize())
-                }
+        }
+        if (!state.hasLoaded && filtered.isEmpty()) {
+            item(key = "loading") {
+                Box(Modifier.fillParentMaxSize())
             }
-            if (state.notes.isEmpty() && searchQuery.isBlank() && state.hasLoaded) {
-                item(key = "empty") {
-                    EmptyState(
-                        title = stringResource(R.string.no_notes_yet),
-                        modifier = Modifier.fillParentMaxSize(),
-                    )
-                }
+        }
+        if (state.notes.isEmpty() && searchQuery.isBlank() && state.hasLoaded) {
+            item(key = "empty") {
+                EmptyState(
+                    title = stringResource(R.string.no_notes_yet),
+                    modifier = Modifier.fillParentMaxSize(),
+                )
             }
-            if (filtered.isEmpty() && searchQuery.isNotBlank() && state.hasLoaded) {
-                item(key = "no-results") {
-                    EmptyState(
-                        title = stringResource(R.string.no_results_for, searchQuery.trim()),
-                        modifier = Modifier.fillParentMaxSize(),
-                        action = {
-                            Button(onClick = { actions.setSearchQuery("") }) {
-                                Text(stringResource(R.string.clear_search))
-                            }
-                        },
-                    )
-                }
+        }
+        if (filtered.isEmpty() && searchQuery.isNotBlank() && state.hasLoaded) {
+            item(key = "no-results") {
+                EmptyState(
+                    title = stringResource(R.string.no_results_for, searchQuery.trim()),
+                    modifier = Modifier
+                        .fillParentMaxSize()
+                        .semantics { liveRegion = LiveRegionMode.Polite },
+                    action = {
+                        Button(onClick = { actions.setSearchQuery("") }) {
+                            Text(stringResource(R.string.clear_search))
+                        }
+                    },
+                )
             }
-            items(localData, key = { it.id }) { note ->
-                val dragging = reorderState.draggingKey == note.id
-                // Item root: follow the finger 1:1 while dragging; otherwise glide into place.
-                val itemMod = if (dragging) {
-                    Modifier
-                        .zIndex(1f)
-                        .graphicsLayer { translationY = reorderState.draggingItemTranslation }
-                } else {
-                    Modifier.animateItem()
-                }
-                val preview = remember(note.content) {
-                    note.content.lineSequence().firstOrNull { it.isNotBlank() }?.trim().orEmpty()
-                }
-                ReorderableItem(reorderState, key = note.id, modifier = itemMod) { isDragging ->
-                    val elevation = animatedDp(if (isDragging) 8.dp else 0.dp)
-                    val isSelected = note.id in selectedIds
-                    Surface(shadowElevation = elevation) {
-                        ListItem(
-                            content = {
-                                Text(
-                                    note.title.ifBlank { stringResource(R.string.untitled) },
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.sharedText("note-title-${note.id}"),
-                                )
-                            },
-                            modifier = Modifier.combinedClickable(
-                                onClick = {
-                                    if (isSelectionMode) {
-                                        if (isSelected) selectedIds.remove(note.id)
-                                        else selectedIds.add(note.id)
-                                    } else {
-                                        actions.openNote(note.id)
-                                    }
-                                },
-                                onLongClick = {
-                                    if (!isSelectionMode) {
-                                        selectedIds.add(note.id)
-                                    }
-                                }
-                            ),
-                            supportingContent = if (preview.isNotEmpty() || note.tags.isNotEmpty()) {
-                                {
-                                    Column {
-                                        if (preview.isNotEmpty()) {
-                                            Text(
-                                                preview,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                            )
-                                        }
-                                        NoteTagsLine(note.tags)
-                                    }
-                                }
-                            } else {
-                                null
-                            },
-                            trailingContent = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    // No drag handle while searching or tag-filtering: onMove reassigns
-                                    // positions within the visible (filtered) subset and upsertAll persists
-                                    // them, which would corrupt the global order of the hidden notes.
-                                    if (searchQuery.isBlank() && activeTag == null && localData.size > 1 && selectedIds.size < localData.size && (!isSelectionMode || isContiguous)) {
-                                        // Drag handle demoted from IconButton: the grip is
-                                        // not a button — reorderDragHandle owns the gesture
-                                        // (NoDeadClick lint).
-                                        Box(
-                                            modifier = Modifier.size(48.dp).reorderDragHandle(
-                                                reorderState = reorderState,
-                                                key = note.id,
-                                                onDragStarted = {
-                                                    hapticFeedback.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
-                                                },
-                                                onDragStopped = {
-                                                    hapticFeedback.performHapticFeedback(HapticFeedbackType.GestureEnd)
-                                                },
-                                            ),
-                                            contentAlignment = Alignment.Center,
-                                        ) {
-                                            IconDragHandle()
-                                        }
-                                    }
-                                }
-                            },
-                            colors = ListItemDefaults.colors(
-                                containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
-                            ),
-                            elevation = ListItemDefaults.elevation(elevation = elevation),
-                        )
-                    }
-                }
+        }
+        items(localData, key = { it.id }) { note ->
+            val dragging = reorderState.draggingKey == note.id
+            // Item root: follow the finger 1:1 while dragging; otherwise glide into place.
+            val itemMod = if (dragging) {
+                Modifier
+                    .zIndex(1f)
+                    .graphicsLayer { translationY = reorderState.draggingItemTranslation }
+            } else {
+                Modifier.animateItem()
             }
+            ReorderableItem(reorderState, key = note.id, modifier = itemMod) { isItemDragging ->
+                val elevation = animatedDp(if (isItemDragging) 8.dp else 0.dp)
+                val isSelected = note.id in selectedIds
+                val isActive = isTwoPane && !isSelectionMode && state.activeNoteId == note.id
+                NoteListItem(
+                    note = note,
+                    isSelected = isSelected,
+                    isActive = isActive,
+                    showDragHandle = canShowDragHandles,
+                    elevation = elevation,
+                    reorderState = reorderState,
+                    onClick = {
+                        if (isSelectionMode) {
+                            if (isSelected) selectedIds.remove(note.id) else selectedIds.add(note.id)
+                        } else {
+                            actions.openNote(note.id)
+                        }
+                    },
+                    onLongClick = {
+                        if (!isSelectionMode) selectedIds.add(note.id)
+                    },
+                )
+            }
+        }
     }
 }

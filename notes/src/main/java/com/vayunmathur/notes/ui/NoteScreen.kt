@@ -17,9 +17,12 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import com.vayunmathur.library.util.SharedEditableText
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -65,7 +68,7 @@ fun NoteScreen(state: NoteUiState, actions: NoteActions, sharedTextKey: Any? = n
 
     // Which text block currently has focus, so new media is inserted next to it
     // and the formatting toolbar targets the right editor.
-    var focusedBlockId by remember { mutableStateOf<String?>(null) }
+    var focusedBlockId by rememberSaveable { mutableStateOf<String?>(null) }
     var activeController by remember { mutableStateOf<OdfMarkdownEditorController?>(null) }
 
     // The controller for each text block, so tapping the empty space below the note
@@ -111,9 +114,9 @@ fun NoteScreen(state: NoteUiState, actions: NoteActions, sharedTextKey: Any? = n
         fillHeight = true,
     ) {
         BasicTextField(
-                state.title,
-                { actions.setTitle(it) },
-                Modifier.fillMaxWidth().padding(top = 8.dp),
+            state.title,
+            { actions.setTitle(it) },
+            Modifier.fillMaxWidth().padding(top = 8.dp).semantics { heading() },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.Sentences,
@@ -173,14 +176,19 @@ fun NoteScreen(state: NoteUiState, actions: NoteActions, sharedTextKey: Any? = n
                             OdfMarkdownEditorField(controller = controller, modifier = Modifier.fillMaxWidth())
                         }
 
-                        is NoteBlock.Image -> ImageBlock(
-                            block = block,
-                            file = NoteImageStore.fileFor(context, block.fileName),
-                            onResize = { fraction -> actions.resizeImage(block.id, fraction) },
-                            onMoveUp = { actions.moveBlock(block.id, -1) },
-                            onMoveDown = { actions.moveBlock(block.id, 1) },
-                            onDelete = { actions.deleteBlock(block.id) },
-                        )
+                        is NoteBlock.Image -> {
+                            val imageFile = remember(context, block.fileName) {
+                                NoteImageStore.fileFor(context, block.fileName)
+                            }
+                            ImageBlock(
+                                block = block,
+                                file = imageFile,
+                                onResize = { fraction -> actions.resizeImage(block.id, fraction) },
+                                onMoveUp = { actions.moveBlock(block.id, -1) },
+                                onMoveDown = { actions.moveBlock(block.id, 1) },
+                                onDelete = { actions.deleteBlock(block.id) },
+                            )
+                        }
 
                         is NoteBlock.Ink -> InkBlock(
                             block = block,
@@ -195,6 +203,7 @@ fun NoteScreen(state: NoteUiState, actions: NoteActions, sharedTextKey: Any? = n
 
             // Empty space below the last block. The note has no visible boundary, so
             // let a tap anywhere under it drop the caret at the end of the note.
+            val editBodyLabel = stringResource(R.string.edit_note_body)
             Box(
                 Modifier
                     .fillMaxWidth()
@@ -202,7 +211,8 @@ fun NoteScreen(state: NoteUiState, actions: NoteActions, sharedTextKey: Any? = n
                     .clickable(
                         interactionSource = tapBelowInteraction,
                         indication = null,
-                    ) { focusNoteEnd() }
+                        onClickLabel = editBodyLabel,
+                    ) { focusNoteEnd() },
             )
     }
 }

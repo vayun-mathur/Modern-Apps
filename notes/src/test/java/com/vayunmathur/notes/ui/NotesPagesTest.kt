@@ -301,10 +301,10 @@ class NotesPagesTest {
             runCatching { rule.onNodeWithText("Image Note").assertIsDisplayed(); true }.getOrDefault(false)
         }
         // ImageBlock controls: shrink, grow, move up/down, delete (same layout as component test)
-        rule.onAllNodesWithContentDescription("Down")[0].performClick() // shrink to 0.25
-        rule.onAllNodesWithContentDescription("Up")[0].performClick() // grow to 0.5
-        rule.onAllNodesWithContentDescription("Up")[1].performClick() // move up
-        rule.onAllNodesWithContentDescription("Down")[1].performClick() // move down
+        rule.onNodeWithContentDescription("Decrease size").performClick() // shrink to 0.25
+        rule.onNodeWithContentDescription("Increase size").performClick() // grow to 0.5
+        rule.onNodeWithContentDescription("Move up").performClick() // move up
+        rule.onNodeWithContentDescription("Move down").performClick() // move down
         rule.waitForIdle()
         rule.onAllNodesWithContentDescription("Delete")[0].performClick() // delete image block (first Delete is image controls or top bar; handled below)
         rule.waitForIdle()

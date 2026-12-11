@@ -7,13 +7,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.ink.brush.Brush
 import androidx.ink.brush.StockBrushes
 import com.vayunmathur.library.image.compose.AsyncImage
 import com.vayunmathur.library.ui.IconButton
-import com.vayunmathur.library.ui.IconKeyboardArrowDown
-import com.vayunmathur.library.ui.IconKeyboardArrowUp
+import com.vayunmathur.library.ui.IconZoomIn
+import com.vayunmathur.library.ui.IconZoomOut
+import com.vayunmathur.notes.R
 import com.vayunmathur.notes.data.NoteBlock
 import java.io.File
 
@@ -30,7 +32,7 @@ fun ImageBlock(
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         AsyncImage(
             model = file,
-            contentDescription = null,
+            contentDescription = stringResource(R.string.note_image),
             modifier = Modifier
                 .fillMaxWidth(safeFraction)
                 .clip(RoundedCornerShape(8.dp)),
@@ -41,13 +43,13 @@ fun ImageBlock(
                 onClick = { onResize((safeFraction - 0.25f).coerceAtLeast(0.25f)) },
                 enabled = safeFraction > 0.25f,
             ) {
-                IconKeyboardArrowDown()
+                IconZoomOut()
             }
             IconButton(
                 onClick = { onResize((safeFraction + 0.25f).coerceAtMost(1f)) },
                 enabled = safeFraction < 1f,
             ) {
-                IconKeyboardArrowUp()
+                IconZoomIn()
             }
         }
     }

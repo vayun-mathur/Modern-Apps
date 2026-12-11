@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import com.vayunmathur.library.wearlink.conduit.OpenOnPhoneContract
 import com.vayunmathur.library.wearlink.conduit.OpenOnPhoneLauncher
+import com.vayunmathur.notes.platform.FormFactor
 
 /**
  * Decides whether an incoming intent is this app's open-on-phone wake and,
@@ -42,6 +43,7 @@ class OpenOnPhoneReceiver : BroadcastReceiver() {
         context: Context,
         intent: Intent,
     ) {
+        if (FormFactor.isWatch(context)) return
         OpenOnPhoneHandler.handle(
             intent.action,
             intent.getStringExtra(OpenOnPhoneContract.EXTRA_APP_ID),

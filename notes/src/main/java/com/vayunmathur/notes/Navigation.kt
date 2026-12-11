@@ -16,6 +16,7 @@ import com.vayunmathur.notes.domain.tagKey
 import com.vayunmathur.notes.platform.NotesViewModel
 import com.vayunmathur.notes.ui.ExternalNoteScreen
 import com.vayunmathur.notes.ui.InkEditorPage
+import com.vayunmathur.notes.ui.NoteDetailPlaceholder
 import com.vayunmathur.notes.ui.NotePage
 import com.vayunmathur.notes.ui.NotesListPage
 import com.vayunmathur.notes.ui.NotesLoadingScreen
@@ -47,7 +48,13 @@ fun Navigation(notesViewModel: NotesViewModel) {
                 onCreateNote = { backStack.pushOrReplace(Route.Note(0)) },
             )
         }
-        entry<Route.NotesList>(metadata = ListPage()) { NotesListPage(backStack, notesViewModel) }
+        entry<Route.NotesList>(
+            metadata = ListPage(
+                detailPlaceholder = {
+                    NoteDetailPlaceholder(onCreateNote = { backStack.pushOrReplace(Route.Note(0)) })
+                },
+            ),
+        ) { NotesListPage(backStack, notesViewModel) }
         entry<Route.Note>(metadata = ListDetailPage() + MorphPage()) { NotePage(backStack, notesViewModel, it.id) }
         entry<Route.ExternalNote>(metadata = ListDetailPage()) { ExternalNoteScreen(backStack, notesViewModel, it.uri) }
         entry<Route.InkEditor>(metadata = FullscreenPage()) {

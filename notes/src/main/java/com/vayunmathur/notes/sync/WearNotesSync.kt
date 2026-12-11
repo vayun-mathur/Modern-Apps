@@ -23,6 +23,7 @@ import com.vayunmathur.notes.data.NoteBody
 import com.vayunmathur.notes.data.NotesRepository
 import com.vayunmathur.notes.data.body
 import com.vayunmathur.notes.data.withBody
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -88,7 +89,13 @@ class WearNotesSync private constructor(
     }
 
     private val appContext = context.applicationContext
-    internal val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    internal val scope =
+        CoroutineScope(
+            SupervisorJob() + Dispatchers.IO +
+                CoroutineExceptionHandler { _, throwable ->
+                    Log.error(TAG, "WearNotesSync background coroutine failed", throwable)
+                },
+        )
     private val repository get() = NotesRepository.get(appContext)
 
     private val _state = MutableStateFlow(WearNotesSyncState())
@@ -112,7 +119,11 @@ class WearNotesSync private constructor(
                 val watchState =
                     runCatching {
                         WearNotesProtocol.json.decodeFromString<WearWatchState>(body.decodeToString())
-                    }.getOrNull() ?: return
+                    }.getOrNull()
+                if (watchState == null) {
+                    Log.status(TAG, "ignoring malformed watch state")
+                    return
+                }
                 _state.update { it.copy(lastWatchPendingOps = watchState.pendingOps) }
             }
 

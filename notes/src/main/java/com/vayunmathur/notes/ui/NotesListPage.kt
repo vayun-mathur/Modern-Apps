@@ -2,19 +2,37 @@ package com.vayunmathur.notes.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.room.SqlCipherDbCodec
 import com.vayunmathur.library.ui.BackupButtons
 import com.vayunmathur.library.ui.FullyDrawnWhen
+import com.vayunmathur.library.ui.IconBackup
+import com.vayunmathur.library.ui.IconButton
+import com.vayunmathur.library.ui.IconRestore
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.notes.Route
 import com.vayunmathur.notes.data.Note
 import com.vayunmathur.notes.data.noteDbConfigs
+import com.vayunmathur.notes.platform.NoteImageStore
 import com.vayunmathur.notes.platform.NotesListActions
 import com.vayunmathur.notes.platform.NotesListUiState
 import com.vayunmathur.notes.platform.NotesViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+
+private const val TAG = "NotesListPage"
+
+private data class BackupInputs(
+    val dbConfigs: List<Pair<String, String>>,
+    val extraFiles: List<File>,
+    val extraFilesMapping: Map<String, File>,
+)
 
 /** Binds [NotesViewModel] and the nav back stack to the stateless [NotesListScreen]. */
 @Composable
@@ -28,6 +46,24 @@ fun NotesListPage(backStack: NavBackStack<Route>, viewModel: NotesViewModel) {
     // TTFD: hasLoaded flips on the first DAO emission, i.e. the list (or its
     // loaded-empty state) is on screen and interactive — not first frame.
     FullyDrawnWhen(ready = hasLoaded)
+
+    // Load DB passphrase (KeyStore/SharedPrefs) and image dir off the main thread.
+    val backupInputs by produceState<BackupInputs?>(initialValue = null, context) {
+        value = withContext(Dispatchers.IO) {
+            @Suppress("TooGenericExceptionCaught")
+            try {
+                val configs = noteDbConfigs(context)
+                val files = NoteImageStore.backupFiles(context)
+                val dir = files.single()
+                BackupInputs(configs, files, mapOf(dir.name to dir))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.error(TAG, "Failed preparing backup config", e)
+                null
+            }
+        }
+    }
 
     val actions = remember(backStack, viewModel) {
         object : NotesListActions {
@@ -44,28 +80,35 @@ fun NotesListPage(backStack: NavBackStack<Route>, viewModel: NotesViewModel) {
         }
     }
 
+    val topRoute = backStack.backStack.lastOrNull()
+    val activeNoteId = (topRoute as? Route.Note)?.id?.takeIf { it != 0L }
+
     NotesListScreen(
         state = NotesListUiState(
             notes = notes,
             filteredNotes = filteredNotes,
             searchQuery = searchQuery,
             selectedTag = selectedTag,
-            showAddButton = backStack.last() !is Route.Note,
+            showAddButton = topRoute !is Route.Note,
+            activeNoteId = activeNoteId,
             hasLoaded = hasLoaded,
         ),
         actions = actions,
         // Passed in rather than built inside the screen: the backup buttons need the
         // database passphrase, which only exists on a real device.
         backupButtons = {
-            BackupButtons(
-                dbConfigs = remember { noteDbConfigs(context) },
-                dbCodec = SqlCipherDbCodec,
-                extraFiles = remember { com.vayunmathur.notes.platform.NoteImageStore.backupFiles(context) },
-                extraFilesMapping = remember {
-                    val dir = com.vayunmathur.notes.platform.NoteImageStore.backupFiles(context).single()
-                    mapOf(dir.name to dir)
-                }
-            )
+            val inputs = backupInputs
+            if (inputs != null) {
+                BackupButtons(
+                    dbConfigs = inputs.dbConfigs,
+                    dbCodec = SqlCipherDbCodec,
+                    extraFiles = inputs.extraFiles,
+                    extraFilesMapping = inputs.extraFilesMapping,
+                )
+            } else {
+                IconButton(onClick = {}, enabled = false) { IconBackup() }
+                IconButton(onClick = {}, enabled = false) { IconRestore() }
+            }
         },
     )
 }

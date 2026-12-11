@@ -3,10 +3,12 @@ package com.vayunmathur.notes.sync
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
 import com.vayunmathur.library.wearlink.conduit.ConduitSync
 import com.vayunmathur.library.wearlink.notes.WearNotesProtocol
 import com.vayunmathur.notes.platform.FormFactor
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /**
@@ -55,15 +57,24 @@ class ConduitSyncTriggerReceiver : BroadcastReceiver() {
                 val pending = goAsync()
                 val sync = WearNotesSync.get(context.applicationContext)
                 sync.scope.launch {
+                    @Suppress("TooGenericExceptionCaught")
                     try {
                         sync.awaitBoundAndPublish(
                             timeoutMs = WearNotesSync.DEFAULT_BOUND_PUBLISH_TIMEOUT_MS,
                         )
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Log.error(TAG, "scheduled conduit sync publish failed", e)
                     } finally {
                         pending.finish()
                     }
                 }
             }
         if (!handled) return
+    }
+
+    private companion object {
+        const val TAG = "ConduitSyncTrigger"
     }
 }

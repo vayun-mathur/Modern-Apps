@@ -1,5 +1,6 @@
 package com.vayunmathur.notes.ui
 
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
@@ -13,12 +14,16 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.ui.ExternalIntents
+import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.notes.R
 import com.vayunmathur.notes.Route
@@ -37,9 +42,14 @@ import com.vayunmathur.notes.platform.NoteUiState
 import com.vayunmathur.notes.platform.NotesViewModel
 import com.vayunmathur.notes.platform.exportNoteMarkdown
 import com.vayunmathur.notes.platform.markdownCacheUri
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.vayunmathur.library.ui.R as UiR
+
+private const val TAG = "NotePage"
+private const val INLINE_SHARE_CHAR_LIMIT = 100_000
 
 /**
  * Binds the note with [noteID] to the stateless [NoteScreen]: owns the editable row, the
@@ -57,9 +67,13 @@ fun NotePage(
 
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
+    val messenger = rememberMessenger()
     val scope = rememberCoroutineScope()
     val shareNoteLabel = stringResource(R.string.share_note)
     val noteClipLabel = stringResource(R.string.note)
+    val noAppMsg = stringResource(UiR.string.no_app_found)
+    val importImageFailedMsg = stringResource(R.string.import_image_failed)
+    val copyFailedMsg = stringResource(R.string.copy_note_failed)
     val tagCounts by notesViewModel.tagCounts.collectAsStateWithLifecycle()
     val knownTags = remember(tagCounts) { tagCounts.map { it.name } }
 
@@ -87,16 +101,16 @@ fun NotePage(
     }
 
     // Where inserted media lands: the text block that had focus when the picker
-    // was opened. Kept here because the insert completes after a trip out
-    // of the app, by which time focus is gone.
-    var insertAfterId by remember { mutableStateOf<String?>(null) }
+    // was opened. Kept in saveable state so it survives a trip to the system
+    // photo picker even if the process is recreated while in the background.
+    var insertAfterId by rememberSaveable(noteID) { mutableStateOf<String?>(null) }
 
     // Ink block waiting for this note to be persisted. A new note starts as
     // Route.Note(0) with no row: opening the ink editor at id 0 would make
     // InkEditorPage save the drawing into a separate blank note. Instead the
     // edit below is committed (which enqueues the first save) and the editor
     // opens under the assigned id once it lands.
-    var pendingDrawingBlockId by remember { mutableStateOf<String?>(null) }
+    var pendingDrawingBlockId by rememberSaveable(noteID) { mutableStateOf<String?>(null) }
     LaunchedEffect(note.id, pendingDrawingBlockId) {
         val blockId = pendingDrawingBlockId ?: return@LaunchedEffect
         if (note.id == 0L) return@LaunchedEffect
@@ -140,7 +154,11 @@ fun NotePage(
     fun importImage(uri: Uri) {
         scope.launch {
             val name = withContext(Dispatchers.IO) { NoteImageStore.import(context, uri) }
-            if (name != null) insertBlock(NoteBlock.Image(name))
+            if (name != null) {
+                insertBlock(NoteBlock.Image(name))
+            } else {
+                messenger.show(importImageFailedMsg)
+            }
         }
     }
 
@@ -157,12 +175,12 @@ fun NotePage(
                 // embed base64 data URIs, which can be many MB and would overflow the
                 // Binder transaction limit (TransactionTooLargeException). In that case
                 // the .md file (EXTRA_STREAM) is the payload.
-                if (share.markdown.length < 100_000) {
+                if (share.markdown.length < INLINE_SHARE_CHAR_LIMIT) {
                     putExtra(Intent.EXTRA_TEXT, share.markdown)
                 }
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            context.startActivity(Intent.createChooser(intent, shareNoteLabel))
+            ExternalIntents.launch(context, Intent.createChooser(intent, shareNoteLabel))
         }
     }
 
@@ -193,7 +211,12 @@ fun NotePage(
 
             override fun addImage(afterBlockId: String?) {
                 insertAfterId = afterBlockId
-                pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                try {
+                    pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                } catch (e: ActivityNotFoundException) {
+                    Log.status(TAG, "photo picker unavailable", e)
+                    messenger.show(noAppMsg)
+                }
             }
 
             override fun addDrawing(afterBlockId: String?) {
@@ -248,19 +271,27 @@ fun NotePage(
 
             override fun copyNote() {
                 scope.launch {
-                    val clip = withContext(Dispatchers.IO) {
-                        val markdown = exportNoteMarkdown(context, note)
-                        // Big base64 images blow past Binder's ~1MB clip limit
-                        // (TransactionTooLargeException), so for large notes copy a
-                        // URI to the exported .md instead of the raw text.
-                        if (markdown.length < 100_000) {
-                            ClipData.newPlainText(noteClipLabel, markdown)
-                        } else {
-                            val uri = markdownCacheUri(context, note, markdown)
-                            ClipData.newUri(context.contentResolver, noteClipLabel, uri)
+                    @Suppress("TooGenericExceptionCaught")
+                    try {
+                        val clip = withContext(Dispatchers.IO) {
+                            val markdown = exportNoteMarkdown(context, note)
+                            // Big base64 images blow past Binder's ~1MB clip limit
+                            // (TransactionTooLargeException), so for large notes copy a
+                            // URI to the exported .md instead of the raw text.
+                            if (markdown.length < INLINE_SHARE_CHAR_LIMIT) {
+                                ClipData.newPlainText(noteClipLabel, markdown)
+                            } else {
+                                val uri = markdownCacheUri(context, note, markdown)
+                                ClipData.newUri(context.contentResolver, noteClipLabel, uri)
+                            }
                         }
+                        clipboard.setClipEntry(ClipEntry(clip))
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Log.error(TAG, "Error copying note to clipboard", e)
+                        messenger.show(copyFailedMsg)
                     }
-                    clipboard.setClipEntry(ClipEntry(clip))
                 }
             }
 

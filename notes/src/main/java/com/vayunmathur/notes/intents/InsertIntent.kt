@@ -9,8 +9,18 @@ import kotlinx.serialization.builtins.serializer
 /** Assistant intent inserting a note from a shared note DTO. */
 class InsertIntent: AssistantIntent<NoteData, Unit>(NoteData.serializer(), Unit.serializer()) {
 
+    private companion object {
+        const val MAX_TITLE_CHARS = 500
+        const val MAX_CONTENT_CHARS = 100_000
+    }
+
     override suspend fun performCalculation(input: NoteData) {
         val repo = NotesRepository.get(this)
-        repo.upsert(Note(title = input.title, content = input.content))
+        repo.upsert(
+            Note(
+                title = input.title.take(MAX_TITLE_CHARS),
+                content = input.content.take(MAX_CONTENT_CHARS),
+            ),
+        )
     }
 }

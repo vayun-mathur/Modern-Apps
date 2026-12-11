@@ -9,7 +9,6 @@
     <!-- This app uses no motion/environment sensors; MAOS withholds the -->
     <!-- Sensors permission at install instead of auto-granting it. -->
     <uses-permission android:name="com.vayunmathur.permission.SENSORS_OPTOUT" />
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- Single APK for phone and watch. Deliberately NO
          android.hardware.type.watch uses-feature here: required="true"

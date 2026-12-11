@@ -3,10 +3,10 @@ package com.vayunmathur.notes.ui.components
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import com.vayunmathur.library.ui.IconArrowDownward
+import com.vayunmathur.library.ui.IconArrowUpward
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconDelete
-import com.vayunmathur.library.ui.IconKeyboardArrowDown
-import com.vayunmathur.library.ui.IconKeyboardArrowUp
 
 @Composable
 fun BlockControls(
@@ -18,10 +18,10 @@ fun BlockControls(
     Row(verticalAlignment = Alignment.CenterVertically) {
         extra()
         IconButton(onClick = onMoveUp) {
-            IconKeyboardArrowUp()
+            IconArrowUpward()
         }
         IconButton(onClick = onMoveDown) {
-            IconKeyboardArrowDown()
+            IconArrowDownward()
         }
         IconButton(onClick = onDelete) { IconDelete() }
     }
