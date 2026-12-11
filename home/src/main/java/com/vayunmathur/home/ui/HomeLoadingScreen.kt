@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.home.R
@@ -31,7 +32,7 @@ fun HomeLoadingScreen(onSetupNewHub: (() -> Unit)? = null) {
         actions = {
             if (onSetupNewHub != null) {
                 OutlinedButton(onClick = onSetupNewHub) {
-                    IconBluetooth()
+                    IconBluetooth(modifier = Modifier.clearAndSetSemantics {})
                     Spacer(Modifier.width(6.dp))
                     Text(
                         stringResource(R.string.picker_setup_hub),
@@ -41,7 +42,7 @@ fun HomeLoadingScreen(onSetupNewHub: (() -> Unit)? = null) {
                 }
             } else {
                 OutlinedButton(onClick = {}, enabled = false) {
-                    IconBluetooth()
+                    IconBluetooth(modifier = Modifier.clearAndSetSemantics {})
                     Spacer(Modifier.width(6.dp))
                     Text(
                         stringResource(R.string.picker_setup_hub),

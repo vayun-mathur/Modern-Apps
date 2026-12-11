@@ -12,13 +12,16 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.vayunmathur.home.domain.AutomationRule
 import com.vayunmathur.home.domain.AutomationRunResult
 import com.vayunmathur.home.domain.HomeNetwork
+import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import java.io.IOException
+
+private const val TAG = "HomePrefs"
 
 private val Context.homeDataStore: DataStore<Preferences> by preferencesDataStore(
     name = "home_prefs",
@@ -91,17 +94,20 @@ class HomePrefs(
     }
 
     suspend fun upsertRule(rule: AutomationRule) {
-        val current = decodeList(currentPrefs()[KEY_AUTOMATION_RULES], AutomationRule.serializer())
-        setAutomationRules(current.filterNot { it.id == rule.id } + rule)
+        store.edit { prefs ->
+            val current = decodeList(prefs[KEY_AUTOMATION_RULES], AutomationRule.serializer())
+            val next = current.filterNot { it.id == rule.id } + rule
+            prefs[KEY_AUTOMATION_RULES] = encodeList(next, AutomationRule.serializer())
+        }
     }
 
     suspend fun deleteRule(ruleId: String) {
-        val current = decodeList(currentPrefs()[KEY_AUTOMATION_RULES], AutomationRule.serializer())
-        setAutomationRules(current.filterNot { it.id == ruleId })
-        val results = decodeList(currentPrefs()[KEY_AUTOMATION_RESULTS], AutomationRunResult.serializer())
-        store.edit {
-            it[KEY_AUTOMATION_RESULTS] =
-                encodeList(results.filterNot { r -> r.ruleId == ruleId }, AutomationRunResult.serializer())
+        store.edit { prefs ->
+            val current = decodeList(prefs[KEY_AUTOMATION_RULES], AutomationRule.serializer())
+            prefs[KEY_AUTOMATION_RULES] = encodeList(current.filterNot { it.id == ruleId }, AutomationRule.serializer())
+            val results = decodeList(prefs[KEY_AUTOMATION_RESULTS], AutomationRunResult.serializer())
+            prefs[KEY_AUTOMATION_RESULTS] =
+                encodeList(results.filterNot { it.ruleId == ruleId }, AutomationRunResult.serializer())
         }
     }
 
@@ -110,23 +116,25 @@ class HomePrefs(
         safeData().map { prefs -> decodeList(prefs[KEY_AUTOMATION_RESULTS], AutomationRunResult.serializer()) }
 
     suspend fun recordResult(result: AutomationRunResult) {
-        val current = decodeList(currentPrefs()[KEY_AUTOMATION_RESULTS], AutomationRunResult.serializer())
-        val next = (current.filterNot { it.ruleId == result.ruleId } + result).takeLast(MAX_RESULTS)
-        store.edit { it[KEY_AUTOMATION_RESULTS] = encodeList(next, AutomationRunResult.serializer()) }
+        store.edit { prefs ->
+            val current = decodeList(prefs[KEY_AUTOMATION_RESULTS], AutomationRunResult.serializer())
+            val next = (current.filterNot { it.ruleId == result.ruleId } + result).takeLast(MAX_RESULTS)
+            prefs[KEY_AUTOMATION_RESULTS] = encodeList(next, AutomationRunResult.serializer())
+        }
     }
-
-    private suspend fun currentPrefs(): Preferences = safeData().first()
 
     private fun safeData(): Flow<Preferences> =
         store.data.catch { error ->
             if (error is IOException) {
+                Log.status(TAG, "could not read preferences, falling back to defaults", error)
                 emit(emptyPreferences())
             } else {
                 throw error
             }
         }
 
-    companion object {
+    /** Preferences keys and non-throwing JSON codecs. */
+    internal companion object {
         private const val MIN_PORT = 1
         private const val MAX_PORT = 65_535
         private const val MAX_RESULTS = 50
@@ -136,14 +144,18 @@ class HomePrefs(
                 encodeDefaults = true
             }
 
-        private fun <T> decodeList(
+        internal fun <T> decodeList(
             raw: String?,
             serializer: kotlinx.serialization.KSerializer<T>,
         ): List<T> {
             if (raw.isNullOrBlank()) return emptyList()
             return try {
                 json.decodeFromString(ListSerializer(serializer), raw)
-            } catch (_: Exception) {
+            } catch (e: SerializationException) {
+                Log.status(TAG, "corrupt persisted list, resetting to empty", e)
+                emptyList()
+            } catch (e: IllegalArgumentException) {
+                Log.status(TAG, "invalid persisted list, resetting to empty", e)
                 emptyList()
             }
         }

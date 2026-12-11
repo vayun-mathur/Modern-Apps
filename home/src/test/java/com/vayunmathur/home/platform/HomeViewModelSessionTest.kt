@@ -320,37 +320,7 @@ class HomeViewModelSessionTest {
             val allowAck = CountDownLatch(1)
             val keepOpen = CountDownLatch(1)
             val firstFrameWasHello = CountDownLatch(1)
-            val serverThread =
-                thread(isDaemon = true) {
-                    val client = server.accept()
-                    try {
-                        val first = readFrame(client)
-                        if (first is HomeMessage.Hello) firstFrameWasHello.countDown()
-                        allowAck.await(TIMEOUT_MS, TimeUnit.MILLISECONDS)
-                        writeFrame(
-                            client,
-                            HomeMessage.HelloAck(HomeContract.PROTOCOL_VERSION, "hub-dedup", "Dedup Hub"),
-                        )
-                        writeFrame(
-                            client,
-                            HomeMessage.Snapshot(
-                                HubSnapshotDto(
-                                    hubId = "hub-dedup",
-                                    hubName = "Dedup Hub",
-                                    rooms = listOf(RoomDto("r1", "Living"), RoomDto("r1", "Living Duplicate")),
-                                    devices =
-                                        listOf(
-                                            DeviceDto(nodeId = 10L, name = "Lamp", roomId = "r1"),
-                                            DeviceDto(nodeId = 10L, name = "Lamp Duplicate", roomId = "r1"),
-                                        ),
-                                ),
-                            ),
-                        )
-                        keepOpen.await(TIMEOUT_MS, TimeUnit.MILLISECONDS)
-                    } finally {
-                        client.close()
-                    }
-                }
+            val serverThread = startDedupHandshakeServer(server, allowAck, keepOpen, firstFrameWasHello)
             try {
                 assertTrue(
                     viewModel.connect(DiscoveredHub("hub-dedup", "Dedup Hub", LOOPBACK, server.localPort)),
@@ -383,6 +353,40 @@ class HomeViewModelSessionTest {
                 server.close()
                 serverThread.join(TIMEOUT_MS)
                 executor.shutdownNow()
+            }
+        }
+
+    private fun startDedupHandshakeServer(
+        server: ServerSocket,
+        allowAck: CountDownLatch,
+        keepOpen: CountDownLatch,
+        firstFrameWasHello: CountDownLatch,
+    ): Thread =
+        thread(isDaemon = true) {
+            val client = server.accept()
+            try {
+                val first = readFrame(client)
+                if (first is HomeMessage.Hello) firstFrameWasHello.countDown()
+                allowAck.await(TIMEOUT_MS, TimeUnit.MILLISECONDS)
+                writeFrame(client, HomeMessage.HelloAck(HomeContract.PROTOCOL_VERSION, "hub-dedup", "Dedup Hub"))
+                writeFrame(
+                    client,
+                    HomeMessage.Snapshot(
+                        HubSnapshotDto(
+                            hubId = "hub-dedup",
+                            hubName = "Dedup Hub",
+                            rooms = listOf(RoomDto("r1", "Living"), RoomDto("r1", "Living Duplicate")),
+                            devices =
+                                listOf(
+                                    DeviceDto(nodeId = 10L, name = "Lamp", roomId = "r1"),
+                                    DeviceDto(nodeId = 10L, name = "Lamp Duplicate", roomId = "r1"),
+                                ),
+                        ),
+                    ),
+                )
+                keepOpen.await(TIMEOUT_MS, TimeUnit.MILLISECONDS)
+            } finally {
+                client.close()
             }
         }
 

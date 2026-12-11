@@ -3,18 +3,16 @@ package com.vayunmathur.home.service
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.vayunmathur.home.HomeApplication
 import com.vayunmathur.home.platform.AutomationHost
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 
 /**
  * Restarts phone-local automation detection after reboot.
  *
  * Receiving BOOT_COMPLETED already starts the process (and therefore
- * [com.vayunmathur.home.HomeApplication]); this receiver re-asserts the
- * runner so detection resumes without the user opening Home. It does no
- * work itself and is inert on TVs via [AutomationHost].
+ * [HomeApplication]); this receiver re-asserts the runner on the application's
+ * own scope so detection resumes without the user opening Home and without
+ * leaking a separate coroutine scope. Inert on TVs via [AutomationHost].
  */
 class AutomationBootReceiver : BroadcastReceiver() {
     override fun onReceive(
@@ -22,7 +20,7 @@ class AutomationBootReceiver : BroadcastReceiver() {
         intent: Intent?,
     ) {
         if (intent?.action != Intent.ACTION_BOOT_COMPLETED) return
-        val app = context.applicationContext as? android.app.Application ?: return
-        AutomationHost.ensureStarted(app, CoroutineScope(SupervisorJob() + Dispatchers.Default))
+        val app = context.applicationContext as? HomeApplication ?: return
+        AutomationHost.ensureStarted(app, app.appScope)
     }
 }

@@ -14,6 +14,7 @@ import com.vayunmathur.home.protocol.HomeMessage
 import com.vayunmathur.home.protocol.HubProvisionStatus
 import com.vayunmathur.home.protocol.HubWifiProvision
 import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -133,6 +134,7 @@ class Networking(
 
     fun stopDiscovery() {
         stopDiscoveryInternal(clearWanted = true)
+        unwatchNetwork()
     }
 
     private fun stopDiscoveryInternal(clearWanted: Boolean) {
@@ -435,6 +437,9 @@ class Networking(
                         } else {
                             runCatching { socket.close() }
                         }
+                    } catch (e: CancellationException) {
+                        runCatching { socket.close() }
+                        throw e
                     } catch (e: SecurityException) {
                         _localNetworkBlocked.value = true
                         runCatching { socket.close() }
@@ -447,9 +452,6 @@ class Networking(
                         if (cont.isActive) {
                             cont.resumeWithException(IOException("Invalid hub address ${hub.host}:${hub.port}", e))
                         }
-                    } catch (e: Throwable) {
-                        runCatching { socket.close() }
-                        if (cont.isActive) cont.resumeWithException(e)
                     }
                 }
             job.invokeOnCompletion { cause ->
@@ -503,30 +505,7 @@ class HubConnection internal constructor(
 
     fun startReading(onClosed: () -> Unit = {}) {
         if (!readingStarted.compareAndSet(false, true)) return
-        val reader =
-            scope.launch {
-                try {
-                    socket.tcpNoDelay = true
-                    socket.soTimeout = HomeContract.READ_TIMEOUT_MS
-                    var open = true
-                    while (open && isActive && !socket.isClosed) {
-                        val body = HomeFraming.read({ input.readInt() }, { input.readFully(it) })
-                        if (body == null) {
-                            open = false
-                        } else {
-                            val message = HomeCodec.decode(body)
-                            if (message != null) _incoming.emit(message)
-                            if (message is HomeMessage.Bye) open = false
-                        }
-                    }
-                } catch (e: IOException) {
-                    Log.status(TAG, "hub connection closed: ${e.message}")
-                } catch (e: IllegalArgumentException) {
-                    Log.status(TAG, "invalid frame from hub: ${e.message}")
-                } finally {
-                    close()
-                }
-            }
+        val reader = scope.launch { runReadLoop() }
         readerJob = reader
         reader.invokeOnCompletion {
             close()
@@ -535,17 +514,43 @@ class HubConnection internal constructor(
             }
         }
         if (reader.isActive && !socket.isClosed) {
-            pingJob =
-                scope.launch {
-                    var nonce = 0L
-                    while (isActive && !socket.isClosed) {
-                        delay(HomeContract.PING_INTERVAL_MS)
-                        if (socket.isClosed) break
-                        send(HomeMessage.Ping(++nonce))
-                    }
-                }
+            pingJob = launchPingLoop()
         }
     }
+
+    private suspend fun CoroutineScope.runReadLoop() {
+        try {
+            socket.tcpNoDelay = true
+            socket.soTimeout = HomeContract.READ_TIMEOUT_MS
+            var open = true
+            while (open && isActive && !socket.isClosed) {
+                val body = HomeFraming.read({ input.readInt() }, { input.readFully(it) })
+                if (body == null) {
+                    open = false
+                } else {
+                    val message = HomeCodec.decode(body)
+                    if (message != null) _incoming.emit(message)
+                    if (message is HomeMessage.Bye) open = false
+                }
+            }
+        } catch (e: IOException) {
+            Log.status(TAG, "hub connection closed: ${e.message}")
+        } catch (e: IllegalArgumentException) {
+            Log.status(TAG, "invalid frame from hub: ${e.message}")
+        } finally {
+            close()
+        }
+    }
+
+    private fun launchPingLoop(): Job =
+        scope.launch {
+            var nonce = 0L
+            while (isActive && !socket.isClosed) {
+                delay(HomeContract.PING_INTERVAL_MS)
+                if (socket.isClosed) break
+                send(HomeMessage.Ping(++nonce))
+            }
+        }
 
     /** Writes one framed message on [ioDispatcher]; frames never interleave. */
     suspend fun send(message: HomeMessage): Boolean {

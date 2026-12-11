@@ -17,6 +17,7 @@ import com.vayunmathur.home.domain.AutomationRunResult
 import com.vayunmathur.home.domain.AutomationTriggerEvent
 import com.vayunmathur.home.intents.TodoTaskClient
 import com.vayunmathur.home.network.DiscoveredHub
+import com.vayunmathur.home.network.HubConnection
 import com.vayunmathur.home.network.Networking
 import com.vayunmathur.home.protocol.ClusterId
 import com.vayunmathur.home.protocol.HomeContract
@@ -25,17 +26,24 @@ import com.vayunmathur.home.protocol.LevelCommand
 import com.vayunmathur.home.protocol.OnOffCommand
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.ensureNotificationChannel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import java.io.IOException
+import java.util.concurrent.atomic.AtomicLong
 
 private const val TAG = "AutomationRunner"
 private const val CHANNEL_ID = "home_automations"
 private const val HUB_TIMEOUT_MS = 10_000L
+private const val DEBOUNCE_GRACE_MS = 500L
+private const val INITIAL_REQUEST_ID = 1_000L
 
 /**
  * Executes automation rules when the pure [AutomationEvaluator] decides the
@@ -52,72 +60,88 @@ class AutomationRunner(
     private val prefs: HomePrefs,
     private val detector: WifiHomeDetector,
 ) {
-    private var scope: CoroutineScope? = null
-    private var jobs = mutableListOf<Job>()
+    private val evaluatorLock = Any()
     private val evaluator = AutomationEvaluator()
+    private val nextRequestId = AtomicLong(INITIAL_REQUEST_ID)
+
+    @Volatile private var latestRules: List<AutomationRule> = emptyList()
+    private var runnerScope: CoroutineScope? = null
     private var debounceJob: Job? = null
-    private var requestId = 1_000L
 
     /** Starts watching prefs + Wi-Fi. Gated by the caller on phone form factor. */
     fun start(scope: CoroutineScope) {
-        if (this.scope != null) return
-        this.scope = scope
-        jobs +=
-            scope.launch {
-                prefs.automationsEnabled.collect { enabled ->
-                    if (enabled) detector.start() else detector.stop()
-                }
+        if (runnerScope != null) return
+        val childScope = CoroutineScope(scope.coroutineContext + SupervisorJob(scope.coroutineContext[Job]))
+        runnerScope = childScope
+        childScope.launch {
+            prefs.automationsEnabled.collect { enabled ->
+                if (enabled) detector.start() else detector.stop()
             }
-        jobs +=
-            scope.launch {
-                combine(
-                    detector.observation,
-                    prefs.homeNetworks,
-                    prefs.automationRules,
-                    prefs.automationsEnabled,
-                ) { observation, networks, rules, enabled ->
-                    Triple(observation, networks, rules) to enabled
-                }.collect { (input, enabled) ->
-                    if (!enabled) return@collect
-                    val (observation, networks, rules) = input
-                    val now = System.currentTimeMillis()
-                    evaluator.onObservation(observation, networks, rules, now)?.let { fire(it) }
-                    armDebounce(rules)
+        }
+        childScope.launch {
+            combine(
+                detector.observation,
+                prefs.homeNetworks,
+                prefs.automationRules,
+                prefs.automationsEnabled,
+            ) { observation, networks, rules, enabled ->
+                Triple(observation, networks, rules) to enabled
+            }.collect { (input, enabled) ->
+                if (!enabled) {
+                    cancelDebounce()
+                    return@collect
                 }
+                val (observation, networks, rules) = input
+                latestRules = rules
+                val now = System.currentTimeMillis()
+                val (event, leavePending) =
+                    synchronized(evaluatorLock) {
+                        evaluator.onObservation(observation, networks, rules, now) to evaluator.isLeavePending()
+                    }
+                event?.let { fire(it) }
+                if (leavePending) armDebounce() else cancelDebounce()
             }
+        }
     }
 
     /** Stops all watching (process teardown). */
     fun stop() {
-        jobs.forEach { it.cancel() }
-        jobs.clear()
-        debounceJob?.cancel()
-        debounceJob = null
+        cancelDebounce()
+        runnerScope?.cancel()
+        runnerScope = null
         detector.stop()
-        scope = null
     }
 
-    private fun armDebounce(rules: List<AutomationRule>) {
-        val active = scope ?: return
-        if (!evaluator.isLeavePending()) return
+    private fun armDebounce() {
+        val active = runnerScope ?: return
         if (debounceJob?.isActive == true) return
         debounceJob =
             active.launch {
-                delay(AutomationEvaluator.LEAVE_DEBOUNCE_MS + 500L)
+                delay(AutomationEvaluator.LEAVE_DEBOUNCE_MS + DEBOUNCE_GRACE_MS)
                 val now = System.currentTimeMillis()
-                evaluator.onDebounceElapsed(rules, now)?.let { fire(it) }
+                val event = synchronized(evaluatorLock) { evaluator.onDebounceElapsed(latestRules, now) }
+                event?.let { fire(it) }
             }
     }
 
+    private fun cancelDebounce() {
+        debounceJob?.cancel()
+        debounceJob = null
+    }
+
     private fun fire(event: AutomationTriggerEvent) {
-        val active = scope ?: return
+        val active = runnerScope ?: return
         event.rules.forEach { rule ->
-            jobs +=
-                active.launch {
-                    val result = runRule(rule, event.atMs)
-                    runCatching { prefs.recordResult(result) }
-                        .onFailure { Log.status(TAG, "could not record automation result", it) }
+            active.launch {
+                val result = runRule(rule, event.atMs)
+                try {
+                    prefs.recordResult(result)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: IOException) {
+                    Log.status(TAG, "could not record automation result", e)
                 }
+            }
         }
     }
 
@@ -132,7 +156,16 @@ class AutomationRunner(
                     AutomationActionKind.TODO_TASK -> runTodo(rule)
                     AutomationActionKind.MATTER_DEVICE -> runMatter(rule)
                 }
-            } catch (e: Exception) {
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: IOException) {
+                Log.status(TAG, "automation action I/O failure", e)
+                false to (e.message ?: "Action failed.")
+            } catch (e: SecurityException) {
+                Log.status(TAG, "automation action permission refused", e)
+                false to (e.message ?: "Permission required.")
+            } catch (e: IllegalStateException) {
+                Log.status(TAG, "automation action failed", e)
                 false to (e.message ?: "Action failed.")
             }
         return AutomationRunResult(rule.id, firedAtMs, outcome.first, outcome.second)
@@ -185,63 +218,93 @@ class AutomationRunner(
         val hub = prefs.lastHub.first() ?: return false to "No hub connected yet."
         val nodeId = rule.deviceNodeId ?: return false to "No device chosen."
         val networking = Networking(appContext)
-        val connection =
-            try {
+        return try {
+            val connection =
                 withTimeoutOrNull(HUB_TIMEOUT_MS) {
                     networking.connect(DiscoveredHub(hub.hubId, hub.name, hub.host, hub.port))
-                } ?: return false to "Hub did not answer."
-            } catch (e: Exception) {
-                return false to (e.message ?: "Could not connect to hub.")
-            }
-        try {
-            connection.startReading()
-            if (!connection.send(HomeMessage.Hello(HomeContract.PROTOCOL_VERSION, "Home automations"))) {
-                return false to "Could not open a hub session."
-            }
-            val ack =
-                withTimeoutOrNull(HUB_TIMEOUT_MS) {
-                    connection.incoming.first { it is HomeMessage.HelloAck }
-                } as? HomeMessage.HelloAck ?: return false to "Hub did not answer."
-            if (ack.protocolVersion != HomeContract.PROTOCOL_VERSION) {
-                return false to "Incompatible hub protocol."
-            }
-            val command: HomeMessage =
-                if (rule.useLevel) {
-                    HomeMessage.InvokeCommand(
-                        requestId++,
-                        nodeId,
-                        rule.deviceEndpoint,
-                        ClusterId.LEVEL_CONTROL,
-                        LevelCommand.MOVE_TO_LEVEL,
-                        mapOf(LevelCommand.ARG_LEVEL to rule.level.toString()),
-                    )
-                } else {
-                    HomeMessage.InvokeCommand(
-                        requestId++,
-                        nodeId,
-                        rule.deviceEndpoint,
-                        ClusterId.ON_OFF,
-                        if (rule.turnOn) OnOffCommand.ON else OnOffCommand.OFF,
-                    )
                 }
-            val requestIdUsed = (command as HomeMessage.InvokeCommand).requestId
-            if (!connection.send(command)) return false to "Command not sent."
-            val resultMessage =
-                withTimeoutOrNull(HUB_TIMEOUT_MS) {
-                    connection.incoming.first {
-                        it is HomeMessage.CommandResult && it.requestId == requestIdUsed
-                    }
-                } as? HomeMessage.CommandResult
-                    ?: return false to "Hub did not confirm the command."
-            return if (resultMessage.success) {
-                true to "Device command confirmed by hub."
+            if (connection == null) {
+                false to "Hub did not answer."
             } else {
-                false to resultMessage.detail.ifBlank { "Hub refused the command." }
+                try {
+                    runMatterOnConnection(connection, rule, nodeId)
+                } finally {
+                    if (!connection.isClosed) {
+                        runCatching { connection.send(HomeMessage.Bye) }
+                    }
+                    connection.close()
+                }
             }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IOException) {
+            Log.status(TAG, "could not connect to remembered hub for automation", e)
+            false to (e.message ?: "Could not connect to hub.")
+        } catch (e: SecurityException) {
+            Log.status(TAG, "local network access refused for automation", e)
+            false to "Local network access is off."
         } finally {
-            runCatching { connection.send(HomeMessage.Bye) }
-            connection.close()
             networking.close()
+        }
+    }
+
+    private suspend fun runMatterOnConnection(
+        connection: HubConnection,
+        rule: AutomationRule,
+        nodeId: Long,
+    ): Pair<Boolean, String> {
+        connection.startReading()
+        val handshakeError = performHandshake(connection)
+        if (handshakeError != null) return false to handshakeError
+        val command = buildMatterCommand(rule, nodeId)
+        if (!connection.send(command)) return false to "Command not sent."
+        val resultMessage =
+            withTimeoutOrNull(HUB_TIMEOUT_MS) {
+                connection.incoming.first {
+                    it is HomeMessage.CommandResult && it.requestId == command.requestId
+                }
+            } as? HomeMessage.CommandResult
+                ?: return false to "Hub did not confirm the command."
+        return if (resultMessage.success) {
+            true to "Device command confirmed by hub."
+        } else {
+            false to resultMessage.detail.ifBlank { "Hub refused the command." }
+        }
+    }
+
+    private suspend fun performHandshake(connection: HubConnection): String? {
+        if (!connection.send(HomeMessage.Hello(HomeContract.PROTOCOL_VERSION, "Home automations"))) {
+            return "Could not open a hub session."
+        }
+        val ack =
+            withTimeoutOrNull(HUB_TIMEOUT_MS) {
+                connection.incoming.first { it is HomeMessage.HelloAck }
+            } as? HomeMessage.HelloAck ?: return "Hub did not answer."
+        return if (ack.protocolVersion == HomeContract.PROTOCOL_VERSION) null else "Incompatible hub protocol."
+    }
+
+    private fun buildMatterCommand(
+        rule: AutomationRule,
+        nodeId: Long,
+    ): HomeMessage.InvokeCommand {
+        val reqId = nextRequestId.getAndIncrement()
+        return if (rule.useLevel) {
+            HomeMessage.InvokeCommand(
+                reqId,
+                nodeId,
+                rule.deviceEndpoint,
+                ClusterId.LEVEL_CONTROL,
+                LevelCommand.MOVE_TO_LEVEL,
+                mapOf(LevelCommand.ARG_LEVEL to rule.level.toString()),
+            )
+        } else {
+            HomeMessage.InvokeCommand(
+                reqId,
+                nodeId,
+                rule.deviceEndpoint,
+                ClusterId.ON_OFF,
+                if (rule.turnOn) OnOffCommand.ON else OnOffCommand.OFF,
+            )
         }
     }
 }

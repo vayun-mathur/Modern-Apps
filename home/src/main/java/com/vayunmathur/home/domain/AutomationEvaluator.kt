@@ -90,6 +90,7 @@ class AutomationEvaluator(
         return AutomationTriggerEvent(trigger, nowMs, due)
     }
 
+    /** Default debounce timing constants. */
     companion object {
         /** How long the phone must stay off home Wi-Fi before Leave fires. */
         const val LEAVE_DEBOUNCE_MS: Long = 2 * 60_000L

@@ -1,6 +1,7 @@
 package com.vayunmathur.home.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.home.R
 import com.vayunmathur.home.domain.CommissioningState
@@ -28,17 +29,20 @@ import com.vayunmathur.library.ui.IconTv
 
 /** Icon representing a Matter device by its primary [MatterDeviceType]. */
 @Composable
-fun HomeDeviceIcon(deviceType: Int?) {
+fun HomeDeviceIcon(
+    deviceType: Int?,
+    modifier: Modifier = Modifier,
+) {
     when (deviceType) {
         MatterDeviceType.ON_OFF_LIGHT,
         MatterDeviceType.DIMMABLE_LIGHT,
         MatterDeviceType.COLOR_TEMP_LIGHT,
         MatterDeviceType.EXTENDED_COLOR_LIGHT,
-        -> IconLightbulb()
-        MatterDeviceType.DOOR_LOCK -> IconLock()
-        MatterDeviceType.SPEAKER -> IconSpeaker()
-        MatterDeviceType.VIDEO_PLAYER -> IconTv()
-        else -> IconHome()
+        -> IconLightbulb(modifier = modifier)
+        MatterDeviceType.DOOR_LOCK -> IconLock(modifier = modifier)
+        MatterDeviceType.SPEAKER -> IconSpeaker(modifier = modifier)
+        MatterDeviceType.VIDEO_PLAYER -> IconTv(modifier = modifier)
+        else -> IconHome(modifier = modifier)
     }
 }
 

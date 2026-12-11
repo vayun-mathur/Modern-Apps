@@ -16,10 +16,10 @@ import kotlinx.coroutines.SupervisorJob
  * or wake locks; when the process dies, the boot receiver brings it back.
  */
 class HomeApplication : Application() {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    internal val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     override fun onCreate() {
         super.onCreate()
-        AutomationHost.ensureStarted(this, scope)
+        AutomationHost.ensureStarted(this, appScope)
     }
 }

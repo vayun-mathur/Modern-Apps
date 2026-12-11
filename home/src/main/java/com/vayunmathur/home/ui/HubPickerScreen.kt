@@ -25,6 +25,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -40,6 +45,7 @@ import com.vayunmathur.home.protocol.HomeContract
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.IconBluetooth
 import com.vayunmathur.library.ui.IconChevronRight
 import com.vayunmathur.library.ui.IconHome
@@ -109,7 +115,7 @@ fun HubPickerScreen(
         onRefresh = retryWithPermissionCheck,
         actions = {
             OutlinedButton(onClick = onSetupNewHub) {
-                IconBluetooth()
+                IconBluetooth(modifier = Modifier.clearAndSetSemantics {})
                 Spacer(Modifier.width(6.dp))
                 Text(
                     stringResource(R.string.picker_setup_hub),
@@ -119,148 +125,157 @@ fun HubPickerScreen(
             }
         },
     ) { padding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            if (status.isNotBlank()) {
-                item(key = "status") { Text(status, color = MaterialTheme.colorScheme.error) }
-            }
-            if (blocked) {
-                item(key = "blocked") {
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                stringResource(R.string.picker_blocked_title),
-                                style = MaterialTheme.typography.titleMedium,
-                            )
-                            Text(
-                                stringResource(R.string.picker_blocked_body),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                if (LocalNetworkAccess.requiresRuntimeGrant(Build.VERSION.SDK_INT)) {
-                                    Button(
-                                        onClick = { permissionLauncher.launch(LocalNetworkAccess.PERMISSION) },
-                                    ) { Text(stringResource(R.string.picker_blocked_allow)) }
+        DesktopMaxWidthContainer(modifier = Modifier.padding(padding)) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (status.isNotBlank()) {
+                    item(key = "status") {
+                        Text(
+                            status,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        )
+                    }
+                }
+                if (blocked) {
+                    item(key = "blocked") {
+                        Card(modifier = Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(
+                                    stringResource(R.string.picker_blocked_title),
+                                    style = MaterialTheme.typography.titleMedium,
+                                )
+                                Text(
+                                    stringResource(R.string.picker_blocked_body),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    if (LocalNetworkAccess.requiresRuntimeGrant(Build.VERSION.SDK_INT)) {
+                                        Button(
+                                            onClick = { permissionLauncher.launch(LocalNetworkAccess.PERMISSION) },
+                                        ) { Text(stringResource(R.string.picker_blocked_allow)) }
+                                    }
+                                    OutlinedButton(onClick = retryWithPermissionCheck) {
+                                        Text(stringResource(R.string.picker_retry))
+                                    }
                                 }
-                                OutlinedButton(onClick = retryWithPermissionCheck) {
-                                    Text(stringResource(R.string.picker_retry))
+                            }
+                        }
+                    }
+                } else if (hubs.isEmpty()) {
+                    item(key = "empty") {
+                        Card(modifier = Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(
+                                    stringResource(R.string.picker_none_title),
+                                    style = MaterialTheme.typography.titleMedium,
+                                )
+                                Text(
+                                    stringResource(R.string.picker_none_body),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Button(onClick = retryWithPermissionCheck) {
+                                        Text(stringResource(R.string.picker_retry))
+                                    }
+                                    OutlinedButton(onClick = onSetupNewHub) {
+                                        Text(stringResource(R.string.picker_setup_hub))
+                                    }
                                 }
                             }
                         }
                     }
                 }
-            } else if (hubs.isEmpty()) {
-                item(key = "empty") {
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                stringResource(R.string.picker_none_title),
-                                style = MaterialTheme.typography.titleMedium,
-                            )
-                            Text(
-                                stringResource(R.string.picker_none_body),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(onClick = retryWithPermissionCheck) {
-                                    Text(stringResource(R.string.picker_retry))
-                                }
-                                OutlinedButton(onClick = onSetupNewHub) {
-                                    Text(stringResource(R.string.picker_setup_hub))
-                                }
-                            }
-                        }
+                items(hubs, key = { it.hubId }) { hub ->
+                    val compatible = hub.protocolVersion == HomeContract.PROTOCOL_VERSION
+                    Card(
+                        onClick = { onPick(hub) },
+                        enabled = compatible,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        ListItem(
+                            headlineContent = {
+                                Text(hub.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            },
+                            supportingContent = {
+                                Text(
+                                    text =
+                                        if (compatible) {
+                                            "${hub.host}:${hub.port}"
+                                        } else {
+                                            stringResource(
+                                                R.string.picker_incompatible,
+                                                hub.protocolVersion,
+                                                HomeContract.PROTOCOL_VERSION,
+                                            )
+                                        },
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
+                            leadingContent = { IconHome(modifier = Modifier.clearAndSetSemantics {}) },
+                            trailingContent = {
+                                Button(
+                                    onClick = { onPick(hub) },
+                                    enabled = compatible,
+                                ) { Text(stringResource(R.string.picker_connect)) }
+                            },
+                        )
                     }
                 }
-            }
-            items(hubs, key = { it.hubId }) { hub ->
-                val compatible = hub.protocolVersion == HomeContract.PROTOCOL_VERSION
-                Card(
-                    onClick = { onPick(hub) },
-                    enabled = compatible,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    ListItem(
-                        headlineContent = {
-                            Text(hub.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        },
-                        supportingContent = {
+                item(key = "automations") {
+                    Card(onClick = onOpenAutomations, modifier = Modifier.fillMaxWidth()) {
+                        ListItem(
+                            headlineContent = { Text(stringResource(R.string.auto_open)) },
+                            supportingContent = { Text(stringResource(R.string.auto_privacy)) },
+                            leadingContent = { IconHome(modifier = Modifier.clearAndSetSemantics {}) },
+                            trailingContent = { IconChevronRight(modifier = Modifier.clearAndSetSemantics {}) },
+                        )
+                    }
+                }
+                if (lastHub != null && hubs.none { it.hubId == lastHub.hubId }) {
+                    item(key = "last-hub-${lastHub.hubId}") {
+                        val remembered =
+                            DiscoveredHub(
+                                hubId = lastHub.hubId,
+                                name = lastHub.name,
+                                host = lastHub.host,
+                                port = lastHub.port,
+                            )
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
-                                text =
-                                    if (compatible) {
-                                        "${hub.host}:${hub.port}"
-                                    } else {
-                                        stringResource(
-                                            R.string.picker_incompatible,
-                                            hub.protocolVersion,
-                                            HomeContract.PROTOCOL_VERSION,
+                                stringResource(R.string.picker_last_hub),
+                                style = MaterialTheme.typography.titleSmall,
+                                modifier = Modifier.semantics { heading() },
+                            )
+                            Card(
+                                onClick = { onPick(remembered) },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                ListItem(
+                                    headlineContent = {
+                                        Text(lastHub.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    },
+                                    supportingContent = {
+                                        Text(
+                                            "${lastHub.host}:${lastHub.port}",
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
                                         )
                                     },
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        },
-                        leadingContent = { IconHome() },
-                        trailingContent = {
-                            Button(
-                                onClick = { onPick(hub) },
-                                enabled = compatible,
-                            ) { Text(stringResource(R.string.picker_connect)) }
-                        },
-                    )
-                }
-            }
-            item(key = "automations") {
-                Card(onClick = onOpenAutomations, modifier = Modifier.fillMaxWidth()) {
-                    ListItem(
-                        headlineContent = { Text(stringResource(R.string.auto_open)) },
-                        supportingContent = { Text(stringResource(R.string.auto_privacy)) },
-                        leadingContent = { IconHome() },
-                        trailingContent = { IconChevronRight() },
-                    )
-                }
-            }
-            if (lastHub != null && hubs.none { it.hubId == lastHub.hubId }) {
-                item(key = "last-hub-${lastHub.hubId}") {
-                    val remembered =
-                        DiscoveredHub(
-                            hubId = lastHub.hubId,
-                            name = lastHub.name,
-                            host = lastHub.host,
-                            port = lastHub.port,
-                        )
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            stringResource(R.string.picker_last_hub),
-                            style = MaterialTheme.typography.titleSmall,
-                        )
-                        Card(
-                            onClick = { onPick(remembered) },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            ListItem(
-                                headlineContent = {
-                                    Text(lastHub.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                },
-                                supportingContent = {
-                                    Text(
-                                        "${lastHub.host}:${lastHub.port}",
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                },
-                                leadingContent = { IconHome() },
-                                trailingContent = {
-                                    Button(onClick = { onPick(remembered) }) {
-                                        Text(stringResource(R.string.picker_connect))
-                                    }
-                                },
-                            )
+                                    leadingContent = { IconHome(modifier = Modifier.clearAndSetSemantics {}) },
+                                    trailingContent = {
+                                        Button(onClick = { onPick(remembered) }) {
+                                            Text(stringResource(R.string.picker_connect))
+                                        }
+                                    },
+                                )
+                            }
                         }
                     }
                 }

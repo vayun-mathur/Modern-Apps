@@ -52,6 +52,7 @@ data class AutomationRule(
     /** Minimum gap between two firings of this rule, in milliseconds. */
     val cooldownMs: Long = DEFAULT_COOLDOWN_MS,
 ) {
+    /** Default rule timing constants. */
     companion object {
         const val DEFAULT_COOLDOWN_MS: Long = 5 * 60_000L
     }

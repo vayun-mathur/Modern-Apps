@@ -19,7 +19,6 @@ import com.vayunmathur.home.protocol.HubProvisionStatus
 import com.vayunmathur.home.protocol.HubSnapshotDto
 import com.vayunmathur.home.protocol.HubWifiProvision
 import com.vayunmathur.library.log.Log
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -90,8 +89,17 @@ class HomeViewModel internal constructor(
      */
     val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
 
-    /** True when the device's Bluetooth adapter is enabled for BLE hub setup. */
-    val bluetoothReady: Boolean get() = networking.isBluetoothReady()
+    /** BLE Wi-Fi provisioning actions for a new Wi-Fi-only hardware hub. */
+    val bleSetup: BleSetupActions = BleSetupActions(networking)
+
+    /** Starts or pauses LAN hub discovery with the activity lifecycle. */
+    fun setDiscoveryActive(active: Boolean) {
+        if (active) {
+            networking.startDiscovery()
+        } else {
+            networking.stopDiscovery()
+        }
+    }
 
     private var connection: HubConnection? = null
     private var handshakeComplete: Boolean = false
@@ -442,25 +450,6 @@ class HomeViewModel internal constructor(
         _state.update { it.copy(sharingCode = null) }
     }
 
-    // --- BLE Wi-Fi provisioning for a new Wi-Fi-only hardware hub ---
-
-    fun startBleHubScan() = networking.startBleHubScan()
-
-    fun stopBleHubScan() = networking.stopBleHubScan()
-
-    fun stopBleHubSetup() = networking.stopBleHubSetup()
-
-    fun provisionHubWifi(
-        address: String,
-        ssid: String,
-        psk: String,
-        hubName: String,
-    ) {
-        networking.provisionHubWifi(address, HubWifiProvision(ssid = ssid, psk = psk, hubName = hubName))
-    }
-
-    fun clearBleProvisionStatus() = networking.clearBleProvisionStatus()
-
     private inline fun sendIfConnected(
         actionLabel: String,
         markBusy: Boolean = false,
@@ -602,9 +591,7 @@ class HomeViewModel internal constructor(
         }
         try {
             prefs.rememberHub(remembered)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
+        } catch (e: IOException) {
             Log.status(TAG, "could not persist remembered hub", e)
         }
     }
@@ -637,7 +624,6 @@ class HomeViewModel internal constructor(
         connection = null
         previous?.close()
         networking.close()
-        super.onCleared()
     }
 
     private companion object {
@@ -665,6 +651,29 @@ private fun foldAttributeChange(
                 it.attributeId == message.attribute.attributeId
         } + message.attribute
     return current.copy(attributes = nextAttrs)
+}
+
+/** BLE Wi-Fi provisioning actions exposed by [HomeViewModel] for hub setup screens. */
+class BleSetupActions internal constructor(
+    private val networking: Networking,
+) {
+    /** True when the device's Bluetooth adapter is enabled for BLE hub setup. */
+    val bluetoothReady: Boolean get() = networking.isBluetoothReady()
+
+    fun startScan() = networking.startBleHubScan()
+
+    fun stopSetup() = networking.stopBleHubSetup()
+
+    fun provisionWifi(
+        address: String,
+        ssid: String,
+        psk: String,
+        hubName: String,
+    ) {
+        networking.provisionHubWifi(address, HubWifiProvision(ssid = ssid, psk = psk, hubName = hubName))
+    }
+
+    fun clearStatus() = networking.clearBleProvisionStatus()
 }
 
 /** Factory for [HomeViewModel]. */

@@ -153,45 +153,58 @@ internal class BleProvisionController(
         newState: Int,
     ) {
         if (status != BluetoothGatt.GATT_SUCCESS || newState == BluetoothProfile.STATE_DISCONNECTED) {
-            val toClose =
-                synchronized(gattLock) {
-                    if (generation != activeGeneration) return@synchronized link
-                    val latest = _provisionStatus.value?.state
-                    if (latest != HubBleContract.STATE_CONNECTED && latest != HubBleContract.STATE_FAILED) {
-                        _provisionStatus.value =
-                            HubProvisionStatus(
-                                state = HubBleContract.STATE_FAILED,
-                                detail = "Bluetooth disconnected ($status).",
-                            )
-                    }
-                    step = GattStep.DONE
-                    activeGeneration++
-                    val current = activeLink
-                    activeLink = null
-                    current ?: link
+            handleDisconnected(generation, link, status)
+        } else if (newState == BluetoothProfile.STATE_CONNECTED) {
+            handleConnected(generation, link)
+        }
+    }
+
+    private fun handleDisconnected(
+        generation: Long,
+        link: BleGattLink,
+        status: Int,
+    ) {
+        val toClose =
+            synchronized(gattLock) {
+                if (generation != activeGeneration) return@synchronized link
+                val latest = _provisionStatus.value?.state
+                if (latest != HubBleContract.STATE_CONNECTED && latest != HubBleContract.STATE_FAILED) {
+                    _provisionStatus.value =
+                        HubProvisionStatus(
+                            state = HubBleContract.STATE_FAILED,
+                            detail = "Bluetooth disconnected ($status).",
+                        )
                 }
-            closeLinkQuietly(toClose)
-            if (link !== toClose) closeLinkQuietly(link)
+                step = GattStep.DONE
+                activeGeneration++
+                val current = activeLink
+                activeLink = null
+                current ?: link
+            }
+        closeLinkQuietly(toClose)
+        if (link !== toClose) closeLinkQuietly(link)
+    }
+
+    private fun handleConnected(
+        generation: Long,
+        link: BleGattLink,
+    ) {
+        val stale = synchronized(gattLock) { generation != activeGeneration }
+        if (stale) {
+            closeLinkQuietly(link)
             return
         }
-        if (newState == BluetoothProfile.STATE_CONNECTED) {
-            val stale = synchronized(gattLock) { generation != activeGeneration }
-            if (stale) {
-                closeLinkQuietly(link)
-                return
-            }
-            if (!advanceStep(generation, GattStep.MTU_REQUESTED)) return
-            try {
-                if (!link.requestMtu(PREFERRED_MTU)) {
-                    if (!advanceStep(generation, GattStep.SERVICES_DISCOVERING)) return
-                    if (!link.discoverServices()) {
-                        failIfCurrent(generation, link, "Could not read hub services.")
-                    }
+        if (!advanceStep(generation, GattStep.MTU_REQUESTED)) return
+        try {
+            if (!link.requestMtu(PREFERRED_MTU)) {
+                if (!advanceStep(generation, GattStep.SERVICES_DISCOVERING)) return
+                if (!link.discoverServices()) {
+                    failIfCurrent(generation, link, "Could not read hub services.")
                 }
-            } catch (e: SecurityException) {
-                Log.status(TAG, "Bluetooth permission lost during connect", e)
-                failIfCurrent(generation, link, "Bluetooth permission required.")
             }
+        } catch (e: SecurityException) {
+            Log.status(TAG, "Bluetooth permission lost during connect", e)
+            failIfCurrent(generation, link, "Bluetooth permission required.")
         }
     }
 
@@ -492,7 +505,8 @@ internal class HubBleProvisioner(
         val device =
             try {
                 activeAdapter.getRemoteDevice(address)
-            } catch (_: IllegalArgumentException) {
+            } catch (e: IllegalArgumentException) {
+                Log.status(TAG, "invalid BLE hub address", e)
                 null
             } ?: run {
                 controller.reportFailure("Hub not found over Bluetooth.")

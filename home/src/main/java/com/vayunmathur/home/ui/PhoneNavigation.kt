@@ -8,8 +8,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.vayunmathur.home.R
 import com.vayunmathur.home.Route
 import com.vayunmathur.home.data.HomePrefs
 import com.vayunmathur.home.domain.HomeNetwork
@@ -17,14 +23,41 @@ import com.vayunmathur.home.network.DiscoveredHub
 import com.vayunmathur.home.platform.HomeViewModel
 import com.vayunmathur.home.platform.WifiHomeDetector
 import com.vayunmathur.home.protocol.HomeContract
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.ui.rememberMessenger
+import com.vayunmathur.library.util.ListDetailPage
+import com.vayunmathur.library.util.ListPage
 import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.rememberLoadingNavBackStack
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.IOException
+
+private const val TAG = "PhoneNavigation"
 
 /** Phone client navigation host: hub picker, BLE hub setup, hub, device, and commissioning routes. */
 @Composable
 fun PhoneNavigation(viewModel: HomeViewModel) {
+    val context = LocalContext.current
+    val prefs = remember(context) { HomePrefs(context) }
+    val detector = remember(context) { WifiHomeDetector(context) }
+    val hostScope = rememberCoroutineScope()
+    val messenger = rememberMessenger()
+    val saveFailedText = stringResource(R.string.auto_save_failed)
+    val wifiUnavailableText = stringResource(R.string.auto_current_wifi_unavailable)
+    val launchPrefsWrite: (suspend () -> Unit) -> Unit = { block ->
+        hostScope.launch {
+            try {
+                block()
+            } catch (e: IOException) {
+                Log.status(TAG, "failed to save automation preferences", e)
+                messenger.show(saveFailedText)
+            }
+        }
+    }
+
     val state by viewModel.state.collectAsState()
     val hasLoaded by viewModel.hasLoaded.collectAsState()
     val backStack =
@@ -43,7 +76,7 @@ fun PhoneNavigation(viewModel: HomeViewModel) {
         entry<Route.Loading>(metadata = LoadingPage()) {
             HomeLoadingScreen(
                 onSetupNewHub = {
-                    viewModel.clearBleProvisionStatus()
+                    viewModel.bleSetup.clearStatus()
                     backStack.add(Route.HubSetup)
                 },
             )
@@ -62,23 +95,35 @@ fun PhoneNavigation(viewModel: HomeViewModel) {
                 },
                 onRetry = viewModel::rediscover,
                 onSetupNewHub = {
-                    viewModel.clearBleProvisionStatus()
+                    viewModel.bleSetup.clearStatus()
                     backStack.add(Route.HubSetup)
                 },
                 onOpenAutomations = { backStack.add(Route.Automations) },
             )
         }
         entry<Route.Automations> {
-            val context = LocalContext.current
-            val prefs = remember(context) { HomePrefs(context) }
-            val detector = remember(context) { WifiHomeDetector(context) }
-            val scope = rememberCoroutineScope()
+            val lifecycleOwner = LocalLifecycleOwner.current
             val autoEnabled by prefs.automationsEnabled.collectAsState(initial = false)
             val homeNetworks by prefs.homeNetworks.collectAsState(initial = emptyList())
             val autoRules by prefs.automationRules.collectAsState(initial = emptyList())
             val autoResults by prefs.automationResults.collectAsState(initial = emptyList())
-            var manualSsid by remember { mutableStateOf("") }
-            val currentLabel = detector.currentHomeNetwork()?.ssid?.ifBlank { null }
+            var manualSsid by rememberSaveable { mutableStateOf("") }
+            var currentLabel by remember { mutableStateOf<String?>(null) }
+            val refreshCurrentWifi: () -> Unit = {
+                hostScope.launch {
+                    val net = withContext(Dispatchers.IO) { detector.currentHomeNetwork() }
+                    currentLabel = net?.ssid?.ifBlank { null }
+                }
+            }
+            LaunchedEffect(Unit) { refreshCurrentWifi() }
+            DisposableEffect(lifecycleOwner) {
+                val observer =
+                    LifecycleEventObserver { _, event ->
+                        if (event == Lifecycle.Event.ON_RESUME) refreshCurrentWifi()
+                    }
+                lifecycleOwner.lifecycle.addObserver(observer)
+                onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+            }
             AutomationsScreen(
                 enabled = autoEnabled,
                 homeNetworks = homeNetworks,
@@ -88,37 +133,45 @@ fun PhoneNavigation(viewModel: HomeViewModel) {
                 manualSsid = manualSsid,
                 onManualSsidChange = { manualSsid = it },
                 onNavigateBack = { backStack.pop() },
-                onEnabledChange = { scope.launch { prefs.setAutomationsEnabled(it) } },
+                onEnabledChange = { on -> launchPrefsWrite { prefs.setAutomationsEnabled(on) } },
                 onUseCurrentWifi = {
-                    detector.currentHomeNetwork()?.let { net ->
-                        scope.launch { prefs.setHomeNetworks((homeNetworks + net).distinct()) }
+                    hostScope.launch {
+                        val net = withContext(Dispatchers.IO) { detector.currentHomeNetwork() }
+                        currentLabel = net?.ssid?.ifBlank { null }
+                        if (net == null) {
+                            messenger.show(wifiUnavailableText)
+                        } else {
+                            try {
+                                prefs.setHomeNetworks((homeNetworks + net).distinct())
+                            } catch (e: IOException) {
+                                Log.status(TAG, "failed to save home Wi-Fi network", e)
+                                messenger.show(saveFailedText)
+                            }
+                        }
                     }
                 },
                 onAddManualNetwork = {
                     val ssid = manualSsid.trim()
                     if (ssid.isNotEmpty()) {
-                        scope.launch { prefs.setHomeNetworks((homeNetworks + HomeNetwork(ssid = ssid)).distinct()) }
+                        launchPrefsWrite { prefs.setHomeNetworks((homeNetworks + HomeNetwork(ssid = ssid)).distinct()) }
                         manualSsid = ""
                     }
                 },
-                onRemoveNetwork = { net -> scope.launch { prefs.setHomeNetworks(homeNetworks - net) } },
+                onRemoveNetwork = { net -> launchPrefsWrite { prefs.setHomeNetworks(homeNetworks - net) } },
                 onAddRule = { backStack.add(Route.AutomationEditor()) },
                 onEditRule = { backStack.add(Route.AutomationEditor(it)) },
-                onToggleRule = { rule, on -> scope.launch { prefs.upsertRule(rule.copy(enabled = on)) } },
-                onDeleteRule = { scope.launch { prefs.deleteRule(it) } },
+                onToggleRule = { rule, on -> launchPrefsWrite { prefs.upsertRule(rule.copy(enabled = on)) } },
+                onDeleteRule = { id -> launchPrefsWrite { prefs.deleteRule(id) } },
             )
         }
         entry<Route.AutomationEditor> { route ->
-            val context = LocalContext.current
-            val prefs = remember(context) { HomePrefs(context) }
-            val scope = rememberCoroutineScope()
             val autoRules by prefs.automationRules.collectAsState(initial = emptyList())
             AutomationEditorScreen(
                 existing = autoRules.firstOrNull { it.id == route.ruleId },
                 snapshot = state.snapshot,
                 onNavigateBack = { backStack.pop() },
                 onSave = { rule ->
-                    scope.launch { prefs.upsertRule(rule) }
+                    launchPrefsWrite { prefs.upsertRule(rule) }
                     backStack.pop()
                 },
             )
@@ -128,17 +181,17 @@ fun PhoneNavigation(viewModel: HomeViewModel) {
                 candidates = state.bleHubs,
                 scanning = state.bleScanning,
                 provisionStatus = state.bleProvisionStatus,
-                bluetoothReady = viewModel.bluetoothReady,
-                checkBluetoothReady = { viewModel.bluetoothReady },
+                bluetoothReady = viewModel.bleSetup.bluetoothReady,
+                checkBluetoothReady = { viewModel.bleSetup.bluetoothReady },
                 onNavigateBack = {
-                    viewModel.stopBleHubSetup()
+                    viewModel.bleSetup.stopSetup()
                     backStack.pop()
                 },
-                onStartScan = viewModel::startBleHubScan,
-                onStopScan = viewModel::stopBleHubSetup,
-                onProvision = viewModel::provisionHubWifi,
+                onStartScan = viewModel.bleSetup::startScan,
+                onStopScan = viewModel.bleSetup::stopSetup,
+                onProvision = viewModel.bleSetup::provisionWifi,
                 onOpenProvisionedHub = { hubId, ip, port, hubName ->
-                    viewModel.stopBleHubSetup()
+                    viewModel.bleSetup.stopSetup()
                     viewModel.rediscover()
                     val hub =
                         DiscoveredHub(
@@ -154,7 +207,14 @@ fun PhoneNavigation(viewModel: HomeViewModel) {
                 },
             )
         }
-        entry<Route.Hub> {
+        entry<Route.Hub>(
+            metadata =
+                ListPage(
+                    detailPlaceholder = {
+                        DeviceDetailPlaceholder(onAddDevice = { backStack.add(Route.Commission(nodeId = null)) })
+                    },
+                ),
+        ) {
             HubScreen(
                 snapshot = state.snapshot,
                 status = state.status,
@@ -163,7 +223,7 @@ fun PhoneNavigation(viewModel: HomeViewModel) {
                     viewModel.disconnect()
                     backStack.pop()
                 },
-                onOpenDevice = { nodeId -> backStack.add(Route.Device(nodeId)) },
+                onOpenDevice = { nodeId -> backStack.pushOrReplace(Route.Device(nodeId)) },
                 onAddDevice = { backStack.add(Route.Commission(nodeId = null)) },
                 onDisconnect = {
                     viewModel.disconnect()
@@ -171,7 +231,7 @@ fun PhoneNavigation(viewModel: HomeViewModel) {
                 },
             )
         }
-        entry<Route.Device> { route ->
+        entry<Route.Device>(metadata = ListDetailPage()) { route ->
             DisposableEffect(route.nodeId) {
                 onDispose { viewModel.clearSharingCode() }
             }

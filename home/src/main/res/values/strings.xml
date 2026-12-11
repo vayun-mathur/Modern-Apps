@@ -34,6 +34,8 @@
     <string name="setup_err_ssid_long">Wi-Fi name max 32 bytes.</string>
     <string name="setup_err_psk_short">Password must be at least 8 characters.</string>
     <string name="setup_err_psk_long">Password max 64 bytes.</string>
+    <string name="setup_show_password">Show password</string>
+    <string name="setup_hide_password">Hide password</string>
 
     <string name="hub_disconnect">Disconnect</string>
     <string name="hub_add_device">Add device</string>
@@ -69,6 +71,8 @@
     <string name="device_share">Share device</string>
     <string name="device_share_manual">Sharing code: %1$s</string>
     <string name="device_remove">Remove device</string>
+    <string name="device_placeholder_title">Select a device</string>
+    <string name="device_placeholder_body">Choose a device to view and adjust its controls.</string>
 
     <string name="matter_state_discovered">Not commissioned</string>
     <string name="matter_state_commissioning">Commissioning…</string>
@@ -95,7 +99,7 @@
     <string name="tv_disconnect">Switch hub</string>
     <string name="tv_back">Back</string>
     <string name="auto_title">Automations</string>
-    <string name="auto_privacy">Arrive/leave detection runs on this phone only. This phone watches its own Wi-Fi and runs your rules here. Nothing is shared with anyone.</string>
+    <string name="auto_privacy">Runs locally on this phone using your Wi-Fi. Nothing is shared.</string>
     <string name="auto_enabled">Arrive/leave automations</string>
     <string name="auto_enabled_body">Run rules when this phone joins or leaves home Wi-Fi.</string>
     <string name="auto_channel_name">Home automations</string>
@@ -105,11 +109,16 @@
     <string name="auto_current_network">Current Wi-Fi: %1$s</string>
     <string name="auto_current_none">not on Wi-Fi</string>
     <string name="auto_use_current">Use current Wi-Fi as home</string>
-    <string name="auto_identity_note">Android may hide the Wi-Fi name without location access. When that happens, Home saves the access-point address it can read now and matches on that later.</string>
+    <string name="auto_current_wifi_unavailable">Connect to Wi-Fi or enter its name below.</string>
+    <string name="auto_save_failed">Could not save automation settings.</string>
+    <string name="auto_identity_note">If Android hides the Wi-Fi name, Home matches the access-point address.</string>
     <string name="auto_manual_ssid">Wi-Fi name (SSID)</string>
     <string name="auto_add_network">Add network</string>
+    <string name="auto_delete_network">Remove %1$s</string>
     <string name="auto_rules_title">Rules</string>
     <string name="auto_add_rule">Add rule</string>
+    <string name="auto_delete_rule">Delete %1$s</string>
+    <string name="auto_toggle_rule">Enable %1$s</string>
     <string name="auto_rules_empty">No rules yet.</string>
     <string name="auto_trigger_arrive">When I arrive home</string>
     <string name="auto_trigger_leave">When I leave home</string>
@@ -124,7 +133,7 @@
     <string name="auto_action_text">Text</string>
     <string name="auto_action_level">Set level</string>
     <string name="auto_no_devices">Connect to a hub first to choose a device.</string>
-    <string name="auto_device_honest">Runs only if the hub answers at trigger time; otherwise the rule records a failure.</string>
+    <string name="auto_device_honest">Runs only when the hub responds; otherwise it records a failure.</string>
     <string name="auto_save">Save rule</string>
     <string name="auto_open">Automations</string>
 </resources>

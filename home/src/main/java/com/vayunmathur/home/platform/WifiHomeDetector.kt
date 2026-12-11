@@ -7,7 +7,6 @@ import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.net.wifi.WifiInfo
 import android.net.wifi.WifiManager
-import android.os.Build
 import com.vayunmathur.home.domain.HomeNetworkMatcher
 import com.vayunmathur.home.domain.WifiObservation
 import com.vayunmathur.library.log.Log
@@ -124,11 +123,9 @@ class WifiHomeDetector(
         if (!caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) return WifiObservation.Disconnected
         var ssid: String? = null
         var bssid: String? = null
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            (caps.transportInfo as? WifiInfo)?.let { info ->
-                ssid = info.ssid
-                bssid = info.bssid
-            }
+        (caps.transportInfo as? WifiInfo)?.let { info ->
+            ssid = info.ssid
+            bssid = info.bssid
         }
         if (ssid == null) {
             @Suppress("DEPRECATION")

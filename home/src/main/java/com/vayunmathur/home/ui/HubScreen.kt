@@ -7,11 +7,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.home.R
@@ -26,6 +32,7 @@ import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.adaptiveGridCells
 
 /**
  * Phone view of one connected hardware Matter hub: hub health, rooms, and
@@ -55,34 +62,42 @@ fun HubScreen(
             } else {
                 emptyList()
             }
-        LazyColumn(
+        LazyVerticalGrid(
+            columns = adaptiveGridCells(minCellSize = 280.dp),
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (status.isNotBlank()) {
-                item(key = "status") {
-                    Text(status, color = MaterialTheme.colorScheme.error)
+                item(key = "status", span = { GridItemSpan(maxLineSpan) }) {
+                    Text(
+                        status,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
                 }
             }
             if (snapshot == null) {
-                item(key = "waiting") {
+                item(key = "waiting", span = { GridItemSpan(maxLineSpan) }) {
                     Text(
                         stringResource(R.string.hub_waiting),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
                 }
             } else {
                 snapshot.hubInfo?.let { info ->
-                    item(key = "hub-info") {
+                    item(key = "hub-info", span = { GridItemSpan(maxLineSpan) }) {
+                        val threadChannel = info.threadChannel
                         val summary =
                             listOfNotNull(
                                 info.wifiSsid.takeIf { it.isNotBlank() },
-                                if (info.threadActive && info.threadChannel != null) {
+                                if (info.threadActive && threadChannel != null) {
                                     stringResource(
                                         R.string.hub_thread_active,
-                                        info.threadChannel!!,
+                                        threadChannel,
                                         info.threadNetworkName.ifBlank { "Thread" },
                                     )
                                 } else {
@@ -103,18 +118,18 @@ fun HubScreen(
                         }
                     }
                 }
-                item(key = "add-device") {
+                item(key = "add-device", span = { GridItemSpan(maxLineSpan) }) {
                     Button(
                         onClick = onAddDevice,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        IconAdd()
+                        IconAdd(modifier = Modifier.clearAndSetSemantics {})
                         Spacer(Modifier.width(6.dp))
                         Text(stringResource(R.string.hub_add_device))
                     }
                 }
                 if (snapshot.devices.isEmpty()) {
-                    item(key = "empty") {
+                    item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
                         Text(
                             stringResource(R.string.hub_no_devices),
                             style = MaterialTheme.typography.bodyMedium,
@@ -124,12 +139,13 @@ fun HubScreen(
                 } else {
                     grouped.forEachIndexed { groupIndex, (roomName, devices) ->
                         if (roomName != null) {
-                            item(key = "room-$groupIndex-$roomName") {
+                            item(key = "room-$groupIndex-$roomName", span = { GridItemSpan(maxLineSpan) }) {
                                 Text(
                                     roomName,
                                     style = MaterialTheme.typography.titleSmall,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.semantics { heading() },
                                 )
                             }
                         }
@@ -156,8 +172,15 @@ fun HubScreen(
                                             )
                                         }
                                     },
-                                    leadingContent = { HomeDeviceIcon(device.deviceType) },
-                                    trailingContent = { IconChevronRight() },
+                                    leadingContent = {
+                                        HomeDeviceIcon(
+                                            device.deviceType,
+                                            modifier = Modifier.clearAndSetSemantics {},
+                                        )
+                                    },
+                                    trailingContent = {
+                                        IconChevronRight(modifier = Modifier.clearAndSetSemantics {})
+                                    },
                                 )
                             }
                         }

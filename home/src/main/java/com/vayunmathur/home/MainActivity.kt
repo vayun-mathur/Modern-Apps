@@ -28,6 +28,18 @@ class MainActivity : MaActivity() {
         isTv = FormFactor.isTv(this)
     }
 
+    override fun onStart() {
+        super.onStart()
+        viewModel.setDiscoveryActive(true)
+    }
+
+    override fun onStop() {
+        if (!isChangingConfigurations) {
+            viewModel.setDiscoveryActive(false)
+        }
+        super.onStop()
+    }
+
     @Composable
     override fun AppTheme(content: @Composable () -> Unit) {
         if (isTv) {

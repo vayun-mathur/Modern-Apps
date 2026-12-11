@@ -10,10 +10,14 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -39,7 +43,7 @@ fun DeviceManagementSection(
     onOpenSharingWindow: (Long) -> Unit,
     onRemove: (Long) -> Unit,
 ) {
-    var editName by remember(nodeId, currentName) { mutableStateOf(currentName) }
+    var editName by rememberSaveable(nodeId, currentName) { mutableStateOf(currentName) }
     val canSaveName = editName.isNotBlank() && editName.trim() != currentName
     val saveName = {
         if (canSaveName) onRename(nodeId, editName.trim())
@@ -66,7 +70,9 @@ fun DeviceManagementSection(
         ) { Text(stringResource(R.string.device_share)) }
     }
     if (sharingCode != null) {
-        Card(modifier = Modifier.fillMaxWidth()) {
+        Card(
+            modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+        ) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     stringResource(R.string.device_share_manual, sharingCode.manualCode),
@@ -89,7 +95,7 @@ fun DeviceManagementSection(
         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        IconDelete()
+        IconDelete(modifier = Modifier.clearAndSetSemantics {})
         Spacer(Modifier.width(6.dp))
         Text(stringResource(R.string.device_remove))
     }

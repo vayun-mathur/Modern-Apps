@@ -1,6 +1,7 @@
 package com.vayunmathur.home.intents
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -9,11 +10,14 @@ import android.os.Looper
 import android.os.Parcel
 import android.os.ResultReceiver
 import com.vayunmathur.library.intents.todo.InsertTodoData
+import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.serializer
 import kotlin.coroutines.resume
+
+private const val TAG = "TodoTaskClient"
 
 /**
  * Cross-app client for Todo's `create_todo` servant
@@ -43,6 +47,8 @@ object TodoTaskClient {
         context: Context,
         title: String,
     ): String? {
+        val trimmedTitle = title.trim()
+        if (trimmedTitle.isEmpty()) return null
         val appContext = context.applicationContext
         return withTimeoutOrNull(TIMEOUT_MS) {
             suspendCancellableCoroutine<String?> { cont ->
@@ -68,7 +74,10 @@ object TodoTaskClient {
                 val intent =
                     Intent().apply {
                         setClassName(PACKAGE, CLASS_NAME)
-                        putExtra("DATA", Json.encodeToString(serializer<InsertTodoData>(), InsertTodoData(title)))
+                        putExtra(
+                            "DATA",
+                            Json.encodeToString(serializer<InsertTodoData>(), InsertTodoData(trimmedTitle)),
+                        )
                         putExtra("RECEIVER", receiver.forIpc())
                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     }
@@ -76,8 +85,15 @@ object TodoTaskClient {
                     cont.resume(null)
                     return@suspendCancellableCoroutine
                 }
-                runCatching { appContext.startActivity(intent) }
-                    .onFailure { if (cont.isActive) cont.resume(null) }
+                try {
+                    appContext.startActivity(intent)
+                } catch (e: ActivityNotFoundException) {
+                    Log.status(TAG, "Todo activity not found", e)
+                    if (cont.isActive) cont.resume(null)
+                } catch (e: SecurityException) {
+                    Log.status(TAG, "Todo activity launch refused", e)
+                    if (cont.isActive) cont.resume(null)
+                }
             }
         }
     }
