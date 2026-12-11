@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -28,7 +30,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,18 +38,25 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.games.chess.data.LearnCategory
@@ -60,13 +69,15 @@ import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.Icon
-import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
+import com.vayunmathur.library.ui.isCompactHeight
+import com.vayunmathur.library.ui.isExpandedWidth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.cos
@@ -90,36 +101,40 @@ fun LearnHomeScreen(onOpenStage: (String, String) -> Unit) {
             // Content composed under scaffold indicator; guard empty branch.
             return@AppScaffold
         }
-        LazyColumn(
-            Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = pad.calculateTopPadding(),
-                bottom = pad.calculateBottomPadding() + 8.dp
-            ),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            cats.forEachIndexed { index, cat ->
-                item(key = "cat_${cat.key}") {
-                    Text(
-                        cat.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        // Separates one category from the previous one; the first has nothing above
-                        // it now that the app bar is gone.
-                        modifier = Modifier.padding(top = if (index == 0) 0.dp else 12.dp)
-                    )
-                }
-                items(cat.stages, key = { "stage_${it.key}" }) { stage ->
-                    StageRow(
-                        context = context,
-                        catKey = cat.key,
-                        stage = stage,
-                        onOpenStage = onOpenStage
-                    )
+        DesktopMaxWidthContainer {
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = pad.calculateTopPadding(),
+                    bottom = pad.calculateBottomPadding() + 8.dp,
+                ),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                cats.forEachIndexed { index, cat ->
+                    item(key = "cat_${cat.key}") {
+                        Text(
+                            cat.name,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            // Separates one category from the previous one; the first has nothing above
+                            // it now that the app bar is gone.
+                            modifier = Modifier
+                                .padding(top = if (index == 0) 0.dp else 12.dp)
+                                .semantics { heading() },
+                        )
+                    }
+                    items(cat.stages, key = { "stage_${it.key}" }) { stage ->
+                        StageRow(
+                            context = context,
+                            catKey = cat.key,
+                            stage = stage,
+                            onOpenStage = onOpenStage,
+                        )
+                    }
                 }
             }
         }
@@ -179,7 +194,7 @@ fun LearnStageScreen(
     val level = ui.level
 
     // Lichess shows a "Stage N: title … Let's go!" card once when the stage opens.
-    var showIntro by remember(stage?.key) { mutableStateOf(true) }
+    var showIntro by rememberSaveable(stage?.key) { mutableStateOf(true) }
 
     AppScaffold(
         title = stage?.title ?: stringResource(R.string.tab_learn),
@@ -232,31 +247,84 @@ private fun LearnStageContent(
     viewModel: LearnViewModel,
     pad: PaddingValues,
 ) {
-    Column(
+    BoxWithConstraints(
         Modifier
             .fillMaxSize()
             .padding(pad)
-            .verticalScroll(rememberScrollState())
             .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
-            stage.subtitle,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            level.goal,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-            maxLines = 3,
-            overflow = TextOverflow.Ellipsis
-        )
+        val sideBySide = isExpandedWidth() || isCompactHeight() || maxWidth > maxHeight
+        if (sideBySide) {
+            val boardSide = minOf(maxWidth * LEARN_BOARDSIDE_WIDTH_SHARE, maxHeight, ChessBoardMaxWidth)
+            WideLearnStageContent(
+                ui = ui,
+                stage = stage,
+                level = level,
+                boardSide = boardSide,
+                viewModel = viewModel,
+            )
+        } else {
+            CompactLearnStageContent(
+                ui = ui,
+                stage = stage,
+                level = level,
+                viewModel = viewModel,
+            )
+        }
+    }
+}
+
+@Composable
+private fun WideLearnStageContent(
+    ui: LearnUiState,
+    stage: com.vayunmathur.games.chess.data.LearnStage,
+    level: com.vayunmathur.games.chess.data.LearnLevel,
+    boardSide: androidx.compose.ui.unit.Dp,
+    viewModel: LearnViewModel,
+) {
+    Row(
+        Modifier.fillMaxSize(),
+        horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(boardSide)) {
+            LearnBoard(ui, viewModel::onSquareClick, viewModel::onSquareDrop)
+        }
+        Column(
+            Modifier
+                .weight(1f, fill = false)
+                .widthIn(max = LearnSidePanelMaxWidth)
+                .verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            LearnStageHeader(stage = stage, level = level)
+            Spacer(Modifier.height(12.dp))
+            LevelStepper(
+                count = stage.levels.size,
+                current = ui.levelIndex,
+                stars = ui.stageStars,
+                onSelect = { viewModel.goToLevel(it) },
+            )
+            Spacer(Modifier.height(12.dp))
+            LearnStatusArea(ui = ui, isLast = ui.levelIndex + 1 >= stage.levels.size, viewModel = viewModel)
+        }
+    }
+}
+
+@Composable
+private fun CompactLearnStageContent(
+    ui: LearnUiState,
+    stage: com.vayunmathur.games.chess.data.LearnStage,
+    level: com.vayunmathur.games.chess.data.LearnLevel,
+    viewModel: LearnViewModel,
+) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState()),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        LearnStageHeader(stage = stage, level = level)
         Spacer(Modifier.height(12.dp))
         LearnBoard(ui, viewModel::onSquareClick, viewModel::onSquareDrop)
         Spacer(Modifier.height(12.dp))
@@ -264,13 +332,38 @@ private fun LearnStageContent(
             count = stage.levels.size,
             current = ui.levelIndex,
             stars = ui.stageStars,
-            onSelect = { viewModel.goToLevel(it) }
+            onSelect = { viewModel.goToLevel(it) },
         )
         Spacer(Modifier.height(12.dp))
 
         // Fixed-height status/action area so the board never shifts.
         LearnStatusArea(ui = ui, isLast = ui.levelIndex + 1 >= stage.levels.size, viewModel = viewModel)
     }
+}
+
+@Composable
+private fun LearnStageHeader(
+    stage: com.vayunmathur.games.chess.data.LearnStage,
+    level: com.vayunmathur.games.chess.data.LearnLevel,
+) {
+    Text(
+        stage.subtitle,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+    )
+    Spacer(Modifier.height(8.dp))
+    Text(
+        level.goal,
+        modifier = Modifier.semantics { heading() },
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold,
+        textAlign = TextAlign.Center,
+        maxLines = 3,
+        overflow = TextOverflow.Ellipsis,
+    )
 }
 
 @Composable
@@ -286,16 +379,17 @@ private fun LearnStatusArea(
                     StarRow(ui.starsEarned)
                     Text(
                         stringResource(R.string.learn_completed),
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                     Spacer(Modifier.height(8.dp))
                     Button(onClick = { viewModel.nextLevel() }) {
                         Text(
                             stringResource(UiR.string.next),
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -303,16 +397,17 @@ private fun LearnStatusArea(
             LearnStatus.Failed -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     stringResource(R.string.puzzle_failed),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.height(8.dp))
                 Button(onClick = { viewModel.retryLevel() }) {
                     Text(
                         stringResource(UiR.string.retry),
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -431,7 +526,8 @@ fun StageIntroDialog(stage: com.vayunmathur.games.chess.data.LearnStage, onStart
 }
 
 /**
- * The level picker: one 36dp circle per level, showing its number, or its stars once solved.
+ * The level picker: one visual 36dp circle per level inside a 48dp touch target, showing its
+ * number, or its stars once solved.
  *
  * The glyphs inside the fixed-size circles are sized from dp (converted with Dp.toSp, which
  * cancels the font scale) rather than in sp: in sp, three stars or a two-digit number overflowed
@@ -442,48 +538,77 @@ fun LevelStepper(count: Int, current: Int, stars: List<Int>, onSelect: (Int) -> 
     val density = LocalDensity.current
     val starSize = with(density) { LevelStarGlyph.toSp() }
     val numberSize = with(density) { LevelNumberGlyph.toSp() }
-    Row(
-        Modifier.horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
+    Row(Modifier.horizontalScroll(rememberScrollState())) {
         for (i in 0 until count) {
-            val done = stars.getOrElse(i) { 0 } > 0
-            val isCurrent = i == current
-            val bg = when {
-                isCurrent -> MaterialTheme.colorScheme.primary
-                done -> MaterialTheme.colorScheme.primaryContainer
-                else -> MaterialTheme.colorScheme.surfaceVariant
+            LevelStepperItem(
+                index = i,
+                isCurrent = i == current,
+                starCount = stars.getOrElse(i) { 0 },
+                starSize = starSize,
+                numberSize = numberSize,
+                onSelect = { onSelect(i) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun LevelStepperItem(
+    index: Int,
+    isCurrent: Boolean,
+    starCount: Int,
+    starSize: androidx.compose.ui.unit.TextUnit,
+    numberSize: androidx.compose.ui.unit.TextUnit,
+    onSelect: () -> Unit,
+) {
+    val done = starCount > 0
+    val description = if (done) {
+        stringResource(R.string.learn_level_completed_description, index + 1, starCount)
+    } else {
+        stringResource(R.string.learn_level_description, index + 1)
+    }
+    val bg = when {
+        isCurrent -> MaterialTheme.colorScheme.primary
+        done -> MaterialTheme.colorScheme.primaryContainer
+        else -> MaterialTheme.colorScheme.surfaceVariant
+    }
+    val fg = when {
+        isCurrent -> MaterialTheme.colorScheme.onPrimary
+        done -> MaterialTheme.colorScheme.onPrimaryContainer
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Box(
+        Modifier
+            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+            .semantics(mergeDescendants = true) {
+                contentDescription = description
+                selected = isCurrent
             }
-            val fg = when {
-                isCurrent -> MaterialTheme.colorScheme.onPrimary
-                done -> MaterialTheme.colorScheme.onPrimaryContainer
-                else -> MaterialTheme.colorScheme.onSurfaceVariant
-            }
-            Box(
-                Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .background(bg)
-                    .clickable { onSelect(i) },
-                contentAlignment = Alignment.Center
-            ) {
-                val starCount = stars.getOrElse(i) { 0 }
-                if (done && !isCurrent) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(1.dp)) {
-                        repeat(starCount) {
-                            Text("★", fontSize = starSize, lineHeight = starSize, color = fg)
-                        }
+            .clickable(role = Role.Button, onClick = onSelect),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier
+                .size(36.dp)
+                .clip(CircleShape)
+                .background(bg),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (done && !isCurrent) {
+                Row(horizontalArrangement = Arrangement.spacedBy(1.dp)) {
+                    repeat(starCount) {
+                        Text("★", fontSize = starSize, lineHeight = starSize, color = fg)
                     }
-                } else {
-                    Text(
-                        "${i + 1}",
-                        color = fg,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontSize = numberSize,
-                        lineHeight = numberSize,
-                        fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal
-                    )
                 }
+            } else {
+                Text(
+                    "${index + 1}",
+                    color = fg,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontSize = numberSize,
+                    lineHeight = numberSize,
+                    fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
+                )
             }
         }
     }
@@ -491,13 +616,14 @@ fun LevelStepper(count: Int, current: Int, stars: List<Int>, onSelect: (Int) -> 
 
 @Composable
 internal fun StarRow(stars: Int) {
-    Row {
+    val description = stringResource(R.string.learn_stars_description, stars, MAX_LEARN_STARS)
+    Row(Modifier.semantics(mergeDescendants = true) { contentDescription = description }) {
         for (i in 1..MAX_LEARN_STARS) {
             Text(
                 if (i <= stars) "★" else "☆",
                 fontSize = 28.sp,
                 color = if (i <= stars) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
+                else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f),
             )
         }
     }
@@ -517,6 +643,8 @@ private const val BRUSH_GREEN = 0xCC2F9E52
 private const val STAR_YELLOW = 0xF0FFC107
 private const val MAX_LEARN_STARS = 3
 private const val BOARD_SQUARES = 8
+private const val LEARN_BOARDSIDE_WIDTH_SHARE = 0.62f
+private val LearnSidePanelMaxWidth = 400.dp
 private val LevelStarGlyph = 9.dp
 private val LevelNumberGlyph = 14.dp
 private const val FLIPPED_ROTATION = 180f

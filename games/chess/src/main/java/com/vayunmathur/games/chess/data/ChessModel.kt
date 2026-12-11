@@ -155,7 +155,7 @@ data class Board(
 
     fun promotePawn(position: Position, to: PieceType): Board {
         val newPieces = pieces.map { it.toMutableList() }.toMutableList()
-        val piece = newPieces[position.row][position.col]!!
+        val piece = newPieces.getOrNull(position.row)?.getOrNull(position.col) ?: return this
         newPieces[position.row][position.col] = piece.copy(type = to)
 
         val tempBoard = copy(pieces = newPieces.map { it.toList() })

@@ -58,59 +58,65 @@ fun MovesList(moves: List<Move>, turn: PieceColor) {
                 .border(2.dp, MaterialTheme.colorScheme.outlineVariant),
             state = listState,
         ) {
-            item(key = "header") {
-                Row(Modifier.fillMaxWidth()) {
-                    val whiteBold = turn == PieceColor.WHITE
-                    val blackBold = turn == PieceColor.BLACK
-                    Spacer(Modifier.width(MoveNumberWidth))
-                    Text(
-                        stringResource(R.string.color_white),
-                        Modifier.weight(1f),
-                        textAlign = TextAlign.Center,
-                        fontWeight = if (whiteBold) FontWeight.Bold else FontWeight.Normal,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    VerticalDivider(color = MaterialTheme.colorScheme.primary)
-                    Text(
-                        stringResource(R.string.color_black),
-                        Modifier.weight(1f),
-                        textAlign = TextAlign.Center,
-                        fontWeight = if (blackBold) FontWeight.Bold else FontWeight.Normal,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            items(rows, key = { it.number }) { row ->
-                Row(Modifier.fillMaxWidth()) {
-                    Text(
-                        "${row.number}.",
-                        Modifier
-                            .width(MoveNumberWidth)
-                            .padding(end = 4.dp),
-                        textAlign = TextAlign.End,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        row.white.toString(),
-                        Modifier.weight(1f),
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    VerticalDivider(color = MaterialTheme.colorScheme.primary)
-                    Text(
-                        row.black?.toString().orEmpty(),
-                        Modifier.weight(1f),
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
+            item(key = "header") { MovesListHeader(turn = turn) }
+            items(rows, key = { it.number }) { row -> MoveListItemRow(row = row) }
         }
+    }
+}
+
+@Composable
+private fun MovesListHeader(turn: PieceColor) {
+    Row(Modifier.fillMaxWidth()) {
+        val whiteBold = turn == PieceColor.WHITE
+        val blackBold = turn == PieceColor.BLACK
+        Spacer(Modifier.width(MoveNumberWidth))
+        Text(
+            stringResource(R.string.color_white),
+            Modifier.weight(1f),
+            textAlign = TextAlign.Center,
+            fontWeight = if (whiteBold) FontWeight.Bold else FontWeight.Normal,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        VerticalDivider(color = MaterialTheme.colorScheme.primary)
+        Text(
+            stringResource(R.string.color_black),
+            Modifier.weight(1f),
+            textAlign = TextAlign.Center,
+            fontWeight = if (blackBold) FontWeight.Bold else FontWeight.Normal,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun MoveListItemRow(row: MoveListRow) {
+    Row(Modifier.fillMaxWidth()) {
+        Text(
+            "${row.number}.",
+            Modifier
+                .width(MoveNumberWidth)
+                .padding(end = 4.dp),
+            textAlign = TextAlign.End,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            row.white.toString(),
+            Modifier.weight(1f),
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        VerticalDivider(color = MaterialTheme.colorScheme.primary)
+        Text(
+            row.black?.toString().orEmpty(),
+            Modifier.weight(1f),
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }

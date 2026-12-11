@@ -1,6 +1,7 @@
 package com.vayunmathur.games.chess.network
 
 import com.vayunmathur.games.chess.data.LichessTokenStore
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.NetworkDataStream
 import com.vayunmathur.library.network.SimpleResponse
@@ -33,16 +34,23 @@ class LichessApi(private val tokenStore: LichessTokenStore) {
         /** Idle games outlast the 60 s default read timeout; moves reset it on every read. */
         private const val STREAM_READ_TIMEOUT_MS = 10 * 60_000L
 
+        private const val TAG = "LichessApi"
         private const val HTTP_OK_MIN = 200
-private const val HTTP_OK_MAX = 299
-private const val HTTP_UNAUTHORIZED = 401
-private const val MAX_ERROR_CHARS = 200
+        private const val HTTP_OK_MAX = 299
+        private const val HTTP_UNAUTHORIZED = 401
+        private const val MAX_ERROR_CHARS = 200
 
         private val HTTP_401 = Regex("^HTTP 401\\b")
+        private val SAFE_PATH_SEGMENT = Regex("^[A-Za-z0-9_-]{1,64}$")
 
         private val ndjson = Json {
             ignoreUnknownKeys = true
             isLenient = true
+        }
+
+        private fun requirePathSegment(value: String, label: String): String {
+            require(SAFE_PATH_SEGMENT.matches(value)) { "Invalid Lichess $label" }
+            return value
         }
 
         private fun form(params: Map<String, String>): String =
@@ -127,15 +135,17 @@ private const val MAX_ERROR_CHARS = 200
         checkOk(response, "challenge")
         return try {
             ndjson.decodeFromString(ChallengeCreated.serializer(), response.body).id
-        } catch (_: IllegalArgumentException) {
+        } catch (expected: IllegalArgumentException) {
+            Log.debug(TAG, "Challenge response did not carry an id", expected)
             ""
         }
     }
 
     /** Declines an incoming challenge (Challenge API; same host and Bearer auth). */
     suspend fun declineChallenge(challengeId: String) {
+        val safeId = requirePathSegment(challengeId, "challengeId")
         val response = NetworkClient.performRequest(
-            "$BASE/api/challenge/$challengeId/decline",
+            "$BASE/api/challenge/$safeId/decline",
             method = "POST",
             headers = headers(),
         )
@@ -144,17 +154,20 @@ private const val MAX_ERROR_CHARS = 200
 
     /** Sends one move in UCI (`e2e4`, `e7e8q`, `e1g1`). Empty POST per the Board API. */
     suspend fun sendMove(gameId: String, uci: String) {
+        val safeGameId = requirePathSegment(gameId, "gameId")
+        val safeUci = requirePathSegment(uci, "uci")
         val response = NetworkClient.performRequest(
-            "$BASE/api/board/game/$gameId/move/$uci",
+            "$BASE/api/board/game/$safeGameId/move/$safeUci",
             method = "POST",
             headers = headers(),
         )
-        checkOk(response, "move $uci")
+        checkOk(response, "move $safeUci")
     }
 
     suspend fun resign(gameId: String) {
+        val safeGameId = requirePathSegment(gameId, "gameId")
         val response = NetworkClient.performRequest(
-            "$BASE/api/board/game/$gameId/resign",
+            "$BASE/api/board/game/$safeGameId/resign",
             method = "POST",
             headers = headers(),
         )
@@ -162,8 +175,9 @@ private const val MAX_ERROR_CHARS = 200
     }
 
     suspend fun abort(gameId: String) {
+        val safeGameId = requirePathSegment(gameId, "gameId")
         val response = NetworkClient.performRequest(
-            "$BASE/api/board/game/$gameId/abort",
+            "$BASE/api/board/game/$safeGameId/abort",
             method = "POST",
             headers = headers(),
         )
@@ -195,8 +209,9 @@ private const val MAX_ERROR_CHARS = 200
      * [streamEvents]; the ViewModel re-attaches with backoff after a drop.
      */
     suspend fun streamGame(gameId: String, onUpdate: suspend (LichessGameUpdate) -> Unit) {
+        val safeGameId = requirePathSegment(gameId, "gameId")
         NetworkClient.stream(
-            "$BASE/api/board/game/stream/$gameId",
+            "$BASE/api/board/game/stream/$safeGameId",
             headers = headers(),
             readTimeoutMs = STREAM_READ_TIMEOUT_MS,
         ) { stream, response ->
@@ -211,14 +226,16 @@ private const val MAX_ERROR_CHARS = 200
     private fun parseEvent(line: String): LichessEvent? = try {
         ndjson.decodeFromString(LichessEventEnvelope.serializer(), line).toEvent()
             .takeIf { it != LichessEvent.Ignored }
-    } catch (_: IllegalArgumentException) {
+    } catch (expected: IllegalArgumentException) {
+        Log.debug(TAG, "Ignoring unparseable Lichess event line", expected)
         null
     }
 
     private fun parseGameLine(line: String): LichessGameUpdate? = try {
         decodeGameLine(ndjson.parseToJsonElement(line), ndjson)
             .takeIf { it != LichessGameUpdate.Ignored }
-    } catch (_: IllegalArgumentException) {
+    } catch (expected: IllegalArgumentException) {
+        Log.debug(TAG, "Ignoring unparseable Lichess game line", expected)
         null
     }
 

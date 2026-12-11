@@ -209,8 +209,8 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application),
         }
         restoreAttempted = true
         viewModelScope.launch {
-            val saved = store.getStringAwait(IN_PROGRESS_KEY)
-                ?.let { PuzzleProgressCodec.decode(it) }
+            val raw = store.getStringAwait(IN_PROGRESS_KEY)
+            val saved = raw?.let { withContext(Dispatchers.Default) { PuzzleProgressCodec.decode(it) } }
             if (_uiState.value.puzzle != null) return@launch
             if (saved == null) {
                 loadRandom(_uiState.value.difficulty)

@@ -21,11 +21,15 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -47,6 +51,7 @@ import com.vayunmathur.games.chess.platform.selectTimeControl
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.ConfirmDialog
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.IconClock
 import com.vayunmathur.library.ui.IconFlag
 import com.vayunmathur.library.ui.MaterialTheme
@@ -57,6 +62,8 @@ import com.vayunmathur.library.ui.SegmentedButton
 import com.vayunmathur.library.ui.SegmentedButtonDefaults
 import com.vayunmathur.library.ui.SingleChoiceSegmentedButtonRow
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.isCompactHeight
+import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.library.util.OfflineAware
 import com.vayunmathur.library.util.rememberIsOnline
@@ -179,46 +186,47 @@ private fun ChessOnlineLobbyScreen(
         title = stringResource(R.string.tab_online),
         isRefreshing = state.auth is OnlineAuth.SigningIn,
     ) { innerPadding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(16.dp)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            when (val auth = state.auth) {
-                is OnlineAuth.SignedIn -> SignedInHeader(
-                    username = auth.username,
-                    onSignOut = onSignOut,
-                )
-                OnlineAuth.SigningIn -> SigningInRow()
-                OnlineAuth.SignedOut -> SignInCta(
-                    enabled = online,
-                    onSignIn = onSignIn,
-                )
-            }
-            if (state.auth is OnlineAuth.SignedIn) {
-                TimeControlRow(
-                    selected = state.selectedTimeControl,
-                    enabled = online && seeking == null && challenging == null,
-                    onSelect = onSelectTimeControl,
-                )
-                SeekRow(
-                    seeking = seeking,
-                    enabled = online && challenging == null,
-                    onSeek = onQuickSeek,
-                    onCancel = onCancelSeek,
-                )
-                ChallengeRow(
-                    username = state.challengeUsername,
-                    challenging = challenging,
-                    isBusy = seeking != null || challenging != null,
-                    enabled = online && seeking == null,
-                    onUsernameChange = onChallengeUsernameChange,
-                    onChallenge = onChallenge,
-                )
+        DesktopMaxWidthContainer(Modifier.padding(innerPadding)) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .padding(16.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                when (val auth = state.auth) {
+                    is OnlineAuth.SignedIn -> SignedInHeader(
+                        username = auth.username,
+                        onSignOut = onSignOut,
+                    )
+                    OnlineAuth.SigningIn -> SigningInRow()
+                    OnlineAuth.SignedOut -> SignInCta(
+                        enabled = online,
+                        onSignIn = onSignIn,
+                    )
+                }
+                if (state.auth is OnlineAuth.SignedIn) {
+                    TimeControlRow(
+                        selected = state.selectedTimeControl,
+                        enabled = online && seeking == null && challenging == null,
+                        onSelect = onSelectTimeControl,
+                    )
+                    SeekRow(
+                        seeking = seeking,
+                        enabled = online && challenging == null,
+                        onSeek = onQuickSeek,
+                        onCancel = onCancelSeek,
+                    )
+                    ChallengeRow(
+                        username = state.challengeUsername,
+                        challenging = challenging,
+                        isBusy = seeking != null || challenging != null,
+                        enabled = online && seeking == null,
+                        onUsernameChange = onChallengeUsernameChange,
+                        onChallenge = onChallenge,
+                    )
+                }
             }
         }
     }
@@ -267,7 +275,9 @@ private fun SignedInHeader(username: String, onSignOut: () -> Unit) {
     ) {
         Text(
             stringResource(R.string.online_signed_in_as, username),
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .semantics { heading() },
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -357,7 +367,9 @@ private fun SeekRow(
         ) {
             Text(
                 stringResource(R.string.online_seeking, seeking.timeControl.label),
-                modifier = Modifier.weight(1f, fill = false),
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -425,6 +437,7 @@ private fun ChallengeRow(
             ) {
                 Text(
                     stringResource(R.string.online_challenge_sent, challenging.username),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -479,7 +492,7 @@ private fun GameDialogs(
     }
 }
 
-/** Compact (portrait) and wide (landscape) arrangements of the online game content. */
+/** Compact (portrait) and wide (expanded/landscape) arrangements of the online game content. */
 @Composable
 private fun GameLayout(
     state: OnlineChessUiState,
@@ -492,62 +505,110 @@ private fun GameLayout(
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier) {
-        val compact = maxWidth < maxHeight
-        if (compact) {
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                OnlineGameHeader(playing = playing)
-                Box(Modifier.widthIn(max = ChessBoardMaxWidth).fillMaxWidth()) {
-                    OnlineBoardGrid(
-                        state = state,
-                        playing = playing,
-                        onSquareClick = onSquareClick,
-                        onSquareDrop = onSquareDrop,
-                    )
-                }
-                OnlineGameFooter(
+        val sideBySide = isExpandedWidth() || isCompactHeight() || maxWidth > maxHeight
+        if (sideBySide) {
+            val boardSide = minOf(maxWidth * ONLINE_BOARDSIDE_WIDTH_SHARE, maxHeight, ChessBoardMaxWidth)
+            WideOnlineGameLayout(
+                state = state,
+                playing = playing,
+                boardSide = boardSide,
+                onSquareClick = onSquareClick,
+                onSquareDrop = onSquareDrop,
+                onResign = onResign,
+                onAbort = onAbort,
+                onBackToLobby = onBackToLobby,
+            )
+        } else {
+            CompactOnlineGameLayout(
+                state = state,
+                playing = playing,
+                onSquareClick = onSquareClick,
+                onSquareDrop = onSquareDrop,
+                onResign = onResign,
+                onAbort = onAbort,
+                onBackToLobby = onBackToLobby,
+            )
+        }
+    }
+}
+
+@Composable
+private fun CompactOnlineGameLayout(
+    state: OnlineChessUiState,
+    playing: OnlineConnection.Playing,
+    onSquareClick: (com.vayunmathur.games.chess.data.Position) -> Unit,
+    onSquareDrop: (com.vayunmathur.games.chess.data.Position, com.vayunmathur.games.chess.data.Position) -> Unit,
+    onResign: () -> Unit,
+    onAbort: () -> Unit,
+    onBackToLobby: () -> Unit,
+) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        Column(
+            Modifier
+                .widthIn(max = ChessBoardMaxWidth)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            OnlineGameHeader(playing = playing)
+            Box(Modifier.widthIn(max = ChessBoardMaxWidth).fillMaxWidth()) {
+                OnlineBoardGrid(
+                    state = state,
                     playing = playing,
-                    onResign = onResign,
-                    onAbort = onAbort,
-                    onBackToLobby = onBackToLobby,
+                    onSquareClick = onSquareClick,
+                    onSquareDrop = onSquareDrop,
                 )
             }
-        } else {
-            val boardSide = minOf(maxWidth * ONLINE_BOARDSIDE_WIDTH_SHARE, maxHeight, ChessBoardMaxWidth)
-            Row(
-                Modifier.fillMaxSize(),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.size(boardSide)) {
-                    OnlineBoardGrid(
-                        state = state,
-                        playing = playing,
-                        onSquareClick = onSquareClick,
-                        onSquareDrop = onSquareDrop,
-                    )
-                }
-                Column(
-                    Modifier
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    OnlineGameHeader(playing = playing)
-                    OnlineGameFooter(
-                        playing = playing,
-                        onResign = onResign,
-                        onAbort = onAbort,
-                        onBackToLobby = onBackToLobby,
-                    )
-                }
-            }
+            OnlineGameFooter(
+                playing = playing,
+                onResign = onResign,
+                onAbort = onAbort,
+                onBackToLobby = onBackToLobby,
+            )
+        }
+    }
+}
+
+@Composable
+private fun WideOnlineGameLayout(
+    state: OnlineChessUiState,
+    playing: OnlineConnection.Playing,
+    boardSide: androidx.compose.ui.unit.Dp,
+    onSquareClick: (com.vayunmathur.games.chess.data.Position) -> Unit,
+    onSquareDrop: (com.vayunmathur.games.chess.data.Position, com.vayunmathur.games.chess.data.Position) -> Unit,
+    onResign: () -> Unit,
+    onAbort: () -> Unit,
+    onBackToLobby: () -> Unit,
+) {
+    Row(
+        Modifier.fillMaxSize(),
+        horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(boardSide)) {
+            OnlineBoardGrid(
+                state = state,
+                playing = playing,
+                onSquareClick = onSquareClick,
+                onSquareDrop = onSquareDrop,
+            )
+        }
+        Column(
+            Modifier
+                .weight(1f, fill = false)
+                .widthIn(max = LobbyControlMaxWidth)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            OnlineGameHeader(playing = playing)
+            OnlineGameFooter(
+                playing = playing,
+                onResign = onResign,
+                onAbort = onAbort,
+                onBackToLobby = onBackToLobby,
+            )
         }
     }
 }
@@ -564,8 +625,8 @@ private fun ChessOnlineGame(
     onAbortConfirm: () -> Unit,
     onBackToLobby: () -> Unit,
 ) {
-    var confirmResign by remember(playing.gameId) { mutableStateOf(false) }
-    var confirmAbort by remember(playing.gameId) { mutableStateOf(false) }
+    var confirmResign by rememberSaveable(playing.gameId) { mutableStateOf(false) }
+    var confirmAbort by rememberSaveable(playing.gameId) { mutableStateOf(false) }
 
     LaunchedEffect(playing.canAbort, playing.resultText) {
         if (!playing.canAbort || playing.resultText != null) confirmAbort = false
@@ -627,6 +688,7 @@ private fun OnlineGameHeader(playing: OnlineConnection.Playing) {
     if (playing.reconnecting) {
         Text(
             stringResource(R.string.online_reconnecting),
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -646,6 +708,7 @@ private fun OnlineGameFooter(
     playing.resultText?.let {
         Text(
             it,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,

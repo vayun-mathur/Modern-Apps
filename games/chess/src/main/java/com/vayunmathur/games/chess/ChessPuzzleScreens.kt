@@ -24,6 +24,10 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -52,6 +56,7 @@ private const val PUZZLE_DIFFICULTY_COUNT = 3
 
 /** The board's share of the width in the side-by-side layout (as in sudoku). */
 private const val BOARDSIDE_WIDTH_SHARE = 0.62f
+private val PuzzleSidePanelMaxWidth = 400.dp
 
 /** Binds [PuzzleViewModel] to the stateless [PuzzleBoardScreen] and deals the first puzzle. */
 @Composable
@@ -72,9 +77,10 @@ private fun PuzzleHeader(state: PuzzleUiState, actions: PuzzleActions) {
 
     Text(
         stringResource(R.string.puzzle_rating, state.rating),
+        modifier = Modifier.semantics { heading() },
         fontWeight = FontWeight.Bold,
         maxLines = 1,
-        overflow = TextOverflow.Ellipsis
+        overflow = TextOverflow.Ellipsis,
     )
     Text(
         if (state.playerColor == PieceColor.WHITE) {
@@ -126,8 +132,8 @@ fun PuzzleBoardScreen(state: PuzzleUiState, actions: PuzzleActions) {
                 val boardSide = minOf(maxWidth * BOARDSIDE_WIDTH_SHARE, maxHeight, ChessBoardMaxWidth)
                 Row(
                     Modifier.fillMaxSize(),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     PuzzleBoardBox(state = state, actions = actions, modifier = Modifier.size(boardSide))
                     // No fillMaxHeight and no centred arrangement: the column
@@ -137,9 +143,10 @@ fun PuzzleBoardScreen(state: PuzzleUiState, actions: PuzzleActions) {
                     // settles — it re-centres on every scroll layout.
                     Column(
                         Modifier
-                            .weight(1f)
+                            .weight(1f, fill = false)
+                            .widthIn(max = PuzzleSidePanelMaxWidth)
                             .verticalScroll(rememberScrollState()),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                        horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         PuzzleHeader(state = state, actions = actions)
                         Spacer(Modifier.height(16.dp))
@@ -265,10 +272,11 @@ private fun PuzzleStatusText(status: PuzzleStatus) {
     }
     Text(
         statusText,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         fontSize = 18.sp,
         fontWeight = FontWeight.Bold,
         textAlign = TextAlign.Center,
         maxLines = 2,
-        overflow = TextOverflow.Ellipsis
+        overflow = TextOverflow.Ellipsis,
     )
 }

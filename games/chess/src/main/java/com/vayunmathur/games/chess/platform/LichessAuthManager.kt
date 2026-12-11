@@ -1,12 +1,13 @@
 package com.vayunmathur.games.chess.platform
 
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.util.Base64
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.net.toUri
 import com.vayunmathur.games.chess.data.LichessTokenStore
+import com.vayunmathur.games.chess.intents.LichessOAuthRedirect
 import com.vayunmathur.library.network.NetworkClient
 import java.net.URLEncoder
 import java.security.MessageDigest
@@ -71,11 +72,8 @@ class LichessAuthManager(private val context: Context, private val tokenStore: L
         /** Shared constants and helpers for AuthRedirect. */
         companion object {
             fun from(intent: Intent): AuthRedirect? {
-                val uri: Uri = intent.data ?: return null
-                if (uri.scheme != "modernapps" || uri.host != "lichess-callback") return null
-                val code = uri.getQueryParameter("code") ?: return null
-                val state = uri.getQueryParameter("state") ?: return null
-                return AuthRedirect(code, state)
+                val parsed = LichessOAuthRedirect.from(intent) as? LichessOAuthRedirect.Success ?: return null
+                return AuthRedirect(parsed.code, parsed.state)
             }
         }
     }
@@ -106,7 +104,11 @@ class LichessAuthManager(private val context: Context, private val tokenStore: L
                 "state" to state,
             )
         )
-        CustomTabsIntent.Builder().build().launchUrl(context, url.toUri())
+        val customTabs = CustomTabsIntent.Builder().build()
+        if (context !is Activity) {
+            customTabs.intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        customTabs.launchUrl(context, url.toUri())
     }
 
     /**
@@ -118,10 +120,19 @@ class LichessAuthManager(private val context: Context, private val tokenStore: L
     /** Throws [IllegalStateException] with [message]; keeps throw sites out of sign-in. */
     private fun failSignIn(message: String): Nothing = throw IllegalStateException(message)
 
+    /** Drops any in-flight sign-in attempt (for example after an OAuth error redirect). */
+    fun cancelPendingSignIn() {
+        pending = null
+    }
+
     suspend fun finishSignIn(redirect: AuthRedirect): String {
         val attempt = pending ?: failSignIn("No pending Lichess sign-in")
         pending = null
-        if (redirect.state != attempt.state) failSignIn("Lichess state mismatch")
+        val stateMatches = MessageDigest.isEqual(
+            redirect.state.toByteArray(Charsets.UTF_8),
+            attempt.state.toByteArray(Charsets.UTF_8),
+        )
+        if (!stateMatches) failSignIn("Lichess state mismatch")
         val response: TokenResponse = NetworkClient.callJson(
             TOKEN_URL,
             method = "POST",
@@ -158,8 +169,15 @@ object LichessAuthBridge {
     private val _redirects = MutableSharedFlow<LichessAuthManager.AuthRedirect>(extraBufferCapacity = 1)
     val redirects: SharedFlow<LichessAuthManager.AuthRedirect> = _redirects.asSharedFlow()
 
+    private val _errors = MutableSharedFlow<LichessOAuthRedirect.Error>(extraBufferCapacity = 1)
+    val errors: SharedFlow<LichessOAuthRedirect.Error> = _errors.asSharedFlow()
+
     fun onRedirect(intent: Intent) {
-        val redirect = LichessAuthManager.AuthRedirect.from(intent) ?: return
-        _redirects.tryEmit(redirect)
+        when (val parsed = LichessOAuthRedirect.from(intent)) {
+            is LichessOAuthRedirect.Success ->
+                _redirects.tryEmit(LichessAuthManager.AuthRedirect(parsed.code, parsed.state))
+            is LichessOAuthRedirect.Error -> _errors.tryEmit(parsed)
+            null -> Unit
+        }
     }
 }

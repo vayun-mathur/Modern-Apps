@@ -124,17 +124,19 @@ fun PuzzleMove.toUci(): String = buildString {
 
 /** Parses UCI text (`e2e4`, `e7e8q`) into from/to/promotion, or null when malformed. */
 fun parseUciMove(uci: String): Triple<Position, Position, PieceType?>? {
-    if (uci.length !in 4..5) return null
+    if (uci.length !in UCI_MIN_LENGTH..UCI_MAX_LENGTH) return null
     fun square(file: Char, rank: Char): Position? {
         if (file !in 'a'..'h' || rank !in '1'..'8') return null
-        return Position(8 - (rank - '0'), file - 'a')
+        return Position(FEN_RANK_COUNT - (rank - '0'), file - 'a')
     }
     val from = square(uci[0], uci[1]) ?: return null
     val to = square(uci[2], uci[3]) ?: return null
-    val promotion = when (uci.getOrNull(4)) {
+    val promotion = when (uci.getOrNull(UCI_PROMOTION_INDEX)) {
         null -> null
-        'q' -> PieceType.QUEEN; 'r' -> PieceType.ROOK
-        'b' -> PieceType.BISHOP; 'n' -> PieceType.KNIGHT
+        'q' -> PieceType.QUEEN
+        'r' -> PieceType.ROOK
+        'b' -> PieceType.BISHOP
+        'n' -> PieceType.KNIGHT
         else -> return null
     }
     return Triple(from, to, promotion)
@@ -208,6 +210,9 @@ internal val Piece.fenChar: String get() {
 internal fun getFileChar(col: Int): Char = 'a' + col
 internal fun getRankChar(row: Int): Char = '8' - row
 
+private const val UCI_MIN_LENGTH = 4
+private const val UCI_MAX_LENGTH = 5
+private const val UCI_PROMOTION_INDEX = 4
 private const val FEN_RANK_COUNT = 8
 private const val FEN_EP_NONE = "-"
 private const val WHITE_EP_RANK = '3'
@@ -252,7 +257,9 @@ private fun parsePlacement(
             }
             ch.isDigit() -> col += ch - '0'
             else -> {
-                grid[row][col] = pieceFromChar(ch)
+                if (row in 0 until FEN_RANK_COUNT && col in 0 until FEN_RANK_COUNT) {
+                    grid[row][col] = pieceFromChar(ch)
+                }
                 col++
             }
         }
@@ -261,7 +268,8 @@ private fun parsePlacement(
 }
 
 private fun parseEpSquare(epField: String): Position? {
-    if (epField == FEN_EP_NONE) return null
+    if (epField == FEN_EP_NONE || epField.length != 2) return null
+    if (epField[0] !in 'a'..'h' || epField[1] !in '1'..'8') return null
     val file = epField[0] - 'a'
     val rank = epField[1] - '0'
     return Position(FEN_RANK_COUNT - rank, file)

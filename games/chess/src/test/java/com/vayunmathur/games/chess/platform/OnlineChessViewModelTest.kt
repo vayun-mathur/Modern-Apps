@@ -3,11 +3,12 @@ package com.vayunmathur.games.chess.platform
 import android.app.Application
 import android.content.Intent
 import androidx.core.net.toUri
+import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
-import com.vayunmathur.games.chess.platform.LichessAuthManager
 import com.vayunmathur.games.chess.data.LichessTokenStore
 import com.vayunmathur.games.chess.data.PieceType
 import com.vayunmathur.games.chess.data.Position
+import com.vayunmathur.games.chess.network.LichessTimeControl
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
@@ -80,5 +81,30 @@ class OnlineChessViewModelTest {
             // the state guard is the contract, so only IllegalState counts as a pass here.
         }
         assertTrue(threw, "expected IllegalStateException for sign-in with no pending attempt")
+    }
+
+    @Test fun `savedStateHandle preserves challenge input and time control without tokens`() {
+        val handle = SavedStateHandle()
+        val first = OnlineChessViewModel(app, handle)
+        first.onChallengeUsernameChange("magnus")
+        first.selectTimeControl(LichessTimeControl.RAPID_10_0)
+
+        val restored = OnlineChessViewModel(app, handle)
+        assertEquals("magnus", restored.uiState.value.challengeUsername)
+        assertEquals(LichessTimeControl.RAPID_10_0, restored.uiState.value.selectedTimeControl)
+        assertTrue(handle.keys().none { it.contains("token", ignoreCase = true) })
+        first.signOut()
+        restored.signOut()
+    }
+
+    @Test fun `oauth error redirect clears signing in state`() {
+        val vm = OnlineChessViewModel(app)
+        vm.uiStateFlow.value = vm.uiState.value.copy(auth = OnlineAuth.SigningIn)
+        LichessAuthBridge.onRedirect(
+            Intent(Intent.ACTION_VIEW).setData("modernapps://lichess-callback?error=access_denied&state=s1".toUri()),
+        )
+        assertEquals(OnlineAuth.SignedOut, vm.uiState.value.auth)
+        assertEquals(OnlineAuth.Error.SignInFailed, vm.uiState.value.authError)
+        vm.signOut()
     }
 }

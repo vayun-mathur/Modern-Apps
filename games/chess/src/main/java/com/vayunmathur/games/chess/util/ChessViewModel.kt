@@ -178,6 +178,7 @@ class ChessViewModel(application: Application) : AndroidViewModel(application), 
 
     private val store = DataStoreUtils.getInstance(application)
     private var saveJob: Job? = null
+    private var aiReplyJob: Job? = null
     private var restoreAttempted = false
 
     init {
@@ -218,17 +219,21 @@ class ChessViewModel(application: Application) : AndroidViewModel(application), 
         restoreAttempted = true
         val generation = gameGeneration
         viewModelScope.launch {
-            val saved = store.getStringAwait(IN_PROGRESS_KEY)
-                ?.let { ChessProgressCodec.decode(it) } ?: return@launch
+            val raw = store.getStringAwait(IN_PROGRESS_KEY) ?: return@launch
+            val decoded = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                val saved = ChessProgressCodec.decode(raw) ?: return@withContext null
+                saved to statusFor(saved.board, saved.turn)
+            } ?: return@launch
+            val (saved, resultStatus) = decoded
+            val (result, status) = resultStatus
             if (generation != gameGeneration) return@launch
             if (_uiState.value.board.moves.isNotEmpty()) return@launch
-            val (result, status) = statusFor(saved.board, saved.turn)
             if (result != null) {
                 store.removeKeys(listOf(IN_PROGRESS_KEY))
                 return@launch
             }
             val aiReplies = saved.gameMode is GameMode.VsAI &&
-                saved.turn != (saved.gameMode as GameMode.VsAI).playerColor
+                saved.turn != saved.gameMode.playerColor
             winScored = false
             _uiState.value = ChessUiState(
                 board = saved.board,
@@ -253,6 +258,8 @@ class ChessViewModel(application: Application) : AndroidViewModel(application), 
         winScored = false
         promotionUndo = null
         gameGeneration++
+        aiReplyJob?.cancel()
+        aiReplyJob = null
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             store.removeKeys(listOf(IN_PROGRESS_KEY))
         }
@@ -308,7 +315,8 @@ class ChessViewModel(application: Application) : AndroidViewModel(application), 
 
     private fun scheduleAiReply() {
         val generation = gameGeneration
-        viewModelScope.launch {
+        aiReplyJob?.cancel()
+        aiReplyJob = viewModelScope.launch {
             delay(AI_REPLY_DELAY_MS)
             if (generation == gameGeneration) makeAiMove(generation)
         }
@@ -390,6 +398,9 @@ class ChessViewModel(application: Application) : AndroidViewModel(application), 
     }
 
     override fun onCleared() {
+        super.onCleared()
+        aiReplyJob?.cancel()
+        saveJob?.cancel()
         chessApi.close()
     }
 

@@ -106,6 +106,12 @@
     <string name="learn_back_to_menu">Back to menu</string>
     <!-- Learn: Progress indicator on stage card. %1$d = completed levels with star e.g. 3, %2$d = total levels e.g. 5. Status -->
     <string name="learn_progress"><xliff:g id="done" example="3">%1$d</xliff:g>/<xliff:g id="total" example="5">%2$d</xliff:g></string>
+    <!-- Learn: TalkBack label for an incomplete level button in the level stepper. %1$d = 1-based level number. Noun phrase -->
+    <string name="learn_level_description">Level <xliff:g id="level" example="2">%1$d</xliff:g></string>
+    <!-- Learn: TalkBack label for a completed level button in the level stepper. %1$d = 1-based level number, %2$d = earned stars (1-3). Noun phrase -->
+    <string name="learn_level_completed_description">Level <xliff:g id="level" example="2">%1$d</xliff:g>, <xliff:g id="stars" example="3">%2$d</xliff:g> stars</string>
+    <!-- Learn: TalkBack summary for a star rating row. %1$d = earned stars, %2$d = max stars (3). Noun phrase -->
+    <string name="learn_stars_description"><xliff:g id="earned" example="3">%1$d</xliff:g> of <xliff:g id="max" example="3">%2$d</xliff:g> stars</string>
     <!-- Puzzles: Header showing puzzle rating. %1$d = Lichess rating integer e.g. 1200. Noun -->
     <string name="puzzle_rating">Rating <xliff:g id="rating" example="1200">%1$d</xliff:g></string>
     <!-- Puzzles: Instruction when puzzle starts, user to find best move. Sentence -->

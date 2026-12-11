@@ -5,12 +5,11 @@ import com.vayunmathur.games.chess.platform.KeystoreTokenSealer
 import com.vayunmathur.games.chess.platform.TokenSealer
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.DataStoreUtils
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Persists the Lichess OAuth access token in the app's DataStore.
@@ -29,9 +28,6 @@ class LichessTokenStore(context: Context) {
 
     private val store = DataStoreUtils.getInstance(context.applicationContext)
 
-    /** Fire-and-forget legacy-migration rewrites triggered from the [token] Flow. */
-    private val migrationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-
     /** Shared constants and helpers for LichessTokenStore. */
     companion object {
         private const val KEY_ACCESS_TOKEN = "lichess_access_token"
@@ -47,31 +43,29 @@ class LichessTokenStore(context: Context) {
     }
 
     /** Emits the unsealed access token when set; silent before sign-in / after [clear]. */
-    val token: Flow<String> = store.stringFlow(KEY_ACCESS_TOKEN).map { raw -> unsealOrEmpty(raw) }
+    val token: Flow<String> = store.stringFlow(KEY_ACCESS_TOKEN)
+        .map { raw -> unsealAndMigrate(raw).orEmpty() }
+        .distinctUntilChanged()
 
     /** Emits the verified Lichess username from the last `/api/account` check. */
     val username: Flow<String> = store.stringFlow(KEY_USERNAME)
 
     /**
-     * Unseals a stored token value for emission: empty stays empty, an undecryptable
-     * sealed value becomes empty (signed-out), and a legacy plaintext value is returned
-     * as-is with a sealed rewrite queued (idempotent migration on first read).
+     * Unseals a stored token value on [Dispatchers.IO]: empty stays null, an undecryptable
+     * sealed value becomes null (signed-out), and a legacy plaintext value is rewritten
+     * sealed in place if the stored entry has not changed since the read.
      */
-    private fun unsealOrEmpty(raw: String): String {
-        if (raw.isEmpty()) return ""
-        val plain = activeSealer().unseal(raw) ?: return ""
-        if (!activeSealer().isSealed(raw)) queueMigration(raw, plain)
-        return plain
-    }
-
-    /** Rewrites a legacy plaintext token sealed, but only if it is still the stored value. */
-    private fun queueMigration(legacyRaw: String, plain: String) {
-        migrationScope.launch {
-            val sealed = activeSealer().seal(plain) ?: return@launch
-            if (store.getStringAwait(KEY_ACCESS_TOKEN) == legacyRaw) {
+    private suspend fun unsealAndMigrate(raw: String): String? {
+        if (raw.isEmpty()) return null
+        val sealer = activeSealer()
+        val plain = withContext(Dispatchers.IO) { sealer.unseal(raw) } ?: return null
+        if (!sealer.isSealed(raw)) {
+            val sealed = withContext(Dispatchers.IO) { sealer.seal(plain) }
+            if (sealed != null && store.getStringAwait(KEY_ACCESS_TOKEN) == raw) {
                 store.setString(KEY_ACCESS_TOKEN, sealed)
             }
         }
+        return plain.takeIf { it.isNotEmpty() }
     }
 
     private val defaultSealer by lazy { KeystoreTokenSealer(KEY_ALIAS) }
@@ -81,15 +75,7 @@ class LichessTokenStore(context: Context) {
     /** Snapshot for one-shot reads (sign-in finish, API header build, VM init). */
     suspend fun tokenNow(): String? {
         val raw = store.getStringAwait(KEY_ACCESS_TOKEN)?.takeIf { it.isNotEmpty() } ?: return null
-        val plain = activeSealer().unseal(raw) ?: return null
-        if (!activeSealer().isSealed(raw)) {
-            // Legacy plaintext: rewrite sealed, verifying the value has not changed since the read.
-            val sealed = activeSealer().seal(plain)
-            if (sealed != null && store.getStringAwait(KEY_ACCESS_TOKEN) == raw) {
-                store.setString(KEY_ACCESS_TOKEN, sealed)
-            }
-        }
-        return plain.takeIf { it.isNotEmpty() }
+        return unsealAndMigrate(raw)
     }
 
     /** Snapshot of the stored username (lobby header without a network round-trip). */
@@ -106,7 +92,7 @@ class LichessTokenStore(context: Context) {
             store.setString(KEY_ACCESS_TOKEN, "")
             return
         }
-        val sealed = activeSealer().seal(token)
+        val sealed = withContext(Dispatchers.IO) { activeSealer().seal(token) }
         if (sealed == null) {
             // Never persist the token in plaintext; a failed seal keeps the previous value.
             Log.error(TAG, "Sealing failed; Lichess token not persisted")

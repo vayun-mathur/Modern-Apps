@@ -86,9 +86,11 @@ private const val TOP_P = 0.95f
 class MaiaEngine(private val context: Context) {
 
     private val lock = Mutex()
+    private val stateLock = Any()
     private var model: MaiaHandle? = null
     private var attempts = 0
     private var closed = false
+    private var inFlight = false
     private val random = Random.Default
 
     /**
@@ -99,7 +101,9 @@ class MaiaEngine(private val context: Context) {
      * mode that cannot move.
      */
     suspend fun isAvailable(): Boolean = withContext(Dispatchers.Default) {
-        lock.withLock { ensure() != null }
+        lock.withLock {
+            withActiveHandle { it != null } ?: false
+        }
     }
 
     /**
@@ -117,31 +121,69 @@ class MaiaEngine(private val context: Context) {
             val legal = board.legalMoves(turn)
             if (legal.isEmpty()) return@withContext null
             lock.withLock {
-                val handle = ensure() ?: return@withContext null
-                val logits = try {
-                    handle.logits(encodePlanes(board, turn), difficulty.elo, difficulty.elo)
-                } catch (expected: IllegalStateException) {
-                    Log.error(TAG, "inference failed", expected)
-                    null
-                } catch (expected: IllegalArgumentException) {
-                    Log.error(TAG, "inference failed", expected)
-                    null
-                } ?: return@withContext null
-                choose(legal, logits, turn, difficulty)
+                withActiveHandle { handle ->
+                    if (handle == null) return@withActiveHandle null
+                    val logits = try {
+                        handle.logits(encodePlanes(board, turn), difficulty.elo, difficulty.elo)
+                    } catch (expected: IllegalStateException) {
+                        Log.error(TAG, "inference failed", expected)
+                        null
+                    } catch (expected: IllegalArgumentException) {
+                        Log.error(TAG, "inference failed", expected)
+                        null
+                    } ?: return@withActiveHandle null
+                    choose(legal, logits, turn, difficulty)
+                }
             }
         }
 
     /**
      * Free the model. Terminal: nothing loads again afterwards, and it is idempotent.
      *
-     * Deliberately not `suspend`, because the only caller is `ViewModel.onCleared`, which is
-     * not. It therefore does not take [lock], which is safe only because `viewModelScope` is
-     * cancelled before `onCleared` runs and the UI cannot ask for another move afterwards.
+     * Safe to call from `ViewModel.onCleared` on the main thread while an inference pass is still
+     * executing on [Dispatchers.Default]: if a pass is in flight, destruction is deferred until
+     * that pass finishes so the native handle is never freed under an active [MaiaHandle.logits]
+     * call.
      */
     fun close() {
-        closed = true
-        model?.close()
-        model = null
+        val toClose = synchronized(stateLock) {
+            closed = true
+            if (inFlight) {
+                null
+            } else {
+                val current = model
+                model = null
+                current
+            }
+        }
+        toClose?.close()
+    }
+
+    private inline fun <T> withActiveHandle(block: (MaiaHandle?) -> T): T? {
+        val canRun = synchronized(stateLock) {
+            if (closed) {
+                false
+            } else {
+                inFlight = true
+                true
+            }
+        }
+        if (!canRun) return null
+        try {
+            return block(ensure())
+        } finally {
+            val toClose = synchronized(stateLock) {
+                inFlight = false
+                if (closed) {
+                    val current = model
+                    model = null
+                    current
+                } else {
+                    null
+                }
+            }
+            toClose?.close()
+        }
     }
 
     /**
@@ -152,15 +194,28 @@ class MaiaEngine(private val context: Context) {
      * is low — a bundled asset that failed to open once will fail again.
      */
     private fun ensure(): MaiaHandle? {
-        model?.let { return it }
-        if (closed || attempts >= MAX_ATTEMPTS) return null
-        attempts++
+        synchronized(stateLock) {
+            model?.let { return it }
+            if (closed || attempts >= MAX_ATTEMPTS) return null
+            attempts++
+        }
         val handle = MaiaHandle.inAssets(context.assets)
         if (!handle.isAvailable) {
             handle.close()
             return null
         }
-        model = handle
+        val accepted = synchronized(stateLock) {
+            if (closed) {
+                false
+            } else {
+                model = handle
+                true
+            }
+        }
+        if (!accepted) {
+            handle.close()
+            return null
+        }
         return handle
     }
 

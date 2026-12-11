@@ -1,16 +1,15 @@
 package com.vayunmathur.games.chess.platform
 
 import android.app.Application
+import android.content.ActivityNotFoundException
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
-import com.vayunmathur.games.chess.platform.LichessAuthBridge
-import com.vayunmathur.games.chess.platform.LichessAuthManager
-import com.vayunmathur.games.chess.data.LichessTokenStore
 import com.vayunmathur.games.chess.data.Board
+import com.vayunmathur.games.chess.data.LichessTokenStore
 import com.vayunmathur.games.chess.data.PieceColor
 import com.vayunmathur.games.chess.data.PieceType
 import com.vayunmathur.games.chess.data.Position
-import com.vayunmathur.games.chess.data.opposite
 import com.vayunmathur.games.chess.network.GameState
 import com.vayunmathur.games.chess.network.LichessApi
 import com.vayunmathur.games.chess.network.LichessAuthExpired
@@ -20,16 +19,18 @@ import com.vayunmathur.games.chess.network.LichessTimeControl
 import com.vayunmathur.games.chess.network.UciMove
 import com.vayunmathur.games.chess.network.parseUci
 import com.vayunmathur.games.chess.network.splitUciMoves
-import com.vayunmathur.games.chess.network.toUciSquare
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.AppMessages
 import java.io.IOException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Online (Lichess) chess session: sign-in, matchmaking, and one live game at a time.
@@ -43,7 +44,10 @@ import kotlinx.coroutines.launch
  * failed POST leaves nothing to roll back. Server `status` (resign/draw/abort/outoftime/…) wins
  * over local rules on conflict. Clocks are display-only for v1.
  */
-class OnlineChessViewModel(application: Application) : AndroidViewModel(application) {
+class OnlineChessViewModel @JvmOverloads constructor(
+    application: Application,
+    internal val savedStateHandle: SavedStateHandle = SavedStateHandle(),
+) : AndroidViewModel(application) {
 
     private val tokenStore = LichessTokenStore(application)
     private val authManager = LichessAuthManager(application, tokenStore)
@@ -65,12 +69,21 @@ class OnlineChessViewModel(application: Application) : AndroidViewModel(applicat
             }
         }
 
-    internal val uiStateFlow = MutableStateFlow(OnlineChessUiState())
+    // Only non-sensitive lobby UI inputs survive process death via SavedStateHandle;
+    // OAuth tokens, PKCE verifiers, and CSRF state are never placed in SavedState.
+    internal val uiStateFlow = MutableStateFlow(
+        OnlineChessUiState(
+            selectedTimeControl = restoredTimeControl(savedStateHandle),
+            challengeUsername = savedStateHandle.get<String>(KEY_CHALLENGE_USERNAME).orEmpty(),
+        ),
+    )
     val uiState: StateFlow<OnlineChessUiState> = uiStateFlow.asStateFlow()
 
     private var eventJob: Job? = null
     private var gameJob: Job? = null
+    private var matchmakingJob: Job? = null
     private var redirectJob: Job? = null
+    private var redirectErrorJob: Job? = null
 
     /** UCI tokens already applied to [OnlineChessUiState.board]; the tail past this is new. */
     private var appliedUciCount: Int = 0
@@ -80,9 +93,12 @@ class OnlineChessViewModel(application: Application) : AndroidViewModel(applicat
 
     /** Shared constants and helpers for OnlineChessViewModel. */
     companion object {
+        private const val TAG = "OnlineChessViewModel"
         private const val RECONNECT_BASE_MS = 1_000L
         private const val RECONNECT_MAX_MS = 30_000L
         private const val CHALLENGE_TIMEOUT_MS = 60_000L
+        internal const val KEY_CHALLENGE_USERNAME = "online_challenge_username"
+        internal const val KEY_TIME_CONTROL_INDEX = "online_time_control_index"
     }
 
     init {
@@ -101,11 +117,21 @@ class OnlineChessViewModel(application: Application) : AndroidViewModel(applicat
                     val username = authManager.finishSignIn(redirect)
                     uiStateFlow.update { it.copy(auth = OnlineAuth.SignedIn(username)) }
                     startEventStream()
-                } catch (_: IllegalStateException) {
+                } catch (e: IllegalStateException) {
+                    Log.error(TAG, "Lichess sign-in rejected: ${e.message}")
                     failAuth(OnlineAuth.Error.SignInFailed)
-                } catch (_: IOException) {
+                } catch (e: IOException) {
+                    Log.error(TAG, "Lichess sign-in network error: ${e.javaClass.simpleName}")
                     failAuth(OnlineAuth.Error.SignInFailed)
                 }
+            }
+        }
+        redirectErrorJob = viewModelScope.launch {
+            LichessAuthBridge.errors.collect { err ->
+                if (uiStateFlow.value.auth !is OnlineAuth.SigningIn) return@collect
+                Log.status(TAG, "Lichess sign-in returned OAuth error: ${err.error}")
+                authManager.cancelPendingSignIn()
+                failAuth(OnlineAuth.Error.SignInFailed)
             }
         }
     }
@@ -117,7 +143,11 @@ class OnlineChessViewModel(application: Application) : AndroidViewModel(applicat
         // sign-in, not crash the Online tab.
         try {
             authManager.startSignIn()
-        } catch (_: android.content.ActivityNotFoundException) {
+        } catch (e: ActivityNotFoundException) {
+            Log.error(TAG, "No browser available for Lichess sign-in", e)
+            failAuth(OnlineAuth.Error.SignInFailed)
+        } catch (e: SecurityException) {
+            Log.error(TAG, "Browser launch denied for Lichess sign-in", e)
             failAuth(OnlineAuth.Error.SignInFailed)
         }
     }
@@ -127,6 +157,8 @@ class OnlineChessViewModel(application: Application) : AndroidViewModel(applicat
         viewModelScope.launch { tokenStore.clear() }
         attachedGameId = null
         appliedUciCount = 0
+        savedStateHandle[KEY_CHALLENGE_USERNAME] = ""
+        savedStateHandle[KEY_TIME_CONTROL_INDEX] = LichessTimeControl.PRESETS.indexOf(LichessTimeControl.BLITZ_3_2)
         uiStateFlow.value = OnlineChessUiState()
     }
 
@@ -135,17 +167,19 @@ class OnlineChessViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     private suspend fun requireReauth() {
-        stopStreams()
-        tokenStore.clear()
-        attachedGameId = null
-        uiStateFlow.update {
-            it.copy(
-                connection = OnlineConnection.Idle,
-                auth = OnlineAuth.SignedOut,
-                authError = OnlineAuth.Error.Expired,
-            )
+        withContext(NonCancellable) {
+            attachedGameId = null
+            uiStateFlow.update {
+                it.copy(
+                    connection = OnlineConnection.Idle,
+                    auth = OnlineAuth.SignedOut,
+                    authError = OnlineAuth.Error.Expired,
+                )
+            }
+            tokenStore.clear()
+            AppMessages.show(authErrorText(OnlineAuth.Error.Expired))
+            stopStreams()
         }
-        AppMessages.show(authErrorText(OnlineAuth.Error.Expired))
     }
 
     /** Localized text for auth errors ([OnlineAuth.Error] stays locale-free for previews/tests). */
@@ -160,14 +194,16 @@ class OnlineChessViewModel(application: Application) : AndroidViewModel(applicat
         uiStateFlow.update {
             it.copy(connection = OnlineConnection.Seeking(it.selectedTimeControl), lobbyError = null)
         }
-        viewModelScope.launch {
+        matchmakingJob?.cancel()
+        matchmakingJob = viewModelScope.launch {
             try {
                 api.seek(uiStateFlow.value.selectedTimeControl)
                 // Pairing arrives as gameStart on the event stream; the Seeking UI persists until
                 // then. Seeks live server-side — leaving the tab does not cancel them.
             } catch (_: LichessAuthExpired) {
                 requireReauth()
-            } catch (_: IOException) {
+            } catch (e: IOException) {
+                Log.error(TAG, "Lichess seek failed", e)
                 uiStateFlow.update {
                     it.copy(connection = OnlineConnection.Idle, lobbyError = OnlineLobby.Error.SeekFailed)
                 }
@@ -176,6 +212,8 @@ class OnlineChessViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun cancelSeek() {
+        matchmakingJob?.cancel()
+        matchmakingJob = null
         uiStateFlow.update { it.copy(connection = OnlineConnection.Idle) }
     }
 
@@ -187,7 +225,8 @@ class OnlineChessViewModel(application: Application) : AndroidViewModel(applicat
         uiStateFlow.update {
             it.copy(connection = OnlineConnection.Challenging(username), lobbyError = null)
         }
-        viewModelScope.launch {
+        matchmakingJob?.cancel()
+        matchmakingJob = viewModelScope.launch {
             try {
                 api.challenge(username, uiStateFlow.value.selectedTimeControl)
                 uiStateFlow.update { it.copy(lobbyNotice = OnlineLobby.Notice.ChallengeSent(username)) }
@@ -197,7 +236,8 @@ class OnlineChessViewModel(application: Application) : AndroidViewModel(applicat
                 }
             } catch (_: LichessAuthExpired) {
                 requireReauth()
-            } catch (_: IOException) {
+            } catch (e: IOException) {
+                Log.error(TAG, "Lichess challenge failed", e)
                 uiStateFlow.update {
                     it.copy(connection = OnlineConnection.Idle, lobbyError = OnlineLobby.Error.ChallengeFailed)
                 }
@@ -256,8 +296,8 @@ class OnlineChessViewModel(application: Application) : AndroidViewModel(applicat
                 block()
             } catch (e: LichessAuthExpired) {
                 throw e
-            } catch (_: IOException) {
-                // Fall through to the shared backoff below.
+            } catch (e: IOException) {
+                Log.debug(TAG, "Lichess stream dropped; retrying in ${backoff}ms", e)
             }
             onDrop()
             delay(backoff)
@@ -307,7 +347,10 @@ class OnlineChessViewModel(application: Application) : AndroidViewModel(applicat
                 viewModelScope.launch {
                     try {
                         api.declineChallenge(event.id)
-                    } catch (_: IOException) {
+                    } catch (_: LichessAuthExpired) {
+                        requireReauth()
+                    } catch (e: IOException) {
+                        Log.error(TAG, "Failed to decline incoming challenge", e)
                     }
                 }
             }
@@ -428,35 +471,39 @@ class OnlineChessViewModel(application: Application) : AndroidViewModel(applicat
         // The promotion dialog owns input while a choice is pending (it is modal); dismissing it
         // goes through onCancelPromotion, so squares stay dead until a piece is chosen or the
         // step is cancelled.
-        if (playing.resultText != null || playing.turn != playing.localColor) return
-        if (playing.pendingPromotion != null) return
+        if (playing.resultText != null || playing.turn != playing.localColor || playing.pendingPromotion != null) {
+            return
+        }
         val board = playing.board
         val selectedPiece = playing.selectedPiece
         val piece = board.pieces[position.row][position.col]
-        if (piece != null && piece.color == playing.turn && position != selectedPiece) {
-            uiStateFlow.update { it.copy(connection = playing.copy(selectedPiece = position)) }
-            return
+        val ownPiece = piece != null && piece.color == playing.turn
+        when {
+            ownPiece && position != selectedPiece ->
+                uiStateFlow.update { it.copy(connection = playing.copy(selectedPiece = position)) }
+            selectedPiece == null -> Unit
+            board.isValidMove(selectedPiece, position) -> commitOnlineMove(playing, selectedPiece, position)
+            else -> uiStateFlow.update { it.copy(connection = playing.copy(selectedPiece = null)) }
         }
-        if (selectedPiece == null) return
-        if (board.isValidMove(selectedPiece, position)) {
-            val moving = board.pieces[selectedPiece.row][selectedPiece.col] ?: return
-            val preview = board.movePiece(selectedPiece, position)
-            if (preview.promotionPosition != null && moving.type == PieceType.PAWN) {
-                // Choice only — the board keeps the confirmed position until the server echoes
-                // the promotion UCI, so a failed POST leaves nothing to roll back.
-                uiStateFlow.update {
-                    it.copy(
-                        connection = playing.copy(
-                            pendingPromotion = UciMove(selectedPiece, position),
-                            selectedPiece = null,
-                        )
-                    )
-                }
-                return
+    }
+
+    private fun commitOnlineMove(playing: OnlineConnection.Playing, from: Position, to: Position) {
+        val board = playing.board
+        val moving = board.pieces[from.row][from.col] ?: return
+        val preview = board.movePiece(from, to)
+        if (preview.promotionPosition != null && moving.type == PieceType.PAWN) {
+            // Choice only — the board keeps the confirmed position until the server echoes
+            // the promotion UCI, so a failed POST leaves nothing to roll back.
+            uiStateFlow.update {
+                it.copy(
+                    connection = playing.copy(
+                        pendingPromotion = UciMove(from, to),
+                        selectedPiece = null,
+                    ),
+                )
             }
-            sendLocalMove(UciMove(selectedPiece, position))
         } else {
-            uiStateFlow.update { it.copy(connection = playing.copy(selectedPiece = null)) }
+            sendLocalMove(UciMove(from, to))
         }
     }
 
@@ -514,12 +561,12 @@ class OnlineChessViewModel(application: Application) : AndroidViewModel(applicat
                 }
             } catch (_: LichessAuthExpired) {
                 requireReauth()
-            } catch (_: IOException) {
+            } catch (e: IOException) {
+                Log.error(TAG, "Lichess sendMove failed", e)
                 AppMessages.show(moveFailedText())
             }
         }
     }
-
 
     fun onResignConfirm() {
         val playing = uiStateFlow.value.connection as? OnlineConnection.Playing ?: return
@@ -528,7 +575,8 @@ class OnlineChessViewModel(application: Application) : AndroidViewModel(applicat
                 api.resign(playing.gameId)
             } catch (_: LichessAuthExpired) {
                 requireReauth()
-            } catch (_: IOException) {
+            } catch (e: IOException) {
+                Log.error(TAG, "Lichess resign failed", e)
                 AppMessages.show(moveFailedText())
             }
         }
@@ -541,7 +589,8 @@ class OnlineChessViewModel(application: Application) : AndroidViewModel(applicat
                 api.abort(playing.gameId)
             } catch (_: LichessAuthExpired) {
                 requireReauth()
-            } catch (_: IOException) {
+            } catch (e: IOException) {
+                Log.error(TAG, "Lichess abort failed", e)
                 AppMessages.show(moveFailedText())
             }
         }
@@ -560,10 +609,14 @@ class OnlineChessViewModel(application: Application) : AndroidViewModel(applicat
         eventJob = null
         gameJob?.cancel()
         gameJob = null
+        matchmakingJob?.cancel()
+        matchmakingJob = null
     }
 
     override fun onCleared() {
+        super.onCleared()
         redirectJob?.cancel()
+        redirectErrorJob?.cancel()
         stopStreams()
     }
 }
@@ -670,11 +723,19 @@ fun OnlineChessViewModel.authErrorText(error: OnlineAuth.Error): String {
         }
     }
 
+private fun restoredTimeControl(savedStateHandle: SavedStateHandle): LichessTimeControl {
+    val index = savedStateHandle.get<Int>(OnlineChessViewModel.KEY_TIME_CONTROL_INDEX)
+    return index?.let { LichessTimeControl.PRESETS.getOrNull(it) } ?: LichessTimeControl.BLITZ_3_2
+}
+
 fun OnlineChessViewModel.selectTimeControl(timeControl: LichessTimeControl) {
+    val idx = LichessTimeControl.PRESETS.indexOf(timeControl)
+    if (idx >= 0) savedStateHandle[OnlineChessViewModel.KEY_TIME_CONTROL_INDEX] = idx
     uiStateFlow.update { it.copy(selectedTimeControl = timeControl) }
 }
 
 fun OnlineChessViewModel.onChallengeUsernameChange(username: String) {
+    savedStateHandle[OnlineChessViewModel.KEY_CHALLENGE_USERNAME] = username
     uiStateFlow.update { it.copy(challengeUsername = username) }
 }
 

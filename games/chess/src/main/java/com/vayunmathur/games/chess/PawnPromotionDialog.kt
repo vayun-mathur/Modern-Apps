@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -43,11 +44,12 @@ fun PawnPromotionDialog(color: PieceColor, onPromote: (PieceType) -> Unit, onDis
                     Box(
                         Modifier
                             .weight(1f)
+                            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                             .aspectRatio(1f)
                             .clip(ChoiceShape)
                             .border(2.dp, MaterialTheme.colorScheme.outline, ChoiceShape)
                             .clickable(role = Role.Button) { onPromote(pieceType) }
-                            .padding(6.dp)
+                            .padding(6.dp),
                     ) {
                         ChessPiece(Piece(pieceType, color))
                     }

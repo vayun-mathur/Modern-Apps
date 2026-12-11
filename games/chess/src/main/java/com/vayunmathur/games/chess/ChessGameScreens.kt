@@ -22,7 +22,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -88,16 +88,21 @@ private const val FAST_WIN_MAX_MOVES = 40
  */
 @Composable
 fun NewGameDialog(onNewGame: (GameMode) -> Unit, onDismiss: () -> Unit = {}, aiAvailable: Boolean = true) {
-    var showSettings by remember { mutableStateOf<((PieceColor, Difficulty) -> Unit)?>(null) }
+    var showAiSettings by rememberSaveable { mutableStateOf(false) }
 
-    showSettings?.let { startGame ->
-        AiSettingsDialog(onStart = startGame, onDismiss = { showSettings = null })
-    } ?: NewGameChoiceDialog(
-        onNewGame = onNewGame,
-        onDismiss = onDismiss,
-        aiAvailable = aiAvailable,
-        onShowSettings = { showSettings = it }
-    )
+    if (showAiSettings) {
+        AiSettingsDialog(
+            onStart = { color, difficulty -> onNewGame(GameMode.VsAI(color, difficulty)) },
+            onDismiss = { showAiSettings = false },
+        )
+    } else {
+        NewGameChoiceDialog(
+            onNewGame = onNewGame,
+            onDismiss = onDismiss,
+            aiAvailable = aiAvailable,
+            onShowAiSettings = { showAiSettings = true },
+        )
+    }
 }
 
 @Composable
@@ -105,8 +110,8 @@ private fun AiSettingsDialog(
     onStart: (PieceColor, Difficulty) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var selectedColor by remember { mutableStateOf(PieceColor.WHITE) }
-    var selectedDifficulty by remember { mutableStateOf(Difficulty.INTERMEDIATE) }
+    var selectedColor by rememberSaveable { mutableStateOf(PieceColor.WHITE) }
+    var selectedDifficulty by rememberSaveable { mutableStateOf(Difficulty.INTERMEDIATE) }
     AlertDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
         modifier = Modifier
@@ -218,7 +223,7 @@ private fun NewGameChoiceDialog(
     onNewGame: (GameMode) -> Unit,
     onDismiss: () -> Unit,
     aiAvailable: Boolean,
-    onShowSettings: (((PieceColor, Difficulty) -> Unit)?) -> Unit,
+    onShowAiSettings: () -> Unit,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -228,29 +233,25 @@ private fun NewGameChoiceDialog(
                 Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState()),
-                horizontalAlignment = Alignment.CenterHorizontally
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Button(onClick = { onNewGame(GameMode.TwoPlayer) }, modifier = Modifier.fillMaxWidth()) {
                     Text(
                         stringResource(R.string.two_player_local),
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 if (aiAvailable) {
                     Spacer(modifier = Modifier.height(8.dp))
                     Button(
-                        onClick = {
-                            onShowSettings { color, difficulty ->
-                                onNewGame(GameMode.VsAI(color, difficulty))
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth()
+                        onClick = onShowAiSettings,
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(
                             stringResource(R.string.human_vs_ai),
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -261,7 +262,7 @@ private fun NewGameChoiceDialog(
             TextButton(onClick = onDismiss) {
                 Text(stringResource(UiR.string.cancel))
             }
-        }
+        },
     )
 }
 
@@ -467,8 +468,9 @@ private fun GameSidePanel(
  */
 @Composable
 private fun GameStatusLine(state: ChessUiState) {
+    val liveStatusModifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
     if (state.gameMode !is GameMode.VsAI) {
-        state.gameStatus?.let { StatusText(it) }
+        state.gameStatus?.let { StatusText(it, liveStatusModifier) }
         return
     }
     Box(contentAlignment = Alignment.Center) {
@@ -476,7 +478,7 @@ private fun GameStatusLine(state: ChessUiState) {
         if (state.aiThinking) {
             AiThinkingIndicator()
         } else {
-            state.gameStatus?.let { StatusText(it) }
+            state.gameStatus?.let { StatusText(it, liveStatusModifier) }
         }
     }
 }
@@ -521,8 +523,8 @@ private fun ExpandedGameLayout(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-            Box(Modifier.widthIn(max = ChessBoardMaxWidth).fillMaxWidth()) {
+        BoxWithConstraints(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(minOf(maxWidth, maxHeight, ChessBoardMaxWidth))) {
                 GameBoardGrid(state = state, actions = actions)
             }
         }
@@ -532,7 +534,7 @@ private fun ExpandedGameLayout(
                 .fillMaxHeight()
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
-            horizontalAlignment = Alignment.CenterHorizontally
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             GameSidePanel(state = state, onNewGame = onNewGame)
         }
@@ -577,29 +579,33 @@ private fun PortraitGameLayout(
     // is always on screen; the board takes what is left over and shrinks instead. A
     // fixed full-width board plus this much chrome overflows the screen at large
     // display or font sizes, which used to push the button out of reach entirely.
-    Column(
-        Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        CapturedPiecesRow(state.board.capturedByBlack)
-        MovesList(moves = state.board.moves, turn = state.turn)
-        BoxWithConstraints(
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        Column(
             Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-            contentAlignment = Alignment.Center
+                .widthIn(max = ChessBoardMaxWidth)
+                .fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Box(Modifier.size(minOf(maxWidth, maxHeight))) {
-                GameBoardGrid(state = state, actions = actions)
+            CapturedPiecesRow(state.board.capturedByBlack)
+            MovesList(moves = state.board.moves, turn = state.turn)
+            BoxWithConstraints(
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(Modifier.size(minOf(maxWidth, maxHeight, ChessBoardMaxWidth))) {
+                    GameBoardGrid(state = state, actions = actions)
+                }
             }
-        }
-        CapturedPiecesRow(state.board.capturedByWhite)
-        Button(onClick = onNewGame) {
-            Text(stringResource(UiR.string.new_game))
-        }
+            CapturedPiecesRow(state.board.capturedByWhite)
+            Button(onClick = onNewGame) {
+                Text(stringResource(UiR.string.new_game))
+            }
 
-        GameStatusLine(state)
+            GameStatusLine(state)
+        }
     }
 }
 
