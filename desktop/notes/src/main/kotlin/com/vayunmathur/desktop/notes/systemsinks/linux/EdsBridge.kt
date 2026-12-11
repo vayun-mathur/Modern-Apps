@@ -29,7 +29,7 @@ import com.sun.jna.ptr.PointerByReference
 object EdsBridge {
 
     private const val LIB_ECAL = "ecal-2.0"
-    private const val LIB_EBOOK = "libebook-2.0"
+    private const val LIB_EBOOK = "ebook-2.0"
 
     @Volatile private var availability: Boolean? = null
 
@@ -40,11 +40,15 @@ object EdsBridge {
      */
     fun isAvailable(): Boolean {
         availability?.let { return it }
-        val ok = runCatching {
+        val ok = try {
             Native.load(LIB_ECAL, LibECal::class.java)
             Native.load(LIB_EBOOK, LibEBook::class.java)
             true
-        }.getOrDefault(false)
+        } catch (_: UnsatisfiedLinkError) {
+            false
+        } catch (_: Exception) {
+            false
+        }
         availability = ok
         return ok
     }

@@ -6,37 +6,52 @@
 > `library/everysync-core`, `todo/`, `notes/`, `desktop/passwords`, or Apple dirs.
 
 - Gradle: :desktop:notes / dir: desktop/notes/
-- Targets: JVM desktop only (applies `common-conventions-jvm`)
-- Package: `com.vayunmathur.desktop.notes`
+- Targets: JVM desktop only (applies `common-conventions-jvm`, no Compose UI yet)
+- Package: `com.vayunmathur.desktop.notes` (and `systemsinks/{linux,windows}`)
 - Entry files: `Main.kt` (CLI), `NoteSync.kt` (driver), `NoteVault.kt`, `TodoView.kt`
-- Deps: `:library:everysync-core` (merge, DTOs, `JvmRelayTransport`), kotlinx-serialization
+- Deps: `:library:everysync-core` (merge, DTOs, `JvmRelayTransport`), kotlinx-coroutines-core, jna
 - Metadata: none (desktop shells have none by design)
 - Rust: no (PQC via core's JVM actual)
 
 ## Overview
 **Purpose:** Desktop Notes JVM shell on the shared core: syncs the
-`notes:<vaultId>` + `todos:<vaultId>` relay channels once via `SyncDriver`
-and prints counts. Windows renders todos inside the Notes UI
+`notes:<vaultId>`, `todos:<vaultId>`, and `notes-blobs:<vaultId>` relay
+channels once via `SyncDriver` and prints counts, and hosts the Linux EDS
+(`systemsinks/linux/`) and Windows read-only mirror (`systemsinks/windows/`)
+system-sink providers. Windows renders todos inside the Notes UI
 (`TodoView.todosAsNotes` projection, writes back via `updateTodoFromNote`).
 
 **Key files**
+- `Main.kt` — CLI entry: syncs notes, todos, and blobs using persistent
+  `FileSecureStore(dataDir)`; accepts vault key via CLI arg or
+  `EVERYSYNC_VAULT_KEY_B64` (32-byte AES-256 base64), zeroes key bytes on exit.
+- `NoteSync.kt` — `NoteSync` driver and `FileBlobStore`.
+- `FileSecureStore.kt` — owner-only (`0600`) file-backed `SecureStore` under
+  `dataDir/secure/`.
 - `NoteVault.kt` — `SyncSink<RemoteNote>` + `RelayStore<RemoteNote>` with
   SOFT-delete (tombstones persist; `listLocal` includes deleted).
 - `TodoView.kt` — `SyncSink<RemoteTodo>` + `RelayStore<RemoteTodo>`, same
   tombstone semantics, plus the Windows todos-view projection.
-- `NoteSync.kt` — drives both channels via `SyncDriver` + `JvmRelayTransport`;
-  blob images by `fileName` via `BlobStore` (`notes-blobs:<vaultId>` LWW).
 - `MarkdownBridge.kt` — `NoteBody` → markdown export (no Android deps).
-- `Main.kt` — CLI: sync once, print counts.
+- `systemsinks/FileStoreIo.kt` — shared path-safe ID validation, owner-only
+  (`0700`/`0600`) atomic file I/O, and corrupt-safe TSV snapshot persistence.
+- `systemsinks/JsonVaultStore.kt` — shared `Dispatchers.IO` JSON+snapshot store
+  with batched upserts and secret-safe `LocalReadException` handling.
+- `systemsinks/linux/` — `EdsBridge.kt` (JNA stub for `ecal-2.0`/`ebook-2.0`),
+  `EdsCalendarSink.kt`, `EdsContactsSink.kt`, `EdsTodoSink.kt`, `EdsSync.kt`.
+- `systemsinks/windows/` — read-only `WindowsCalendarMirror`,
+  `WindowsContactsMirror` (`WindowsMirrors.kt`), and `WindowsSync.kt`.
 
-**Invariants (from the shared core, preserved here):** failed pull = abort,
-never empty; tombstone-only delete; reorder is not an edit
-(`position` stripped from merge hashes); `notes`/`createdAt` persist verbatim
-on todos.
+**Invariants:** failed/partially-undecryptable pull = abort, never empty;
+tombstone-only delete; reorder is not an edit (`position` stripped from merge
+hashes); `notes`/`createdAt` persist verbatim on todos; corrupt local JSON
+throws `LocalReadException` without leaking file content or clobbering disk;
+corrupt snapshot TSVs recover to empty baseline; all local files use owner-only
+(`0600`) permissions inside `0700` directories; `CancellationException` always
+propagates.
 
 ## Verify (this module only)
-Do NOT run Gradle (per task scope). When enabled:
 ```
-./gradlew :desktop:notes:compileKotlin
+./gradlew :desktop:notes:compileKotlin :desktop:notes:test
 ```
 Files <350 lines, no Android imports.

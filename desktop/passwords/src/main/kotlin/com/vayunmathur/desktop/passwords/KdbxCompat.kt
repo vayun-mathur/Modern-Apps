@@ -25,6 +25,7 @@ import kotlinx.serialization.json.Json
  */
 object KdbxCompat {
     private val json = Json { ignoreUnknownKeys = true; prettyPrint = true }
+    private val otpSecretRegex = Regex("[?&]secret=([^&]+)")
 
     // Verbatim KeePassXC-compat column names (shared EntryMapper keys).
     const val COL_TITLE = "Title"
@@ -100,9 +101,9 @@ object KdbxCompat {
             fields[COL_WEBSITES]?.split("\n")?.filter { it.isNotBlank() }?.forEach {
                 if (it !in websites) websites.add(it)
             }
-            val otp = fields[COL_OTP]
-            val totpSecret = if (!otp.isNullOrEmpty()) {
-                Regex("[?&]secret=([^&]+)").find(otp)?.groupValues?.get(1) ?: otp
+            val otp = fields[COL_OTP]?.takeIf { it.isNotBlank() }
+            val totpSecret = if (otp != null) {
+                otpSecretRegex.find(otp)?.groupValues?.get(1)?.takeIf { it.isNotBlank() } ?: otp
             } else {
                 fields[COL_TOTP_SEED]?.takeIf { it.isNotBlank() }
             }
@@ -139,7 +140,8 @@ object KdbxCompat {
 
     /** Imports a KeePassXC-compat CSV into field maps keyed by column name (supports quoted multiline fields). */
     fun importCsv(text: String): List<Map<String, String>> {
-        val records = parseCsvRecords(text).filter { row -> row.any { it.isNotBlank() } }
+        val cleaned = text.removePrefix("\uFEFF")
+        val records = parseCsvRecords(cleaned).filter { row -> row.any { it.isNotBlank() } }
         if (records.isEmpty()) return emptyList()
         val headers = records.first()
         return records.drop(1).map { cells ->
@@ -152,9 +154,11 @@ object KdbxCompat {
         json.encodeToString(entries.map { toFields(it) })
 
     /** Imports a JSON array of field maps (as produced by [exportJson]). */
-    fun importJson(text: String): List<Map<String, String>> = runCatching {
+    fun importJson(text: String): List<Map<String, String>> = try {
         json.decodeFromString<List<Map<String, String>>>(text)
-    }.getOrDefault(emptyList())
+    } catch (_: Exception) {
+        emptyList()
+    }
 
     private fun csvCell(value: String): String =
         if (value.any { it == ',' || it == '"' || it == '\n' || it == '\r' }) {
@@ -214,6 +218,9 @@ object KdbxCompat {
     }
 
     /** JVM base64 (mirrors the Android helper's NO_WRAP form). */
-    fun b64decode(raw: String): ByteArray =
-        runCatching { Base64.getDecoder().decode(raw) }.getOrDefault(ByteArray(0))
+    fun b64decode(raw: String): ByteArray = try {
+        Base64.getDecoder().decode(raw)
+    } catch (_: IllegalArgumentException) {
+        ByteArray(0)
+    }
 }

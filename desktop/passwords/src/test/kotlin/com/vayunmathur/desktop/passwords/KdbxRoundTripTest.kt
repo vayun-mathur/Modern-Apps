@@ -5,6 +5,7 @@ import com.vayunmathur.everysync.core.passwords.EntryMapper
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -53,7 +54,7 @@ class KdbxRoundTripTest {
         // Only owned keys are written.
         assertTrue(fields.keys.all { it in EntryMapper.OWNED_KEYS })
 
-        val back = KdbxCompat.fromFields(fields, now = 0L)!!
+        val back = assertNotNull(KdbxCompat.fromFields(fields, now = 0L))
         assertEquals(entry.uid, back.uid)
         assertEquals(entry.name, back.name)
         assertEquals(entry.username, back.username)
@@ -88,7 +89,7 @@ class KdbxRoundTripTest {
         assertEquals("pw1", fields["_LinkedPassword"])
         assertTrue(fields.keys.all { it in EntryMapper.OWNED_KEYS })
 
-        val back = KdbxCompat.fromFields(fields, now = 0L)!!
+        val back = assertNotNull(KdbxCompat.fromFields(fields, now = 0L))
         assertTrue(back.isPasskey)
         assertEquals("example.com", back.rpId)
         assertEquals("cred-1", back.credentialId)

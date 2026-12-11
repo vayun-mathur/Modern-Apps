@@ -8,8 +8,13 @@ import com.vayunmathur.everysync.core.sync.RelaySnapshot
 import com.vayunmathur.everysync.core.sync.RelayStore
 import com.vayunmathur.everysync.core.sync.adapters.PasswordKind
 import java.io.File
+import java.io.IOException
+import java.nio.file.Files
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
@@ -40,6 +45,10 @@ class PasswordVault(
     private val vaultId: String,
 ) : SyncSink<RemotePassword>, RelayStore<RemotePassword> {
 
+    init {
+        requireSafeVaultId(vaultId)
+    }
+
     private val storeFile: File get() = File(dataDir, "passwords-$vaultId.json")
     private val snapshotFile: File get() = File(dataDir, "snapshots-password-$vaultId.tsv")
     private val rows = LinkedHashMap<String, RemotePassword>()
@@ -49,6 +58,10 @@ class PasswordVault(
 
     @Volatile private var lastReadOk: Boolean = true
 
+    private fun checkVault(requestedVaultId: String) {
+        require(requestedVaultId == vaultId) { "vaultId mismatch: expected $vaultId, got $requestedVaultId" }
+    }
+
     // --- SyncSink (provider-shaped surface) ---
 
     /**
@@ -56,10 +69,15 @@ class PasswordVault(
      * [LocalReadException] (never an empty list): merging a read failure as
      * empty would delete every baseline-present relay record.
      */
-    override suspend fun listLocal(vaultId: String): List<RemotePassword> = mutex.withLock {
-        loadLocked()
-        lastReadOk = true
-        rows.values.filter { !it.deleted }
+    override suspend fun listLocal(vaultId: String): List<RemotePassword> {
+        checkVault(vaultId)
+        return withContext(Dispatchers.IO) {
+            mutex.withLock {
+                loadLocked()
+                lastReadOk = true
+                rows.values.filter { !it.deleted }
+            }
+        }
     }
 
     override val listLocalOk: Boolean get() = lastReadOk
@@ -69,13 +87,17 @@ class PasswordVault(
      * never report tombstones (hard deletes); a delete is observed as
      * "present at baseline, absent now" by the merge.
      */
-    override suspend fun localChanges(vaultId: String, since: Long): List<LocalChange<RemotePassword>> =
-        mutex.withLock {
-            loadLocked()
-            rows.values.filter { !it.deleted && it.updatedAt > since }.map {
-                LocalChange(it.uid, it.updatedAt, false, it)
+    override suspend fun localChanges(vaultId: String, since: Long): List<LocalChange<RemotePassword>> {
+        checkVault(vaultId)
+        return withContext(Dispatchers.IO) {
+            mutex.withLock {
+                loadLocked()
+                rows.values.filter { !it.deleted && it.updatedAt > since }.map {
+                    LocalChange(it.uid, it.updatedAt, false, it)
+                }
             }
         }
+    }
 
     /**
      * `upsertRaw` semantics: idempotent upsert keyed on the relay sync
@@ -85,15 +107,14 @@ class PasswordVault(
      * `deleted = true` envelopes via upsert, never as raw deletes.
      */
     override suspend fun upsert(vaultId: String, item: RemotePassword) {
+        checkVault(vaultId)
         if (item.uid.isBlank()) return
-        mutex.withLock {
-            loadLocked()
-            if (item.deleted) {
-                rows.remove(item.uid)
-            } else {
-                rows[item.uid] = item
+        withContext(Dispatchers.IO) {
+            mutex.withLock {
+                loadLocked()
+                applyUpsertLocked(item)
+                saveLocked()
             }
-            saveLocked()
         }
     }
 
@@ -102,20 +123,27 @@ class PasswordVault(
      * the relay merge reads that as a deletion and propagates a tombstone.
      */
     override suspend fun delete(vaultId: String, syncId: String) {
-        mutex.withLock {
-            loadLocked()
-            rows.remove(syncId)
-            saveLocked()
+        checkVault(vaultId)
+        withContext(Dispatchers.IO) {
+            mutex.withLock {
+                loadLocked()
+                rows.remove(syncId)
+                saveLocked()
+            }
         }
     }
 
     /** `deleteByVault` semantics: drops every row *and* its snapshots. */
     override suspend fun purge(vaultId: String) {
-        mutex.withLock {
-            rows.clear()
-            snapshots.clear()
-            storeFile.delete()
-            snapshotFile.delete()
+        checkVault(vaultId)
+        withContext(Dispatchers.IO) {
+            mutex.withLock {
+                rows.clear()
+                snapshots.clear()
+                Files.deleteIfExists(storeFile.toPath())
+                Files.deleteIfExists(snapshotFile.toPath())
+                lastReadOk = true
+            }
         }
     }
 
@@ -124,7 +152,19 @@ class PasswordVault(
     override suspend fun listLocal(): List<RemotePassword> = listLocal(vaultId)
 
     override suspend fun upsertLocal(items: List<RemotePassword>) {
-        for (item in items) upsert(vaultId, item)
+        if (items.isEmpty()) return
+        withContext(Dispatchers.IO) {
+            mutex.withLock {
+                loadLocked()
+                var changed = false
+                for (item in items) {
+                    if (item.uid.isBlank()) continue
+                    applyUpsertLocked(item)
+                    changed = true
+                }
+                if (changed) saveLocked()
+            }
+        }
     }
 
     /**
@@ -133,31 +173,45 @@ class PasswordVault(
      * rows are NEVER removed through any other path.
      */
     override suspend fun deleteLocal(items: List<RemotePassword>) {
-        mutex.withLock {
-            loadLocked()
-            for (item in items) rows.remove(item.uid)
-            saveLocked()
+        if (items.isEmpty()) return
+        withContext(Dispatchers.IO) {
+            mutex.withLock {
+                loadLocked()
+                for (item in items) rows.remove(item.uid)
+                saveLocked()
+            }
         }
     }
 
-    override suspend fun loadBaseline(): Map<String, RelaySnapshot> = mutex.withLock {
-        loadSnapshotsLocked()
-        snapshots.toMap()
+    override suspend fun loadBaseline(): Map<String, RelaySnapshot> = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            loadSnapshotsLocked()
+            snapshots.toMap()
+        }
     }
 
     override suspend fun saveSnapshots(snapshots: List<RelaySnapshot>) {
-        mutex.withLock {
-            loadSnapshotsLocked()
-            for (s in snapshots) this.snapshots[s.syncId] = s
-            saveSnapshotsLocked()
+        if (snapshots.isEmpty()) return
+        withContext(Dispatchers.IO) {
+            mutex.withLock {
+                loadSnapshotsLocked()
+                for (s in snapshots) this@PasswordVault.snapshots[s.syncId] = s
+                saveSnapshotsLocked()
+            }
         }
     }
 
     override suspend fun removeSnapshots(syncIds: List<String>) {
-        mutex.withLock {
-            loadSnapshotsLocked()
-            for (id in syncIds) snapshots.remove(id)
-            saveSnapshotsLocked()
+        if (syncIds.isEmpty()) return
+        withContext(Dispatchers.IO) {
+            mutex.withLock {
+                loadSnapshotsLocked()
+                var changed = false
+                for (id in syncIds) {
+                    if (snapshots.remove(id) != null) changed = true
+                }
+                if (changed) saveSnapshotsLocked()
+            }
         }
     }
 
@@ -168,11 +222,24 @@ class PasswordVault(
 
     // --- File persistence (JSON rows, TSV snapshots) ---
 
+    private fun applyUpsertLocked(item: RemotePassword) {
+        if (item.deleted) {
+            rows.remove(item.uid)
+        } else {
+            rows[item.uid] = item
+        }
+    }
+
     private fun loadLocked() {
         val file = storeFile
-        if (!file.isFile) {
+        if (!file.exists()) {
             rows.clear()
+            lastReadOk = true
             return
+        }
+        if (!file.isFile) {
+            lastReadOk = false
+            throw LocalReadException("PasswordVault store path is not a regular file for $vaultId")
         }
         try {
             val decoded = json.decodeFromString<List<RemotePassword>>(file.readText())
@@ -181,9 +248,12 @@ class PasswordVault(
                 if (entry.uid.isNotBlank() && !entry.deleted) rows[entry.uid] = entry
             }
             lastReadOk = true
-        } catch (_: Exception) {
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Never include e.message — SerializationException can quote plaintext password JSON.
             lastReadOk = false
-            throw LocalReadException("PasswordVault read failed for $vaultId")
+            throw LocalReadException("PasswordVault read failed for $vaultId (${e::class.simpleName})")
         }
     }
 
@@ -195,17 +265,38 @@ class PasswordVault(
         val file = snapshotFile
         snapshots.clear()
         if (!file.isFile) return
-        for (line in file.readLines()) {
+        val lines = try {
+            file.readLines()
+        } catch (e: IOException) {
+            System.err.println(
+                "PasswordVault snapshot recovery for $vaultId (${e::class.simpleName}); resetting baseline",
+            )
+            return
+        }
+        for (line in lines) {
+            if (line.isEmpty()) continue
             val parts = line.split("\t")
             if (parts.size != 7) continue
-            snapshots[parts[0]] = RelaySnapshot(
-                syncId = parts[0],
-                kind = parts[1],
-                contentHash = parts[2],
-                localUpdatedAt = parts[3].toLongOrNull() ?: 0L,
-                remoteModified = parts[4].toLongOrNull() ?: 0L,
-                lastSyncedAt = parts[5].toLongOrNull() ?: 0L,
-                deleted = parts[6] == "1",
+            val syncId = unescapeTsv(parts[0])
+            val kind = unescapeTsv(parts[1])
+            val contentHash = unescapeTsv(parts[2])
+            val localUpdatedAt = parts[3].toLongOrNull() ?: continue
+            val remoteModified = parts[4].toLongOrNull() ?: continue
+            val lastSyncedAt = parts[5].toLongOrNull() ?: continue
+            val deleted = when (parts[6]) {
+                "1" -> true
+                "0" -> false
+                else -> continue
+            }
+            if (syncId.isBlank()) continue
+            snapshots[syncId] = RelaySnapshot(
+                syncId = syncId,
+                kind = kind,
+                contentHash = contentHash,
+                localUpdatedAt = localUpdatedAt,
+                remoteModified = remoteModified,
+                lastSyncedAt = lastSyncedAt,
+                deleted = deleted,
             )
         }
     }
@@ -215,11 +306,46 @@ class PasswordVault(
             snapshotFile,
             snapshots.values.joinToString("\n") {
                 listOf(
-                    it.syncId, it.kind, it.contentHash,
-                    it.localUpdatedAt.toString(), it.remoteModified.toString(),
-                    it.lastSyncedAt.toString(), if (it.deleted) "1" else "0",
+                    escapeTsv(it.syncId),
+                    escapeTsv(it.kind),
+                    escapeTsv(it.contentHash),
+                    it.localUpdatedAt.toString(),
+                    it.remoteModified.toString(),
+                    it.lastSyncedAt.toString(),
+                    if (it.deleted) "1" else "0",
                 ).joinToString("\t")
             },
         )
+    }
+
+    companion object {
+        private fun escapeTsv(value: String): String =
+            value.replace("\\", "\\\\")
+                .replace("\t", "\\t")
+                .replace("\n", "\\n")
+                .replace("\r", "\\r")
+
+        private fun unescapeTsv(value: String): String {
+            if ('\\' !in value) return value
+            val sb = StringBuilder(value.length)
+            var i = 0
+            while (i < value.length) {
+                val c = value[i]
+                if (c == '\\' && i + 1 < value.length) {
+                    when (value[i + 1]) {
+                        't' -> sb.append('\t')
+                        'n' -> sb.append('\n')
+                        'r' -> sb.append('\r')
+                        '\\' -> sb.append('\\')
+                        else -> sb.append(c).append(value[i + 1])
+                    }
+                    i += 2
+                } else {
+                    sb.append(c)
+                    i++
+                }
+            }
+            return sb.toString()
+        }
     }
 }

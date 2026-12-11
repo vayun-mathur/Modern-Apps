@@ -1,35 +1,30 @@
 package com.vayunmathur.desktop.notes.systemsinks.windows
 
+import com.vayunmathur.desktop.notes.systemsinks.FileStoreIo
 import com.vayunmathur.everysync.core.network.RelayTransport
 import com.vayunmathur.everysync.core.network.appendRecords
 import com.vayunmathur.everysync.core.network.pullRecords
 import com.vayunmathur.everysync.core.network.recordChannel
 import com.vayunmathur.everysync.core.provider.SyncDriver
 import com.vayunmathur.everysync.core.sync.EntityKind
+import com.vayunmathur.everysync.core.sync.LocalReadException
 import com.vayunmathur.everysync.core.sync.RelayStore
 import com.vayunmathur.everysync.core.sync.adapters.CalendarKind
 import com.vayunmathur.everysync.core.sync.adapters.ContactKind
 import java.io.File
+import java.io.IOException
+import kotlinx.coroutines.CancellationException
 
 /**
  * Drives the Windows v1 read-only mirrors through the shared [SyncDriver].
  *
  * The mirrors' `localChanges` is always empty (read-only v1: no local edit
- * source), so the merge's local half is trivially "nothing to push" — the
- * cycle still pulls the FULL folded log and applies the relay→local half
- * (`upsertLocal`/`deleteLocal`), keeping the mirror and its baseline current.
- * `remoteOut` on this path only ever carries re-appended adoptions of
- * unidentified relay rows, never local edits; `appendRemote` still runs
- * BEFORE the local persist per the driver contract.
+ * source), so the cycle pulls the FULL folded log and applies the relay→local
+ * half (`upsertLocal`/`deleteLocal`), keeping the mirror and its baseline
+ * current.
  *
- * Channels: `calendar:<vaultId>`, `contacts:<vaultId>`. Todos are NOT driven
- * here — Windows renders the SAME `todos:<vaultId>` channel inside the Notes
- * UI via the existing `TodoView` path (read-write through
- * `updateTodoFromNote`).
- *
- * Invariants (same as every driver): a failed pull (null) or a
- * fully-undecryptable log aborts the channel with zero writes — never merge
- * a failure as empty.
+ * Channels: `calendar:<vaultId>`, `contacts:<vaultId>`. Todos are rendered
+ * inside the Notes UI via `TodoView`.
  */
 class WindowsSync(
     private val transport: RelayTransport,
@@ -42,6 +37,13 @@ class WindowsSync(
     )
 
     suspend fun syncOnce(vaultId: String, vaultKey: ByteArray): SyncResult {
+        FileStoreIo.requireSafeId(vaultId, "vaultId")
+        if (vaultKey.size != FileStoreIo.AES_KEY_BYTES) {
+            return SyncResult(
+                calendar = ChannelResult(false, 0),
+                contacts = ChannelResult(false, 0),
+            )
+        }
         val calendar = WindowsCalendarMirror(dataDir, vaultId)
         val contacts = WindowsContactsMirror(dataDir, vaultId)
         val now = System.currentTimeMillis()
@@ -52,9 +54,19 @@ class WindowsSync(
             ContactKind, contacts, recordChannel("contacts", vaultId), vaultKey, now,
         )
         return SyncResult(
-            calendar = ChannelResult(calendarOk, if (calendarOk) runCatching { calendar.listLocal().size }.getOrDefault(0) else 0),
-            contacts = ChannelResult(contactsOk, if (contactsOk) runCatching { contacts.listLocal().size }.getOrDefault(0) else 0),
+            calendar = ChannelResult(calendarOk, if (calendarOk) safeCount { calendar.listLocal().size } else 0),
+            contacts = ChannelResult(contactsOk, if (contactsOk) safeCount { contacts.listLocal().size } else 0),
         )
+    }
+
+    private suspend fun safeCount(block: suspend () -> Int): Int = try {
+        block()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: LocalReadException) {
+        0
+    } catch (_: IOException) {
+        0
     }
 
     private suspend fun <T> syncChannel(
@@ -67,12 +79,19 @@ class WindowsSync(
         val pulled = transport.pullRecords(channel, key, 0) ?: return false
         if (pulled.undecryptable > 0) return false
         val remote = pulled.items.mapNotNull { store.parseRemote(it) }
-        return SyncDriver.drive(
-            kind = kind,
-            store = store,
-            remoteEntities = remote,
-            appendRemote = { items -> transport.appendRecords(channel, key, items) != null },
-            now = now,
-        )
+        return try {
+            SyncDriver.drive(
+                kind = kind,
+                store = store,
+                remoteEntities = remote,
+                appendRemote = { items -> transport.appendRecords(channel, key, items) != null },
+                now = now,
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IOException) {
+            System.err.println("windows sync failed for ${kind.kind} (${e::class.simpleName})")
+            false
+        }
     }
 }
