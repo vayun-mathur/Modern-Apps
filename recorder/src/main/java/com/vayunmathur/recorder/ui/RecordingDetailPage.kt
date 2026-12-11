@@ -10,9 +10,15 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.library.ui.rememberPermissionRequest
 import com.vayunmathur.library.util.NavBackStack
@@ -26,12 +32,15 @@ import com.vayunmathur.recorder.platform.RecordingDetailActions
 import com.vayunmathur.recorder.platform.RecordingDetailUiState
 import com.vayunmathur.recorder.platform.RecordingTranscriber
 import com.vayunmathur.recorder.platform.shareRecordingIntent
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 /**
  * Binds one recording to the stateless [RecordingDetailScreen]: owns
- * the [AudioPlayer] (prepared on entry, released on leave so playback
- * always stops when the user navigates away) and its position ticker.
+ * the [AudioPlayer] (prepared off the main thread on entry, paused on
+ * stop, released on leave so playback always stops when the user
+ * navigates away) and its position ticker.
  */
 @Composable
 fun RecordingDetailPage(
@@ -42,12 +51,15 @@ fun RecordingDetailPage(
     var recording by remember(id) { mutableStateOf<Recording?>(null) }
     var hasLoaded by remember(id) { mutableStateOf(false) }
     var isPlaying by remember(id) { mutableStateOf(false) }
-    var positionMs by remember(id) { mutableLongStateOf(0L) }
+    var positionMs by rememberSaveable(id) { mutableLongStateOf(0L) }
     var durationMs by remember(id) { mutableLongStateOf(0L) }
+    val isRecording by viewModel.isRecording.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val shareLabel = stringResource(R.string.share_recording)
-    val playbackFailedMessage = stringResource(R.string.playback_failed)
-    val permissionMessage = stringResource(R.string.microphone_permission_needed)
+    val shareFailedMessage by rememberUpdatedState(stringResource(R.string.share_failed))
+    val playbackFailedMessage by rememberUpdatedState(stringResource(R.string.playback_failed))
+    val permissionMessage by rememberUpdatedState(stringResource(R.string.microphone_permission_needed))
     val transcriptSavedMessage by rememberUpdatedState(stringResource(R.string.transcript_saved))
     val noSpeechMessage by rememberUpdatedState(stringResource(R.string.transcript_no_speech))
     val unavailableMessage by rememberUpdatedState(stringResource(R.string.transcript_unavailable))
@@ -92,10 +104,16 @@ fun RecordingDetailPage(
 
     val player =
         remember(id) {
-            AudioPlayer(onCompletion = {
-                isPlaying = false
-                positionMs = 0L
-            })
+            AudioPlayer(
+                onCompletion = {
+                    isPlaying = false
+                    positionMs = 0L
+                },
+                onError = {
+                    isPlaying = false
+                    messenger.show(playbackFailedMessage)
+                },
+            )
         }
 
     val requestMicForTranscribe =
@@ -105,15 +123,55 @@ fun RecordingDetailPage(
                 return@rememberPermissionRequest
             }
             val current = recording ?: return@rememberPermissionRequest
-            if (isTranscribing) return@rememberPermissionRequest
+            if (isTranscribing || isRecording) return@rememberPermissionRequest
+            val file = viewModel.fileFor(current)
+            if (file == null) {
+                messenger.show(playbackFailedMessage)
+                return@rememberPermissionRequest
+            }
             player.pause()
             isPlaying = false
             liveTranscript = current.transcript
             isTranscribing = true
-            transcriber.start(viewModel.fileFor(current))
+            transcriber.start(file)
         }
 
-    // Prepare once per recording id; release on leave (stop on leave).
+    // Two-pane mutual exclusion: starting a new take stops playback and transcription.
+    LaunchedEffect(isRecording) {
+        if (isRecording) {
+            if (isPlaying) {
+                player.pause()
+                isPlaying = false
+            }
+            if (isTranscribing) {
+                transcriber.destroy()
+                isTranscribing = false
+            }
+        }
+    }
+
+    // Pause playback and stop active transcription when backgrounded.
+    DisposableEffect(lifecycleOwner, id) {
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_STOP) {
+                    if (isPlaying) {
+                        player.pause()
+                        isPlaying = false
+                    }
+                    if (isTranscribing) {
+                        transcriber.destroy()
+                        isTranscribing = false
+                    }
+                }
+            }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+
+    // Release on leave (stop on leave).
     DisposableEffect(id) {
         onDispose {
             player.release()
@@ -123,19 +181,31 @@ fun RecordingDetailPage(
     LaunchedEffect(recording?.id, recording?.fileName) {
         val current = recording ?: return@LaunchedEffect
         isPlaying = false
-        positionMs = 0L
-        val prepared = player.prepare(viewModel.fileFor(current))
+        val file = viewModel.fileFor(current)
+        val prepared =
+            if (file != null) {
+                withContext(Dispatchers.IO) { player.prepare(file) }
+            } else {
+                false
+            }
         if (prepared) {
-            durationMs = player.durationMs.toLong().takeIf { it > 0 } ?: current.durationMs
+            val resolvedDuration = player.durationMs.toLong().takeIf { it > 0 } ?: current.durationMs
+            durationMs = resolvedDuration
+            val restoredPosition = positionMs.coerceIn(0L, resolvedDuration.coerceAtLeast(0L))
+            positionMs = restoredPosition
+            if (restoredPosition > 0L) {
+                player.seekTo(restoredPosition.toInt())
+            }
         } else {
             durationMs = 0L
+            positionMs = 0L
             messenger.show(playbackFailedMessage)
         }
     }
     LaunchedEffect(isPlaying) {
         while (isPlaying) {
             positionMs = player.positionMs.toLong()
-            delay(250L)
+            delay(POLL_INTERVAL_MS)
         }
     }
 
@@ -149,12 +219,14 @@ fun RecordingDetailPage(
                 durationMs = durationMs,
                 isTranscribing = isTranscribing,
                 liveTranscript = liveTranscript,
+                isRecording = isRecording,
             ),
         actions =
             object : RecordingDetailActions {
                 override fun back() = backStack.pop()
 
                 override fun togglePlayback() {
+                    if (isRecording || isTranscribing) return
                     if (isPlaying) {
                         player.pause()
                         isPlaying = false
@@ -166,8 +238,10 @@ fun RecordingDetailPage(
                 }
 
                 override fun seekTo(targetMs: Long) {
-                    player.seekTo(targetMs.toInt())
-                    positionMs = targetMs
+                    if (isRecording || isTranscribing) return
+                    val clamped = targetMs.coerceIn(0L, durationMs.coerceAtLeast(0L))
+                    player.seekTo(clamped.toInt())
+                    positionMs = clamped
                 }
 
                 override fun rename() {
@@ -182,12 +256,21 @@ fun RecordingDetailPage(
 
                 override fun share() {
                     val current = recording ?: return
-                    val intent = shareRecordingIntent(context, current, viewModel.fileFor(current))
-                    context.startActivity(Intent.createChooser(intent, shareLabel))
+                    val file = viewModel.fileFor(current)
+                    val intent = if (file != null) shareRecordingIntent(context, current, file) else null
+                    if (intent == null) {
+                        messenger.show(shareFailedMessage)
+                        return
+                    }
+                    ExternalIntents.launch(
+                        context = context,
+                        intent = Intent.createChooser(intent, shareLabel),
+                        failureMessage = shareFailedMessage,
+                    )
                 }
 
                 override fun transcribe() {
-                    if (recording == null || isTranscribing) return
+                    if (recording == null || isTranscribing || isRecording) return
                     requestMicForTranscribe()
                 }
 
@@ -198,3 +281,5 @@ fun RecordingDetailPage(
             },
     )
 }
+
+private const val POLL_INTERVAL_MS = 250L

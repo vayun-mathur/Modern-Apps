@@ -9,10 +9,12 @@ import android.os.Looper
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.recorder.R
 import com.vayunmathur.recorder.domain.appendTranscript
 import com.vayunmathur.recorder.domain.joinTranscriptSegments
 import java.io.File
+import java.io.IOException
 
 /**
  * Transcribes a saved recording with the platform [SpeechRecognizer],
@@ -28,7 +30,8 @@ import java.io.File
  * flushes the last utterance and completes the session.
  *
  * Must be created and used on the main thread (a [SpeechRecognizer]
- * requirement); the recognizer service does its own work off-thread.
+ * requirement); audio preparation runs asynchronously via [MediaPlayer.prepareAsync]
+ * and the recognizer service does its own work off-thread.
  */
 class RecordingTranscriber(
     private val context: Context,
@@ -54,11 +57,18 @@ class RecordingTranscriber(
     private var player: MediaPlayer? = null
     private var segments: List<String> = emptyList()
     private var lastPartial: String = ""
+    private var consecutiveErrors = 0
     private var playbackDone = false
     private var finished = false
 
     /** True when an on-device recognizer exists (the only kind this app will use). */
-    fun isAvailable(): Boolean = SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
+    fun isAvailable(): Boolean =
+        try {
+            SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
+        } catch (expected: RuntimeException) {
+            Log.error(TAG, "Failed checking on-device speech recognition availability", expected)
+            false
+        }
 
     /**
      * Starts transcribing [file] from the beginning. Reports
@@ -69,51 +79,82 @@ class RecordingTranscriber(
         destroy()
         finished = false
         playbackDone = false
+        consecutiveErrors = 0
         segments = emptyList()
         lastPartial = ""
         if (!isAvailable()) {
+            finished = true
             callbacks.onUnavailable()
             return
         }
-        val created = SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
-        recognizer = created
-        created.setRecognitionListener(listener)
-        val mediaPlayer =
+        val created =
             try {
-                MediaPlayer().apply {
-                    setDataSource(file.absolutePath)
-                    setOnCompletionListener {
-                        playbackDone = true
-                        runCatching { recognizer?.stopListening() }
-                        // Flush fallback: finish with what we have if no terminal event follows.
-                        mainHandler.postDelayed({ finish() }, FLUSH_TIMEOUT_MS)
-                    }
-                    prepare()
-                }
-            } catch (expected: Exception) {
-                callbacks.onError(context.getString(R.string.playback_failed))
-                destroy()
+                SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
+            } catch (expected: SecurityException) {
+                Log.error(TAG, "Security denial creating on-device SpeechRecognizer", expected)
+                failWith(context.getString(R.string.microphone_permission_needed))
+                return
+            } catch (expected: RuntimeException) {
+                Log.error(TAG, "Failed creating on-device SpeechRecognizer", expected)
+                failWith(context.getString(R.string.speech_recognition_error))
                 return
             }
-        player = mediaPlayer
-        mediaPlayer.start()
-        startListening()
+        recognizer = created
+        created.setRecognitionListener(listener)
+        prepareAudioAsync(file)
     }
 
     /** Stops the session without a terminal callback (the owner is leaving). */
     fun destroy() {
         finished = true
         mainHandler.removeCallbacksAndMessages(null)
-        player?.let { active ->
-            runCatching { if (active.isPlaying) active.stop() }
-            runCatching { active.release() }
+        releaseResources()
+    }
+
+    private fun prepareAudioAsync(file: File) {
+        val mediaPlayer = MediaPlayer()
+        try {
+            mediaPlayer.setDataSource(file.absolutePath)
+            mediaPlayer.setOnPreparedListener { readyPlayer ->
+                if (finished) {
+                    releasePlayerQuietly(readyPlayer)
+                    return@setOnPreparedListener
+                }
+                try {
+                    readyPlayer.start()
+                    startListening()
+                } catch (expected: IllegalStateException) {
+                    Log.error(TAG, "MediaPlayer.start failed during transcription", expected)
+                    failWith(context.getString(R.string.playback_failed))
+                }
+            }
+            mediaPlayer.setOnCompletionListener {
+                if (finished) return@setOnCompletionListener
+                playbackDone = true
+                try {
+                    recognizer?.stopListening()
+                } catch (expected: RuntimeException) {
+                    Log.debug(TAG, "SpeechRecognizer.stopListening failed on completion", expected)
+                }
+                // Flush fallback: finish with what we have if no terminal event follows.
+                mainHandler.postDelayed({ finish() }, FLUSH_TIMEOUT_MS)
+            }
+            mediaPlayer.setOnErrorListener { _, what, extra ->
+                Log.error(TAG, "Transcriber MediaPlayer error what=$what extra=$extra")
+                failWith(context.getString(R.string.playback_failed))
+                true
+            }
+            player = mediaPlayer
+            mediaPlayer.prepareAsync()
+        } catch (expected: IOException) {
+            Log.error(TAG, "I/O error preparing audio for transcription", expected)
+            releasePlayerQuietly(mediaPlayer)
+            failWith(context.getString(R.string.playback_failed))
+        } catch (expected: RuntimeException) {
+            Log.error(TAG, "Runtime error preparing audio for transcription", expected)
+            releasePlayerQuietly(mediaPlayer)
+            failWith(context.getString(R.string.playback_failed))
         }
-        player = null
-        recognizer?.let { active ->
-            runCatching { active.cancel() }
-            runCatching { active.destroy() }
-        }
-        recognizer = null
     }
 
     private fun startListening() {
@@ -127,9 +168,12 @@ class RecordingTranscriber(
             }
         try {
             recognizer?.startListening(intent)
-        } catch (expected: Exception) {
-            callbacks.onError(context.getString(R.string.speech_recognition_error))
-            destroy()
+        } catch (expected: SecurityException) {
+            Log.error(TAG, "SpeechRecognizer.startListening denied", expected)
+            failWith(context.getString(R.string.microphone_permission_needed))
+        } catch (expected: RuntimeException) {
+            Log.error(TAG, "SpeechRecognizer.startListening failed", expected)
+            failWith(context.getString(R.string.speech_recognition_error))
         }
     }
 
@@ -141,19 +185,73 @@ class RecordingTranscriber(
     private fun finish() {
         if (finished) return
         finished = true
+        mainHandler.removeCallbacksAndMessages(null)
         val text = joinTranscriptSegments(segments + listOf(lastPartial))
-        val playerToRelease = player
-        player = null
-        runCatching { playerToRelease?.release() }
-        recognizer?.let { active ->
-            runCatching { active.cancel() }
-            runCatching { active.destroy() }
-        }
-        recognizer = null
+        releaseResources()
         callbacks.onFinished(text)
     }
 
+    private fun releaseResources() {
+        player?.let(::releasePlayerQuietly)
+        player = null
+        recognizer?.let { active ->
+            try {
+                active.cancel()
+            } catch (expected: RuntimeException) {
+                Log.debug(TAG, "SpeechRecognizer.cancel failed during cleanup", expected)
+            }
+            try {
+                active.destroy()
+            } catch (expected: RuntimeException) {
+                Log.debug(TAG, "SpeechRecognizer.destroy failed during cleanup", expected)
+            }
+        }
+        recognizer = null
+    }
+
+    private fun releasePlayerQuietly(active: MediaPlayer) {
+        try {
+            if (active.isPlaying) active.stop()
+        } catch (expected: IllegalStateException) {
+            Log.debug(TAG, "Transcriber MediaPlayer.stop failed during cleanup", expected)
+        }
+        try {
+            active.release()
+        } catch (expected: RuntimeException) {
+            Log.debug(TAG, "Transcriber MediaPlayer.release failed during cleanup", expected)
+        }
+    }
+
     private fun previewText(): String = appendTranscript(joinTranscriptSegments(segments), lastPartial)
+
+    private fun handleRecognizerError(error: Int) {
+        when {
+            playbackDone -> finish()
+            error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> {
+                Log.status(TAG, "SpeechRecognizer insufficient permissions")
+                failWith(context.getString(R.string.microphone_permission_needed))
+            }
+            error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> {
+                Log.status(TAG, "SpeechRecognizer busy")
+                failWith(context.getString(R.string.recognizer_busy))
+            }
+            error in TERMINAL_ERRORS -> {
+                Log.status(TAG, "SpeechRecognizer terminal error code=$error")
+                failWith(context.getString(R.string.speech_recognition_error))
+            }
+            error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT ->
+                restartListeningSoon()
+            else -> {
+                consecutiveErrors += 1
+                Log.status(TAG, "SpeechRecognizer transient error code=$error count=$consecutiveErrors")
+                if (consecutiveErrors >= MAX_CONSECUTIVE_ERRORS) {
+                    failWith(context.getString(R.string.speech_recognition_error))
+                } else {
+                    restartListeningSoon()
+                }
+            }
+        }
+    }
 
     private val listener =
         object : RecognitionListener {
@@ -175,6 +273,7 @@ class RecordingTranscriber(
             override fun onPartialResults(partialResults: Bundle?) {
                 if (finished) return
                 firstResult(partialResults)?.let { partial ->
+                    consecutiveErrors = 0
                     lastPartial = partial
                     callbacks.onPreview(previewText())
                 }
@@ -182,6 +281,7 @@ class RecordingTranscriber(
 
             override fun onResults(results: Bundle?) {
                 if (finished) return
+                consecutiveErrors = 0
                 firstResult(results)?.let { finalText ->
                     segments = segments + finalText
                 }
@@ -198,14 +298,7 @@ class RecordingTranscriber(
                     lastPartial = ""
                     callbacks.onPreview(joinTranscriptSegments(segments))
                 }
-                when {
-                    playbackDone -> finish()
-                    error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ->
-                        failWith(context.getString(R.string.microphone_permission_needed))
-                    error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY ->
-                        failWith(context.getString(R.string.recognizer_busy))
-                    else -> restartListeningSoon()
-                }
+                handleRecognizerError(error)
             }
         }
 
@@ -221,9 +314,19 @@ class RecordingTranscriber(
             ?.firstOrNull()
             ?.takeIf { it.isNotBlank() }
 
-    /** Timing constants for session restarts and the end-of-playback flush. */
+    /** Timing and error-classification constants for session restarts and flush. */
     private companion object {
+        const val TAG = "RecordingTranscriber"
         const val RESTART_DELAY_MS = 300L
         const val FLUSH_TIMEOUT_MS = 3_000L
+        const val MAX_CONSECUTIVE_ERRORS = 5
+        val TERMINAL_ERRORS =
+            setOf(
+                SpeechRecognizer.ERROR_AUDIO,
+                SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED,
+                SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE,
+                SpeechRecognizer.ERROR_SERVER_DISCONNECTED,
+                SpeechRecognizer.ERROR_CANNOT_CHECK_SUPPORT,
+            )
     }
 }

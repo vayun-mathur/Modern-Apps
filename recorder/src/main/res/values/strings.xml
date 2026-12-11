@@ -7,16 +7,34 @@
     <string name="no_recordings_hint">Tap the mic to start</string>
     <string name="no_matching_recordings">No matching recordings</string>
     <string name="recording">Recording…</string>
+    <string name="start_recording">Start recording</string>
+    <string name="stop_recording">Stop recording</string>
+    <string name="open_recording">Open recording</string>
+    <string name="select_recording_prompt">Select a recording to play or start a new one</string>
     <string name="microphone_permission_needed">Microphone permission required</string>
     <string name="recording_saved">Recording saved</string>
     <string name="recording_failed">Recording failed</string>
+    <string name="recording_interrupted">Previous recording was interrupted</string>
+    <string name="storage_error">Unable to update recording</string>
 
     <!-- Recording detail / player -->
     <string name="rename">Rename</string>
     <string name="delete">Delete</string>
     <string name="share_recording">Share recording</string>
+    <string name="share_failed">Unable to share recording</string>
     <string name="recording_not_found">Recording not found</string>
     <string name="playback_failed">Playback failed</string>
+    <string name="play_recording">Play recording</string>
+    <string name="pause_recording">Pause recording</string>
+    <string name="playback_state_playing">Playing</string>
+    <string name="playback_state_paused">Paused</string>
+    <string name="playback_position">Playback position</string>
+    <!-- %1$s = current playback position, %2$s = total duration. -->
+    <string name="playback_position_state">%1$s of %2$s</string>
+    <!-- %1$s = formatted elapsed duration. -->
+    <string name="elapsed_time_description">Elapsed %1$s</string>
+    <!-- %1$s = formatted total duration. -->
+    <string name="total_duration_description">Total duration %1$s</string>
 
     <!-- Dialogs -->
     <string name="rename_recording">Rename recording</string>

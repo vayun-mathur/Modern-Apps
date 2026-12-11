@@ -1,20 +1,31 @@
 package com.vayunmathur.recorder.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.ButtonDefaults
@@ -40,6 +51,7 @@ import com.vayunmathur.recorder.R
 import com.vayunmathur.recorder.domain.cleanEditedTranscript
 import com.vayunmathur.recorder.domain.formatDuration
 import com.vayunmathur.recorder.domain.formatFileSize
+import com.vayunmathur.recorder.domain.formatPlaybackProgress
 import com.vayunmathur.recorder.platform.RecordingDetailActions
 import com.vayunmathur.recorder.platform.RecordingDetailUiState
 import kotlin.time.Instant
@@ -69,13 +81,33 @@ fun RecordingDetailScreen(
         }
         return
     }
+    val context = LocalContext.current
     val is24Hour = rememberIs24Hour()
     val totalDurationMs = state.durationMs.takeIf { it > 0 } ?: recording.durationMs
+    val formattedPosition = formatDuration(state.positionMs)
+    val formattedTotal = formatDuration(totalDurationMs)
+    val shareDescription = stringResource(R.string.share_recording)
+    val playPauseDescription =
+        stringResource(if (state.isPlaying) R.string.pause_recording else R.string.play_recording)
+    val playPauseState =
+        stringResource(if (state.isPlaying) R.string.playback_state_playing else R.string.playback_state_paused)
+    val playbackPositionDescription = stringResource(R.string.playback_position)
+    val elapsedDescription = stringResource(R.string.elapsed_time_description, formattedPosition)
+    val totalDescription = stringResource(R.string.total_duration_description, formattedTotal)
+    val controlsEnabled = !state.isTranscribing && !state.isRecording
+
     DetailScaffold(
         title = recording.title,
         onNavigateBack = actions::back,
         actions = {
-            IconButton(onClick = actions::share) { IconShare() }
+            IconButton(
+                onClick = actions::share,
+                modifier = Modifier.semantics { contentDescription = shareDescription },
+            ) {
+                Box(Modifier.clearAndSetSemantics {}) {
+                    IconShare()
+                }
+            }
         },
     ) {
         val timestamp = DateString.dateTime(Instant.fromEpochMilliseconds(recording.createdAt), is24Hour)
@@ -92,34 +124,44 @@ fun RecordingDetailScreen(
         ) {
             FilledIconButton(
                 onClick = actions::togglePlayback,
-                enabled = !state.isTranscribing,
+                enabled = controlsEnabled && state.durationMs > 0,
+                modifier =
+                    Modifier
+                        .size(56.dp)
+                        .semantics {
+                            contentDescription = playPauseDescription
+                            stateDescription = playPauseState
+                        },
             ) {
-                if (state.isPlaying) IconPause() else IconPlay()
+                Box(Modifier.clearAndSetSemantics {}) {
+                    if (state.isPlaying) IconPause() else IconPlay()
+                }
             }
         }
         Slider(
-            value =
-                if (totalDurationMs > 0) {
-                    (state.positionMs.toFloat() / totalDurationMs.toFloat()).coerceIn(0f, 1f)
-                } else {
-                    0f
-                },
+            value = formatPlaybackProgress(state.positionMs, totalDurationMs),
             onValueChange = { fraction ->
                 if (state.durationMs > 0) actions.seekTo((fraction * state.durationMs).toLong())
             },
-            enabled = !state.isTranscribing && state.durationMs > 0,
-            modifier = Modifier.fillMaxWidth(),
+            enabled = controlsEnabled && state.durationMs > 0,
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = playbackPositionDescription },
+            valueFormatter = { fraction ->
+                val targetMs = (fraction * totalDurationMs).toLong()
+                context.getString(R.string.playback_position_state, formatDuration(targetMs), formattedTotal)
+            },
         )
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(
-                formatDuration(state.positionMs),
+                formattedPosition,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { contentDescription = elapsedDescription },
             )
             Text(
-                formatDuration(totalDurationMs),
+                formattedTotal,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { contentDescription = totalDescription },
             )
         }
         Row(
@@ -128,10 +170,12 @@ fun RecordingDetailScreen(
         ) {
             OutlinedButton(
                 onClick = actions::rename,
-                enabled = !state.isTranscribing,
-                modifier = Modifier.weight(1f),
+                enabled = controlsEnabled,
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
             ) {
-                IconEdit()
+                Box(Modifier.clearAndSetSemantics {}) {
+                    IconEdit()
+                }
                 Spacer(Modifier.width(Spacing.sm))
                 Text(
                     stringResource(R.string.rename),
@@ -141,11 +185,13 @@ fun RecordingDetailScreen(
             }
             OutlinedButton(
                 onClick = actions::delete,
-                enabled = !state.isTranscribing,
+                enabled = controlsEnabled,
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
             ) {
-                IconDelete()
+                Box(Modifier.clearAndSetSemantics {}) {
+                    IconDelete()
+                }
                 Spacer(Modifier.width(Spacing.sm))
                 Text(
                     stringResource(R.string.delete),
@@ -156,7 +202,7 @@ fun RecordingDetailScreen(
         }
         // The editable transcript: local field state seeded from the stored
         // row, saved explicitly so a half-typed correction is never persisted.
-        var editedTranscript by remember(recording.id, recording.transcript) {
+        var editedTranscript by rememberSaveable(recording.id, recording.transcript) {
             mutableStateOf(recording.transcript)
         }
         val cleanedEdit = cleanEditedTranscript(editedTranscript)
@@ -167,6 +213,7 @@ fun RecordingDetailScreen(
                     stringResource(R.string.transcript_playback_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
             OutlinedTextField(
@@ -174,14 +221,15 @@ fun RecordingDetailScreen(
                 onValueChange = { editedTranscript = it },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !state.isTranscribing,
+                label = { Text(stringResource(R.string.transcript)) },
                 placeholder = { Text(stringResource(R.string.transcript_empty_hint)) },
                 minLines = 3,
                 maxLines = 8,
             )
             Button(
                 onClick = actions::transcribe,
-                enabled = !state.isTranscribing,
-                modifier = Modifier.fillMaxWidth(),
+                enabled = controlsEnabled,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             ) {
                 Text(
                     stringResource(
@@ -201,7 +249,7 @@ fun RecordingDetailScreen(
                         editedTranscript = cleanedEdit
                         actions.saveTranscript(cleanedEdit)
                     },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 ) {
                     Text(
                         stringResource(R.string.save),

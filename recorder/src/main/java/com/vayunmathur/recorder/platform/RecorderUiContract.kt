@@ -8,6 +8,8 @@ data class RecordingsListUiState(
     val hasLoaded: Boolean = false,
     val isRecording: Boolean = false,
     val elapsedMs: Long = 0L,
+    /** Currently open detail recording id in two-pane layouts, for active-row highlighting. */
+    val activeRecordingId: Long? = null,
 )
 
 /** Callbacks the recordings list screen invokes; bound by its page. */
@@ -28,6 +30,8 @@ data class RecordingDetailUiState(
     val isTranscribing: Boolean = false,
     /** Live assembled text while transcribing (segments plus the current partial). */
     val liveTranscript: String = "",
+    /** True while a new recording is in progress (possible alongside detail on two-pane layouts). */
+    val isRecording: Boolean = false,
 )
 
 /** Callbacks the recording detail screen invokes; bound by its page. */

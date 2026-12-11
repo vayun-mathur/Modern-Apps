@@ -36,6 +36,9 @@ interface RecordingDao {
 
     @Query("DELETE FROM Recording WHERE id = :id")
     suspend fun deleteById(id: Long)
+
+    @Query("SELECT COUNT(*) FROM Recording WHERE fileName = :fileName")
+    suspend fun countByFileName(fileName: String): Int
 }
 
 @Database(entities = [Recording::class], version = 1, exportSchema = true)

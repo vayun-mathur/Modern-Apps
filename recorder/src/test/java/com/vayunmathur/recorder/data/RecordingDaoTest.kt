@@ -10,6 +10,7 @@ import org.robolectric.RobolectricTestRunner
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -54,11 +55,13 @@ class RecordingDaoTest {
     fun renameViaUpsertAndDeleteById() =
         runTest {
             val id = dao.upsert(recording("Before", createdAt = 3_000L))
-            val row = dao.getById(id)!!
+            val row = assertNotNull(dao.getById(id))
             dao.upsert(row.copy(title = "After"))
             assertEquals("After", dao.getById(id)?.title)
+            assertEquals(1, dao.countByFileName(row.fileName))
             dao.deleteById(id)
             assertNull(dao.getById(id))
+            assertEquals(0, dao.countByFileName(row.fileName))
             assertTrue(dao.getAll().isEmpty())
         }
 

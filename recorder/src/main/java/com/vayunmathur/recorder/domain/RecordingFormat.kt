@@ -57,5 +57,36 @@ fun sanitiseTitle(raw: String): String? {
     return cleaned.ifEmpty { null }
 }
 
+/** Maximum length accepted for a single recording file name segment. */
+private const val MAX_FILE_NAME_CHARS = 255
+
 /** File name for the audio of a recording created at [createdAtMillis]: stable, sortable, `.m4a`. */
 fun recordingFileName(createdAtMillis: Long): String = "recording-$createdAtMillis.m4a"
+
+/**
+ * Validates that [fileName] is a safe single path segment inside the
+ * recordings directory (no separators, traversal segments, NUL bytes, or
+ * surrounding whitespace).
+ */
+fun isSafeRecordingFileName(fileName: String): Boolean {
+    if (fileName.isEmpty() || fileName.length > MAX_FILE_NAME_CHARS) return false
+    if (fileName.trim() != fileName) return false
+    if (fileName == "." || fileName == "..") return false
+    if ('/' in fileName || '\\' in fileName || '\u0000' in fileName) return false
+    if (".." in fileName) return false
+    return true
+}
+
+/**
+ * Returns the clamped playback fraction in `0f..1f` for [positionMs] out
+ * of [durationMs], or `0f` when duration is not positive.
+ */
+fun formatPlaybackProgress(
+    positionMs: Long,
+    durationMs: Long,
+): Float =
+    if (durationMs > 0L) {
+        (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
+    } else {
+        0f
+    }

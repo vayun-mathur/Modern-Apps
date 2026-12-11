@@ -2,7 +2,10 @@ package com.vayunmathur.recorder.domain
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** Pure formatting and titling rules: fixed inputs, exact outputs. */
 class RecordingFormatTest {
@@ -40,11 +43,36 @@ class RecordingFormatTest {
         assertEquals("a b", sanitiseTitle("a\t b"))
         assertNull(sanitiseTitle(""))
         assertNull(sanitiseTitle("   "))
-        assertEquals(MAX_TITLE_CHARS, sanitiseTitle("x".repeat(500))!!.length)
+        val capped = assertNotNull(sanitiseTitle("x".repeat(500)))
+        assertEquals(MAX_TITLE_CHARS, capped.length)
     }
 
     @Test
     fun fileNameIsStableAndSortable() {
         assertEquals("recording-1792782600000.m4a", recordingFileName(1_792_782_600_000L))
+    }
+
+    @Test
+    fun safeRecordingFileNameAcceptsNormalAndRejectsTraversal() {
+        assertTrue(isSafeRecordingFileName("recording-1792782600000.m4a"))
+        assertFalse(isSafeRecordingFileName(""))
+        assertFalse(isSafeRecordingFileName("   "))
+        assertFalse(isSafeRecordingFileName(" recording.m4a"))
+        assertFalse(isSafeRecordingFileName("."))
+        assertFalse(isSafeRecordingFileName(".."))
+        assertFalse(isSafeRecordingFileName("../secure_prefs.xml"))
+        assertFalse(isSafeRecordingFileName("sub/recording.m4a"))
+        assertFalse(isSafeRecordingFileName("sub\\recording.m4a"))
+        assertFalse(isSafeRecordingFileName("bad\u0000name.m4a"))
+        assertFalse(isSafeRecordingFileName("a".repeat(256)))
+    }
+
+    @Test
+    fun playbackProgressClampsAndHandlesNonPositiveDuration() {
+        assertEquals(0f, formatPlaybackProgress(0L, 0L))
+        assertEquals(0f, formatPlaybackProgress(500L, -10L))
+        assertEquals(0f, formatPlaybackProgress(-500L, 1_000L))
+        assertEquals(0.5f, formatPlaybackProgress(500L, 1_000L))
+        assertEquals(1f, formatPlaybackProgress(1_500L, 1_000L))
     }
 }

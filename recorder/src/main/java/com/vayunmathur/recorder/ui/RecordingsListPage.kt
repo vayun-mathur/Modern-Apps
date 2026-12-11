@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vayunmathur.library.ui.FullyDrawnWhen
 import com.vayunmathur.library.ui.ScaffoldSearch
 import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.library.ui.rememberPermissionRequest
@@ -36,13 +37,17 @@ fun RecordingsListPage(
     val messenger = rememberMessenger()
     val savedMessage = stringResource(R.string.recording_saved)
     val failedMessage = stringResource(R.string.recording_failed)
+    val interruptedMessage = stringResource(R.string.recording_interrupted)
     val permissionMessage = stringResource(R.string.microphone_permission_needed)
+
+    FullyDrawnWhen(ready = hasLoaded)
 
     LaunchedEffect(viewModel) {
         viewModel.messages.collect { message ->
             when (message) {
                 RecorderMessage.Saved -> messenger.show(savedMessage)
                 RecorderMessage.RecordFailed -> messenger.show(failedMessage)
+                RecorderMessage.RecordingInterrupted -> messenger.show(interruptedMessage)
             }
         }
     }
@@ -69,6 +74,11 @@ fun RecordingsListPage(
             }
         }
 
+    val activeRecordingId =
+        backStack.backStack
+            .lastOrNull { it is Route.RecordingDetail }
+            ?.let { (it as Route.RecordingDetail).id }
+
     RecordingsListScreen(
         state =
             RecordingsListUiState(
@@ -76,11 +86,12 @@ fun RecordingsListPage(
                 hasLoaded = hasLoaded,
                 isRecording = isRecording,
                 elapsedMs = elapsedMs,
+                activeRecordingId = activeRecordingId,
             ),
         actions =
             object : RecordingsListActions {
                 override fun openRecording(id: Long) {
-                    backStack.add(Route.RecordingDetail(id))
+                    backStack.pushOrReplace(Route.RecordingDetail(id))
                 }
 
                 override fun toggleRecording() {

@@ -1,7 +1,12 @@
 package com.vayunmathur.recorder.ui
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.vayunmathur.library.ui.FloatingActionButton
 import com.vayunmathur.library.ui.IconMic
 import com.vayunmathur.library.ui.IconStop
@@ -21,6 +26,7 @@ fun RecorderLoadingScreen(
     onSearchQueryChange: (String) -> Unit = {},
     isRecording: Boolean = false,
 ) {
+    val fabDescription = stringResource(if (isRecording) R.string.stop_recording else R.string.start_recording)
     LazyListScaffold(
         title = stringResource(R.string.app_name),
         search =
@@ -32,8 +38,13 @@ fun RecorderLoadingScreen(
         isRefreshing = true,
         refreshEnabled = false,
         floatingActionButton = {
-            FloatingActionButton(onClick = onToggleRecording) {
-                if (isRecording) IconStop() else IconMic()
+            FloatingActionButton(
+                onClick = onToggleRecording,
+                modifier = Modifier.semantics { contentDescription = fabDescription },
+            ) {
+                Box(Modifier.clearAndSetSemantics {}) {
+                    if (isRecording) IconStop() else IconMic()
+                }
             }
         },
     ) {
