@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.health.R
@@ -122,7 +122,7 @@ internal fun EntryProviderScope<Route>.fitnessEntries(
         val ingredients by viewModel.allIngredients.collectAsState(emptyList())
         val ingredient = ingredients.firstOrNull { it.id == route.ingredientId }
         if (ingredient != null) {
-            var customName by remember(ingredient.id) { mutableStateOf(ingredient.customName ?: "") }
+            var customName by rememberSaveable(ingredient.id) { mutableStateOf(ingredient.customName ?: "") }
             com.vayunmathur.health.ui.dialogs.RenameIngredientDialogContent(
                 originalName = ingredient.originalName,
                 customName = customName,

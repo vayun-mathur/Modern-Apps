@@ -10,7 +10,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -29,7 +32,10 @@ import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.IconAdd
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconDelete
+import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.adaptiveGridCells
+import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.library.util.NavBackStack
 
 /**
@@ -66,25 +72,60 @@ internal fun RecipeEmptyState(label: String, onCreate: () -> Unit) {
 }
 
 @Composable
-internal fun RecipesList(recipes: List<Recipe>, onDeleteRecipe: (Recipe) -> Unit, onRecipeClick: (String) -> Unit) {
-    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(recipes, key = { it.id }) { recipe ->
-            Card(
-                modifier = Modifier.fillMaxWidth().clickable { onRecipeClick(recipe.id) }
+internal fun RecipesList(
+    recipes: List<Recipe>,
+    onDeleteRecipe: (Recipe) -> Unit,
+    onRecipeClick: (String) -> Unit,
+) {
+    if (isExpandedWidth()) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            LazyVerticalGrid(
+                columns = adaptiveGridCells(minCellSize = 300.dp),
+                modifier = Modifier.widthIn(max = 1040.dp).fillMaxSize(),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Row(modifier = Modifier.padding(16.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        recipe.name,
-                        style = com.vayunmathur.library.ui.MaterialTheme.typography.titleMedium,
-                        color = HealthColors.Nutrition,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f).padding(end = 8.dp),
-                    )
-                    IconButton(onClick = { onDeleteRecipe(recipe) }) {
-                        IconDelete()
-                    }
+                gridItems(recipes, key = { it.id }) { recipe ->
+                    RecipeRowCard(recipe, onDeleteRecipe, onRecipeClick)
                 }
+            }
+        }
+    } else {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            items(recipes, key = { it.id }) { recipe ->
+                RecipeRowCard(recipe, onDeleteRecipe, onRecipeClick)
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecipeRowCard(
+    recipe: Recipe,
+    onDeleteRecipe: (Recipe) -> Unit,
+    onRecipeClick: (String) -> Unit,
+) {
+    Card(modifier = Modifier.fillMaxWidth().clickable { onRecipeClick(recipe.id) }) {
+        Row(
+            modifier = Modifier.padding(16.dp).fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                recipe.name,
+                style = MaterialTheme.typography.titleMedium,
+                color = HealthColors.Nutrition,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).padding(end = 8.dp),
+            )
+            IconButton(onClick = { onDeleteRecipe(recipe) }) {
+                IconDelete()
             }
         }
     }

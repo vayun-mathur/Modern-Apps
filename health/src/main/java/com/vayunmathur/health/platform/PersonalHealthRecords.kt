@@ -5,7 +5,6 @@ package com.vayunmathur.health.platform
 import android.content.Context
 import android.net.Uri
 import com.vayunmathur.library.log.Log
-import androidx.core.content.edit
 import androidx.core.net.toUri
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.HealthConnectFeatures
@@ -19,6 +18,7 @@ import androidx.health.connect.client.request.ReadMedicalResourcesInitialRequest
 import androidx.health.connect.client.request.ReadMedicalResourcesPageRequest
 import androidx.health.connect.client.request.UpsertMedicalResourceRequest
 import androidx.health.connect.client.records.FhirResource
+import com.vayunmathur.health.data.HealthPrefs
 import com.vayunmathur.health.domain.FhirRecords
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -63,10 +63,6 @@ object PersonalHealthRecords {
 
     /** Health Connect currently accepts only FHIR R4. Lazy so class load never probes the PHR feature. */
     private val FHIR_VERSION: FhirVersion by lazy { FhirVersion(4, 0, 1) }
-
-    /** Key in the existing `"sync"` SharedPreferences that `HealthAPI` owns. */
-    private const val PREF_DATA_SOURCE_ID = "phr_data_source_id"
-    private const val PREF_OWNED_DATA_SOURCE_IDS = "phr_owned_data_source_ids"
 
     private const val DATA_SOURCE_DISPLAY_NAME = "MA Health"
     private val DATA_SOURCE_URI: Uri = "https://maproj.org/fhir/ma-health".toUri()
@@ -182,15 +178,9 @@ object PersonalHealthRecords {
         }
     }
 
-    private fun prefs() = appContext?.getSharedPreferences("sync", Context.MODE_PRIVATE)
-
     private fun cacheDataSourceId(id: String) {
-        val prefs = prefs() ?: return
-        val owned = prefs.getStringSet(PREF_OWNED_DATA_SOURCE_IDS, null).orEmpty()
-        prefs.edit {
-            putString(PREF_DATA_SOURCE_ID, id)
-            putStringSet(PREF_OWNED_DATA_SOURCE_IDS, owned + id)
-        }
+        val context = appContext ?: return
+        HealthPrefs.cachePhrDataSourceId(context, id)
     }
 
     /**
@@ -200,9 +190,8 @@ object PersonalHealthRecords {
      * settings, and rows written to the old one are still this app's to rewrite into the new one.
      */
     fun isOwnDataSource(dataSourceId: String): Boolean {
-        val prefs = prefs() ?: return false
-        return dataSourceId == prefs.getString(PREF_DATA_SOURCE_ID, null) ||
-            dataSourceId in prefs.getStringSet(PREF_OWNED_DATA_SOURCE_IDS, null).orEmpty()
+        val context = appContext ?: return false
+        return HealthPrefs.isOwnPhrDataSource(context, dataSourceId)
     }
 
     /** Writes one FHIR resource, returning its Health Connect id or null if the write did not land. */

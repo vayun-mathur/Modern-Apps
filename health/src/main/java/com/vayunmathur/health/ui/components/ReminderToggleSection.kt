@@ -7,7 +7,9 @@ import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -18,6 +20,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
@@ -26,6 +30,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.vayunmathur.health.R
 import com.vayunmathur.health.platform.MedicalViewModel
 import com.vayunmathur.library.ui.Card
+import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.Switch
 import com.vayunmathur.library.ui.Text
@@ -56,7 +61,14 @@ fun ReminderToggleSection(
     }
 
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .toggleable(
+                value = draft.remindersEnabled,
+                role = Role.Switch,
+                onValueChange = { on -> onEdit { it.copy(remindersEnabled = on) } },
+            ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -66,7 +78,8 @@ fun ReminderToggleSection(
         )
         Switch(
             checked = draft.remindersEnabled,
-            onCheckedChange = { on -> onEdit { it.copy(remindersEnabled = on) } },
+            onCheckedChange = null,
+            modifier = Modifier.clearAndSetSemantics {},
         )
     }
 
@@ -79,21 +92,22 @@ fun ReminderToggleSection(
             context.getSystemService(NotificationManager::class.java)?.canUseFullScreenIntent() ?: true
         }
         if (!canUseFullScreen) {
+            val settingsUnavailable = stringResource(R.string.full_screen_intent_settings_unavailable)
             Card(modifier = Modifier.fillMaxWidth()) {
                 ListItem(
                     headlineContent = { Text(stringResource(R.string.full_screen_intent_needed)) },
                     trailingContent = {
                         TextButton(
                             onClick = {
-                                runCatching {
-                                    context.startActivity(
-                                        Intent(
-                                            Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
-                                            "package:${context.packageName}".toUri(),
-                                        )
-                                    )
-                                }
-                            }
+                                ExternalIntents.launch(
+                                    context = context,
+                                    intent = Intent(
+                                        Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                                        "package:${context.packageName}".toUri(),
+                                    ),
+                                    failureMessage = settingsUnavailable,
+                                )
+                            },
                         ) { Text(stringResource(R.string.grant_full_screen)) }
                     },
                 )

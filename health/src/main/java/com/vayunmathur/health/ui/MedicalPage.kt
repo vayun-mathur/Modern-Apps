@@ -1,5 +1,6 @@
 package com.vayunmathur.health.ui
 
+import android.content.ActivityNotFoundException
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -9,11 +10,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.unit.dp
@@ -23,19 +24,14 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.vayunmathur.health.R
 import com.vayunmathur.health.Route
-import com.vayunmathur.health.data.AllergyEntry
-import com.vayunmathur.health.data.ConditionEntry
-import com.vayunmathur.health.data.LabResultEntry
-import com.vayunmathur.health.data.MedicationEntry
-import com.vayunmathur.health.data.VaccinationEntry
 import com.vayunmathur.health.platform.MedicalViewModel
 import com.vayunmathur.health.platform.PersonalHealthRecords
-import com.vayunmathur.health.platform.startLabPdfImport
-import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.health.platform.importFromHealthConnect
 import com.vayunmathur.health.platform.recordDoseTaken
+import com.vayunmathur.health.platform.startLabPdfImport
 import com.vayunmathur.health.ui.components.HealthRow
 import com.vayunmathur.health.ui.components.MedicalStorageNotice
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.ExperimentalMaterial3ExpressiveApi
 import com.vayunmathur.library.ui.FloatingActionButtonMenu
@@ -52,7 +48,13 @@ import com.vayunmathur.library.ui.LazyListScaffold
 import com.vayunmathur.library.ui.SwipeActionsBox
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.ToggleFloatingActionButton
+import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.library.util.NavBackStack
+
+private val StringListSaver = listSaver<List<String>, String>(
+    save = { it },
+    restore = { it },
+)
 
 /**
  * The Medical tab: every FHIR-backed log in one place, expanded in place.
@@ -64,9 +66,6 @@ import com.vayunmathur.library.util.NavBackStack
  * past-medications row (see [MedicalMedicationsSection]). About you sits at the top as an
  * expandable group of its own: one row per question, the question as the headline and the current
  * answer beneath it (see [MedicalAboutYouSection]).
- *
- * No top bar: [LazyListScaffold] draws one only when given a title or actions, and a bar carrying
- * nothing but a word already on the tab beneath it is a row of wasted height.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -77,9 +76,6 @@ fun MedicalPage(backStack: NavBackStack<Route>, viewModel: MedicalViewModel) {
     val labResults by viewModel.labResults.collectAsState()
     val medications by viewModel.medications.collectAsState()
 
-    // PHR (FHIR) access is tap-gated: entering this tab never launches the system
-    // dialog. The card below explains the purpose first and only its button fires
-    // the request; refusal leaves the Room-backed logs fully usable.
     var phrGranted by remember { mutableStateOf(false) }
     var resumeEpoch by remember { mutableIntStateOf(0) }
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -106,12 +102,20 @@ fun MedicalPage(backStack: NavBackStack<Route>, viewModel: MedicalViewModel) {
 
     val messenger = rememberMessenger()
     val workingMessage = stringResource(R.string.lab_import_working)
+    val pickerUnavailable = stringResource(R.string.picker_unavailable)
+    val phrUnavailable = stringResource(R.string.phr_permission_unavailable)
     val labImportState by viewModel.labImportState.collectAsState()
-    var labImportNavigated by remember { mutableStateOf(false) }
+    var labImportNavigated by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(labImportState.phase) {
         when (labImportState.phase) {
-            MedicalViewModel.LabImportPhase.Review -> if (!labImportNavigated) { labImportNavigated = true; backStack.add(Route.LabImportReview) }
-            MedicalViewModel.LabImportPhase.Failed -> { labImportState.error?.let { messenger.show(it) }; labImportNavigated = false }
+            MedicalViewModel.LabImportPhase.Review -> if (!labImportNavigated) {
+                labImportNavigated = true
+                backStack.add(Route.LabImportReview)
+            }
+            MedicalViewModel.LabImportPhase.Failed -> {
+                labImportState.error?.let { messenger.show(it) }
+                labImportNavigated = false
+            }
             MedicalViewModel.LabImportPhase.Idle -> labImportNavigated = false
             MedicalViewModel.LabImportPhase.Working -> messenger.show(workingMessage)
         }
@@ -120,33 +124,33 @@ fun MedicalPage(backStack: NavBackStack<Route>, viewModel: MedicalViewModel) {
         ActivityResultContracts.OpenDocument(),
     ) { uri -> if (uri != null) viewModel.startLabPdfImport(uri) }
 
-    val expanded = remember { mutableStateListOf<String>() }
-    var pastMedsExpanded by remember { mutableStateOf(false) }
-    var fabExpanded by remember { mutableStateOf(false) }
+    var expanded by rememberSaveable(stateSaver = StringListSaver) { mutableStateOf(emptyList()) }
+    var pastMedsExpanded by rememberSaveable { mutableStateOf(false) }
+    var fabExpanded by rememberSaveable { mutableStateOf(false) }
 
-    var pendingVaccinationDelete by remember { mutableStateOf<VaccinationEntry?>(null) }
-    var pendingAllergyDelete by remember { mutableStateOf<AllergyEntry?>(null) }
-    var pendingConditionDelete by remember { mutableStateOf<ConditionEntry?>(null) }
-    var pendingLabDelete by remember { mutableStateOf<LabResultEntry?>(null) }
-    var pendingMedicationDelete by remember { mutableStateOf<MedicationEntry?>(null) }
+    var pendingVaccinationDeleteId by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingAllergyDeleteId by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingConditionDeleteId by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingLabDeleteId by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingMedicationDeleteId by rememberSaveable { mutableStateOf<String?>(null) }
 
     MedicalDeleteDialogs(
         viewModel = viewModel,
-        pendingVaccinationDelete = pendingVaccinationDelete,
-        onVaccinationDeleteChange = { pendingVaccinationDelete = it },
-        pendingAllergyDelete = pendingAllergyDelete,
-        onAllergyDeleteChange = { pendingAllergyDelete = it },
-        pendingConditionDelete = pendingConditionDelete,
-        onConditionDeleteChange = { pendingConditionDelete = it },
-        pendingLabDelete = pendingLabDelete,
-        onLabDeleteChange = { pendingLabDelete = it },
-        pendingMedicationDelete = pendingMedicationDelete,
-        onMedicationDeleteChange = { pendingMedicationDelete = it },
+        pendingVaccinationDelete = pendingVaccinationDeleteId?.let { id -> vaccinations.firstOrNull { it.id == id } },
+        onVaccinationDeleteChange = { pendingVaccinationDeleteId = it?.id },
+        pendingAllergyDelete = pendingAllergyDeleteId?.let { id -> allergies.firstOrNull { it.id == id } },
+        onAllergyDeleteChange = { pendingAllergyDeleteId = it?.id },
+        pendingConditionDelete = pendingConditionDeleteId?.let { id -> conditions.firstOrNull { it.id == id } },
+        onConditionDeleteChange = { pendingConditionDeleteId = it?.id },
+        pendingLabDelete = pendingLabDeleteId?.let { id -> labResults.firstOrNull { it.id == id } },
+        onLabDeleteChange = { pendingLabDeleteId = it?.id },
+        pendingMedicationDelete = pendingMedicationDeleteId?.let { id -> medications.firstOrNull { it.id == id } },
+        onMedicationDeleteChange = { pendingMedicationDeleteId = it?.id },
     )
 
     fun toggle(key: String, hasEntries: Boolean) {
         if (!hasEntries) return
-        if (key in expanded) expanded.remove(key) else expanded.add(key)
+        expanded = if (key in expanded) expanded - key else expanded + key
     }
 
     fun openAdd(edit: Route) {
@@ -167,50 +171,40 @@ fun MedicalPage(backStack: NavBackStack<Route>, viewModel: MedicalViewModel) {
                 },
             ) {
                 FloatingActionButtonMenuItem(
-                    onClick = {
-                        viewModel.startVaccinationDraft()
-                        openAdd(Route.EditVaccination())
-                    },
+                    onClick = { viewModel.startVaccinationDraft(); openAdd(Route.EditVaccination()) },
                     text = { Text(stringResource(R.string.add_vaccination)) },
                     icon = { IconVaccine() },
                 )
                 FloatingActionButtonMenuItem(
-                    onClick = {
-                        viewModel.startAllergyDraft()
-                        openAdd(Route.EditAllergy())
-                    },
+                    onClick = { viewModel.startAllergyDraft(); openAdd(Route.EditAllergy()) },
                     text = { Text(stringResource(R.string.add_allergy)) },
                     icon = { IconWarning() },
                 )
                 FloatingActionButtonMenuItem(
-                    onClick = {
-                        viewModel.startConditionDraft()
-                        openAdd(Route.EditCondition())
-                    },
+                    onClick = { viewModel.startConditionDraft(); openAdd(Route.EditCondition()) },
                     text = { Text(stringResource(R.string.add_condition)) },
                     icon = { IconMonitorHeart() },
                 )
                 FloatingActionButtonMenuItem(
-                    onClick = {
-                        viewModel.startLabDraft()
-                        openAdd(Route.EditLabResult())
-                    },
+                    onClick = { viewModel.startLabDraft(); openAdd(Route.EditLabResult()) },
                     text = { Text(stringResource(R.string.add_lab_result)) },
                     icon = { IconScience() },
                 )
                 FloatingActionButtonMenuItem(
                     onClick = {
                         fabExpanded = false
-                        pickLabPdf.launch(arrayOf("application/pdf"))
+                        try {
+                            pickLabPdf.launch(arrayOf("application/pdf"))
+                        } catch (e: ActivityNotFoundException) {
+                            Log.status("MedicalPage", "No PDF picker available", e)
+                            messenger.show(pickerUnavailable)
+                        }
                     },
                     text = { Text(stringResource(R.string.import_lab_pdf)) },
                     icon = { IconUpload() },
                 )
                 FloatingActionButtonMenuItem(
-                    onClick = {
-                        viewModel.startMedicationDraft()
-                        openAdd(Route.EditMedication())
-                    },
+                    onClick = { viewModel.startMedicationDraft(); openAdd(Route.EditMedication()) },
                     text = { Text(stringResource(R.string.add_medication)) },
                     icon = { IconMedication() },
                 )
@@ -222,7 +216,14 @@ fun MedicalPage(backStack: NavBackStack<Route>, viewModel: MedicalViewModel) {
         } else if (!phrGranted) {
             item(key = "medical-phr-permission") {
                 MedicalPhrPermissionCard(
-                    onRequest = { requestPhrPermissions.launch(PersonalHealthRecords.PERMISSIONS) },
+                    onRequest = {
+                        try {
+                            requestPhrPermissions.launch(PersonalHealthRecords.PERMISSIONS)
+                        } catch (e: ActivityNotFoundException) {
+                            Log.status("MedicalPage", "No Health Connect permission handler available", e)
+                            messenger.show(phrUnavailable)
+                        }
+                    },
                 )
             }
         }
@@ -232,7 +233,6 @@ fun MedicalPage(backStack: NavBackStack<Route>, viewModel: MedicalViewModel) {
                 backStack = backStack,
                 viewModel = viewModel,
                 isExpanded = CATEGORY_ABOUT_YOU in expanded,
-                // About you always has its questions, so there is always something to open.
                 onToggle = { toggle(CATEGORY_ABOUT_YOU, true) },
             )
         }
@@ -249,9 +249,9 @@ fun MedicalPage(backStack: NavBackStack<Route>, viewModel: MedicalViewModel) {
                 val deleteLabel = stringResource(R.string.a11y_delete_vaccination)
                 SwipeActionsBox(
                     enableStartToEnd = false,
-                    onEndToStart = { pendingVaccinationDelete = entry },
+                    onEndToStart = { pendingVaccinationDeleteId = entry.id },
                     accessibilityActions = listOf(
-                        CustomAccessibilityAction(deleteLabel) { pendingVaccinationDelete = entry; true },
+                        CustomAccessibilityAction(deleteLabel) { pendingVaccinationDeleteId = entry.id; true },
                     ),
                 ) {
                     HealthRow(
@@ -280,18 +280,16 @@ fun MedicalPage(backStack: NavBackStack<Route>, viewModel: MedicalViewModel) {
                 val deleteLabel = stringResource(R.string.a11y_delete_allergy)
                 SwipeActionsBox(
                     enableStartToEnd = false,
-                    onEndToStart = { pendingAllergyDelete = entry },
+                    onEndToStart = { pendingAllergyDeleteId = entry.id },
                     accessibilityActions = listOf(
-                        CustomAccessibilityAction(deleteLabel) { pendingAllergyDelete = entry; true },
+                        CustomAccessibilityAction(deleteLabel) { pendingAllergyDeleteId = entry.id; true },
                     ),
                 ) {
                     HealthRow(
                         headline = entry.displayName,
                         leadingIcon = { modifier, tint -> IconWarning(modifier, tint) },
                         leadingTint = HealthColors.Medical,
-                        trailing = {
-                            entry.onsetAt?.let { Text(medicalDateString(it)) }
-                        },
+                        trailing = { entry.onsetAt?.let { Text(medicalDateString(it)) } },
                         onClick = {
                             viewModel.startAllergyDraft(entry.id)
                             backStack.add(Route.EditAllergy(entry.id))
@@ -310,7 +308,7 @@ fun MedicalPage(backStack: NavBackStack<Route>, viewModel: MedicalViewModel) {
                     viewModel.startConditionDraft(id)
                     backStack.add(Route.EditCondition(id))
                 },
-                onDelete = { pendingConditionDelete = it },
+                onDelete = { pendingConditionDeleteId = it.id },
             )
         }
 
@@ -323,7 +321,7 @@ fun MedicalPage(backStack: NavBackStack<Route>, viewModel: MedicalViewModel) {
                     viewModel.startLabDraft(id)
                     backStack.add(Route.EditLabResult(id))
                 },
-                onDelete = { pendingLabDelete = it },
+                onDelete = { pendingLabDeleteId = it.id },
             )
         }
 
@@ -338,7 +336,7 @@ fun MedicalPage(backStack: NavBackStack<Route>, viewModel: MedicalViewModel) {
                     viewModel.startMedicationDraft(id)
                     backStack.add(Route.EditMedication(id))
                 },
-                onDelete = { pendingMedicationDelete = it },
+                onDelete = { pendingMedicationDeleteId = it.id },
                 onTakeDose = { viewModel.recordDoseTaken(it) },
             )
         }

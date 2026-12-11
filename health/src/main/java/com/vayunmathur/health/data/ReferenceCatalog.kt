@@ -506,13 +506,13 @@ object ReferenceCatalog {
                 decompressAsset()
                 swapInDatabase(asset)
                 Result.success(asset)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                partDbFile.delete()
+                _status.value = installedMeta()?.let { Status.Ready(it) } ?: Status.Absent
+                throw e
             } catch (e: Exception) {
                 partDbFile.delete()
                 Log.error(TAG, "Unpack failed", e)
-                if (e is kotlinx.coroutines.CancellationException) {
-                    _status.value = installedMeta()?.let { Status.Ready(it) } ?: Status.Absent
-                    throw e
-                }
                 fail(e.message ?: "Couldn't prepare the medical catalogue")
             }
         }
@@ -599,7 +599,8 @@ object ReferenceCatalog {
 
     private fun closeHandle() {
         synchronized(lock) {
-            try { handle?.close() } catch (_: Exception) {}
+            runCatching { handle?.close() }
+                .onFailure { Log.status(TAG, "Failed to close medical catalogue handle", it) }
             handle = null
         }
     }

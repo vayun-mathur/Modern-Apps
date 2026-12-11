@@ -233,9 +233,13 @@ object FoodDatabase {
         }
     }
 
+    private fun closeQuietly(label: String, close: () -> Unit) {
+        runCatching(close).onFailure { Log.status(TAG, "Failed to close $label", it) }
+    }
+
     private fun closeHandle() {
         synchronized(lock) {
-            try { handle?.close() } catch (_: Exception) {}
+            closeQuietly("food database handle") { handle?.close() }
             handle = null
         }
     }
@@ -494,9 +498,7 @@ object FoodDatabase {
 
         fun readString(): String = String(readBlob(), Charsets.UTF_8)
 
-        override fun close() {
-            try { stream.close() } catch (_: Exception) {}
-        }
+        override fun close() = closeQuietly("food database section stream") { stream.close() }
     }
 
     /**
@@ -554,7 +556,7 @@ object FoodDatabase {
             // journal mode of OFF does not survive cleanly.
             db.rawExecSQL("PRAGMA journal_mode = DELETE")
         } finally {
-            try { db.close() } catch (_: Exception) {}
+            closeQuietly("built food database") { db.close() }
         }
     }
 
@@ -626,12 +628,7 @@ object FoodDatabase {
                 onRow,
             )
         } finally {
-            sections.forEach { section ->
-                try {
-                    section.close()
-                } catch (_: Exception) {
-                }
-            }
+            sections.forEach { section -> closeQuietly("section reader") { section.close() } }
         }
     }
 
@@ -730,14 +727,15 @@ object FoodDatabase {
                 partBinFile.delete()
                 swapInDatabase(asset)
                 Result.success(asset)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                partBinFile.delete()
+                partDbFile.delete()
+                _status.value = installedMeta()?.let { Status.Ready(it) } ?: Status.Absent
+                throw e
             } catch (e: Exception) {
                 partBinFile.delete()
                 partDbFile.delete()
                 Log.error(TAG, "Build Error: ${e.message}", e)
-                if (e is kotlinx.coroutines.CancellationException) {
-                    _status.value = installedMeta()?.let { Status.Ready(it) } ?: Status.Absent
-                    throw e
-                }
                 fail(e.message ?: "Couldn't prepare the food database")
             }
         }

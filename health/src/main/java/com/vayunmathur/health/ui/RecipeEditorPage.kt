@@ -27,6 +27,7 @@ import com.vayunmathur.health.data.ServingUnit
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.IconAdd
 import com.vayunmathur.library.ui.IconButton
@@ -56,9 +57,9 @@ fun RecipeEditorPage(backStack: NavBackStack<Route>, viewModel: HealthViewModel,
     // Saveable so process death restores an in-progress name instead of losing the draft.
     var recipeName by rememberSaveable(recipeId) { mutableStateOf("") }
     var recipeIngredients by remember { mutableStateOf(listOf<RecipeIngredientData>()) }
-    var showSearch by remember { mutableStateOf(false) }
+    var showSearch by rememberSaveable(recipeId) { mutableStateOf(false) }
     var editingIngredientData by remember { mutableStateOf<RecipeIngredientData?>(null) }
-    var isAddingNewIngredient by remember { mutableStateOf(false) }
+    var isAddingNewIngredient by rememberSaveable(recipeId) { mutableStateOf(false) }
     // Guards against repeated taps launching multiple saves (which created
     // duplicate recipes and popped the back stack more than once).
     var saving by remember { mutableStateOf(false) }
@@ -93,29 +94,33 @@ fun RecipeEditorPage(backStack: NavBackStack<Route>, viewModel: HealthViewModel,
         )
     }
 
-    if (editingIngredientData != null) {
+    val currentEditing = editingIngredientData
+    if (currentEditing != null) {
         IngredientQuantityDialog(
             viewModel = viewModel,
-            ingredient = editingIngredientData!!.ingredient,
-            initialQuantity = editingIngredientData!!.quantity,
-            initialUnit = editingIngredientData!!.unit,
+            ingredient = currentEditing.ingredient,
+            initialQuantity = currentEditing.quantity,
+            initialUnit = currentEditing.unit,
             onDismiss = {
                 editingIngredientData = null
                 isAddingNewIngredient = false
             },
             onConfirm = { quantity, unit ->
                 if (isAddingNewIngredient) {
-                    recipeIngredients = recipeIngredients + RecipeIngredientData(editingIngredientData!!.ingredient, unit, quantity)
+                    recipeIngredients = recipeIngredients +
+                        RecipeIngredientData(currentEditing.ingredient, unit, quantity)
                 } else {
                     recipeIngredients = recipeIngredients.map {
-                        if (it === editingIngredientData) {
+                        if (it === currentEditing) {
                             RecipeIngredientData(it.ingredient, unit, quantity)
-                        } else it
+                        } else {
+                            it
+                        }
                     }
                 }
                 editingIngredientData = null
                 isAddingNewIngredient = false
-            }
+            },
         )
     }
 
@@ -163,7 +168,8 @@ internal fun RecipeEditorContent(
     onSave: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.padding(16.dp).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    DesktopMaxWidthContainer(modifier = modifier) {
+        Column(modifier = Modifier.padding(16.dp).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         OutlinedTextField(
             value = recipeName,
             onValueChange = onRecipeNameChange,
@@ -181,7 +187,7 @@ internal fun RecipeEditorContent(
             }
         }
         LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            itemsIndexed(recipeIngredients, key = { index, it -> "${it.ingredient.id}:$index" }) { _, riData ->
+            itemsIndexed(recipeIngredients, key = { index, item -> "${item.ingredient.id}:$index" }) { _, riData ->
                 Card(modifier = Modifier.fillMaxWidth().clickable { onEditIngredient(riData) }) {
                     Row(modifier = Modifier.padding(8.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
@@ -202,6 +208,7 @@ internal fun RecipeEditorContent(
         }
         Button(onClick = onSave, modifier = Modifier.fillMaxWidth(), enabled = saveEnabled) {
             Text(stringResource(R.string.save_recipe))
+        }
         }
     }
 }

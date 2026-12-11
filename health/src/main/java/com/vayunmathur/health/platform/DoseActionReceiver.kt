@@ -3,14 +3,19 @@ package com.vayunmathur.health.platform
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import com.vayunmathur.library.log.Log
 import com.vayunmathur.health.data.HealthRepository
+import com.vayunmathur.health.intents.HealthIntentContract
 import com.vayunmathur.health.notifications.DoseNotification
 import com.vayunmathur.health.service.DoseSoundService
+import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 
 /**
  * Handles Taken and Snooze, from either the notification actions or the full-screen reminder.
@@ -24,16 +29,18 @@ class DoseActionReceiver : BroadcastReceiver() {
     // Health Connect client throw undocumented RuntimeExceptions (not just declared ones).
     @Suppress("TooGenericExceptionCaught")
     override fun onReceive(context: Context, intent: Intent) {
-        val scheduleId = intent.getStringExtra(DoseScheduler.EXTRA_SCHEDULE_ID) ?: return
-        val medicationId = intent.getStringExtra(DoseScheduler.EXTRA_MEDICATION_ID) ?: return
+        val payload = HealthIntentContract.parseDoseAction(intent) ?: return
 
         stopRinging(context)
 
-        when (intent.action) {
-            ACTION_TAKEN -> recordTaken(context, medicationId)
+        when (payload.action) {
+            ACTION_TAKEN -> recordTaken(context, payload.medicationId)
             ACTION_SNOOZE -> {
-                DoseScheduler.armSnooze(context, scheduleId, medicationId, SNOOZE_MS)
-                Log.status(TAG, "Dose for $medicationId snoozed for ${SNOOZE_MS / MS_PER_MINUTE} minutes")
+                DoseScheduler.armSnooze(context, payload.scheduleId, payload.medicationId, SNOOZE_MS)
+                Log.status(
+                    TAG,
+                    "Dose for ${payload.medicationId} snoozed for ${SNOOZE_MS / MS_PER_MINUTE} minutes",
+                )
             }
         }
     }
@@ -51,14 +58,22 @@ class DoseActionReceiver : BroadcastReceiver() {
     private fun recordTaken(context: Context, medicationId: String) {
         val repository = HealthRepository.get(context)
         val pendingResult = goAsync()
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+        val receiverScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        receiverScope.launch {
             try {
-                PersonalHealthRecords.ensureInitialized(context)
-                repository.recordDose(medicationId)
-                Log.status(TAG, "Dose taken for $medicationId")
+                withTimeout(RECEIVER_TIMEOUT_MS) {
+                    PersonalHealthRecords.ensureInitialized(context)
+                    repository.recordDose(medicationId)
+                    Log.status(TAG, "Dose taken for $medicationId")
+                }
+            } catch (e: TimeoutCancellationException) {
+                Log.error(TAG, "Timed out recording dose for $medicationId", e)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.error(TAG, "Could not record the dose for $medicationId", e)
             } finally {
+                receiverScope.cancel()
                 pendingResult.finish()
             }
         }
@@ -87,5 +102,6 @@ class DoseActionReceiver : BroadcastReceiver() {
 
         private const val TAG = "DoseActionReceiver"
         private const val MS_PER_MINUTE = 60_000
+        private const val RECEIVER_TIMEOUT_MS = 9_000L
     }
 }

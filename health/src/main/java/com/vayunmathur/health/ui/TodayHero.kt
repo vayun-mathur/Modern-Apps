@@ -15,6 +15,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.health.R
@@ -50,8 +53,16 @@ internal fun ActivityRingsHero(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(20.dp),
         ) {
+            val ringsSummary = stringResource(
+                R.string.a11y_activity_rings_summary,
+                stepsToday,
+                activeCaloriesToday,
+                mindfulnessToday,
+            )
             Box(
-                modifier = Modifier.size(140.dp),
+                modifier = Modifier
+                    .size(140.dp)
+                    .clearAndSetSemantics { contentDescription = ringsSummary },
                 contentAlignment = Alignment.Center,
             ) {
                 ActivityRingsTrio(
@@ -95,7 +106,10 @@ private fun RingLegendItem(
     value: String,
     unit: String,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier = Modifier.semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Surface(
             modifier = Modifier.size(10.dp),
             shape = CircleShape,

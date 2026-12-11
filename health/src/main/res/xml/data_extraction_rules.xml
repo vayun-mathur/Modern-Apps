@@ -7,12 +7,15 @@
       MedicalAttachment rows. Irreplaceable user data.
     * files/food.db, food.db.part, food.bin.part, food.bin.meta.json —
       Open Food Facts index unpacked from a bundled asset. Fully regenerable.
+    * files/catalog.db, catalog.db.part, catalog.db.meta.json —
+      Medical terminology catalogue unpacked from a bundled asset. Fully regenerable.
     * files/datastore_default.preferences_pb — Health Connect sync
       bookkeeping. Regenerable; restoring it on a new device would skip
       re-importing records Health Connect there does not have yet.
     * shared_prefs/secure_prefs.xml — SQLCipher passphrase wrapped by a
       non-exportable AndroidKeyStore key.
-    * shared_prefs/sync.xml — declared in HealthAPI but never read or written.
+    * shared_prefs/sync.xml — Device-specific Health Connect PHR data source
+      IDs managed by HealthPrefs. Regenerable on the new device.
 
   passwords-db is excluded from both sections: it is SQLCipher-encrypted
   under a passphrase wrapped by a key that never leaves the old device, so a
@@ -46,6 +49,9 @@
         <exclude domain="file" path="food.db.part" />
         <exclude domain="file" path="food.bin.part" />
         <exclude domain="file" path="food.bin.meta.json" />
+        <exclude domain="file" path="catalog.db" />
+        <exclude domain="file" path="catalog.db.part" />
+        <exclude domain="file" path="catalog.db.meta.json" />
         <exclude domain="file" path="datastore_default.preferences_pb" />
         <include domain="database" path="." />
         <exclude domain="database" path="passwords-db" />
@@ -54,6 +60,7 @@
         <exclude domain="database" path="passwords-db-journal" />
         <include domain="sharedpref" path="." />
         <exclude domain="sharedpref" path="secure_prefs.xml" />
+        <exclude domain="sharedpref" path="sync.xml" />
         <include domain="external" path="." />
     </cloud-backup>
     <device-transfer>
@@ -63,6 +70,9 @@
         <exclude domain="file" path="food.db.part" />
         <exclude domain="file" path="food.bin.part" />
         <exclude domain="file" path="food.bin.meta.json" />
+        <exclude domain="file" path="catalog.db" />
+        <exclude domain="file" path="catalog.db.part" />
+        <exclude domain="file" path="catalog.db.meta.json" />
         <exclude domain="file" path="datastore_default.preferences_pb" />
         <include domain="database" path="." />
         <exclude domain="database" path="passwords-db" />
@@ -71,6 +81,7 @@
         <exclude domain="database" path="passwords-db-journal" />
         <include domain="sharedpref" path="." />
         <exclude domain="sharedpref" path="secure_prefs.xml" />
+        <exclude domain="sharedpref" path="sync.xml" />
         <include domain="external" path="." />
     </device-transfer>
 </data-extraction-rules>

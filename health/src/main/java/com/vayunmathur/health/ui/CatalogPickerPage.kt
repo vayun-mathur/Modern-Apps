@@ -15,6 +15,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -31,6 +32,7 @@ import com.vayunmathur.health.platform.MedicalViewModel
 import com.vayunmathur.health.platform.buildLabCatalog
 import com.vayunmathur.health.platform.ensureLabCatalogEntry
 import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.ScaffoldSearch
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.ListItem
@@ -83,7 +85,7 @@ fun CatalogPickerPage(
     route: Route.CatalogPicker,
 ) {
     val context = LocalContext.current
-    var query by remember { mutableStateOf("") }
+    var query by rememberSaveable(route.kind, route.ingredient) { mutableStateOf("") }
 
     val catalogStatus by ReferenceCatalog.status.collectAsState()
 
@@ -92,7 +94,7 @@ fun CatalogPickerPage(
     }
 
     // Debounced search: wait for a typing pause; clearing is instant.
-    var settledQuery by remember { mutableStateOf("") }
+    var settledQuery by rememberSaveable(route.kind, route.ingredient) { mutableStateOf("") }
     LaunchedEffect(query) {
         if (query.isEmpty()) {
             settledQuery = ""
@@ -200,7 +202,8 @@ fun CatalogPickerPage(
         ),
         onNavigateBack = { backStack.pop() },
     ) { padding ->
-        Column(modifier = Modifier.padding(padding)) {
+        DesktopMaxWidthContainer(modifier = Modifier.padding(padding)) {
+        Column {
 
             val notice = when {
                 route.kind == CatalogKind.Vaccine -> null
@@ -323,6 +326,7 @@ fun CatalogPickerPage(
                     }
                 }
             }
+        }
         }
     }
 }

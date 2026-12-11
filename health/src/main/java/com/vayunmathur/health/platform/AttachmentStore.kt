@@ -4,6 +4,7 @@ package com.vayunmathur.health.platform
 
 import android.content.Context
 import android.net.Uri
+import com.vayunmathur.health.intents.HealthIntentContract
 import com.vayunmathur.library.log.Log
 import androidx.core.content.FileProvider
 import com.vayunmathur.library.util.IntentHelper
@@ -35,7 +36,12 @@ object AttachmentStore {
     private fun dir(context: Context): File =
         File(context.filesDir, DIR).apply { mkdirs() }
 
-    fun fileFor(context: Context, fileName: String): File = File(dir(context), fileName)
+    fun fileFor(context: Context, fileName: String): File {
+        val safeName = requireNotNull(HealthIntentContract.sanitizeStorageFileName(fileName)) {
+            "Invalid attachment filename"
+        }
+        return File(dir(context), safeName)
+    }
 
     /** A shareable Uri for [fileName], for handing to an external viewer. */
     fun uriFor(context: Context, fileName: String): Uri = FileProvider.getUriForFile(
@@ -65,10 +71,12 @@ object AttachmentStore {
         }
     }
 
+    @Suppress("TooGenericExceptionCaught")
     fun delete(context: Context, fileName: String) {
         try {
             fileFor(context, fileName).delete()
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.status(TAG, "Could not delete attachment file", e)
         }
     }
 

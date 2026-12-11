@@ -12,12 +12,14 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.vayunmathur.health.data.Ingredient
 import com.vayunmathur.library.ui.AlertDialog
@@ -54,12 +56,12 @@ fun IngredientSearchDialog(
     onDismiss: () -> Unit,
     onIngredientSelected: (Ingredient) -> Unit
 ) {
-    var query by remember { mutableStateOf("") }
+    var query by rememberSaveable { mutableStateOf("") }
     var remoteResults by remember { mutableStateOf(listOf<com.vayunmathur.health.data.FoodSearchAPI.SearchResult>()) }
     var localResults by remember { mutableStateOf(listOf<Ingredient>()) }
     var isSearching by remember { mutableStateOf(false) }
     var isFetchingData by remember { mutableStateOf(false) }
-    var hasSearched by remember { mutableStateOf(false) }
+    var hasSearched by rememberSaveable { mutableStateOf(false) }
     val foodDbStatus by viewModel.foodDatabaseStatus.collectAsState()
     val scope = rememberCoroutineScope()
 
@@ -73,6 +75,12 @@ fun IngredientSearchDialog(
             localResults = results.local
             hasSearched = true
             isSearching = false
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        if (hasSearched && query.isNotBlank() && remoteResults.isEmpty() && localResults.isEmpty()) {
+            runSearch()
         }
     }
 

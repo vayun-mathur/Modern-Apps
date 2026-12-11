@@ -2,9 +2,15 @@ package com.vayunmathur.health.ui.components
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.vayunmathur.health.R
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconChevronRight
 import com.vayunmathur.library.ui.IconClose
@@ -33,8 +39,12 @@ fun PickerField(
     enabled: Boolean = true,
     onClear: (() -> Unit)? = null,
 ) {
+    val clearLabel = stringResource(R.string.a11y_clear_field, label)
     OutlinedCard(
-        modifier = modifier.fillMaxWidth().clickable(enabled = enabled, onClick = onClick),
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(enabled = enabled, onClick = onClick),
     ) {
         ListItem(
             overlineContent = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
@@ -51,9 +61,13 @@ fun PickerField(
                 }
             },
             trailingContent = {
-                SwappedContent(state = enabled && onClear != null && value.isNotBlank()) { showClear ->
-                    if (showClear) {
-                        IconButton(onClick = onClear!!) { IconClose() }
+                val clearAction = if (enabled && value.isNotBlank()) onClear else null
+                SwappedContent(state = clearAction != null) { showClear ->
+                    if (showClear && clearAction != null) {
+                        IconButton(
+                            onClick = clearAction,
+                            modifier = Modifier.semantics { contentDescription = clearLabel },
+                        ) { IconClose() }
                     } else {
                         IconChevronRight()
                     }

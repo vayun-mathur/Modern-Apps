@@ -13,6 +13,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.vayunmathur.health.data.Ingredient
 import com.vayunmathur.health.data.ServingUnit
@@ -32,6 +33,11 @@ import androidx.compose.foundation.text.KeyboardOptions
 import com.vayunmathur.library.ui.R as UiR
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -48,10 +54,13 @@ fun IngredientQuantityDialog(
     onDismiss: () -> Unit,
     onConfirm: (Double, ServingUnit) -> Unit
 ) {
-    var quantityStr by remember(ingredient.id, initialQuantity) { mutableStateOf(initialQuantity.toString()) }
-    var selectedUnit by remember(ingredient.id, initialUnit) { mutableStateOf(initialUnit) }
+    var quantityStr by rememberSaveable(ingredient.id, initialQuantity) { mutableStateOf(initialQuantity.toString()) }
+    var selectedUnitName by rememberSaveable(ingredient.id, initialUnit.name) { mutableStateOf(initialUnit.name) }
     var unitExpanded by remember { mutableStateOf(false) }
     var availableUnits by remember { mutableStateOf(listOf<ServingUnit>()) }
+    val selectedUnit = remember(availableUnits, selectedUnitName, initialUnit) {
+        availableUnits.find { it.name == selectedUnitName } ?: initialUnit
+    }
     val parsedQuantity = quantityStr.trim().toDoubleOrNull()
     val isQuantityValid = parsedQuantity != null && parsedQuantity.isFinite() && parsedQuantity > 0
 
@@ -68,7 +77,6 @@ fun IngredientQuantityDialog(
         } else unitsWithCurrent
 
         availableUnits = finalUnits
-        selectedUnit = finalUnits.find { it.name == initialUnit.name } ?: initialUnit
     }
 
     AlertDialog(
@@ -103,7 +111,10 @@ fun IngredientQuantityDialog(
                         singleLine = true,
                         label = { Text(stringResource(R.string.field_unit)) },
                         trailingIcon = {
-                            IconButton(onClick = { unitExpanded = true }) {
+                            IconButton(
+                                onClick = { unitExpanded = true },
+                                modifier = Modifier.clearAndSetSemantics {},
+                            ) {
                                 IconArrowDropDown()
                             }
                         },
@@ -117,7 +128,7 @@ fun IngredientQuantityDialog(
                             SelectableDropdownMenuItem(
                                 selected = unit == selectedUnit,
                                 onClick = {
-                                    selectedUnit = unit
+                                    selectedUnitName = unit.name
                                     unitExpanded = false
                                 },
                                 text = { Text(unit.name) },
@@ -125,7 +136,16 @@ fun IngredientQuantityDialog(
                             )
                         }
                     }
-                    Box(Modifier.matchParentSize().clickable { unitExpanded = true })
+                    val unitDescription = stringResource(R.string.a11y_select_unit, selectedUnit.name)
+                    Box(
+                        Modifier
+                            .matchParentSize()
+                            .clickable { unitExpanded = true }
+                            .semantics {
+                                role = Role.DropdownList
+                                contentDescription = unitDescription
+                            },
+                    )
                 }
             }
         },

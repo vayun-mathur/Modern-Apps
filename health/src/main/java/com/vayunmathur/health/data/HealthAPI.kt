@@ -23,6 +23,7 @@ import androidx.health.connect.client.units.Volume
 import com.vayunmathur.health.data.HealthRepository
 import com.vayunmathur.health.data.Record
 import com.vayunmathur.health.data.RecordType
+import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.library.util.Tuple3
 import kotlin.reflect.KClass
 import kotlin.time.Instant
@@ -45,7 +46,7 @@ object HealthAPI {
     fun init(healthConnectClient: HealthConnectClient, context: Context, repository: HealthRepository) {
         this.healthConnectClient = healthConnectClient
         this.repository = repository
-        preferences = context.getSharedPreferences("sync", Context.MODE_PRIVATE)
+        preferences = HealthPrefs.syncPreferences(context)
     }
 
     /**
@@ -56,7 +57,7 @@ object HealthAPI {
     fun initLocal(context: Context, repository: HealthRepository) {
         this.healthConnectClient = null
         this.repository = repository
-        preferences = context.getSharedPreferences("sync", Context.MODE_PRIVATE)
+        preferences = HealthPrefs.syncPreferences(context)
     }
 
     private fun repo(): HealthRepository = checkNotNull(repository) {
@@ -102,6 +103,7 @@ object HealthAPI {
             throw e
         } catch (e: Exception) {
             Log.error("HealthAPI", "Failed to delete record from Health Connect", e)
+            AppMessages.show("Deleted locally; couldn\u2019t sync removal to Health Connect.")
         }
     }
 
@@ -117,7 +119,7 @@ object HealthAPI {
     // The SDK throws undocumented RuntimeExceptions, not just declared ones.
     @Suppress("TooGenericExceptionCaught")
     suspend fun writeHealthRecord(record: Record) {
-        Log.dev("HealthAPI", "writeHealthRecord: type=${record.type}, metadata=${record.metadata}")
+        Log.dev("HealthAPI", "writeHealthRecord: type=${record.type}")
         try {
             val hcRecord: androidx.health.connect.client.records.Record = when (record.type) {
                 RecordType.Nutrition -> nutritionRecord(record) ?: return
@@ -148,6 +150,7 @@ object HealthAPI {
             throw e
         } catch (e: Exception) {
             Log.error("HealthAPI", "Failed to write record to Health Connect", e)
+            AppMessages.show("Saved locally; couldn\u2019t sync to Health Connect.")
         }
     }
 

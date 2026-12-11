@@ -3,7 +3,6 @@
 package com.vayunmathur.health.platform
 
 import android.content.Context
-import android.content.Intent
 import android.net.Uri
 import androidx.lifecycle.viewModelScope
 import com.vayunmathur.health.data.LabDocument
@@ -17,8 +16,12 @@ import com.vayunmathur.health.domain.LabCatalogMatcher
 import com.vayunmathur.health.domain.LabCatalogSource
 import com.vayunmathur.health.domain.LabExtraction
 import com.vayunmathur.health.domain.LabExtractionParser
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.ui.ExternalIntents
+import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.sdk.openassistant.OpenAssistant
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -97,9 +100,12 @@ fun MedicalViewModel.startLabPdfImport(uri: Uri) {
                 failures = failures,
             )
         } catch (e: kotlinx.coroutines.CancellationException) {
-            LabDocumentStore.delete(app, imported.fileName)
+            withContext(NonCancellable + Dispatchers.IO) {
+                LabDocumentStore.delete(app, imported.fileName)
+            }
             throw e
         } catch (e: Exception) {
+            Log.error("MedicalLabImportOps", "Lab PDF import failed", e)
             failLabImport(app, imported.fileName, e.message ?: "Lab PDF import failed.")
         }
     }
@@ -150,8 +156,10 @@ internal suspend fun extractLabResults(
     return LabPageExtraction(results, failures, rejected)
 }
 
-private fun MedicalViewModel.failLabImport(app: Context, fileName: String?, message: String) {
-    fileName?.let { LabDocumentStore.delete(app, it) }
+private suspend fun MedicalViewModel.failLabImport(app: Context, fileName: String?, message: String) {
+    if (fileName != null) {
+        withContext(Dispatchers.IO) { LabDocumentStore.delete(app, fileName) }
+    }
     labImportStateFlow.value = MedicalViewModel.LabImportState(
         phase = MedicalViewModel.LabImportPhase.Failed, error = message,
     )
@@ -212,84 +220,110 @@ fun MedicalViewModel.removeExtractedResult(index: Int) {
 
 fun MedicalViewModel.cancelLabImport() {
     val state = labImportStateFlow.value
-    if (state.fileName.isNotBlank()) {
-        LabDocumentStore.delete(getApplication(), state.fileName)
-    }
     labImportStateFlow.value = MedicalViewModel.LabImportState()
+    if (state.fileName.isNotBlank()) {
+        val app = getApplication<android.app.Application>()
+        viewModelScope.launch(Dispatchers.IO) {
+            LabDocumentStore.delete(app, state.fileName)
+        }
+    }
 }
 
 /** The only writer in the import flow. Dedupe: same normalized test + date + value is skipped. */
+@Suppress("TooGenericExceptionCaught")
 fun MedicalViewModel.confirmLabImport() {
     val state = labImportStateFlow.value
     if (state.phase != MedicalViewModel.LabImportPhase.Review) return
     // Atomically leave Review before launching so a double-tap cannot run two imports concurrently.
     if (!labImportStateFlow.compareAndSet(state, MedicalViewModel.LabImportState())) return
     viewModelScope.launch {
-        val catalog = buildLabCatalog().toMutableList()
-        val existingKeys = repository.getLabResultsFlow().first().map { entry ->
-            LabExtraction.dedupeKey(
-                ExtractedLabResult(
-                    entry.displayName, entry.value, entry.valueText, entry.unit,
-                    entry.referenceLow, entry.referenceHigh,
-                    entry.takenAt.toLocalDate(), entry.panel, entry.sourcePage ?: 0,
-                ),
-            )
-        }.toMutableSet()
-        repository.upsertLabDocument(
-            LabDocument(
-                id = state.documentId, fileName = state.fileName, displayName = state.displayName,
-                sizeBytes = LabDocumentStore.fileFor(getApplication(), state.fileName).length(),
-                pageCount = state.pageCount, importedAt = Instant.now(),
-            ),
-        )
-        val fallbackDate = today()
-        for (result in state.results) {
-            val effectiveDate = result.date ?: fallbackDate
-            val key = LabExtraction.dedupeKey(result.copy(date = effectiveDate))
-            if (key in existingKeys) continue
-            existingKeys += key
-            val match = LabCatalogMatcher.match(result.name, catalog)
-            if (match == null) {
-                val trimmedName = result.name.trim()
-                repository.upsertLabCatalogEntry(
-                    LabTestCatalogEntry(
-                        id = Uuid.random().toString(), displayName = trimmedName,
-                        unit = result.unit, referenceLow = result.referenceLow,
-                        referenceHigh = result.referenceHigh, panel = result.panel,
+        try {
+            val catalog = buildLabCatalog().toMutableList()
+            val existingKeys = repository.getLabResultsFlow().first().map { entry ->
+                LabExtraction.dedupeKey(
+                    ExtractedLabResult(
+                        entry.displayName, entry.value, entry.valueText, entry.unit,
+                        entry.referenceLow, entry.referenceHigh,
+                        entry.takenAt.toLocalDate(), entry.panel, entry.sourcePage ?: 0,
                     ),
                 )
-                catalog += LabCatalogEntry(
-                    name = trimmedName, unit = result.unit,
-                    referenceLow = result.referenceLow, referenceHigh = result.referenceHigh,
-                    panel = result.panel, source = LabCatalogSource.Custom,
-                )
+            }.toMutableSet()
+            val sizeBytes = withContext(Dispatchers.IO) {
+                LabDocumentStore.fileFor(getApplication(), state.fileName).length()
             }
-            val entry = LabResultEntry(
-                id = Uuid.random().toString(),
-                loincCode = match?.loincCode,
-                displayName = match?.name ?: result.name.trim(),
-                value = result.value, valueText = result.valueText,
-                unit = result.unit ?: match?.unit,
-                referenceLow = result.referenceLow ?: match?.referenceLow,
-                referenceHigh = result.referenceHigh ?: match?.referenceHigh,
-                takenAt = effectiveDate.toInstant(),
-                sourceDocumentId = state.documentId, sourcePage = result.page, panel = result.panel,
+            repository.upsertLabDocument(
+                LabDocument(
+                    id = state.documentId, fileName = state.fileName, displayName = state.displayName,
+                    sizeBytes = sizeBytes,
+                    pageCount = state.pageCount, importedAt = Instant.now(),
+                ),
             )
-            repository.upsertLabResult(entry)
-            repository.markPending(MedicalKind.LabResult, entry.id)
-            mirrorLabResult(entry.id)
+            val fallbackDate = today()
+            for (result in state.results) {
+                val effectiveDate = result.date ?: fallbackDate
+                val key = LabExtraction.dedupeKey(result.copy(date = effectiveDate))
+                if (key in existingKeys) continue
+                existingKeys += key
+                val match = LabCatalogMatcher.match(result.name, catalog)
+                if (match == null) {
+                    val trimmedName = result.name.trim()
+                    repository.upsertLabCatalogEntry(
+                        LabTestCatalogEntry(
+                            id = Uuid.random().toString(), displayName = trimmedName,
+                            unit = result.unit, referenceLow = result.referenceLow,
+                            referenceHigh = result.referenceHigh, panel = result.panel,
+                        ),
+                    )
+                    catalog += LabCatalogEntry(
+                        name = trimmedName, unit = result.unit,
+                        referenceLow = result.referenceLow, referenceHigh = result.referenceHigh,
+                        panel = result.panel, source = LabCatalogSource.Custom,
+                    )
+                }
+                val entry = LabResultEntry(
+                    id = Uuid.random().toString(),
+                    loincCode = match?.loincCode,
+                    displayName = match?.name ?: result.name.trim(),
+                    value = result.value, valueText = result.valueText,
+                    unit = result.unit ?: match?.unit,
+                    referenceLow = result.referenceLow ?: match?.referenceLow,
+                    referenceHigh = result.referenceHigh ?: match?.referenceHigh,
+                    takenAt = effectiveDate.toInstant(),
+                    sourceDocumentId = state.documentId, sourcePage = result.page, panel = result.panel,
+                )
+                repository.upsertLabResult(entry)
+                repository.markPending(MedicalKind.LabResult, entry.id)
+                mirrorLabResult(entry.id)
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.error("MedicalLabImportOps", "Could not save imported lab results", e)
+            AppMessages.show("Couldn\u2019t save imported lab results.")
         }
     }
 }
 
-/** Opens the source PDF in the system viewer (the pdf app when installed). */
+/**
+ * Opens the source PDF in the system viewer (the pdf app when installed).
+ * Returns `false` when the stored file is missing or cannot be opened; missing
+ * viewer apps are reported via [ExternalIntents] / [AppMessages].
+ */
 fun openLabDocument(context: Context, fileName: String): Boolean {
     if (!LabDocumentStore.exists(context, fileName)) return false
-    val intent = Intent(Intent.ACTION_VIEW).apply {
-        setDataAndType(LabDocumentStore.uriFor(context, fileName), "application/pdf")
-        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+    val uri = try {
+        LabDocumentStore.uriFor(context, fileName)
+    } catch (e: IllegalArgumentException) {
+        Log.error("MedicalLabImportOps", "Could not build FileProvider URI for lab PDF", e)
+        return false
     }
-    return runCatching { context.startActivity(intent); true }.getOrDefault(false)
+    return try {
+        ExternalIntents.openFile(context, uri, "application/pdf")
+    } catch (e: SecurityException) {
+        Log.error("MedicalLabImportOps", "Not allowed to open lab PDF", e)
+        AppMessages.show("Couldn\u2019t open lab PDF.")
+        false
+    }
 }
 
 /**
@@ -299,6 +333,8 @@ fun openLabDocument(context: Context, fileName: String): Boolean {
 fun MedicalViewModel.deleteLabDocument(document: LabDocument) {
     viewModelScope.launch {
         repository.deleteLabDocument(document)
-        LabDocumentStore.delete(getApplication(), document.fileName)
+        withContext(Dispatchers.IO) {
+            LabDocumentStore.delete(getApplication(), document.fileName)
+        }
     }
 }

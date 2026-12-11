@@ -193,7 +193,12 @@ class GetMetricSummaryIntent : AssistantIntent<HealthMetricQuery, HealthMetricSu
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
-            errorSummary(input, e.message ?: "failed to read health summary")
+            com.vayunmathur.library.log.Log.error(
+                "GetMetricSummaryIntent",
+                "Failed to read health summary",
+                e,
+            )
+            errorSummary(input, "failed to read health summary")
         }
     }
 }

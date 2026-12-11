@@ -25,7 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,8 +51,8 @@ enum class HydrationUnit(@StringRes val displayName: Int, val toLiters: Double) 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LogHydrationDialog(viewModel: HealthViewModel, initialTime: Instant? = null, onDismiss: () -> Unit) {
-    var quantityStr by remember { mutableStateOf("") }
-    var selectedUnit by remember { mutableStateOf(HydrationUnit.Liters) }
+    var quantityStr by rememberSaveable { mutableStateOf("") }
+    var selectedUnit by rememberSaveable { mutableStateOf(HydrationUnit.Liters) }
     com.vayunmathur.health.ui.dialogs.LogHydrationDialogContent(
         quantity = quantityStr,
         onQuantityChange = { quantityStr = it },

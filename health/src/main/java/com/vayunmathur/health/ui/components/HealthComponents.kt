@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -55,7 +56,7 @@ fun HealthRow(
 ) {
     val rowModifier = modifier
         .fillMaxWidth()
-        .let { if (onClick != null) it.clickable { onClick() } else it }
+        .let { if (onClick != null) it.heightIn(min = 48.dp).clickable { onClick() } else it }
         .padding(horizontal = 16.dp, vertical = 10.dp)
 
     Row(

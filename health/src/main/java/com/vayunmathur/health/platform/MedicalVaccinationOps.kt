@@ -6,6 +6,7 @@ import com.vayunmathur.health.data.MedicalAttachment
 import com.vayunmathur.health.data.MedicalKind
 import com.vayunmathur.health.data.VaccinationEntry
 import com.vayunmathur.health.domain.FhirRecords
+import com.vayunmathur.library.util.AppMessages
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -56,14 +57,21 @@ fun MedicalViewModel.saveVaccinationDraft(fallbackAttachmentName: String) {
         draft.savedAttachments
             .filter { it.id in draft.removedAttachmentIds }
             .forEach { attachment ->
-                AttachmentStore.delete(getApplication(), attachment.fileName)
+                withContext(Dispatchers.IO) {
+                    AttachmentStore.delete(getApplication(), attachment.fileName)
+                }
                 repository.deleteAttachment(attachment)
             }
 
+        var failedAttachmentCount = 0
         val stored = withContext(Dispatchers.IO) {
             draft.attachmentUris.mapNotNull { uri ->
                 AttachmentStore.import(getApplication(), uri.toUri(), fallbackAttachmentName)
+                    .also { if (it == null) failedAttachmentCount++ }
             }
+        }
+        if (failedAttachmentCount > 0) {
+            AppMessages.show("Saved vaccination; couldn\u2019t import $failedAttachmentCount attachment(s).")
         }
         val now = Instant.now()
         stored.forEach { imported ->
@@ -87,7 +95,9 @@ fun MedicalViewModel.saveVaccinationDraft(fallbackAttachmentName: String) {
 fun MedicalViewModel.deleteVaccination(entry: VaccinationEntry) {
     viewModelScope.launch {
         repository.getAttachmentsFor(entry.id).forEach { attachment ->
-            AttachmentStore.delete(getApplication(), attachment.fileName)
+            withContext(Dispatchers.IO) {
+                AttachmentStore.delete(getApplication(), attachment.fileName)
+            }
             repository.deleteAttachment(attachment)
         }
         repository.deleteVaccination(entry)

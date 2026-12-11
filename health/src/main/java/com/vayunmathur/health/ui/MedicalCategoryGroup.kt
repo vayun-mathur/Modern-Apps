@@ -1,19 +1,27 @@
 package com.vayunmathur.health.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.health.R
 import com.vayunmathur.health.ui.components.HealthRow
+import com.vayunmathur.library.ui.DesktopContentMaxWidth
 import com.vayunmathur.library.ui.ExpandVisibility
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Surface
@@ -39,30 +47,33 @@ fun MedicalCategoryGroup(
     row: @Composable (index: Int) -> Unit,
 ) {
     val attached = isExpanded && itemCount > 0
-    Column {
-        MedicalCategoryHeader(
-            title = title,
-            icon = icon,
-            attached = attached,
-            // An empty group still shows its header, so it says None rather than looking broken.
-            trailing = if (itemCount == 0) stringResource(R.string.medical_empty) else null,
-            onClick = onToggle,
-        )
-        ExpandVisibility(visible = attached) {
-            Column {
-                Spacer(Modifier.height(2.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    for (index in 0 until itemCount) {
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = medicalGroupShape(
-                                index,
-                                itemCount,
-                                flatTop = index == 0,
-                            ),
-                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        ) {
-                            row(index)
+    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+        Column(modifier = Modifier.widthIn(max = DesktopContentMaxWidth).fillMaxWidth()) {
+            MedicalCategoryHeader(
+                title = title,
+                icon = icon,
+                attached = attached,
+                expandable = itemCount > 0,
+                // An empty group still shows its header, so it says None rather than looking broken.
+                trailing = if (itemCount == 0) stringResource(R.string.medical_empty) else null,
+                onClick = onToggle,
+            )
+            ExpandVisibility(visible = attached) {
+                Column {
+                    Spacer(Modifier.height(2.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        for (index in 0 until itemCount) {
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = medicalGroupShape(
+                                    index,
+                                    itemCount,
+                                    flatTop = index == 0,
+                                ),
+                                color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            ) {
+                                row(index)
+                            }
                         }
                     }
                 }
@@ -82,6 +93,7 @@ private fun MedicalCategoryHeader(
     title: String,
     icon: @Composable (Modifier, androidx.compose.ui.graphics.Color) -> Unit,
     attached: Boolean,
+    expandable: Boolean,
     onClick: () -> Unit,
     trailing: String? = null,
 ) {
@@ -89,9 +101,20 @@ private fun MedicalCategoryHeader(
     val expandedColor = MaterialTheme.colorScheme.secondaryContainer
     val headerColor = animatedColor(if (attached) expandedColor else collapsedColor)
     val bottomRadius = animatedDp(if (attached) 4.dp else 16.dp)
+    val stateLabel = if (expandable) {
+        stringResource(if (attached) R.string.a11y_expanded else R.string.a11y_collapsed)
+    } else {
+        null
+    }
     Surface(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .semantics {
+                heading()
+                if (stateLabel != null) stateDescription = stateLabel
+            },
         shape = RoundedCornerShape(
             topStart = 16.dp,
             topEnd = 16.dp,
@@ -113,13 +136,6 @@ private fun MedicalCategoryHeader(
 
 /**
  * The segmented column shape: rounded on the outside, nearly square where rows meet.
- *
- * A local copy of the contacts-groups shape, which lives in another app module and cannot be
- * A single row is rounded all over; the first row keeps a flat top when
- * it attaches to the header above it.
- *
- * Empty categories render the header only, with a trailing None so the row reads as an answer
- * rather than a dead tap — the header still toggles, but there is nothing to expand into.
  */
 internal fun medicalGroupShape(
     index: Int,

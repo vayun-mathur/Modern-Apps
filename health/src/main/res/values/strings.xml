@@ -618,4 +618,39 @@
     <string name="decline_to_answer">I choose not to answer</string>
 
     <!-- MedicalPage: Count of records. %1$d = count -->
+
+    <!-- PermissionsRationaleActivity: Screen title for Health Connect rationale. Noun phrase -->
+    <string name="permissions_rationale_title">Health Connect permissions</string>
+    <!-- PermissionsRationaleActivity: Main heading explaining offline storage. Sentence -->
+    <string name="permissions_rationale_heading">Your health data stays on this device</string>
+    <!-- PermissionsRationaleActivity: Body explaining why Health Connect permissions are requested. Paragraph -->
+    <string name="permissions_rationale_body">Health reads and writes activity, body, sleep, nutrition, and medical records through Health Connect so your logs stay in sync on this device. No account is required and no health data is uploaded to any cloud service.</string>
+    <!-- PermissionsRationaleActivity: Button dismissing the rationale screen. Verb -->
+    <string name="permissions_rationale_close">Close</string>
+
+    <!-- ReminderToggleSection: Shown when full-screen intent settings cannot be opened. Sentence -->
+    <string name="full_screen_intent_settings_unavailable">Couldn\u2019t open full-screen alert settings.</string>
+    <!-- MedicalPage / AddVaccinationPage: Shown when no system document picker handles OpenDocument. Sentence -->
+    <string name="picker_unavailable">Couldn\u2019t open file picker.</string>
+    <!-- MedicalPage: Shown when Health Connect permission request cannot be launched. Sentence -->
+    <string name="phr_permission_unavailable">Couldn\u2019t open Health Connect permissions.</string>
+
+    <!-- Accessibility labels -->
+    <string name="a11y_clear_field">Clear <xliff:g id="field" example="Planned end date">%1$s</xliff:g></string>
+    <string name="a11y_previous_period">Previous period</string>
+    <string name="a11y_next_period">Next period</string>
+    <string name="a11y_previous_day">Previous day</string>
+    <string name="a11y_next_day">Next day</string>
+    <string name="a11y_expanded">Expanded</string>
+    <string name="a11y_collapsed">Collapsed</string>
+    <string name="a11y_record_dose_taken">Mark <xliff:g id="medication" example="Aspirin">%1$s</xliff:g> as taken</string>
+    <string name="a11y_remove_attachment">Remove <xliff:g id="file" example="card.pdf">%1$s</xliff:g></string>
+    <string name="a11y_standalone_meal_toggle">Use <xliff:g id="ingredient" example="Oats">%1$s</xliff:g> as standalone meal</string>
+    <string name="a11y_enabled">Enabled</string>
+    <string name="a11y_disabled">Disabled</string>
+    <string name="a11y_select_unit">Unit: <xliff:g id="unit" example="Liters">%1$s</xliff:g></string>
+    <string name="a11y_bar_chart_summary">Bar chart with <xliff:g id="count" example="7">%1$d</xliff:g> entries. Average <xliff:g id="avg" example="8,200">%2$s</xliff:g>, max <xliff:g id="max" example="12,000">%3$s</xliff:g>, goal <xliff:g id="goal" example="10,000">%4$s</xliff:g>.</string>
+    <string name="a11y_line_chart_summary">Line chart with <xliff:g id="count" example="7">%1$d</xliff:g> entries. Average <xliff:g id="avg" example="72">%2$s</xliff:g>, min <xliff:g id="min" example="58">%3$s</xliff:g>, max <xliff:g id="max" example="112">%4$s</xliff:g>, goal <xliff:g id="goal" example="70">%5$s</xliff:g>.</string>
+    <string name="a11y_selected_bar"><xliff:g id="label" example="Mon">%1$s</xliff:g>: <xliff:g id="value" example="8,500">%2$s</xliff:g></string>
+    <string name="a11y_activity_rings_summary">Activity rings: <xliff:g id="steps" example="8000">%1$d</xliff:g> steps, <xliff:g id="calories" example="450">%2$d</xliff:g> active calories, <xliff:g id="mindfulness" example="15">%3$d</xliff:g> mindfulness minutes</string>
 </resources>

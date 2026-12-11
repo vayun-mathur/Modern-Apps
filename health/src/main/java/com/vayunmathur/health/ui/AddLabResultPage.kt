@@ -14,6 +14,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.health.R
 import com.vayunmathur.health.Route
+import com.vayunmathur.health.platform.LabDocumentStore
 import com.vayunmathur.health.platform.MedicalViewModel
 import com.vayunmathur.health.platform.deleteLabDocument
 import com.vayunmathur.health.platform.openLabDocument
@@ -152,8 +153,10 @@ fun AddLabResultPage(backStack: NavBackStack<Route>, viewModel: MedicalViewModel
                         ).joinToString(" · "),
                     )
                     Button(onClick = {
-                        if (!openLabDocument(context, document.fileName)) {
+                        if (!LabDocumentStore.exists(context, document.fileName)) {
                             messenger.show(pdfGoneMessage)
+                        } else {
+                            openLabDocument(context, document.fileName)
                         }
                     }) { Text(stringResource(R.string.lab_import_view_pdf)) }
                     TextButton(onClick = { viewModel.deleteLabDocument(document) }) {

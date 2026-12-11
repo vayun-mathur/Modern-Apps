@@ -5,12 +5,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.health.R
@@ -152,9 +157,13 @@ internal fun MedicalMedicationsSection(
                     leadingIcon = { modifier, tint -> IconMedication(modifier, tint) },
                     leadingTint = HealthColors.Medical,
                     trailing = {
+                        val takeDoseLabel = stringResource(R.string.a11y_record_dose_taken, entry.displayName)
                         // One tap to log a dose without opening anything, which is the
                         // only way this gets used for a medication with no reminder set.
-                        IconButton(onClick = { onTakeDose(entry.id) }) {
+                        IconButton(
+                            onClick = { onTakeDose(entry.id) },
+                            modifier = Modifier.semantics { contentDescription = takeDoseLabel },
+                        ) {
                             IconCheck(tint = HealthColors.Medical)
                         }
                     },
@@ -171,10 +180,19 @@ internal fun MedicalMedicationsSection(
                 }
             )
             val nestedBottom = animatedDp(if (nestedAttached) 4.dp else 16.dp)
+            val pastStateLabel = stringResource(
+                if (nestedAttached) R.string.a11y_expanded else R.string.a11y_collapsed,
+            )
             Column {
                 Surface(
                     onClick = onTogglePast,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .semantics {
+                            heading()
+                            stateDescription = pastStateLabel
+                        },
                     shape = RoundedCornerShape(
                         topStart = 4.dp,
                         topEnd = 4.dp,

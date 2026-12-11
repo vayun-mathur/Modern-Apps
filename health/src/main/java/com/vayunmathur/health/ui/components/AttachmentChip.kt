@@ -5,6 +5,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -19,10 +20,12 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.IconDescription
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedCard
 import com.vayunmathur.library.ui.Text
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -50,9 +53,9 @@ fun AttachmentChip(
         value = if (mimeType.startsWith("image/")) decodeThumbnail(file) else null
     }
 
-    OutlinedCard(modifier = modifier.clickable(onClick = onClick)) {
+    OutlinedCard(modifier = modifier.heightIn(min = 48.dp).clickable(onClick = onClick)) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -87,6 +90,7 @@ private const val THUMBNAIL_PX = 128
  * The two-pass bounds-then-decode is what keeps a 12 megapixel phone photo from being inflated to
  * 48 MB of bitmap just to draw it at 32dp.
  */
+@Suppress("TooGenericExceptionCaught")
 private suspend fun decodeThumbnail(file: File): ImageBitmap? = withContext(Dispatchers.IO) {
     try {
         if (!file.exists()) return@withContext null
@@ -100,7 +104,10 @@ private suspend fun decodeThumbnail(file: File): ImageBitmap? = withContext(Disp
 
         val options = BitmapFactory.Options().apply { inSampleSize = sample }
         BitmapFactory.decodeFile(file.absolutePath, options)?.asImageBitmap()
-    } catch (_: Exception) {
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.status("AttachmentChip", "Could not decode attachment thumbnail", e)
         null
     }
 }

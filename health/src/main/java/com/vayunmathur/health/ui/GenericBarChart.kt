@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,10 +22,16 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.offset
+import com.vayunmathur.health.R
 import com.vayunmathur.library.ui.LocalContentColor
 import com.vayunmathur.library.ui.Text
 
@@ -42,7 +48,7 @@ fun GenericBarChart(
     val maxChartValue = (maxValueFound.toFloat() * 1.2f).coerceAtLeast(goalValue.toFloat() * 1.2f)
         .coerceAtLeast(10f)
     val labelColor = LocalContentColor.current.copy(alpha = 0.6f)
-    var selectedIndex by remember(data) { mutableIntStateOf(-1) }
+    var selectedIndex by rememberSaveable(data.size) { mutableIntStateOf(-1) }
 
     val chartHeight = 200.dp
     val xAxisHeight = 24.dp
@@ -69,6 +75,7 @@ fun GenericBarChart(
         if (selectedIndex in data.indices) {
             val pair = data[selectedIndex]
             val barCenterX = spacing + selectedIndex * (barWidth + spacing) + barWidth / 2
+            val tooltipA11y = stringResource(R.string.a11y_selected_bar, pair.first, format(pair.second))
             Text(
                 text = format(pair.second),
                 color = barColor,
@@ -77,21 +84,33 @@ fun GenericBarChart(
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .offset(x = with(density) { barCenterX.toDp() })
+                    .semantics {
+                        liveRegion = LiveRegionMode.Polite
+                        contentDescription = tooltipA11y
+                    }
                     .layout { measurable, constraints ->
                         val placeable = measurable.measure(constraints)
                         layout(placeable.width, placeable.height) {
                             placeable.placeRelative(-(placeable.width / 2), 0)
                         }
-                    }
+                    },
             )
         }
 
+        val chartSummary = stringResource(
+            R.string.a11y_bar_chart_summary,
+            data.size,
+            format(avgValueFound),
+            format(maxValueFound),
+            format(goalValue),
+        )
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(chartHeight)
                 .align(Alignment.BottomStart)
                 .padding(end = sideLabelWidth, bottom = xAxisHeight)
+                .semantics { contentDescription = chartSummary }
                 .pointerInput(data, totalBarCount) {
                     detectTapGestures { offset ->
                         val tapX = offset.x

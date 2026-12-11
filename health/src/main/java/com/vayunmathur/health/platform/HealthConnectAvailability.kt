@@ -95,6 +95,7 @@ object HealthConnectSetup {
                 return false
             }
         }
+        Log.status(TAG, "No app handled the Health Connect installer URLs")
         return false
     }
 }

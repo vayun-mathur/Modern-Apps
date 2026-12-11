@@ -1,6 +1,7 @@
 package com.vayunmathur.health.platform
 
 import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.util.AppMessages
 import androidx.lifecycle.viewModelScope
 import com.vayunmathur.health.data.HealthProfile
 import com.vayunmathur.health.data.MedicalKind
@@ -12,7 +13,9 @@ import com.vayunmathur.health.data.SmokingStatus
 import com.vayunmathur.health.domain.FhirObservations
 import com.vayunmathur.health.domain.FhirRecords
 import com.vayunmathur.health.domain.SocialHistoryQuestions
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.util.UUID
 
@@ -46,6 +49,7 @@ fun MedicalViewModel.importFromHealthConnect() {
             throw e
         } catch (e: Exception) {
             Log.error("MedicalViewModel", "Import from Health Connect failed", e)
+            AppMessages.show("Couldn\u2019t sync medical records with Health Connect.")
         } finally {
             syncingState.value = false
         }
@@ -149,7 +153,9 @@ private suspend fun MedicalViewModel.importVaccinesAndMeds(own: String?) {
         parse = { FhirRecords.parseImmunization(it.data, it.dataSourceId) },
         retract = { row ->
             repository.getAttachmentsFor(row.id).forEach { attachment ->
-                AttachmentStore.delete(getApplication(), attachment.fileName)
+                withContext(Dispatchers.IO) {
+                    AttachmentStore.delete(getApplication(), attachment.fileName)
+                }
                 repository.deleteAttachment(attachment)
             }
             repository.deleteVaccination(row)

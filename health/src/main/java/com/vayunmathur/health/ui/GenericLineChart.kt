@@ -14,7 +14,11 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.vayunmathur.health.R
 import com.vayunmathur.library.ui.LocalContentColor
 
 @Composable
@@ -54,11 +58,21 @@ fun GenericLineChart(
         val actualChartHeightPx = with(density) { (chartHeight - xAxisHeight).toPx() }
 
         val spacing = chartWidthPx / (data.size - 1).coerceAtLeast(1)
+        val format = { v: Double -> chartValueFormat(resources, v) }
+        val chartSummary = stringResource(
+            R.string.a11y_line_chart_summary,
+            allValues.size,
+            format(avgSeriesValue),
+            format(minSeriesValue),
+            format(allValues.maxOrNull() ?: 0.0),
+            format(goalValue),
+        )
 
         Canvas(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(end = sideLabelWidth, bottom = xAxisHeight)
+                .semantics { contentDescription = chartSummary }
         ) {
             val height = size.height
             val width = size.width
@@ -146,8 +160,6 @@ fun GenericLineChart(
         ) { index -> index * spacing }
 
         // Y-axis labels: max, avg, min, 0
-        val format = { v: Double -> chartValueFormat(resources, v) }
-
         YAxisLabel(format(maxChartValue), labelColor, sideLabelWidth, 0f, density)
         if (allValues.isNotEmpty()) {
             val avgY = (1f - (avgSeriesValue.toFloat() / maxChartValue.toFloat())) * actualChartHeightPx

@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.health.R
@@ -21,6 +23,8 @@ import com.vayunmathur.library.ui.SettingsExposedSelectRow
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.ToggleButton
 import com.vayunmathur.library.ui.rememberIs24Hour
+import com.vayunmathur.library.util.DateNameStyle
+import com.vayunmathur.library.util.localizedDayOfWeekNames
 import kotlinx.datetime.LocalTime
 
 /**
@@ -97,18 +101,24 @@ fun DosageTimingSection(
             R.string.day_initial_friday,
             R.string.day_initial_saturday,
         )
+        val fullDayNames = localizedDayOfWeekNames(DateNameStyle.FULL)
+        // localizedDayOfWeekNames is Monday-first (ISO); bit 0 is Sunday.
+        fun fullNameForBit(bit: Int): String = fullDayNames[(bit + 6) % 7]
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             initials.forEachIndexed { bit, label ->
                 val selected = (draft.daysOfWeek and (1 shl bit)) != 0
+                val dayDescription = fullNameForBit(bit)
                 ToggleButton(
                     checked = selected,
                     onCheckedChange = {
                         onEdit { it.copy(daysOfWeek = it.daysOfWeek xor (1 shl bit)) }
                     },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics { contentDescription = dayDescription },
                 ) { Text(stringResource(label)) }
             }
         }

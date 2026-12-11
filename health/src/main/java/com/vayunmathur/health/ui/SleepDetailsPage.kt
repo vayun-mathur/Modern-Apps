@@ -43,12 +43,16 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.vayunmathur.library.ui.isExpandedWidth
 import androidx.health.connect.client.records.SleepSessionRecord
 import com.vayunmathur.health.R
 import com.vayunmathur.library.util.sharedText
@@ -97,12 +101,14 @@ fun SleepDetailsPage(backStack: NavBackStack<Route>, viewModel: HealthViewModel)
             val headerLabel = if (selectedDay == today) stringResource(R.string.nav_today)
             else selectedDay.displayString()
 
+            val prevDayLabel = stringResource(R.string.a11y_previous_day)
+            val nextDayLabel = stringResource(R.string.a11y_next_day)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
+                horizontalArrangement = Arrangement.Center,
             ) {
                 IconButton(
                     onClick = {
@@ -111,6 +117,7 @@ fun SleepDetailsPage(backStack: NavBackStack<Route>, viewModel: HealthViewModel)
                         }
                     },
                     enabled = pagerState.currentPage > 0,
+                    modifier = Modifier.semantics { contentDescription = prevDayLabel },
                 ) {
                     IconBack()
                 }
@@ -120,8 +127,11 @@ fun SleepDetailsPage(backStack: NavBackStack<Route>, viewModel: HealthViewModel)
                     style = MaterialTheme.typography.titleMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false).widthIn(min = 140.dp),
-                    textAlign = TextAlign.Center
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .widthIn(min = 140.dp)
+                        .semantics { liveRegion = LiveRegionMode.Polite },
+                    textAlign = TextAlign.Center,
                 )
 
                 IconButton(
@@ -130,7 +140,8 @@ fun SleepDetailsPage(backStack: NavBackStack<Route>, viewModel: HealthViewModel)
                             pagerState.animateScrollToPage(pagerState.currentPage + 1)
                         }
                     },
-                    enabled = pagerState.currentPage < pagerState.pageCount - 1 && selectedDay < today
+                    enabled = pagerState.currentPage < pagerState.pageCount - 1 && selectedDay < today,
+                    modifier = Modifier.semantics { contentDescription = nextDayLabel },
                 ) {
                     IconArrowForward()
                 }
@@ -156,6 +167,7 @@ fun SleepDetailsPage(backStack: NavBackStack<Route>, viewModel: HealthViewModel)
 /** Stateless one-day sleep content: summary, hypnogram graph and stage breakdown, or the empty state. */
 @Composable
 internal fun SleepDayContent(record: Record?, hasLoaded: Boolean) {
+    val expanded = isExpandedWidth()
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp),
@@ -164,9 +176,32 @@ internal fun SleepDayContent(record: Record?, hasLoaded: Boolean) {
         record?.let { r ->
             val sleepData = r.sleepData
             if (sleepData != null) {
-                item { SleepSummaryHeader(r) }
-                item { SleepStageGraph(r) }
-                item { SleepStageBreakdown(sleepData) }
+                if (expanded) {
+                    item {
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                            Row(
+                                modifier = Modifier.widthIn(max = 1040.dp).fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(24.dp),
+                                verticalAlignment = Alignment.Top,
+                            ) {
+                                Column(
+                                    modifier = Modifier.weight(1.2f),
+                                    verticalArrangement = Arrangement.spacedBy(24.dp),
+                                ) {
+                                    SleepSummaryHeader(r)
+                                    SleepStageGraph(r)
+                                }
+                                Box(modifier = Modifier.weight(1f)) {
+                                    SleepStageBreakdown(sleepData)
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    item { SleepSummaryHeader(r) }
+                    item { SleepStageGraph(r) }
+                    item { SleepStageBreakdown(sleepData) }
+                }
             }
         } ?: item {
             Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {

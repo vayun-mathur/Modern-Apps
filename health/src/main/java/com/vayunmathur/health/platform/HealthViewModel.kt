@@ -576,6 +576,9 @@ class HealthViewModel(
                 repository.deleteIngredient(ingredient)
             } catch (e: android.database.sqlite.SQLiteConstraintException) {
                 Log.status(TAG, "Failed to delete ingredient ${ingredient.id}: ${e.message}")
+                com.vayunmathur.library.util.AppMessages.show(
+                    "Couldn\u2019t delete ingredient because it is used in a recipe.",
+                )
             }
         }
     }

@@ -41,7 +41,11 @@ fun SleepStageGraph(record: Record) {
         // SerializationException during composition — the same guard the
         // exercise segments/laps parsing already uses.
         record.sleepData?.stagesJson?.let {
-            runCatching { Json.decodeFromString<List<SleepStage>>(it) }.getOrNull()
+            runCatching { Json.decodeFromString<List<SleepStage>>(it) }
+                .onFailure { err ->
+                    com.vayunmathur.library.log.Log.status("SleepStageGraph", "Could not decode sleep stages", err)
+                }
+                .getOrNull()
         } ?: emptyList()
     }
 

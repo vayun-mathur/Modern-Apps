@@ -11,9 +11,11 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
 import com.vayunmathur.health.data.HealthRepository
 import com.vayunmathur.health.data.MedicationEntry
+import com.vayunmathur.health.intents.HealthIntentContract
 import com.vayunmathur.health.notifications.DoseNotification
 import com.vayunmathur.health.service.DoseSoundService
 import com.vayunmathur.health.ui.DoseReminderScreen
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.DynamicTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -40,12 +42,16 @@ class DoseReminderActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         readExtras(intent)
 
-        (getSystemService(KEYGUARD_SERVICE) as KeyguardManager).requestDismissKeyguard(this, null)
+        getSystemService(KeyguardManager::class.java)?.requestDismissKeyguard(this, null)
 
         val repository = HealthRepository.get(applicationContext)
         setContent {
             val medication by produceState<MedicationEntry?>(null, medicationId) {
-                value = withContext(Dispatchers.IO) { repository.getMedication(medicationId) }
+                value = if (medicationId.isEmpty()) {
+                    null
+                } else {
+                    withContext(Dispatchers.IO) { repository.getMedication(medicationId) }
+                }
             }
             DynamicTheme {
                 DoseReminderScreen(
@@ -66,9 +72,13 @@ class DoseReminderActivity : ComponentActivity() {
         readExtras(intent)
     }
 
-    private fun readExtras(intent: Intent) {
-        scheduleId = intent.getStringExtra(DoseScheduler.EXTRA_SCHEDULE_ID).orEmpty()
-        medicationId = intent.getStringExtra(DoseScheduler.EXTRA_MEDICATION_ID).orEmpty()
+    private fun readExtras(intent: Intent?) {
+        scheduleId = HealthIntentContract.sanitizeId(
+            intent?.getStringExtra(DoseScheduler.EXTRA_SCHEDULE_ID),
+        ).orEmpty()
+        medicationId = HealthIntentContract.sanitizeId(
+            intent?.getStringExtra(DoseScheduler.EXTRA_MEDICATION_ID),
+        ).orEmpty()
     }
 
     private fun act(action: String) {
@@ -76,14 +86,19 @@ class DoseReminderActivity : ComponentActivity() {
         // silence should follow the tap, not the dispatch.
         DoseNotification.cancel(this)
         runCatching { stopService(Intent(this, DoseSoundService::class.java)) }
+            .onFailure { Log.status(TAG, "Could not stop DoseSoundService", it) }
 
         sendBroadcast(
             Intent(this, DoseActionReceiver::class.java).apply {
                 this.action = action
                 putExtra(DoseScheduler.EXTRA_SCHEDULE_ID, scheduleId)
                 putExtra(DoseScheduler.EXTRA_MEDICATION_ID, medicationId)
-            }
+            },
         )
         finish()
+    }
+
+    private companion object {
+        const val TAG = "DoseReminderActivity"
     }
 }

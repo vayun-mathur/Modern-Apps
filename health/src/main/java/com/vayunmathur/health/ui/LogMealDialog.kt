@@ -29,9 +29,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -52,8 +57,16 @@ fun LogMealDialog(viewModel: HealthViewModel, initialTime: Instant? = null, onDi
                         ingredientRecipes.map { Loggable.IngredientWrapper(it) }
             }
 
-    var selectedLoggable by remember { mutableStateOf<Loggable?>(null) }
-    var quantityStr by remember { mutableStateOf("1") }
+    var selectedKey by rememberSaveable { mutableStateOf<String?>(null) }
+    val selectedLoggable = remember(allLoggables, selectedKey) {
+        selectedKey?.let { key ->
+            allLoggables.firstOrNull { loggable ->
+                val prefix = if (loggable is Loggable.RecipeWrapper) "r:" else "i:"
+                "$prefix${loggable.id}" == key
+            }
+        }
+    }
+    var quantityStr by rememberSaveable { mutableStateOf("1") }
     var expanded by remember { mutableStateOf(false) }
 
     val quantity = quantityStr.trim().toDoubleOrNull()
@@ -104,7 +117,8 @@ fun LogMealDialog(viewModel: HealthViewModel, initialTime: Instant? = null, onDi
                                     SelectableDropdownMenuItem(
                                             selected = loggable == selectedLoggable,
                                             onClick = {
-                                                selectedLoggable = loggable
+                                                val prefix = if (loggable is Loggable.RecipeWrapper) "r:" else "i:"
+                                                selectedKey = "$prefix${loggable.id}"
                                                 expanded = false
                                             },
                                             text = {
@@ -134,7 +148,16 @@ fun LogMealDialog(viewModel: HealthViewModel, initialTime: Instant? = null, onDi
                                 }
                             }
                         }
-                        Box(Modifier.matchParentSize().clickable { expanded = true })
+                        val selectorLabel = selectedLoggable?.name ?: stringResource(R.string.select_recipe)
+                        Box(
+                            Modifier
+                                .matchParentSize()
+                                .clickable { expanded = true }
+                                .semantics {
+                                    role = Role.DropdownList
+                                    contentDescription = selectorLabel
+                                },
+                        )
                     }
 
                     val labelText = if (selectedLoggable is Loggable.IngredientWrapper) {

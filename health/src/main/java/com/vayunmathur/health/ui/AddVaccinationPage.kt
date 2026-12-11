@@ -1,5 +1,6 @@
 package com.vayunmathur.health.ui
 
+import android.content.ActivityNotFoundException
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -13,10 +14,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
@@ -25,6 +29,7 @@ import com.vayunmathur.health.Route
 import com.vayunmathur.health.platform.MedicalViewModel
 import com.vayunmathur.health.platform.saveVaccinationDraft
 import com.vayunmathur.health.ui.components.PickerField
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.DetailScaffold
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
@@ -37,9 +42,12 @@ import com.vayunmathur.library.ui.OutlinedCard
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
+import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.library.util.IntentHelper
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.ResultEffect
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 
 /** Result key for the date dialog. Namespaced so two forms cannot collide. */
@@ -83,6 +91,8 @@ fun AddVaccinationPage(backStack: NavBackStack<Route>, viewModel: MedicalViewMod
     }
 
     val fallbackName = stringResource(R.string.attachment_untitled)
+    val pickerUnavailable = stringResource(R.string.picker_unavailable)
+    val messenger = rememberMessenger()
 
     DetailScaffold(
         title = stringResource(
@@ -160,6 +170,7 @@ fun AddVaccinationPage(backStack: NavBackStack<Route>, viewModel: MedicalViewMod
                 // Already saved. Removing one only marks it; the file goes when the form is saved,
                 // so backing out cannot destroy a file the stored record still points at.
                 draft.visibleSavedAttachments.forEach { attachment ->
+                    val removeLabel = stringResource(R.string.a11y_remove_attachment, attachment.displayName)
                     OutlinedCard {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -176,22 +187,29 @@ fun AddVaccinationPage(backStack: NavBackStack<Route>, viewModel: MedicalViewMod
                                     viewModel.editVaccinationDraft {
                                         it.copy(
                                             removedAttachmentIds =
-                                                it.removedAttachmentIds + attachment.id
+                                                it.removedAttachmentIds + attachment.id,
                                         )
                                     }
-                                }
+                                },
+                                modifier = Modifier.semantics { contentDescription = removeLabel },
                             ) { IconClose() }
                         }
                     }
                 }
                 draft.attachmentUris.forEach { uri ->
+                    val displayName by produceState(fallbackName, uri) {
+                        value = withContext(Dispatchers.IO) {
+                            IntentHelper.getFileName(context, uri.toUri()) ?: fallbackName
+                        }
+                    }
+                    val removeLabel = stringResource(R.string.a11y_remove_attachment, displayName)
                     OutlinedCard {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.padding(start = 12.dp),
                         ) {
                             Text(
-                                IntentHelper.getFileName(context, uri.toUri()) ?: fallbackName,
+                                displayName,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f, fill = false),
@@ -201,13 +219,23 @@ fun AddVaccinationPage(backStack: NavBackStack<Route>, viewModel: MedicalViewMod
                                     viewModel.editVaccinationDraft {
                                         it.copy(attachmentUris = it.attachmentUris - uri)
                                     }
-                                }
+                                },
+                                modifier = Modifier.semantics { contentDescription = removeLabel },
                             ) { IconClose() }
                         }
                     }
                 }
             }
-            Button(onClick = { pickFile.launch(ATTACHMENT_MIME_TYPES) }) {
+            Button(
+                onClick = {
+                    try {
+                        pickFile.launch(ATTACHMENT_MIME_TYPES)
+                    } catch (e: ActivityNotFoundException) {
+                        Log.status("AddVaccinationPage", "No document picker available", e)
+                        messenger.show(pickerUnavailable)
+                    }
+                },
+            ) {
                 IconAttachment()
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.attach_file))

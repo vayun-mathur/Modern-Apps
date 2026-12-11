@@ -45,6 +45,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.vayunmathur.health.data.CLASSES
+import com.vayunmathur.health.data.HealthPrefs
 import com.vayunmathur.health.data.HealthRepository
 import com.vayunmathur.health.data.Record
 import com.vayunmathur.health.data.RecordType
@@ -68,7 +69,6 @@ import com.vayunmathur.health.domain.MillimetersOfMercury
 import com.vayunmathur.health.domain.Percent
 import com.vayunmathur.health.platform.HealthConnectAvailability
 import com.vayunmathur.health.platform.HealthConnectSetup
-import com.vayunmathur.library.util.DataStoreUtils
 import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.TimeUnit
@@ -110,12 +110,11 @@ class HealthSyncWorker(
         }
         val healthConnectClient = HealthConnectClient.getOrCreate(applicationContext)
         val repository = HealthRepository.get(applicationContext)
-        val ds = DataStoreUtils.getInstance(applicationContext)
         syncHealthConnect(
             healthConnectClient = healthConnectClient,
             repository = repository,
-            getToken = { ds.getString("hc_token") },
-            saveToken = { ds.setString("hc_token", it) },
+            getToken = { HealthPrefs.getHealthConnectToken(applicationContext) },
+            saveToken = { HealthPrefs.setHealthConnectToken(applicationContext, it) },
         )
     }
 

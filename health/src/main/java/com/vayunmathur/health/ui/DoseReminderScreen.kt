@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -69,11 +70,11 @@ fun DoseReminderScreen(
             }
             Button(
                 onClick = onTaken,
-                modifier = Modifier.fillMaxWidth().padding(top = 48.dp),
+                modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth().padding(top = 48.dp),
             ) { Text(stringResource(R.string.dose_taken)) }
             OutlinedButton(
                 onClick = onSnooze,
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth().padding(top = 12.dp),
             ) { Text(stringResource(R.string.dose_snooze)) }
         }
     }

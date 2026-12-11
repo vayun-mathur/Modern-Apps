@@ -3,15 +3,20 @@ package com.vayunmathur.health.platform
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import com.vayunmathur.library.log.Log
 import com.vayunmathur.health.data.HealthRepository
 import com.vayunmathur.health.data.MedicationStatus
+import com.vayunmathur.health.intents.HealthIntentContract
 import com.vayunmathur.health.notifications.DoseNotification
 import com.vayunmathur.health.service.DoseSoundService
+import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 
 /**
  * Fires when a dose falls due: posts the alert, starts the sound, and re-arms the next one.
@@ -26,37 +31,46 @@ class DoseReceiver : BroadcastReceiver() {
     // scheduler throw undocumented RuntimeExceptions (not just SQLiteException).
     @Suppress("TooGenericExceptionCaught")
     override fun onReceive(context: Context, intent: Intent) {
-        val scheduleId = intent.getStringExtra(DoseScheduler.EXTRA_SCHEDULE_ID) ?: return
-        val medicationId = intent.getStringExtra(DoseScheduler.EXTRA_MEDICATION_ID) ?: return
+        val payload = HealthIntentContract.parseDoseIntent(intent) ?: return
+        val scheduleId = payload.scheduleId
+        val medicationId = payload.medicationId
         Log.status(TAG, "Dose due for medication $medicationId (schedule $scheduleId)")
 
         val repository = HealthRepository.get(context)
         val pendingResult = goAsync()
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+        val receiverScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        receiverScope.launch {
             try {
-                val medication = repository.getMedication(medicationId) ?: return@launch
-                // A medication that has since been stopped or had reminders turned off should not
-                // ring, whatever alarm (including a snooze) was already armed for it.
-                if (!medication.remindersActive) {
-                    if (medication.status != MedicationStatus.Active) {
-                        repository.disableReminders(context, medicationId)
-                    } else {
-                        DoseScheduler.cancel(context, scheduleId)
+                withTimeout(RECEIVER_TIMEOUT_MS) {
+                    val medication = repository.getMedication(medicationId) ?: return@withTimeout
+                    // A medication that has since been stopped or had reminders turned off should not
+                    // ring, whatever alarm (including a snooze) was already armed for it.
+                    if (!medication.remindersActive) {
+                        if (medication.status != MedicationStatus.Active) {
+                            repository.disableReminders(context, medicationId)
+                        } else {
+                            DoseScheduler.cancel(context, scheduleId)
+                        }
+                        return@withTimeout
                     }
-                    return@launch
+                    val name = listOfNotNull(medication.displayName, medication.strength).joinToString(" ")
+
+                    DoseNotification.post(context, scheduleId, medicationId, name)
+
+                    // Re-arm before anything else can fail. A missed re-arm silently ends the
+                    // reminders, which is far worse than a reminder that fails to make a noise.
+                    DoseScheduler.arm(context, medication)
+
+                    startSound(context, scheduleId, medicationId, name)
                 }
-                val name = listOfNotNull(medication.displayName, medication.strength).joinToString(" ")
-
-                DoseNotification.post(context, scheduleId, medicationId, name)
-
-                // Re-arm before anything else can fail. A missed re-arm silently ends the
-                // reminders, which is far worse than a reminder that fails to make a noise.
-                DoseScheduler.arm(context, medication)
-
-                startSound(context, scheduleId, medicationId, name)
+            } catch (e: TimeoutCancellationException) {
+                Log.error(TAG, "Timed out handling dose for $medicationId", e)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.error(TAG, "Could not handle the dose for $medicationId", e)
             } finally {
+                receiverScope.cancel()
                 pendingResult.finish()
             }
         }
@@ -87,5 +101,6 @@ class DoseReceiver : BroadcastReceiver() {
 
     private companion object {
         const val TAG = "DoseReceiver"
+        const val RECEIVER_TIMEOUT_MS = 9_000L
     }
 }

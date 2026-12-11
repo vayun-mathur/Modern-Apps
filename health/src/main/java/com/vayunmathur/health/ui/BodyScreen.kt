@@ -1,11 +1,15 @@
 package com.vayunmathur.health.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -15,6 +19,7 @@ import com.vayunmathur.health.platform.MainPageMetrics
 import com.vayunmathur.health.ui.components.MetricRow
 import com.vayunmathur.library.ui.DashboardSection
 import com.vayunmathur.library.ui.DashboardSectionDivider
+import com.vayunmathur.library.ui.DesktopContentMaxWidth
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.ExperimentalMaterial3ExpressiveApi
 import com.vayunmathur.library.ui.FloatingActionButtonMenu
@@ -46,7 +51,7 @@ fun BodyScreen(
     onMetricClick: (HealthMetricConfig) -> Unit,
     onLogClick: (HealthMetricConfig) -> Unit,
 ) {
-    var fabExpanded by remember { mutableStateOf(false) }
+    var fabExpanded by rememberSaveable { mutableStateOf(false) }
     LazyListScaffold(
         floatingActionButton = {
             FloatingActionButtonMenu(
@@ -70,10 +75,12 @@ fun BodyScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            DashboardSection(
-                title = stringResource(R.string.section_body_composition),
-                accentColor = HealthColors.Body,
-            ) {
+            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                DashboardSection(
+                    modifier = Modifier.widthIn(max = DesktopContentMaxWidth),
+                    title = stringResource(R.string.section_body_composition),
+                    accentColor = HealthColors.Body,
+                ) {
                 MetricRow(
                     label = stringResource(R.string.metric_weight),
                     value = metrics.weight?.round(1)?.toString() ?: "--",
@@ -133,6 +140,7 @@ fun BodyScreen(
                     labelModifier = Modifier.sharedText("health-metric-label-BODY_WATER_MASS"),
                     onClick = { onMetricClick(HealthMetricConfig.BODY_WATER_MASS) },
                 )
+            }
             }
         }
     }
