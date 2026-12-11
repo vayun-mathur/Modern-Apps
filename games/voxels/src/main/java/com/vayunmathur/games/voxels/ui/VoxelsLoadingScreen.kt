@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import com.vayunmathur.games.voxels.R
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.Text
@@ -40,12 +41,9 @@ fun VoxelsLoadingScreen(
         isRefreshing = true,
         refreshEnabled = false,
     ) { pad ->
-        Box(
-            Modifier.fillMaxSize().padding(pad).padding(24.dp),
-            contentAlignment = Alignment.TopCenter,
-        ) {
+        DesktopMaxWidthContainer(modifier = Modifier.padding(pad)) {
             Column(
-                Modifier.fillMaxWidth().widthIn(max = 560.dp),
+                Modifier.fillMaxSize().padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
@@ -61,7 +59,10 @@ fun VoxelsLoadingScreen(
                 Spacer(Modifier.height(20.dp))
                 Box(Modifier.fillMaxWidth().weight(1f))
                 Spacer(Modifier.height(16.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(
+                    Modifier.fillMaxWidth().widthIn(max = 560.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
                     Button(onClick = onCreate, modifier = Modifier.weight(1f)) {
                         Text(
                             stringResource(R.string.create_new_world),

@@ -5,13 +5,11 @@ import com.vayunmathur.e2ee.Pqc
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 import com.vayunmathur.games.voxels.data.WorldManager
-import com.vayunmathur.games.voxels.domain.NetFailure
 import com.vayunmathur.games.voxels.domain.NetStatus
 import java.lang.reflect.InvocationTargetException
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import kotlin.test.fail
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -110,6 +108,8 @@ class VoxelsCovX4PumpTest {
         // (even on a JVM without libvoxels_engine, reaching netPushInbound would throw UnsatisfiedLinkError).
         invoke(p, "handlePresence", sig, """{"from":"peer","m":{"type":"BlockEdit","dim":0,"x":1,"y":2,"z":3,"id":5,"meta":0}}""")
         invoke(p, "handlePresence", sig, """{"from":"peer","m":{"type":"InventorySync","inv":"{}"}}""")
+        // Oversized presence frame must be dropped before JSON parsing or JNI.
+        invoke(p, "handlePresence", sig, """{"from":"peer","m":{"type":"PlayerTransform","pad":"${"x".repeat(5000)}"}}""")
     }
 
     @Test fun verifyRejectsGarbageSignatures() {

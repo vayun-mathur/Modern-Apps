@@ -8,6 +8,7 @@ import com.vayunmathur.games.voxels.domain.NetFailure
 import com.vayunmathur.games.voxels.domain.NetStatus
 import com.vayunmathur.games.voxels.domain.netStatusOf
 import com.vayunmathur.games.voxels.util.VoxelsNative
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.DataStoreUtils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -16,6 +17,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import org.json.JSONException
 import org.json.JSONObject
 import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
@@ -63,17 +65,25 @@ class MultiplayerPump private constructor(
     internal var liveSender: suspend (List<String>) -> Boolean = { ops ->
         VoxelsSync.liveAppend(channel, key, ops)
     }
-    private val outboundQueue by lazy { PendingOpQueue(pendingStore, liveSender) }
+    private val outboundQueue by lazy {
+        PendingOpQueue(pendingStore, liveSender).apply {
+            onSendFailure = { e -> Log.status(TAG, "Pending op batch send failed; retaining queue", e) }
+        }
+    }
 
     /** Entry point and session setup. */
     companion object {
+        private const val TAG = "MultiplayerPump"
         private const val ROLE_HOST = 1
         private const val ROLE_CLIENT = 2
         private const val PUMP_MS = 80L
         // Re-read the roster about every 10 s so newly invited editors are accepted mid-session.
         private const val ROSTER_EVERY = 125
+        private const val MAX_PRESENCE_CHARS = 4096
+        private const val MAX_SIGNED_OP_CHARS = 4 * 1024 * 1024
 
         /** Runs the pump until the calling coroutine is cancelled. */
+        @Suppress("TooGenericExceptionCaught")
         suspend fun run(
             context: Context,
             params: Params,
@@ -86,14 +96,15 @@ class MultiplayerPump private constructor(
                 VoxelsSync.init(context)
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                Log.error(TAG, "VoxelsSync.init failed", e)
                 false
             }
             if (!initOk) {
                 onStatus(NetStatus.Failed(NetFailure.SERVER_UNREACHABLE)); return
             }
             val myId = VoxelsSync.deviceId
-            try { VoxelsNative.nativeSetDevice(myId) } catch (_: Exception) {}
+            VoxelsNative.runSafely("nativeSetDevice") { VoxelsNative.nativeSetDevice(myId) }
             val key = runCatching { Base64.decode(params.worldKeyB64) }.getOrNull()
             if (key == null) { onStatus(NetStatus.Failed(NetFailure.BAD_INVITE)); return }
             // Owner bundle: the host is the owner; a client fetches it once to verify host ops.
@@ -102,7 +113,8 @@ class MultiplayerPump private constructor(
                 VoxelsSync.getKey(params.ownerDevice)
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                Log.error(TAG, "Failed to fetch owner public bundle", e)
                 null
             }
             if (ownerBundle == null) { onStatus(NetStatus.Failed(NetFailure.HOST_UNVERIFIED)); return }
@@ -113,12 +125,14 @@ class MultiplayerPump private constructor(
         }
     }
 
+    @Suppress("TooGenericExceptionCaught")
     private suspend fun refreshRoster() {
         val members = try {
             VoxelsSync.fetchRoster(p.worldId, key, VoxelsSync.publicBundle)
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.status(TAG, "Roster refresh failed", e)
             null
         }
         members?.forEach { (id, _) ->
@@ -130,8 +144,12 @@ class MultiplayerPump private constructor(
     // Verify + gate an incoming signed op, then hand the inner NetMsg to the engine. Each early
     // return rejects one distinct failure (bad author, bad roster, bad signature); splitting would
     // scatter a single security check.
-    @Suppress("ReturnCount")
+    @Suppress("ReturnCount", "TooGenericExceptionCaught")
     private fun handleSignedOp(scope: CoroutineScope, plain: String) {
+        if (plain.length > MAX_SIGNED_OP_CHARS) {
+            Log.status(TAG, "Dropped oversized signed op (${plain.length} chars)")
+            return
+        }
         try {
             val so = JSONObject(plain)
             val author = so.optString("author")
@@ -153,16 +171,22 @@ class MultiplayerPump private constructor(
                 if (!verify(ab, ops, sig)) return
             }
             VoxelsNative.netPushInbound(ops)
-        } catch (_: Exception) {}
+        } catch (e: JSONException) {
+            Log.debug(TAG, "Dropped malformed signed op JSON", e)
+        } catch (e: RuntimeException) {
+            Log.error(TAG, "Failed handling signed op", e)
+        }
     }
 
+    @Suppress("TooGenericExceptionCaught")
     private fun fetchBundleLater(scope: CoroutineScope, author: String) {
         scope.launch(Dispatchers.IO) {
             val fetched = try {
                 VoxelsSync.getKey(author)
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                Log.status(TAG, "Failed to fetch peer bundle for $author", e)
                 null
             }
             fetched?.let { bundles[author] = it }
@@ -172,7 +196,12 @@ class MultiplayerPump private constructor(
     private fun verify(bundle: ByteArray, ops: String, sig: String): Boolean =
         runCatching { Pqc.verify(bundle, ops.encodeToByteArray(), Base64.decode(sig)) }.getOrDefault(false)
 
+    @Suppress("TooGenericExceptionCaught")
     private fun handlePresence(plain: String) {
+        if (plain.length > MAX_PRESENCE_CHARS) {
+            Log.debug(TAG, "Dropped oversized presence frame (${plain.length} chars)")
+            return
+        }
         try {
             val e = JSONObject(plain)
             if (e.optString("from") == myId) return
@@ -181,7 +210,11 @@ class MultiplayerPump private constructor(
             // into the engine here; world edits/snapshots must arrive via handleSignedOp.
             if (m.optString("type") != "PlayerTransform") return
             VoxelsNative.netPushInbound(m.toString())
-        } catch (_: Exception) {}
+        } catch (e: JSONException) {
+            Log.debug(TAG, "Dropped malformed presence JSON", e)
+        } catch (e: RuntimeException) {
+            Log.debug(TAG, "Failed handling presence frame", e)
+        }
     }
 
     private suspend fun signed(opsJson: String): String {
@@ -217,11 +250,14 @@ class MultiplayerPump private constructor(
     // attempt and cleared only when liveAppend succeeds, so a down socket no longer drains-and-
     // drops them — the next tick (e.g. after reconnect) replays them in order. Presence stays
     // ephemeral/best-effort: a dropped transform is superseded by the next one.
+    @Suppress("TooGenericExceptionCaught")
     private suspend fun flushOutbound() {
         // Binary local drain (OutboundFrame): chunk payloads arrive as raw
         // bytes, no JSONArray of numbers. Signed-op strings are reconstructed
         // byte-identically before signing, so persistence/relay are unchanged.
-        val raw = try { VoxelsNative.netDrainOutboundBin() } catch (_: Exception) { ByteArray(0) }
+        val raw = VoxelsNative.runSafely("netDrainOutboundBin", ByteArray(0)) {
+            VoxelsNative.netDrainOutboundBin()
+        }
         try {
             val ops = ArrayList<String>()
             for (msg in OutboundFrame.decode(raw)) {
@@ -241,7 +277,9 @@ class MultiplayerPump private constructor(
             onPendingCount(outboundQueue.enqueueAndFlush(ops))
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            Log.error(TAG, "Failed to flush outbound multiplayer ops", e)
+        }
     }
 
     private suspend fun loop(onStatus: (NetStatus) -> Unit, onPeers: (String) -> Unit) = coroutineScope {
@@ -253,14 +291,18 @@ class MultiplayerPump private constructor(
         // Surface ops persisted by a previous pump/process before the first flush replays them.
         onPendingCount(outboundQueue.pendingCount())
         startLive(this) { everConnected.set(true) }
-        var tick = 0
-        while (isActive) {
-            tick++
-            if (isHost && tick % ROSTER_EVERY == 0) refreshRoster()
-            flushOutbound()
-            onStatus(netStatusOf(VoxelsSync.isLive, everConnected.get()))
-            onPeers(try { VoxelsNative.getPeersJson() } catch (_: Exception) { "[]" })
-            delay(PUMP_MS)
+        try {
+            var tick = 0
+            while (isActive) {
+                tick++
+                if (isHost && tick % ROSTER_EVERY == 0) refreshRoster()
+                flushOutbound()
+                onStatus(netStatusOf(VoxelsSync.isLive, everConnected.get()))
+                onPeers(VoxelsNative.runSafely("getPeersJson", "[]") { VoxelsNative.getPeersJson() })
+                delay(PUMP_MS)
+            }
+        } finally {
+            VoxelsSync.stopLive()
         }
     }
 }

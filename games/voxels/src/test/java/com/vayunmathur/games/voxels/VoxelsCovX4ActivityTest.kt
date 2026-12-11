@@ -74,6 +74,10 @@ class VoxelsCovX4ActivityTest {
         assertNull(parse(a, Intent(Intent.ACTION_VIEW, Uri.parse("voxels://join/world123?owner="))))
         assertNull(parse(a, Intent(Intent.ACTION_VIEW, Uri.parse("voxels://join/?owner=dev9"))))
         assertNull(parse(a, Intent(Intent.ACTION_VIEW, Uri.parse("voxels://join?owner=dev9"))))
+        assertNull(parse(a, Intent(Intent.ACTION_VIEW, Uri.parse("voxels://join/bad%20id?owner=dev9"))))
+        assertNull(parse(a, Intent(Intent.ACTION_VIEW, Uri.parse("voxels://join/world123?owner=bad%0aid"))))
+        assertNull(parse(a, Intent(Intent.ACTION_VIEW, Uri.parse("voxels://join/${"a".repeat(200)}?owner=dev9"))))
+        assertEquals(listOf("voxels_settings"), com.vayunmathur.games.voxels.platform.AppBackupAgent().prefNames)
         controller.pause().stop().destroy()
     }
 

@@ -24,11 +24,20 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.vayunmathur.games.voxels.R
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import java.io.IOException
 
 internal val voxelsJson = Json { ignoreUnknownKeys = true }
 
@@ -164,14 +173,21 @@ val catalogMusic = listOf(82, 1075, 1076, 1077, 1078, 1079, 1080, 1081)
 val catalogBuilding = listOf(10, 27, 30, 49, 52, 8, 57, 9, 53, 54, 55, 56, 58, 59, 72, 74, 76, 77, 78, 81, 7, 33, 34, 35, 96, 118, 88, 89,
     102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 119)
 
+private const val HOTBAR_TAG = "VoxelsHotbar"
+
 @Composable
 fun rememberBlockIcon(id: Int): androidx.compose.ui.graphics.ImageBitmap? {
     val ctx = LocalContext.current
     return remember(id) {
         val fileName = blockIconFile[id] ?: return@remember null
         try {
-            android.graphics.BitmapFactory.decodeStream(ctx.assets.open("block/$fileName"))?.asImageBitmap()
-        } catch (_: Exception) { null }
+            ctx.assets.open("block/$fileName").use { stream ->
+                android.graphics.BitmapFactory.decodeStream(stream)?.asImageBitmap()
+            }
+        } catch (e: IOException) {
+            Log.debug(HOTBAR_TAG, "Failed to load block icon $fileName", e)
+            null
+        }
     }
 }
 
@@ -182,12 +198,19 @@ fun Hotbar(
     modifier: Modifier = Modifier,
     onOpenInventory: () -> Unit = {}
 ) {
-    val state = try {
-        voxelsJson.decodeFromString<InventoryState>(inventoryJson)
-    } catch (_: Exception) {
-        InventoryState()
+    val state = remember(inventoryJson) {
+        try {
+            voxelsJson.decodeFromString<InventoryState>(inventoryJson)
+        } catch (e: SerializationException) {
+            if (inventoryJson.isNotBlank() && inventoryJson != "{}") {
+                Log.debug(HOTBAR_TAG, "Malformed hotbar inventory JSON", e)
+            }
+            InventoryState()
+        } catch (e: IllegalArgumentException) {
+            Log.debug(HOTBAR_TAG, "Invalid hotbar inventory JSON", e)
+            InventoryState()
+        }
     }
-    val ctx = LocalContext.current
     // The row is only as wide as its slots, and swallows taps on its padding and in the gaps between
     // slots: a slightly-missed slot tap used to fall through and place a block in the world.
     Row(
@@ -196,25 +219,28 @@ fun Hotbar(
     ) {
         state.slots.take(9).forEachIndexed { idx, slot ->
             val isSel = idx == state.selected
-            val iconBitmap = remember(slot.id) {
-                val fileName = blockIconFile[slot.id]
-                if (fileName != null) {
-                    try {
-                        val bmp = android.graphics.BitmapFactory.decodeStream(ctx.assets.open("block/$fileName"))
-                        bmp?.asImageBitmap()
-                    } catch (_: Exception) { null }
-                } else null
+            val iconBitmap = rememberBlockIcon(slot.id)
+            val itemName = if (slot.id != 0) blockName(slot.id) ?: "${slot.id}" else null
+            val slotDesc = when {
+                itemName == null -> stringResource(R.string.cd_hotbar_slot_empty, idx + 1)
+                slot.count > 1 && !isDurabilityItem(slot.id) ->
+                    stringResource(R.string.cd_hotbar_slot_item_count, idx + 1, itemName, slot.count)
+                else -> stringResource(R.string.cd_hotbar_slot_item, idx + 1, itemName)
             }
             Box(
                 modifier = Modifier.size(52.dp).clip(RoundedCornerShape(8.dp))
                     .background(if (isSel) MaterialTheme.colorScheme.primary.copy(alpha = 0.32f) else Color.Black.copy(alpha = 0.55f))
                     .border(if (isSel) 2.dp else 1.dp, if (isSel) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.18f), RoundedCornerShape(8.dp))
-                    .clickable { onSelect(idx) },
+                    .semantics {
+                        contentDescription = slotDesc
+                        selected = isSel
+                    }
+                    .clickable(role = Role.Button) { onSelect(idx) },
                 contentAlignment = Alignment.Center
             ) {
                 if (slot.id != 0) {
                     if (iconBitmap != null) {
-                        Image(bitmap = iconBitmap, contentDescription = blockName(slot.id), modifier = Modifier.size(32.dp).clip(RoundedCornerShape(4.dp)), filterQuality = FilterQuality.None)
+                        Image(bitmap = iconBitmap, contentDescription = null, modifier = Modifier.size(32.dp).clip(RoundedCornerShape(4.dp)), filterQuality = FilterQuality.None)
                     } else {
                         Box(Modifier.size(28.dp).background(Color(0xFF7A7A7A), RoundedCornerShape(3.dp)), contentAlignment = Alignment.Center) {
                             Text(text = blockName(slot.id)?.take(2) ?: "${slot.id}", style = MaterialTheme.typography.labelSmall, color = Color.White)
@@ -230,11 +256,13 @@ fun Hotbar(
             }
         }
         // Single inventory "…" tile at the end of the hotbar (opens the full inventory).
+        val openInvDesc = stringResource(R.string.cd_open_inventory)
         Box(
             modifier = Modifier.size(52.dp).clip(RoundedCornerShape(8.dp))
                 .background(Color.Black.copy(alpha = 0.55f))
                 .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(8.dp))
-                .clickable { onOpenInventory() },
+                .semantics { contentDescription = openInvDesc }
+                .clickable(role = Role.Button) { onOpenInventory() },
             contentAlignment = Alignment.Center
         ) { Text("…", color = Color.White, style = MaterialTheme.typography.titleLarge) }
     }

@@ -37,12 +37,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.Alignment
@@ -50,6 +50,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
@@ -87,9 +89,13 @@ import com.vayunmathur.games.voxels.ui.TradeOverlay
 import com.vayunmathur.games.voxels.ui.UseButton
 import com.vayunmathur.games.voxels.ui.VoxelSurfaceView
 import com.vayunmathur.games.voxels.ui.VoxelsTheme
+import com.vayunmathur.games.voxels.platform.MusicFx
+import com.vayunmathur.games.voxels.platform.SoundFx
 import com.vayunmathur.games.voxels.platform.VoxelsAchievements
 import com.vayunmathur.games.voxels.util.VoxelsNative
 import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.network.NetworkClient
+import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.AchievementNotification
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.IconButton
@@ -97,11 +103,19 @@ import com.vayunmathur.library.ui.IconMenu
 import com.vayunmathur.library.ui.IconSettings
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.library.util.GameHubComposeHook
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerializationException
 import org.json.JSONArray
+import org.json.JSONException
+import org.json.JSONObject
+import java.io.IOException
 import kotlin.math.PI
 
 // Queued world-tap kinds (engine_part1.rs ACTION_*).
@@ -117,13 +131,25 @@ class MainActivity : ComponentActivity() {
     // JNI boundary: native throws unchecked exceptions, all logged here.
     @Suppress("TooGenericExceptionCaught")
     private fun initEngine(worldDir: String, worldSeed: Int) {
-        try { VoxelsNative.nativeInit(worldDir, worldSeed) } catch (e: RuntimeException) {
-            Log.error("VoxelsMain", "nativeInit failed", e)
+        try {
+            if (!VoxelsNative.nativeInit(worldDir, worldSeed)) {
+                Log.error(TAG, "nativeInit returned false for $worldDir")
+                AppMessages.show(getString(R.string.world_load_failed))
+            }
+        } catch (e: RuntimeException) {
+            Log.error(TAG, "nativeInit failed", e)
+            AppMessages.show(getString(R.string.world_load_failed))
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_PAUSED, paused)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        paused = savedInstanceState?.getBoolean(STATE_PAUSED, false) ?: false
         enableEdgeToEdge()
         hideSystemBars()
         // World to load: passed by MenuActivity. Fall back to a default world if launched directly.
@@ -140,19 +166,29 @@ class MainActivity : ComponentActivity() {
         val worldKeyB64 = intent.getStringExtra("world_key") ?: ""
         val ownerDevice = intent.getStringExtra("owner_device") ?: ""
         val worldName = intent.getStringExtra("world_name") ?: ""
+        if (online) {
+            try {
+                NetworkClient.init(applicationContext, TrustBundle.FIRST_PARTY)
+            } catch (e: IllegalStateException) {
+                Log.error(TAG, "Failed to initialize FIRST_PARTY trust bundle", e)
+            }
+        }
         // Absent for worlds launched by older menus: those are creative, as they always were.
         val creative = intent.getStringExtra("world_mode") != WorldMode.SURVIVAL
         if (VoxelsNative.isAvailable) {
             // Put the engine in host/client mode before the engine thread starts ticking.
-            if (online) try { VoxelsNative.nativeSetRole(netRole) } catch (_: Exception) {}
-            try { VoxelsNative.nativeSetCreative(creative) } catch (_: Exception) {}
+            if (online) VoxelsNative.runSafely("nativeSetRole") { VoxelsNative.nativeSetRole(netRole) }
+            VoxelsNative.runSafely("nativeSetCreative") { VoxelsNative.nativeSetCreative(creative) }
             // Returns immediately: the world is generated and meshed on the engine thread behind
             // the loading overlay, never on the main thread.
             initEngine(worldDir, worldSeed)
         }
-        com.vayunmathur.games.voxels.platform.SoundFx.init(this)
         setContent {
             VoxelsTheme {
+                // Synthesise/load procedural sound effects off the main thread.
+                LaunchedEffect(Unit) {
+                    withContext(Dispatchers.IO) { SoundFx.init(this@MainActivity) }
+                }
                 // Empty until the engine publishes the real inventory (it used to show a fake starter
                 // kit that didn't match a loaded save for the first frames).
                 var inventoryJson by remember { mutableStateOf("{}") }
@@ -161,13 +197,13 @@ class MainActivity : ComponentActivity() {
                 // Player settings (gear button). The debug readout is now one of them, off by default.
                 var settings by remember { mutableStateOf(GameSettingsStore.load(this@MainActivity)) }
                 LaunchedEffect(settings) {
-                    com.vayunmathur.games.voxels.platform.MusicFx.setVolume(settings.musicVolume)
-                    com.vayunmathur.games.voxels.platform.SoundFx.volume = settings.sfxVolume
-                    if (VoxelsNative.isAvailable) try { VoxelsNative.setLookSensitivity(settings.lookSensitivity) } catch (_: Exception) {}
+                    MusicFx.setVolume(settings.musicVolume)
+                    SoundFx.volume = settings.sfxVolume
+                    VoxelsNative.runSafely("setLookSensitivity") { VoxelsNative.setLookSensitivity(settings.lookSensitivity) }
                     GameSettingsStore.save(this@MainActivity, settings)
                 }
-                var flying by remember { mutableStateOf(false) }
-                var sneaking by remember { mutableStateOf(false) }
+                var flying by rememberSaveable { mutableStateOf(false) }
+                var sneaking by rememberSaveable { mutableStateOf(false) }
                 val activity = LocalActivity.current
                 // The full-screen screens over the world are destinations pushed over the
                 // game, not open/closed booleans: Back pops the top one, so the closing order
@@ -196,7 +232,7 @@ class MainActivity : ComponentActivity() {
                 // Closing a chest also tells the engine it is closed, on every close path.
                 fun closeChest() {
                     closeOverlay(Route.Chest)
-                    try { VoxelsNative.closeContainer() } catch (_: Exception) {}
+                    VoxelsNative.runSafely("closeContainer") { VoxelsNative.closeContainer() }
                 }
                 var recipesJson by remember { mutableStateOf("[]") }
                 var blessingsJson by remember { mutableStateOf("""{"slots":[]}""") }
@@ -210,17 +246,24 @@ class MainActivity : ComponentActivity() {
                 var netStatus by remember { mutableStateOf<NetStatus>(NetStatus.Connecting) }
                 var peersJson by remember { mutableStateOf("[]") }
                 var unsentCount by remember { mutableStateOf(0) }
-                LaunchedEffect(Unit) { if (VoxelsNative.isAvailable) try { recipesJson = VoxelsNative.getRecipesJson(); smeltingJson = VoxelsNative.getSmeltingJson(); blessingCatalogJson = VoxelsNative.getBlessingCatalogJson(); cutsJson = VoxelsNative.getCutsJson() } catch (_: Exception) {} }
+                LaunchedEffect(Unit) {
+                    VoxelsNative.runSafely("loadStaticCatalogs") {
+                        recipesJson = VoxelsNative.getRecipesJson()
+                        smeltingJson = VoxelsNative.getSmeltingJson()
+                        blessingCatalogJson = VoxelsNative.getBlessingCatalogJson()
+                        cutsJson = VoxelsNative.getCutsJson()
+                    }
+                }
                 // World loading runs on the engine thread; poll it for the loading overlay. The phase
                 // can drop back to meshing if the renderer ever has to be rebuilt.
                 var loadPhase by remember { mutableIntStateOf(if (VoxelsNative.isAvailable) LoadPhase.GENERATING else LoadPhase.READY) }
                 var loadProgress by remember { mutableFloatStateOf(0f) }
                 LaunchedEffect(Unit) {
                     while (isActive && VoxelsNative.isAvailable) {
-                        try {
+                        VoxelsNative.runSafelyQuiet("pollLoadState") {
                             loadPhase = VoxelsNative.nativeLoadState()
                             loadProgress = VoxelsNative.nativeLoadProgress()
-                        } catch (_: Exception) {}
+                        }
                         delay(if (loadPhase == LoadPhase.READY) 500 else 100)
                     }
                 }
@@ -229,41 +272,55 @@ class MainActivity : ComponentActivity() {
                 // Results of queued world taps: sounds, and the menus an interactive block opens.
                 LaunchedEffect(Unit) {
                     while (isActive && VoxelsNative.isAvailable) {
-                        val results = try { JSONArray(VoxelsNative.drainActionResults()) } catch (_: Exception) { JSONArray() }
+                        val rawResults = VoxelsNative.runSafely("drainActionResults", "[]") { VoxelsNative.drainActionResults() }
+                        val results = try {
+                            JSONArray(rawResults)
+                        } catch (e: JSONException) {
+                            Log.debug(TAG, "Malformed action results JSON", e)
+                            JSONArray()
+                        }
                         for (i in 0 until results.length()) {
                             val r = results.optJSONArray(i) ?: continue
                             val kind = r.optInt(0)
                             val code = r.optInt(1)
                             // Mine/attack/use: a sound when something happened. Place/interact below.
                             if (kind == ACTION_ACT) {
-                                if (code == 1) com.vayunmathur.games.voxels.platform.SoundFx.playBreak()
+                                if (code == 1) SoundFx.playBreak()
                             } else when (code) {
-                                1 -> com.vayunmathur.games.voxels.platform.SoundFx.playPlace()
+                                1 -> SoundFx.playPlace()
                                 11 -> openOverlay(Route.Inventory(startTab = 2)) // crafting table
                                 12, 14 -> { // furnace / blast furnace
-                                    smeltJson = try { VoxelsNative.getSmeltJson() } catch (_: Exception) { "{}" }
+                                    smeltJson = VoxelsNative.runSafely("getSmeltJson", "{}") { VoxelsNative.getSmeltJson() }
                                     openOverlay(Route.Furnace(isBlast = code == 14))
                                 }
                                 13 -> { // jukebox: play the held disc (or stop)
-                                    val inv = try { com.vayunmathur.games.voxels.ui.voxelsJson.decodeFromString<com.vayunmathur.games.voxels.ui.InventoryState>(inventoryJson) } catch (_: Exception) { null }
+                                    val inv = try {
+                                        com.vayunmathur.games.voxels.ui.voxelsJson.decodeFromString<InventoryState>(inventoryJson)
+                                    } catch (e: SerializationException) {
+                                        Log.debug(TAG, "Malformed inventory JSON for jukebox", e)
+                                        null
+                                    } catch (e: IllegalArgumentException) {
+                                        Log.debug(TAG, "Invalid inventory JSON for jukebox", e)
+                                        null
+                                    }
                                     val held = inv?.slots?.getOrNull(inv.selected)?.id ?: 0
-                                    com.vayunmathur.games.voxels.platform.MusicFx.toggle(this@MainActivity, com.vayunmathur.games.voxels.ui.discTrack[held])
+                                    MusicFx.toggle(this@MainActivity, com.vayunmathur.games.voxels.ui.discTrack[held])
                                 }
                                 15 -> openOverlay(Route.Stonecutter) // stonecutter
                                 // Every villager has its own profession and level, so the stall is
                                 // read fresh from the one that was tapped.
                                 20 -> {
-                                    tradesJson = try { VoxelsNative.getTradesJson() } catch (_: Exception) { "{}" }
+                                    tradesJson = VoxelsNative.runSafely("getTradesJson", "{}") { VoxelsNative.getTradesJson() }
                                     openOverlay(Route.Trade)
                                 }
                                 30 -> { // chest
-                                    containerJson = try { VoxelsNative.getContainerJson() } catch (_: Exception) { """{"slots":[]}""" }
+                                    containerJson = VoxelsNative.runSafely("getContainerJson", """{"slots":[]}""") { VoxelsNative.getContainerJson() }
                                     openOverlay(Route.Chest)
                                     // Online clients mirror host state: ask for the real contents.
-                                    if (online) try { VoxelsNative.netRequestContainer() } catch (_: Exception) {}
-                                    com.vayunmathur.games.voxels.platform.SoundFx.playPlace()
+                                    if (online) VoxelsNative.runSafely("netRequestContainer") { VoxelsNative.netRequestContainer() }
+                                    SoundFx.playPlace()
                                 }
-                                41 -> com.vayunmathur.games.voxels.platform.SoundFx.playPlace() // ignited a portal
+                                41 -> SoundFx.playPlace() // ignited a portal
                             }
                         }
                         delay(16)
@@ -273,10 +330,23 @@ class MainActivity : ComponentActivity() {
                 val newAchievement by (achievements?.newAchievement?.collectAsState() ?: remember { mutableStateOf(null) })
 
                 LaunchedEffect(Unit) {
-                    try {
-                        val json = assets.open("achievements.json").bufferedReader().readText()
-                        achievements = VoxelsAchievements(this@MainActivity, json, worldId)
-                    } catch (_: Exception) {}
+                    achievements = withContext(Dispatchers.IO) {
+                        try {
+                            val json = assets.open("achievements.json").bufferedReader().use { it.readText() }
+                            VoxelsAchievements(this@MainActivity, json, worldId)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: IOException) {
+                            Log.error(TAG, "Failed to read achievements.json", e)
+                            null
+                        } catch (e: SerializationException) {
+                            Log.error(TAG, "Failed to parse achievements.json", e)
+                            null
+                        } catch (e: IllegalArgumentException) {
+                            Log.error(TAG, "Invalid achievements.json", e)
+                            null
+                        }
+                    }
                 }
 
                 LaunchedEffect(Unit) {
@@ -287,23 +357,25 @@ class MainActivity : ComponentActivity() {
                     var prevCue = -1
                     while (isActive) {
                         if (VoxelsNative.isAvailable) {
-                            try {
+                            VoxelsNative.runSafelyQuiet("pollHudState") {
                                 try {
-                                    val amb = org.json.JSONObject(VoxelsNative.getAmbienceJson())
+                                    val amb = JSONObject(VoxelsNative.getAmbienceJson())
                                     val stepN = amb.optInt("stepN", prevStep)
                                     if (prevStep >= 0 && stepN != prevStep) {
-                                        com.vayunmathur.games.voxels.platform.SoundFx.playStep(amb.optInt("stepMat", 0))
+                                        SoundFx.playStep(amb.optInt("stepMat", 0))
                                     }
                                     prevStep = stepN
                                     val cueN = amb.optInt("cueN", prevCue)
                                     if (prevCue >= 0 && cueN != prevCue) {
                                         when (amb.optInt("cueKind", 0)) {
-                                            1 -> com.vayunmathur.games.voxels.platform.SoundFx.playCave()
-                                            2 -> com.vayunmathur.games.voxels.platform.SoundFx.playStalk()
+                                            1 -> SoundFx.playCave()
+                                            2 -> SoundFx.playStalk()
                                         }
                                     }
                                     prevCue = cueN
-                                } catch (_: Exception) {}
+                                } catch (e: JSONException) {
+                                    Log.debug(TAG, "Malformed ambience JSON", e)
+                                }
                                 inventoryJson = VoxelsNative.getInventoryJson()
                                 debugJson = VoxelsNative.getDebugJson()
                                 if (furnaceOpen) smeltJson = VoxelsNative.getSmeltJson()
@@ -315,17 +387,23 @@ class MainActivity : ComponentActivity() {
                                 }
                                 try {
                                     healthJson = VoxelsNative.getHealthJson()
-                                    val hp = org.json.JSONObject(healthJson).optDouble("hp", prevHp.toDouble()).toFloat()
+                                    val hp = JSONObject(healthJson).optDouble("hp", prevHp.toDouble()).toFloat()
                                     if (hp < prevHp - 0.5f) {
-                                        if (prevHp - hp > 6f) com.vayunmathur.games.voxels.platform.SoundFx.playExplode()
-                                        else com.vayunmathur.games.voxels.platform.SoundFx.playHurt()
+                                        if (prevHp - hp > 6f) SoundFx.playExplode()
+                                        else SoundFx.playHurt()
                                     }
                                     prevHp = hp
-                                } catch (_: Exception) {}
-                                try { flying = org.json.JSONObject(debugJson).optBoolean("flying", flying) } catch (_: Exception) {}
+                                } catch (e: JSONException) {
+                                    Log.debug(TAG, "Malformed health JSON", e)
+                                }
+                                try {
+                                    flying = JSONObject(debugJson).optBoolean("flying", flying)
+                                } catch (e: JSONException) {
+                                    Log.debug(TAG, "Debug payload is not JSON", e)
+                                }
                                 val stats = VoxelsNative.getStatsJson()
                                 try {
-                                    val obj = org.json.JSONObject(stats)
+                                    val obj = JSONObject(stats)
                                     val placed = obj.optInt("placed", 0)
                                     val broken = obj.optInt("broken", 0)
                                     val walked = obj.optInt("walked", 0)
@@ -360,8 +438,10 @@ class MainActivity : ComponentActivity() {
                                         if (obj.optBoolean("rested", false)) mgr.unlock("first_rest")
                                         mgr.progress("recipes_50", obj.optInt("recipes", 0))
                                     }
-                                } catch (_: Exception) {}
-                            } catch (_: Exception) {}
+                                } catch (e: JSONException) {
+                                    Log.debug(TAG, "Malformed stats JSON", e)
+                                }
+                            }
                         }
                         delay(150)
                     }
@@ -397,8 +477,7 @@ class MainActivity : ComponentActivity() {
                 // so closing the menu never resumes a walk or a turn that was in progress.
                 // The settings sheet also holds the world still while it's open.
                 LaunchedEffect(paused, settingsOpen) {
-                    if (!VoxelsNative.isAvailable) return@LaunchedEffect
-                    try {
+                    VoxelsNative.runSafely("nativeSetPaused") {
                         VoxelsNative.nativeSetPaused(paused || settingsOpen)
                         if (paused) {
                             VoxelsNative.onMoveInput(0f, 0f)
@@ -406,7 +485,7 @@ class MainActivity : ComponentActivity() {
                             VoxelsNative.setJump(false)
                             VoxelsNative.setFlyDown(false)
                         }
-                    } catch (_: Exception) {}
+                    }
                 }
 
                 // Back pops the top-most overlay, or opens the pause menu; it never quits the
@@ -445,7 +524,9 @@ class MainActivity : ComponentActivity() {
                         FloatingLookJoystick(
                             modifier = Modifier.fillMaxSize().onSizeChanged { worldSize = it },
                             onLookRate = { ry, rp ->
-                                if (!paused) try { VoxelsNative.onLookInput(ry, if (settings.invertY) -rp else rp) } catch (_: Exception) {}
+                                if (!paused) VoxelsNative.runSafelyQuiet("onLookInput") {
+                                    VoxelsNative.onLookInput(ry, if (settings.invertY) -rp else rp)
+                                }
                             },
                             // Swipe-look: the camera follows the finger; a swipe across the whole
                             // view width turns 180 degrees (before the sensitivity setting).
@@ -453,14 +534,14 @@ class MainActivity : ComponentActivity() {
                             onLookDelta = { dx, dy ->
                                 val w = worldSize.width.coerceAtLeast(1).toFloat()
                                 val k = PI.toFloat() / w
-                                if (!paused) try {
+                                if (!paused) VoxelsNative.runSafelyQuiet("onLookDelta") {
                                     VoxelsNative.onLookDelta(-dx * k, (if (settings.invertY) -dy else dy) * k)
-                                } catch (_: Exception) {}
+                                }
                             },
                             // Taps are queued for the engine's next frame (never blocking on its lock);
                             // results come back through the drain loop below.
-                            onPlace = { off -> if (!paused) try { VoxelsNative.queueAction(ACTION_PLACE, off.x, off.y) } catch (_: Exception) {} },
-                            onBreak = { off -> if (!paused) try { VoxelsNative.queueAction(ACTION_ACT, off.x, off.y) } catch (_: Exception) {} }
+                            onPlace = { off -> if (!paused) VoxelsNative.runSafely("queueActionPlace") { VoxelsNative.queueAction(ACTION_PLACE, off.x, off.y) } },
+                            onBreak = { off -> if (!paused) VoxelsNative.runSafely("queueActionBreak") { VoxelsNative.queueAction(ACTION_ACT, off.x, off.y) } }
                         )
                     }
 
@@ -477,7 +558,7 @@ class MainActivity : ComponentActivity() {
                         // the game, not to the system Back gesture.
                         Box(Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = 96.dp).systemGestureExclusion()) {
                             Joystick(modifier = Modifier, isLook = false,
-                                onMove = { x, y -> if (VoxelsNative.isAvailable && !paused) try { VoxelsNative.onMoveInput(x, y) } catch (_: Exception) {} },
+                                onMove = { x, y -> if (!paused) VoxelsNative.runSafelyQuiet("onMoveInput") { VoxelsNative.onMoveInput(x, y) } },
                                 onLookDelta = { _, _ -> })
                         }
 
@@ -501,20 +582,20 @@ class MainActivity : ComponentActivity() {
                                     HoldButton(
                                         label = stringResource(if (flying) R.string.land else R.string.fly),
                                         onPress = {
-                                            if (VoxelsNative.isAvailable) try { VoxelsNative.toggleFly() } catch (_: Exception) {}
+                                            VoxelsNative.runSafely("toggleFly") { VoxelsNative.toggleFly() }
                                             flying = !flying
                                             if (flying) {
                                                 sneaking = false
-                                                if (VoxelsNative.isAvailable) try { VoxelsNative.setSneak(false) } catch (_: Exception) {}
+                                                VoxelsNative.runSafely("setSneak") { VoxelsNative.setSneak(false) }
                                             }
                                         },
                                     )
                                 }
                                 // Use/attack whatever is under the crosshair, repeating while held.
                                 UseButton(label = stringResource(R.string.use)) {
-                                    if (VoxelsNative.isAvailable && !paused && worldSize.width > 0) try {
+                                    if (!paused && worldSize.width > 0) VoxelsNative.runSafely("queueActionUse") {
                                         VoxelsNative.queueAction(ACTION_ACT, worldSize.width / 2f, worldSize.height / 2f)
-                                    } catch (_: Exception) {}
+                                    }
                                 }
                             }
                             Column(
@@ -524,14 +605,14 @@ class MainActivity : ComponentActivity() {
                                 HoldButton(
                                     label = stringResource(if (flying) R.string.up else R.string.jump),
                                     dimmed = !flying && sneaking,
-                                    onPress = { if (VoxelsNative.isAvailable) try { VoxelsNative.setJump(true) } catch (_: Exception) {} },
-                                    onRelease = { if (VoxelsNative.isAvailable) try { VoxelsNative.setJump(false) } catch (_: Exception) {} },
+                                    onPress = { VoxelsNative.runSafelyQuiet("setJump") { VoxelsNative.setJump(true) } },
+                                    onRelease = { VoxelsNative.runSafelyQuiet("setJump") { VoxelsNative.setJump(false) } },
                                 )
                                 if (flying) {
                                     HoldButton(
                                         label = stringResource(R.string.down),
-                                        onPress = { if (VoxelsNative.isAvailable) try { VoxelsNative.setFlyDown(true) } catch (_: Exception) {} },
-                                        onRelease = { if (VoxelsNative.isAvailable) try { VoxelsNative.setFlyDown(false) } catch (_: Exception) {} }
+                                        onPress = { VoxelsNative.runSafelyQuiet("setFlyDown") { VoxelsNative.setFlyDown(true) } },
+                                        onRelease = { VoxelsNative.runSafelyQuiet("setFlyDown") { VoxelsNative.setFlyDown(false) } }
                                     )
                                 } else {
                                     HoldButton(
@@ -539,7 +620,7 @@ class MainActivity : ComponentActivity() {
                                         dimmed = sneaking,
                                         onPress = {
                                             sneaking = !sneaking
-                                            if (VoxelsNative.isAvailable) try { VoxelsNative.setSneak(sneaking) } catch (_: Exception) {}
+                                            VoxelsNative.runSafelyQuiet("setSneak") { VoxelsNative.setSneak(sneaking) }
                                         }
                                     )
                                 }
@@ -559,7 +640,7 @@ class MainActivity : ComponentActivity() {
 
                         Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp)) {
                             Hotbar(inventoryJson = inventoryJson,
-                                onSelect = { slot -> if (VoxelsNative.isAvailable) try { VoxelsNative.selectSlot(slot) } catch (_: Exception) {} },
+                                onSelect = { slot -> VoxelsNative.runSafely("selectSlot") { VoxelsNative.selectSlot(slot) } },
                                 onOpenInventory = { openOverlay(Route.Inventory(startTab = 0)) })
                         }
 
@@ -569,8 +650,16 @@ class MainActivity : ComponentActivity() {
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     // Dark disc + white glyph so the buttons read over bright snow or sky too.
                                     val hudButton = Modifier.background(Color.Black.copy(alpha = 0.38f), CircleShape)
-                                    IconButton(onClick = { paused = true }, modifier = hudButton) { IconMenu(tint = Color.White) }
-                                    IconButton(onClick = { openOverlay(Route.Settings) }, modifier = hudButton) { IconSettings(tint = Color.White) }
+                                    val pauseDesc = stringResource(R.string.cd_pause_menu)
+                                    val settingsDesc = stringResource(R.string.settings)
+                                    IconButton(
+                                        onClick = { paused = true },
+                                        modifier = hudButton.semantics { contentDescription = pauseDesc },
+                                    ) { IconMenu(tint = Color.White) }
+                                    IconButton(
+                                        onClick = { openOverlay(Route.Settings) },
+                                        modifier = hudButton.semantics { contentDescription = settingsDesc },
+                                    ) { IconSettings(tint = Color.White) }
                                 }
                                 // Debug readout under the buttons (left), clear of the online chips (right).
                                 if (settings.showDebug) { DebugOverlay(debugJson = debugJson, modifier = Modifier.widthIn(max = 280.dp)) }
@@ -700,28 +789,42 @@ class MainActivity : ComponentActivity() {
         if (hasFocus) hideSystemBars()
     }
 
-    // Music follows the screen: it starts/resumes when the game is visible and pauses on Home,
+    // Music and SFX follow the screen: start/resume when visible, pause on Home,
     // the lock screen or another app (calls are handled by audio focus inside MusicFx).
     override fun onStart() {
         super.onStart()
-        com.vayunmathur.games.voxels.platform.MusicFx.onForeground(this)
+        MusicFx.onForeground(this)
+        SoundFx.onForeground()
     }
 
     // A backgrounded game can be killed at any moment without onDestroy, so persist on every stop.
+    @Suppress("TooGenericExceptionCaught")
     override fun onStop() {
         paused = true
-        com.vayunmathur.games.voxels.platform.MusicFx.onBackground()
-        if (VoxelsNative.isAvailable) try { VoxelsNative.nativeSave() } catch (_: Exception) {}
+        MusicFx.onBackground()
+        SoundFx.onBackground()
+        if (VoxelsNative.isAvailable) {
+            try {
+                VoxelsNative.nativeSave()
+            } catch (e: RuntimeException) {
+                Log.error(TAG, "nativeSave failed in onStop", e)
+                AppMessages.show(getString(R.string.world_save_failed))
+            }
+        }
         super.onStop()
     }
 
     override fun onDestroy() {
-        com.vayunmathur.games.voxels.platform.MusicFx.stop()
+        MusicFx.stop()
+        SoundFx.release()
         VoxelsSync.stopLive()
-        if (VoxelsNative.isAvailable) {
-            try { VoxelsNative.nativeSetRole(0) } catch (_: Exception) {}
-            try { VoxelsNative.nativeOnDestroy() } catch (_: Exception) {}
-        }
+        VoxelsNative.runSafely("nativeSetRole") { VoxelsNative.nativeSetRole(0) }
+        VoxelsNative.runSafely("nativeOnDestroy") { VoxelsNative.nativeOnDestroy() }
         super.onDestroy()
+    }
+
+    private companion object {
+        const val TAG = "VoxelsMain"
+        const val STATE_PAUSED = "voxels_paused"
     }
 }

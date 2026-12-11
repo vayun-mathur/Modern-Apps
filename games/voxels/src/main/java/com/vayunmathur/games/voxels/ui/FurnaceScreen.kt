@@ -16,10 +16,12 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,6 +39,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -43,8 +50,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.games.voxels.R
 import com.vayunmathur.games.voxels.util.VoxelsNative
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
+import kotlinx.serialization.SerializationException
+import org.json.JSONException
+import kotlin.math.roundToInt
+
+private const val FURNACE_TAG = "FurnaceScreen"
 
 /** One furnace recipe: inputs, output, smelt time, and whether it needs a blast furnace. */
 data class SmeltRecipe(
@@ -64,7 +77,10 @@ fun parseSmeltRecipes(json: String): List<SmeltRecipe> = try {
             o.getInt("out"), o.getInt("outN"), o.getDouble("secs").toFloat(), o.optBoolean("blast", false)
         )
     }
-} catch (_: Exception) { emptyList() }
+} catch (e: JSONException) {
+    if (json.isNotBlank()) Log.debug(FURNACE_TAG, "Malformed smelt recipes JSON", e)
+    emptyList()
+}
 
 fun parseSmeltState(json: String): SmeltState = try {
     val o = org.json.JSONObject(json)
@@ -72,7 +88,10 @@ fun parseSmeltState(json: String): SmeltState = try {
         o.optBoolean("active", false), o.optInt("recipe", 0),
         o.optDouble("progress", 0.0).toFloat(), o.optDouble("fuel", 0.0).toFloat()
     )
-} catch (_: Exception) { SmeltState(false, 0, 0f, 0f) }
+} catch (e: JSONException) {
+    if (json.isNotBlank() && json != "{}") Log.debug(FURNACE_TAG, "Malformed smelt state JSON", e)
+    SmeltState(false, 0, 0f, 0f)
+}
 
 /**
  * Furnace screen. A Blast Furnace additionally unlocks the alloy recipes, which are hidden on a
@@ -83,8 +102,9 @@ fun FurnaceOverlay(smeltingJson: String, smeltJson: String, isBlast: Boolean, on
     val all = remember(smeltingJson) { parseSmeltRecipes(smeltingJson) }
     // Keep the original indices: startSmelt() addresses recipes by their position in the table.
     val visible = remember(all, isBlast) { all.withIndex().filter { isBlast || !it.value.blast } }
-    val state = parseSmeltState(smeltJson)
-    var sel by remember(visible) { mutableIntStateOf(visible.firstOrNull()?.index ?: 0) }
+    val state = remember(smeltJson) { parseSmeltState(smeltJson) }
+    var savedSel by rememberSaveable(isBlast) { mutableIntStateOf(-1) }
+    val sel = if (visible.any { it.index == savedSel }) savedSel else (visible.firstOrNull()?.index ?: 0)
     val recipe = all.getOrNull(sel)
 
     Box(
@@ -93,7 +113,11 @@ fun FurnaceOverlay(smeltingJson: String, smeltJson: String, isBlast: Boolean, on
             .windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
         Column(
-            Modifier.align(Alignment.Center).fillMaxWidth(0.9f).fillMaxHeight(0.84f)
+            Modifier.align(Alignment.Center)
+                .widthIn(max = 760.dp)
+                .heightIn(max = 560.dp)
+                .fillMaxWidth(0.9f)
+                .fillMaxHeight(0.84f)
                 .clip(RoundedCornerShape(14.dp)).background(Color(0xF01A1E1A))
                 .pointerInput(Unit) { detectTapGestures { } }
                 .padding(14.dp),
@@ -114,8 +138,9 @@ fun FurnaceOverlay(smeltingJson: String, smeltJson: String, isBlast: Boolean, on
                     modifier = Modifier.weight(1f),
                 )
                 Box(
-                    Modifier.clip(RoundedCornerShape(8.dp)).background(Color.White.copy(0.10f))
-                        .clickable { onClose() }.padding(horizontal = 18.dp, vertical = 8.dp)
+                    Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(8.dp)).background(Color.White.copy(0.10f))
+                        .clickable(role = Role.Button) { onClose() }.padding(horizontal = 18.dp, vertical = 8.dp),
+                    contentAlignment = Alignment.Center,
                 ) { Text(stringResource(UiR.string.close), color = Color.White, fontSize = 14.sp) }
             }
 
@@ -126,10 +151,12 @@ fun FurnaceOverlay(smeltingJson: String, smeltJson: String, isBlast: Boolean, on
                 ) {
                     visible.forEach { (idx, rec) ->
                         val icon = rememberBlockIcon(rec.outId)
+                        val isSelected = idx == sel
                         Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp))
-                                .background(if (idx == sel) Color(0xFF6B4A2A) else Color.White.copy(alpha = 0.08f))
-                                .clickable { sel = idx }.padding(6.dp),
+                            Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(6.dp))
+                                .background(if (isSelected) Color(0xFF6B4A2A) else Color.White.copy(alpha = 0.08f))
+                                .semantics { selected = isSelected }
+                                .clickable(role = Role.Button) { savedSel = idx }.padding(6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
@@ -173,7 +200,7 @@ fun FurnaceOverlay(smeltingJson: String, smeltJson: String, isBlast: Boolean, on
                     )
 
                     Box(
-                        Modifier.clip(RoundedCornerShape(8.dp))
+                        Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(8.dp))
                             .background(
                                 when {
                                     running -> Color(0xFF7A3A3A)
@@ -181,12 +208,13 @@ fun FurnaceOverlay(smeltingJson: String, smeltJson: String, isBlast: Boolean, on
                                     else -> Color(0xFF3A6B3A)
                                 }
                             )
-                            .clickable(enabled = !busyElsewhere) {
-                                try {
+                            .clickable(enabled = !busyElsewhere, role = Role.Button) {
+                                VoxelsNative.runSafely(if (running) "stopSmelt" else "startSmelt") {
                                     if (running) VoxelsNative.stopSmelt() else VoxelsNative.startSmelt(sel, isBlast)
-                                } catch (_: Exception) {}
+                                }
                             }
-                            .padding(horizontal = 26.dp, vertical = 9.dp)
+                            .padding(horizontal = 26.dp, vertical = 9.dp),
+                        contentAlignment = Alignment.Center,
                     ) {
                         Text(
                             stringResource(
@@ -220,10 +248,17 @@ private fun SmeltCell(id: Int, count: Int) {
 
 @Composable
 private fun MeterBar(label: String, frac: Float, color: Color) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+    val clamped = frac.coerceIn(0f, 1f)
+    Column(
+        modifier = Modifier.semantics(mergeDescendants = true) {
+            contentDescription = "$label, ${(clamped * 100).roundToInt()}%"
+        },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
         Text(label, color = Color.White.copy(0.6f), fontSize = 11.sp)
         Box(Modifier.width(190.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Color.Black.copy(0.55f))) {
-            Box(Modifier.fillMaxWidth(frac.coerceIn(0f, 1f)).fillMaxHeight().background(color))
+            Box(Modifier.fillMaxWidth(clamped).fillMaxHeight().background(color))
         }
     }
 }
@@ -240,13 +275,26 @@ fun ChestOverlay(containerJson: String, inventoryJson: String, onClose: () -> Un
                 val o = arr.getJSONObject(i)
                 InvSlot(o.getInt("id"), o.getInt("count"))
             }
-        } catch (_: Exception) { emptyList() }
+        } catch (e: JSONException) {
+            if (containerJson.isNotBlank() && containerJson != "{}") {
+                Log.debug(FURNACE_TAG, "Malformed chest container JSON", e)
+            }
+            emptyList()
+        }
     }
     val inv = remember(inventoryJson) {
         try {
             voxelsJson
                 .decodeFromString<InventoryState>(inventoryJson)
-        } catch (_: Exception) { InventoryState() }
+        } catch (e: SerializationException) {
+            if (inventoryJson.isNotBlank() && inventoryJson != "{}") {
+                Log.debug(FURNACE_TAG, "Malformed chest inventory JSON", e)
+            }
+            InventoryState()
+        } catch (e: IllegalArgumentException) {
+            Log.debug(FURNACE_TAG, "Invalid chest inventory JSON", e)
+            InventoryState()
+        }
     }
 
     Box(
@@ -257,7 +305,11 @@ fun ChestOverlay(containerJson: String, inventoryJson: String, onClose: () -> Un
         // ~490 dp of slots don't fit a ~400 dp landscape screen: the panel is capped to the screen
         // (minus a margin) and its slot grids scroll under a fixed title row.
         Column(
-            Modifier.align(Alignment.Center).padding(vertical = 8.dp).fillMaxWidth(0.88f)
+            Modifier.align(Alignment.Center)
+                .padding(vertical = 8.dp)
+                .widthIn(max = 640.dp)
+                .heightIn(max = 620.dp)
+                .fillMaxWidth(0.88f)
                 .clip(RoundedCornerShape(14.dp)).background(Color(0xF01A1E1A))
                 .pointerInput(Unit) { detectTapGestures { } }
                 .padding(14.dp),
@@ -279,12 +331,13 @@ fun ChestOverlay(containerJson: String, inventoryJson: String, onClose: () -> Un
                     modifier = Modifier.weight(1f),
                 )
                 Box(
-                    Modifier.clip(RoundedCornerShape(8.dp)).background(Color.White.copy(0.10f))
-                        .clickable { onClose() }.padding(horizontal = 18.dp, vertical = 8.dp)
+                    Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(8.dp)).background(Color.White.copy(0.10f))
+                        .clickable(role = Role.Button) { onClose() }.padding(horizontal = 18.dp, vertical = 8.dp),
+                    contentAlignment = Alignment.Center,
                 ) { Text(stringResource(UiR.string.close), color = Color.White, fontSize = 14.sp) }
             }
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f, fill = false), contentAlignment = Alignment.TopCenter) {
-            val slotSize = inventorySlotSize(maxWidth).coerceAtMost(42.dp)
+            val slotSize = inventorySlotSize(maxWidth).coerceAtMost(46.dp)
             Column(
                 Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -297,7 +350,7 @@ fun ChestOverlay(containerJson: String, inventoryJson: String, onClose: () -> Un
                     for (col in 0 until 9) {
                         val i = row * 9 + col
                         TapSlot(chest.getOrNull(i) ?: InvSlot(0, 0), slotSize) {
-                            try { VoxelsNative.containerTake(i) } catch (_: Exception) {}
+                            VoxelsNative.runSafely("containerTake") { VoxelsNative.containerTake(i) }
                         }
                     }
                 }
@@ -309,7 +362,7 @@ fun ChestOverlay(containerJson: String, inventoryJson: String, onClose: () -> Un
                     for (col in 0 until 9) {
                         val i = 9 + row * 9 + col
                         TapSlot(inv.slots.getOrNull(i) ?: InvSlot(0, 0), slotSize) {
-                            try { VoxelsNative.containerPut(i) } catch (_: Exception) {}
+                            VoxelsNative.runSafely("containerPut") { VoxelsNative.containerPut(i) }
                         }
                     }
                 }
@@ -318,7 +371,7 @@ fun ChestOverlay(containerJson: String, inventoryJson: String, onClose: () -> Un
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 for (col in 0 until 9) {
                     TapSlot(inv.slots.getOrNull(col) ?: InvSlot(0, 0), slotSize) {
-                        try { VoxelsNative.containerPut(col) } catch (_: Exception) {}
+                        VoxelsNative.runSafely("containerPut") { VoxelsNative.containerPut(col) }
                     }
                 }
             }
@@ -331,15 +384,17 @@ fun ChestOverlay(containerJson: String, inventoryJson: String, onClose: () -> Un
 @Composable
 private fun TapSlot(slot: InvSlot, slotSize: Dp, onTap: () -> Unit) {
     val icon = rememberBlockIcon(slot.id)
+    val label = if (slot.id != 0) blockName(slot.id) else null
     Box(
         Modifier.size(slotSize).clip(RoundedCornerShape(6.dp)).background(Color.Black.copy(alpha = 0.45f))
             .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(6.dp))
-            .clickable(enabled = slot.id != 0) { onTap() },
+            .semantics { if (label != null) contentDescription = label }
+            .clickable(enabled = slot.id != 0, role = Role.Button) { onTap() },
         contentAlignment = Alignment.Center
     ) {
         if (slot.id != 0) {
-            if (icon != null) Image(bitmap = icon, contentDescription = blockName(slot.id), modifier = Modifier.size(slotSize * 0.67f), filterQuality = FilterQuality.None)
-            else Text(blockName(slot.id)?.take(2) ?: "", color = Color.White, fontSize = 10.sp)
+            if (icon != null) Image(bitmap = icon, contentDescription = null, modifier = Modifier.size(slotSize * 0.67f), filterQuality = FilterQuality.None)
+            else Text(label?.take(2) ?: "", color = Color.White, fontSize = 10.sp)
             if (slot.count > 1 && !isDurabilityItem(slot.id)) {
                 Box(Modifier.align(Alignment.BottomEnd)) { Text("${slot.count}", color = Color.White, fontSize = 10.sp) }
             }

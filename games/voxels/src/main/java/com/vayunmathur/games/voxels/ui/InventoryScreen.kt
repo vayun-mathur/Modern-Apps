@@ -36,10 +36,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,6 +54,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -61,14 +66,18 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.games.voxels.util.VoxelsNative
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.AchievementsManager
 import com.vayunmathur.library.ui.Text
+import kotlinx.serialization.SerializationException
 import kotlin.math.roundToInt
 
+private const val INVENTORY_TAG = "InventoryOverlay"
 private data class DragState(val from: Int, val pos: Offset, val id: Int, val count: Int)
 
 private val NARROW_PANEL = 700.dp
+private val WIDE_PANEL = 860.dp
 private val SLOT_GAP = 4.dp
 private val SLOT_MAX = 46.dp
 private val SLOT_MIN = 26.dp
@@ -86,12 +95,22 @@ fun InventoryOverlay(
     worldAchievements: AchievementsManager? = null,
 ) {
     val inv = remember(inventoryJson) {
-        try { voxelsJson.decodeFromString<InventoryState>(inventoryJson) } catch (_: Exception) { InventoryState() }
+        try {
+            voxelsJson.decodeFromString<InventoryState>(inventoryJson)
+        } catch (e: SerializationException) {
+            if (inventoryJson.isNotBlank() && inventoryJson != "{}") {
+                Log.debug(INVENTORY_TAG, "Malformed inventory JSON", e)
+            }
+            InventoryState()
+        } catch (e: IllegalArgumentException) {
+            Log.debug(INVENTORY_TAG, "Invalid inventory JSON", e)
+            InventoryState()
+        }
     }
     val slots = inv.slots
     // 0 Inventory, 1 Outfit, 2 Crafting, 3 Blessings, 4 Achievements
-    var leftTab by remember(startTab) { mutableIntStateOf(startTab) }
-    var catTab by remember { mutableIntStateOf(0) }
+    var leftTab by rememberSaveable(startTab) { mutableIntStateOf(startTab) }
+    var catTab by rememberSaveable { mutableIntStateOf(0) }
     val bounds = remember { mutableStateMapOf<Int, Rect>() }
     var drag by remember { mutableStateOf<DragState?>(null) }
     val density = LocalDensity.current
@@ -102,13 +121,18 @@ fun InventoryOverlay(
             .windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
         BoxWithConstraints(
-            Modifier.align(Alignment.Center).fillMaxWidth(0.94f).fillMaxHeight(0.86f)
+            Modifier.align(Alignment.Center)
+                .widthIn(max = 980.dp)
+                .heightIn(max = 680.dp)
+                .fillMaxWidth(0.94f)
+                .fillMaxHeight(0.86f)
                 .clip(RoundedCornerShape(14.dp)).background(Color(0xF01A1E1A))
                 .pointerInput(Unit) { detectTapGestures { } } // swallow taps on the panel
                 .padding(12.dp)
         ) {
-        // Narrow landscape phones: a 3-wide catalog leaves the 9-wide grid room for usable slots.
+        // Narrow landscape phones: 3-wide catalog; tablets (>=860dp): 5-wide catalog.
         val narrow = maxWidth < NARROW_PANEL
+        val wide = maxWidth >= WIDE_PANEL
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             // Left tabs (top→bottom: Crafting, Outfit, Inventory). Scrolls if large text makes the
             // tabs taller than the panel.
@@ -119,7 +143,7 @@ fun InventoryOverlay(
                 TabButton(stringResource(R.string.outfit), leftTab == 1) { leftTab = 1 }
                 TabButton(stringResource(R.string.inventory), leftTab == 0) { leftTab = 0 }
                 Spacer(Modifier.height(8.dp))
-                TabButton(stringResource(UiR.string.close), false) { onClose() }
+                TabButton(stringResource(UiR.string.close), selected = false, role = Role.Button) { onClose() }
             }
 
             // Center content.
@@ -132,7 +156,9 @@ fun InventoryOverlay(
                         onDragEnd = {
                             drag?.let { dr ->
                                 val target = bounds.entries.firstOrNull { it.value.contains(dr.pos) }?.key
-                                if (target != null && target != dr.from) try { VoxelsNative.moveItem(dr.from, target) } catch (_: Exception) {}
+                                if (target != null && target != dr.from) {
+                                    VoxelsNative.runSafely("moveItem") { VoxelsNative.moveItem(dr.from, target) }
+                                }
                             }
                             drag = null
                         }, onDragCancel = { drag = null })
@@ -145,8 +171,18 @@ fun InventoryOverlay(
 
             if (creative) {
             // Right catalog (creative): tap a block to add a stack. Eight 96 dp tabs don't fit the
-            // 236 dp column, so the tab strip scrolls sideways.
-            Column(Modifier.width(if (narrow) 160.dp else 236.dp).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
+            // column, so the tab strip scrolls sideways.
+            val catalogWidth = when {
+                narrow -> 160.dp
+                wide -> 284.dp
+                else -> 236.dp
+            }
+            val catalogCols = when {
+                narrow -> 3
+                wide -> 5
+                else -> 4
+            }
+            Column(Modifier.width(catalogWidth).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     TabButton(stringResource(R.string.catalog_natural), catTab == 0) { catTab = 0 }
                     TabButton(stringResource(R.string.catalog_ores), catTab == 1) { catTab = 1 }
@@ -159,7 +195,9 @@ fun InventoryOverlay(
                 }
                 Spacer(Modifier.height(8.dp))
                 val cat = when (catTab) { 0 -> catalogNatural; 1 -> catalogOres; 3 -> catalogOcean; 4 -> catalogItems; 5 -> catalogBlessings; 6 -> catalogGear; 7 -> catalogMusic; else -> catalogBuilding }
-                CatalogGrid(cat, columns = if (narrow) 3 else 4) { id -> try { VoxelsNative.giveBlock(id) } catch (_: Exception) {} }
+                CatalogGrid(cat, columns = catalogCols) { id ->
+                    VoxelsNative.runSafely("giveBlock") { VoxelsNative.giveBlock(id) }
+                }
             }
             }
         }
@@ -177,13 +215,14 @@ fun InventoryOverlay(
 }
 
 @Composable
-private fun TabButton(label: String, selected: Boolean, onClick: () -> Unit) {
-    // Minimum size so large font scales grow the tab rather than clip its label.
+private fun TabButton(label: String, selected: Boolean, role: Role = Role.Tab, onClick: () -> Unit) {
+    // Minimum 48dp height for touch targets; large font scales grow the tab rather than clip.
     Box(
-        Modifier.widthIn(min = 96.dp).heightIn(min = 40.dp).clip(RoundedCornerShape(8.dp))
+        Modifier.widthIn(min = 96.dp).heightIn(min = 48.dp).clip(RoundedCornerShape(8.dp))
             .background(if (selected) Color(0xFF3A6B3A) else Color.White.copy(alpha = 0.10f))
             .border(1.dp, Color.White.copy(alpha = if (selected) 0.5f else 0.15f), RoundedCornerShape(8.dp))
-            .clickable { onClick() }
+            .semantics { if (role == Role.Tab) this.selected = selected }
+            .clickable(role = role) { onClick() }
             .padding(horizontal = 8.dp, vertical = 4.dp),
         contentAlignment = Alignment.Center
     ) { Text(label, color = Color.White.copy(0.95f), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis) }
@@ -251,14 +290,16 @@ private fun CatalogGrid(ids: List<Int>, columns: Int, onPick: (Int) -> Unit) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 rowIds.forEach { id ->
                     val icon = rememberBlockIcon(id)
+                    val label = blockName(id)
                     Box(
                         Modifier.size(48.dp).clip(RoundedCornerShape(6.dp)).background(Color.Black.copy(alpha = 0.4f))
                             .border(1.dp, Color.White.copy(alpha = 0.15f), RoundedCornerShape(6.dp))
-                            .clickable { onPick(id) },
+                            .semantics { if (label != null) contentDescription = label }
+                            .clickable(role = Role.Button) { onPick(id) },
                         contentAlignment = Alignment.Center
                     ) {
-                        if (icon != null) Image(bitmap = icon, contentDescription = blockName(id), modifier = Modifier.size(32.dp), filterQuality = FilterQuality.None)
-                        else Text(blockName(id)?.take(2) ?: "", color = Color.White, fontSize = 10.sp)
+                        if (icon != null) Image(bitmap = icon, contentDescription = null, modifier = Modifier.size(32.dp), filterQuality = FilterQuality.None)
+                        else Text(label?.take(2) ?: "", color = Color.White, fontSize = 10.sp)
                     }
                 }
             }

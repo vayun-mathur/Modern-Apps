@@ -1,14 +1,20 @@
 package com.vayunmathur.games.voxels.data
 
 import android.content.Context
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 import com.vayunmathur.games.voxels.network.VoxelsRoles
 import com.vayunmathur.games.voxels.platform.VoxelsAchievementsManager
+import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
 import java.io.File
+import java.io.IOException
 import kotlin.random.Random
 
 // On-disk metadata for a single world, stored as `world.json` inside the world's directory.
@@ -49,7 +55,13 @@ data class WorldInfo(
 
 /** Creates, lists, and resolves saved Voxels worlds on disk. */
 object WorldManager {
+    private const val TAG = "WorldManager"
     private val json = Json { ignoreUnknownKeys = true; prettyPrint = true }
+    private val cleanupScope = CoroutineScope(
+        SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, e ->
+            Log.error(TAG, "Background world cleanup failed", e)
+        },
+    )
 
     /**
      * Write [meta] as `world.json` in [dir] via tmp file + rename, so a crash mid-write
@@ -66,7 +78,9 @@ object WorldManager {
             tmp.writeText(json.encodeToString(WorldMeta.serializer(), meta))
             if (!tmp.renameTo(target)) {
                 target.delete()
-                tmp.renameTo(target)
+                if (!tmp.renameTo(target)) {
+                    throw IOException("Failed to rename ${tmp.name} to ${target.name} in ${dir.name}")
+                }
             }
         } finally {
             if (tmp.exists()) tmp.delete()
@@ -85,7 +99,16 @@ object WorldManager {
             try {
                 val meta = json.decodeFromString<WorldMeta>(metaFile.readText())
                 WorldInfo(id = dir.name, dir = dir.absolutePath, meta = meta)
-            } catch (_: Exception) { null }
+            } catch (e: IOException) {
+                Log.error(TAG, "Failed to read world.json in ${dir.name}", e)
+                null
+            } catch (e: SerializationException) {
+                Log.error(TAG, "Corrupt world.json in ${dir.name}", e)
+                null
+            } catch (e: IllegalArgumentException) {
+                Log.error(TAG, "Invalid world.json in ${dir.name}", e)
+                null
+            }
         }.sortedByDescending { it.meta.lastPlayed }
     }
 
@@ -175,17 +198,38 @@ object WorldManager {
         try {
             val meta = json.decodeFromString<WorldMeta>(metaFile.readText())
             writeWorldMeta(dir, meta.copy(lastPlayed = now))
-        } catch (_: Exception) {}
+        } catch (e: IOException) {
+            Log.error(TAG, "Failed to update lastPlayed for world $id", e)
+        } catch (e: SerializationException) {
+            Log.error(TAG, "Corrupt world.json while touching world $id", e)
+        } catch (e: IllegalArgumentException) {
+            Log.error(TAG, "Invalid world.json while touching world $id", e)
+        }
     }
 
     fun deleteWorld(ctx: Context, id: String) {
         val dir = safeWorldDir(ctx, id) ?: return
-        dir.deleteRecursively()
+        if (!dir.deleteRecursively() && dir.exists()) {
+            Log.error(TAG, "Failed to fully delete world directory $id")
+        }
         // The world's achievement tier lives in the app-wide DataStore rather than in its directory,
         // so it has to be dropped by hand or it outlives the world forever.
-        val json = ctx.assets.open("achievements.json").bufferedReader().use { it.readText() }
-        val tier = VoxelsAchievementsManager(ctx, json, "world_$id:")
-        CoroutineScope(Dispatchers.IO).launch { tier.forgetAll() }
+        val appCtx = ctx.applicationContext
+        cleanupScope.launch {
+            try {
+                val achJson = appCtx.assets.open("achievements.json").bufferedReader().use { it.readText() }
+                val tier = VoxelsAchievementsManager(appCtx, achJson, "world_$id:")
+                tier.forgetAll()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: IOException) {
+                Log.error(TAG, "Failed to clear achievements for deleted world $id", e)
+            } catch (e: SerializationException) {
+                Log.error(TAG, "Failed to parse achievements while deleting world $id", e)
+            } catch (e: IllegalArgumentException) {
+                Log.error(TAG, "Invalid achievements data while deleting world $id", e)
+            }
+        }
     }
 
     // --- Handled join requests ---
@@ -199,13 +243,24 @@ object WorldManager {
     fun handledRequests(ctx: Context): Set<String> {
         val f = handledFile(ctx)
         if (!f.exists()) return emptySet()
-        return try { json.decodeFromString<Set<String>>(f.readText()) } catch (_: Exception) { emptySet() }
+        return try {
+            json.decodeFromString<Set<String>>(f.readText())
+        } catch (e: IOException) {
+            Log.error(TAG, "Failed to read handled join requests", e)
+            emptySet()
+        } catch (e: SerializationException) {
+            Log.error(TAG, "Corrupt handled join requests file; resetting view to empty", e)
+            emptySet()
+        } catch (e: IllegalArgumentException) {
+            Log.error(TAG, "Invalid handled join requests file; resetting view to empty", e)
+            emptySet()
+        }
     }
 
     fun markRequestHandled(ctx: Context, key: String) {
         val updated = handledRequests(ctx) + key
         val target = handledFile(ctx)
-        runCatching {
+        try {
             val parent = target.parentFile ?: ctx.filesDir
             parent.mkdirs()
             val tmp = File.createTempFile("voxels_handled-", ".tmp", parent)
@@ -213,11 +268,15 @@ object WorldManager {
                 tmp.writeText(json.encodeToString(updated))
                 if (!tmp.renameTo(target)) {
                     target.delete()
-                    tmp.renameTo(target)
+                    if (!tmp.renameTo(target)) {
+                        throw IOException("Failed to rename ${tmp.name} to ${target.name}")
+                    }
                 }
             } finally {
                 if (tmp.exists()) tmp.delete()
             }
+        } catch (e: IOException) {
+            Log.error(TAG, "Failed to persist handled join request $key", e)
         }
     }
 }

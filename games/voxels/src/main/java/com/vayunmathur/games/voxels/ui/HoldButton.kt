@@ -16,6 +16,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -46,6 +50,10 @@ fun HoldButton(
             .clip(RoundedCornerShape(12.dp))
             .background(if (dimmed) HudFillDim else HudFill)
             .border(1.5.dp, HudOutline.copy(alpha = if (dimmed) 0.4f else 0.7f), RoundedCornerShape(12.dp))
+            .semantics {
+                role = Role.Button
+                contentDescription = label
+            }
             .pointerInput(Unit) {
                 detectTapGestures(
                     onPress = { press(); tryAwaitRelease(); release() },

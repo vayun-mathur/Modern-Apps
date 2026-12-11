@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Voxels. Audited state:
-    * "voxels_prefs" SharedPreferences (AppBackupAgent.prefNames) - settings.
+    * "voxels_settings" SharedPreferences (AppBackupAgent.prefNames) - settings.
     * filesDir/datastore_default.preferences_pb (AppBackupAgent.datastoreNames) -
       the shared DataStoreUtils file, holding AchievementsManager unlocks and
       VoxelsSync state.
@@ -16,7 +16,7 @@
   SECTIONS_PER_CHUNK * ~12 KB, and chunk_map.rs keeps a render distance of 12,
   so an explored world is easily hundreds of megabytes. Android Auto Backup has
   a ~25 MB per-app quota, and blowing it doesn't just drop the big files — it
-  fails the backup for the entire app, silently taking voxels_prefs down with
+  fails the backup for the entire app, silently taking voxels_settings down with
   it.
 
   The rules format has no wildcards, so there is no way to keep
@@ -32,7 +32,7 @@
   SCOPE: voxels declares android:backupAgent=".platform.AppBackupAgent" and does
   NOT set android:fullBackupOnly, so Android uses key/value backup here and the
   <cloud-backup> section below is NOT consulted today. In practice the outcome
-  matches the intent anyway: AppBackupAgent lists prefNames = ["voxels_prefs"]
+  matches the intent anyway: AppBackupAgent lists prefNames = ["voxels_settings"]
   and datastoreNames = ["datastore_default"], so settings and achievements reach
   the cloud and saved worlds do not. The exclusion below is kept so that stays
   true if the backupAgent is ever removed and Auto Backup takes over.

@@ -9,11 +9,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -23,6 +25,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.games.voxels.R
@@ -47,7 +52,7 @@ fun SettingsSheet(settings: GameSettings, onChange: (GameSettings) -> Unit, onCl
         contentAlignment = Alignment.Center,
     ) {
         Column(
-            Modifier.padding(vertical = 8.dp).widthIn(max = 460.dp).fillMaxWidth(0.9f)
+            Modifier.padding(vertical = 8.dp).widthIn(max = 500.dp).fillMaxWidth(0.9f)
                 .clip(RoundedCornerShape(14.dp)).background(Color(0xF01A1E1A))
                 .pointerInput(Unit) { detectTapGestures { } }
                 .verticalScroll(rememberScrollState())
@@ -71,23 +76,33 @@ fun SettingsSheet(settings: GameSettings, onChange: (GameSettings) -> Unit, onCl
 
 @Composable
 private fun SliderRow(label: String, value: Float, range: ClosedFloatingPointRange<Float>, onValue: (Float) -> Unit) {
+    val pct = "${(value * 100).roundToInt()}%"
     Column {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(label, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            Text("${(value * 100).roundToInt()}%", color = Color.White.copy(alpha = 0.7f))
+            Text(pct, color = Color.White.copy(alpha = 0.7f))
         }
-        Slider(value = value, onValueChange = onValue, valueRange = range)
+        Slider(
+            value = value,
+            onValueChange = onValue,
+            valueRange = range,
+            modifier = Modifier.semantics { contentDescription = "$label, $pct" },
+        )
     }
 }
 
 @Composable
 private fun SwitchRow(label: String, checked: Boolean, onChecked: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth(),
+        Modifier.fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onChecked)
+            .padding(horizontal = 4.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        Switch(checked = checked, onCheckedChange = onChecked)
+        Switch(checked = checked, onCheckedChange = null)
     }
 }

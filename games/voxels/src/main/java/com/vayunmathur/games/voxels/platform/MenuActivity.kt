@@ -1,10 +1,11 @@
 @file:OptIn(kotlin.io.encoding.ExperimentalEncodingApi::class)
 // Game menu bootstrap: UI wiring lives here rather than ui/ for legacy reasons;
 // same rationale as MainActivity's file-level suppressions above.
-@file:Suppress("MagicNumber", "MaxLineLength", "LongMethod", "CyclomaticComplexMethod")
+@file:Suppress("MagicNumber", "MaxLineLength", "LongMethod", "CyclomaticComplexMethod", "TooGenericExceptionCaught")
 
 package com.vayunmathur.games.voxels.platform
 
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -21,31 +22,38 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.lifecycleScope
 import com.vayunmathur.games.voxels.MainActivity
 import com.vayunmathur.games.voxels.R
 import com.vayunmathur.games.voxels.Route
-import com.vayunmathur.games.voxels.ui.MenuScreen
-import com.vayunmathur.games.voxels.ui.ShareOnlineDialog
-import com.vayunmathur.games.voxels.ui.VoxelsLoadingScreen
-import com.vayunmathur.games.voxels.ui.WorldCreatorScreen
-import com.vayunmathur.library.ui.DynamicTheme
-import com.vayunmathur.library.util.AppMessages
-import com.vayunmathur.library.util.LoadingPage
-import com.vayunmathur.library.util.MainNavigation
-import com.vayunmathur.library.util.rememberLoadingNavBackStack
-import com.vayunmathur.library.util.rememberIsOnline
+import com.vayunmathur.games.voxels.data.WorldInfo
+import com.vayunmathur.games.voxels.data.WorldManager
 import com.vayunmathur.games.voxels.domain.playerSuffix
 import com.vayunmathur.games.voxels.network.JoinRequests
 import com.vayunmathur.games.voxels.network.VoxelsRoles
 import com.vayunmathur.games.voxels.network.VoxelsSync
-import com.vayunmathur.games.voxels.data.WorldInfo
-import com.vayunmathur.games.voxels.data.WorldManager
+import com.vayunmathur.games.voxels.ui.MenuScreen
+import com.vayunmathur.games.voxels.ui.ShareOnlineDialog
+import com.vayunmathur.games.voxels.ui.VoxelsLoadingScreen
+import com.vayunmathur.games.voxels.ui.WorldCreatorScreen
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.network.NetworkClient
+import com.vayunmathur.library.network.TrustBundle
+import com.vayunmathur.library.ui.DynamicTheme
+import com.vayunmathur.library.util.AppMessages
+import com.vayunmathur.library.util.LoadingPage
+import com.vayunmathur.library.util.MainNavigation
+import com.vayunmathur.library.util.rememberIsOnline
+import com.vayunmathur.library.util.rememberLoadingNavBackStack
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.IOException
 import kotlin.io.encoding.Base64
 import kotlin.random.Random
 
@@ -84,12 +92,12 @@ class MenuActivity : ComponentActivity() {
         parseJoinLink(intent)?.let { pendingJoinLink.value = it }
     }
 
-    /** Parses `voxels://join/<worldId>?owner=<ownerDeviceId>`; null for any other intent. */
+    /** Parses `voxels://join/<worldId>?owner=<ownerDeviceId>`; null for any other or malformed intent. */
     private fun parseJoinLink(intent: Intent?): Pair<String, String>? {
         val data = intent?.data ?: return null
         if (data.scheme != "voxels" || data.host != "join") return null
-        val worldId = data.lastPathSegment?.takeIf { it.isNotBlank() } ?: return null
-        val ownerId = data.getQueryParameter("owner")?.takeIf { it.isNotBlank() } ?: return null
+        val worldId = data.lastPathSegment?.takeIf { SAFE_JOIN_ID.matches(it) } ?: return null
+        val ownerId = data.getQueryParameter("owner")?.takeIf { SAFE_JOIN_ID.matches(it) } ?: return null
         return worldId to ownerId
     }
 
@@ -98,8 +106,35 @@ class MenuActivity : ComponentActivity() {
         return local to shared
     }
 
+    private suspend fun <T> runIoSafe(op: String, fallback: T, isError: Boolean = true, block: suspend () -> T): T =
+        withContext(Dispatchers.IO) {
+            try {
+                block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (isError) Log.error(TAG, "$op failed", e) else Log.status(TAG, "$op failed", e)
+                fallback
+            }
+        }
+
+    private suspend fun runSafe(op: String, block: suspend () -> Unit) {
+        try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.status(TAG, "$op failed", e)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        try {
+            NetworkClient.init(applicationContext, TrustBundle.FIRST_PARTY)
+        } catch (e: IllegalStateException) {
+            Log.error(TAG, "Failed to initialize FIRST_PARTY trust bundle", e)
+        }
         // Cold start: a tapped voxels://join link arrives as this activity's launch intent.
         // singleTop only routes warm starts to onNewIntent, so without this the link is
         // silently dropped and no join request is ever sent.
@@ -124,7 +159,8 @@ class MenuActivity : ComponentActivity() {
                     target = { Route.Worlds },
                 )
                 var deviceId by remember { mutableStateOf("") }
-                var shareTarget by remember { mutableStateOf<WorldInfo?>(null) }
+                var shareTargetId by rememberSaveable { mutableStateOf<String?>(null) }
+                val shareTarget = onlineWorlds.firstOrNull { it.id == shareTargetId }
                 var requests by remember { mutableStateOf<List<VoxelsSync.JoinRequest>>(emptyList()) }
 
                 val ctx = this@MenuActivity
@@ -135,16 +171,21 @@ class MenuActivity : ComponentActivity() {
                 }
                 val hostOnlineWorld: () -> Unit = {
                     scope.launch {
-                        val ok = withContext(Dispatchers.IO) { runCatching { VoxelsSync.init(this@MenuActivity) }.getOrDefault(false) }
+                        val ok = runIoSafe("VoxelsSync.init (host)", false) { VoxelsSync.init(this@MenuActivity) }
                         if (!ok) { toast(getString(R.string.invite_failed)); return@launch }
                         deviceId = VoxelsSync.deviceId
-                        val worldId = VoxelsSync.newWorldId()
-                        val keyB64 = Base64.encode(VoxelsSync.newWorldKey())
-                        val world = WorldManager.createOnlineWorld(
-                            this@MenuActivity, getString(R.string.host_online_world),
-                            Random.nextInt(), worldId, keyB64, deviceId, System.currentTimeMillis(),
-                        )
-                        reload()
+                        val world = runIoSafe("createOnlineWorld", null) {
+                            val worldId = VoxelsSync.newWorldId()
+                            val keyB64 = Base64.encode(VoxelsSync.newWorldKey())
+                            WorldManager.createOnlineWorld(
+                                this@MenuActivity, getString(R.string.host_online_world),
+                                Random.nextInt(), worldId, keyB64, deviceId, System.currentTimeMillis(),
+                            )
+                        }
+                        if (world == null) { toast(getString(R.string.world_create_failed)); return@launch }
+                        val (local, shared) = withContext(Dispatchers.IO) { loadWorldLists() }
+                        worlds = local
+                        onlineWorlds = shared
                         play(world)
                     }
                 }
@@ -162,7 +203,7 @@ class MenuActivity : ComponentActivity() {
                 LaunchedEffect(menuResumed, online) {
                     while (menuResumed && online) {
                         delay(JoinRequests.POLL_MS)
-                        runCatching { refreshInbox() }
+                        runSafe("Periodic inbox poll") { refreshInbox() }
                     }
                 }
 
@@ -178,9 +219,11 @@ class MenuActivity : ComponentActivity() {
                 // Provision the sync identity in the background so the device id shows and invites
                 // can be received even before hosting anything.
                 LaunchedEffect(Unit) {
-                    withContext(Dispatchers.IO) { runCatching { VoxelsSync.init(this@MenuActivity) } }
+                    runIoSafe("Background VoxelsSync.init", false, isError = false) {
+                        VoxelsSync.init(this@MenuActivity)
+                    }
                     deviceId = VoxelsSync.deviceId
-                    runCatching { refreshInbox() }
+                    runSafe("Initial inbox refresh") { refreshInbox() }
                 }
                 // A tapped voxels://join link sends a sealed join request to the host.
                 LaunchedEffect(pendingJoinLink.value) {
@@ -188,12 +231,10 @@ class MenuActivity : ComponentActivity() {
                     pendingJoinLink.value = null
                     val (worldId, ownerId) = link
                     toast(getString(R.string.requesting_access))
-                    val ok = withContext(Dispatchers.IO) {
-                        runCatching {
-                            VoxelsSync.init(ctx)
-                            val myName = getString(R.string.player_name, playerSuffix(VoxelsSync.deviceId))
-                            VoxelsSync.sendJoinRequest(ownerId, worldId, VoxelsSync.deviceId, myName)
-                        }.getOrDefault(false)
+                    val ok = runIoSafe("sendJoinRequest($worldId)", false) {
+                        VoxelsSync.init(ctx)
+                        val myName = getString(R.string.player_name, playerSuffix(VoxelsSync.deviceId))
+                        VoxelsSync.sendJoinRequest(ownerId, worldId, VoxelsSync.deviceId, myName)
                     }
                     if (deviceId.isEmpty()) deviceId = VoxelsSync.deviceId
                     toast(getString(if (ok) R.string.join_request_sent else R.string.invite_failed))
@@ -212,11 +253,18 @@ class MenuActivity : ComponentActivity() {
                             WorldCreatorScreen(
                                 onBack = { backStack.pop() },
                                 onCreate = { name, seedText, mode ->
-                                    val seed = WorldManager.resolveSeed(seedText)
-                                    val world = WorldManager.createWorld(this@MenuActivity, name, seed, System.currentTimeMillis(), mode)
-                                    reload()
-                                    backStack.pop()
-                                    play(world)
+                                    try {
+                                        val seed = WorldManager.resolveSeed(seedText)
+                                        val world = WorldManager.createWorld(
+                                            this@MenuActivity, name, seed, System.currentTimeMillis(), mode,
+                                        )
+                                        reload()
+                                        backStack.pop()
+                                        play(world)
+                                    } catch (e: IOException) {
+                                        Log.error(TAG, "Failed to create world", e)
+                                        toast(getString(R.string.world_create_failed))
+                                    }
                                 }
                             )
                         }
@@ -228,16 +276,24 @@ class MenuActivity : ComponentActivity() {
                                 isOnline = online,
                                 onPlay = { play(it) },
                                 onDelete = { world ->
-                                    WorldManager.deleteWorld(this@MenuActivity, world.id)
-                                    reload()
+                                    scope.launch {
+                                        val deleted = runIoSafe("deleteWorld(${world.id})", false) {
+                                            WorldManager.deleteWorld(this@MenuActivity, world.id)
+                                            true
+                                        }
+                                        if (!deleted) toast(getString(R.string.world_delete_failed))
+                                        val (local, shared) = withContext(Dispatchers.IO) { loadWorldLists() }
+                                        worlds = local
+                                        onlineWorlds = shared
+                                    }
                                 },
                                 onCreate = { backStack.add(Route.CreateWorld) },
                                 onHostOnline = hostOnlineWorld,
                                 onRefresh = {
-                                    scope.launch { refreshInbox() }
+                                    scope.launch { runSafe("Manual inbox refresh") { refreshInbox() } }
                                 },
                                 onCopyDeviceId = { copyToClipboard(deviceId) },
-                                onShare = { shareTarget = it },
+                                onShare = { shareTargetId = it.id },
                                 requests = requests,
                                 onApprove = { req ->
                                     scope.launch {
@@ -247,7 +303,9 @@ class MenuActivity : ComponentActivity() {
                                     }
                                 },
                                 onDeny = { req ->
-                                    JoinRequests.deny(ctx, req)
+                                    scope.launch {
+                                        withContext(Dispatchers.IO) { JoinRequests.deny(ctx, req) }
+                                    }
                                     requests = requests.filterNot { it.worldId == req.worldId && it.requesterId == req.requesterId }
                                 },
                             )
@@ -255,37 +313,37 @@ class MenuActivity : ComponentActivity() {
                     }
 
                     shareTarget?.let { world ->
-                            ShareOnlineDialog(
-                                world = world,
-                                onDismiss = { shareTarget = null },
-                                onSend = { recipient ->
-                                    shareTarget = null
-                                    scope.launch {
-                                        val ok = withContext(Dispatchers.IO) {
-                                            runCatching {
-                                                VoxelsSync.init(this@MenuActivity)
-                                                val key = Base64.decode(world.meta.keyB64)
-                                                val sent = VoxelsSync.sendInvite(
-                                                    recipient, world.meta.worldId, key,
-                                                    world.meta.name, world.meta.seed, VoxelsRoles.EDITOR,
-                                                    Base64.encode(VoxelsSync.publicBundle), deviceId,
-                                                )
-                                                // Publish the owner-signed roster so the host can gate edits.
-                                                if (sent) VoxelsSync.recordMembers(
-                                                    world.meta.worldId, key,
-                                                    listOf(
-                                                        VoxelsSync.Member(deviceId, "", VoxelsRoles.OWNER),
-                                                        VoxelsSync.Member(recipient, "", VoxelsRoles.EDITOR),
-                                                    ),
-                                                )
-                                                sent
-                                            }.getOrDefault(false)
+                        ShareOnlineDialog(
+                            world = world,
+                            onDismiss = { shareTargetId = null },
+                            onSend = { recipient ->
+                                shareTargetId = null
+                                scope.launch {
+                                    val ok = runIoSafe("sendInvite(${world.meta.worldId})", false) {
+                                        VoxelsSync.init(this@MenuActivity)
+                                        val key = Base64.decode(world.meta.keyB64)
+                                        val sent = VoxelsSync.sendInvite(
+                                            recipient, world.meta.worldId, key,
+                                            world.meta.name, world.meta.seed, VoxelsRoles.EDITOR,
+                                            Base64.encode(VoxelsSync.publicBundle), deviceId,
+                                        )
+                                        // Publish the owner-signed roster so the host can gate edits.
+                                        if (sent) {
+                                            VoxelsSync.recordMembers(
+                                                world.meta.worldId, key,
+                                                listOf(
+                                                    VoxelsSync.Member(deviceId, "", VoxelsRoles.OWNER),
+                                                    VoxelsSync.Member(recipient, "", VoxelsRoles.EDITOR),
+                                                ),
+                                            )
                                         }
-                                        toast(getString(if (ok) R.string.invite_sent else R.string.invite_failed))
+                                        sent
                                     }
-                                },
-                            )
-                        }
+                                    toast(getString(if (ok) R.string.invite_sent else R.string.invite_failed))
+                                }
+                            },
+                        )
+                    }
                 }
             }
         }
@@ -300,8 +358,12 @@ class MenuActivity : ComponentActivity() {
     }
 
     private fun play(world: WorldInfo) {
-        WorldManager.touch(this, world.id, System.currentTimeMillis())
-        startActivity(Intent(this, MainActivity::class.java).apply {
+        val now = System.currentTimeMillis()
+        val appCtx = applicationContext
+        lifecycleScope.launch(Dispatchers.IO) {
+            WorldManager.touch(appCtx, world.id, now)
+        }
+        val launchIntent = Intent(this, MainActivity::class.java).apply {
             putExtra("world_dir", world.dir)
             putExtra("world_seed", world.meta.seed)
             putExtra("world_name", world.meta.name)
@@ -314,6 +376,20 @@ class MenuActivity : ComponentActivity() {
                 // Owner hosts (authority = 1); everyone else joins as a client (2).
                 putExtra("net_role", if (world.meta.role == VoxelsRoles.OWNER) 1 else 2)
             }
-        })
+        }
+        try {
+            startActivity(launchIntent)
+        } catch (e: ActivityNotFoundException) {
+            Log.error(TAG, "MainActivity not found when launching world ${world.id}", e)
+            toast(getString(R.string.launch_game_failed))
+        } catch (e: SecurityException) {
+            Log.error(TAG, "Permission error when launching world ${world.id}", e)
+            toast(getString(R.string.launch_game_failed))
+        }
+    }
+
+    private companion object {
+        const val TAG = "MenuActivity"
+        val SAFE_JOIN_ID = Regex("^[A-Za-z0-9._:-]{1,128}$")
     }
 }

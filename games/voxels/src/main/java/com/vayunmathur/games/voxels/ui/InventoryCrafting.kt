@@ -11,20 +11,21 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,13 +34,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.games.voxels.R
 import com.vayunmathur.games.voxels.util.VoxelsNative
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.Text
+import org.json.JSONException
 
 @Composable
 internal fun CraftingTable(recipesJson: String) {
@@ -50,38 +56,48 @@ internal fun CraftingTable(recipesJson: String) {
                 val o = arr.getJSONObject(i)
                 Recipe(o.getInt("in"), o.getInt("inN"), o.optInt("in2", 0), o.optInt("in2N", 0), o.getInt("out"), o.getInt("outN"), o.optString("cat", "block"), o.optBoolean("known", true), o.optInt("requires", 0))
             }
-        } catch (_: Exception) { emptyList() }
+        } catch (e: JSONException) {
+            if (recipesJson.isNotBlank()) Log.debug("CraftingTable", "Malformed recipes JSON", e)
+            emptyList()
+        }
     }
-    var sel by remember { mutableIntStateOf(0) }
-    var cat by remember { mutableStateOf("block") }
+    var sel by rememberSaveable { mutableIntStateOf(0) }
+    var cat by rememberSaveable { mutableStateOf("block") }
     // Locked recipes are hidden by default so the list grows with the player, but they can be
     // browsed on demand: knowing what a tier leads to is half the reason to chase it.
-    var showLocked by remember { mutableStateOf(false) }
+    var showLocked by rememberSaveable { mutableStateOf(false) }
     val r = recipes.getOrNull(sel)
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         // Left: product picker, filtered to one shelf so the list stays navigable.
         Column(Modifier.width(190.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 recipeCategories.forEach { (key, labelRes) ->
+                    val isSelected = cat == key
                     Box(
-                        Modifier.clip(RoundedCornerShape(6.dp))
-                            .background(if (cat == key) Color(0xFF3A6B3A) else Color.White.copy(0.08f))
-                            .clickable { cat = key }.padding(horizontal = 8.dp, vertical = 5.dp)
+                        Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(6.dp))
+                            .background(if (isSelected) Color(0xFF3A6B3A) else Color.White.copy(0.08f))
+                            .semantics { selected = isSelected }
+                            .clickable(role = Role.Tab) { cat = key }.padding(horizontal = 8.dp, vertical = 5.dp),
+                        contentAlignment = Alignment.Center,
                     ) { Text(stringResource(labelRes), color = Color.White.copy(0.9f), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }
                 Box(
-                    Modifier.clip(RoundedCornerShape(6.dp))
+                    Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(6.dp))
                         .background(if (showLocked) Color(0xFF3A6B3A) else Color.White.copy(0.08f))
-                        .clickable { showLocked = !showLocked }.padding(horizontal = 8.dp, vertical = 5.dp)
+                        .toggleable(value = showLocked, role = Role.Switch, onValueChange = { showLocked = it })
+                        .padding(horizontal = 8.dp, vertical = 5.dp),
+                    contentAlignment = Alignment.Center,
                 ) { Text(stringResource(R.string.recipes_show_locked), color = Color.White.copy(0.9f), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
             Column(Modifier.fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 recipes.withIndex().filter { it.value.cat == cat && (it.value.known || showLocked) }.forEach { (i, rec) ->
                     val icon = rememberBlockIcon(rec.outId)
+                    val isSelected = i == sel
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp))
-                            .background(if (i == sel) Color(0xFF3A6B3A) else Color.White.copy(alpha = 0.08f))
-                            .clickable { sel = i }.padding(6.dp),
+                        Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(6.dp))
+                            .background(if (isSelected) Color(0xFF3A6B3A) else Color.White.copy(alpha = 0.08f))
+                            .semantics { selected = isSelected }
+                            .clickable(role = Role.Button) { sel = i }.padding(6.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         if (icon != null) {
@@ -141,10 +157,13 @@ internal fun CraftingTable(recipesJson: String) {
             }
             val unlocked = r != null && r.known
             Box(
-                Modifier.clip(RoundedCornerShape(8.dp))
+                Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(8.dp))
                     .background(if (unlocked) Color(0xFF3A6B3A) else Color.White.copy(0.10f))
-                    .clickable(enabled = unlocked) { try { VoxelsNative.craft(sel) } catch (_: Exception) {} }
-                    .padding(horizontal = 24.dp, vertical = 8.dp)
+                    .clickable(enabled = unlocked, role = Role.Button) {
+                        VoxelsNative.runSafely("craft") { VoxelsNative.craft(sel) }
+                    }
+                    .padding(horizontal = 24.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center,
             ) {
                 Text(
                     stringResource(R.string.craft),

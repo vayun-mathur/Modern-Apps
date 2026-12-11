@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -36,12 +37,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.games.voxels.util.VoxelsNative
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
+import org.json.JSONException
+
+private const val TRADE_TAG = "TradeScreen"
 
 private data class Trade(
     val cost: Int, val costN: Int,
@@ -63,20 +69,23 @@ private fun parseStall(json: String): Stall {
     return try {
         val o = org.json.JSONObject(json)
         val arr = o.optJSONArray("trades")
-        val trades = (0 until (arr?.length() ?: 0)).map { i ->
-            val t = arr!!.getJSONObject(i)
-            Trade(
-                t.getInt("cost"), t.getInt("costN"),
-                t.optInt("cost2"), t.optInt("cost2N"),
-                t.getInt("give"), t.getInt("giveN"),
-                t.optInt("level", 1),
-            )
-        }
+        val trades = arr?.let { list ->
+            (0 until list.length()).map { i ->
+                val t = list.getJSONObject(i)
+                Trade(
+                    t.getInt("cost"), t.getInt("costN"),
+                    t.optInt("cost2"), t.optInt("cost2N"),
+                    t.getInt("give"), t.getInt("giveN"),
+                    t.optInt("level", 1),
+                )
+            }
+        }.orEmpty()
         Stall(
             o.optString("prof", ""), o.optInt("level", 1), o.optInt("maxLevel", 1),
             o.optInt("done"), if (o.isNull("nextAt")) null else o.optInt("nextAt"), trades,
         )
-    } catch (_: Exception) {
+    } catch (e: JSONException) {
+        if (json.isNotBlank() && json != "{}") Log.debug(TRADE_TAG, "Malformed trades JSON", e)
         Stall("", 1, 1, 0, null, emptyList())
     }
 }
@@ -94,7 +103,7 @@ fun TradeOverlay(tradesJson: String, onClose: () -> Unit) {
         contentAlignment = Alignment.Center
     ) {
         Column(
-            Modifier.widthIn(max = 560.dp).fillMaxWidth(0.9f).fillMaxHeight(0.84f)
+            Modifier.widthIn(max = 560.dp).heightIn(max = 640.dp).fillMaxWidth(0.9f).fillMaxHeight(0.84f)
                 .clip(RoundedCornerShape(14.dp)).background(Color(0xF01A1E1A))
                 .pointerInput(Unit) { detectTapGestures { } }.padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -135,14 +144,14 @@ fun TradeOverlay(tradesJson: String, onClose: () -> Unit) {
                     }
                     item(key = "trade$i") {
                         Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color.White.copy(0.07f))
-                                .clickable {
-                                    try {
+                            Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(8.dp)).background(Color.White.copy(0.07f))
+                                .clickable(role = Role.Button) {
+                                    VoxelsNative.runSafely("trade") {
                                         if (VoxelsNative.trade(i)) {
                                             SoundFx.playPlace()
                                             json = VoxelsNative.getTradesJson()
                                         }
-                                    } catch (_: Exception) {}
+                                    }
                                 }
                                 .padding(10.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -159,7 +168,11 @@ fun TradeOverlay(tradesJson: String, onClose: () -> Unit) {
                 }
             }
             Spacer(Modifier.height(8.dp))
-            Box(Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFF3A6B3A)).clickable { onClose() }.padding(horizontal = 24.dp, vertical = 8.dp)) {
+            Box(
+                Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF3A6B3A))
+                    .clickable(role = Role.Button) { onClose() }.padding(horizontal = 24.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
                 Text(stringResource(UiR.string.close), color = Color.White)
             }
         }

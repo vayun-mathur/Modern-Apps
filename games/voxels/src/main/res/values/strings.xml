@@ -441,4 +441,19 @@
     <string name="block_116">Purpur Slab</string>
     <string name="block_117">Purpur Stairs</string>
     <string name="block_118">Stonecutter</string>
+    <!-- User-facing error messages -->
+    <string name="world_create_failed">Could not create world.</string>
+    <string name="world_delete_failed">Could not delete world.</string>
+    <string name="world_save_failed">Could not save world.</string>
+    <string name="world_load_failed">Could not load world.</string>
+    <string name="launch_game_failed">Could not open world.</string>
+    <!-- Accessibility content descriptions -->
+    <string name="cd_pause_menu">Pause menu</string>
+    <string name="cd_play_world">Play %1$s</string>
+    <string name="cd_delete_world">Delete %1$s</string>
+    <string name="cd_share_world">Share %1$s</string>
+    <string name="cd_hotbar_slot_empty">Hotbar slot %1$d, empty</string>
+    <string name="cd_hotbar_slot_item">Hotbar slot %1$d, %2$s</string>
+    <string name="cd_hotbar_slot_item_count">Hotbar slot %1$d, %2$s, %3$d</string>
+    <string name="cd_open_inventory">Open inventory</string>
 </resources>

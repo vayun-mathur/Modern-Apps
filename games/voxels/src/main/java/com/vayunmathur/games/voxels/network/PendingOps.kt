@@ -1,9 +1,11 @@
 package com.vayunmathur.games.voxels.network
 
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.DataStoreUtils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
 /**
@@ -48,16 +50,25 @@ class DataStorePendingOpsStore(
 ) : PendingOpsStore {
     private val pendingKey = "voxelsPending:$worldId"
 
-    override suspend fun load(): List<String> =
-        ds.getStringAwait(pendingKey)
-            ?.let { runCatching { JSON.decodeFromString<List<String>>(it) }.getOrNull() }
-            ?: emptyList()
+    override suspend fun load(): List<String> {
+        val raw = ds.getStringAwait(pendingKey) ?: return emptyList()
+        return try {
+            JSON.decodeFromString<List<String>>(raw)
+        } catch (e: SerializationException) {
+            Log.error(TAG, "Corrupt pending ops for $pendingKey; dropping unreadable queue", e)
+            emptyList()
+        } catch (e: IllegalArgumentException) {
+            Log.error(TAG, "Invalid pending ops for $pendingKey; dropping unreadable queue", e)
+            emptyList()
+        }
+    }
 
     override suspend fun save(ops: List<String>) {
         ds.setString(pendingKey, JSON.encodeToString(ops))
     }
 
     private companion object {
+        const val TAG = "DataStorePendingOps"
         val JSON = Json { ignoreUnknownKeys = true }
     }
 }
@@ -79,6 +90,7 @@ class PendingOpQueue(
     private val store: PendingOpsStore,
     private val send: suspend (List<String>) -> Boolean,
 ) {
+    internal var onSendFailure: (Exception) -> Unit = {}
     private val mutex = Mutex()
 
     /** Number of persisted, not-yet-acked ops — what the HUD surfaces as "N unsent changes". */
@@ -91,6 +103,7 @@ class PendingOpQueue(
      * Persists [newOps] behind any unacked ops, then tries to send the merged batch.
      * Returns the number of ops still unsent after the attempt (0 on success).
      */
+    @Suppress("TooGenericExceptionCaught")
     suspend fun enqueueAndFlush(newOps: List<String>): Int = mutex.withLock {
         val pending = store.load()
         val merged = pending + newOps.filter { it !in pending }
@@ -101,7 +114,8 @@ class PendingOpQueue(
             send(merged)
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            onSendFailure(e)
             false
         }
         if (!sent) return@withLock merged.size

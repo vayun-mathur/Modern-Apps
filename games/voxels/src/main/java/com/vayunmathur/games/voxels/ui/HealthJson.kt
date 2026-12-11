@@ -1,6 +1,8 @@
 package com.vayunmathur.games.voxels.ui
 
+import com.vayunmathur.library.log.Log
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 
 /** One active status effect from the engine's health JSON. */
 @Serializable
@@ -15,5 +17,12 @@ data class HealthJson(
 )
 
 /** Parses [json], falling back to defaults on anything malformed. */
-internal fun parseHealth(json: String): HealthJson =
-    try { voxelsJson.decodeFromString<HealthJson>(json) } catch (_: Exception) { HealthJson() }
+internal fun parseHealth(json: String): HealthJson = try {
+    voxelsJson.decodeFromString<HealthJson>(json)
+} catch (e: SerializationException) {
+    if (json.isNotBlank() && json != "{}") Log.debug("VoxelsHealth", "Malformed health JSON", e)
+    HealthJson()
+} catch (e: IllegalArgumentException) {
+    if (json.isNotBlank() && json != "{}") Log.debug("VoxelsHealth", "Invalid health JSON", e)
+    HealthJson()
+}

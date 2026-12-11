@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,12 +24,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.games.voxels.R
 import com.vayunmathur.games.voxels.util.VoxelsNative
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.Text
+import org.json.JSONException
 
 private data class BlessingInfo(val id: Int, val name: String, val effect: String)
 
@@ -38,7 +42,10 @@ private fun parseBlessings(json: String, key: String?): List<BlessingInfo> = try
         val o = arr.getJSONObject(i)
         BlessingInfo(o.getInt("id"), o.optString("name"), o.optString("effect"))
     }
-} catch (_: Exception) { emptyList() }
+} catch (e: JSONException) {
+    if (json.isNotBlank() && json != "{}") Log.debug("BlessingsView", "Malformed blessings JSON", e)
+    emptyList()
+}
 
 /**
  * Blessings are permanent attunements rather than consumables: bind a charm from the inventory to
@@ -64,10 +71,10 @@ internal fun BlessingsView(blessingsJson: String, catalogJson: String, slots: Li
             Text(stringResource(R.string.attuned), color = Color.White.copy(0.6f), fontSize = 12.sp)
             attuned.forEachIndexed { i, b ->
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(8.dp))
                         .background(if (b.id != 0) Color(0xFF3A5A6B) else Color.White.copy(0.06f))
-                        .clickable(enabled = b.id != 0) {
-                            try { VoxelsNative.releaseBlessing(i) } catch (_: Exception) {}
+                        .clickable(enabled = b.id != 0, role = Role.Button) {
+                            VoxelsNative.runSafely("releaseBlessing") { VoxelsNative.releaseBlessing(i) }
                         }
                         .padding(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -108,9 +115,11 @@ internal fun BlessingsView(blessingsJson: String, catalogJson: String, slots: Li
             held.forEach { (invIdx, id) ->
                 val info = catalog.firstOrNull { it.id == id } ?: return@forEach
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp))
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(6.dp))
                         .background(Color.White.copy(0.08f))
-                        .clickable { try { VoxelsNative.attuneBlessing(invIdx) } catch (_: Exception) {} }
+                        .clickable(role = Role.Button) {
+                            VoxelsNative.runSafely("attuneBlessing") { VoxelsNative.attuneBlessing(invIdx) }
+                        }
                         .padding(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)

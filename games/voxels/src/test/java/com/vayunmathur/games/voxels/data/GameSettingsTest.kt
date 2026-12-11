@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.games.voxels.ui.SettingsSheet
 import org.junit.Rule
@@ -36,12 +37,33 @@ class GameSettingsTest {
         assertEquals(0f, clamped.musicVolume)
     }
 
+    @Test fun `nan settings sanitize to defaults and corrupt prefs recover cleanly`() {
+        val sanitized = GameSettings(
+            lookSensitivity = Float.NaN,
+            musicVolume = Float.NaN,
+            sfxVolume = Float.NaN,
+            hudScale = Float.NaN,
+        ).sanitized()
+        assertEquals(1f, sanitized.lookSensitivity)
+        assertEquals(1f, sanitized.musicVolume)
+        assertEquals(1f, sanitized.sfxVolume)
+        assertEquals(1f, sanitized.hudScale)
+
+        ctx.getSharedPreferences("voxels_settings", Context.MODE_PRIVATE)
+            .edit()
+            .putString("look_sensitivity", "not-a-float")
+            .commit()
+        assertEquals(GameSettings(), GameSettingsStore.load(ctx))
+    }
+
     @Test fun `the sheet toggles debug and invert-y and closes`() {
         var current = GameSettings()
         var closed = false
         rule.setContent { SettingsSheet(settings = current, onChange = { current = it }, onClose = { closed = true }) }
-        rule.onNodeWithText("Show debug info").assertExists()
-        rule.onNodeWithText("Done").performClick()
+        rule.onNodeWithText("Show debug info").performScrollTo().performClick()
+        rule.waitForIdle()
+        assertTrue(current.showDebug)
+        rule.onNodeWithText("Done").performScrollTo().performClick()
         assertTrue(closed)
     }
 }

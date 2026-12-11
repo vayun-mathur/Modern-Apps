@@ -9,15 +9,17 @@ import android.media.MediaPlayer
 import com.vayunmathur.games.voxels.domain.MusicFocus
 import com.vayunmathur.games.voxels.domain.musicShouldPlay
 import com.vayunmathur.games.voxels.domain.musicVolumeScale
+import com.vayunmathur.library.log.Log
 
 // Background music manager. Cycles the track playlist ambiently at a low volume; a jukebox disc
 // temporarily takes over (pausing ambient) until stopped. Music only plays while the game is in the
 // foreground and holds audio focus: it pauses on Home, the lock screen and calls, and resumes when
 // the game comes back. Best-effort; never throws into the UI.
-// MediaPlayer/AudioManager signal failure with assorted runtime exceptions; all are swallowed here.
+// MediaPlayer/AudioManager signal failure with assorted runtime exceptions; all are logged here.
 /** Background music for Voxels: ambient playlist and jukebox discs under audio-focus control. */
 @Suppress("TooGenericExceptionCaught", "TooManyFunctions")
 object MusicFx {
+    private const val TAG = "MusicFx"
     private const val AMBIENT_VOLUME = 0.45f
     private const val DISC_VOLUME = 0.8f
 
@@ -43,6 +45,11 @@ object MusicFx {
         .build()
 
     private val focusListener = AudioManager.OnAudioFocusChangeListener { change ->
+        onFocusChanged(change)
+    }
+
+    @Synchronized
+    private fun onFocusChanged(change: Int) {
         focus = when (change) {
             AudioManager.AUDIOFOCUS_GAIN -> MusicFocus.GAINED
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> MusicFocus.DUCKED
@@ -52,26 +59,53 @@ object MusicFx {
         apply()
     }
 
+    @Synchronized
+    private fun onPlayerPrepared(p: MediaPlayer) {
+        if (p !== ambient && p !== disc) {
+            release(p)
+            return
+        }
+        prepared += p
+        apply()
+    }
+
+    @Synchronized
+    private fun onPlayerError(p: MediaPlayer, asset: String, what: Int, extra: Int): Boolean {
+        Log.error(TAG, "MediaPlayer error for $asset (what=$what, extra=$extra)")
+        if (p === disc) {
+            disc = null
+            currentDisc = null
+        } else if (p === ambient) {
+            ambient = null
+        }
+        release(p)
+        return true
+    }
+
     private fun make(assets: AssetManager, asset: String, loop: Boolean, onDone: (() -> Unit)?): MediaPlayer? {
+        var player: MediaPlayer? = null
         return try {
-            val afd = assets.openFd("music/$asset")
             val p = MediaPlayer()
+            player = p
             p.setAudioAttributes(attributes)
-            p.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
-            afd.close()
-            p.isLooping = loop
-            p.setOnPreparedListener {
-                prepared += it
-                apply()
+            assets.openFd("music/$asset").use { afd ->
+                p.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
             }
-            p.setOnErrorListener { _, _, _ -> true }
+            p.isLooping = loop
+            p.setOnPreparedListener { onPlayerPrepared(it) }
+            p.setOnErrorListener { mp, what, extra -> onPlayerError(mp, asset, what, extra) }
             if (onDone != null) p.setOnCompletionListener { onDone() }
             p.prepareAsync()
             p
-        } catch (_: Throwable) { null }
+        } catch (e: Exception) {
+            Log.error(TAG, "Failed to prepare music asset $asset", e)
+            release(player)
+            null
+        }
     }
 
     /** The game came on screen: take audio focus and start (or resume) the music. */
+    @Synchronized
     fun onForeground(c: Context) {
         assets = c.applicationContext.assets
         foreground = true
@@ -80,6 +114,7 @@ object MusicFx {
     }
 
     /** The game left the screen (Home, lock, another app): pause and give focus back. */
+    @Synchronized
     fun onBackground() {
         foreground = false
         apply()
@@ -87,6 +122,7 @@ object MusicFx {
     }
 
     /** Settings: music volume, 0..1. */
+    @Synchronized
     fun setVolume(v: Float) {
         userVolume = v.coerceIn(0f, 1f)
         apply()
@@ -101,7 +137,12 @@ object MusicFx {
             .setOnAudioFocusChangeListener(focusListener)
             .setWillPauseWhenDucked(false)
             .build().also { focusRequest = it }
-        val result = try { am.requestAudioFocus(req) } catch (_: Throwable) { AudioManager.AUDIOFOCUS_REQUEST_FAILED }
+        val result = try {
+            am.requestAudioFocus(req)
+        } catch (e: Exception) {
+            Log.error(TAG, "requestAudioFocus failed", e)
+            AudioManager.AUDIOFOCUS_REQUEST_FAILED
+        }
         focus = when (result) {
             AudioManager.AUDIOFOCUS_REQUEST_GRANTED -> MusicFocus.GAINED
             AudioManager.AUDIOFOCUS_REQUEST_DELAYED -> MusicFocus.LOST_TRANSIENT
@@ -111,7 +152,13 @@ object MusicFx {
 
     private fun abandonFocus() {
         val am = audioManager ?: return
-        focusRequest?.let { try { am.abandonAudioFocusRequest(it) } catch (_: Throwable) {} }
+        focusRequest?.let {
+            try {
+                am.abandonAudioFocusRequest(it)
+            } catch (e: Exception) {
+                Log.debug(TAG, "abandonAudioFocusRequest failed", e)
+            }
+        }
         focus = MusicFocus.NONE
     }
 
@@ -127,16 +174,23 @@ object MusicFx {
                 p.setVolume(vol, vol)
                 if (p === active && play && p in prepared) { if (!p.isPlaying) p.start() }
                 else if (p.isPlaying) p.pause()
-            } catch (_: Throwable) {}
+            } catch (e: Exception) {
+                Log.debug(TAG, "MediaPlayer state update failed", e)
+            }
         }
     }
 
     private fun release(p: MediaPlayer?) {
         if (p == null) return
         prepared -= p
-        try { p.release() } catch (_: Throwable) {}
+        try {
+            p.release()
+        } catch (e: Exception) {
+            Log.debug(TAG, "MediaPlayer release failed", e)
+        }
     }
 
+    @Synchronized
     private fun playNextAmbient() {
         val a = assets ?: return
         val asset = playlist[idx % playlist.size]
@@ -146,6 +200,7 @@ object MusicFx {
     }
 
     // Jukebox: same disc again -> stop and resume ambient; a new disc -> take over; null -> resume.
+    @Synchronized
     fun toggle(c: Context, asset: String?) {
         if (asset == null || asset == currentDisc) { stopDisc(); resumeAmbient(); return }
         stopDisc()
@@ -163,6 +218,7 @@ object MusicFx {
         if (ambient != null) apply() else playNextAmbient()
     }
 
+    @Synchronized
     fun stop() {
         stopDisc()
         release(ambient)

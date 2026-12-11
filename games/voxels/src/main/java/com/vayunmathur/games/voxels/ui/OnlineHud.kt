@@ -23,19 +23,24 @@ import com.vayunmathur.games.voxels.domain.NetFailure
 import com.vayunmathur.games.voxels.domain.NetStatus
 import com.vayunmathur.games.voxels.domain.peerChanges
 import com.vayunmathur.games.voxels.domain.playerSuffix
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.Text
 import kotlinx.coroutines.delay
 import org.json.JSONArray
+import org.json.JSONException
 
 private data class Notice(val id: Long, val player: String, val joined: Boolean)
 
 private const val NOTICE_MS = 4000L
 
 /** Device ids in the engine's peer JSON (`[{"device":..}]`). */
-internal fun peerIds(peersJson: String): Set<String> = runCatching {
+internal fun peerIds(peersJson: String): Set<String> = try {
     val arr = JSONArray(peersJson)
     (0 until arr.length()).map { arr.getJSONObject(it).optString("device") }.filter { it.isNotEmpty() }.toSet()
-}.getOrDefault(emptySet())
+} catch (e: JSONException) {
+    if (peersJson.isNotBlank()) Log.debug("OnlineHud", "Malformed peers JSON", e)
+    emptySet()
+}
 
 /**
  * Online HUD: how many players are here, whether the host is (for joiners), the connection state

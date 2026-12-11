@@ -2,7 +2,6 @@ package com.vayunmathur.games.voxels.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -13,9 +12,11 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -24,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,14 +34,22 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.games.voxels.R
 import com.vayunmathur.games.voxels.util.VoxelsNative
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
+import kotlinx.serialization.SerializationException
+import org.json.JSONException
+
+private const val STONECUTTER_TAG = "StonecutterScreen"
 
 /** One stonecutter conversion, addressed by its index in the engine's table. */
 data class CutRecipe(val index: Int, val inId: Int, val outId: Int, val outN: Int)
@@ -50,7 +60,10 @@ fun parseCuts(json: String): List<CutRecipe> = try {
         val o = arr.getJSONObject(i)
         CutRecipe(i, o.getInt("in"), o.getInt("out"), o.optInt("outN", 1))
     }
-} catch (_: Exception) { emptyList() }
+} catch (e: JSONException) {
+    if (json.isNotBlank()) Log.debug(STONECUTTER_TAG, "Malformed stonecutter cuts JSON", e)
+    emptyList()
+}
 
 /**
  * Stonecutter: pick a block you are carrying on the left, then a shape to cut it into on the right.
@@ -63,13 +76,22 @@ fun StonecutterOverlay(cutsJson: String, inventoryJson: String, onClose: () -> U
         try {
             voxelsJson
                 .decodeFromString<InventoryState>(inventoryJson)
-        } catch (_: Exception) { InventoryState() }
+        } catch (e: SerializationException) {
+            if (inventoryJson.isNotBlank() && inventoryJson != "{}") {
+                Log.debug(STONECUTTER_TAG, "Malformed stonecutter inventory JSON", e)
+            }
+            InventoryState()
+        } catch (e: IllegalArgumentException) {
+            Log.debug(STONECUTTER_TAG, "Invalid stonecutter inventory JSON", e)
+            InventoryState()
+        }
     }
     // Only offer materials the player actually has, so the list stays short and honest.
     val held = remember(inv, cuts) {
         cuts.map { it.inId }.distinct().filter { id -> inv.slots.any { it.id == id && it.count > 0 } }
     }
-    var material by remember(held) { mutableIntStateOf(held.firstOrNull() ?: 0) }
+    var savedMaterial by rememberSaveable { mutableIntStateOf(0) }
+    val material = if (savedMaterial in held) savedMaterial else (held.firstOrNull() ?: 0)
     val options = remember(material, cuts) { cuts.filter { it.inId == material } }
 
     Box(
@@ -78,7 +100,11 @@ fun StonecutterOverlay(cutsJson: String, inventoryJson: String, onClose: () -> U
             .windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
         Column(
-            Modifier.align(Alignment.Center).fillMaxWidth(0.9f).fillMaxHeight(0.84f)
+            Modifier.align(Alignment.Center)
+                .widthIn(max = 760.dp)
+                .heightIn(max = 560.dp)
+                .fillMaxWidth(0.9f)
+                .fillMaxHeight(0.84f)
                 .clip(RoundedCornerShape(14.dp)).background(Color(0xF01A1E1A))
                 .pointerInput(Unit) { detectTapGestures { } }
                 .padding(14.dp),
@@ -99,8 +125,9 @@ fun StonecutterOverlay(cutsJson: String, inventoryJson: String, onClose: () -> U
                     modifier = Modifier.weight(1f),
                 )
                 Box(
-                    Modifier.clip(RoundedCornerShape(8.dp)).background(Color.White.copy(0.10f))
-                        .clickable { onClose() }.padding(horizontal = 18.dp, vertical = 8.dp)
+                    Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(8.dp)).background(Color.White.copy(0.10f))
+                        .clickable(role = Role.Button) { onClose() }.padding(horizontal = 18.dp, vertical = 8.dp),
+                    contentAlignment = Alignment.Center,
                 ) { Text(stringResource(UiR.string.close), color = Color.White, fontSize = 14.sp) }
             }
 
@@ -120,10 +147,12 @@ fun StonecutterOverlay(cutsJson: String, inventoryJson: String, onClose: () -> U
                     Text(stringResource(R.string.material), color = Color.White.copy(0.6f), fontSize = 12.sp)
                     held.forEach { id ->
                         val icon = rememberBlockIcon(id)
+                        val isSelected = id == material
                         Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp))
-                                .background(if (id == material) Color(0xFF3A6B3A) else Color.White.copy(alpha = 0.08f))
-                                .clickable { material = id }.padding(6.dp),
+                            Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(6.dp))
+                                .background(if (isSelected) Color(0xFF3A6B3A) else Color.White.copy(alpha = 0.08f))
+                                .semantics { selected = isSelected }
+                                .clickable(role = Role.Button) { savedMaterial = id }.padding(6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
@@ -149,9 +178,11 @@ fun StonecutterOverlay(cutsJson: String, inventoryJson: String, onClose: () -> U
                     options.forEach { c ->
                         val icon = rememberBlockIcon(c.outId)
                         Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp))
+                            Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(6.dp))
                                 .background(Color.White.copy(alpha = 0.08f))
-                                .clickable { try { VoxelsNative.cut(c.index) } catch (_: Exception) {} }
+                                .clickable(role = Role.Button) {
+                                    VoxelsNative.runSafely("cut") { VoxelsNative.cut(c.index) }
+                                }
                                 .padding(8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)

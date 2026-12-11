@@ -3,16 +3,57 @@
 @file:Suppress("InvalidPackageDeclaration")
 package com.vayunmathur.games.voxels.util
 
-import com.vayunmathur.library.log.NativeLoader
-
 import android.view.Surface
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.log.NativeLoader
+import kotlinx.coroutines.CancellationException
 
 // JNI bridge: one extern fun per native entry point (count is inherent to the
-// engine surface), and loadLibrary must catch Throwable (UnsatisfiedLinkError).
+// engine surface), and JNI calls may throw unchecked RuntimeExceptions across the
+// native boundary.
 /** JNI bridge to the Rust Voxels engine (`voxels_engine`). */
 @Suppress("TooManyFunctions", "TooGenericExceptionCaught")
 object VoxelsNative {
+    private const val TAG = "VoxelsNative"
+
     val isAvailable: Boolean = NativeLoader.load("voxels_engine", "VoxelsNative")
+
+    /** Runs a JNI [block] when [isAvailable], rethrowing cancellation and logging failures. */
+    fun runSafely(op: String, block: () -> Unit) {
+        if (!isAvailable) return
+        try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.error(TAG, "$op failed", e)
+        }
+    }
+
+    /** Runs a JNI [block] returning [fallback] if unavailable or on error, logging failures. */
+    fun <T> runSafely(op: String, fallback: T, block: () -> T): T {
+        if (!isAvailable) return fallback
+        return try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.error(TAG, "$op failed", e)
+            fallback
+        }
+    }
+
+    /** High-frequency variant (input/polling) that logs at debug level instead of error. */
+    fun runSafelyQuiet(op: String, block: () -> Unit) {
+        if (!isAvailable) return
+        try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.debug(TAG, "$op failed", e)
+        }
+    }
     // Starts loading the world on the engine thread and returns at once; poll nativeLoadState.
     external fun nativeInit(filesDir: String, seed: Int): Boolean
     // 0 idle, 1 generating, 2 meshing, 3 ready (see ui/LoadingOverlay.kt LoadPhase).

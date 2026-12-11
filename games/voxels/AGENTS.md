@@ -4,7 +4,7 @@
 
 _Install: ./install games/voxels (dev by default)._
 - Gradle: :games:voxels / dir: games/voxels/
-- Package roots present: ui, data, platform, network
+- Package roots present: ui, data, domain, platform, network
 - Entry files: MainActivity.kt + platform/MenuActivity.kt (menu/world select) + Route.kt (menu: Route.Loading / Worlds / CreateWorld; game: Route.Game(worldId) + Inventory/Furnace/Chest/Stonecutter/Trade/Settings overlays)
 - Deps: :library:network, :library:e2ee-p2p
 - Metadata: metadata_data/games-voxels.md (present)
@@ -33,7 +33,7 @@ Host: `api.maproj.org` (Cloudflare FIRST_PARTY pins). Server checkout: `../locat
 - com/vayunmathur/games/voxels/platform/MusicFx.kt
 ### data/ + network/ — worlds + E2EE sync
 - com/vayunmathur/games/voxels/data/WorldManager.kt
-- com/vayunmathur/games/voxels/network/VoxelsSync.kt — relay sync (everysync pattern)
+- com/vayunmathur/games/voxels/network/VoxelsSync.kt — relay sync (everysync pattern; pins `NetworkClient` to `TrustBundle.FIRST_PARTY`)
 ### ui/ — menus, inventory, HUD (thin chrome over the engine)
 - com/vayunmathur/games/voxels/ui/VoxelsLoadingScreen.kt — stateless startup loading screen for `Route.Loading` (menu header and world actions inside `AppScaffold(isRefreshing = true, refreshEnabled = false)` over a clean empty body)
 - com/vayunmathur/games/voxels/ui/VoxelSurfaceView.kt

@@ -2,14 +2,14 @@
 
 package com.vayunmathur.games.voxels.network
 
-import com.vayunmathur.library.log.Log
-import kotlin.uuid.Uuid
 import android.content.Context
 import com.vayunmathur.e2ee.E2ee
 import com.vayunmathur.e2ee.E2eeKeyStore
 import com.vayunmathur.e2ee.Pqc
 import com.vayunmathur.e2ee.PqcIdentity
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.network.NetworkClient
+import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.network.WebSocketClient
 import com.vayunmathur.library.network.WsSession
 import com.vayunmathur.library.network.webSocket
@@ -27,6 +27,7 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlin.io.encoding.Base64
+import kotlin.uuid.Uuid
 
 /**
  * Encrypted relay client for online voxel worlds — the transport half of multiplayer.
@@ -46,6 +47,7 @@ import kotlin.io.encoding.Base64
 // Sync protocol surface: one function per endpoint/operation by design.
 @Suppress("TooManyFunctions")
 object VoxelsSync {
+    private const val TAG = "VoxelsSync"
     private const val URL = "https://api.maproj.org/voxels"
     private const val WS_URL = "wss://api.maproj.org/voxels/ws"
     private const val HTTP_OK = 200
@@ -65,8 +67,9 @@ object VoxelsSync {
             ds.setByteArray(name, value, onlyIfAbsent)
     }
 
-    /** Idempotent: loads/creates this device's PQC identity + stable id and registers its public bundle. */
+    /** Idempotent: pins TLS to [TrustBundle.FIRST_PARTY], loads/creates PQC identity, and registers it. */
     suspend fun init(context: Context): Boolean {
+        NetworkClient.init(context.applicationContext, TrustBundle.FIRST_PARTY)
         if (initialized) return true
         return initMutex.withLock {
             if (initialized) return@withLock true
@@ -195,9 +198,16 @@ object VoxelsSync {
         val isRequest = envelope?.kind == "req" || !envelope?.requesterId.isNullOrBlank()
         return if (isRequest) {
             runCatching { json.decodeFromString<JoinRequest>(text) }.getOrNull()
+                ?.takeIf { it.worldId.isNotBlank() && it.requesterId.isNotBlank() }
                 ?.let { InboxItem.RequestItem(it) }
         } else {
             runCatching { json.decodeFromString<Invite>(text) }.getOrNull()
+                ?.takeIf {
+                    it.worldId.isNotBlank() &&
+                        it.key.isNotBlank() &&
+                        VoxelsRoles.canEdit(it.role) &&
+                        runCatching { Base64.decode(it.key) }.isSuccess
+                }
                 ?.let { InboxItem.InviteItem(it) }
         }
     }
@@ -289,6 +299,8 @@ object VoxelsSync {
     private var liveChannel: String? = null
 
     /** Subscribes to [channel] over the relay WebSocket with exponential-backoff reconnects. */
+    @Synchronized
+    @Suppress("TooGenericExceptionCaught")
     fun startLive(
         scope: CoroutineScope,
         channel: String,
@@ -310,7 +322,8 @@ object VoxelsSync {
                             onConnected()
                         } catch (e: CancellationException) {
                             throw e
-                        } catch (_: Exception) {
+                        } catch (e: Exception) {
+                            Log.status(TAG, "onConnected callback failed for $channel", e)
                         }
                         incoming.collect { frame ->
                             when (frame) {
@@ -321,7 +334,8 @@ object VoxelsSync {
                     }
                 } catch (e: CancellationException) {
                     throw e
-                } catch (_: Exception) {
+                } catch (e: Exception) {
+                    Log.status(TAG, "Live socket disconnected for $channel; retrying in ${backoff}ms", e)
                 }
                 wsSession = null
                 if (!isActive) break
@@ -331,6 +345,7 @@ object VoxelsSync {
         }
     }
 
+    @Synchronized
     fun stopLive() {
         liveJob?.cancel(); liveJob = null; wsSession = null; liveChannel = null
     }
@@ -339,17 +354,20 @@ object VoxelsSync {
     val isLive: Boolean get() = wsSession != null
 
     /** Broadcasts an AES-encrypted ephemeral presence frame (player transform); never persisted. */
+    @Suppress("TooGenericExceptionCaught")
     suspend fun sendPresence(channel: String, key: ByteArray, plaintext: String) {
         val data = Base64.encode(E2ee.aesEncrypt(key, plaintext.encodeToByteArray()))
         try {
             wsSession?.send(json.encodeToString(PresenceMsg("presence", channel, data)))
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.debug(TAG, "sendPresence failed for $channel", e)
         }
     }
 
     /** Appends AES-encrypted ops over the live socket (instant fan-out); false if not connected. */
+    @Suppress("TooGenericExceptionCaught")
     suspend fun liveAppend(channel: String, key: ByteArray, items: List<String>): Boolean {
         val session = wsSession ?: return false
         val blobs = items.map { Base64.encode(E2ee.aesEncrypt(key, it.encodeToByteArray())) }
@@ -358,7 +376,8 @@ object VoxelsSync {
             true
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.status(TAG, "liveAppend failed for $channel", e)
             false
         }
     }

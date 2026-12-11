@@ -44,5 +44,11 @@ class VoxelsSyncInboxTest {
         )
         assertNull(VoxelsSync.parseInboxItem("not json"))
         assertNull(VoxelsSync.parseInboxItem("""{"worldId":"w1"}"""))
+        // Untrusted inbox items with blank ids, non-Base64 keys, or unknown roles are dropped.
+        assertNull(VoxelsSync.parseInboxItem("""{"worldId":"","key":"a2V5","name":"W"}"""))
+        assertNull(VoxelsSync.parseInboxItem("""{"worldId":"w1","key":"!!!not-b64!!!","name":"W"}"""))
+        assertNull(VoxelsSync.parseInboxItem("""{"worldId":"w1","key":"a2V5","name":"W","role":"admin"}"""))
+        assertNull(VoxelsSync.parseInboxItem("""{"kind":"req","worldId":"","requesterId":"dev9"}"""))
+        assertNull(VoxelsSync.parseInboxItem("""{"kind":"req","worldId":"w1","requesterId":""}"""))
     }
 }

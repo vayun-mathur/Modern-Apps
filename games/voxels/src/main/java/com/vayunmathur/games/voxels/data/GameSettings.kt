@@ -2,6 +2,7 @@ package com.vayunmathur.games.voxels.data
 
 import android.content.Context
 import androidx.core.content.edit
+import com.vayunmathur.library.log.Log
 
 /** Player preferences from the in-game settings sheet. */
 data class GameSettings(
@@ -32,32 +33,44 @@ data class GameSettings(
         const val MAX_HUD_SCALE = 1.5f
     }
 
-    /** The same settings with every value forced into its valid range. */
+    /** The same settings with every value forced into its valid range (NaN resets to default). */
     fun sanitized(): GameSettings = copy(
-        lookSensitivity = lookSensitivity.coerceIn(MIN_SENSITIVITY, MAX_SENSITIVITY),
-        musicVolume = musicVolume.coerceIn(0f, 1f),
-        sfxVolume = sfxVolume.coerceIn(0f, 1f),
-        hudScale = hudScale.coerceIn(MIN_HUD_SCALE, MAX_HUD_SCALE),
+        lookSensitivity = sanitizeFloat(lookSensitivity, 1f, MIN_SENSITIVITY, MAX_SENSITIVITY),
+        musicVolume = sanitizeFloat(musicVolume, 1f, 0f, 1f),
+        sfxVolume = sanitizeFloat(sfxVolume, 1f, 0f, 1f),
+        hudScale = sanitizeFloat(hudScale, 1f, MIN_HUD_SCALE, MAX_HUD_SCALE),
     )
+
+    private fun sanitizeFloat(value: Float, default: Float, min: Float, max: Float): Float =
+        if (value.isNaN()) default else value.coerceIn(min, max)
 }
 
 /** Persists [GameSettings] in a small app-private preferences file shared by every world. */
 object GameSettingsStore {
+    private const val TAG = "GameSettingsStore"
     private const val FILE = "voxels_settings"
 
-    /** Loads saved settings, or the defaults on first run. */
+    /** Loads saved settings, recovering with defaults if preferences are missing or corrupt. */
     fun load(ctx: Context): GameSettings {
-        val p = ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE)
         val d = GameSettings()
-        return GameSettings(
-            lookSensitivity = p.getFloat("look_sensitivity", d.lookSensitivity),
-            invertY = p.getBoolean("invert_y", d.invertY),
-            musicVolume = p.getFloat("music_volume", d.musicVolume),
-            sfxVolume = p.getFloat("sfx_volume", d.sfxVolume),
-            hudScale = p.getFloat("hud_scale", d.hudScale),
-            showDebug = p.getBoolean("show_debug", d.showDebug),
-            stickLook = p.getBoolean("stick_look", d.stickLook),
-        ).sanitized()
+        return try {
+            val p = ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+            GameSettings(
+                lookSensitivity = p.getFloat("look_sensitivity", d.lookSensitivity),
+                invertY = p.getBoolean("invert_y", d.invertY),
+                musicVolume = p.getFloat("music_volume", d.musicVolume),
+                sfxVolume = p.getFloat("sfx_volume", d.sfxVolume),
+                hudScale = p.getFloat("hud_scale", d.hudScale),
+                showDebug = p.getBoolean("show_debug", d.showDebug),
+                stickLook = p.getBoolean("stick_look", d.stickLook),
+            ).sanitized()
+        } catch (e: ClassCastException) {
+            Log.error(TAG, "Corrupt settings preference type; falling back to defaults", e)
+            d
+        } catch (e: IllegalArgumentException) {
+            Log.error(TAG, "Invalid settings preference value; falling back to defaults", e)
+            d
+        }
     }
 
     /** Saves [s] (asynchronously). */
