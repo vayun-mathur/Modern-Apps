@@ -1,9 +1,10 @@
 package com.vayunmathur.taxi.network.lyft
 
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.taxi.network.TaxiHttp
 import com.vayunmathur.taxi.data.Place
 import com.vayunmathur.taxi.data.QuoteResult
+import com.vayunmathur.taxi.network.TaxiHttp
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -82,19 +83,26 @@ internal class LyftQuotesClient(private val session: LyftApiSession) {
     }.toString()
 
     private suspend fun readOffers(token: String, url: String, body: String): QuoteResult {
-        val resp = TaxiHttp.execute(
-            url = url,
-            method = "POST",
-            // Reuse the exact standard header set the app sends (user-agent, user-device,
-            // x-design-id, locale, timestamps). Without a valid `user-agent` the server
-            // rejects the call outright ("invalid user agent") even with a good token.
-            headers = LyftAuth.commonHeaders() + mapOf(
-                "Authorization" to "Bearer $token",
-                "Content-Type" to "application/json",
-                "Accept" to "application/x-protobuf, application/json",
-            ),
-            body = body,
-        )
+        val resp = try {
+            TaxiHttp.execute(
+                url = url,
+                method = "POST",
+                // Reuse the exact standard header set the app sends (user-agent, user-device,
+                // x-design-id, locale, timestamps). Without a valid `user-agent` the server
+                // rejects the call outright ("invalid user agent") even with a good token.
+                headers = LyftAuth.commonHeaders() + mapOf(
+                    "Authorization" to "Bearer $token",
+                    "Content-Type" to "application/json",
+                    "Accept" to "application/x-protobuf, application/json",
+                ),
+                body = body,
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (expected: Exception) {
+            Log.status(TAG, "POST $url transport error", expected)
+            return QuoteResult.Failed(expected.message ?: "Network request failed")
+        }
         val contentType = resp.header("Content-Type")?.lowercase().orEmpty()
         Log.debug(TAG, "POST $url -> ${resp.status} ($contentType, ${resp.bytes.size} bytes)")
         if (!resp.isSuccess) {
@@ -124,11 +132,7 @@ internal class LyftQuotesClient(private val session: LyftApiSession) {
         }
     }
 
-    private fun hasValidCoordinates(place: Place): Boolean =
-        place.location.latitude.isFinite() &&
-            place.location.latitude in -90.0..90.0 &&
-            place.location.longitude.isFinite() &&
-            place.location.longitude in -180.0..180.0
+    private fun hasValidCoordinates(place: Place): Boolean = place.location.isValid()
 
     /** A single `E6LatLngDTO`: lat/lng in integer micro-degrees (degrees × 1e6). */
     private fun e6(place: Place): JsonObject {

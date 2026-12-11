@@ -28,6 +28,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
@@ -157,6 +159,8 @@ internal fun RouteInputs(
     onClearDestination: () -> Unit,
     onSearch: () -> Unit,
 ) {
+    val useCurrentLocationDesc = stringResource(R.string.use_current_location)
+    val clearDestinationDesc = stringResource(R.string.clear_destination)
     OutlinedTextField(
         value = pickupQuery,
         onValueChange = onPickupChange,
@@ -167,7 +171,10 @@ internal fun RouteInputs(
         shape = RoundedCornerShape(12.dp),
         leadingIcon = { Box(Modifier.size(11.dp).clip(CircleShape).background(PickupDotColor)) },
         trailingIcon = {
-            IconButton(onClick = onResetPickup) {
+            IconButton(
+                onClick = onResetPickup,
+                modifier = Modifier.semantics { contentDescription = useCurrentLocationDesc },
+            ) {
                 IconMyLocation(tint = MaterialTheme.colorScheme.primary)
             }
         },
@@ -186,7 +193,12 @@ internal fun RouteInputs(
         leadingIcon = { IconLocationOn(tint = DestinationPinColor) },
         trailingIcon = {
             if (destinationQuery.isNotEmpty()) {
-                IconButton(onClick = onClearDestination) { IconClose() }
+                IconButton(
+                    onClick = onClearDestination,
+                    modifier = Modifier.semantics { contentDescription = clearDestinationDesc },
+                ) {
+                    IconClose()
+                }
             } else {
                 IconSearch(tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -236,6 +248,7 @@ internal fun SuggestionList(suggestions: List<Place>, onSelect: (Place) -> Unit)
                 Row(
                     Modifier
                         .fillMaxWidth()
+                        .heightIn(min = 48.dp)
                         .clickable { onSelect(place) }
                         .padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,

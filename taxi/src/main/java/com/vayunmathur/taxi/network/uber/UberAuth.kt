@@ -3,6 +3,7 @@ package com.vayunmathur.taxi.network.uber
 import android.os.Build
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.taxi.network.TaxiHttp
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -91,24 +92,33 @@ object UberAuth {
                 ),
             ),
         )
-        val resp = TaxiHttp.performRequest(
-            url = "$BASE/rt/silk-screen/submit-form",
-            method = "POST",
-            headers = headers(),
-            body = body,
-        )
+        val resp = try {
+            TaxiHttp.performRequest(
+                url = "$BASE/rt/silk-screen/submit-form",
+                method = "POST",
+                headers = headers(),
+                body = body,
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (expected: Exception) {
+            Log.status(TAG, "POST /rt/silk-screen/submit-form transport error", expected)
+            return UberAuthResult.Failed(expected.message ?: "Network request failed")
+        }
         Log.debug(TAG, "POST /rt/silk-screen/submit-form -> ${resp.status}")
         if (!resp.isSuccess) {
             Log.status(TAG, "submit-form ${resp.status}: ${resp.body.take(LOG_BODY_PREVIEW_MAX)}")
             return UberAuthResult.Failed("HTTP ${resp.status}: ${resp.body.take(ERROR_BODY_PREVIEW_MAX)}")
         }
-        Log.dev(TAG, "submit-form ok: ${resp.body.take(LOG_BODY_PREVIEW_MAX)}")
         val container = runCatching {
             json.decodeFromString(FormContainer.serializer(), resp.body)
         }.getOrElse { return UberAuthResult.Failed("Unreadable silkscreen response") }
+        val nextType = container.form?.screens?.firstOrNull()?.screenType
+        // Log only the screen name, never the raw body (which carries inAuthSessionID/tokens).
+        Log.debug(TAG, "submit-form ok: screen=$nextType")
         return UberAuthResult.NextScreen(
             sessionId = container.inAuthSessionID.orEmpty(),
-            screenType = container.form?.screens?.firstOrNull()?.screenType,
+            screenType = nextType,
             raw = resp.body,
         )
     }

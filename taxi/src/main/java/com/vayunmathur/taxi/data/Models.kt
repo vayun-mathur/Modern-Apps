@@ -4,7 +4,25 @@ package com.vayunmathur.taxi.data
 data class LatLng(
     val latitude: Double,
     val longitude: Double,
-)
+) {
+    /** True when both coordinates are finite WGS-84 values within valid bounds. */
+    fun isValid(): Boolean = isValidLatLng(latitude, longitude)
+
+    /** Coordinate validation constants for WGS-84 latitude/longitude bounds. */
+    companion object {
+        const val MIN_LATITUDE = -90.0
+        const val MAX_LATITUDE = 90.0
+        const val MIN_LONGITUDE = -180.0
+        const val MAX_LONGITUDE = 180.0
+
+        /** True when [latitude] and [longitude] are finite and within WGS-84 bounds. */
+        fun isValidLatLng(latitude: Double, longitude: Double): Boolean =
+            latitude.isFinite() &&
+                latitude in MIN_LATITUDE..MAX_LATITUDE &&
+                longitude.isFinite() &&
+                longitude in MIN_LONGITUDE..MAX_LONGITUDE
+    }
+}
 
 /** Immutable value describing place. */
 data class Place(
@@ -147,6 +165,9 @@ data class NewCard(
 
     /** Issuer identification number (leading digits) — used to pick a tokenizer strategy. */
     val bin: String get() = number.take(8)
+
+    /** Redacts raw PAN and CVC so card secrets never leak via string formatting or logs. */
+    override fun toString(): String = "NewCard(last4=$last4, exp=$expMonth/$expYear)"
 }
 
 /** Result of adding a card. Mirrors [PaymentActionResult]; [accounts] is the refreshed list. */
@@ -246,7 +267,12 @@ enum class RideStatus(val wire: String) {
     val isPrePickup: Boolean get() = this == PENDING || this == ACCEPTED || this == APPROACHING || this == ARRIVED
 
     /** The ride has finished (or was cancelled/lapsed) — polling should stop. */
-    val isTerminal: Boolean get() = this == DROPPED_OFF || this == COMPLETED || this == PROCESSED || this == CANCELED || this == LAPSED
+    val isTerminal: Boolean
+        get() = this == DROPPED_OFF ||
+            this == COMPLETED ||
+            this == PROCESSED ||
+            this == CANCELED ||
+            this == LAPSED
 
     /** There is a live ride worth tracking (pre-pickup or in-trip). */
     val isActive: Boolean get() = isPrePickup || this == PICKED_UP

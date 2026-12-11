@@ -70,16 +70,21 @@ object RideHandoffContract {
         val pickupLng = uri.getQueryParameter(PARAM_PICKUP_LNG)?.toDoubleOrNull() ?: return null
         val destLat = uri.getQueryParameter(PARAM_DEST_LAT)?.toDoubleOrNull() ?: return null
         val destLng = uri.getQueryParameter(PARAM_DEST_LNG)?.toDoubleOrNull() ?: return null
-        if (!pickupLat.isFinite() || pickupLat !in -90.0..90.0 ||
-            !pickupLng.isFinite() || pickupLng !in -180.0..180.0 ||
-            !destLat.isFinite() || destLat !in -90.0..90.0 ||
-            !destLng.isFinite() || destLng !in -180.0..180.0
-        ) {
+        if (!LatLng.isValidLatLng(pickupLat, pickupLng) || !LatLng.isValidLatLng(destLat, destLng)) {
             return null
         }
-        val pickupLabel = uri.getQueryParameter(PARAM_PICKUP_LABEL)?.ifBlank { null }
-        val destLabel = uri.getQueryParameter(PARAM_DEST_LABEL)?.ifBlank { null }
-        return Place(pickupLabel.orEmpty(), null, LatLng(pickupLat, pickupLng)) to
-            Place(destLabel.orEmpty(), null, LatLng(destLat, destLng))
+        val pickupLabel = sanitizeLabel(uri.getQueryParameter(PARAM_PICKUP_LABEL))
+        val destLabel = sanitizeLabel(uri.getQueryParameter(PARAM_DEST_LABEL))
+        return Place(pickupLabel, null, LatLng(pickupLat, pickupLng)) to
+            Place(destLabel, null, LatLng(destLat, destLng))
     }
+
+    /** Strips control characters and caps length on caller-supplied place labels. */
+    internal fun sanitizeLabel(raw: String?): String =
+        raw.orEmpty()
+            .filterNot(Char::isISOControl)
+            .trim()
+            .take(MAX_LABEL_LENGTH)
+
+    private const val MAX_LABEL_LENGTH = 200
 }

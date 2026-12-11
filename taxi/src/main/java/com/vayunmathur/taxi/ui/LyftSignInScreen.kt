@@ -14,10 +14,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -28,11 +34,30 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.taxi.R
+import com.vayunmathur.taxi.data.lyft.LyftTokenStore
 import com.vayunmathur.taxi.network.lyft.LyftAuth
 import com.vayunmathur.taxi.network.lyft.LyftAuthResult
-import com.vayunmathur.taxi.data.lyft.LyftTokenStore
 import kotlinx.coroutines.launch
+
+private val ChallengeSaver: Saver<LyftAuthResult.NeedsChallenge?, Any> = listSaver(
+    save = { ch ->
+        if (ch == null) emptyList() else listOf(ch.identifier, ch.hint, ch.description)
+    },
+    restore = { saved ->
+        if (saved.size < 3) {
+            null
+        } else {
+            val id = saved[0] ?: return@listSaver null
+            LyftAuthResult.NeedsChallenge(
+                identifier = id,
+                hint = saved[1],
+                description = saved[2],
+            )
+        }
+    },
+)
 
 /**
  * Lyft sign-in, replicating the official app's phone + SMS grant natively
@@ -44,28 +69,41 @@ fun LyftSignInScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val tokens = remember { LyftTokenStore(context.applicationContext) }
-    val sessionUuid = remember { LyftAuth.newSessionUuid() }
+    val sessionUuid = rememberSaveable { LyftAuth.newSessionUuid() }
+    val signInSaveFailedMsg = stringResource(R.string.sign_in_save_failed)
 
-    var phone by remember { mutableStateOf("") }
+    var phone by rememberSaveable { mutableStateOf("") }
+    // Ephemeral SMS OTP stays strictly in memory (never written to SavedState).
     var code by remember { mutableStateOf("") }
-    var email by remember { mutableStateOf("") }
-    var codeSent by remember { mutableStateOf(false) }
-    var challenge by remember { mutableStateOf<LyftAuthResult.NeedsChallenge?>(null) }
+    var email by rememberSaveable { mutableStateOf("") }
+    var codeSent by rememberSaveable { mutableStateOf(false) }
+    var challenge by rememberSaveable(stateSaver = ChallengeSaver) {
+        mutableStateOf<LyftAuthResult.NeedsChallenge?>(null)
+    }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    var done by remember { mutableStateOf(false) }
+    var done by rememberSaveable { mutableStateOf(false) }
 
-    fun handle(result: LyftAuthResult, onSuccess: () -> Unit) {
-        busy = false
-        when (result) {
-            is LyftAuthResult.Success -> { error = null; onSuccess() }
-            is LyftAuthResult.NeedsChallenge -> {
-                challenge = result
-                error = result.description
+    suspend fun handle(
+        result: LyftAuthResult,
+        onSuccess: suspend (LyftAuthResult.Success) -> Unit,
+    ) {
+        try {
+            when (result) {
+                is LyftAuthResult.Success -> {
+                    error = null
+                    onSuccess(result)
+                }
+                is LyftAuthResult.NeedsChallenge -> {
+                    challenge = result
+                    error = result.description
+                }
+                is LyftAuthResult.NeedsWebChallenge ->
+                    error = context.getString(R.string.lyft_web_challenge, result.url)
+                is LyftAuthResult.Failed -> error = result.message
             }
-            is LyftAuthResult.NeedsWebChallenge ->
-                error = context.getString(R.string.lyft_web_challenge, result.url)
-            is LyftAuthResult.Failed -> error = result.message
+        } finally {
+            busy = false
         }
     }
 
@@ -89,10 +127,13 @@ fun LyftSignInScreen(onBack: () -> Unit) {
                     sessionUuid = sessionUuid,
                     email = email.trim().takeIf { it.isNotBlank() },
                 )
-                handle(result) {
-                    scope.launch {
-                        tokens.save((result as LyftAuthResult.Success).token)
+                handle(result) { success ->
+                    tokens.save(success.token)
+                    if (tokens.isSignedIn()) {
                         done = true
+                    } else {
+                        error = signInSaveFailedMsg
+                        AppMessages.show(signInSaveFailedMsg)
                     }
                 }
             }
@@ -109,7 +150,10 @@ fun LyftSignInScreen(onBack: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (done) {
-                    Text(stringResource(R.string.signed_in_as, phone.trim()))
+                    Text(
+                        stringResource(R.string.signed_in_as, phone.trim()),
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
                     Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(UiR.string.done))
                     }
@@ -177,7 +221,11 @@ fun LyftSignInScreen(onBack: () -> Unit) {
                 }
 
                 error?.let {
-                    Text(text = it, color = MaterialTheme.colorScheme.error)
+                    Text(
+                        text = it,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
                 }
             }
         }

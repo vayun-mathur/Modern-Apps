@@ -22,6 +22,7 @@ class MainActivity : MaActivity() {
         // openassistant MainActivity.intentLauncher). WS-B's DirectionsClient and
         // WS-C's RideEstimate/OrderLookup callers launch intents through this.
         lateinit var intentLauncher: IntentLauncher
+        private const val MAX_TRACK_RIDE_ID_LENGTH = 128
     }
 
     // The ride to open on the tracking screen, set from a notification tap. Held as Compose
@@ -39,7 +40,9 @@ class MainActivity : MaActivity() {
         // the fetch function is built here from NetworkClient so no
         // library-to-library edge is needed (#884).
         ImageLoader.setDefault(
-            ImageLoader.Builder(this).remote { data, _ -> HttpImageFetcher.fetch(data, NetworkClient::getBytes) }.build(),
+            ImageLoader.Builder(this)
+                .remote { data, _ -> HttpImageFetcher.fetch(data, NetworkClient::getBytes) }
+                .build(),
         )
         intentLauncher = IntentLauncher(this)
 
@@ -65,7 +68,11 @@ class MainActivity : MaActivity() {
     }
 
     private fun Intent.trackRideIdOrNull(): String? =
-        getStringExtra(RideLiveUpdate.EXTRA_TRACK_RIDE_ID)?.takeIf { it.isNotBlank() }
+        getStringExtra(RideLiveUpdate.EXTRA_TRACK_RIDE_ID)
+            ?.trim()
+            ?.takeIf { id ->
+                id.isNotEmpty() && id.length <= MAX_TRACK_RIDE_ID_LENGTH && id.none(Char::isISOControl)
+            }
 
     // taxi://book?pickup_lat=&pickup_lng=&dest_lat=&dest_lng=(&labels…) — the cross-app
     // "start a booking with this trip pre-filled" deep link (see RideHandoffContract). Returns

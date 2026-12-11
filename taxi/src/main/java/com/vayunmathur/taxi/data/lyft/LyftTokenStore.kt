@@ -1,15 +1,21 @@
 package com.vayunmathur.taxi.data.lyft
 
 import android.content.Context
-import com.vayunmathur.library.log.Log
-import com.vayunmathur.taxi.network.lyft.LyftToken
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.taxi.network.lyft.LyftToken
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 
-private val Context.lyftDataStore by preferencesDataStore(name = "lyft_session")
+private val Context.lyftDataStore by preferencesDataStore(
+    name = "lyft_session",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+)
 
 /**
  * Lyft token persistence — the single choke point for Lyft secrets in this app.
@@ -57,7 +63,10 @@ class LyftTokenStore(private val context: Context) {
     // read; that must read as "signed out", not crash every caller.
     private suspend fun prefs() = try {
         context.lyftDataStore.data.first()
-    } catch (_: Exception) {
+    } catch (e: CancellationException) {
+        throw e
+    } catch (expected: Exception) {
+        Log.status(TAG, "Failed to read Lyft session preferences; treating as signed out", expected)
         null
     }
 
@@ -112,7 +121,9 @@ class LyftTokenStore(private val context: Context) {
     /** The persisted pending offer, or null when none/corrupt — corrupt reads as no pending ride. */
     suspend fun pendingRide(): PendingRideOffer? {
         val raw = prefs()?.get(pendingRideKey)?.takeIf { it.isNotBlank() } ?: return null
-        return runCatching { pendingJson.decodeFromString(PendingRideOffer.serializer(), raw) }.getOrNull()
+        return runCatching { pendingJson.decodeFromString(PendingRideOffer.serializer(), raw) }
+            .onFailure { Log.status(TAG, "Failed to decode pending Lyft ride offer", it) }
+            .getOrNull()
     }
 
     suspend fun clearPendingRide() {
@@ -123,6 +134,7 @@ class LyftTokenStore(private val context: Context) {
         context.lyftDataStore.edit { it.clear() }
     }
 
+    /** Constants and test hooks for [LyftTokenStore]. */
     companion object {
         private const val KEY_ALIAS = "taxi_lyft_token_key"
         private const val TAG = "LyftTokenStore"

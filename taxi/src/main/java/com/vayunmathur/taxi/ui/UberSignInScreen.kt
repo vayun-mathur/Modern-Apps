@@ -14,9 +14,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -44,11 +48,12 @@ import kotlinx.coroutines.launch
 fun UberSignInScreen(onBack: () -> Unit, onUseWebView: () -> Unit) {
     val scope = rememberCoroutineScope()
 
-    var countryCode by remember { mutableStateOf("1") }
-    var phone by remember { mutableStateOf("") }
+    var countryCode by rememberSaveable { mutableStateOf("1") }
+    var phone by rememberSaveable { mutableStateOf("") }
+    // Ephemeral SMS OTP and silkscreen auth session id stay strictly in memory.
     var code by remember { mutableStateOf("") }
     var sessionId by remember { mutableStateOf<String?>(null) }
-    var screenType by remember { mutableStateOf<String?>(null) }
+    var screenType by rememberSaveable { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
@@ -150,11 +155,18 @@ fun UberSignInScreen(onBack: () -> Unit, onUseWebView: () -> Unit) {
                 screenType?.let {
                     Text(
                         stringResource(R.string.uber_next_screen, it),
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                error?.let { Text(text = it, color = MaterialTheme.colorScheme.error) }
+                error?.let {
+                    Text(
+                        text = it,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
 
                 OutlinedButton(onClick = onUseWebView, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.uber_use_webview))

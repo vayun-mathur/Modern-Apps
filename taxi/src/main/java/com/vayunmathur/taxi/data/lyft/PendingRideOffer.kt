@@ -71,6 +71,7 @@ data class PendingRideOffer(
         return expiry - EXPIRY_LEAD_MS <= nowMs
     }
 
+    /** Factory and expiry constants for [PendingRideOffer]. */
     companion object {
         private const val EXPIRY_LEAD_MS = 30_000L
 

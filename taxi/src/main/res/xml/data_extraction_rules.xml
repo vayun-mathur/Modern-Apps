@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Deny-all, matching the app's android:allowBackup="false". App state includes recent
-     pickup/dropoff locations, which are precise location history and must not be copied
-     off-device. Overrides the permissive default in the shared :library module. -->
+<!-- Deny-all, matching the app's android:allowBackup="false". App state includes Uber/Lyft
+     authentication tokens/sessions and recent pickup/dropoff locations, which must never be
+     copied off-device. Overrides the permissive default in the shared :library module. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" path="." />

@@ -16,11 +16,15 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
@@ -29,6 +33,7 @@ import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.library.util.ResultEffect
 import com.vayunmathur.taxi.R
 import com.vayunmathur.taxi.data.ActiveRide
@@ -58,7 +63,7 @@ fun RideTrackingScreen(
     var ride by remember { mutableStateOf<ActiveRide?>(null) }
     var liveLocation by remember { mutableStateOf<DriverLocation?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
-    var ended by remember { mutableStateOf(false) }
+    var ended by rememberSaveable(rideId) { mutableStateOf(false) }
     var cancelling by remember { mutableStateOf(false) }
     // Cancel confirmation and its result are dialog routes
     // (Route.CancelRideDialog / Route.CancelResultDialog); the cancel
@@ -119,68 +124,115 @@ fun RideTrackingScreen(
     }
 
     val driverLoc = liveLocation ?: ride?.driverLocation
+    val done = isDone()
 
     AppScaffold(title = stringResource(R.string.tracking_title)) { padding ->
-        Box(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
-            TrackingMap(ride, driverLoc, Modifier.fillMaxSize())
+        if (isExpandedWidth()) {
+            TaxiRideWideLayout(
+                map = { mapModifier -> TrackingMap(ride, driverLoc, mapModifier) },
+                panel = { panelModifier ->
+                    Surface(
+                        modifier = panelModifier,
+                        tonalElevation = 2.dp,
+                    ) {
+                        RideTrackingStatusPanel(
+                            ride = ride,
+                            error = error,
+                            ended = ended,
+                            done = done,
+                            cancelling = cancelling,
+                            onCall = { phone -> ExternalIntents.dial(context, phone) },
+                            onCancel = { onCancelRideRequest(rideId) },
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState())
+                                .padding(16.dp),
+                        )
+                    }
+                },
+                modifier = Modifier.fillMaxSize().padding(padding),
+            )
+        } else {
+            Box(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
+                TrackingMap(ride, driverLoc, Modifier.fillMaxSize())
 
-            Surface(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .heightIn(max = 380.dp),
-                shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
-                tonalElevation = 3.dp,
-                shadowElevation = 12.dp,
-            ) {
-                Column(
-                    Modifier
+                Surface(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                        .padding(16.dp)
-                        .padding(bottom = padding.calculateBottomPadding()),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                        .heightIn(max = 380.dp),
+                    shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+                    tonalElevation = 3.dp,
+                    shadowElevation = 12.dp,
                 ) {
-                    val current = ride
-                    val currentError = error
-                    when {
-                        current != null -> {
-                            StatusHeader(current, ended)
-                            DriverCard(
-                                current,
-                                onCall = { phone -> ExternalIntents.dial(context, phone) },
-                            )
-                            if (!isDone()) {
-                                Button(
-                                    onClick = { onCancelRideRequest(rideId) },
-                                    enabled = !cancelling,
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    if (cancelling) {
-                                        Text(stringResource(R.string.cancelling))
-                                    } else {
-                                        Text(stringResource(R.string.cancel_ride))
-                                    }
-                                }
-                            }
-                        }
+                    RideTrackingStatusPanel(
+                        ride = ride,
+                        error = error,
+                        ended = ended,
+                        done = done,
+                        cancelling = cancelling,
+                        onCall = { phone -> ExternalIntents.dial(context, phone) },
+                        onCancel = { onCancelRideRequest(rideId) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .padding(16.dp)
+                            .padding(bottom = padding.calculateBottomPadding()),
+                    )
+                }
+            }
+        }
+    }
+}
 
-                        currentError != null ->
-                            Text(
-                                stringResource(R.string.tracking_error, currentError),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.error,
-                                maxLines = 4,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-
-                        else ->
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(stringResource(R.string.tracking_loading))
-                            }
+@Composable
+private fun RideTrackingStatusPanel(
+    ride: ActiveRide?,
+    error: String?,
+    ended: Boolean,
+    done: Boolean,
+    cancelling: Boolean,
+    onCall: (String) -> Unit,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        when {
+            ride != null -> {
+                StatusHeader(ride, ended)
+                DriverCard(ride, onCall = onCall)
+                if (!done) {
+                    Button(
+                        onClick = onCancel,
+                        enabled = !cancelling,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            stringResource(
+                                if (cancelling) R.string.cancelling else R.string.cancel_ride,
+                            ),
+                        )
                     }
                 }
             }
+
+            error != null ->
+                Text(
+                    stringResource(R.string.tracking_error, error),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                    maxLines = 4,
+                    overflow = TextOverflow.Ellipsis,
+                )
+
+            else ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.tracking_loading))
+                }
         }
     }
 }

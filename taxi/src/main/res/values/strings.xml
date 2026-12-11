@@ -110,6 +110,12 @@
     <string name="status_finding_driver">Finding a driver</string>
     <string name="ride_complete">Ride complete</string>
 
+    <!-- Accessibility & error messages -->
+    <string name="use_current_location">Use current location</string>
+    <string name="clear_destination">Clear destination</string>
+    <string name="booking_open_failed">No app or browser available to open booking link</string>
+    <string name="sign_in_save_failed">Couldn\'t save sign-in session on this device</string>
+
     <!-- Live Update notification -->
     <string name="ride_tracking_channel">Ride tracking</string>
     <string name="ride_tracking_channel_desc">Live updates during your ride</string>

@@ -11,6 +11,7 @@ import com.vayunmathur.taxi.data.DriverLocation
 import com.vayunmathur.taxi.data.Place
 import com.vayunmathur.taxi.data.RideQuote
 import com.vayunmathur.taxi.data.RideStatusResult
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
@@ -42,38 +43,17 @@ internal class LyftRidesClient(
         val token = session.accessToken() ?: return BookingResult.Failed("Not signed in to Lyft")
         val offerId = quote.offerId
             ?: return BookingResult.Failed("Fare has no offer id; re-quote.")
-        if (!pickup.location.latitude.isFinite() || !pickup.location.longitude.isFinite() ||
-            !dropoff.location.latitude.isFinite() || !dropoff.location.longitude.isFinite()
-        ) {
+        if (!pickup.location.isValid() || !dropoff.location.isValid()) {
             return BookingResult.Failed("Invalid pickup or dropoff coordinates")
         }
-        val riderId = session.tokens.userId()
-
-        // The create-trip request carries the rider, the offer, the origin and
-        // destination and the ride-segment creation arguments, sent as proto-JSON.
-        val request = buildJsonObject {
-            riderId?.let { put("rider_id", it) } // uint64 → string in proto-JSON
-            put("offer_id", offerId)
-            put("origin", locationV2(pickup))
-            put("destination", locationV2(dropoff))
-            putJsonObject("ride_segment_creation_args") {
-                quote.offerToken?.let { put("offer_token", it) }
-                quote.rideType?.let { put("ride_type", it) }
-                quote.costToken?.let { put("cost_token", it) }
-                put("party_size", PARTY_SIZE_SOLO)
-                // pickup_mode defaults to "standard" in the official app (RideSegmentCreationArgs
-                // tag 9); the resolver expects it set.
-                put("pickup_mode", "standard")
-                // ChargeAccountDTO exposes only an id; passed as charge_token (tag 12). Exact
-                // charge_token vs shared_charge_account_id split is unverified — dry-run surfaces
-                // the built body so it can be checked against a real capture.
-                account?.let { put("charge_token", it.chargeToken ?: it.id) }
-            }
-            // NB: purchase_session_id is NOT a field on CreateTripRequest (it belongs to the
-            // offers request); server-side dedupe is handled by the request throttler instead,
-            // so this client takes no session id — the facade keeps it only for the interface.
-        }
-        val requestJson = request.toString()
+        val requestJson = buildCreateRideRequest(
+            session.tokens.userId(),
+            offerId,
+            quote,
+            pickup,
+            dropoff,
+            account,
+        )
 
         // Master guard: never send while booking is not live, or when the caller asked for a
         // dry run. The full request is returned so the UI/logcat can verify it — no charge.
@@ -82,18 +62,59 @@ internal class LyftRidesClient(
             return BookingResult.DryRun(requestJson, account)
         }
 
-        val resp = TaxiHttp.execute(
-            url = "${LyftAuth.BASE}/v1/core_trips/create",
-            method = "POST",
-            headers = session.authJsonHeaders(token),
-            body = requestJson,
-        )
+        return postCreateRide(token, requestJson)
+    }
+
+    private suspend fun postCreateRide(token: String, requestJson: String): BookingResult {
+        val resp = try {
+            TaxiHttp.execute(
+                url = "${LyftAuth.BASE}/v1/core_trips/create",
+                method = "POST",
+                headers = session.authJsonHeaders(token),
+                body = requestJson,
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (expected: Exception) {
+            Log.status(TAG, "POST /v1/core_trips/create transport error", expected)
+            return BookingResult.Failed(expected.message ?: "Network request failed")
+        }
         Log.debug(TAG, "POST /v1/core_trips/create -> ${resp.status}")
         if (!resp.isSuccess) return BookingResult.Failed(session.httpError(resp))
         // CreateTripResponse (vra): trip_details(1 = TripDetails) → trip_id(1). No status here;
         // parse the id (JSON or protobuf) for tracking and show nothing else.
         return BookingResult.Created(rideId = parseCreatedRideId(resp), status = null, raw = "")
     }
+
+    private fun buildCreateRideRequest(
+        riderId: String?,
+        offerId: String,
+        quote: RideQuote,
+        pickup: Place,
+        dropoff: Place,
+        account: ChargeAccount?,
+    ): String = buildJsonObject {
+        riderId?.let { put("rider_id", it) } // uint64 → string in proto-JSON
+        put("offer_id", offerId)
+        put("origin", locationV2(pickup))
+        put("destination", locationV2(dropoff))
+        putJsonObject("ride_segment_creation_args") {
+            quote.offerToken?.let { put("offer_token", it) }
+            quote.rideType?.let { put("ride_type", it) }
+            quote.costToken?.let { put("cost_token", it) }
+            put("party_size", PARTY_SIZE_SOLO)
+            // pickup_mode defaults to "standard" in the official app (RideSegmentCreationArgs
+            // tag 9); the resolver expects it set.
+            put("pickup_mode", "standard")
+            // ChargeAccountDTO exposes only an id; passed as charge_token (tag 12). Exact
+            // charge_token vs shared_charge_account_id split is unverified — dry-run surfaces
+            // the built body so it can be checked against a real capture.
+            account?.let { put("charge_token", it.chargeToken ?: it.id) }
+        }
+        // NB: purchase_session_id is NOT a field on CreateTripRequest (it belongs to the
+        // offers request); server-side dedupe is handled by the request throttler instead,
+        // so this client takes no session id — the facade keeps it only for the interface.
+    }.toString()
 
     /** Extracts `trip_details.trip_id` from a CreateTripResponse (JSON or binary protobuf). */
     private fun parseCreatedRideId(resp: RawResponse): String? {
@@ -113,11 +134,18 @@ internal class LyftRidesClient(
 
     suspend fun activeRide(): RideStatusResult {
         val token = session.accessToken() ?: return RideStatusResult.Failed("Not signed in to Lyft")
-        val resp = TaxiHttp.execute(
-            url = "${LyftAuth.BASE}/v1/activeride",
-            method = "GET",
-            headers = session.authHeaders(token),
-        )
+        val resp = try {
+            TaxiHttp.execute(
+                url = "${LyftAuth.BASE}/v1/activeride",
+                method = "GET",
+                headers = session.authHeaders(token),
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (expected: Exception) {
+            Log.status(TAG, "GET /v1/activeride transport error", expected)
+            return RideStatusResult.Failed(expected.message ?: "Network request failed")
+        }
         Log.debug(TAG, "GET /v1/activeride -> ${resp.status} (${resp.bytes.size} bytes)")
         if (resp.status == LyftApiSession.HTTP_NOT_FOUND) return RideStatusResult.None
         if (!resp.isSuccess) return RideStatusResult.Failed(session.httpError(resp))
@@ -127,11 +155,18 @@ internal class LyftRidesClient(
 
     suspend fun driverLocation(rideId: String): DriverLocation? {
         val token = session.accessToken() ?: return null
-        val resp = TaxiHttp.execute(
-            url = "${LyftAuth.BASE}/v1/rides/${Uri.encode(rideId)}/driver-location",
-            method = "GET",
-            headers = session.authHeaders(token),
-        )
+        val resp = try {
+            TaxiHttp.execute(
+                url = "${LyftAuth.BASE}/v1/rides/${Uri.encode(rideId)}/driver-location",
+                method = "GET",
+                headers = session.authHeaders(token),
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (expected: Exception) {
+            Log.debug(TAG, "GET /v1/rides/{id}/driver-location transport error", expected)
+            return null
+        }
         Log.debug(TAG, "GET /v1/rides/{id}/driver-location -> ${resp.status}")
         if (!resp.isSuccess) return null
         return rideParser.parseDriverLocation(resp)
@@ -141,12 +176,19 @@ internal class LyftRidesClient(
         val token = session.accessToken() ?: return CancelResult.Failed("Not signed in to Lyft")
         // A cancel genuinely cancels a live ride (and may incur a fee), so it is sent live
         // regardless of booking liveness — that flag only gates ride *creation*.
-        val resp = TaxiHttp.execute(
-            url = "${LyftAuth.BASE}/v1/rides/${Uri.encode(rideId)}/cancel",
-            method = "POST",
-            headers = session.authJsonHeaders(token),
-            body = "{}",
-        )
+        val resp = try {
+            TaxiHttp.execute(
+                url = "${LyftAuth.BASE}/v1/rides/${Uri.encode(rideId)}/cancel",
+                method = "POST",
+                headers = session.authJsonHeaders(token),
+                body = "{}",
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (expected: Exception) {
+            Log.status(TAG, "POST /v1/rides/{id}/cancel transport error", expected)
+            return CancelResult.Failed(expected.message ?: "Network request failed")
+        }
         Log.debug(TAG, "POST /v1/rides/{id}/cancel -> ${resp.status}")
         // Surface the server response verbatim either way — a cancel can carry a fee.
         return if (resp.isSuccess) {
@@ -159,11 +201,18 @@ internal class LyftRidesClient(
     /** Reads a specific ride by id (`GET /v1/rides/{id}`), parsed like the active ride. */
     suspend fun rideById(rideId: String): RideStatusResult {
         val token = session.accessToken() ?: return RideStatusResult.Failed("Not signed in to Lyft")
-        val resp = TaxiHttp.execute(
-            url = "${LyftAuth.BASE}/v1/rides/${Uri.encode(rideId)}",
-            method = "GET",
-            headers = session.authHeaders(token),
-        )
+        val resp = try {
+            TaxiHttp.execute(
+                url = "${LyftAuth.BASE}/v1/rides/${Uri.encode(rideId)}",
+                method = "GET",
+                headers = session.authHeaders(token),
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (expected: Exception) {
+            Log.status(TAG, "GET /v1/rides/{id} transport error", expected)
+            return RideStatusResult.Failed(expected.message ?: "Network request failed")
+        }
         Log.debug(TAG, "GET /v1/rides/{id} -> ${resp.status}")
         if (resp.status == LyftApiSession.HTTP_NOT_FOUND) return RideStatusResult.None
         if (!resp.isSuccess) return RideStatusResult.Failed(session.httpError(resp))

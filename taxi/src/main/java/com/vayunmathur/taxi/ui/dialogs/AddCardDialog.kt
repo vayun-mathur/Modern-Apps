@@ -1,12 +1,12 @@
 package com.vayunmathur.taxi.ui.dialogs
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -14,11 +14,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -42,11 +47,12 @@ internal fun AddCardDialog(
     onSubmit: (NewCard, Boolean) -> Unit,
 ) {
     val context = LocalContext.current
+    // Card PAN, expiry, and CVC stay strictly in memory (never in SavedState / rememberSaveable).
     var number by remember { mutableStateOf("") }
     var expiry by remember { mutableStateOf("") }
     var cvc by remember { mutableStateOf("") }
-    var zip by remember { mutableStateOf("") }
-    var makeDefault by remember { mutableStateOf(false) }
+    var zip by rememberSaveable { mutableStateOf("") }
+    var makeDefault by rememberSaveable { mutableStateOf(false) }
     // Client-side validation error, shown until cleared by a successful re-validate; the
     // processor/Lyft [error] is surfaced verbatim underneath.
     var validationError by remember { mutableStateOf<String?>(null) }
@@ -129,12 +135,18 @@ internal fun AddCardDialog(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable(enabled = !adding) { makeDefault = !makeDefault },
+                        .heightIn(min = 48.dp)
+                        .toggleable(
+                            value = makeDefault,
+                            enabled = !adding,
+                            role = Role.Checkbox,
+                            onValueChange = { makeDefault = it },
+                        ),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Checkbox(
                         checked = makeDefault,
-                        onCheckedChange = { makeDefault = it },
+                        onCheckedChange = null,
                         enabled = !adding,
                     )
                     Text(
@@ -146,12 +158,16 @@ internal fun AddCardDialog(
                 if (shownError != null) {
                     Text(
                         shownError,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
                 if (adding) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         Text(stringResource(R.string.adding_card))
                     }
                 }

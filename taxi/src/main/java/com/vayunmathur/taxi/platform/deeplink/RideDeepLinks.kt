@@ -1,8 +1,10 @@
 package com.vayunmathur.taxi.platform.deeplink
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import androidx.core.net.toUri
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.taxi.data.Place
 import com.vayunmathur.taxi.data.Provider
 import com.vayunmathur.taxi.data.RideQuote
@@ -76,10 +78,19 @@ object RideDeepLinks {
         for (uri in candidates) {
             val intent = Intent(Intent.ACTION_VIEW, uri.toUri())
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            if (runCatching { context.startActivity(intent) }.isSuccess) return true
+            try {
+                context.startActivity(intent)
+                return true
+            } catch (e: ActivityNotFoundException) {
+                Log.status(TAG, "No activity handled ${provider.label} booking link", e)
+            } catch (e: SecurityException) {
+                Log.status(TAG, "Permission denied launching ${provider.label} booking link", e)
+            }
         }
         return false
     }
+
+    private const val TAG = "RideDeepLinks"
 
     private fun isInstalled(context: Context, packageName: String): Boolean =
         runCatching {

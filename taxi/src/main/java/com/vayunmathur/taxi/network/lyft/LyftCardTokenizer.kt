@@ -3,16 +3,17 @@ package com.vayunmathur.taxi.network.lyft
 import android.net.Uri
 import android.util.Base64
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.taxi.network.TaxiHttp
 import com.vayunmathur.library.network.RawResponse
 import com.vayunmathur.taxi.data.NewCard
-import javax.net.ssl.SSLSocketFactory
+import com.vayunmathur.taxi.network.TaxiHttp
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
+import javax.net.ssl.SSLSocketFactory
 
 /**
  * Resolves which processor to tokenize a new card with and runs the tokenization.
@@ -47,15 +48,17 @@ internal class LyftCardTokenizer(
                 put("last_four", card.last4)
             }
         }.toString()
-        val resp = runCatching {
+        val resp = try {
             TaxiHttp.execute(
                 url = "${LyftAuth.BASE}/v1/tokenization_strategies",
                 method = "POST",
                 headers = authJsonHeaders(token),
                 body = body,
             )
-        }.getOrElse {
-            Log.status(TAG, "tokenization_strategies request failed", it)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (expected: Exception) {
+            Log.status(TAG, "tokenization_strategies request failed", expected)
             return null
         }
         Log.dev(TAG, "POST /v1/tokenization_strategies -> ${resp.status} (${resp.bytes.size} bytes)")
@@ -192,7 +195,7 @@ internal class LyftCardTokenizer(
             put("Accept", "application/json")
             config.stripeApiVersion?.takeIf { it.isNotBlank() }?.let { put("Stripe-Version", it) }
         }
-        val resp = runCatching {
+        val resp = try {
             TaxiHttp.execute(
                 url = "https://api.stripe.com/v1/setup_intents/${Uri.encode(setupIntentId)}/confirm",
                 method = "POST",
@@ -200,7 +203,12 @@ internal class LyftCardTokenizer(
                 body = form,
                 sslSocketFactory = systemTrustFactory,
             )
-        }.getOrElse { return TokenizeResult.Err("Stripe SetupIntent request failed: ${it.message}") }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (expected: Exception) {
+            Log.status(TAG, "Stripe SetupIntent request failed", expected)
+            return TokenizeResult.Err("Stripe SetupIntent request failed: ${expected.message}")
+        }
         val root = runCatching { json.parseToJsonElement(resp.text) as? JsonObject }.getOrNull()
         if (!resp.isSuccess) {
             val msg = (root?.get("error") as? JsonObject)?.lyftStr("message")
@@ -228,7 +236,7 @@ internal class LyftCardTokenizer(
         // External host: force system CAs via an explicit factory. (NetworkClient's own
         // useSystemTrust flag falls back to the Lyft-only bundle, which rejects Stripe.) Guard
         // the call so a transport/TLS failure surfaces as an error rather than crashing.
-        val resp = runCatching {
+        val resp = try {
             TaxiHttp.execute(
                 url = "https://api.stripe.com/v1/tokens",
                 method = "POST",
@@ -241,7 +249,12 @@ internal class LyftCardTokenizer(
                 body = form,
                 sslSocketFactory = systemTrustFactory,
             )
-        }.getOrElse { return TokenizeResult.Err("Stripe request failed: ${it.message}") }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (expected: Exception) {
+            Log.status(TAG, "Stripe token request failed", expected)
+            return TokenizeResult.Err("Stripe request failed: ${expected.message}")
+        }
         val root = runCatching { json.parseToJsonElement(resp.text) as? JsonObject }.getOrNull()
         if (!resp.isSuccess) {
             val msg = (root?.get("error") as? JsonObject)?.lyftStr("message")
@@ -278,7 +291,7 @@ internal class LyftCardTokenizer(
                 }
             }
         }.toString()
-        val resp = runCatching {
+        val resp = try {
             TaxiHttp.execute(
                 url = graphQlUrl,
                 method = "POST",
@@ -291,7 +304,12 @@ internal class LyftCardTokenizer(
                 body = reqBody,
                 sslSocketFactory = systemTrustFactory,
             )
-        }.getOrElse { return TokenizeResult.Err("Braintree request failed: ${it.message}") }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (expected: Exception) {
+            Log.status(TAG, "Braintree request failed", expected)
+            return TokenizeResult.Err("Braintree request failed: ${expected.message}")
+        }
         val root = runCatching { json.parseToJsonElement(resp.text) as? JsonObject }.getOrNull()
         // Braintree GraphQL returns 200 with a non-empty `errors` array on failure.
         val errors = root?.get("errors") as? JsonArray
@@ -326,7 +344,10 @@ internal class LyftCardTokenizer(
         val url = (obj["graphQL"] as? JsonObject)?.lyftStr("url")
             ?: "https://payments.braintree-api.com/graphql"
         val parsedUri = runCatching { Uri.parse(url) }.getOrNull()
-        if (parsedUri == null || !parsedUri.scheme.equals("https", ignoreCase = true) || parsedUri.host.isNullOrBlank()) {
+        val isValidHttps = parsedUri != null &&
+            parsedUri.scheme.equals("https", ignoreCase = true) &&
+            !parsedUri.host.isNullOrBlank()
+        if (!isValidHttps) {
             return null
         }
         return url to fingerprint

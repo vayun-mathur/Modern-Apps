@@ -3,7 +3,6 @@ package com.vayunmathur.taxi.ui
 // DIALOG LOCAL EXCEPTION: multi-step Lyft booking wizard (payment fetch, picker, confirm, booking, dry-run/result) whose intermediate state is a non-serializable quote/places/charge-account set plus pending-ride persistence for process-death reconciliation; it has no route/result shape yet
 
 import android.Manifest
-import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -24,19 +23,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.taxi.R
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.taxi.data.BookingResult
 import com.vayunmathur.taxi.data.ChargeAccount
 import com.vayunmathur.taxi.data.PaymentMethodsResult
 import com.vayunmathur.taxi.data.Place
 import com.vayunmathur.taxi.data.RideQuote
+import com.vayunmathur.taxi.data.TaxiPrefs
 import com.vayunmathur.taxi.data.lyft.LyftTokenStore
 import com.vayunmathur.taxi.data.lyft.PendingRideOffer
 import com.vayunmathur.taxi.network.lyft.LyftProvider
@@ -88,9 +91,9 @@ fun LyftBookingFlow(
     ) {}
     LaunchedEffect(step) {
         if (step is Step.Created && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val prefs = context.getSharedPreferences("taxi_notifications", Context.MODE_PRIVATE)
-            if (!prefs.getBoolean("has_asked_notifications", false)) {
-                prefs.edit().putBoolean("has_asked_notifications", true).apply()
+            val prefs = TaxiPrefs(context)
+            if (!prefs.hasAskedNotifications()) {
+                prefs.markAskedNotifications()
                 if (ContextCompat.checkSelfPermission(
                         context, Manifest.permission.POST_NOTIFICATIONS,
                     ) != PackageManager.PERMISSION_GRANTED
@@ -276,7 +279,12 @@ private fun MessageDialog(
         title = title?.let { { Text(it) } },
         text = body?.let {
             {
-                Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())) {
+                Column(
+                    Modifier
+                        .heightIn(max = 320.dp)
+                        .verticalScroll(rememberScrollState())
+                        .semantics { liveRegion = LiveRegionMode.Polite },
+                ) {
                     Text(it)
                 }
             }

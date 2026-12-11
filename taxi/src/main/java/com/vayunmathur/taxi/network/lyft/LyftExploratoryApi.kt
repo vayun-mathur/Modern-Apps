@@ -2,8 +2,9 @@ package com.vayunmathur.taxi.network.lyft
 
 import android.net.Uri
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.taxi.network.TaxiHttp
 import com.vayunmathur.taxi.data.Place
+import com.vayunmathur.taxi.network.TaxiHttp
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
@@ -51,23 +52,37 @@ internal class LyftExploratoryApi(
 
     private suspend fun getRaw(path: String): String? {
         val token = session.accessToken() ?: return null
-        val resp = TaxiHttp.execute(
-            url = "${LyftAuth.BASE}$path",
-            method = "GET",
-            headers = session.authHeaders(token),
-        )
+        val resp = try {
+            TaxiHttp.execute(
+                url = "${LyftAuth.BASE}$path",
+                method = "GET",
+                headers = session.authHeaders(token),
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (expected: Exception) {
+            Log.status(TAG, "GET $path transport error", expected)
+            return null
+        }
         Log.debug(TAG, "GET $path -> ${resp.status}")
         return if (resp.isSuccess) resp.text.take(RAW_PREVIEW_MAX) else null
     }
 
     private suspend fun postRaw(path: String, body: String): String? {
         val token = session.accessToken() ?: return null
-        val resp = TaxiHttp.execute(
-            url = "${LyftAuth.BASE}$path",
-            method = "POST",
-            headers = session.authJsonHeaders(token),
-            body = body,
-        )
+        val resp = try {
+            TaxiHttp.execute(
+                url = "${LyftAuth.BASE}$path",
+                method = "POST",
+                headers = session.authJsonHeaders(token),
+                body = body,
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (expected: Exception) {
+            Log.status(TAG, "POST $path transport error", expected)
+            return null
+        }
         Log.debug(TAG, "POST $path -> ${resp.status}")
         return if (resp.isSuccess) resp.text.take(RAW_PREVIEW_MAX) else null
     }

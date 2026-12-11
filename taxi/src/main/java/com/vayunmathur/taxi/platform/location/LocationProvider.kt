@@ -125,9 +125,7 @@ object LocationProvider {
 
     suspend fun describe(context: Context, location: LatLng): Place {
         val fallback = Place("Current location", null, location)
-        if (!location.latitude.isFinite() || location.latitude !in -90.0..90.0 ||
-            !location.longitude.isFinite() || location.longitude !in -180.0..180.0
-        ) {
+        if (!location.isValid()) {
             return fallback
         }
         val geocoder = Geocoder(context, Locale.getDefault())

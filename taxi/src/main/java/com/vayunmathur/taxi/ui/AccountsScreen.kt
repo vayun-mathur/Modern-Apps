@@ -20,6 +20,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -151,7 +156,7 @@ fun AccountsScreen(
                                 overflow = TextOverflow.Ellipsis,
                             )
                         },
-                        modifier = Modifier.clickable(onClick = onConnectLyft),
+                        modifier = Modifier.clickable(role = Role.Button, onClick = onConnectLyft),
                     )
                 }
 
@@ -166,6 +171,7 @@ fun AccountsScreen(
 
                 Text(
                     stringResource(R.string.payment_methods),
+                    modifier = Modifier.semantics { heading() },
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -279,7 +285,11 @@ private fun InfoCard(message: String) {
 
 @Composable
 private fun ErrorCard(message: String, onRetry: () -> Unit) {
-    Card(Modifier.fillMaxWidth()) {
+    Card(
+        Modifier
+            .fillMaxWidth()
+            .semantics { liveRegion = LiveRegionMode.Polite },
+    ) {
         Row(
             Modifier.fillMaxWidth().padding(start = 14.dp, top = 8.dp, end = 6.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,

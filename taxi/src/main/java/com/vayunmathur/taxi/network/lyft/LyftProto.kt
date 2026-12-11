@@ -1,5 +1,7 @@
 package com.vayunmathur.taxi.network.lyft
 
+import com.vayunmathur.library.log.Log
+
 /**
  * Minimal read-only protobuf message view over a byte range. Supports exactly the wire types the
  * offers response uses: varint (0), 64-bit (1), length-delimited (2). Accessors return the last
@@ -59,6 +61,7 @@ internal class ProtoMessage(private val buf: ByteArray, start: Int, private val 
             }
         } catch (_: IndexOutOfBoundsException) {
             // Truncated varint at the buffer end; keep the fields read so far.
+            Log.debug(TAG, "Truncated protobuf varint; keeping partial fields")
         }
     }
 
@@ -90,6 +93,7 @@ internal class ProtoMessage(private val buf: ByteArray, start: Int, private val 
     fun wrappedDouble(field: Int): Double? = message(field)?.double(1)
 
     private companion object {
+        private const val TAG = "LyftProto"
         // Protobuf wire types and tag layout.
         private const val WIRE_VARINT = 0
         private const val WIRE_FIXED64 = 1

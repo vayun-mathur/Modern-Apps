@@ -7,6 +7,7 @@ import com.vayunmathur.taxi.data.AddCardResult
 import com.vayunmathur.taxi.data.NewCard
 import com.vayunmathur.taxi.data.PaymentActionResult
 import com.vayunmathur.taxi.data.PaymentMethodsResult
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -32,11 +33,18 @@ internal class LyftPaymentsClient(private val session: LyftApiSession) {
 
     suspend fun paymentMethods(): PaymentMethodsResult {
         val token = session.accessToken() ?: return PaymentMethodsResult.NotSignedIn
-        val resp = TaxiHttp.execute(
-            url = "${LyftAuth.BASE}/chargeaccounts",
-            method = "GET",
-            headers = session.authHeaders(token),
-        )
+        val resp = try {
+            TaxiHttp.execute(
+                url = "${LyftAuth.BASE}/chargeaccounts",
+                method = "GET",
+                headers = session.authHeaders(token),
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (expected: Exception) {
+            Log.status(TAG, "GET /chargeaccounts transport error", expected)
+            return PaymentMethodsResult.Failed(expected.message ?: "Network request failed")
+        }
         Log.debug(TAG, "GET /chargeaccounts -> ${resp.status} (${resp.bytes.size} bytes)")
         if (!resp.isSuccess) {
             return PaymentMethodsResult.Failed(session.httpError(resp))
@@ -55,15 +63,22 @@ internal class LyftPaymentsClient(private val session: LyftApiSession) {
             put("skip_debt_collection", false)
             put("skip_persisted_challenge", false)
         }.toString()
-        val resp = TaxiHttp.execute(
-            url = "${LyftAuth.BASE}/charge-accounts-multi-provider",
-            method = "PUT",
-            headers = session.authProtoJsonHeaders(
-                token,
-                "pb.api.endpoints.charge_accounts.UpdateChargeAccountMultipleProviderRequest",
-            ),
-            body = body,
-        )
+        val resp = try {
+            TaxiHttp.execute(
+                url = "${LyftAuth.BASE}/charge-accounts-multi-provider",
+                method = "PUT",
+                headers = session.authProtoJsonHeaders(
+                    token,
+                    "pb.api.endpoints.charge_accounts.UpdateChargeAccountMultipleProviderRequest",
+                ),
+                body = body,
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (expected: Exception) {
+            Log.status(TAG, "PUT /charge-accounts-multi-provider transport error", expected)
+            return PaymentActionResult.Failed(expected.message ?: "Network request failed")
+        }
         Log.debug(TAG, "PUT /charge-accounts-multi-provider -> ${resp.status}")
         if (!resp.isSuccess) {
             Log.status(TAG, "set-default failed ${resp.status}")
@@ -76,11 +91,18 @@ internal class LyftPaymentsClient(private val session: LyftApiSession) {
 
     suspend fun removePaymentMethod(id: String): PaymentActionResult {
         val token = session.accessToken() ?: return PaymentActionResult.Failed("Not signed in to Lyft")
-        val resp = TaxiHttp.execute(
-            url = "${LyftAuth.BASE}/chargeaccounts/${Uri.encode(id)}",
-            method = "DELETE",
-            headers = session.authHeaders(token),
-        )
+        val resp = try {
+            TaxiHttp.execute(
+                url = "${LyftAuth.BASE}/chargeaccounts/${Uri.encode(id)}",
+                method = "DELETE",
+                headers = session.authHeaders(token),
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (expected: Exception) {
+            Log.status(TAG, "DELETE /chargeaccounts/{id} transport error", expected)
+            return PaymentActionResult.Failed(expected.message ?: "Network request failed")
+        }
         Log.debug(TAG, "DELETE /chargeaccounts/{id} -> ${resp.status}")
         if (!resp.isSuccess) return PaymentActionResult.Failed(session.httpError(resp))
         // Callers re-fetch the list after a delete.
@@ -137,7 +159,7 @@ internal class LyftPaymentsClient(private val session: LyftApiSession) {
             }
         }.toString()
 
-        val resp = runCatching {
+        val resp = try {
             TaxiHttp.execute(
                 url = "${LyftAuth.BASE}/charge-accounts-multi-provider",
                 method = "POST",
@@ -147,7 +169,12 @@ internal class LyftPaymentsClient(private val session: LyftApiSession) {
                 ),
                 body = body,
             )
-        }.getOrElse { return AddCardResult.Failed("Create card request failed: ${it.message}") }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (expected: Exception) {
+            Log.status(TAG, "POST /charge-accounts-multi-provider transport error", expected)
+            return AddCardResult.Failed("Create card request failed: ${expected.message}")
+        }
         Log.debug(TAG, "POST /charge-accounts-multi-provider (create) -> ${resp.status}")
         if (!resp.isSuccess) {
             Log.status(TAG, "add-card failed ${resp.status}")

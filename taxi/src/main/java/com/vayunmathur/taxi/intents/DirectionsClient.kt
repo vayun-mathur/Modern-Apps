@@ -3,6 +3,9 @@ package com.vayunmathur.taxi.intents
 import android.content.Context
 import com.vayunmathur.library.intents.maps.DirectionsRequest
 import com.vayunmathur.library.intents.maps.DirectionsResult
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.taxi.data.LatLng
+import kotlinx.coroutines.CancellationException
 
 /**
  * Wire contract for maps' `DirectionsIntent`
@@ -37,6 +40,8 @@ object DirectionsProtocol {
  * caller simply draws no route — no crash.
  */
 object DirectionsClient {
+    private const val TAG = "DirectionsClient"
+
     suspend fun directions(
         context: Context,
         fromLat: Double,
@@ -44,17 +49,25 @@ object DirectionsClient {
         toLat: Double,
         toLng: Double,
         mode: String = DirectionsProtocol.MODE_DRIVE,
-    ): DirectionsResult? =
-        try {
+    ): DirectionsResult? {
+        if (!LatLng.isValidLatLng(fromLat, fromLng) || !LatLng.isValidLatLng(toLat, toLng)) {
+            return null
+        }
+        return try {
             launchIntent<DirectionsRequest, DirectionsResult>(
                 context,
                 DirectionsProtocol.PACKAGE,
                 DirectionsProtocol.CLASS_NAME,
                 DirectionsRequest(fromLat, fromLng, toLat, toLng, mode),
             )
-        } catch (_: SecurityException) {
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: SecurityException) {
+            Log.status(TAG, "Directions IPC denied (missing signature permission)", e)
             null
-        } catch (_: Exception) {
+        } catch (expected: Exception) {
+            Log.debug(TAG, "Directions IPC unavailable", expected)
             null
         }
+    }
 }

@@ -18,6 +18,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -39,9 +43,10 @@ import com.vayunmathur.taxi.data.RideStatus
 @Composable
 internal fun StatusHeader(ride: ActiveRide, ended: Boolean) {
     val over = ended || ride.status.isTerminal
-    Column {
+    Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
         Text(
             stringResource(statusLabel(ride.status, ended)),
+            modifier = Modifier.semantics { heading() },
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             maxLines = 2,
@@ -90,7 +95,8 @@ internal fun DriverCard(ride: ActiveRide, onCall: (String) -> Unit) {
                 if (image != null) {
                     AsyncImage(
                         model = image,
-                        contentDescription = driver.displayName,
+                        contentDescription = driver.displayName.takeIf { it.isNotBlank() }
+                            ?: stringResource(R.string.driver_label),
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.size(44.dp).clip(CircleShape),
                     )
@@ -124,7 +130,10 @@ internal fun DriverCard(ride: ActiveRide, onCall: (String) -> Unit) {
                     )
                     driver?.rating?.let { rating ->
                         Spacer(Modifier.height(2.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            modifier = Modifier.semantics(mergeDescendants = true) {},
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
                             IconStar(Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
                             Spacer(Modifier.width(4.dp))
                             Text(

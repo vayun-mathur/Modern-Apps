@@ -4,6 +4,9 @@ import android.os.Build
 import android.util.Base64
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.taxi.network.TaxiHttp
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -20,7 +23,11 @@ data class LyftToken(
     @SerialName("expires_in") val expiresIn: Long = 0,
     @SerialName("scope") val scope: String? = null,
     @SerialName("user_id") val userId: String? = null,
-)
+) {
+    /** Redacts bearer and refresh tokens so secrets never leak via string formatting. */
+    override fun toString(): String =
+        "LyftToken(tokenType=$tokenType, expiresIn=$expiresIn, userId=$userId)"
+}
 
 /** Contract for lyft auth result. */
 sealed interface LyftAuthResult {
@@ -135,23 +142,36 @@ object LyftAuth {
     /** New id per login attempt, carried through both legs so the server can correlate them. */
     fun newSessionUuid(): String = UUID.randomUUID().toString()
 
+    private val clientTokenMutex = Mutex()
+
+    private fun isCachedClientTokenFresh(expiresAtMs: Long): Boolean =
+        expiresAtMs == 0L || System.currentTimeMillis() < expiresAtMs - CLIENT_TOKEN_SKEW_MS
+
     private suspend fun clientToken(forceRefresh: Boolean = false): String? {
-        val cached = cachedClientToken
-        if (!forceRefresh && cached != null &&
-            (cachedClientTokenExpiresAtMs == 0L || System.currentTimeMillis() < cachedClientTokenExpiresAtMs - CLIENT_TOKEN_SKEW_MS)
-        ) {
-            return cached
+        if (!forceRefresh) {
+            val cached = cachedClientToken
+            if (cached != null && isCachedClientTokenFresh(cachedClientTokenExpiresAtMs)) {
+                return cached
+            }
         }
-        val result = tokenCall(formEncode("grant_type" to GRANT_CLIENT))
-        val success = (result as? LyftAuthResult.Success)?.token
-        val token = success?.accessToken?.takeIf { it.isNotBlank() }
-        cachedClientToken = token
-        cachedClientTokenExpiresAtMs = if (token != null && (success.expiresIn > 0L)) {
-            System.currentTimeMillis() + success.expiresIn * MILLIS_PER_SECOND
-        } else {
-            0L
+        return clientTokenMutex.withLock {
+            if (!forceRefresh) {
+                val cached = cachedClientToken
+                if (cached != null && isCachedClientTokenFresh(cachedClientTokenExpiresAtMs)) {
+                    return@withLock cached
+                }
+            }
+            val result = tokenCall(formEncode("grant_type" to GRANT_CLIENT))
+            val success = (result as? LyftAuthResult.Success)?.token
+            val token = success?.accessToken?.takeIf { it.isNotBlank() }
+            cachedClientToken = token
+            cachedClientTokenExpiresAtMs = if (token != null && success.expiresIn > 0L) {
+                System.currentTimeMillis() + success.expiresIn * MILLIS_PER_SECOND
+            } else {
+                0L
+            }
+            token
         }
-        return token
     }
 
     /**
@@ -187,14 +207,28 @@ object LyftAuth {
             ),
             body = body,
         )
-        var resp = send(bearer)
+        var resp = try {
+            send(bearer)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (expected: Exception) {
+            Log.status(TAG, "POST /v1/phoneauth transport error", expected)
+            return LyftAuthResult.Failed(null, expected.message ?: "Network request failed")
+        }
         if (resp.status == HTTP_UNAUTHORIZED) {
             cachedClientToken = null
             cachedClientTokenExpiresAtMs = 0L
             val refreshed = clientToken(forceRefresh = true)
             if (refreshed != null) {
                 bearer = refreshed
-                resp = send(bearer)
+                resp = try {
+                    send(bearer)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (expected: Exception) {
+                    Log.status(TAG, "POST /v1/phoneauth retry transport error", expected)
+                    return LyftAuthResult.Failed(null, expected.message ?: "Network request failed")
+                }
             }
         }
         Log.debug(TAG, "POST /v1/phoneauth -> ${resp.status}")
@@ -248,31 +282,45 @@ object LyftAuth {
      * dropping it locally. Best-effort: returns whether the server accepted it.
      */
     suspend fun revoke(token: String): Boolean {
-        val resp = TaxiHttp.performRequest(
-            url = "$BASE/oauth2/revoke_token",
-            method = "POST",
-            headers = commonHeaders() + mapOf(
-                "Authorization" to basicAuth,
-                "Content-Type" to "application/x-www-form-urlencoded",
-                "Accept" to "application/json",
-            ),
-            body = formEncode("token" to token),
-        )
+        val resp = try {
+            TaxiHttp.performRequest(
+                url = "$BASE/oauth2/revoke_token",
+                method = "POST",
+                headers = commonHeaders() + mapOf(
+                    "Authorization" to basicAuth,
+                    "Content-Type" to "application/x-www-form-urlencoded",
+                    "Accept" to "application/json",
+                ),
+                body = formEncode("token" to token),
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (expected: Exception) {
+            Log.status(TAG, "POST /oauth2/revoke_token failed", expected)
+            return false
+        }
         Log.debug(TAG, "POST /oauth2/revoke_token -> ${resp.status}")
         return resp.isSuccess
     }
 
     private suspend fun tokenCall(form: String): LyftAuthResult {
-        val resp = TaxiHttp.performRequest(
-            url = "$BASE/oauth2/access_token",
-            method = "POST",
-            headers = commonHeaders() + mapOf(
-                "Authorization" to basicAuth,
-                "Content-Type" to "application/x-www-form-urlencoded",
-                "Accept" to "application/json",
-            ),
-            body = form,
-        )
+        val resp = try {
+            TaxiHttp.performRequest(
+                url = "$BASE/oauth2/access_token",
+                method = "POST",
+                headers = commonHeaders() + mapOf(
+                    "Authorization" to basicAuth,
+                    "Content-Type" to "application/x-www-form-urlencoded",
+                    "Accept" to "application/json",
+                ),
+                body = form,
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (expected: Exception) {
+            Log.status(TAG, "POST /oauth2/access_token transport error", expected)
+            return LyftAuthResult.Failed(null, expected.message ?: "Network request failed")
+        }
         Log.debug(TAG, "POST /oauth2/access_token -> ${resp.status}")
         if (!resp.isSuccess) {
             // Body only on failure — a success body carries the tokens.

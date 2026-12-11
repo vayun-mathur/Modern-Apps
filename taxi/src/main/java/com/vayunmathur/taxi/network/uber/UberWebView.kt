@@ -1,9 +1,10 @@
 package com.vayunmathur.taxi.network.uber
 
 import android.annotation.SuppressLint
-import com.vayunmathur.library.log.Log
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
+import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.Box
@@ -12,8 +13,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.taxi.data.uber.UberSession
 import kotlinx.coroutines.launch
+import java.net.URI
 
 /**
  * Visible in-app WebView for Uber.
@@ -47,14 +50,19 @@ fun UberWebView(
                     CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = true
-                    // Android 18 (target 38) flips the default to false; this WebView only loads https:// Uber pages, never content://.
+                    // This WebView only loads https:// Uber pages — disable file/content/mixed access.
+                    settings.allowFileAccess = false
                     settings.allowContentAccess = false
+                    settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                    settings.javaScriptCanOpenWindowsAutomatically = false
+                    settings.setSupportMultipleWindows(false)
+                    settings.setGeolocationEnabled(false)
                     addJavascriptInterface(
                         object {
                             @JavascriptInterface
                             fun onGraphql(operation: String, variables: String, response: String) {
-                                Log.dev(TAG, "GQL $operation vars=$variables")
-                                Log.dev(TAG, "GQL $operation resp=${response.take(GRAPHQL_RESPONSE_LOG_MAX)}")
+                                // Log only operation name and size — never raw auth variables/tokens.
+                                Log.dev(TAG, "GQL $operation (resp=${response.length} chars)")
                                 post {
                                     onGraphqlCaptured(
                                         UberGraphqlCapture(operation, variables, response),
@@ -70,16 +78,30 @@ fun UberWebView(
                         "AndroidUber",
                     )
                     webViewClient = object : WebViewClient() {
+                        override fun shouldOverrideUrlLoading(
+                            view: WebView,
+                            request: WebResourceRequest,
+                        ): Boolean {
+                            val url = request.url?.toString()
+                            val allowed = UberWeb.isAllowedNavigationUrl(url)
+                            if (!allowed) {
+                                Log.status(TAG, "Blocked WebView navigation to disallowed scheme/host")
+                            }
+                            return !allowed
+                        }
+
                         override fun onPageStarted(
                             view: WebView,
                             url: String?,
                             favicon: android.graphics.Bitmap?,
                         ) {
-                            view.evaluateJavascript(GRAPHQL_HOOK_JS, null)
+                            if (UberWeb.isGraphqlHookUrl(url)) {
+                                view.evaluateJavascript(GRAPHQL_HOOK_JS, null)
+                            }
                         }
 
                         override fun onPageFinished(view: WebView, url: String?) {
-                            Log.dev(TAG, "PAGE $url")
+                            Log.dev(TAG, "PAGE ${UberWeb.safeLogHost(url)}")
                             Log.dev(TAG, "COOKIES ${UberCookies.names(UberWeb.HOME)}")
                             if (url == null) return
                             val session = UberSession(view.context.applicationContext)
@@ -89,7 +111,11 @@ fun UberWebView(
                             view.post { onPageChanged(url) }
                         }
                     }
-                    loadUrl(startUrl)
+                    if (UberWeb.isAllowedNavigationUrl(startUrl)) {
+                        loadUrl(startUrl)
+                    } else {
+                        loadUrl(UberWeb.HOME)
+                    }
                 }
             },
             onRelease = { view ->
@@ -102,9 +128,6 @@ fun UberWebView(
 }
 
 private const val TAG = "UberWeb"
-
-/** How much of a captured GraphQL response goes to logcat — the shape, not the payload. */
-private const val GRAPHQL_RESPONSE_LOG_MAX = 4000
 
 /** Immutable value describing uber graphql capture. */
 data class UberGraphqlCapture(
@@ -124,6 +147,34 @@ object UberWeb {
      */
     const val CSRF_HEADER = "x-csrf-token"
     const val CSRF_VALUE = "x"
+
+    /**
+     * Allows only HTTPS URLs on `uber.com` or its subdomains inside the auth WebView,
+     * rejecting `http://`, `file://`, `content://`, `javascript:`, and third-party hosts.
+     */
+    fun isAllowedNavigationUrl(url: String?): Boolean {
+        val uri = parseHttpsUri(url) ?: return false
+        val host = uri.host?.lowercase() ?: return false
+        return host == "uber.com" || host.endsWith(".uber.com")
+    }
+
+    /** Injects the GraphQL capture bridge strictly on `https://m.uber.com`. */
+    fun isGraphqlHookUrl(url: String?): Boolean {
+        val uri = parseHttpsUri(url) ?: return false
+        return uri.host.equals("m.uber.com", ignoreCase = true)
+    }
+
+    /** Returns only scheme+host for diagnostics, stripping query strings that may hold OAuth codes. */
+    internal fun safeLogHost(url: String?): String {
+        val uri = runCatching { url?.let(::URI) }.getOrNull() ?: return "(invalid)"
+        return "${uri.scheme.orEmpty()}://${uri.host.orEmpty()}"
+    }
+
+    private fun parseHttpsUri(url: String?): URI? {
+        if (url.isNullOrBlank()) return null
+        val uri = runCatching { URI(url) }.getOrNull() ?: return null
+        return uri.takeIf { it.scheme.equals("https", ignoreCase = true) }
+    }
 }
 
 /** Session cookies from the shared process cookie jar, for native calls that reuse the login. */

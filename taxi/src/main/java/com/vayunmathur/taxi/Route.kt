@@ -3,10 +3,10 @@ package com.vayunmathur.taxi
 import com.vayunmathur.library.util.NavKey
 import kotlinx.serialization.Serializable
 
-// SCREENSHOT COVERAGE EXCEPTION: CurrentRide: tab polls the Lyft provider for a live active ride and delegates to live tracking; no stateless slice for Layoutlib
-// SCREENSHOT COVERAGE EXCEPTION: Accounts: screen reads the Lyft token store and live payment methods from the provider; no stateless slice for Layoutlib
-// SCREENSHOT COVERAGE EXCEPTION: LyftSignIn: live phone/SMS sign-in with a per-session UUID and token-store persistence; no stateless slice for Layoutlib
-// SCREENSHOT COVERAGE EXCEPTION: RideTracking: live ride screen polls status and driver location, renders the native map and starts the foreground tracking service; no stateless slice for Layoutlib
+// SCREENSHOT COVERAGE EXCEPTION: CurrentRide: polls Lyft for a live active ride; no stateless slice
+// SCREENSHOT COVERAGE EXCEPTION: Accounts: reads Lyft token store and live payment methods; no stateless slice
+// SCREENSHOT COVERAGE EXCEPTION: LyftSignIn: live phone/SMS sign-in with token persistence; no stateless slice
+// SCREENSHOT COVERAGE EXCEPTION: RideTracking: polls live ride status/location and starts tracking service
 /** Contract for route. */
 @Serializable
 sealed interface Route : NavKey {

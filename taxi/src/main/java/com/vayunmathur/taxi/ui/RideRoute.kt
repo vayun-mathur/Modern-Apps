@@ -1,5 +1,7 @@
 package com.vayunmathur.taxi.ui
 
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.intents.maps.DirectionsResult
@@ -8,7 +10,30 @@ import com.vayunmathur.library.map.GeoPoint
 import com.vayunmathur.library.map.RouteOverlay
 import com.vayunmathur.library.map.RouteSegment
 import com.vayunmathur.library.map.RouteStyle
+import com.vayunmathur.taxi.data.LatLng
+import com.vayunmathur.taxi.data.Place
 import kotlin.math.ln
+
+internal val PlaceSaver: Saver<Place?, Any> = listSaver(
+    save = { place ->
+        if (place == null) {
+            emptyList()
+        } else {
+            listOf(place.name, place.address, place.location.latitude, place.location.longitude)
+        }
+    },
+    restore = { saved ->
+        if (saved.size < 4) {
+            null
+        } else {
+            val name = saved[0] as? String ?: return@listSaver null
+            val address = saved[1] as? String
+            val lat = saved[2] as? Double ?: return@listSaver null
+            val lng = saved[3] as? Double ?: return@listSaver null
+            Place(name, address, LatLng(lat, lng))
+        }
+    },
+)
 
 /**
  * Turn a planned [DirectionsResult] into the coloured [RouteOverlay] the map renderer draws,

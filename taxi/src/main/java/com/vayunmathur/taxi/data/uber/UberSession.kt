@@ -1,13 +1,20 @@
 package com.vayunmathur.taxi.data.uber
 
 import android.content.Context
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStore
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.taxi.network.uber.UberCookies
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 
-private val Context.uberDataStore by preferencesDataStore(name = "uber_session")
+private val Context.uberDataStore by preferencesDataStore(
+    name = "uber_session",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+)
 
 /**
  * Whether we believe the WebView holds a logged-in Uber session.
@@ -27,7 +34,10 @@ class UberSession(private val context: Context) {
         // A corrupt preferences file throws on read; that reads as signed out.
         try {
             context.uberDataStore.data.first()[signedInKey] ?: false
-        } catch (_: Exception) {
+        } catch (e: CancellationException) {
+            throw e
+        } catch (expected: Exception) {
+            Log.status(TAG, "Failed to read Uber session preferences; treating as signed out", expected)
             false
         }
 
@@ -42,6 +52,8 @@ class UberSession(private val context: Context) {
 
     /** Shared constants and helpers for UberSession. */
     companion object {
+        private const val TAG = "UberSession"
+
         /** Hosts/paths that mean the user is still in the sign-in flow. */
         private val AUTH_MARKERS = listOf("auth.uber.com", "/login", "accounts.uber.com")
 

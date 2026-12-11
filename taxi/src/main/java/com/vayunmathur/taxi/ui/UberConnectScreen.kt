@@ -7,12 +7,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.taxi.R
@@ -28,26 +29,28 @@ import com.vayunmathur.taxi.network.uber.UberWebView
  */
 @Composable
 fun UberConnectScreen(onBack: () -> Unit, onTryNative: () -> Unit = {}) {
-    var captured by remember { mutableIntStateOf(0) }
+    var captured by rememberSaveable { mutableIntStateOf(0) }
 
     AppScaffold(title = stringResource(R.string.provider_uber), onNavigateBack = onBack) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
-            if (captured > 0) {
-                Text(
-                    text = stringResource(R.string.uber_captured_calls, captured),
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        DesktopMaxWidthContainer(modifier = Modifier.padding(padding)) {
+            Column(Modifier.fillMaxSize()) {
+                if (captured > 0) {
+                    Text(
+                        text = stringResource(R.string.uber_captured_calls, captured),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
+                }
+                TextButton(
+                    onClick = onTryNative,
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                ) {
+                    Text(stringResource(R.string.uber_try_native))
+                }
+                UberWebView(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    onGraphqlCaptured = { captured++ },
                 )
             }
-            TextButton(
-                onClick = onTryNative,
-                modifier = Modifier.padding(horizontal = 8.dp),
-            ) {
-                Text(stringResource(R.string.uber_try_native))
-            }
-            UberWebView(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                onGraphqlCaptured = { captured++ },
-            )
         }
     }
 }

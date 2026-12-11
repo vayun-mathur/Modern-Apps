@@ -1,6 +1,5 @@
 package com.vayunmathur.taxi.ui
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -9,11 +8,14 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AlertDialog
@@ -37,18 +39,29 @@ fun LyftPaymentPickerDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.choose_payment)) },
         text = {
-            Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())) {
+            Column(
+                Modifier
+                    .heightIn(max = 320.dp)
+                    .verticalScroll(rememberScrollState())
+                    .selectableGroup(),
+            ) {
                 accounts.forEach { account ->
+                    val isSelected = account.id == selectedId
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .clickable { onSelect(account.id) }
+                            .heightIn(min = 48.dp)
+                            .selectable(
+                                selected = isSelected,
+                                onClick = { onSelect(account.id) },
+                                role = Role.RadioButton,
+                            )
                             .padding(vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         RadioButton(
-                            selected = account.id == selectedId,
-                            onClick = { onSelect(account.id) },
+                            selected = isSelected,
+                            onClick = null,
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(

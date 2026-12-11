@@ -1,22 +1,14 @@
 package com.vayunmathur.taxi
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vayunmathur.library.map.CameraPosition
 import com.vayunmathur.library.map.GeoPoint
 import com.vayunmathur.library.map.rememberCameraState
-import com.vayunmathur.library.ui.IconMap
-import com.vayunmathur.library.ui.IconNavigationArrow
-import com.vayunmathur.library.ui.IconSettings
-import com.vayunmathur.library.ui.R as UiR
-import com.vayunmathur.library.util.BottomBarItem
-import com.vayunmathur.library.util.BottomNavBar
 import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.SiblingPage
@@ -29,6 +21,8 @@ import com.vayunmathur.taxi.ui.LyftSignInScreen
 import com.vayunmathur.taxi.ui.RideScreen
 import com.vayunmathur.taxi.ui.RideTrackingScreen
 import com.vayunmathur.taxi.ui.TaxiLoadingScreen
+import com.vayunmathur.taxi.ui.TaxiNavigationChrome
+import com.vayunmathur.taxi.ui.TaxiNavigationDeepLinks
 import com.vayunmathur.taxi.ui.dialogEntries
 
 /**
@@ -57,50 +51,14 @@ fun Navigation(
     )
     val currentPage = backStack.backStack.last()
     val selectedTab = if (currentPage == Route.Loading) Route.Ride else currentPage
-
-    LaunchedEffect(trackRideId.value) {
-        val id = trackRideId.value ?: return@LaunchedEffect
-        val target = Route.RideTracking(id)
-        if (backStack.backStack.lastOrNull() != target) {
-            backStack.add(target)
-        }
-        trackRideId.value = null
-    }
-
-    // A `taxi://book` trip pre-fills the ride screen: wait until Route.Loading
-    // resolves to Route.Ride on cold start, or switch to Route.Ride if a new
-    // intent arrives while another tab is open.
-    LaunchedEffect(hasLoaded, bookingTrip.value) {
-        if (!hasLoaded || bookingTrip.value == null) return@LaunchedEffect
-        if (backStack.backStack.lastOrNull() != Route.Ride) backStack.add(Route.Ride)
-    }
-
-    val pages = listOf(
-        BottomBarItem(stringResource(R.string.nav_ride), Route.Ride) { IconMap() },
-        BottomBarItem(stringResource(R.string.nav_current_ride), Route.CurrentRide) { IconNavigationArrow() },
-        BottomBarItem(stringResource(UiR.string.settings), Route.Accounts) { IconSettings() },
-    )
+    TaxiNavigationDeepLinks(backStack, hasLoaded, trackRideId, bookingTrip)
 
     MainNavigation(
         backStack = backStack,
-        bottomBar = {
-            BottomNavBar(
-                backStack = backStack,
-                pages = pages,
-                currentPage = selectedTab,
-                onSelect = { target ->
-                    if (currentPage == Route.Loading && target == Route.Ride) return@BottomNavBar
-                    if (backStack.last() != target) backStack.reset(target)
-                },
-            )
-        },
+        bottomBar = { TaxiNavigationChrome(backStack, currentPage, selectedTab) },
     ) {
-        entry<Route.Loading>(metadata = LoadingPage()) {
-            TaxiLoadingScreen(camera = rideCamera)
-        }
-        entry<Route.Ride>(metadata = SiblingPage()) {
-            RideScreen(bookingTrip = bookingTrip, camera = rideCamera)
-        }
+        entry<Route.Loading>(metadata = LoadingPage()) { TaxiLoadingScreen(camera = rideCamera) }
+        entry<Route.Ride>(metadata = SiblingPage()) { RideScreen(bookingTrip = bookingTrip, camera = rideCamera) }
         entry<Route.CurrentRide>(metadata = SiblingPage()) {
             CurrentRideScreen(onCancelRideRequest = { backStack.add(Route.CancelRideDialog(it)) })
         }
@@ -114,12 +72,10 @@ fun Navigation(
             )
         }
         entry<Route.LyftSignIn> {
-            LyftSignInScreen(
-                onBack = {
-                    viewModel.refreshAuth()
-                    backStack.pop()
-                },
-            )
+            LyftSignInScreen(onBack = {
+                viewModel.refreshAuth()
+                backStack.pop()
+            })
         }
         entry<Route.RideTracking> { route ->
             RideTrackingScreen(

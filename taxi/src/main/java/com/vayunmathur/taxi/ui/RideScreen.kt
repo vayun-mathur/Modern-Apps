@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -23,6 +24,7 @@ import com.vayunmathur.library.map.RouteOverlay
 import com.vayunmathur.library.map.rememberCameraState
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.isExpandedWidth
+import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.taxi.R
 import com.vayunmathur.taxi.data.BookingTrip
 import com.vayunmathur.taxi.data.Place
@@ -40,8 +42,6 @@ import com.vayunmathur.taxi.platform.location.LocationProvider
 import com.vayunmathur.taxi.provider.QuoteRepository
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.math.abs
-import kotlin.math.ln
 
 internal val PickupDotColor = Color(0xFF2FBF71)
 internal val DestinationPinColor = Color(0xFFE23744)
@@ -62,13 +62,14 @@ fun RideScreen(
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
     val isDark = isSystemInDarkTheme()
+    val bookingOpenFailedMsg = stringResource(R.string.booking_open_failed)
 
-    var calculatedPickup by remember { mutableStateOf<Place?>(null) }
-    var pickup by remember { mutableStateOf<Place?>(null) }
-    var pickupQuery by remember { mutableStateOf("") }
-    var destination by remember { mutableStateOf<Place?>(null) }
-    var destinationQuery by remember { mutableStateOf("") }
-    var active by remember { mutableStateOf<RouteField?>(null) }
+    var calculatedPickup by rememberSaveable(stateSaver = PlaceSaver) { mutableStateOf<Place?>(null) }
+    var pickup by rememberSaveable(stateSaver = PlaceSaver) { mutableStateOf<Place?>(null) }
+    var pickupQuery by rememberSaveable { mutableStateOf("") }
+    var destination by rememberSaveable(stateSaver = PlaceSaver) { mutableStateOf<Place?>(null) }
+    var destinationQuery by rememberSaveable { mutableStateOf("") }
+    var active by rememberSaveable { mutableStateOf<RouteField?>(null) }
     var suggestions by remember { mutableStateOf<List<Place>>(emptyList()) }
     var searching by remember { mutableStateOf(false) }
     var results by remember { mutableStateOf<Map<Provider, QuoteResult>>(emptyMap()) }
@@ -188,16 +189,12 @@ fun RideScreen(
             comparing = true
             try {
                 // Frame both endpoints: centre between them, zoom from how far apart they are.
-                val centre = GeoPoint(
-                    (from.location.longitude + to.location.longitude) / 2.0,
-                    (from.location.latitude + to.location.latitude) / 2.0,
-                )
-                val spread = maxOf(
-                    abs(from.location.longitude - to.location.longitude),
-                    abs(from.location.latitude - to.location.latitude),
-                )
-                val zoom = if (spread <= 0.0) 14.0 else (ln(360.0 / spread) / ln(2.0) - 1.0).coerceIn(10.0, 15.0)
-                camera.animateTo(CameraPosition(centre, zoom))
+                routeBoundsCamera(
+                    listOf(
+                        GeoPoint(from.location.longitude, from.location.latitude),
+                        GeoPoint(to.location.longitude, to.location.latitude),
+                    ),
+                )?.let { camera.animateTo(it) }
                 val fetched = QuoteRepository.quotes(context, from, to)
                 if (pickup == from && destination == to) results = fetched
             } finally {
@@ -250,6 +247,14 @@ fun RideScreen(
                 ?: suggestions.firstOrNull()
                 ?: LocationProvider.search(context, q).firstOrNull()
             if (place != null) select(place)
+        }
+    }
+
+    // Re-fetch live quotes when a saved pickup + destination pair survives rotation
+    // or process death without an in-memory quote map.
+    LaunchedEffect(Unit) {
+        if (pickup != null && destination != null && results.isEmpty() && !comparing) {
+            quote()
         }
     }
 
@@ -317,8 +322,8 @@ fun RideScreen(
                     if (provider == Provider.LYFT && quote?.offerId != null) {
                         val session = (results[Provider.LYFT] as? QuoteResult.Success)?.purchaseSessionId
                         booking = LyftBookingRequest(quote, from, to, session)
-                    } else {
-                        RideDeepLinks.openBooking(context, provider, from, to, quote)
+                    } else if (!RideDeepLinks.openBooking(context, provider, from, to, quote)) {
+                        AppMessages.show(bookingOpenFailedMsg)
                     }
                 }
             },

@@ -96,9 +96,12 @@ class LyftProvider(context: Context) : RideProvider {
      * clears the local session regardless of the server's response.
      */
     suspend fun signOut() {
-        session.tokens.refreshToken()?.let { LyftAuth.revoke(it) }
-        session.tokens.accessToken()?.let { LyftAuth.revoke(it) }
-        session.tokens.clear()
+        try {
+            session.tokens.refreshToken()?.let { LyftAuth.revoke(it) }
+            session.tokens.accessToken()?.let { LyftAuth.revoke(it) }
+        } finally {
+            session.tokens.clear()
+        }
     }
 
     /** Reads a specific ride by id (`GET /v1/rides/{id}`), parsed like the active ride. */
