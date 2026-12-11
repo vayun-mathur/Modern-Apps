@@ -56,7 +56,16 @@ private fun Gemma4Handle.installValidatedPrefix(blob: ByteArray, tokens: IntArra
 
 private fun Gemma4Handle.readPrefixTokens(prefix: String): IntArray? {
     if (handle == 0L) return null
-    val tokens = encodePrompt(prefix)
+    // The bake encodes the header with its trailing newline trimmed
+    // (`bake_gemma4_prefix` trims before encoding), so the baked sequence is
+    // one token shorter than the header as it appears inside a real prompt,
+    // where the newline after `<turn|>` tokenises as its own position.
+    // Validating the untrimmed string therefore rejected every cache by one
+    // position (6502 baked vs 6503 here) and the header was re-prefilled on
+    // every cold start. Trim to the baked sequence: the installed cache
+    // still prefixes every real prompt, whose first fed token is exactly
+    // that newline, so reuse accounting is unchanged.
+    val tokens = encodePrompt(prefix.trimEnd('\n'))
     if (tokens.isEmpty()) return null
     return tokens
 }
