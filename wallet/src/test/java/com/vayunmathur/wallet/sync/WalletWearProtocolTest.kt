@@ -61,28 +61,39 @@ class WalletWearProtocolTest {
         val snapshot = buildWalletSnapshot(many, generatedAtMillis = 5L)
         assertEquals(WalletWearProtocol.MAX_PASSES, snapshot.passes.size)
         assertTrue(snapshot.truncated)
-        val wide = pass("t:x").copy(
-            description = "d".repeat(500),
-            primaryFields = (1..10).map { WearPassField("L$it".repeat(30), "V$it" + "v".repeat(300)) },
-            barcodeMessage = "m".repeat(2_000),
-        )
+        val wide =
+            pass("t:x").copy(
+                description = "d".repeat(500),
+                primaryFields = (1..10).map { WearPassField("L$it".repeat(30), "V$it" + "v".repeat(300)) },
+                barcodeMessage = "m".repeat(2_000),
+            )
         val capped = buildWalletSnapshot(listOf(wide), 5L).passes.single()
         assertEquals(WalletWearProtocol.MAX_TEXT_CHARS, capped.description.length)
         assertEquals(WalletWearProtocol.MAX_PRIMARY_FIELDS, capped.primaryFields.size)
-        assertEquals(WalletWearProtocol.MAX_FIELD_VALUE_CHARS, capped.primaryFields.first().value.length)
+        assertEquals(
+            WalletWearProtocol.MAX_FIELD_VALUE_CHARS,
+            capped.primaryFields
+                .first()
+                .value.length,
+        )
         assertEquals(WalletWearProtocol.MAX_BARCODE_MESSAGE_CHARS, capped.barcodeMessage.length)
     }
 
     @Test
     fun buildEnforcesByteCap() {
-        val big = (1..30).map {
-            pass("t:$it").copy(
-                otherFields = (1..8).map { f -> WearPassField("L$f", "v".repeat(200)) },
-                barcodeMessage = "m".repeat(1_024),
-            )
-        }
+        val big =
+            (1..30).map {
+                pass("t:$it").copy(
+                    otherFields = (1..8).map { f -> WearPassField("L$f", "v".repeat(200)) },
+                    barcodeMessage = "m".repeat(1_024),
+                )
+            }
         val snapshot = buildWalletSnapshot(big, 5L)
-        val bytes = WalletWearProtocol.json.encodeToString(snapshot).encodeToByteArray().size
+        val bytes =
+            WalletWearProtocol.json
+                .encodeToString(snapshot)
+                .encodeToByteArray()
+                .size
         assertTrue(bytes <= WalletWearProtocol.MAX_JSON_BYTES, "snapshot $bytes bytes over cap")
         assertTrue(snapshot.truncated)
     }

@@ -1,14 +1,12 @@
-
 package com.vayunmathur.wallet
 
-import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.ListDetailPage
 import com.vayunmathur.library.util.ListPage
@@ -17,6 +15,7 @@ import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.rememberLoadingNavBackStack
 import com.vayunmathur.wallet.platform.WalletViewModel
 import com.vayunmathur.wallet.ui.DeletePassDialog
+import com.vayunmathur.wallet.ui.PassDetailPlaceholder
 import com.vayunmathur.wallet.ui.PassDetailScreen
 import com.vayunmathur.wallet.ui.PassListScreen
 import com.vayunmathur.wallet.ui.WalletLoadingScreen
@@ -24,54 +23,33 @@ import com.vayunmathur.wallet.ui.WalletLoadingScreen
 @Composable
 fun Navigation(viewModel: WalletViewModel) {
     val hasLoaded by viewModel.hasLoaded.collectAsStateWithLifecycle()
-    val backStack = rememberLoadingNavBackStack<Route>(
-        loading = Route.Loading,
-        ready = hasLoaded,
-        target = { Route.PassList },
-    )
+    val backStack = rememberLoadingNavBackStack<Route>(Route.Loading, hasLoaded, { Route.PassList })
     val passes by viewModel.passes.collectAsStateWithLifecycle()
     val importRequests by viewModel.importRequests.collectAsStateWithLifecycle()
-    val messages by viewModel.messages.collectAsStateWithLifecycle()
     val openPassId by viewModel.openPassId.collectAsStateWithLifecycle()
-    LaunchedEffect(openPassId, passes) {
-        val target = openPassId ?: return@LaunchedEffect
-        if (passes.any { it.id == target }) {
-            backStack.add(Route.PassDetail(target))
-            viewModel.consumeOpenPass()
-        }
+    val context = LocalContext.current
+    LaunchedEffect(openPassId, hasLoaded, passes) {
+        viewModel.resolveOpenPass(hasLoaded, passes) { backStack.pushOrReplace(Route.PassDetail(it)) }
     }
-    val messenger = rememberMessenger()
-
-    LaunchedEffect(importRequests) {
-        importRequests.firstOrNull()?.let { viewModel.consumeImport(it) }
-    }
-    LaunchedEffect(messages) {
-        messages.firstOrNull()?.let { message ->
-            messenger.show(message)
-            viewModel.consumeMessage(message)
-        }
-    }
-
+    LaunchedEffect(importRequests) { importRequests.firstOrNull()?.let(viewModel::consumeImport) }
     val picker =
-        rememberLauncherForActivityResult(
-            ActivityResultContracts.OpenDocument(),
-        ) { uri: Uri? -> if (uri != null) viewModel.requestImport(listOf(uri)) }
-    val launchImport = {
-        picker.launch(
-            arrayOf("application/vnd.apple.pkpass", "application/octet-stream", "*/*"),
-        )
-    }
-
-    MainNavigation(backStack) {
-        entry<Route.Loading>(metadata = LoadingPage()) {
-            WalletLoadingScreen(onImport = launchImport)
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) viewModel.requestImport(listOf(uri))
         }
-        entry<Route.PassList>(metadata = ListPage()) {
+    val launchImport = { viewModel.launchPassPicker(context, picker) }
+    val topRoute = backStack.backStack.lastOrNull()
+    val selectedPassId = (topRoute as? Route.PassDetail)?.passId ?: (topRoute as? Route.DeletePass)?.passId
+    MainNavigation(backStack) {
+        entry<Route.Loading>(metadata = LoadingPage()) { WalletLoadingScreen(onImport = launchImport) }
+        entry<Route.PassList>(
+            metadata = ListPage(detailPlaceholder = { PassDetailPlaceholder(onImport = launchImport) }),
+        ) {
             PassListScreen(
                 passes = passes,
                 decodeFields = viewModel::decodeFields,
                 onImport = launchImport,
-                onPassClick = { pass -> backStack.add(Route.PassDetail(pass.id)) },
+                onPassClick = { pass -> backStack.pushOrReplace(Route.PassDetail(pass.id)) },
+                selectedPassId = selectedPassId,
             )
         }
         entry<Route.PassDetail>(metadata = ListDetailPage()) { route ->
@@ -79,15 +57,8 @@ fun Navigation(viewModel: WalletViewModel) {
             PassDetailScreen(
                 pass = pass,
                 decodeFields = viewModel::decodeFields,
-                onNavigateBack = { backStack.pop() },
-                onShare = { current ->
-                    runCatching {
-                        val intent = viewModel.shareIntent(current)
-                        val chooser = android.content.Intent.createChooser(intent, null)
-                        chooser.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                        viewModel.getApplication<android.app.Application>().startActivity(chooser)
-                    }
-                },
+                onNavigateBack = backStack::pop,
+                onShare = { current -> viewModel.sharePass(context, current) },
                 onDelete = { current -> backStack.add(Route.DeletePass(current.id)) },
             )
         }
@@ -98,9 +69,9 @@ fun Navigation(viewModel: WalletViewModel) {
                 onConfirm = { current ->
                     viewModel.deletePass(current)
                     backStack.pop()
-                    backStack.pop()
+                    if (backStack.backStack.lastOrNull() == Route.PassDetail(current.id)) backStack.pop()
                 },
-                onDismiss = { backStack.pop() },
+                onDismiss = backStack::pop,
             )
         }
     }

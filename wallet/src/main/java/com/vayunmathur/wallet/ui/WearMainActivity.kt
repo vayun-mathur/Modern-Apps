@@ -14,16 +14,21 @@ class WearMainActivity : WearShellActivity<WearRoute, WearWalletStore>(WearRoute
     override fun createStore(): WearWalletStore = WearWalletStore.get(this).also { WearLinkBridge.get(this) }
 
     @Composable
-    override fun Screen(route: WearRoute, navigate: (WearRoute) -> Unit) {
+    override fun Screen(
+        route: WearRoute,
+        navigate: (WearRoute) -> Unit,
+    ) {
         when (val current = route) {
-            WearRoute.PassList -> WearPassListScreen(
-                store = store,
-                onOpenPass = { navigate(WearRoute.PassDetail(it)) },
-            )
-            is WearRoute.PassDetail -> WearPassDetailScreen(
-                store = store,
-                passId = current.passId,
-            )
+            WearRoute.PassList ->
+                WearPassListScreen(
+                    store = store,
+                    onOpenPass = { navigate(WearRoute.PassDetail(it)) },
+                )
+            is WearRoute.PassDetail ->
+                WearPassDetailScreen(
+                    store = store,
+                    passId = current.passId,
+                )
         }
     }
 }

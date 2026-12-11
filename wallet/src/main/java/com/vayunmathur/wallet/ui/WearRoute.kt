@@ -6,5 +6,7 @@ sealed interface WearRoute {
     data object PassList : WearRoute
 
     /** One pass with its fields and barcode, identified by its phone pass id. */
-    data class PassDetail(val passId: String) : WearRoute
+    data class PassDetail(
+        val passId: String,
+    ) : WearRoute
 }

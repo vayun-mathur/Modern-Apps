@@ -18,20 +18,21 @@ private const val ROUND = "spec:width=227dp,height=227dp,dpi=320"
 
 private const val NOW_MS = 1_786_500_000_000L
 
-private val fixturePass = WearPass(
-    id = "pass.org.maproj.boarding:ABC123",
-    kind = "BOARDING_PASS",
-    organizationName = "Maproj Air",
-    description = "Flight to New York",
-    logoText = "Maproj Air",
-    primaryFields = listOf(WearPassField("From", "SFO"), WearPassField("To", "JFK")),
-    secondaryFields = listOf(WearPassField("Seat", "14A")),
-    relevantDate = "2027-01-01T08:00:00Z",
-    expirationDate = "2027-01-02T08:00:00Z",
-    expirationAtMillis = 1_800_000_000_000L,
-    barcodeFormat = "PKBarcodeFormatQR",
-    barcodeMessage = "M1FIXTURE/SFOJFK",
-)
+private val fixturePass =
+    WearPass(
+        id = "pass.org.maproj.boarding:ABC123",
+        kind = "BOARDING_PASS",
+        organizationName = "Maproj Air",
+        description = "Flight to New York",
+        logoText = "Maproj Air",
+        primaryFields = listOf(WearPassField("From", "SFO"), WearPassField("To", "JFK")),
+        secondaryFields = listOf(WearPassField("Seat", "14A")),
+        relevantDate = "2027-01-01T08:00:00Z",
+        expirationDate = "2027-01-02T08:00:00Z",
+        expirationAtMillis = 1_800_000_000_000L,
+        barcodeFormat = "PKBarcodeFormatQR",
+        barcodeMessage = "M1FIXTURE/SFOJFK",
+    )
 
 /** Store listing images for the watch experience of `:wallet`. */
 class WearMetadataPreviews {

@@ -43,11 +43,12 @@ class WalletLoadingScreenTest {
     fun loadingRouteResolvesToPassListWhenReady() {
         var ready by mutableStateOf(false)
         rule.setContent {
-            val backStack = rememberLoadingNavBackStack<Route>(
-                loading = Route.Loading,
-                ready = ready,
-                target = { Route.PassList },
-            )
+            val backStack =
+                rememberLoadingNavBackStack<Route>(
+                    loading = Route.Loading,
+                    ready = ready,
+                    target = { Route.PassList },
+                )
             DynamicTheme {
                 MainNavigation(backStack) {
                     entry<Route.Loading>(metadata = LoadingPage()) {

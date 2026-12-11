@@ -18,9 +18,7 @@ import com.vayunmathur.wallet.R
  * area clean with no empty state.
  */
 @Composable
-fun WalletLoadingScreen(
-    onImport: () -> Unit,
-) {
+fun WalletLoadingScreen(onImport: () -> Unit) {
     AppScaffold(
         title = stringResource(R.string.app_name),
         floatingActionButton = {

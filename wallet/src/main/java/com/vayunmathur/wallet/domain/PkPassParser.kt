@@ -1,4 +1,3 @@
-
 package com.vayunmathur.wallet.domain
 
 import kotlinx.serialization.json.Json
@@ -9,6 +8,8 @@ import kotlinx.serialization.json.jsonPrimitive
 import java.security.MessageDigest
 import java.time.Instant
 import java.time.OffsetDateTime
+
+private val RGB_NUMBER_REGEX = Regex("""\d+""")
 
 /**
  * Pure .pkpass parsing: operates on the unzipped file map the data layer
@@ -29,25 +30,24 @@ object PkPassParser {
      * [PassTrust.UNSIGNED_OR_INVALID]. No Apple certificate chain is checked.
      */
     fun verifyManifest(files: Map<String, ByteArray>): PassTrust {
-        if (!files.containsKey("signature")) return PassTrust.UNSIGNED_OR_INVALID
-        val manifestBytes = files["manifest.json"] ?: return PassTrust.UNSIGNED_OR_INVALID
+        val manifest = parseManifest(files) ?: return PassTrust.UNSIGNED_OR_INVALID
+        val allMatch =
+            manifest.entries.all { (name, expected) ->
+                val bytes = files[name]
+                val expectedHash = runCatching { expected.jsonPrimitive.content }.getOrNull()
+                bytes != null && expectedHash != null && sha1Hex(bytes).equals(expectedHash, ignoreCase = true)
+            }
+        return if (allMatch) PassTrust.VERIFIED_MANIFEST else PassTrust.UNSIGNED_OR_INVALID
+    }
+
+    private fun parseManifest(files: Map<String, ByteArray>): JsonObject? {
+        if (!files.containsKey("signature")) return null
+        val manifestBytes = files["manifest.json"] ?: return null
         val manifest =
             runCatching {
                 json.parseToJsonElement(manifestBytes.decodeToString()).jsonObject
-            }.getOrNull() ?: return PassTrust.UNSIGNED_OR_INVALID
-        if (manifest.isEmpty() || !manifest.containsKey("pass.json")) {
-            return PassTrust.UNSIGNED_OR_INVALID
-        }
-        for ((name, expected) in manifest) {
-            val bytes = files[name] ?: return PassTrust.UNSIGNED_OR_INVALID
-            val expectedHash =
-                runCatching { expected.jsonPrimitive.content }.getOrNull()
-                    ?: return PassTrust.UNSIGNED_OR_INVALID
-            if (!sha1Hex(bytes).equals(expectedHash, ignoreCase = true)) {
-                return PassTrust.UNSIGNED_OR_INVALID
-            }
-        }
-        return PassTrust.VERIFIED_MANIFEST
+            }.getOrNull()
+        return manifest?.takeIf { it.isNotEmpty() && it.containsKey("pass.json") }
     }
 
     /** Parses [files] (unzipped .pkpass contents), or null when pass.json is unusable. */
@@ -70,7 +70,9 @@ object PkPassParser {
             ).firstOrNull { (_, key) -> root[key] is JsonObject }
                 ?.let { (k, key) -> k to (root[key] as JsonObject) }
                 ?: (PassKind.GENERIC to JsonObject(emptyMap()))
-        val barcodeObj = root["barcode"] as? JsonObject
+        val barcodeObj =
+            (root["barcode"] as? JsonObject)
+                ?: (root["barcodes"] as? JsonArray)?.firstNotNullOfOrNull { it as? JsonObject }
         return ParsedPass(
             kind = kind,
             passTypeIdentifier = typeId,
@@ -129,9 +131,11 @@ fun isExpired(
 
 /** Parses an `rgb(r, g, b)` colour string to an ARGB long, or null. */
 fun parseRgbColor(value: String): Long? {
-    val nums = Regex("""\d+""").findAll(value.trim()).map { it.value.toLongOrNull() }.toList()
-    if (nums.size < 3 || nums.any { it == null }) return null
-    val (r, g, b) = nums.map { it!!.coerceIn(0, 255) }
+    val matches = RGB_NUMBER_REGEX.findAll(value.trim()).take(3).toList()
+    if (matches.size < 3) return null
+    val r = matches[0].value.toLongOrNull()?.coerceIn(0, 255) ?: return null
+    val g = matches[1].value.toLongOrNull()?.coerceIn(0, 255) ?: return null
+    val b = matches[2].value.toLongOrNull()?.coerceIn(0, 255) ?: return null
     return (0xFFL shl 24) or (r shl 16) or (g shl 8) or b
 }
 

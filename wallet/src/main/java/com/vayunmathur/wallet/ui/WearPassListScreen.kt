@@ -8,6 +8,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
@@ -25,14 +27,21 @@ import com.vayunmathur.wallet.data.WearWalletStore
 
 /** Round-screen pass list from the local store (offline-safe). */
 @Composable
-fun WearPassListScreen(store: WearWalletStore, onOpenPass: (String) -> Unit) {
+fun WearPassListScreen(
+    store: WearWalletStore,
+    onOpenPass: (String) -> Unit,
+) {
     val passes by store.passes.collectAsState()
     WearPassListContent(passes = passes, nowMs = System.currentTimeMillis(), onOpenPass = onOpenPass)
 }
 
 /** Stateless list body: passes are a parameter, so previews render literal fixtures. */
 @Composable
-internal fun WearPassListContent(passes: List<WearPass>, nowMs: Long, onOpenPass: (String) -> Unit) {
+internal fun WearPassListContent(
+    passes: List<WearPass>,
+    nowMs: Long,
+    onOpenPass: (String) -> Unit,
+) {
     val listState = rememberScalingLazyListState()
     val ordered = orderWearPasses(passes, nowMs)
     ScalingLazyColumn(state = listState) {
@@ -41,7 +50,7 @@ internal fun WearPassListContent(passes: List<WearPass>, nowMs: Long, onOpenPass
                 stringResource(R.string.app_name),
                 style = MaterialTheme.typography.title3,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).semantics { heading() },
             )
         }
         if (ordered.isEmpty()) {
@@ -65,9 +74,10 @@ internal fun WearPassListContent(passes: List<WearPass>, nowMs: Long, onOpenPass
                         )
                     },
                     secondaryLabel = {
-                        val primary = pass.primaryFields.joinToString(" · ") { field ->
-                            listOf(field.label, field.value).filter { it.isNotBlank() }.joinToString(": ")
-                        }
+                        val primary =
+                            pass.primaryFields.joinToString(" · ") { field ->
+                                listOf(field.label, field.value).filter { it.isNotBlank() }.joinToString(": ")
+                            }
                         Text(if (expired) stringResource(R.string.pass_expired) else primary, maxLines = 1)
                     },
                     colors = ChipDefaults.secondaryChipColors(),

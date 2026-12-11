@@ -16,6 +16,7 @@ import com.vayunmathur.wallet.data.Pass
 import com.vayunmathur.wallet.data.WalletRepository
 import com.vayunmathur.wallet.domain.isoToEpochMs
 import com.vayunmathur.wallet.domain.orderPasses
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -47,7 +48,10 @@ data class WearWalletSyncState(
  * on conduit Connected and on pass changes (debounced). Silent: no phone
  * UI ever mentions the watch.
  */
-class WearWalletSync private constructor(context: Context) {
+class WearWalletSync private constructor(
+    context: Context,
+) {
+    /** Process-wide [WearWalletSync] singleton and publish timeouts. */
     companion object {
         private const val TAG = "WearWalletSync"
         private const val PUBLISH_DEBOUNCE_MS = 1_000L
@@ -73,23 +77,33 @@ class WearWalletSync private constructor(context: Context) {
     private var pendingPublish: Job? = null
     private var lastGeneratedAtMillis: Long = 0L
 
-    private val listener = object : WearLinkListener {
-        override fun onData(path: String, body: ByteArray) = Unit
+    private val listener =
+        object : WearLinkListener {
+            override fun onData(
+                path: String,
+                body: ByteArray,
+            ) = Unit
 
-        override fun onMessage(path: String, body: ByteArray) {
-            if (path.endsWith("/open-on-phone")) {
-                OpenOnPhoneLauncher.launch(appContext, MainActivity::class.java, body.decodeToString())
-                return
+            override fun onMessage(
+                path: String,
+                body: ByteArray,
+            ) {
+                if (path.endsWith("/open-on-phone")) {
+                    OpenOnPhoneLauncher.launch(appContext, MainActivity::class.java, body.decodeToString())
+                    return
+                }
+                if (path == WalletWearProtocol.REQUEST_SYNC_PATH) {
+                    scope.launch { safePublishSnapshot("sync request") }
+                }
             }
-            if (path == WalletWearProtocol.REQUEST_SYNC_PATH) scope.launch { publishSnapshot() }
         }
-    }
 
-    private val node = WearLinkClientNode(
-        appContext,
-        ConduitProtocol.routeKey(WalletWearProtocol.SNAPSHOT_PATH),
-        listener,
-    )
+    private val node =
+        WearLinkClientNode(
+            appContext,
+            ConduitProtocol.routeKey(WalletWearProtocol.SNAPSHOT_PATH),
+            listener,
+        )
 
     @Synchronized
     fun start() {
@@ -99,7 +113,7 @@ class WearWalletSync private constructor(context: Context) {
                     val present = linkState is WearLinkState.Connected
                     val wasPresent = _state.value.companionPresent
                     _state.update { it.copy(companionPresent = present) }
-                    if (present && !wasPresent) publishSnapshot()
+                    if (present && !wasPresent) safePublishSnapshot("conduit connected")
                 }
             }
             scope.launch { repository.observePasses().collect { onPassesChanged() } }
@@ -120,30 +134,45 @@ class WearWalletSync private constructor(context: Context) {
         if (!_state.value.companionPresent) return
         synchronized(this) {
             pendingPublish?.cancel()
-            pendingPublish = scope.launch {
-                delay(PUBLISH_DEBOUNCE_MS)
-                publishSnapshot()
-            }
+            pendingPublish =
+                scope.launch {
+                    delay(PUBLISH_DEBOUNCE_MS)
+                    safePublishSnapshot("passes changed")
+                }
         }
     }
 
-    suspend fun publishSnapshot(): Boolean = syncMutex.withLock {
-        val generatedAt = maxOf(System.currentTimeMillis(), lastGeneratedAtMillis + 1L)
-        lastGeneratedAtMillis = generatedAt
-        val now = System.currentTimeMillis()
-        val ordered = orderPasses(repository.getPasses(), { it.relevantDate }, { it.expirationDate }, now)
-        val snapshot = buildWalletSnapshot(ordered.map { it.toWearPass() }, generatedAt)
-        val sent = node.putData(
-            WalletWearProtocol.SNAPSHOT_PATH,
-            WalletWearProtocol.json.encodeToString(snapshot).encodeToByteArray(),
-        )
-        if (sent) {
-            _state.update {
-                it.copy(lastPublishedAtMillis = snapshot.generatedAtMillis, lastPublishedPassCount = snapshot.passes.size)
-            }
+    private suspend fun safePublishSnapshot(reason: String) {
+        runCatching {
+            publishSnapshot()
+        }.onFailure { e ->
+            if (e is CancellationException) throw e
+            Log.status(TAG, "failed publishing pass snapshot ($reason)", e)
         }
-        sent
     }
+
+    suspend fun publishSnapshot(): Boolean =
+        syncMutex.withLock {
+            val generatedAt = maxOf(System.currentTimeMillis(), lastGeneratedAtMillis + 1L)
+            lastGeneratedAtMillis = generatedAt
+            val now = System.currentTimeMillis()
+            val ordered = orderPasses(repository.getPasses(), { it.relevantDate }, { it.expirationDate }, now)
+            val snapshot = buildWalletSnapshot(ordered.map { it.toWearPass() }, generatedAt)
+            val sent =
+                node.putData(
+                    WalletWearProtocol.SNAPSHOT_PATH,
+                    WalletWearProtocol.json.encodeToString(snapshot).encodeToByteArray(),
+                )
+            if (sent) {
+                _state.update {
+                    it.copy(
+                        lastPublishedAtMillis = snapshot.generatedAtMillis,
+                        lastPublishedPassCount = snapshot.passes.size,
+                    )
+                }
+            }
+            sent
+        }
 
     private fun Pass.toWearPass(): WearPass {
         val primary = repository.decodeFields(primaryFieldsJson)

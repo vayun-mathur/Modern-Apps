@@ -1,7 +1,7 @@
-
 package com.vayunmathur.wallet.data
 
 import android.content.Context
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.room.RoomRepository
 import com.vayunmathur.wallet.domain.PassBarcode
 import com.vayunmathur.wallet.domain.PassField
@@ -31,13 +31,20 @@ open class WalletRepository internal constructor(
 
     fun encodeFields(fields: List<PassField>): String = json.encodeToString(fieldListSerializer, fields)
 
-    fun decodeFields(text: String): List<PassField> =
-        runCatching { json.decodeFromString(fieldListSerializer, text) }.getOrDefault(emptyList())
+    fun decodeFields(text: String): List<PassField> {
+        if (text.isBlank()) return emptyList()
+        return runCatching { json.decodeFromString(fieldListSerializer, text) }
+            .onFailure { Log.status(TAG, "failed decoding pass fields JSON", it) }
+            .getOrDefault(emptyList())
+    }
 
     fun encodeBarcode(barcode: PassBarcode?): Pair<String, String> =
         (barcode?.format.orEmpty()) to (barcode?.message.orEmpty())
 
+    /** Process-wide [WalletRepository] singleton accessor. */
     companion object {
+        private const val TAG = "WalletRepository"
+
         @Volatile private var instance: WalletRepository? = null
 
         fun get(context: Context): WalletRepository =

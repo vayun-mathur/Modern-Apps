@@ -9,6 +9,7 @@ import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
 import com.vayunmathur.library.wearlink.wallet.WalletWearProtocol
 import com.vayunmathur.library.wearlink.wallet.WalletWearSnapshot
 import com.vayunmathur.wallet.data.WearWalletStore
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -32,26 +33,42 @@ object WearLinkBridge {
     }
 
     private fun create(context: Context): WearLinkClientNode {
-        val listener = object : WearLinkListener {
-            override fun onData(path: String, body: ByteArray) {
-                if (path != WalletWearProtocol.SNAPSHOT_PATH) return
-                val snapshot = runCatching {
-                    WalletWearProtocol.json.decodeFromString<WalletWearSnapshot>(body.decodeToString())
-                }.getOrNull()
-                if (snapshot == null) {
-                    Log.status(TAG, "ignoring malformed snapshot")
-                    return
+        val listener =
+            object : WearLinkListener {
+                override fun onData(
+                    path: String,
+                    body: ByteArray,
+                ) {
+                    if (path != WalletWearProtocol.SNAPSHOT_PATH) return
+                    val snapshot =
+                        runCatching {
+                            WalletWearProtocol.json.decodeFromString<WalletWearSnapshot>(body.decodeToString())
+                        }.getOrNull()
+                    if (snapshot == null) {
+                        Log.status(TAG, "ignoring malformed snapshot")
+                        return
+                    }
+                    WearWalletStore.get(context).setSnapshot(snapshot)
                 }
-                WearWalletStore.get(context).setSnapshot(snapshot)
             }
-        }
         val created = WearLinkClientNode(context, ConduitProtocol.routeKey(WalletWearProtocol.SNAPSHOT_PATH), listener)
         scope.launch {
             var wasConnected = false
             created.state.collect { linkState ->
                 val connected = linkState is WearLinkState.Connected
-                if (connected && !wasConnected && WearWalletStore.get(context).passes.value.isEmpty()) {
-                    requestSync(context)
+                if (connected &&
+                    !wasConnected &&
+                    WearWalletStore
+                        .get(context)
+                        .passes.value
+                        .isEmpty()
+                ) {
+                    runCatching {
+                        requestSync(context)
+                    }.onFailure { e ->
+                        if (e is CancellationException) throw e
+                        Log.status(TAG, "failed requesting initial pass sync", e)
+                    }
                 }
                 wasConnected = connected
             }

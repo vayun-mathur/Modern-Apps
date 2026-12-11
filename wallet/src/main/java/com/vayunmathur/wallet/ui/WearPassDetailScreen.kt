@@ -10,6 +10,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
@@ -17,6 +19,7 @@ import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.LocalContentColor
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.IconMobileArrowRight
 import com.vayunmathur.library.wearlink.wallet.WearPass
 import com.vayunmathur.library.wearlink.wallet.isExpiredAt
@@ -24,11 +27,17 @@ import com.vayunmathur.library.wearlink.wearOpenOnPhoneItem
 import com.vayunmathur.wallet.R
 import com.vayunmathur.wallet.data.WearWalletStore
 import com.vayunmathur.wallet.sync.WearLinkBridge
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+
+private const val TAG = "WearPassDetailScreen"
 
 /** One pass from the local store (offline-safe). */
 @Composable
-fun WearPassDetailScreen(store: WearWalletStore, passId: String) {
+fun WearPassDetailScreen(
+    store: WearWalletStore,
+    passId: String,
+) {
     val passes by store.passes.collectAsState()
     WearPassDetailContent(pass = passes.firstOrNull { it.id == passId }, nowMs = System.currentTimeMillis())
 }
@@ -39,7 +48,10 @@ fun WearPassDetailScreen(store: WearWalletStore, passId: String) {
  * open-on-phone conduit action, last; no phone-directed text otherwise.
  */
 @Composable
-internal fun WearPassDetailContent(pass: WearPass?, nowMs: Long) {
+internal fun WearPassDetailContent(
+    pass: WearPass?,
+    nowMs: Long,
+) {
     val listState = rememberScalingLazyListState()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -60,7 +72,12 @@ internal fun WearPassDetailContent(pass: WearPass?, nowMs: Long) {
                     pass.logoText.ifBlank { pass.description }.ifBlank { pass.organizationName },
                     style = MaterialTheme.typography.title3,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).alpha(if (expired) 0.6f else 1f),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp)
+                            .alpha(if (expired) 0.6f else 1f)
+                            .semantics { heading() },
                 )
             }
             if (pass.organizationName.isNotBlank()) {
@@ -99,7 +116,15 @@ internal fun WearPassDetailContent(pass: WearPass?, nowMs: Long) {
             wearOpenOnPhoneItem(
                 onClick = {
                     scope.launch {
-                        WearLinkBridge.get(context).sendMessage("/wallet/open-on-phone", pass.id.encodeToByteArray())
+                        runCatching {
+                            WearLinkBridge.get(context).sendMessage(
+                                "/wallet/open-on-phone",
+                                pass.id.encodeToByteArray(),
+                            )
+                        }.onFailure { e ->
+                            if (e is CancellationException) throw e
+                            Log.status(TAG, "failed sending open-on-phone request", e)
+                        }
                     }
                 },
                 icon = { IconMobileArrowRight(tint = LocalContentColor.current) },
