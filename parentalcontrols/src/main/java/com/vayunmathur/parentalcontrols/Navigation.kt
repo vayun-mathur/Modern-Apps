@@ -16,6 +16,7 @@ import com.vayunmathur.parentalcontrols.platform.SupervisionViewModel
 import com.vayunmathur.parentalcontrols.ui.ExternalRouteEffect
 import com.vayunmathur.parentalcontrols.ui.ParentalControlsLoadingScreen
 import com.vayunmathur.parentalcontrols.ui.RechallengeEffect
+import com.vayunmathur.parentalcontrols.ui.SecureWindowEffect
 import com.vayunmathur.parentalcontrols.ui.dashboardEntry
 import com.vayunmathur.parentalcontrols.ui.gatedEntries
 import com.vayunmathur.parentalcontrols.ui.pinGateEntry
@@ -52,17 +53,31 @@ fun Navigation(
 
     // Non-screen continuations for the gate/setup destinations: what a passed
     // gate applies (the pending master-switch value) and which gate a finished
-    // setup hands over to. Neither chooses a screen; the routes above do.
+    // setup hands over to. Deliberately remember (never rememberSaveable):
+    // verification and pending privileged actions must never survive process death.
     val pinVerified = remember { mutableStateOf(false) }
     val pendingControls = remember { mutableStateOf<Boolean?>(null) }
     val pendingAfterSetup = remember { mutableStateOf(initialTarget) }
     val backgroundedAfterContent = remember { mutableStateOf(false) }
 
+    // Apply FLAG_SECURE whenever a PIN entry or setup screen is active on the stack.
+    val showingPinSurface = backStack.backStack.any { it is Route.PinGate || it == Route.PinSetup }
+    SecureWindowEffect(context = context, secure = showingPinSurface)
+
     RechallengeEffect(
-        LocalLifecycleOwner.current, pinVerified, backgroundedAfterContent, backStack,
+        LocalLifecycleOwner.current,
+        pinVerified,
+        backgroundedAfterContent,
+        backStack,
     )
     ExternalRouteEffect(
-        externalRoute, hasLoaded, backStack, pin, pinVerified, pendingAfterSetup, onExternalRouteConsumed,
+        externalRoute,
+        hasLoaded,
+        backStack,
+        pin,
+        pinVerified,
+        pendingAfterSetup,
+        onExternalRouteConsumed,
     )
 
     MainNavigation(backStack) {

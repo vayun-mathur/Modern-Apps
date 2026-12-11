@@ -2,6 +2,7 @@ package com.vayunmathur.parentalcontrols.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -21,6 +22,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -28,10 +32,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.parentalcontrols.R
+import com.vayunmathur.library.ui.R as UiR
 
 /** Actions the PIN setup screen can take. */
 data class PinSetupActions(
@@ -47,6 +52,7 @@ data class PinSetupActions(
  */
 @Composable
 fun PinSetupScreen(actions: PinSetupActions) {
+    // Deliberately remember, never rememberSaveable: entered PIN digits must never persist to SavedState.
     var first by remember { mutableStateOf("") }
     var second by remember { mutableStateOf("") }
     val mismatch = second.isNotEmpty() && first != second
@@ -62,62 +68,80 @@ fun PinSetupScreen(actions: PinSetupActions) {
     AppScaffold(
         title = stringResource(R.string.pin_setup_title),
     ) { pad ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(pad)
-                .verticalScroll(rememberScrollState())
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+        DesktopMaxWidthContainer(
+            modifier = Modifier.padding(pad),
+            maxWidth = PIN_SETUP_MAX_WIDTH,
+            contentAlignment = Alignment.Center,
         ) {
-            Text(
-                stringResource(R.string.pin_setup_hint),
-                textAlign = TextAlign.Center,
-            )
-            OutlinedTextField(
-                value = first,
-                onValueChange = { first = it.filter(Char::isDigit).take(SETUP_MAX_LENGTH) },
-                modifier = Modifier.widthIn(max = 320.dp).fillMaxWidth(),
-                label = { Text(stringResource(R.string.pin_new_label)) },
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.NumberPassword,
-                    imeAction = ImeAction.Next,
-                ),
-                keyboardActions = KeyboardActions(
-                    onNext = { focusManager.moveFocus(FocusDirection.Down) },
-                ),
-                singleLine = true,
-            )
-            OutlinedTextField(
-                value = second,
-                onValueChange = { second = it.filter(Char::isDigit).take(SETUP_MAX_LENGTH) },
-                modifier = Modifier.widthIn(max = 320.dp).fillMaxWidth(),
-                label = { Text(stringResource(R.string.pin_confirm_label)) },
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.NumberPassword,
-                    imeAction = ImeAction.Done,
-                ),
-                keyboardActions = KeyboardActions(onDone = { submit() }),
-                isError = mismatch,
-                supportingText =
-                    if (mismatch) {
-                        { Text(stringResource(R.string.pin_mismatch)) }
-                    } else {
-                        null
-                    },
-                singleLine = true,
-            )
-            Button(
-                onClick = submit,
-                enabled = ready,
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
             ) {
-                Text(stringResource(UiR.string.save))
-            }
-            TextButton(onClick = actions.onCancel) {
-                Text(stringResource(UiR.string.cancel))
+                Text(
+                    stringResource(R.string.pin_setup_hint),
+                    textAlign = TextAlign.Center,
+                )
+                OutlinedTextField(
+                    value = first,
+                    onValueChange = { first = it.filter(Char::isDigit).take(SETUP_MAX_LENGTH) },
+                    modifier = Modifier.widthIn(max = 320.dp).fillMaxWidth(),
+                    label = { Text(stringResource(R.string.pin_new_label)) },
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions =
+                        KeyboardOptions(
+                            keyboardType = KeyboardType.NumberPassword,
+                            imeAction = ImeAction.Next,
+                        ),
+                    keyboardActions =
+                        KeyboardActions(
+                            onNext = { focusManager.moveFocus(FocusDirection.Down) },
+                        ),
+                    singleLine = true,
+                )
+                OutlinedTextField(
+                    value = second,
+                    onValueChange = { second = it.filter(Char::isDigit).take(SETUP_MAX_LENGTH) },
+                    modifier = Modifier.widthIn(max = 320.dp).fillMaxWidth(),
+                    label = { Text(stringResource(R.string.pin_confirm_label)) },
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions =
+                        KeyboardOptions(
+                            keyboardType = KeyboardType.NumberPassword,
+                            imeAction = ImeAction.Done,
+                        ),
+                    keyboardActions = KeyboardActions(onDone = { submit() }),
+                    isError = mismatch,
+                    supportingText =
+                        if (mismatch) {
+                            {
+                                Text(
+                                    text = stringResource(R.string.pin_mismatch),
+                                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                                )
+                            }
+                        } else {
+                            null
+                        },
+                    singleLine = true,
+                )
+                Button(
+                    onClick = submit,
+                    enabled = ready,
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp),
+                ) {
+                    Text(stringResource(UiR.string.save))
+                }
+                TextButton(
+                    onClick = actions.onCancel,
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp),
+                ) {
+                    Text(stringResource(UiR.string.cancel))
+                }
             }
         }
     }
@@ -125,3 +149,4 @@ fun PinSetupScreen(actions: PinSetupActions) {
 
 private const val SETUP_MIN_LENGTH = 4
 private const val SETUP_MAX_LENGTH = 16
+private val PIN_SETUP_MAX_WIDTH = 480.dp

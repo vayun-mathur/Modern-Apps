@@ -6,6 +6,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.parentalcontrols.R
 import com.vayunmathur.parentalcontrols.platform.Enforcer
 import com.vayunmathur.parentalcontrols.ui.AppLimitLockActivity
@@ -29,40 +30,53 @@ import com.vayunmathur.parentalcontrols.ui.SchoolTimeLockActivity
  * flapping boundary updates one row instead of stacking.
  */
 object LockNotifier {
-
-    fun notifyLocked(context: Context, reason: Enforcer.BlockReason, blockedPackage: String?) {
+    fun notifyLocked(
+        context: Context,
+        reason: Enforcer.BlockReason,
+        blockedPackage: String?,
+    ) {
         val app = context.applicationContext
         ensureChannel(app)
         val activity = activityFor(reason)
-        val intent = BaseLockActivity.intent(app, activity, blockedPackage).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        }
-        val pending = PendingIntent.getActivity(
-            app,
-            reason.ordinal,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-        val notification = NotificationCompat.Builder(app, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_lock_lock)
-            .setContentTitle(app.getString(titleFor(reason)))
-            .setContentText(app.getString(hintFor(reason)))
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setCategory(NotificationCompat.CATEGORY_REMINDER)
-            .setFullScreenIntent(pending, true)
-            .setContentIntent(pending)
-            .setAutoCancel(true)
-            .build()
+        val intent =
+            BaseLockActivity.intent(app, activity, blockedPackage).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+        val pending =
+            PendingIntent.getActivity(
+                app,
+                reason.ordinal,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+        val notification =
+            NotificationCompat
+                .Builder(app, CHANNEL_ID)
+                .setSmallIcon(android.R.drawable.ic_lock_lock)
+                .setContentTitle(app.getString(titleFor(reason)))
+                .setContentText(app.getString(hintFor(reason)))
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setCategory(NotificationCompat.CATEGORY_REMINDER)
+                .setFullScreenIntent(pending, true)
+                .setContentIntent(pending)
+                .setAutoCancel(true)
+                .build()
         val nm = app.getSystemService(NotificationManager::class.java) ?: return
         // POST_NOTIFICATIONS is a runtime permission; without it this throws, and a missing
         // notice must never break enforcement - the block itself already happened.
         runCatching { nm.notify(NOTIFICATION_ID_BASE + reason.ordinal, notification) }
+            .onFailure { Log.status(TAG, "could not post restriction notice for $reason", it) }
     }
 
-    fun cancel(context: Context, reason: Enforcer.BlockReason) {
-        val nm = context.applicationContext.getSystemService(NotificationManager::class.java)
-            ?: return
+    fun cancel(
+        context: Context,
+        reason: Enforcer.BlockReason,
+    ) {
+        val nm =
+            context.applicationContext.getSystemService(NotificationManager::class.java)
+                ?: return
         runCatching { nm.cancel(NOTIFICATION_ID_BASE + reason.ordinal) }
+            .onFailure { Log.status(TAG, "could not cancel restriction notice for $reason", it) }
     }
 
     private fun activityFor(reason: Enforcer.BlockReason): Class<out BaseLockActivity> =
@@ -105,6 +119,7 @@ object LockNotifier {
         )
     }
 
+    private const val TAG = "ParentalControlsLockNotifier"
     private const val CHANNEL_ID = "restriction_locks"
     private const val NOTIFICATION_ID_BASE = 2_000_000
 }

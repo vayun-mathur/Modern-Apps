@@ -3,12 +3,12 @@ package com.vayunmathur.parentalcontrols.platform
 import android.app.PendingIntent
 import android.app.usage.UsageStatsManager
 import android.content.Context
-import androidx.core.content.edit
-import com.vayunmathur.library.log.Log
 import androidx.core.content.getSystemService
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.parentalcontrols.data.AppRule
 import com.vayunmathur.parentalcontrols.data.BonusGrant
-import com.vayunmathur.parentalcontrols.platform.LimitReachedReceiver
+import com.vayunmathur.parentalcontrols.data.ParentalControlsPrefs
+import com.vayunmathur.parentalcontrols.intents.ParentalControlsIntentContract
 import java.lang.reflect.Method
 import java.time.Duration
 import java.time.LocalDate
@@ -45,9 +45,11 @@ private const val TAG = "ParentalControlsLimits"
  * time already spent rather than handing the child a fresh budget. Without that, a reboot is an
  * unlimited-usage exploit.
  */
-class AppLimits(private val context: Context) {
-
+class AppLimits(
+    private val context: Context,
+) {
     private val usage = context.getSystemService<UsageStatsManager>()
+    private val prefs = ParentalControlsPrefs.get(context)
 
     /** Register an observer for every capped app, replacing any previous registration. */
     fun sync(rules: List<AppRule>) {
@@ -60,35 +62,31 @@ class AppLimits(private val context: Context) {
      * A grant for [BonusGrant.packageName] adds [BonusGrant.bonusMinutes] to that app's cap; a
      * grant with null package is device-wide and handled by the daily-limit path, not here.
      */
-    fun sync(rules: List<AppRule>, bonuses: List<BonusGrant>) {
+    fun sync(
+        rules: List<AppRule>,
+        bonuses: List<BonusGrant>,
+    ) {
         val usage = usage ?: return
-        val bonusByPackage = bonuses.filter { it.packageName != null }
-            .groupBy { it.packageName!! }
-            .mapValues { (_, grants) -> grants.sumOf { it.bonusMinutes } }
+        val bonusByPackage =
+            buildMap<String, Int> {
+                for (grant in bonuses) {
+                    val pkg = grant.packageName ?: continue
+                    put(pkg, (get(pkg) ?: 0) + grant.bonusMinutes)
+                }
+            }
         val desired = rules.filter { it.dailyLimitMinutes != null }
         // Unregister observers whose cap was removed, whose app became blocked for another
         // reason, or that the master switch turned off (sync with an empty list). The old
         // register-only sync left those observers armed: a removed cap could still fire,
         // mark the app spent and block it for the rest of the day.
-        val stale = registeredPackages() - desired.map { it.packageName }.toSet()
+        val stale = prefs.registeredObserverPackages() - desired.map { it.packageName }.toSet()
         for (packageName in stale) unregister(packageName)
         for (rule in desired) {
             val minutes = rule.dailyLimitMinutes ?: continue
             val budget = minutes + (bonusByPackage[rule.packageName] ?: 0)
             register(usage, rule.packageName, budget)
         }
-        rememberRegistered(desired.map { it.packageName }.toSet())
-    }
-
-    private fun registeredPackages(): Set<String> =
-        context.applicationContext
-            .getSharedPreferences(OBSERVER_PREFS, Context.MODE_PRIVATE)
-            .getStringSet(KEY_REGISTERED, emptySet()) ?: emptySet()
-
-    private fun rememberRegistered(packages: Set<String>) {
-        context.applicationContext
-            .getSharedPreferences(OBSERVER_PREFS, Context.MODE_PRIVATE)
-            .edit { putStringSet(KEY_REGISTERED, packages) }
+        prefs.setRegisteredObserverPackages(desired.map { it.packageName }.toSet())
     }
 
     /**
@@ -102,12 +100,13 @@ class AppLimits(private val context: Context) {
      */
     fun timeUsedToday(packageName: String): Duration {
         val usage = usage ?: return Duration.ZERO
-        val stats = runCatching {
-            usage.queryAndAggregateUsageStats(midnightMillis(), System.currentTimeMillis())
-        }.getOrElse {
-            Log.status(TAG, "no usage stats; is PACKAGE_USAGE_STATS granted?", it)
-            return Duration.ZERO
-        }
+        val stats =
+            runCatching {
+                usage.queryAndAggregateUsageStats(midnightMillis(), System.currentTimeMillis())
+            }.getOrElse {
+                Log.status(TAG, "no usage stats; is PACKAGE_USAGE_STATS granted?", it)
+                return Duration.ZERO
+            }
         val millis = stats[packageName]?.totalTimeInForeground ?: 0L
         return Duration.ofMillis(millis)
     }
@@ -120,17 +119,22 @@ class AppLimits(private val context: Context) {
      */
     fun totalUsedToday(): Duration {
         val usage = usage ?: return Duration.ZERO
-        val stats = runCatching {
-            usage.queryAndAggregateUsageStats(midnightMillis(), System.currentTimeMillis())
-        }.getOrElse {
-            Log.status(TAG, "no usage stats; is PACKAGE_USAGE_STATS granted?", it)
-            return Duration.ZERO
-        }
+        val stats =
+            runCatching {
+                usage.queryAndAggregateUsageStats(midnightMillis(), System.currentTimeMillis())
+            }.getOrElse {
+                Log.status(TAG, "no usage stats; is PACKAGE_USAGE_STATS granted?", it)
+                return Duration.ZERO
+            }
         return Duration.ofMillis(stats.values.sumOf { it.totalTimeInForeground })
     }
 
     private fun midnightMillis(): Long =
-        LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        LocalDate
+            .now()
+            .atStartOfDay(ZoneId.systemDefault())
+            .toInstant()
+            .toEpochMilli()
 
     fun unregister(packageName: String) {
         val usage = usage ?: return
@@ -139,7 +143,11 @@ class AppLimits(private val context: Context) {
             .onFailure { Log.status(TAG, "could not unregister the observer for $packageName", it) }
     }
 
-    private fun register(usage: UsageStatsManager, packageName: String, minutes: Int) {
+    private fun register(
+        usage: UsageStatsManager,
+        packageName: String,
+        minutes: Int,
+    ) {
         val method = registerMethod ?: return
         val limit = Duration.ofMinutes(minutes.toLong())
         val used = timeUsedToday(packageName)
@@ -149,12 +157,13 @@ class AppLimits(private val context: Context) {
             LimitReachedReceiver.enforceNow(context, packageName)
             return
         }
-        val pending = PendingIntent.getBroadcast(
-            context,
-            observerId(packageName),
-            LimitReachedReceiver.intent(context, packageName),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
+        val pending =
+            PendingIntent.getBroadcast(
+                context,
+                observerId(packageName),
+                LimitReachedReceiver.intent(context, packageName),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
         runCatching {
             method.invoke(
                 usage,
@@ -178,17 +187,28 @@ class AppLimits(private val context: Context) {
     private fun observerId(packageName: String): Int = packageName.hashCode()
 
     private companion object {
-        const val OBSERVER_PREFS = "parentalcontrols_observers"
-        const val KEY_REGISTERED = "registered"
+        val registerMethod: Method? by lazy {
+            systemApi(
+                "registerAppUsageLimitObserver",
+                java.lang.Integer.TYPE,
+                Array<String>::class.java,
+                Duration::class.java,
+                Duration::class.java,
+                PendingIntent::class.java,
+            )
+        }
 
-        val registerMethod: Method? by lazy { systemApi("registerAppUsageLimitObserver",
-            Int::class.javaPrimitiveType!!, Array<String>::class.java,
-            Duration::class.java, Duration::class.java, PendingIntent::class.java) }
+        val unregisterMethod: Method? by lazy {
+            systemApi(
+                "unregisterAppUsageLimitObserver",
+                java.lang.Integer.TYPE,
+            )
+        }
 
-        val unregisterMethod: Method? by lazy { systemApi("unregisterAppUsageLimitObserver",
-            Int::class.javaPrimitiveType!!) }
-
-        fun systemApi(name: String, vararg params: Class<*>): Method? =
+        fun systemApi(
+            name: String,
+            vararg params: Class<*>,
+        ): Method? =
             runCatching { UsageStatsManager::class.java.getMethod(name, *params) }
                 .onFailure { Log.status(TAG, "UsageStatsManager.$name is unreachable", it) }
                 .getOrNull()
@@ -203,4 +223,4 @@ object LimitExtras {
 }
 
 /** The package a [LimitReachedReceiver] broadcast refers to. Ours, not the platform's. */
-const val EXTRA_PACKAGE_NAME = "com.vayunmathur.parentalcontrols.extra.PACKAGE_NAME"
+const val EXTRA_PACKAGE_NAME = ParentalControlsIntentContract.EXTRA_PACKAGE_NAME

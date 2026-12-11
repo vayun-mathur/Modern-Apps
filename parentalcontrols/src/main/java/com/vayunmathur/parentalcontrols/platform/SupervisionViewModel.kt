@@ -1,15 +1,20 @@
 package com.vayunmathur.parentalcontrols.platform
 
 import android.app.Application
+import android.content.Context
+import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.parentalcontrols.data.AppRule
 import com.vayunmathur.parentalcontrols.data.BedtimeSchedule
 import com.vayunmathur.parentalcontrols.data.DowntimeSchedule
 import com.vayunmathur.parentalcontrols.data.SchoolTimeSchedule
 import com.vayunmathur.parentalcontrols.data.SupervisionRules
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,7 +22,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import android.os.Build
+
+private const val TAG = "SupervisionViewModel"
 
 /** One launchable app the parent can put a rule on. */
 data class SupervisableApp(
@@ -46,12 +52,10 @@ data class SupervisionUiState(
 )
 
 /** ViewModel combining supervision rules and installed apps into screen state. */
-class SupervisionViewModel(app: Application) : AndroidViewModel(app) {
-
+class SupervisionViewModel(
+    app: Application,
+) : AndroidViewModel(app) {
     private val rules = SupervisionRules.get(app)
-    // Probed on every state emission rather than cached: completing the platform setup
-    // flow in another activity must be reflected when the parent lands back here.
-    private fun enforcementAvailable(): Boolean = SupervisionAvailability.isAvailable(getApplication())
     private val installed = MutableStateFlow<List<Pair<String, String>>?>(null)
     private val controlsEnabled = MutableStateFlow(SupervisionMaster.isEnabled(app))
     private val _state = MutableStateFlow(SupervisionUiState())
@@ -66,7 +70,7 @@ class SupervisionViewModel(app: Application) : AndroidViewModel(app) {
     val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
 
     init {
-        viewModelScope.launch { installed.value = loadLaunchableApps() }
+        viewModelScope.launch { installed.value = loadLaunchableApps(getApplication()) }
         viewModelScope.launch {
             combine(
                 rules.schedule,
@@ -82,12 +86,20 @@ class SupervisionViewModel(app: Application) : AndroidViewModel(app) {
                 val downtime = flows[1] as DowntimeSchedule
                 val schoolTime = flows[2] as SchoolTimeSchedule
                 val dailyLimit = flows[3] as Int?
+
                 @Suppress("UNCHECKED_CAST")
                 val ruleList = flows[4] as List<AppRule>
+
                 @Suppress("UNCHECKED_CAST")
                 val apps = flows[5] as List<Pair<String, String>>?
                 val enabled = flows[6] as Boolean
                 val byPackage = ruleList.associateBy { it.packageName }
+                // Probed on every emission off the main thread rather than cached: completing
+                // the platform setup flow in another activity must be reflected on return.
+                val enforcing =
+                    withContext(Dispatchers.IO) {
+                        SupervisionAvailability.isAvailable(getApplication())
+                    }
                 SupervisionUiState(
                     controlsEnabled = enabled,
                     schedule = schedule,
@@ -96,7 +108,7 @@ class SupervisionViewModel(app: Application) : AndroidViewModel(app) {
                     dailyLimitMinutes = dailyLimit,
                     apps = apps.orEmpty().map { (pkg, label) -> SupervisableApp(pkg, label, byPackage[pkg]) },
                     loading = apps == null,
-                    enforcementAvailable = enforcementAvailable(),
+                    enforcementAvailable = enforcing,
                 )
             }.collect { next ->
                 _state.value = next
@@ -120,49 +132,75 @@ class SupervisionViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setScheduleEnabled(enabled: Boolean) = edit { it.copy(enabled = enabled) }
 
-    fun setStart(hour: Int, minute: Int) = edit { it.copy(startMinute = hour * 60 + minute) }
+    fun setStart(
+        hour: Int,
+        minute: Int,
+    ) = edit { it.copy(startMinute = hour * 60 + minute) }
 
-    fun setEnd(hour: Int, minute: Int) = edit { it.copy(endMinute = hour * 60 + minute) }
+    fun setEnd(
+        hour: Int,
+        minute: Int,
+    ) = edit { it.copy(endMinute = hour * 60 + minute) }
 
-    fun toggleDay(dayIndex: Int) = edit {
-        it.copy(daysMask = it.daysMask xor (1 shl dayIndex))
-    }
+    fun toggleDay(dayIndex: Int) =
+        edit {
+            it.copy(daysMask = it.daysMask xor (1 shl dayIndex))
+        }
 
-    fun setBedtimeBlocked(packageName: String, blocked: Boolean) = editRule(packageName) {
+    fun setBedtimeBlocked(
+        packageName: String,
+        blocked: Boolean,
+    ) = editRule(packageName) {
         it.copy(blockedAtBedtime = blocked)
     }
 
-    fun setDailyLimit(packageName: String, minutes: Int?) = editRule(packageName) {
+    fun setDailyLimit(
+        packageName: String,
+        minutes: Int?,
+    ) = editRule(packageName) {
         it.copy(dailyLimitMinutes = minutes)
     }
 
-    fun setAllowedInDowntime(packageName: String, allowed: Boolean) = editRule(packageName) {
+    fun setAllowedInDowntime(
+        packageName: String,
+        allowed: Boolean,
+    ) = editRule(packageName) {
         it.copy(allowedInDowntime = allowed)
     }
 
     fun setDowntimeEnabled(enabled: Boolean) = editDowntime { it.copy(enabled = enabled) }
 
-    fun setDowntimeStart(hour: Int, minute: Int) =
-        editDowntime { it.copy(startMinute = hour * 60 + minute) }
+    fun setDowntimeStart(
+        hour: Int,
+        minute: Int,
+    ) = editDowntime { it.copy(startMinute = hour * 60 + minute) }
 
-    fun setDowntimeEnd(hour: Int, minute: Int) =
-        editDowntime { it.copy(endMinute = hour * 60 + minute) }
+    fun setDowntimeEnd(
+        hour: Int,
+        minute: Int,
+    ) = editDowntime { it.copy(endMinute = hour * 60 + minute) }
 
-    fun toggleDowntimeDay(dayIndex: Int) = editDowntime {
-        it.copy(daysMask = it.daysMask xor (1 shl dayIndex))
-    }
+    fun toggleDowntimeDay(dayIndex: Int) =
+        editDowntime {
+            it.copy(daysMask = it.daysMask xor (1 shl dayIndex))
+        }
 
     fun setSchoolTimeEnabled(enabled: Boolean) = editSchoolTime { it.copy(enabled = enabled) }
 
-    fun setSchoolTimeStart(hour: Int, minute: Int) =
-        editSchoolTime { it.copy(startMinute = hour * 60 + minute) }
+    fun setSchoolTimeStart(
+        hour: Int,
+        minute: Int,
+    ) = editSchoolTime { it.copy(startMinute = hour * 60 + minute) }
 
-    fun setSchoolTimeEnd(hour: Int, minute: Int) =
-        editSchoolTime { it.copy(endMinute = hour * 60 + minute) }
+    fun setSchoolTimeEnd(
+        hour: Int,
+        minute: Int,
+    ) = editSchoolTime { it.copy(endMinute = hour * 60 + minute) }
 
-    fun toggleSchoolTimeDay(dayIndex: Int) = editSchoolTime {
-        it.copy(daysMask = it.daysMask xor (1 shl dayIndex))
-    }
+    fun toggleSchoolTimeDay(dayIndex: Int) =
+        editSchoolTime {
+            it.copy(daysMask = it.daysMask xor (1 shl dayIndex))
+        }
 
     fun setDeviceDailyLimit(minutes: Int?) {
         viewModelScope.launch {
@@ -197,11 +235,18 @@ class SupervisionViewModel(app: Application) : AndroidViewModel(app) {
      * carries no restriction. A row that restricts nothing is indistinguishable from no row, and
      * keeping it would make the app look supervised in the list when it is not.
      */
-    private fun editRule(packageName: String, transform: (AppRule) -> AppRule) {
-        // Exempt packages (home, dialer, Settings, ourselves) are never governed, even
-        // if a stale caller asks: no rule row is written for them.
-        if (ExemptPackages.isExempt(getApplication(), packageName)) return
+    private fun editRule(
+        packageName: String,
+        transform: (AppRule) -> AppRule,
+    ) {
         viewModelScope.launch {
+            // Exempt packages (home, dialer, Settings, ourselves) are never governed, even
+            // if a stale caller asks: resolved off the main thread before any rule write.
+            val exempt =
+                withContext(Dispatchers.IO) {
+                    ExemptPackages.isExempt(getApplication(), packageName)
+                }
+            if (exempt) return@launch
             val existing = rules.rule(packageName) ?: AppRule(packageName)
             val next = transform(existing)
             if (next.dailyLimitMinutes == null && !next.blockedAtBedtime && !next.allowedInDowntime) {
@@ -213,39 +258,44 @@ class SupervisionViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private suspend fun reconcile() = withContext(Dispatchers.IO) {
-        Enforcer(getApplication()).reconcile()
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun reconcile() =
+        withContext(Dispatchers.IO) {
+            try {
+                Enforcer(getApplication()).reconcile()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.error(TAG, "reconcile failed after rule edit", e)
+            }
+        }
+}
+
+/**
+ * Launchable apps the parent may put a rule on, excluding the exempt packages.
+ *
+ * Supervising the supervision app would let a limit lock the parent out of the controls, so
+ * it is not offered; neither are the home/launcher, the dialer or Settings (see
+ * [ExemptPackages]) — blocking any of them would strand the child or the parent, so the
+ * supervisor flows never offer them.
+ */
+private suspend fun loadLaunchableApps(context: Context): List<Pair<String, String>> =
+    withContext(Dispatchers.IO) {
+        val pm = context.packageManager
+        val exempt = ExemptPackages.resolve(context)
+        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        // ResolveInfoFlags.of is API 33+; on 31-32 the int-flags overload is the same query.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pm.queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(0))
+        } else {
+            @Suppress("DEPRECATION")
+            pm.queryIntentActivities(intent, 0)
+        }.mapNotNull { it.activityInfo?.applicationInfo }
+            .distinctBy { it.packageName }
+            .filter { it.packageName !in exempt }
+            .map { it.packageName to it.displayLabel(pm) }
+            .sortedBy { it.second.lowercase() }
     }
 
-    /**
-     * Launchable apps the parent may put a rule on, excluding the exempt packages.
-     *
-     * Supervising the supervision app would let a limit lock the parent out of the controls, so
-     * it is not offered; neither are the home/launcher, the dialer or Settings (see
-     * [ExemptPackages]) — blocking any of them would strand the child or the parent, so the
-     * supervisor flows never offer them. Queried with `MATCH_ALL` against the launcher intent
-     * rather than listing every installed package, because a package with no launcher entry is
-     * not something a child "uses" and would only make the list unusable.
-     */
-    private suspend fun loadLaunchableApps(): List<Pair<String, String>> =
-        withContext(Dispatchers.IO) {
-            val pm = getApplication<Application>().packageManager
-            val exempt = ExemptPackages.resolve(getApplication())
-            val intent = android.content.Intent(android.content.Intent.ACTION_MAIN)
-                .addCategory(android.content.Intent.CATEGORY_LAUNCHER)
-            // ResolveInfoFlags.of is API 33+; on 31-32 the int-flags overload is the same query.
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                pm.queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(0))
-            } else {
-                @Suppress("DEPRECATION") pm.queryIntentActivities(intent, 0)
-            }
-                .mapNotNull { it.activityInfo?.applicationInfo }
-                .distinctBy { it.packageName }
-                .filter { it.packageName !in exempt }
-                .map { it.packageName to it.label(pm) }
-                .sortedBy { it.second.lowercase() }
-        }
-
-    private fun ApplicationInfo.label(pm: PackageManager): String =
-        runCatching { pm.getApplicationLabel(this).toString() }.getOrDefault(packageName)
-}
+private fun ApplicationInfo.displayLabel(pm: PackageManager): String =
+    runCatching { pm.getApplicationLabel(this).toString() }.getOrDefault(packageName)

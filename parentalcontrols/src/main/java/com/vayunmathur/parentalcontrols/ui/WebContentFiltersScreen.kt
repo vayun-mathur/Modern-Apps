@@ -1,19 +1,27 @@
 package com.vayunmathur.parentalcontrols.ui
 
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import com.vayunmathur.library.ui.LazyListScaffold
+import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.SettingsSection
 import com.vayunmathur.library.ui.SettingsSwitchRow
 import com.vayunmathur.parentalcontrols.R
 import com.vayunmathur.parentalcontrols.platform.SupervisionAvailability
 import com.vayunmathur.parentalcontrols.platform.WebContentFilters
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * The single-toggle web-filter editor.
@@ -35,32 +43,46 @@ fun WebContentFiltersScreen(
     enforcementAvailable: Boolean? = null,
 ) {
     val context = LocalContext.current
-    var stored by remember { mutableStateOf(WebContentFilters.isEnabled(context)) }
-    val checked = enabled ?: stored
-    val onChange: (Boolean) -> Unit = onEnabledChange ?: {
-        stored = it
-        WebContentFilters.setEnabled(context, it)
+    var stored by rememberSaveable { mutableStateOf(WebContentFilters.isEnabled(context)) }
+    var probedEnforcement by remember { mutableStateOf(enforcementAvailable ?: false) }
+    LaunchedEffect(context, enforcementAvailable) {
+        if (enforcementAvailable == null) {
+            probedEnforcement =
+                withContext(Dispatchers.IO) {
+                    SupervisionAvailability.isAvailable(context)
+                }
+        }
     }
-    val supervised = enforcementAvailable ?: SupervisionAvailability.isAvailable(context)
+    val checked = enabled ?: stored
+    val onChange: (Boolean) -> Unit =
+        onEnabledChange ?: {
+            stored = it
+            WebContentFilters.setEnabled(context, it)
+        }
+    val supervised = enforcementAvailable ?: probedEnforcement
 
-    LazyListScaffold(
+    AppScaffold(
         title = stringResource(R.string.web_filters_title),
-        horizontalPadding = 0.dp,
-    ) {
-        item {
-            SettingsSection {
-                SettingsSwitchRow(
-                    title = stringResource(R.string.web_filters_toggle),
-                    supportingText = stringResource(
-                        if (supervised) {
-                            R.string.web_filters_not_yet_enforced
-                        } else {
-                            R.string.web_filters_supervision_only
-                        },
-                    ),
-                    checked = checked,
-                    onCheckedChange = onChange,
-                )
+    ) { pad ->
+        DesktopMaxWidthContainer(modifier = Modifier.padding(pad)) {
+            LazyColumn(modifier = Modifier.fillMaxSize()) {
+                item {
+                    SettingsSection {
+                        SettingsSwitchRow(
+                            title = stringResource(R.string.web_filters_toggle),
+                            supportingText =
+                                stringResource(
+                                    if (supervised) {
+                                        R.string.web_filters_not_yet_enforced
+                                    } else {
+                                        R.string.web_filters_supervision_only
+                                    },
+                                ),
+                            checked = checked,
+                            onCheckedChange = onChange,
+                        )
+                    }
+                }
             }
         }
     }

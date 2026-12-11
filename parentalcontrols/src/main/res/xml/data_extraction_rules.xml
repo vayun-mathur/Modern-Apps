@@ -1,11 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <data-extraction-rules>
     <!--
-      Nothing to carry. This app stores no state of its own: supervision policy and the PIN live
-      in SupervisionService and the platform's credential storage, and both are per-device rather
-      than per-app. `allowBackup="false"` in the manifest already says so; this file exists
-      because the manifest references it.
+      Exclude every storage domain from both cloud backup and device-to-device transfer so the
+      keystore-bound parent PIN verifier/lockout metadata and local supervision rules cannot be
+      extracted or tampered with across backups.
     -->
-    <cloud-backup />
-    <device-transfer />
+    <cloud-backup>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+    </device-transfer>
 </data-extraction-rules>

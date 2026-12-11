@@ -2,6 +2,7 @@ package com.vayunmathur.parentalcontrols.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -10,11 +11,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
@@ -35,7 +41,11 @@ data class LockActions(
  * school time end on their own schedule, so extra minutes would be meaningless).
  */
 @Composable
-fun LockScreen(reason: Enforcer.BlockReason, appLabel: String?, actions: LockActions) {
+fun LockScreen(
+    reason: Enforcer.BlockReason,
+    appLabel: String?,
+    actions: LockActions,
+) {
     val title =
         when (reason) {
             Enforcer.BlockReason.Bedtime -> stringResource(R.string.lock_bedtime_title)
@@ -58,37 +68,59 @@ fun LockScreen(reason: Enforcer.BlockReason, appLabel: String?, actions: LockAct
     AppScaffold(
         title = title,
     ) { pad ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(pad)
-                .verticalScroll(rememberScrollState())
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+        DesktopMaxWidthContainer(
+            modifier = Modifier.padding(pad),
+            maxWidth = LOCK_SURFACE_MAX_WIDTH,
+            contentAlignment = Alignment.Center,
         ) {
-            if (appLabel != null) {
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+            ) {
+                if (appLabel != null) {
+                    Text(
+                        appLabel,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                }
                 Text(
-                    appLabel,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+                    hint,
                     textAlign = TextAlign.Center,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
                 )
-            }
-            Text(hint, textAlign = TextAlign.Center)
-            if (bonusable) {
-                Button(onClick = actions.onAskParent) {
-                    Text(stringResource(R.string.lock_ask_parent))
-                }
-                TextButton(onClick = actions.onClose) {
-                    Text(stringResource(R.string.lock_close))
-                }
-            } else {
-                Button(onClick = actions.onClose) {
-                    Text(stringResource(R.string.lock_close))
+                if (bonusable) {
+                    Button(
+                        onClick = actions.onAskParent,
+                        modifier = Modifier.defaultMinSize(minHeight = 48.dp),
+                    ) {
+                        Text(stringResource(R.string.lock_ask_parent))
+                    }
+                    TextButton(
+                        onClick = actions.onClose,
+                        modifier = Modifier.defaultMinSize(minHeight = 48.dp),
+                    ) {
+                        Text(stringResource(R.string.lock_close))
+                    }
+                } else {
+                    Button(
+                        onClick = actions.onClose,
+                        modifier = Modifier.defaultMinSize(minHeight = 48.dp),
+                    ) {
+                        Text(stringResource(R.string.lock_close))
+                    }
                 }
             }
         }
     }
 }
+
+private val LOCK_SURFACE_MAX_WIDTH = 480.dp

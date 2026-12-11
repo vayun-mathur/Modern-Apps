@@ -4,6 +4,7 @@ import android.app.supervision.Policy
 import android.app.supervision.SupervisionAppService
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.parentalcontrols.platform.Enforcer
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -29,7 +30,6 @@ private const val TAG = "ParentalControlsAppService"
  * onto the main thread, which is why the work below is moved straight back off it.
  */
 class ParentalControlsAppService : SupervisionAppService() {
-
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onSupervisionEnabled() {
@@ -58,10 +58,16 @@ class ParentalControlsAppService : SupervisionAppService() {
         super.onDestroy()
     }
 
+    @Suppress("TooGenericExceptionCaught")
     private fun reconcile() {
         scope.launch {
-            runCatching { Enforcer(applicationContext).reconcile() }
-                .onFailure { Log.error(TAG, "reconcile failed", it) }
+            try {
+                Enforcer(applicationContext).reconcile()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.error(TAG, "reconcile failed", e)
+            }
         }
     }
 }

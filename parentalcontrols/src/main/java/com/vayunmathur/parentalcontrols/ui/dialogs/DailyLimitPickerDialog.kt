@@ -5,6 +5,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.IconCheck
@@ -12,8 +16,8 @@ import com.vayunmathur.library.ui.SettingsRow
 import com.vayunmathur.library.ui.SettingsSection
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.parentalcontrols.R
+import com.vayunmathur.library.ui.R as UiR
 
 /** Budget choices for `Route.DailyLimitPickerDialog`, stateless for previews/tests. */
 @Composable
@@ -37,12 +41,23 @@ fun DailyLimitPickerDialog(
                     title = stringResource(R.string.limits_none),
                     trailingContent = if (currentMinutes == null) ({ IconCheck() }) else null,
                     onClick = { onPick(null) },
+                    modifier =
+                        Modifier.semantics {
+                            selected = currentMinutes == null
+                            role = Role.RadioButton
+                        },
                 )
                 for (minutes in DAILY_CHOICES) {
+                    val isSelected = currentMinutes == minutes
                     SettingsRow(
                         title = formatDailyLimit(minutes),
-                        trailingContent = if (currentMinutes == minutes) ({ IconCheck() }) else null,
+                        trailingContent = if (isSelected) ({ IconCheck() }) else null,
                         onClick = { onPick(minutes) },
+                        modifier =
+                            Modifier.semantics {
+                                selected = isSelected
+                                role = Role.RadioButton
+                            },
                     )
                 }
             }

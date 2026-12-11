@@ -4,12 +4,12 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
-import androidx.core.content.edit
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.parentalcontrols.data.AppRule
 import com.vayunmathur.parentalcontrols.data.BedtimeSchedule
 import com.vayunmathur.parentalcontrols.data.BonusGrant
 import com.vayunmathur.parentalcontrols.data.DowntimeSchedule
+import com.vayunmathur.parentalcontrols.data.ParentalControlsPrefs
 import com.vayunmathur.parentalcontrols.data.SchoolTimeSchedule
 import com.vayunmathur.parentalcontrols.data.SupervisionRules
 import com.vayunmathur.parentalcontrols.domain.AppRestriction
@@ -57,8 +57,9 @@ private const val BOUNDARY_LOOKBACK_MINUTES = 1L
  *    resolved by [ExemptPackages]) are outside the decision's scope, so a stale rule row
  *    for one of them can neither block it nor produce a lock notice for it.
  */
-class Enforcer(private val context: Context) {
-
+class Enforcer(
+    private val context: Context,
+) {
     private val rules = SupervisionRules.get(context)
     private val policies = SupervisionPolicies(context)
     private val limits = AppLimits(context)
@@ -83,7 +84,10 @@ class Enforcer(private val context: Context) {
      * extended budget is also spent. A device-wide grant needs no mark clearing — the
      * over-budget test is computed live against the extended budget.
      */
-    suspend fun onBonusGranted(packageName: String?, minutes: Int) {
+    suspend fun onBonusGranted(
+        packageName: String?,
+        minutes: Int,
+    ) {
         rules.grantBonus(
             BonusGrant(
                 packageName = packageName,
@@ -130,7 +134,8 @@ class Enforcer(private val context: Context) {
         all: List<AppRule>,
         exempt: Set<String>,
     ) = notifyWindowOpened(
-        bedtime.activeAt(now), bedtime.activeAt(minuteAgo),
+        bedtime.activeAt(now),
+        bedtime.activeAt(minuteAgo),
         all.filter { it.blockedAtBedtime && it.packageName !in exempt }.map { it.packageName },
         BlockReason.Bedtime,
     )
@@ -148,11 +153,13 @@ class Enforcer(private val context: Context) {
         val byPackage = all.associateBy { it.packageName }
         // Downtime blocks every launchable unapproved app, not just apps with a rule row —
         // the notice set must match the blocked set or the child is never told why.
-        val targets = (launchablePackages() + all.map { it.packageName })
-            .filter { pkg ->
-                pkg !in exempt && byPackage[pkg]?.allowedInDowntime != true &&
-                    !(byPackage[pkg]?.blockedAtBedtime == true && bedtimeNow)
-            }
+        val targets =
+            (launchablePackages() + all.map { it.packageName })
+                .filter { pkg ->
+                    pkg !in exempt &&
+                        byPackage[pkg]?.allowedInDowntime != true &&
+                        !(byPackage[pkg]?.blockedAtBedtime == true && bedtimeNow)
+                }
         for (pkg in targets) LockNotifier.notifyLocked(context, BlockReason.Downtime, pkg)
     }
 
@@ -169,11 +176,13 @@ class Enforcer(private val context: Context) {
         if (downtime.activeAt(now)) return // downtime's notices already cover this minute
         val bedtimeNow = bedtime.activeAt(now)
         val byPackage = all.associateBy { it.packageName }
-        val targets = (launchablePackages() + all.map { it.packageName })
-            .filter { pkg ->
-                pkg !in exempt && byPackage[pkg]?.allowedInDowntime != true &&
-                    !(byPackage[pkg]?.blockedAtBedtime == true && bedtimeNow)
-            }
+        val targets =
+            (launchablePackages() + all.map { it.packageName })
+                .filter { pkg ->
+                    pkg !in exempt &&
+                        byPackage[pkg]?.allowedInDowntime != true &&
+                        !(byPackage[pkg]?.blockedAtBedtime == true && bedtimeNow)
+                }
         for (pkg in targets) LockNotifier.notifyLocked(context, BlockReason.SchoolTime, pkg)
     }
 
@@ -191,15 +200,7 @@ class Enforcer(private val context: Context) {
         // Master switch off ("Controls for this phone"): lift every block we manage, stop
         // timing, and arm nothing but the midnight reset.
         if (!SupervisionMaster.isEnabled(context)) {
-            val stale = managed.replace(emptySet())
-            for (packageName in stale) policies.allow(packageName)
-            limits.sync(emptyList(), emptyList())
-            bedtime.armAll(
-                rules.scheduleNow().copy(enabled = false),
-                rules.downtimeNow().copy(enabled = false),
-                rules.schoolTimeNow().copy(enabled = false),
-                deviceLimitActive = false,
-            )
+            reconcileDisabled()
             return
         }
         val now = LocalDateTime.now()
@@ -207,8 +208,7 @@ class Enforcer(private val context: Context) {
         val downtimeSchedule = rules.downtimeNow()
         val schoolSchedule = rules.schoolTimeNow()
         val all = rules.allRulesNow()
-        val day = LocalDate.now().toString()
-        val bonuses = rules.bonusesToday(day)
+        val bonuses = rules.bonusesToday(LocalDate.now().toString())
         limitState.pruneToToday()
         // Cheap and idempotent, and it has to happen before AppLimits.sync below: without the
         // usage-stats op an observer is armed with timeUsed = 0.
@@ -219,6 +219,58 @@ class Enforcer(private val context: Context) {
         val launchable = launchablePackages()
         val deviceLimitMinutes = rules.dailyLimitNow()
         val deviceOverBudget = deviceOverBudgetNow(bonuses, deviceLimitMinutes)
+        updateDeviceBudgetNotice(deviceOverBudget)
+
+        val exempt = ExemptPackages.resolve(context)
+        val plan =
+            decideEnforcement(
+                EnforcementInput(
+                    launchablePackages = launchable,
+                    restrictions =
+                        all.map {
+                            AppRestriction(
+                                it.packageName,
+                                it.dailyLimitMinutes,
+                                it.blockedAtBedtime,
+                                it.allowedInDowntime,
+                            )
+                        },
+                    bedtimeActive = bedtimeSchedule.activeAt(now),
+                    downtimeActive = downtimeSchedule.activeAt(now),
+                    schoolTimeActive = schoolSchedule.activeAt(now),
+                    deviceOverBudget = deviceOverBudget,
+                    reachedPackages = limitState.reachedPackages(),
+                    exemptPackages = exempt,
+                ),
+            )
+        applyPolicies(launchable + all.map { it.packageName }, plan)
+        // Observers arm only for non-exempt capped apps that are not already blocked for another
+        // reason; a blocked app needs no timer, and exempt apps must never trigger limit notices.
+        limits.sync(
+            all.filter { it.dailyLimitMinutes != null && it.packageName !in plan && it.packageName !in exempt },
+            bonuses,
+        )
+        bedtime.armAll(
+            bedtimeSchedule,
+            downtimeSchedule,
+            schoolSchedule,
+            deviceLimitActive = deviceLimitMinutes != null,
+        )
+    }
+
+    private suspend fun reconcileDisabled() {
+        val stale = managed.replace(emptySet())
+        for (packageName in stale) policies.allow(packageName)
+        limits.sync(emptyList(), emptyList())
+        bedtime.armAll(
+            rules.scheduleNow().copy(enabled = false),
+            rules.downtimeNow().copy(enabled = false),
+            rules.schoolTimeNow().copy(enabled = false),
+            deviceLimitActive = false,
+        )
+    }
+
+    private fun updateDeviceBudgetNotice(deviceOverBudget: Boolean) {
         // Notify the spent transition exactly once per day; a bonus that brings the device
         // back under budget re-arms the notice.
         if (deviceOverBudget && !limitState.hasDeviceReached()) {
@@ -227,24 +279,12 @@ class Enforcer(private val context: Context) {
         } else if (!deviceOverBudget) {
             limitState.clearDeviceReached()
         }
+    }
 
-        val exempt = ExemptPackages.resolve(context)
-        val plan = decideEnforcement(
-            EnforcementInput(
-                launchablePackages = launchable,
-                restrictions = all.map {
-                    AppRestriction(it.packageName, it.dailyLimitMinutes, it.blockedAtBedtime, it.allowedInDowntime)
-                },
-                bedtimeActive = bedtimeSchedule.activeAt(now),
-                downtimeActive = downtimeSchedule.activeAt(now),
-                schoolTimeActive = schoolSchedule.activeAt(now),
-                deviceOverBudget = deviceOverBudget,
-                reachedPackages = limitState.reachedPackages(),
-                exemptPackages = exempt,
-            ),
-        )
-
-        val inScope = launchable + all.map { it.packageName }
+    private fun applyPolicies(
+        inScope: Set<String>,
+        plan: Map<String, EnforcementReason>,
+    ) {
         for (packageName in inScope) {
             if (packageName in plan) policies.block(packageName) else policies.allow(packageName)
         }
@@ -252,19 +292,6 @@ class Enforcer(private val context: Context) {
         // uninstalled/replaced, no longer launchable) is allowed exactly once.
         val stale = managed.replace(inScope.filter { it in plan }.toSet())
         for (packageName in stale) policies.allow(packageName)
-
-        // Observers arm only for non-exempt capped apps that are not already blocked for another
-        // reason; a blocked app needs no timer, and exempt apps must never trigger limit notices.
-        limits.sync(
-            all.filter {
-                it.dailyLimitMinutes != null && it.packageName !in plan && it.packageName !in exempt
-            },
-            bonuses,
-        )
-        bedtime.armAll(
-            bedtimeSchedule, downtimeSchedule, schoolSchedule,
-            deviceLimitActive = deviceLimitMinutes != null,
-        )
     }
 
     /**
@@ -276,11 +303,13 @@ class Enforcer(private val context: Context) {
     internal fun launchablePackages(): Set<String> {
         val pm = context.packageManager
         val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-        val resolved = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            pm.queryIntentActivities(launcherIntent, PackageManager.ResolveInfoFlags.of(0))
-        } else {
-            @Suppress("DEPRECATION") pm.queryIntentActivities(launcherIntent, 0)
-        }
+        val resolved =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                pm.queryIntentActivities(launcherIntent, PackageManager.ResolveInfoFlags.of(0))
+            } else {
+                @Suppress("DEPRECATION")
+                pm.queryIntentActivities(launcherIntent, 0)
+            }
         val packages = resolved.mapNotNull { it.activityInfo?.packageName }.toMutableSet()
         packages.removeAll(ExemptPackages.resolve(context))
         return packages
@@ -311,13 +340,14 @@ class Enforcer(private val context: Context) {
 }
 
 /** Maps the pure decision reason onto the user-facing [Enforcer.BlockReason]. */
-fun EnforcementReason.toBlockReason(): Enforcer.BlockReason = when (this) {
-    EnforcementReason.Bedtime -> Enforcer.BlockReason.Bedtime
-    EnforcementReason.Downtime -> Enforcer.BlockReason.Downtime
-    EnforcementReason.SchoolTime -> Enforcer.BlockReason.SchoolTime
-    EnforcementReason.DailyLimit -> Enforcer.BlockReason.DailyLimit
-    EnforcementReason.AppLimit -> Enforcer.BlockReason.AppLimit
-}
+fun EnforcementReason.toBlockReason(): Enforcer.BlockReason =
+    when (this) {
+        EnforcementReason.Bedtime -> Enforcer.BlockReason.Bedtime
+        EnforcementReason.Downtime -> Enforcer.BlockReason.Downtime
+        EnforcementReason.SchoolTime -> Enforcer.BlockReason.SchoolTime
+        EnforcementReason.DailyLimit -> Enforcer.BlockReason.DailyLimit
+        EnforcementReason.AppLimit -> Enforcer.BlockReason.AppLimit
+    }
 
 /**
  * Packages this app has blocked and not yet un-blocked.
@@ -326,94 +356,65 @@ fun EnforcementReason.toBlockReason(): Enforcer.BlockReason = when (this) {
  * package suspended forever: the next reconcile allows anything recorded here that is no
  * longer meant to be blocked, then stores the new blocked set.
  */
-class ManagedPackages(context: Context) {
-
-    private val prefs =
-        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+class ManagedPackages(
+    context: Context,
+) {
+    private val prefs = ParentalControlsPrefs.get(context)
 
     /** Store [blocked] as the managed set; returns the previously managed packages now stale. */
-    fun replace(blocked: Set<String>): Set<String> {
-        val previous = prefs.getStringSet(KEY_BLOCKED, emptySet()) ?: emptySet()
-        prefs.edit { putStringSet(KEY_BLOCKED, blocked) }
-        return previous - blocked
-    }
-
-    private companion object {
-        const val PREFS = "parentalcontrols_managed"
-        const val KEY_BLOCKED = "blocked"
-    }
+    fun replace(blocked: Set<String>): Set<String> = prefs.replaceManagedBlockedPackages(blocked)
 }
 
 /**
  * Which apps have used up today's budget.
  *
  * Deliberately not in Room: it is per-day scratch state that must be readable from a broadcast
- * receiver on the main thread before any coroutine is available, and it is worthless after
- * midnight. SharedPreferences is the right weight for that.
+ * receiver before any coroutine is available, and it is worthless after midnight.
+ * [ParentalControlsPrefs] is the right weight for that.
  */
-class LimitState(context: Context) {
-
-    private val prefs =
-        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+class LimitState(
+    context: Context,
+) {
+    private val prefs = ParentalControlsPrefs.get(context)
 
     fun markReached(packageName: String) {
         pruneToToday()
-        val next = reached() + packageName
-        prefs.edit {
-            putStringSet(KEY_REACHED, next)
-            putString(KEY_DAY, today())
-        }
+        prefs.saveReachedPackages(prefs.reachedPackages() + packageName, day = today())
     }
 
     /** Forget a spent mark (a bonus grant reopens the app under its extended budget). */
     fun clearReached(packageName: String) {
-        prefs.edit { putStringSet(KEY_REACHED, reached() - packageName) }
+        prefs.saveReachedPackages(prefs.reachedPackages() - packageName)
     }
 
     fun hasReached(packageName: String): Boolean {
         pruneToToday()
-        return packageName in reached()
+        return packageName in prefs.reachedPackages()
     }
 
     /** Every package marked spent today; the decision input for [Enforcer.reconcile]. */
     fun reachedPackages(): Set<String> {
         pruneToToday()
-        return reached()
+        return prefs.reachedPackages()
     }
 
     fun markDeviceReached() {
         pruneToToday()
-        prefs.edit {
-            putBoolean(KEY_DEVICE_REACHED, true)
-            putString(KEY_DAY, today())
-        }
+        prefs.setDeviceLimitReached(reached = true, day = today())
     }
 
-    fun clearDeviceReached() = prefs.edit { putBoolean(KEY_DEVICE_REACHED, false) }
+    fun clearDeviceReached() = prefs.setDeviceLimitReached(reached = false)
 
     fun hasDeviceReached(): Boolean {
         pruneToToday()
-        return prefs.getBoolean(KEY_DEVICE_REACHED, false)
+        return prefs.isDeviceLimitReached()
     }
 
     /** Drop yesterday's trips. This is the daily reset; there is no other. */
     fun pruneToToday() {
-        if (prefs.getString(KEY_DAY, null) == today()) return
-        prefs.edit {
-            remove(KEY_REACHED)
-            putBoolean(KEY_DEVICE_REACHED, false)
-            putString(KEY_DAY, today())
-        }
+        if (prefs.limitDay() == today()) return
+        prefs.resetLimitStateForDay(today())
     }
-
-    private fun reached(): Set<String> = prefs.getStringSet(KEY_REACHED, emptySet()) ?: emptySet()
 
     private fun today(): String = LocalDate.now().toString()
-
-    private companion object {
-        const val PREFS = "parentalcontrols_limits"
-        const val KEY_REACHED = "reached"
-        const val KEY_DEVICE_REACHED = "device_reached"
-        const val KEY_DAY = "day"
-    }
 }

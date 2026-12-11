@@ -4,8 +4,11 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -16,23 +19,28 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AlertDialog
-import com.vayunmathur.library.ui.LazyListScaffold
+import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.SettingsRow
 import com.vayunmathur.library.ui.SettingsSection
 import com.vayunmathur.library.ui.SettingsSwitchRow
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.parentalcontrols.R
 import com.vayunmathur.parentalcontrols.domain.TimeWindow
 import com.vayunmathur.parentalcontrols.platform.SupervisableApp
+import com.vayunmathur.library.ui.R as UiR
 
 /** Actions any supervised window screen can take. */
 data class WindowScheduleActions(
@@ -69,124 +77,178 @@ fun WindowScheduleScreen(
     loading: Boolean,
     actions: WindowScheduleActions,
 ) {
-    var picking by remember { mutableStateOf<WindowPicking?>(null) }
+    var picking by rememberSaveable { mutableStateOf<WindowPicking?>(null) }
 
-    LazyListScaffold(
+    AppScaffold(
         title = title,
-        horizontalPadding = 0.dp,
-    ) {
-        item {
-            SettingsSection {
-                SettingsSwitchRow(
-                    title = enableLabel,
-                    supportingText = enableHint,
-                    checked = enabled,
-                    onCheckedChange = actions.onEnabledChange,
-                )
-                SettingsRow(
-                    title = startLabel,
-                    supportingText = formatWindowMinute(startMinute),
-                    enabled = enabled,
-                    onClick = { picking = WindowPicking.Start },
-                )
-                SettingsRow(
-                    title = endLabel,
-                    supportingText = formatWindowMinute(endMinute),
-                    enabled = enabled,
-                    onClick = { picking = WindowPicking.End },
-                )
-            }
-        }
-
-        item {
-            SettingsSection(title = daysLabel) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    val labels = dayInitials.split(",")
-                    for (day in 0 until TimeWindow.DAYS_IN_WEEK) {
-                        val set = (daysMask shr day) and 1 == 1
-                        FilterChip(
-                            selected = set,
-                            onClick = { actions.onToggleDay(day) },
+    ) { pad ->
+        DesktopMaxWidthContainer(modifier = Modifier.padding(pad)) {
+            LazyColumn(modifier = Modifier.fillMaxSize()) {
+                item {
+                    SettingsSection {
+                        SettingsSwitchRow(
+                            title = enableLabel,
+                            supportingText = enableHint,
+                            checked = enabled,
+                            onCheckedChange = actions.onEnabledChange,
+                        )
+                        SettingsRow(
+                            title = startLabel,
+                            supportingText = formatWindowMinute(startMinute),
                             enabled = enabled,
-                            label = { Text(labels.getOrElse(day) { "?" }, maxLines = 1) },
+                            onClick = { picking = WindowPicking.Start },
+                        )
+                        SettingsRow(
+                            title = endLabel,
+                            supportingText = formatWindowMinute(endMinute),
+                            enabled = enabled,
+                            onClick = { picking = WindowPicking.End },
                         )
                     }
                 }
-            }
-        }
 
-        item {
-            SettingsSection(title = appsLabel) {
-                if (apps.isEmpty()) {
-                    SettingsRow(
-                        title = stringResource(
-                            if (loading) R.string.apps_loading else R.string.apps_empty,
-                        ),
+                item {
+                    SettingsSection(title = daysLabel) {
+                        WindowDayChips(
+                            dayInitials = dayInitials,
+                            daysMask = daysMask,
+                            enabled = enabled,
+                            onToggleDay = actions.onToggleDay,
+                        )
+                    }
+                }
+
+                item {
+                    SettingsSection(title = appsLabel) {
+                        if (apps.isEmpty()) {
+                            SettingsRow(
+                                title =
+                                    stringResource(
+                                        if (loading) R.string.apps_loading else R.string.apps_empty,
+                                    ),
+                            )
+                        }
+                    }
+                }
+
+                items(apps.size, key = { apps[it].packageName }) { index ->
+                    val app = apps[index]
+                    SettingsSwitchRow(
+                        title = app.label,
+                        checked = app.rule?.allowedInDowntime == true,
+                        enabled = enabled,
+                        onCheckedChange = { actions.onAppAllowChange(app.packageName, it) },
                     )
                 }
             }
-        }
-
-        items(apps.size, key = { apps[it].packageName }) { index ->
-            val app = apps[index]
-            SettingsSwitchRow(
-                title = app.label,
-                checked = app.rule?.allowedInDowntime == true,
-                enabled = enabled,
-                onCheckedChange = { actions.onAppAllowChange(app.packageName, it) },
-            )
         }
     }
 
     val active = picking
     if (active != null) {
-        key(active) {
-            val initial = if (active == WindowPicking.Start) startMinute else endMinute
-            val timeState = rememberTimePickerState(
-                initialHour = initial / 60,
-                initialMinute = initial % 60,
-            )
-            AlertDialog(
-                onDismissRequest = { picking = null },
-                title = {
-                    Text(
-                        if (active == WindowPicking.Start) startLabel else endLabel,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                text = {
-                    Box(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                        TimePicker(state = timeState)
-                    }
-                },
-                confirmButton = {
-                    TextButton(onClick = {
-                        if (active == WindowPicking.Start) {
-                            actions.onStartChange(timeState.hour, timeState.minute)
-                        } else {
-                            actions.onEndChange(timeState.hour, timeState.minute)
-                        }
-                        picking = null
-                    }) { Text(stringResource(UiR.string.save)) }
-                },
-                dismissButton = {
-                    TextButton(onClick = { picking = null }) {
-                        Text(stringResource(UiR.string.cancel))
-                    }
-                },
+        WindowTimePickerDialog(
+            active = active,
+            startLabel = startLabel,
+            endLabel = endLabel,
+            startMinute = startMinute,
+            endMinute = endMinute,
+            onDismiss = { picking = null },
+            onSave = { hour, minute ->
+                if (active == WindowPicking.Start) {
+                    actions.onStartChange(hour, minute)
+                } else {
+                    actions.onEndChange(hour, minute)
+                }
+                picking = null
+            },
+        )
+    }
+}
+
+@Composable
+private fun WindowDayChips(
+    dayInitials: String,
+    daysMask: Int,
+    enabled: Boolean,
+    onToggleDay: (Int) -> Unit,
+) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        val labels = dayInitials.split(",")
+        val fullNames = stringResource(R.string.bedtime_day_names).split(",")
+        for (day in 0 until TimeWindow.DAYS_IN_WEEK) {
+            val shortLabel = labels.getOrElse(day) { "?" }
+            val spokenName = fullNames.getOrElse(day) { shortLabel }
+            val set = (daysMask shr day) and 1 == 1
+            FilterChip(
+                selected = set,
+                onClick = { onToggleDay(day) },
+                enabled = enabled,
+                modifier =
+                    Modifier
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                        .semantics {
+                            contentDescription = spokenName
+                            role = Role.Checkbox
+                        },
+                label = { Text(shortLabel, maxLines = 1) },
             )
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun WindowTimePickerDialog(
+    active: WindowPicking,
+    startLabel: String,
+    endLabel: String,
+    startMinute: Int,
+    endMinute: Int,
+    onDismiss: () -> Unit,
+    onSave: (Int, Int) -> Unit,
+) {
+    key(active) {
+        val initial = if (active == WindowPicking.Start) startMinute else endMinute
+        val timeState =
+            rememberTimePickerState(
+                initialHour = initial / 60,
+                initialMinute = initial % 60,
+            )
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            title = {
+                Text(
+                    if (active == WindowPicking.Start) startLabel else endLabel,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
+            text = {
+                Box(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    TimePicker(state = timeState)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { onSave(timeState.hour, timeState.minute) }) {
+                    Text(stringResource(UiR.string.save))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(UiR.string.cancel))
+                }
+            },
+        )
+    }
+}
+
 private enum class WindowPicking { Start, End }
 
-private fun formatWindowMinute(minuteOfDay: Int): String =
-    "%02d:%02d".format(minuteOfDay / 60, minuteOfDay % 60)
+private fun formatWindowMinute(minuteOfDay: Int): String = "%02d:%02d".format(minuteOfDay / 60, minuteOfDay % 60)

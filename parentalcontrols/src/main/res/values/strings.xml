@@ -47,6 +47,8 @@
     <string name="bedtime_apps">Apps</string>
     <!-- Bedtime screen: single-letter labels for the seven day chips, Monday first, comma separated. -->
     <string name="bedtime_day_initials">M,T,W,T,F,S,S</string>
+    <!-- Spoken full day names for TalkBack on the seven day chips, Monday first, comma separated. -->
+    <string name="bedtime_day_names">Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday</string>
 
     <!-- App limits screen: title, also the label of its row in Settings > Parental controls. Noun phrase. -->
     <string name="limits_title">App limits</string>
@@ -137,4 +139,16 @@
     <string name="enforcement_unavailable">Controls not enforcing</string>
     <!-- Dashboard: explanation under the not-enforcing notice. -->
     <string name="enforcement_unavailable_hint">Saved rules won\'t enforce until enabled in Settings.</string>
+    <!-- Tablet two-pane detail placeholder when controls are enabled and no control row is open yet. -->
+    <string name="detail_placeholder_select_control">Choose a control on the left to review or edit its settings.</string>
+    <!-- Tablet two-pane detail placeholder when the master controls switch is turned off. -->
+    <string name="detail_placeholder_controls_paused">Controls are paused. Turn on Controls for this phone or select a rule to edit.</string>
+    <!-- Error snackbar shown when saving the parent PIN to keystore-backed storage fails. -->
+    <string name="pin_save_failed">Could not save PIN. Try again.</string>
+    <!-- Error snackbar shown when granting bonus time fails. -->
+    <string name="bonus_grant_failed">Could not grant extra time. Try again.</string>
+    <!-- Error snackbar shown when the PIN prompt cannot be opened from a lock screen. -->
+    <string name="pin_gate_unavailable">Could not open PIN prompt.</string>
+    <!-- Error message when the platform supervision setup flow is unavailable on this device. -->
+    <string name="setup_unavailable">Supervision setup is unavailable on this device.</string>
 </resources>

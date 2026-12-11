@@ -4,11 +4,48 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.vayunmathur.library.log.Log
+import com.vayunmathur.parentalcontrols.intents.ParentalControlsIntentContract
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 
 private const val TAG = "ParentalControlsReceiver"
+
+/** Bound below Android's 10 s BroadcastReceiver ANR window so [PendingResult.finish] always runs. */
+private const val RECEIVER_TIMEOUT_MS = 9_000L
+
+/**
+ * Shared supervised background scope for short-lived broadcast receiver work so receivers never
+ * allocate unmanaged `CoroutineScope(Dispatchers.IO)` instances per broadcast.
+ */
+private val receiverScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+// Broad catch is deliberate: onReceive background work must not crash the process, and the
+// enforcer path can throw undocumented RuntimeExceptions (not just SQLiteException).
+@Suppress("TooGenericExceptionCaught")
+private fun BroadcastReceiver.launchReceiverWork(
+    failureMessage: String,
+    block: suspend () -> Unit,
+) {
+    val pending = goAsync()
+    receiverScope.launch {
+        try {
+            withTimeout(RECEIVER_TIMEOUT_MS) { block() }
+        } catch (e: TimeoutCancellationException) {
+            Log.error(TAG, "$failureMessage (timed out)", e)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.error(TAG, failureMessage, e)
+        } finally {
+            pending?.finish()
+        }
+    }
+}
 
 /**
  * Fired by `UsageStatsService` when an app has spent its daily budget.
@@ -18,40 +55,45 @@ private const val TAG = "ParentalControlsReceiver"
  * the timing is ours and not `TYPE_TIME_LIMIT`'s.
  */
 class LimitReachedReceiver : BroadcastReceiver() {
-
-    // Broad catch is deliberate: onReceive must not throw, and the enforcer path
-    // throws undocumented RuntimeExceptions (not just SQLiteException).
-    @Suppress("TooGenericExceptionCaught")
-    override fun onReceive(context: Context, intent: Intent) {
-        val packageName = intent.getStringExtra(EXTRA_PACKAGE_NAME) ?: run {
-            Log.status(TAG, "limit callback with no package")
-            return
-        }
-        val app = context.applicationContext
-        val pending = goAsync()
-        CoroutineScope(Dispatchers.IO).launch {
-            try {
-                Enforcer(app).onLimitReached(packageName)
-            } catch (e: Exception) {
-                Log.error(TAG, "could not enforce the limit for $packageName", e)
-            } finally {
-                pending?.finish()
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
+        val command =
+            ParentalControlsIntentContract.parseLimitReachedIntent(intent) ?: run {
+                Log.status(TAG, "limit callback with no valid package")
+                return
             }
+        val app = context.applicationContext
+        launchReceiverWork("could not enforce the limit for ${command.packageName}") {
+            Enforcer(app).onLimitReached(command.packageName)
         }
     }
 
     /** Intent factory and immediate-enforcement entry for [LimitReachedReceiver]. */
     companion object {
-        fun intent(context: Context, packageName: String): Intent =
+        fun intent(
+            context: Context,
+            packageName: String,
+        ): Intent =
             Intent(context, LimitReachedReceiver::class.java)
                 .putExtra(EXTRA_PACKAGE_NAME, packageName)
 
         /** Enforce immediately, for an app already over budget when the observer is armed. */
-        fun enforceNow(context: Context, packageName: String) {
+        @Suppress("TooGenericExceptionCaught")
+        fun enforceNow(
+            context: Context,
+            packageName: String,
+        ) {
             val app = context.applicationContext
-            CoroutineScope(Dispatchers.IO).launch {
-                runCatching { Enforcer(app).onLimitReached(packageName) }
-                    .onFailure { Log.error(TAG, "could not enforce $packageName", it) }
+            receiverScope.launch {
+                try {
+                    Enforcer(app).onLimitReached(packageName)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.error(TAG, "could not enforce $packageName", e)
+                }
             }
         }
     }
@@ -62,31 +104,23 @@ class LimitReachedReceiver : BroadcastReceiver() {
  * device-limit check. Re-arms the next one through [Enforcer].
  */
 class BedtimeReceiver : BroadcastReceiver() {
-
-    // Broad catch is deliberate: onReceive must not throw, and the enforcer path
-    // throws undocumented RuntimeExceptions (not just SQLiteException).
-    @Suppress("TooGenericExceptionCaught")
-    override fun onReceive(context: Context, intent: Intent) {
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
         val app = context.applicationContext
-        val periodic = intent.getBooleanExtra(EXTRA_PERIODIC_CHECK, false)
-        val pending = goAsync()
-        CoroutineScope(Dispatchers.IO).launch {
-            try {
-                if (periodic) {
-                    // Budget check only: a plain reconcile (the device-spent transition is
-                    // notified inside it), never window-entry notices for a non-boundary.
-                    Enforcer(app).reconcile()
-                } else {
-                    // reconcile plus entry notifications for windows that just opened - not a
-                    // bare reconcile, or the child would never learn why apps just closed.
-                    // The midnight alarm also arrives here: reconcile prunes yesterday's
-                    // spent marks and re-arms observers for the new day.
-                    Enforcer(app).onWindowBoundary()
-                }
-            } catch (e: Exception) {
-                Log.error(TAG, "window boundary failed", e)
-            } finally {
-                pending?.finish()
+        val command = ParentalControlsIntentContract.parseWindowAlarmIntent(intent)
+        launchReceiverWork("window boundary failed") {
+            if (command.periodic) {
+                // Budget check only: a plain reconcile (the device-spent transition is
+                // notified inside it), never window-entry notices for a non-boundary.
+                Enforcer(app).reconcile()
+            } else {
+                // reconcile plus entry notifications for windows that just opened - not a
+                // bare reconcile, or the child would never learn why apps just closed.
+                // The midnight alarm also arrives here: reconcile prunes yesterday's
+                // spent marks and re-arms observers for the new day.
+                Enforcer(app).onWindowBoundary()
             }
         }
     }
@@ -102,7 +136,7 @@ class BedtimeReceiver : BroadcastReceiver() {
 }
 
 /** Extra marking a [BedtimeReceiver] broadcast as the periodic device-limit check. */
-const val EXTRA_PERIODIC_CHECK = "com.vayunmathur.parentalcontrols.extra.PERIODIC_CHECK"
+const val EXTRA_PERIODIC_CHECK = ParentalControlsIntentContract.EXTRA_PERIODIC_CHECK
 
 /**
  * Fired when the wall clock, date or timezone changes.
@@ -117,30 +151,15 @@ const val EXTRA_PERIODIC_CHECK = "com.vayunmathur.parentalcontrols.extra.PERIODI
  * removes the "change the clock and nothing notices" hole.
  */
 class TimeChangedReceiver : BroadcastReceiver() {
-
-    // Broad catch is deliberate: onReceive must not throw.
-    @Suppress("TooGenericExceptionCaught")
-    override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action !in TIME_CHANGE_ACTIONS) return
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
+        if (ParentalControlsIntentContract.parseTimeChangedIntent(intent) == null) return
         val app = context.applicationContext
-        val pending = goAsync()
-        CoroutineScope(Dispatchers.IO).launch {
-            try {
-                Enforcer(app).reconcile()
-            } catch (e: Exception) {
-                Log.error(TAG, "time-change reconcile failed", e)
-            } finally {
-                pending?.finish()
-            }
+        launchReceiverWork("time-change reconcile failed") {
+            Enforcer(app).reconcile()
         }
-    }
-
-    private companion object {
-        val TIME_CHANGE_ACTIONS = setOf(
-            Intent.ACTION_TIME_CHANGED,
-            Intent.ACTION_TIMEZONE_CHANGED,
-            Intent.ACTION_DATE_CHANGED,
-        )
     }
 }
 
@@ -156,21 +175,14 @@ class TimeChangedReceiver : BroadcastReceiver() {
  * audit in `parentalcontrols/AGENTS.md`.
  */
 class PackageReplacedReceiver : BroadcastReceiver() {
-
-    // Broad catch is deliberate: onReceive must not throw, for the same reason as above.
-    @Suppress("TooGenericExceptionCaught")
-    override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
+        if (ParentalControlsIntentContract.parsePackageReplacedIntent(intent) == null) return
         val app = context.applicationContext
-        val pending = goAsync()
-        CoroutineScope(Dispatchers.IO).launch {
-            try {
-                Enforcer(app).reconcile()
-            } catch (e: Exception) {
-                Log.error(TAG, "package-replaced reconcile failed", e)
-            } finally {
-                pending?.finish()
-            }
+        launchReceiverWork("package-replaced reconcile failed") {
+            Enforcer(app).reconcile()
         }
     }
 }
@@ -184,30 +196,19 @@ class PackageReplacedReceiver : BroadcastReceiver() {
  * reboot cannot hand back a spent budget.
  */
 class BootReceiver : BroadcastReceiver() {
-
-    // Broad catch is deliberate: onReceive must not throw, and the enforcer path
-    // throws undocumented RuntimeExceptions (not just SQLiteException).
-    @Suppress("TooGenericExceptionCaught")
-    override fun onReceive(context: Context, intent: Intent) {
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
         // BOOT_COMPLETED only, deliberately not LOCKED_BOOT_COMPLETED: before the first
         // unlock this app's credential-protected storage (the Room rules database and the
         // SharedPreferences state) is unavailable, so a locked-boot reconcile could only
         // fail. BOOT_COMPLETED is delivered after unlock, when enforcement can actually
         // be re-established.
-        if (intent.action != Intent.ACTION_BOOT_COMPLETED) {
-            return
-        }
+        if (ParentalControlsIntentContract.parseBootIntent(intent) == null) return
         val app = context.applicationContext
-        val pending = goAsync()
-        CoroutineScope(Dispatchers.IO).launch {
-            try {
-                Enforcer(app).reconcile()
-            } catch (e: Exception) {
-                Log.error(TAG, "boot reconcile failed", e)
-            } finally {
-                pending?.finish()
-            }
+        launchReceiverWork("boot reconcile failed") {
+            Enforcer(app).reconcile()
         }
     }
 }
-

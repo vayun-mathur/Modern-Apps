@@ -1,28 +1,23 @@
 package com.vayunmathur.parentalcontrols.platform
 
 import android.content.Context
-import androidx.core.content.edit
+import com.vayunmathur.parentalcontrols.data.ParentalControlsPrefs
 
 /**
  * The device-wide "Controls for this phone" master switch.
  *
- * Kept in SharedPreferences rather than Room: like [LimitState] it must be readable from a
- * broadcast receiver on the main thread before any coroutine exists, and it gates enforcement
- * at the top of [Enforcer.reconcile]. When off, nothing is blocked and no observers are armed.
- * Defaults to on so a freshly provisioned device enforces the parent's rules immediately.
+ * Kept in [ParentalControlsPrefs] rather than Room: like [LimitState] it must be readable from a
+ * broadcast receiver before any coroutine exists, and it gates enforcement at the top of
+ * [Enforcer.reconcile]. When off, nothing is blocked and no observers are armed. Defaults to on
+ * so a freshly provisioned device enforces the parent's rules immediately.
  */
 object SupervisionMaster {
+    fun isEnabled(context: Context): Boolean = ParentalControlsPrefs.get(context).isControlsEnabled()
 
-    private const val PREFS = "parentalcontrols_master"
-    private const val KEY_ENABLED = "controls_enabled"
-
-    fun isEnabled(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_ENABLED, true)
-
-    fun setEnabled(context: Context, enabled: Boolean) {
-        prefs(context).edit { putBoolean(KEY_ENABLED, enabled) }
+    fun setEnabled(
+        context: Context,
+        enabled: Boolean,
+    ) {
+        ParentalControlsPrefs.get(context).setControlsEnabled(enabled)
     }
-
-    private fun prefs(context: Context) =
-        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 }

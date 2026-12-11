@@ -23,19 +23,26 @@ private const val SETTINGS_PACKAGE = "com.android.settings"
  * The uid is the only part of an incoming [android.os.Message] that cannot be forged - `arg2`
  * carries a pid the client wrote itself - so the check is uid to package, never the reverse.
  */
-class SupervisionCaller(context: Context) {
-
+class SupervisionCaller(
+    context: Context,
+) {
     private val packageManager = context.packageManager
 
-    /** The Settings uid, resolved once; uids do not change while the system is running. */
-    private val settingsUid: Int? = runCatching {
-        // PackageInfoFlags.of is API 33+; on 31-32 the int-flags overload is the same query.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            packageManager.getPackageUid(SETTINGS_PACKAGE, PackageManager.PackageInfoFlags.of(0))
-        } else {
-            @Suppress("DEPRECATION") packageManager.getPackageUid(SETTINGS_PACKAGE, 0)
-        }
-    }.onFailure { Log.status(TAG, "could not resolve $SETTINGS_PACKAGE", it) }.getOrNull()
+    /**
+     * The Settings uid, resolved lazily on the IPC handler thread (never during `Service.onCreate`
+     * on the main thread); uids do not change while the system is running.
+     */
+    private val settingsUid: Int? by lazy {
+        runCatching {
+            // PackageInfoFlags.of is API 33+; on 31-32 the int-flags overload is the same query.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                packageManager.getPackageUid(SETTINGS_PACKAGE, PackageManager.PackageInfoFlags.of(0))
+            } else {
+                @Suppress("DEPRECATION")
+                packageManager.getPackageUid(SETTINGS_PACKAGE, 0)
+            }
+        }.onFailure { Log.status(TAG, "could not resolve $SETTINGS_PACKAGE", it) }.getOrNull()
+    }
 
     fun isSettings(uid: Int): Boolean {
         // The system itself is allowed: Settings runs as the system uid on some configurations,

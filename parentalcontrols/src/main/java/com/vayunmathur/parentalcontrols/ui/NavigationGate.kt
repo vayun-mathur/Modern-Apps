@@ -1,5 +1,9 @@
 package com.vayunmathur.parentalcontrols.ui
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.view.WindowManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -84,28 +88,63 @@ internal fun RechallengeEffect(
     backStack: NavBackStack<Route>,
 ) {
     DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_PAUSE ->
-                    if (pinVerified.value) backgroundedAfterContent.value = true
-                Lifecycle.Event.ON_RESUME -> if (backgroundedAfterContent.value) {
-                    backgroundedAfterContent.value = false
-                    pinVerified.value = false
-                    // Dismiss any transient child dialog (e.g. DailyLimitPickerDialog) over a
-                    // gated editor so it cannot remain open and mutate rules without re-verifying.
-                    if (backStack.last() == Route.DailyLimitPickerDialog && backStack.backStack.size > 1) {
-                        backStack.pop()
-                    }
-                    val top = backStack.last()
-                    PinGateTarget.forRoute(top)?.let { backStack.setLast(Route.PinGate(it)) }
+        val observer =
+            LifecycleEventObserver { _, event ->
+                when (event) {
+                    Lifecycle.Event.ON_PAUSE ->
+                        if (pinVerified.value) backgroundedAfterContent.value = true
+                    Lifecycle.Event.ON_RESUME ->
+                        if (backgroundedAfterContent.value) {
+                            backgroundedAfterContent.value = false
+                            pinVerified.value = false
+                            // Dismiss any transient child dialog (e.g. DailyLimitPickerDialog) over a
+                            // gated editor so it cannot remain open and mutate rules without re-verifying.
+                            if (backStack.last() == Route.DailyLimitPickerDialog && backStack.backStack.size > 1) {
+                                backStack.pop()
+                            }
+                            val top = backStack.last()
+                            PinGateTarget.forRoute(top)?.let { backStack.setLast(Route.PinGate(it)) }
+                        }
+                    else -> Unit
                 }
-                else -> Unit
             }
-        }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 }
+
+/**
+ * Keeps [WindowManager.LayoutParams.FLAG_SECURE] applied on the host activity window while
+ * [secure] is true (any PIN prompt or PIN setup route is on the stack), restoring the previous
+ * state on dispose so screenshots and Recents previews cannot capture parent PIN entry.
+ */
+@Composable
+internal fun SecureWindowEffect(
+    context: Context,
+    secure: Boolean,
+) {
+    DisposableEffect(context, secure) {
+        val window = context.findActivity()?.window
+        val hadFlag =
+            window != null &&
+                (window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE) != 0
+        if (secure && window != null && !hadFlag) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
+        onDispose {
+            if (secure && window != null && !hadFlag) {
+                window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            }
+        }
+    }
+}
+
+private tailrec fun Context.findActivity(): Activity? =
+    when (this) {
+        is Activity -> this
+        is ContextWrapper -> baseContext.findActivity()
+        else -> null
+    }
 
 /** Applies a route handed in from outside the host, through the gate when gated. */
 @Composable
@@ -120,23 +159,38 @@ internal fun ExternalRouteEffect(
 ) {
     LaunchedEffect(externalRoute) {
         val route = externalRoute ?: return@LaunchedEffect
+        val gatedTarget = PinGateTarget.forRoute(route)
         when {
             route == Route.Loading -> Unit
             route == Route.Dashboard ->
                 backStack.reset(if (hasLoaded) Route.Dashboard else Route.Loading)
-            PinGateTarget.forRoute(route) != null ->
-                requestGated(backStack, pin, pinVerified, pendingAfterSetup, PinGateTarget.forRoute(route)!!)
+            gatedTarget != null ->
+                requestGated(backStack, pin, pinVerified, pendingAfterSetup, gatedTarget)
             route == Route.PinSetup ->
                 if (pin.isSet()) {
                     pinVerified.value = false
-                    backStack.add(Route.PinGate(PinGateTarget.ManagePin))
+                    pushOrReplaceDetail(backStack, Route.PinGate(PinGateTarget.ManagePin))
                 } else {
                     requestSetup(backStack, pendingAfterSetup, null)
                 }
-            else -> backStack.add(route)
+            else -> pushOrReplaceDetail(backStack, route)
         }
         onExternalRouteConsumed()
     }
+}
+
+/**
+ * Pushes a detail/gate/setup destination, replacing any currently open detail pane above the
+ * dashboard so switching controls on a two-pane tablet never stacks stale editors.
+ */
+internal fun pushOrReplaceDetail(
+    backStack: NavBackStack<Route>,
+    route: Route,
+) {
+    if (backStack.backStack.lastOrNull() == Route.DailyLimitPickerDialog && backStack.backStack.size > 1) {
+        backStack.pop()
+    }
+    backStack.pushOrReplace(route) { it != Route.Dashboard && it != Route.Loading }
 }
 
 /** Opens [target] behind its gate, or behind PIN setup when no PIN exists yet. */
@@ -149,10 +203,10 @@ internal fun requestGated(
 ) {
     pinVerified.value = false
     if (pin.isSet()) {
-        backStack.add(Route.PinGate(target))
+        pushOrReplaceDetail(backStack, Route.PinGate(target))
     } else {
         pendingAfterSetup.value = target
-        backStack.add(Route.PinSetup)
+        pushOrReplaceDetail(backStack, Route.PinSetup)
     }
 }
 
@@ -163,17 +217,24 @@ internal fun requestSetup(
     after: PinGateTarget?,
 ) {
     pendingAfterSetup.value = after
-    backStack.add(Route.PinSetup)
+    pushOrReplaceDetail(backStack, Route.PinSetup)
 }
 
 /** Leaves a gate/setup destination: finishes the host at the graph root. */
-internal fun leaveGate(backStack: NavBackStack<Route>, onFinish: () -> Unit) {
+internal fun leaveGate(
+    backStack: NavBackStack<Route>,
+    onFinish: () -> Unit,
+) {
     if (backStack.backStack.size <= 1) onFinish() else backStack.pop()
 }
 
 /** Redirects an unverified gated entry back to its gate before it can render. */
 @Composable
-internal fun GateRedirect(pinVerified: Boolean, backStack: NavBackStack<Route>, target: PinGateTarget) {
+internal fun GateRedirect(
+    pinVerified: Boolean,
+    backStack: NavBackStack<Route>,
+    target: PinGateTarget,
+) {
     if (!pinVerified) {
         LaunchedEffect(Unit) { backStack.setLast(Route.PinGate(target)) }
     }

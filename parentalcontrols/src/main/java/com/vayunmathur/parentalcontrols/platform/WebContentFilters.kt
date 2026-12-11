@@ -1,14 +1,14 @@
 package com.vayunmathur.parentalcontrols.platform
 
 import android.content.Context
-import androidx.core.content.edit
+import com.vayunmathur.parentalcontrols.data.ParentalControlsPrefs
 
 /**
  * The "Filter explicit sites" preference behind the Web content filters row.
  *
- * Stored in SharedPreferences alongside the other on-device parental settings. Actual browser
- * enforcement is not wired from this app (it would need a supervision-aware browser); this keeps
- * the parent's choice so it can drive enforcement once a hook exists.
+ * Stored in [ParentalControlsPrefs] alongside the other on-device parental settings. Actual
+ * browser enforcement is not wired from this app (it would need a supervision-aware browser);
+ * this keeps the parent's choice so it can drive enforcement once a hook exists.
  *
  * ## Why there is no DNS-level filter here (hook audit)
  *
@@ -24,17 +24,12 @@ import androidx.core.content.edit
  * `ui/WebContentFiltersScreen.kt`.
  */
 object WebContentFilters {
+    fun isEnabled(context: Context): Boolean = ParentalControlsPrefs.get(context).isWebFilterEnabled()
 
-    private const val PREFS = "parentalcontrols_web_filters"
-    private const val KEY_ENABLED = "filter_explicit_sites"
-
-    fun isEnabled(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_ENABLED, false)
-
-    fun setEnabled(context: Context, enabled: Boolean) {
-        prefs(context).edit { putBoolean(KEY_ENABLED, enabled) }
+    fun setEnabled(
+        context: Context,
+        enabled: Boolean,
+    ) {
+        ParentalControlsPrefs.get(context).setWebFilterEnabled(enabled)
     }
-
-    private fun prefs(context: Context) =
-        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 }

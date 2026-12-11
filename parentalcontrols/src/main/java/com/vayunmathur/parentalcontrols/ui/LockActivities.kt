@@ -6,11 +6,23 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.DynamicTheme
+import com.vayunmathur.library.util.AppMessages
+import com.vayunmathur.parentalcontrols.R
+import com.vayunmathur.parentalcontrols.intents.ParentalControlsIntentContract
 import com.vayunmathur.parentalcontrols.platform.Enforcer
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+private const val TAG = "ParentalControlsLock"
 
 /**
  * Full-screen restriction notices, one per block reason.
@@ -25,22 +37,26 @@ import kotlinx.coroutines.launch
  * the secret is entered in exactly one place.
  */
 abstract class BaseLockActivity : ComponentActivity() {
-
     protected abstract val reason: Enforcer.BlockReason
 
     /** Null for device-wide (daily-limit) locks. */
     protected open val blockedPackage: String? = null
 
+    private var appLabel by mutableStateOf<String?>(null)
+
     private val bonusGate =
-        registerForActivityResult(
-            androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(),
-        ) { result ->
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             if (result.resultCode == PinGateActivity.RESULT_VERIFIED) grantBonus()
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val label = blockedPackage?.let { pkg -> packageLabel(pkg) }
+        val pkg = blockedPackage
+        if (pkg != null) {
+            lifecycleScope.launch {
+                appLabel = withContext(Dispatchers.IO) { packageLabel(pkg) }
+            }
+        }
         enableEdgeToEdge()
         // Lock screens show over the keyguard: the child meets the reason, not a home screen.
         setShowWhenLocked(true)
@@ -49,16 +65,23 @@ abstract class BaseLockActivity : ComponentActivity() {
             DynamicTheme {
                 LockScreen(
                     reason = reason,
-                    appLabel = label,
-                    actions = LockActions(
-                        onAskParent = {
-                            bonusGate.launch(Intent(this, PinGateActivity::class.java))
-                        },
-                        onClose = { finish() },
-                    ),
+                    appLabel = appLabel,
+                    actions =
+                        LockActions(
+                            onAskParent = { launchPinGate() },
+                            onClose = { finish() },
+                        ),
                 )
             }
         }
+    }
+
+    private fun launchPinGate() {
+        runCatching { bonusGate.launch(Intent(this, PinGateActivity::class.java)) }
+            .onFailure {
+                Log.error(TAG, "could not open PIN gate for bonus grant", it)
+                AppMessages.show(getString(R.string.pin_gate_unavailable))
+            }
     }
 
     private fun packageLabel(blockedPackage: String): String? =
@@ -67,12 +90,23 @@ abstract class BaseLockActivity : ComponentActivity() {
             packageManager.getApplicationLabel(info).toString()
         }.getOrNull()
 
+    @Suppress("TooGenericExceptionCaught")
     private fun grantBonus() {
-        lifecycleScope.launch(Dispatchers.IO) {
-            // Enforcer.onBonusGranted also clears the package's spent mark — without that
-            // the extended budget was armed but the app stayed blocked (audit fix).
-            Enforcer(this@BaseLockActivity).onBonusGranted(blockedPackage, BONUS_MINUTES)
-            finish()
+        val pkg = blockedPackage
+        lifecycleScope.launch {
+            try {
+                // Enforcer.onBonusGranted also clears the package's spent mark so the extended
+                // budget immediately reopens the app.
+                withContext(Dispatchers.IO) {
+                    Enforcer(applicationContext).onBonusGranted(pkg, BONUS_MINUTES)
+                }
+                finish()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.error(TAG, "could not grant bonus time", e)
+                AppMessages.show(getString(R.string.bonus_grant_failed))
+            }
         }
     }
 
@@ -81,10 +115,13 @@ abstract class BaseLockActivity : ComponentActivity() {
         /** Minutes each on-device bonus grant adds. Matches the smallest fixed limit choice. */
         const val BONUS_MINUTES = 15
 
-        const val EXTRA_PACKAGE = "com.vayunmathur.parentalcontrols.extra.BLOCKED_PACKAGE"
+        const val EXTRA_PACKAGE = ParentalControlsIntentContract.EXTRA_BLOCKED_PACKAGE
 
-        fun intent(context: Context, activity: Class<out BaseLockActivity>, blockedPackage: String?): Intent =
-            Intent(context, activity).putExtra(EXTRA_PACKAGE, blockedPackage)
+        fun intent(
+            context: Context,
+            activity: Class<out BaseLockActivity>,
+            blockedPackage: String?,
+        ): Intent = Intent(context, activity).putExtra(EXTRA_PACKAGE, blockedPackage)
     }
 }
 
@@ -92,21 +129,21 @@ abstract class BaseLockActivity : ComponentActivity() {
 class BedtimeLockActivity : BaseLockActivity() {
     override val reason = Enforcer.BlockReason.Bedtime
     override val blockedPackage: String?
-        get() = intent.getStringExtra(EXTRA_PACKAGE)
+        get() = ParentalControlsIntentContract.parseBlockedPackage(intent)
 }
 
 /** Shown for downtime-blocked apps. Allowed-list apps never land here. */
 class DowntimeLockActivity : BaseLockActivity() {
     override val reason = Enforcer.BlockReason.Downtime
     override val blockedPackage: String?
-        get() = intent.getStringExtra(EXTRA_PACKAGE)
+        get() = ParentalControlsIntentContract.parseBlockedPackage(intent)
 }
 
 /** Shown for school-time-blocked apps. Allowed learning apps never land here. */
 class SchoolTimeLockActivity : BaseLockActivity() {
     override val reason = Enforcer.BlockReason.SchoolTime
     override val blockedPackage: String?
-        get() = intent.getStringExtra(EXTRA_PACKAGE)
+        get() = ParentalControlsIntentContract.parseBlockedPackage(intent)
 }
 
 /** Shown when the device-wide daily budget is spent. Bonus extends today for everything. */
@@ -119,5 +156,5 @@ class DailyLimitLockActivity : BaseLockActivity() {
 class AppLimitLockActivity : BaseLockActivity() {
     override val reason = Enforcer.BlockReason.AppLimit
     override val blockedPackage: String?
-        get() = intent.getStringExtra(EXTRA_PACKAGE)
+        get() = ParentalControlsIntentContract.parseBlockedPackage(intent)
 }
