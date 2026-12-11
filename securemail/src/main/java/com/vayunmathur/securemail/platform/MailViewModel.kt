@@ -20,9 +20,9 @@ import com.vayunmathur.securemail.data.MailRepository
 import com.vayunmathur.securemail.data.OutboxMessage
 import com.vayunmathur.securemail.data.SenderKeys
 import com.vayunmathur.securemail.data.StoredMessage
+import com.vayunmathur.securemail.data.StoredMessagePreview
 import com.vayunmathur.securemail.domain.mail.AddressValidator
 import com.vayunmathur.securemail.domain.mail.KeyLookupPolicy
-import com.vayunmathur.securemail.domain.mail.MessageEnvelope
 import com.vayunmathur.securemail.domain.mail.MimeCodec
 import com.vayunmathur.securemail.domain.pgp.PgpCrypto
 import com.vayunmathur.securemail.network.KeyLookupHttp
@@ -32,6 +32,9 @@ import com.vayunmathur.securemail.service.MailSocketService
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -99,6 +102,59 @@ class MailViewModel(
      */
     fun folderMessages(folder: MailFolder) = repo.messageDao().observeFolder(folder)
 
+    private val loadedLock = Any()
+    private var hasLoadedSettings = false
+    private var hasLoadedInbox = false
+    private var inboxCollectionStarted = false
+    private val _hasLoaded = MutableStateFlow(false)
+    private val _inboxMessages = MutableStateFlow<List<StoredMessagePreview>>(emptyList())
+
+    /**
+     * Flips true once initial account settings (DataStore) and, when onboarded
+     * and unlocked, initial Inbox messages (Room) have emitted at least once
+     * (even when empty), so [Route.Loading] never flashes Onboarding or
+     * "No mail yet.".
+     */
+    val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
+
+    /** Hydrated INBOX messages; populated before [hasLoaded] resolves to Inbox. */
+    val inboxMessages: StateFlow<List<StoredMessagePreview>> = _inboxMessages.asStateFlow()
+
+    private fun updateHasLoadedLocked() {
+        val ready = hasLoadedSettings && (!state.onboarded || state.locked || hasLoadedInbox)
+        if (ready) {
+            _hasLoaded.value = true
+        }
+    }
+
+    /** Starts collecting the INBOX folder stream into [inboxMessages] once. */
+    internal fun ensureInboxLoaded() {
+        val shouldLaunch = synchronized(loadedLock) {
+            if (inboxCollectionStarted) {
+                false
+            } else {
+                inboxCollectionStarted = true
+                true
+            }
+        }
+        if (!shouldLaunch) return
+        viewModelScope.launch(Dispatchers.IO) {
+            repo.messageDao().observeFolder(MailFolder.INBOX).collect { list ->
+                _inboxMessages.value = list
+                synchronized(loadedLock) {
+                    hasLoadedInbox = true
+                    updateHasLoadedLocked()
+                }
+            }
+        }
+    }
+
+    internal fun setHasLoadedForTest(loaded: Boolean) {
+        synchronized(loadedLock) {
+            _hasLoaded.value = loaded
+        }
+    }
+
     // ------------------------------------------------------------------
     // Compose draft: recipients survive picker navigation (ViewModel, not
     // local remember — the form is disposed when the picker opens).
@@ -161,20 +217,9 @@ class MailViewModel(
         }
     }
 
-    /** Moves messages to Trash (local vault only). */
-
-    /** Moves messages to [folder]; also the undo for a Trash move. */
-
-    /** Restores trashed messages to the Inbox. */
-
-    /** Permanently deletes messages (local only). */
-
-
     internal fun io(block: suspend () -> Unit) {
         viewModelScope.launch(Dispatchers.IO) { block() }
     }
-
-    /** Permanently deletes everything in Trash (local only). */
 
     /**
      * In-memory S2K passphrase for the PGP secret ring. Sealed in
@@ -219,12 +264,20 @@ class MailViewModel(
     init {
         config.settings
             .onEach { s ->
+                val nextLocked = if (!s.isConfigured) false else state.locked
                 state = state.copy(
                     address = s.address,
                     fingerprintHex = s.fingerprintHex,
                     onboarded = s.isConfigured,
-                    locked = if (!s.isConfigured) false else state.locked,
+                    locked = nextLocked,
                 )
+                if (s.isConfigured && !nextLocked) {
+                    ensureInboxLoaded()
+                }
+                synchronized(loadedLock) {
+                    hasLoadedSettings = true
+                    updateHasLoadedLocked()
+                }
             }
             .launchIn(viewModelScope)
         // Live relay status: the socket flips this directly, so the UI never
@@ -342,6 +395,7 @@ class MailViewModel(
             activity,
             onSuccess = {
                 state = state.copy(locked = false)
+                if (state.onboarded) ensureInboxLoaded()
                 onUnlocked()
             },
             onFailure = { message ->
@@ -349,6 +403,7 @@ class MailViewModel(
                     locked = true,
                     error = message ?: "Unlock to read your mail.",
                 )
+                synchronized(loadedLock) { updateHasLoadedLocked() }
                 onLocked()
             },
         )
@@ -358,7 +413,10 @@ class MailViewModel(
     fun unlock(activity: FragmentActivity) {
         unlockDatabaseWithBiometrics(
             activity,
-            onSuccess = { state = state.copy(locked = false, error = null) },
+            onSuccess = {
+                state = state.copy(locked = false, error = null)
+                if (state.onboarded) ensureInboxLoaded()
+            },
             onFailure = { message ->
                 state = state.copy(error = message ?: "Unlock to read your mail.")
             },
@@ -730,46 +788,5 @@ class MailViewModel(
     fun dismissMessages() {
         state = state.copy(message = null, error = null, exportArmor = null)
     }
-
 }
-
-/** Moves messages to the trash folder. */
-fun MailViewModel.moveToTrash(ids: List<String>) = moveTo(ids, MailFolder.TRASH)
-
-/** Moves messages to [folder]. */
-fun MailViewModel.moveTo(ids: List<String>, folder: MailFolder) = io { repo.messageDao().moveTo(ids, folder) }
-
-/** Restores messages from trash to the inbox. */
-fun MailViewModel.restoreFromTrash(ids: List<String>) = moveTo(ids, MailFolder.INBOX)
-
-/** Permanently deletes messages. */
-fun MailViewModel.deleteForever(ids: List<String>) = io { repo.messageDao().deleteAll(ids) }
-
-/** Sets the read flag on messages. */
-fun MailViewModel.setRead(ids: List<String>, read: Boolean) = io { repo.messageDao().setRead(ids, read) }
-
-/** Marks one message read. */
-fun MailViewModel.markRead(id: String) = io { repo.messageDao().markRead(id) }
-
-    /** Extracts the raw PGP bytes from an RFC 3156 multipart/encrypted envelope. */
-/** Extracts the raw PGP bytes from an RFC 3156 multipart/encrypted envelope. */
-private fun extractPgpPayload(envelope: ByteArray): ByteArray? {
-        val b64 = MimeCodec.extractPgpPayloadB64(envelope) ?: return null
-        return try {
-            Base64.decode(b64, Base64.DEFAULT)
-        } catch (_: IllegalArgumentException) {
-            null
-        }
-    }
-/** The list-display envelope for a stored message. */
-fun MailViewModel.envelopeOf(stored: StoredMessage): MessageEnvelope = MessageEnvelope(
-        id = stored.id,
-        from = stored.from,
-        to = runCatching {
-            stored.toJson.split(",").map { it.trim() }.filter { it.isNotEmpty() }
-        }.getOrDefault(listOf(state.address)),
-        dateMillis = stored.dateMillis,
-        messageId = stored.messageId,
-        unencrypted = stored.unencrypted,
-    )
 

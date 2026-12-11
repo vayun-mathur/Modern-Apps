@@ -73,7 +73,13 @@ class RouteTest {
     @Test fun `sealed route serializer round trips every variant`() {
         val json = Json { ignoreUnknownKeys = true }
         val routes: List<Route> = listOf(
-            Route.Onboarding, Route.Lock, Route.Inbox(), Route.Inbox(MailFolder.TRASH), Route.Out, Route.Settings,
+            Route.Loading,
+            Route.Onboarding,
+            Route.Lock,
+            Route.Inbox(),
+            Route.Inbox(MailFolder.TRASH),
+            Route.Out,
+            Route.Settings,
             Route.Composer(to = "a@x.org", subject = "S", draftId = "d1"),
             Route.Reader("m-1"),
         )

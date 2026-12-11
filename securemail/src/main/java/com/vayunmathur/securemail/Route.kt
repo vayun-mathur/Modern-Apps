@@ -7,6 +7,10 @@ import kotlinx.serialization.Serializable
 /** Contract for route. */
 @Serializable
 sealed interface Route : NavKey {
+    /** Startup placeholder shown while initial account, lock, and inbox state hydrates. */
+    @Serializable
+    data object Loading : Route
+
     /** Singleton holding onboarding state and operations. */
     @Serializable
     data object Onboarding : Route

@@ -14,6 +14,7 @@ import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.ListDetailPage
 import com.vayunmathur.library.util.ListPage
+import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.SiblingPage
 import com.vayunmathur.library.util.rememberNavBackStack
 import com.vayunmathur.securemail.data.MailFolder
@@ -40,6 +41,15 @@ internal fun EntryProviderScope<Route>.mainEntries(
     folderActions: FolderActions,
     context: android.content.Context,
 ) {
+    entry<Route.Loading>(metadata = LoadingPage()) {
+        SecureMailLoadingScreen(
+            onCompose = {
+                if (state.onboarded && !state.locked) {
+                    folderActions.onCompose()
+                }
+            },
+        )
+    }
     entry<Route.Onboarding> {
         OnboardingScreen(
             state = state,
@@ -63,8 +73,13 @@ internal fun EntryProviderScope<Route>.mainEntries(
         )
     }
     entry<Route.Inbox>(metadata = ListPage() + SiblingPage()) { route ->
-        val folderFlow = remember(route.folder) { viewModel.folderMessages(route.folder) }
-        val folderMessages by folderFlow.collectAsState(emptyList())
+        val folderMessages = if (route.folder == MailFolder.INBOX) {
+            LaunchedEffect(viewModel) { viewModel.ensureInboxLoaded() }
+            viewModel.inboxMessages.collectAsState().value
+        } else {
+            val folderFlow = remember(route.folder) { viewModel.folderMessages(route.folder) }
+            folderFlow.collectAsState(emptyList()).value
+        }
         InboxScreen(
             state = state,
             folder = route.folder,
@@ -294,6 +309,7 @@ internal fun EntryProviderScope<Route>.outEntry(viewModel: MailViewModel, backSt
 
 /** The bottom-bar tab for the top route, or null when the bar should hide (reader, composer, gates). */
 internal fun currentTab(top: Route): MailTab? = when (top) {
+    Route.Loading -> MailTab.INBOX
     is Route.Inbox -> top.folder.tab()
     Route.Out -> MailTab.OUT
     Route.Settings -> MailTab.SETTINGS
@@ -301,6 +317,7 @@ internal fun currentTab(top: Route): MailTab? = when (top) {
 }
 
 internal fun selectTab(tab: MailTab, backStack: NavBackStack<Route>) {
+    if (backStack.last() == Route.Loading) return
     val target: Route = when (tab) {
         MailTab.OUT -> Route.Out
         MailTab.SETTINGS -> Route.Settings

@@ -44,8 +44,31 @@ class NavigationTest {
 
     private fun viewModel(store: FakeMailStore) = MailViewModel(app, store)
 
+    @Test fun `navigation shows loading screen with bottom bar until initial state loads`() {
+        val vm = viewModel(FakeMailStore())
+        val deadline = System.currentTimeMillis() + 5_000
+        while (!vm.hasLoaded.value && System.currentTimeMillis() < deadline) {
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            Thread.sleep(20)
+        }
+        assertTrue(vm.hasLoaded.value)
+        vm.setHasLoadedForTest(false)
+        rule.setContent { Navigation(vm) }
+        rule.waitForIdle()
+        rule.onNodeWithText("Inbox").assertExists()
+        rule.onNodeWithText("Set up SecureMail").assertDoesNotExist()
+        rule.onNodeWithText("No mail yet.").assertDoesNotExist()
+        vm.setHasLoadedForTest(true)
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodesWithText("Set up SecureMail").fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNodeWithText("Set up SecureMail").assertExists()
+    }
+
     @Test fun `navigation without an initial route lands on onboarding`() {
-        rule.setContent { Navigation(viewModel(FakeMailStore())) }
+        val vm = viewModel(FakeMailStore())
+        rule.setContent { Navigation(vm) }
+        rule.waitUntil(timeoutMillis = 5_000) { vm.hasLoaded.value }
         rule.onNodeWithText("Set up SecureMail").assertExists()
         rule.onNodeWithText("Your address").assertExists()
     }
@@ -56,7 +79,11 @@ class NavigationTest {
             store.messages.upsert(message("n1", "Nav inbox one", MailFolder.INBOX))
             store.messages.upsert(message("n2", "Spam one", MailFolder.SPAM))
         }
-        rule.setContent { Navigation(viewModel(store), initialRoute = Route.Inbox(MailFolder.INBOX)) }
+        val vm = viewModel(store)
+        rule.setContent { Navigation(vm, initialRoute = Route.Inbox(MailFolder.INBOX)) }
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodesWithText("Nav inbox one").fetchSemanticsNodes().isNotEmpty()
+        }
         rule.onNodeWithText("Nav inbox one").assertExists()
         rule.onNodeWithText("Inbox").assertExists()
     }
@@ -68,7 +95,11 @@ class NavigationTest {
             store.messages.upsert(message("n2", "Spam one", MailFolder.SPAM))
             store.messages.upsert(message("n3", "Trash one", MailFolder.TRASH))
         }
-        rule.setContent { Navigation(viewModel(store), initialRoute = Route.Inbox(MailFolder.SPAM)) }
+        val vm = viewModel(store)
+        rule.setContent { Navigation(vm, initialRoute = Route.Inbox(MailFolder.SPAM)) }
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodesWithText("Spam one").fetchSemanticsNodes().isNotEmpty()
+        }
         rule.onNodeWithText("Spam one").assertExists()
         rule.onNodeWithText("Spam").assertExists()
     }
@@ -79,7 +110,11 @@ class NavigationTest {
             store.messages.upsert(message("n1", "Nav inbox one", MailFolder.INBOX))
             store.messages.upsert(message("n3", "Trash one", MailFolder.TRASH))
         }
-        rule.setContent { Navigation(viewModel(store), initialRoute = Route.Inbox(MailFolder.TRASH)) }
+        val vm = viewModel(store)
+        rule.setContent { Navigation(vm, initialRoute = Route.Inbox(MailFolder.TRASH)) }
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodesWithText("Trash one").fetchSemanticsNodes().isNotEmpty()
+        }
         rule.onNodeWithText("Trash one").assertExists()
         rule.onNodeWithText("Trash").assertExists()
     }
@@ -93,7 +128,11 @@ class NavigationTest {
                 OutboxMessage(toJson = "ada@example.org", subject = "Nav queued", body = "b", createdMillis = 1),
             )
         }
-        rule.setContent { Navigation(viewModel(store), initialRoute = Route.Out) }
+        val vm = viewModel(store)
+        rule.setContent { Navigation(vm, initialRoute = Route.Out) }
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodesWithText("Nav draft").fetchSemanticsNodes().isNotEmpty()
+        }
         rule.onNodeWithText("Nav draft").assertExists()
         rule.onNodeWithText("Nav queued").assertExists()
         rule.onNode(hasScrollAction()).performScrollToNode(hasText("Nav sent"))
@@ -106,6 +145,9 @@ class NavigationTest {
         runBlocking { store.messages.upsert(message("r1", "Nav reader", MailFolder.INBOX)) }
         val viewModel = viewModel(store)
         rule.setContent { Navigation(viewModel, initialRoute = Route.Reader("r1")) }
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodesWithText("Nav reader").fetchSemanticsNodes().isNotEmpty()
+        }
         rule.onNodeWithText("Nav reader").assertExists()
         rule.onNodeWithText("Body of r1", substring = true).assertExists()
         rule.onNodeWithText("Reply").assertExists()
@@ -117,7 +159,11 @@ class NavigationTest {
     }
 
     @Test fun `navigation reader route for a missing message shows not found`() {
-        rule.setContent { Navigation(viewModel(FakeMailStore()), initialRoute = Route.Reader("ghost")) }
+        val vm = viewModel(FakeMailStore())
+        rule.setContent { Navigation(vm, initialRoute = Route.Reader("ghost")) }
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodesWithText("Message not found.").fetchSemanticsNodes().isNotEmpty()
+        }
         rule.onNodeWithText("Message not found.").assertExists()
     }
 
@@ -128,6 +174,9 @@ class NavigationTest {
                 viewModel,
                 initialRoute = Route.Composer(to = "ada@example.org, bob@example.org", subject = "Seeded", body = "Seed body"),
             )
+        }
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodesWithText("Seeded").fetchSemanticsNodes().isNotEmpty()
         }
         rule.onNodeWithText("ada@example.org").assertExists()
         rule.onNodeWithText("bob@example.org").assertExists()
@@ -143,7 +192,11 @@ class NavigationTest {
                 MailIdentity("me@maemail.org", "", "pub", "AA", "sec", isPrimary = true, createdMillis = 1),
             )
         }
-        rule.setContent { Navigation(viewModel(store), initialRoute = Route.Settings) }
+        val vm = viewModel(store)
+        rule.setContent { Navigation(vm, initialRoute = Route.Settings) }
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodesWithText("me@maemail.org", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
         assertTrue(rule.onAllNodesWithText("Settings").fetchSemanticsNodes().isNotEmpty())
         rule.onNodeWithText("me@maemail.org", substring = true).assertExists()
         rule.onNodeWithText("Primary", substring = true).assertExists()

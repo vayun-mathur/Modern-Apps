@@ -289,4 +289,15 @@ class MetadataPreviews {
             )
         }
     }
+
+    @PreviewTest
+    @Preview(name = "11-loading", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview11Loading() {
+        DynamicTheme(darkTheme = true) {
+            WithBottomBar(MailTab.INBOX) {
+                SecureMailLoadingScreen(onCompose = {})
+            }
+        }
+    }
 }
