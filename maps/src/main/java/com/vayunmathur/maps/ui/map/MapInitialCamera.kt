@@ -10,6 +10,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
@@ -56,7 +57,7 @@ fun rememberInitialCamera(viewModel: SelectedFeatureViewModel): CameraState {
     val sheetRoute by viewModel.sheetRoute.collectAsState()
     val selectedFeature = sheetRoute
     val pendingFocus by viewModel.pendingFocus.collectAsState()
-    var centeredOnFix by remember { mutableStateOf(false) }
+    var centeredOnFix by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(userPosition, selectedFeature, pendingFocus) {
         if (centeredOnFix) return@LaunchedEffect
         if (userPosition.latitude == 0.0 && userPosition.longitude == 0.0) return@LaunchedEffect

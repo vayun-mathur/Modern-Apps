@@ -12,9 +12,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconMic
 import com.vayunmathur.library.ui.rememberPermissionRequest
+import com.vayunmathur.maps.R
 
 /**
  * Mic button (P8) that launches the SYSTEM speech recognizer — the platform
@@ -55,7 +59,9 @@ fun VoiceSearchButton(onResult: (String) -> Unit, modifier: Modifier = Modifier)
             override fun onRmsChanged(rmsdB: Float) {}
             override fun onBufferReceived(buffer: ByteArray?) {}
             override fun onEndOfSpeech() {}
-            override fun onError(error: Int) {}
+            override fun onError(error: Int) {
+                com.vayunmathur.library.log.Log.debug("VoiceSearch", "speech recognition error $error")
+            }
             override fun onPartialResults(partialResults: Bundle?) {}
             override fun onEvent(eventType: Int, params: Bundle?) {}
         })
@@ -66,14 +72,19 @@ fun VoiceSearchButton(onResult: (String) -> Unit, modifier: Modifier = Modifier)
             )
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
         }
-        recognizer.startListening(intent)
+        runCatching { recognizer.startListening(intent) }
+            .onFailure { com.vayunmathur.library.log.Log.status("VoiceSearch", "startListening failed", it) }
     }
 
     val requestMic = rememberPermissionRequest(Manifest.permission.RECORD_AUDIO) { granted ->
         if (granted) startListening()
     }
 
-    IconButton(onClick = requestMic, modifier = modifier) {
+    val voiceLabel = stringResource(R.string.voice_search)
+    IconButton(
+        onClick = requestMic,
+        modifier = modifier.semantics { contentDescription = voiceLabel },
+    ) {
         IconMic()
     }
 }

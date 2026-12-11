@@ -8,10 +8,6 @@ import com.vayunmathur.library.wearlink.conduit.ConduitSync
 import com.vayunmathur.library.wearlink.maps.WearMapsProtocol
 import com.vayunmathur.maps.platform.FormFactor
 import com.vayunmathur.maps.platform.WearMapsSync
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
 
 /**
  * Decides whether an incoming intent is this app's sync trigger and,
@@ -59,14 +55,8 @@ class ConduitSyncTriggerReceiver : BroadcastReceiver() {
                 intent.getStringExtra(ConduitSync.EXTRA_APP_ID),
             ) {
                 val pending = goAsync()
-                val appContext = context.applicationContext
-                val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-                scope.launch {
-                    try {
-                        WearMapsSync.triggerPush(appContext)
-                    } finally {
-                        pending.finish()
-                    }
+                WearMapsSync.triggerPushAsync(context.applicationContext) {
+                    pending.finish()
                 }
             }
         if (!handled) return

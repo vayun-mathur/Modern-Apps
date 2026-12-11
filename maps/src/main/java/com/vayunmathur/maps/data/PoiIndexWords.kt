@@ -42,12 +42,15 @@ internal fun poiQueryKey(query: String): ByteArray {
     return ByteArray(raw.size) { asciiLowerW(raw[it]).toByte() }
 }
 
-internal fun PoiIndex.Mapped.entryOrdinal(i: Int): Int =
-    nameIdx!!.getInt(PoiIndex.NAME_INDEX_HEADER_BYTES + INT_SLOT_BYTES * i)
+internal fun PoiIndex.Mapped.entryOrdinal(i: Int): Int {
+    val idx = nameIdx ?: return -1
+    return idx.getInt(PoiIndex.NAME_INDEX_HEADER_BYTES + INT_SLOT_BYTES * i)
+}
 
 internal fun PoiIndex.Mapped.entryWordIdx(i: Int): Int {
+    val idx = nameIdx ?: return 0
     val off = PoiIndex.NAME_INDEX_HEADER_BYTES + INT_SLOT_BYTES * entryCount + i
-    return nameIdx!!.get(off).toInt() and WORD_BYTE_MASK
+    return idx.get(off).toInt() and WORD_BYTE_MASK
 }
 
 /**

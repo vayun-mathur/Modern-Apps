@@ -81,7 +81,8 @@ class MainActivity : MaActivity() {
         routedToWear = FormFactor.isWatch(this)
         super.onCreate(savedInstanceState)
         if (routedToWear) {
-            startActivity(Intent(this, WearMainActivity::class.java))
+            runCatching { startActivity(Intent(this, WearMainActivity::class.java)) }
+                .onFailure { Log.error(TAG, "WearMainActivity launch failed", it) }
             finish()
         }
     }
@@ -333,8 +334,9 @@ class MainActivity : MaActivity() {
                 OfflineRouterRoadRoutes.getRouteForMode(applicationContext, route, origin, mode)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
-            } catch (_: Exception) {
-                Log.status(TAG, "navigateTo: routing failed"); null
+            } catch (expected: Exception) {
+                Log.error(TAG, "navigateTo: routing failed", expected)
+                null
             }
             if (computed == null) {
                 Log.status(TAG, "navigateTo: no route ($mode) to $destName; opening place instead")

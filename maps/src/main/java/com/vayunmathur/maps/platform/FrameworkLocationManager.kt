@@ -185,11 +185,12 @@ class FrameworkLocationManager(context: Context) : SensorEventListener {
         // live fix. Any last-known beats no position at all, so no staleness
         // filter here — recency filtering is for the live stream only.
         lastKnownLocation()?.let { location ->
-            lastFix = Fix(
+            val initialFix = Fix(
                 fromGps = location.provider == LocationManager.GPS_PROVIDER,
                 accuracyM = if (location.hasAccuracy()) location.accuracy else 0f,
                 elapsedRealtimeNanos = location.elapsedRealtimeNanos,
             )
+            lastFix = initialFix
             lastLocation = location
             val heading = if (location.hasBearing()) location.bearing else currentHeading
             val point = GeoPoint(location.longitude, location.latitude)
@@ -198,8 +199,8 @@ class FrameworkLocationManager(context: Context) : SensorEventListener {
             positionHold = PositionHold(
                 drawn = point,
                 average = point,
-                accuracyM = lastFix!!.accuracyM,
-                sinceNanos = lastFix!!.elapsedRealtimeNanos,
+                accuracyM = initialFix.accuracyM,
+                sinceNanos = initialFix.elapsedRealtimeNanos,
             )
             val speedMps = if (location.hasSpeed()) location.speed else 0f
             onUpdate?.invoke(point, heading, speedMps)

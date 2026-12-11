@@ -15,6 +15,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -52,7 +53,7 @@ fun StreetViewScreen(initialPano: StreetViewPano, onClose: () -> Unit) {
     // Where to open the next panorama, so a step keeps the viewer facing the way
     // they were already going. Null for the first pano, which opens at the
     // capture heading.
-    var carriedYaw by remember { mutableStateOf<Float?>(null) }
+    var carriedYaw by rememberSaveable { mutableStateOf<Float?>(null) }
 
     val camera = rememberPanoramaCameraState()
     val scope = rememberCoroutineScope()

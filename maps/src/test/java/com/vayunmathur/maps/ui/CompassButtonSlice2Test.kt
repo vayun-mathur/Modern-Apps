@@ -24,33 +24,33 @@ class CompassButtonSlice2Test {
     @Test
     fun `at north-up the button hides itself`() {
         rule.setContent { CompassButton(bearing = 0.0, onResetNorth = {}) }
-        rule.onNodeWithContentDescription("Compass").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Reset map to north").assertDoesNotExist()
     }
 
     @Test
     fun `a sub-degree bearing still counts as north-up`() {
         rule.setContent { CompassButton(bearing = 0.9, onResetNorth = {}) }
-        rule.onNodeWithContentDescription("Compass").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Reset map to north").assertDoesNotExist()
     }
 
     @Test
     fun `a rotated map shows the compass`() {
         var resets = 0
         rule.setContent { CompassButton(bearing = 45.0, onResetNorth = { resets++ }) }
-        rule.onNodeWithContentDescription("Compass").assertIsDisplayed()
-        rule.onNodeWithContentDescription("Compass").performClick()
+        rule.onNodeWithContentDescription("Reset map to north").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Reset map to north").performClick()
         assertEquals(1, resets)
     }
 
     @Test
     fun `a 359-degree bearing reads as minus one and shows the compass`() {
         rule.setContent { CompassButton(bearing = 359.0, onResetNorth = {}) }
-        rule.onNodeWithContentDescription("Compass").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Reset map to north").assertIsDisplayed()
     }
 
     @Test
     fun `a negative bearing shows the compass`() {
         rule.setContent { CompassButton(bearing = -45.0, onResetNorth = {}) }
-        rule.onNodeWithContentDescription("Compass").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Reset map to north").assertIsDisplayed()
     }
 }

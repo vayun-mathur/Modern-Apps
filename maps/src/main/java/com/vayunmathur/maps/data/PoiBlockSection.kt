@@ -109,7 +109,7 @@ internal class PoiBlockSection private constructor(
         dup.position(start.toInt())
         dup.get(input)
         val out = ByteArray(want)
-        val inflater = INFLATER.get()!!
+        val inflater = INFLATER.get() ?: Inflater(true).also { INFLATER.set(it) }
         inflater.reset()
         inflater.setInput(input)
         var n = 0

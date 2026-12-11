@@ -23,14 +23,14 @@ class LayersButtonSlice2Test {
     @Test
     fun `the button shows`() {
         rule.setContent { LayersButton(onClick = {}) }
-        rule.onNodeWithContentDescription("Style").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Map layers").assertIsDisplayed()
     }
 
     @Test
     fun `tapping it opens the sheet`() {
         var clicks = 0
         rule.setContent { LayersButton(onClick = { clicks++ }) }
-        rule.onNodeWithContentDescription("Style").performClick()
+        rule.onNodeWithContentDescription("Map layers").performClick()
         assertEquals(1, clicks)
     }
 }

@@ -87,6 +87,7 @@ object WearMapsSync {
      */
     private const val GEOMETRY_MAX_FEATURES = 320
     private const val TRIGGER_PUSH_BIND_TIMEOUT_MS = 5_000L
+    private const val TRIGGER_PUSH_TOTAL_TIMEOUT_MS = 9_000L
     private const val PERSISTED_FIX_TIMEOUT_MS = 250L
     private const val ROUTE_PUBLISH_THROTTLE_MS = 5_000L
 
@@ -198,6 +199,32 @@ object WearMapsSync {
         }
         publishRegion(appContext, force = true)
         publishRoute(appContext, force = true)
+    }
+
+    /**
+     * Launch [triggerPush] on [WearMapsSync]'s managed IO scope with a hard timeout
+     * (under the BroadcastReceiver 10 s ANR ceiling), always invoking [onComplete]
+     * in `finally` so `PendingResult.finish()` can never leak.
+     */
+    fun triggerPushAsync(
+        context: Context,
+        timeoutMs: Long = TRIGGER_PUSH_TOTAL_TIMEOUT_MS,
+        onComplete: () -> Unit,
+    ) {
+        val appContext = context.applicationContext
+        scope.launch {
+            try {
+                withTimeoutOrNull(timeoutMs) {
+                    triggerPush(appContext)
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (expected: Exception) {
+                Log.error(TAG, "triggerPushAsync failed", expected)
+            } finally {
+                onComplete()
+            }
+        }
     }
 
     internal suspend fun handleLinkState(appContext: Context, linkState: WearLinkState) {

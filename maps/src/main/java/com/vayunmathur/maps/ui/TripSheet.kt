@@ -178,7 +178,11 @@ private fun TripStopRow(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier.fillMaxWidth().clickable { onStopTap(stop) }.padding(vertical = 6.dp)
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable { onStopTap(stop) }
+            .padding(vertical = 6.dp)
             .alpha(departedStopAlpha(stop.departsMillis, now)),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,

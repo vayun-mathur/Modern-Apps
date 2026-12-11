@@ -7,6 +7,8 @@ import androidx.compose.runtime.produceState
 import androidx.core.net.toUri
 import com.vayunmathur.library.intents.taxi.RideEstimateRequest
 import com.vayunmathur.library.intents.taxi.RideEstimateResult
+import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.CancellationException
 
 /**
  * Byte-for-byte mirror of the deep-link half of taxi's `RideHandoffContract`.
@@ -105,9 +107,14 @@ object RideEstimateClient {
                     result.etaMinutes.takeIf { it >= 0 },
                 )
             }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: MissingAppException) {
+            null
         } catch (_: SecurityException) {
             null
-        } catch (_: Exception) {
+        } catch (expected: Exception) {
+            Log.status("RideEstimateClient", "estimate lookup failed", expected)
             null
         }
     }

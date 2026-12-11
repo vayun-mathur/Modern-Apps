@@ -75,6 +75,9 @@ class NavMapScreen(carContext: CarContext) : Screen(carContext) {
             }
 
             override fun onDestroy(owner: LifecycleOwner) {
+                runCatching {
+                    carContext.getCarService(AppManager::class.java).setSurfaceCallback(null)
+                }
                 renderer.destroy()
                 scope.cancel()
             }

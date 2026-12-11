@@ -2,6 +2,7 @@ package com.vayunmathur.maps.ui.dialogs
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.ConfirmDialog
 import com.vayunmathur.library.util.DataStoreUtils
 import com.vayunmathur.library.util.NavBackStack
@@ -9,8 +10,10 @@ import com.vayunmathur.maps.R
 import com.vayunmathur.maps.Route
 import com.vayunmathur.maps.data.MapPreferences
 import com.vayunmathur.maps.platform.MapSettingsViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /**
@@ -74,10 +77,18 @@ fun googleServicesEnabled(ds: DataStoreUtils): Boolean =
         MapPreferences.DEFAULT_GOOGLE_SERVICES,
     )
 
+private val consentWriteScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
 /** Record an explicit choice without going through the ViewModel (tests, previews). */
 fun recordGoogleConsent(ds: DataStoreUtils, enabled: Boolean) {
-    CoroutineScope(Dispatchers.IO).launch {
-        ds.setBoolean(MapPreferences.KEY_GOOGLE_SERVICES, enabled)
-        ds.setBoolean(MapPreferences.KEY_GOOGLE_CONSENT_ASKED, true)
+    consentWriteScope.launch {
+        try {
+            ds.setBoolean(MapPreferences.KEY_GOOGLE_SERVICES, enabled)
+            ds.setBoolean(MapPreferences.KEY_GOOGLE_CONSENT_ASKED, true)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (expected: Exception) {
+            Log.error("GoogleConsent", "failed to persist consent choice", expected)
+        }
     }
 }

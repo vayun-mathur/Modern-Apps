@@ -135,7 +135,8 @@ object StreetViewDataSource {
             fetchNearest(lat, lng)
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
-        } catch (_: Exception) {
+        } catch (expected: Exception) {
+            com.vayunmathur.library.log.Log.status("StreetView", "nearest lookup failed", expected)
             null
         }
         synchronized(cache) {
@@ -155,7 +156,8 @@ object StreetViewDataSource {
             fetchPano(panoId)
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
-        } catch (_: Exception) {
+        } catch (expected: Exception) {
+            com.vayunmathur.library.log.Log.status("StreetView", "byPano lookup failed", expected)
             null
         }
         synchronized(cache) { cache[panoId] = pano }
@@ -334,15 +336,10 @@ object StreetViewDataSource {
 
     /** Per-level [h, w] (nested one deeper) → (w, h), or null when unusable. */
     private fun levelDim(lvl: JsonElement): Pair<Int, Int>? {
-        val h = lvl.at(0, 0).int()
-        val w = lvl.at(0, 1).int()
-        if (hasSize(w, h)) return w!! to h!!
-        return null
+        val h = lvl.at(0, 0).int() ?: return null
+        val w = lvl.at(0, 1).int() ?: return null
+        return if (w > 0 && h > 0) w to h else null
     }
-
-    /** Whether [w]/[h] are both present and positive. */
-    private fun hasSize(w: Int?, h: Int?): Boolean =
-        w != null && h != null && w > 0 && h > 0
 
     /** Local-graph neighbours: nearest pano per direction bucket. */
     private fun panoLinks(

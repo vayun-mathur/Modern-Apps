@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,7 +58,7 @@ fun ParkingSheet(
     onNoteChange: (String) -> Unit,
 ) {
     val focusManager = LocalFocusManager.current
-    var note by remember(spot.timestamp) { mutableStateOf(spot.note ?: "") }
+    var note by rememberSaveable(spot.timestamp) { mutableStateOf(spot.note ?: "") }
     val savedAt = remember(spot.timestamp) {
         java.text.DateFormat
             .getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT)

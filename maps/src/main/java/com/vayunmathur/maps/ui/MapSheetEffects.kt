@@ -119,7 +119,8 @@ internal fun MapSheetEffects(
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
-            } catch (_: Exception) {
+            } catch (expected: Exception) {
+                com.vayunmathur.library.log.Log.status("MapSheetEffects", "admin label parse failed", expected)
                 null
             }
         }

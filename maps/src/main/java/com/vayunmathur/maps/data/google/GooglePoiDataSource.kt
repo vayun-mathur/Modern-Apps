@@ -120,7 +120,8 @@ object GooglePoiDataSource {
             fetchUncached(name, lat, lon)
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
-        } catch (_: Exception) {
+        } catch (expected: Exception) {
+            com.vayunmathur.library.log.Log.status("GooglePoi", "fetch failed", expected)
             Outcome.Failed
         }
         return when (outcome) {
@@ -193,7 +194,8 @@ object GooglePoiDataSource {
             NetworkClient.performRequest(url = url, headers = REQUEST_HEADERS, useSystemTrust = true)
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
-        } catch (_: Exception) {
+        } catch (expected: Exception) {
+            com.vayunmathur.library.log.Log.status("GooglePoi", "HTTP request failed", expected)
             return null
         }
         return if (resp.isSuccess) resp.body else null

@@ -447,4 +447,16 @@
     <string name="car_no_results">No results found.</string>
     <string name="car_searching">Searching\u2026</string>
     <string name="car_route_failed">No route found.</string>
+    <!-- MapPage: content description for resetting a rotated map back to north-up. -->
+    <string name="compass_reset_north">Reset map to north</string>
+    <!-- NavigationOverlay: north-up toggle when north-up mode is active. -->
+    <string name="nav_compass_north_up">North-up map</string>
+    <!-- NavigationOverlay: north-up toggle when heading-up mode is active. -->
+    <string name="nav_compass_heading_up">Heading-up map</string>
+    <!-- VoiceSearchButton: content description for voice search microphone button. -->
+    <string name="voice_search">Voice search</string>
+    <!-- SpeedWidget: TalkBack description for posted speed limit sign. %1$d=speed limit, %2$s=unit -->
+    <string name="speed_limit_desc">Speed limit <xliff:g id="limit" example="55">%1$d</xliff:g> <xliff:g id="unit" example="mph">%2$s</xliff:g></string>
+    <!-- LaneGuidance: TalkBack description for the lane guidance strip. -->
+    <string name="lane_guidance_desc">Lane guidance</string>
 </resources>

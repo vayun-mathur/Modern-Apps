@@ -184,6 +184,7 @@ golden-JSON tests in this module pin the shared code's wire format.
 - com/vayunmathur/maps/ui/nav/SpeedWidget.kt
 - com/vayunmathur/maps/ui/nav/RouteShield.kt
 - com/vayunmathur/maps/ui/nav/ArrivalSummary.kt
+- com/vayunmathur/maps/ui/nav/NavigationOverlayCards.kt
 - com/vayunmathur/maps/ui/nav/StepsSheet.kt
 - com/vayunmathur/maps/ui/nav/ElevationChart.kt
 ### ui/streetview/ + ui/settings/ + ui/theme/

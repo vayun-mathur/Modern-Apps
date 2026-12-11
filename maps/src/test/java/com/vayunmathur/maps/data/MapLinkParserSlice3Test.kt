@@ -204,4 +204,13 @@ class MapLinkParserSlice3Test {
         assertTrue(MapLink(lat = 1.0, lng = null).hasTarget.not())
         assertTrue(MapLink(lat = 1.0, lng = 2.0).hasTarget)
     }
+
+    @Test
+    fun `oversized links are rejected and long queries are bounded`() {
+        val huge = "geo:0,0?q=" + "a".repeat(5000)
+        assertNull(MapLinkParser.parse(huge))
+        val longQuery = "geo:0,0?q=" + "b".repeat(400)
+        val parsed = MapLinkParser.parse(longQuery)
+        assertEquals(256, parsed?.query?.length)
+    }
 }

@@ -1,8 +1,7 @@
 package com.vayunmathur.maps.data.transit
 
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.network.NetworkClient
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.net.URLEncoder
 import java.time.Instant
 import java.time.OffsetDateTime
@@ -47,8 +46,10 @@ data class DeparturesResult(
     val fetchedAtMillis: Long?,
 )
 
+/** Online live-departure board source backed by Transitous/MOTIS via `api.maproj.org`. */
 object TransitousDataSource {
 
+    private const val TAG = "Transitous"
     private const val BASE_URL = "https://api.maproj.org/api/transit"
 
     /** Cap departures requested per board so a busy hub stays scrollable. */
@@ -104,7 +105,8 @@ object TransitousDataSource {
             NetworkClient.getJson<MotisStoptimes>(url, REQUEST_HEADERS)
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
-        } catch (_: Exception) {
+        } catch (expected: Exception) {
+            Log.status(TAG, "stoptimes fetch failed for $stopId", expected)
             null
         }
     }
@@ -142,7 +144,8 @@ object TransitousDataSource {
             fetchStoptimes(stopId)
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
-        } catch (_: Exception) {
+        } catch (expected: Exception) {
+            Log.status(TAG, "stoptimes fetch failed for $stopId", expected)
             null
         } ?: run {
                 synchronized(failureAt) { failureAt[stopId] = System.currentTimeMillis() }
@@ -159,16 +162,6 @@ object TransitousDataSource {
     /** Last-good board without fetching, or unavailable when none exists. For known-offline callers. */
     fun cachedResult(stopId: String): DeparturesResult = staleResult(stopId)
         ?: DeparturesResult(emptyList(), stale = false, unavailable = true, fetchedAtMillis = null)
-
-    private suspend fun fetchDepartures(stopId: String): List<Departure> = withContext(Dispatchers.IO) {
-        // Proxied via self-hosted (same object-singleton shape as the retired Google fetchers):
-        // server forwards to api.transitous.org/api/v1/stoptimes with a short cache.
-        // arriveBy is fixed false server-side — the only value this client uses.
-        val url = "$BASE_URL/stoptimes" +
-            "?stopId=${enc(stopId)}&n=$DEPARTURE_COUNT"
-        val resp: MotisStoptimes = NetworkClient.getJson(url, REQUEST_HEADERS)
-        resp.stopTimes.mapNotNull { it.toDeparture() }
-    }
 
     /** Map a MOTIS stoptime → app [Departure]; drop entries with no usable
      *  departure time. Delay is realtime − scheduled in whole minutes. */

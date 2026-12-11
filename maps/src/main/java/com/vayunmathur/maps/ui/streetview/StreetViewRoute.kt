@@ -32,8 +32,9 @@ fun StreetViewRoute(lat: Double, lon: Double, onClose: () -> Unit) {
         resolved = true
         if (pano == null) onClose()
     }
+    val currentPano = pano
     when {
-        pano != null -> StreetViewScreen(initialPano = pano!!, onClose = onClose)
+        currentPano != null -> StreetViewScreen(initialPano = currentPano, onClose = onClose)
         !resolved -> Box(Modifier.fillMaxSize().background(Color.Black)) {
             Text(stringResource(R.string.loading), color = Color.White, modifier = Modifier.align(Alignment.Center))
         }

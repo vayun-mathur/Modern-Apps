@@ -56,25 +56,39 @@ object MapLinkParser {
     /** Camera zoom range honoured from links; junk ignored. */
     private const val MIN_ZOOM = 1.0
     private const val MAX_ZOOM = 21.0
+    /** Upper bounds for untrusted external link input to prevent regex/decode DoS. */
+    private const val MAX_LINK_CHARS = 4096
+    private const val MAX_QUERY_CHARS = 256
     private val PLACE_PATH = Regex("""/place/([^/@?]+)""")
     private val SEARCH_PATH = Regex("""/search/([^/@?]+)""")
 
     fun parse(raw: String): MapLink? {
+        if (raw.isEmpty() || raw.length > MAX_LINK_CHARS) return null
         val link = runCatching {
             when {
                 raw.startsWith("geo:", ignoreCase = true) -> parseGeo(raw)
                 raw.startsWith("google.navigation:", ignoreCase = true) -> parseNavigation(raw)
-                "/maps" in raw || "maps.google" in raw ||
-                    "maps.app.goo.gl" in raw || "goo.gl/maps" in raw -> parseMaps(raw)
+                isMapsWebUrl(raw) -> parseMaps(raw)
                 else -> null
             }
-        }.getOrNull()
-        val sanitized = link?.let { l ->
-            val validCoords = l.lat != null && l.lng != null &&
-                l.lat in -90.0..90.0 && l.lng in -180.0..180.0
-            if (validCoords) l else l.copy(lat = null, lng = null)
+        }.getOrNull() ?: return null
+        return sanitize(link)
+    }
+
+    private fun isMapsWebUrl(raw: String): Boolean =
+        "/maps" in raw || "maps.google" in raw || "maps.app.goo.gl" in raw || "goo.gl/maps" in raw
+
+    private fun sanitize(link: MapLink): MapLink? {
+        val validCoords = link.lat != null && link.lng != null &&
+            link.lat.isFinite() && link.lng.isFinite() &&
+            link.lat in -90.0..90.0 && link.lng in -180.0..180.0
+        val boundedQuery = link.query?.trim()?.take(MAX_QUERY_CHARS)?.takeIf { it.isNotEmpty() }
+        val sanitized = if (validCoords) {
+            link.copy(query = boundedQuery)
+        } else {
+            link.copy(query = boundedQuery, lat = null, lng = null)
         }
-        return sanitized?.takeIf { it.hasTarget }
+        return sanitized.takeIf { it.hasTarget }
     }
 
     private fun parseGeo(raw: String): MapLink {

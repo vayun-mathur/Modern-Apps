@@ -31,16 +31,16 @@ private fun PoiIndex.Mapped.gridUsable(): Boolean =
     spatial != null && cellCount > 0 && minOf(cols, cellE7) > 0
 
 /** The [i]th entry of the ascending populated-cell-id array. */
-private fun PoiIndex.Mapped.cellIdAt(i: Int): Int =
-    spatial!!.getInt(PoiIndex.SPATIAL_HEADER_BYTES + CELL_SLOT_BYTES * i)
+private fun cellIdAt(grid: java.nio.ByteBuffer, i: Int): Int =
+    grid.getInt(PoiIndex.SPATIAL_HEADER_BYTES + CELL_SLOT_BYTES * i)
 
 /** Index of the first populated cell whose id is >= [cellId], or [PoiIndex.Mapped.cellCount]. */
-private fun PoiIndex.Mapped.cellLowerBound(cellId: Int): Int {
+private fun PoiIndex.Mapped.cellLowerBound(grid: java.nio.ByteBuffer, cellId: Int): Int {
     var lo = 0
     var hi = cellCount
     while (lo < hi) {
         val mid = (lo + hi) ushr 1
-        if (cellIdAt(mid) < cellId) lo = mid + 1 else hi = mid
+        if (cellIdAt(grid, mid) < cellId) lo = mid + 1 else hi = mid
     }
     return lo
 }
@@ -61,12 +61,13 @@ internal fun PoiIndex.Mapped.forEachCellInBox(
     onCell: (cellIndex: Int) -> Boolean,
 ) {
     if (!gridUsable()) return
+    val grid = spatial ?: return
     val c0 = col(minLonE7)
     val c1 = col(maxLonE7)
     for (r in row(minLatE7)..row(maxLatE7)) {
         val last = r.toLong() * cols + c1
-        var ci = cellLowerBound((r.toLong() * cols + c0).coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
-        while (ci < cellCount && cellIdAt(ci) <= last) {
+        var ci = cellLowerBound(grid, (r.toLong() * cols + c0).coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
+        while (ci < cellCount && cellIdAt(grid, ci) <= last) {
             if (!onCell(ci)) return
             ci++
         }
@@ -86,12 +87,13 @@ internal fun PoiIndex.Mapped.forEachGridOrdinal(
     maxLonE7: Int,
     visit: (ordinal: Int) -> Boolean,
 ) {
+    val grid = spatial ?: return
     forEachCellInBox(minLatE7, maxLatE7, minLonE7, maxLonE7) { ci ->
-        var k = cellOff(ci).coerceIn(0, count)
-        val end = cellOff(ci + 1).coerceIn(k, count)
+        var k = cellOff(grid, ci).coerceIn(0, count)
+        val end = cellOff(grid, ci + 1).coerceIn(k, count)
         var go = true
         while (go && k < end) {
-            val ordinal = gridOrdinal(k)
+            val ordinal = gridOrdinal(grid, k)
             if (ordinal in 0 until count) go = visit(ordinal)
             k++
         }
@@ -100,15 +102,15 @@ internal fun PoiIndex.Mapped.forEachGridOrdinal(
 }
 
 /** CSR prefix entry [i], i.e. where cell `i`'s ordinals begin. */
-private fun PoiIndex.Mapped.cellOff(i: Int): Int =
-    spatial!!.getInt(
-        PoiIndex.SPATIAL_HEADER_BYTES + CELL_SLOT_BYTES * cellCount + CELL_SLOT_BYTES * i
+private fun PoiIndex.Mapped.cellOff(grid: java.nio.ByteBuffer, i: Int): Int =
+    grid.getInt(
+        PoiIndex.SPATIAL_HEADER_BYTES + CELL_SLOT_BYTES * cellCount + CELL_SLOT_BYTES * i,
     )
 
-private fun PoiIndex.Mapped.gridOrdinal(k: Int): Int =
-    spatial!!.getInt(
+private fun PoiIndex.Mapped.gridOrdinal(grid: java.nio.ByteBuffer, k: Int): Int =
+    grid.getInt(
         PoiIndex.SPATIAL_HEADER_BYTES + CELL_SLOT_BYTES * cellCount +
-            CELL_SLOT_BYTES * (cellCount + 1) + CELL_SLOT_BYTES * k
+            CELL_SLOT_BYTES * (cellCount + 1) + CELL_SLOT_BYTES * k,
     )
 
 internal fun PoiIndex.Mapped.forEachInCells(

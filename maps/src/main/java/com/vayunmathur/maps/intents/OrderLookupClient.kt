@@ -6,7 +6,9 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.produceState
 import com.vayunmathur.library.intents.fooddelivery.OrderLookupRequest
 import com.vayunmathur.library.intents.fooddelivery.OrderLookupResult
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.maps.data.SpecificFeature
+import kotlinx.coroutines.CancellationException
 
 /** Package of the MA fooddelivery app. */
 private const val FOODDELIVERY_PACKAGE = "com.vayunmathur.fooddelivery"
@@ -45,9 +47,14 @@ object OrderLookupClient {
             } else {
                 OrderInfo(true, result.deepLink.ifBlank { null })
             }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: MissingAppException) {
+            null
         } catch (_: SecurityException) {
             null
-        } catch (_: Exception) {
+        } catch (expected: Exception) {
+            Log.status("OrderLookupClient", "order lookup failed", expected)
             null
         }
     }

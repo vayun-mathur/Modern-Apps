@@ -60,8 +60,11 @@ internal object OfflineRouterTrafficFetch {
                 val payload = fetchTrafficPayload(minLat, minLon, maxLat, maxLon, packedSquare)
                     ?: return@block
                 processTrafficPayload(payload, packedSquare)
-            } catch (_: Exception) {
-                Log.error("TRAFFIC_DATA", "fetchTrafficData ERROR")
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                OfflineRouter.finishTrafficFetch(packedSquare)
+                throw e
+            } catch (expected: Exception) {
+                Log.error("TRAFFIC_DATA", "fetchTrafficData ERROR", expected)
                 OfflineRouter.finishTrafficFetch(packedSquare)
             }
             Log.dev("TRAFFIC_DATA", "fetchTrafficData END: packed=$packedSquare")

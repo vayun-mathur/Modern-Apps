@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -18,6 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.ExternalIntents
@@ -63,8 +67,10 @@ internal fun PlaceActionRow(
             shape = RoundedCornerShape(percent = 50),
             modifier = Modifier
                 .weight(1.3f)
+                .heightIn(min = 48.dp)
                 .clip(RoundedCornerShape(percent = 50))
-                .clickable(onClick = requestDirections),
+                .clickable(role = Role.Button, onClick = requestDirections)
+                .semantics(mergeDescendants = true) {},
         ) {
             Row(
                 Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
@@ -123,8 +129,10 @@ private fun PlaceAction(
 ) {
     androidx.compose.foundation.layout.Column(
         modifier
+            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
             .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) {}
             .padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),

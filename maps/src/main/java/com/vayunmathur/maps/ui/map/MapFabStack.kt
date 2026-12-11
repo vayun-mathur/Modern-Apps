@@ -13,6 +13,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import com.vayunmathur.library.map.CameraState
 import com.vayunmathur.library.ui.FloatingActionButton
@@ -114,7 +116,11 @@ fun BoxScope.MapFabStack(
             // Parking memory (P9): with no saved spot a tap saves the current location; with one,
             // it recenters and opens the sheet ("find my car"). Both live in [onParking] because
             // which one happens depends on state this component does not own.
-            FloatingActionButton(onClick = onParking) {
+            val parkingLabel = stringResource(MapsR.string.parking_title)
+            FloatingActionButton(
+                onClick = onParking,
+                modifier = Modifier.semantics { contentDescription = parkingLabel },
+            ) {
                 Text(stringResource(MapsR.string.parking_pin_glyph))
             }
             FloatingActionButton(onClick = onMyLocation) {

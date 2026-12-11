@@ -316,7 +316,10 @@ fun rememberRailLines(
                         lat = stop.lat,
                         lon = stop.lon,
                     )
-                } catch (_: Exception) {
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (expected: Exception) {
+                    com.vayunmathur.library.log.Log.status("RailLines", "stopLines failed", expected)
                     emptyList()
                 }
                 fetchedStop = stopKey

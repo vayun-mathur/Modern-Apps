@@ -15,11 +15,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.maps.R
 import com.vayunmathur.maps.data.PostedLimit
 import com.vayunmathur.maps.ui.theme.SpeedSign
 import kotlin.math.roundToInt
@@ -50,6 +54,8 @@ fun SpeedWidget(
     val limitValue = postedLimit?.let { if (useMph) it.mph else it.kmh }
     val over = limitValue != null && speed > limitValue + 2
 
+    val unitLabel = if (useMph) "mph" else "km/h"
+    val speedLabel = "${speed.toString().coerceAtMostLength()} $unitLabel"
     Row(
         modifier,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -63,7 +69,8 @@ fun SpeedWidget(
                     if (over) SpeedSign.ring else MaterialTheme.colorScheme.surface,
                     CircleShape,
                 )
-                .size(64.dp),
+                .size(64.dp)
+                .semantics(mergeDescendants = true) { contentDescription = speedLabel },
             contentAlignment = Alignment.Center,
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -74,7 +81,7 @@ fun SpeedWidget(
                     color = if (over) Color.White else MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    if (useMph) "mph" else "km/h",
+                    unitLabel,
                     fontSize = 9.sp,
                     color = if (over) Color.White else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                 )
@@ -91,6 +98,7 @@ fun SpeedWidget(
         // an outer ring would paint under the red one, and a larger box would make the widget
         // change size with the theme.
         if (limitValue != null) {
+            val limitDesc = stringResource(R.string.speed_limit_desc, limitValue, unitLabel)
             Box(
                 Modifier
                     .shadow(4.dp, CircleShape)
@@ -103,7 +111,8 @@ fun SpeedWidget(
                         }
                     )
                     .background(SpeedSign.disc, CircleShape)
-                    .border(4.dp, SpeedSign.ring, CircleShape),
+                    .border(4.dp, SpeedSign.ring, CircleShape)
+                    .semantics(mergeDescendants = true) { contentDescription = limitDesc },
                 contentAlignment = Alignment.Center,
             ) {
                 Text(

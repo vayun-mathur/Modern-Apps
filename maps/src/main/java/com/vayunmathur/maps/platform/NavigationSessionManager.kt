@@ -240,16 +240,35 @@ object NavigationSessionManager {
             return
         }
 
-        if (locationManager == null) {
-            locationManager = appContext.getSystemService(Context.LOCATION_SERVICE) as LocationManager
-        }
-        if (sensorManager == null) {
-            sensorManager = appContext.getSystemService(Context.SENSOR_SERVICE) as SensorManager
-        }
+        stopLocationCollection()
 
-        val lm = locationManager!!
-        val sm = sensorManager!!
+        val lm = locationManager
+            ?: (appContext.getSystemService(Context.LOCATION_SERVICE) as? LocationManager)?.also {
+                locationManager = it
+            }
+        if (lm == null) {
+            _state.value = NavState.Failed(appContext.getString(R.string.nav_error_no_location))
+            return
+        }
+        val sm = sensorManager
+            ?: (appContext.getSystemService(Context.SENSOR_SERVICE) as? SensorManager)?.also {
+                sensorManager = it
+            }
 
+        registerLocationUpdates(lm)
+        if (sm != null) registerCompassSensors(sm)
+
+        // Seed an initial fix from the last known location so the UI doesn't
+        // sit on Starting until the next GPS tick.
+        runCatching {
+            val last = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER)
+                ?: lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
+            last?.let { handleLocation(it) }
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun registerLocationUpdates(lm: LocationManager) {
         val locListener = object : LocationListener {
             override fun onLocationChanged(location: Location) {
                 handleLocation(location)
@@ -283,7 +302,9 @@ object NavigationSessionManager {
                 )
             }
         }.onFailure { Log.error(TAG, "Network requestLocationUpdates failed", it) }
+    }
 
+    private fun registerCompassSensors(sm: SensorManager) {
         // Compass fusion for the stationary case (start-of-route, traffic stop).
         val sensorListener = object : SensorEventListener {
             private val accel = FloatArray(3)
@@ -310,14 +331,6 @@ object NavigationSessionManager {
         }
         sm.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD)?.also {
             sm.registerListener(sensorListener, it, SensorManager.SENSOR_DELAY_UI)
-        }
-
-        // Seed an initial fix from the last known location so the UI doesn't
-        // sit on Starting until the next GPS tick.
-        runCatching {
-            val last = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER)
-                ?: lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
-            last?.let { handleLocation(it) }
         }
     }
 
@@ -415,37 +428,45 @@ object NavigationSessionManager {
                 OfflineRouterRoadRoutes.getRouteMulti(appContext, routeFeature, from, mode)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
-            } catch (_: Exception) {
+            } catch (expected: Exception) {
+                Log.error(TAG, "recalc error", expected)
                 null
             }
+            applyRecalcResult(newRoute)
+        }
+    }
 
-            var applied = false
-            synchronized(stateLock) {
-                if (_state.value is NavState.Idle || _state.value is NavState.Arrived ||
-                    _state.value is NavState.Failed
-                ) {
-                    return@synchronized
-                }
-                if (newRoute == null) {
-                    Log.status(TAG, "recalc failed")
-                    if (recalcAttempts >= MAX_RECALC_ATTEMPTS) {
-                        _state.value = NavState.Failed(appContext.getString(R.string.nav_error_recalc_failed))
-                    } else {
-                        offRouteSinceMs = null
-                    }
-                    return@synchronized
-                }
-                _session.value = _session.value.copy(route = newRoute)
-                polylineIndex = PolylineIndex(newRoute)
-                lastSegmentIndex = 0
-                offRouteSinceMs = null
-                recalcAttempts = 0
-                applied = true
+    private fun applyRecalcResult(newRoute: RouteService.Route?) {
+        var applied = false
+        var failed = false
+        synchronized(stateLock) {
+            if (_state.value is NavState.Idle || _state.value is NavState.Arrived ||
+                _state.value is NavState.Failed
+            ) {
+                return@synchronized
             }
-            if (applied && newRoute != null) {
-                NavigationTts.reset()
-                Log.status(TAG, "recalc succeeded; new route ${newRoute.distanceMeters}m / ${newRoute.step.size} steps")
+            if (newRoute == null) {
+                Log.status(TAG, "recalc failed")
+                if (recalcAttempts >= MAX_RECALC_ATTEMPTS) {
+                    _state.value = NavState.Failed(appContext.getString(R.string.nav_error_recalc_failed))
+                    failed = true
+                } else {
+                    offRouteSinceMs = null
+                }
+                return@synchronized
             }
+            _session.value = _session.value.copy(route = newRoute)
+            polylineIndex = PolylineIndex(newRoute)
+            lastSegmentIndex = 0
+            offRouteSinceMs = null
+            recalcAttempts = 0
+            applied = true
+        }
+        if (failed) {
+            stopLocationCollection()
+        } else if (applied && newRoute != null) {
+            NavigationTts.reset()
+            Log.status(TAG, "recalc succeeded; new route ${newRoute.distanceMeters}m / ${newRoute.step.size} steps")
         }
     }
 }

@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -28,6 +29,7 @@ import com.vayunmathur.library.ui.draggableHandle
 import com.vayunmathur.library.ui.rememberReorderableLazyListState
 import com.vayunmathur.library.ui.verticalShape
 import com.vayunmathur.library.ui.animatedDp
+import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.maps.data.SpecificFeature
 import com.vayunmathur.maps.ui.theme.MapChromeMetrics
 import com.vayunmathur.maps.R as MapsR
@@ -58,9 +60,10 @@ fun WaypointList(
         onReorder(route.copy(waypoints = reordered))
     })
 
+    val widthMod = if (isExpandedWidth()) Modifier.widthIn(max = WIDE_WAYPOINT_LIST_MAX_WIDTH) else Modifier
     LazyColumn(
         state = listState,
-        modifier = modifier.padding(MapChromeMetrics.chromeMargin).fillMaxWidth(),
+        modifier = modifier.then(widthMod).padding(MapChromeMetrics.chromeMargin).fillMaxWidth(),
     ) {
         itemsIndexed(
             route.waypoints,
@@ -107,3 +110,6 @@ fun WaypointList(
         }
     }
 }
+
+/** Max width for the floating waypoint list on expanded (tablet/desktop) windows. */
+private val WIDE_WAYPOINT_LIST_MAX_WIDTH = 480.dp

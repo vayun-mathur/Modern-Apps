@@ -105,7 +105,9 @@ fun RouteSheet(
     // would make every `when` across TravelMode's thirteen consumers non-exhaustive. So
     // its selection lives here, and picking it leaves the mode on DRIVE — a ride follows
     // the driving route, which is what the map is already drawing.
-    var rideshareSelected by remember { androidx.compose.runtime.mutableStateOf(false) }
+    var rideshareSelected by androidx.compose.runtime.saveable.rememberSaveable {
+        androidx.compose.runtime.mutableStateOf(false)
+    }
     val showRideshare = rideshareSelected && rideshareOffered
 
     Column(modifier) {

@@ -17,8 +17,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -92,7 +92,7 @@ fun ContactAddressButton(
 
     // A whole-contact URI whose postal read was refused for lack of READ_CONTACTS;
     // retried once the permission is granted. Null while nothing is pending.
-    var pendingContact by remember { mutableStateOf<Uri?>(null) }
+    var pendingContact by rememberSaveable { mutableStateOf<Uri?>(null) }
 
     // Deliver the resolved address(es): none → no-op; one → use it; several → let
     // the user pick the specific one (never collapse to the first) in the

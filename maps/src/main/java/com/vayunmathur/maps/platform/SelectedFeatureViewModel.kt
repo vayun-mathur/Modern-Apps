@@ -323,7 +323,12 @@ class SelectedFeatureViewModel(application: Application): AndroidViewModel(appli
                         OfflineRouterRoadRoutes.getRouteForMode(application, routeFeature, pos, mode)
                     } catch (e: kotlinx.coroutines.CancellationException) {
                         throw e
-                    } catch (_: Exception) {
+                    } catch (expected: Exception) {
+                        com.vayunmathur.library.log.Log.status(
+                            "SelectedFeatureVM",
+                            "route planning failed for $mode",
+                            expected,
+                        )
                         null
                     } ?: RouteService.EmptyRoute()
 

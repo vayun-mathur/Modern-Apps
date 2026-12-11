@@ -28,6 +28,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -44,6 +46,7 @@ import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.TextField
 import com.vayunmathur.library.ui.TextFieldDefaults
 import com.vayunmathur.library.util.round
@@ -174,7 +177,11 @@ private fun SearchField(
                 ContactAddressButton(onAddress = { actions.pickContactAddress(it) }, onShowChooser = onShowContactChooser)
                 VoiceSearchButton(onResult = { actions.setQuery(it) })
             } else {
-                IconButton({ actions.setQuery("") }) { IconClose() }
+                val clearLabel = stringResource(UiR.string.clear)
+                IconButton(
+                    onClick = { actions.setQuery("") },
+                    modifier = Modifier.semantics { contentDescription = clearLabel },
+                ) { IconClose() }
             }
         }
     }
@@ -262,14 +269,9 @@ private fun RecentsList(recents: List<String>, actions: SearchActions, modifier:
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Text(
-                    stringResource(UiR.string.clear),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier
-                        .clickable { actions.clearRecents() }
-                        .padding(horizontal = Spacing.sm, vertical = Spacing.xs),
-                )
+                TextButton(onClick = { actions.clearRecents() }) {
+                    Text(stringResource(UiR.string.clear))
+                }
             }
         }
         items(recents, key = { it }) { recent ->

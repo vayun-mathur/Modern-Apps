@@ -10,6 +10,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.IconLaneLeftRight
 import com.vayunmathur.library.ui.IconLaneThroughLeft
@@ -18,6 +21,7 @@ import com.vayunmathur.library.ui.IconLaneThroughRight
 import com.vayunmathur.library.ui.IconLaneThroughSlightLeft
 import com.vayunmathur.library.ui.IconLaneThroughSlightRight
 import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.maps.R
 import com.vayunmathur.maps.ui.iconContent
 import com.vayunmathur.maps.domain.RouteService
 import com.vayunmathur.maps.domain.RouteService.API.Maneuver
@@ -44,8 +48,10 @@ fun LaneGuidance(
     // One literal drives both the cell and the glyph inside it, so they cannot
     // drift apart.
     val cell = 26.dp
+    val laneDesc = stringResource(R.string.lane_guidance_desc)
     Box(
         modifier
+            .clearAndSetSemantics { contentDescription = laneDesc }
             .background(Color.Black.copy(alpha = 0.25f), MaterialTheme.shapes.small)
             .padding(horizontal = 8.dp, vertical = 4.dp),
     ) {

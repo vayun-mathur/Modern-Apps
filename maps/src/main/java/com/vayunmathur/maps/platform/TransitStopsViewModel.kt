@@ -106,7 +106,12 @@ class TransitStopsViewModel(application: Application) : AndroidViewModel(applica
                                 .sortedBy { it.realtimeMillis }
                         } catch (e: kotlinx.coroutines.CancellationException) {
                             throw e
-                        } catch (_: Exception) {
+                        } catch (expected: Exception) {
+                            com.vayunmathur.library.log.Log.status(
+                                "TransitStopsVM",
+                                "offline departures failed",
+                                expected,
+                            )
                             emptyList()
                         }
                         if (offline.isNotEmpty()) {
@@ -218,7 +223,8 @@ class TransitStopsViewModel(application: Application) : AndroidViewModel(applica
                     OfflineRouterTransit.tripItinerary(getApplication(), vehicleId, lat, lon)
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     throw e
-                } catch (_: Exception) {
+                } catch (expected: Exception) {
+                    com.vayunmathur.library.log.Log.status("TransitStopsVM", "trip itinerary failed", expected)
                     null
                 }
             }
