@@ -7,6 +7,8 @@ import android.graphics.ImageDecoder
 import android.graphics.Matrix
 import androidx.exifinterface.media.ExifInterface
 import com.vayunmathur.library.image.ImageRequest
+import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.CancellationException
 import java.io.ByteArrayInputStream
 import java.nio.ByteBuffer
 
@@ -24,6 +26,7 @@ object BitmapDecoder {
      */
     const val MAX_ORIGINAL_DIMENSION = 4096
 
+    private const val TAG = "BitmapDecoder"
     private const val HALF_DIVISOR = 2
     private const val SAMPLE_STEP = 2
     private const val MIN_SAMPLE_SIZE = 1
@@ -54,11 +57,21 @@ object BitmapDecoder {
 
         val viaImageDecoder = try {
             decode(ImageDecoder.createSource(ByteBuffer.wrap(bytes)), request, allowHardware)
-        } catch (_: Exception) {
+        } catch (e: CancellationException) {
+            throw e
+        } catch (expected: Exception) {
+            runCatching { Log.debug(TAG, "ImageDecoder byte decode failed; falling back", expected) }
             null
         }
         if (viaImageDecoder != null) return viaImageDecoder
-        return try { decodeWithBitmapFactory(bytes, targetW, targetH, allowHardware) } catch (_: Exception) { null }
+        return try {
+            decodeWithBitmapFactory(bytes, targetW, targetH, allowHardware)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (expected: Exception) {
+            runCatching { Log.debug(TAG, "BitmapFactory decode failed", expected) }
+            null
+        }
     }
 
     /**

@@ -350,15 +350,19 @@ fun wearRelativeOffsetMeters(
 
 /** Region centred on self (else first located person) covering every located person. */
 fun wearRegionFor(people: List<WearPerson>): WearRegion {
-    val located = people.filter { it.latE7 != null && it.lonE7 != null }
+    val located = people.mapNotNull { person ->
+        val lat = person.latE7 ?: return@mapNotNull null
+        val lon = person.lonE7 ?: return@mapNotNull null
+        Triple(person, lat, lon)
+    }
     if (located.isEmpty()) return WearRegion()
-    val centre = located.firstOrNull { it.isSelf } ?: located.first()
-    val maxDist = located.maxOf {
-        wearDistanceMeters(centre.latE7!!, centre.lonE7!!, it.latE7!!, it.lonE7!!)
+    val (_, centerLat, centerLon) = located.firstOrNull { it.first.isSelf } ?: located.first()
+    val maxDist = located.maxOf { (_, lat, lon) ->
+        wearDistanceMeters(centerLat, centerLon, lat, lon)
     }
     return WearRegion(
-        centerLatE7 = centre.latE7!!,
-        centerLonE7 = centre.lonE7!!,
+        centerLatE7 = centerLat,
+        centerLonE7 = centerLon,
         radiusM = maxDist.toInt().coerceIn(200, 100_000),
         hasCenter = true,
     )

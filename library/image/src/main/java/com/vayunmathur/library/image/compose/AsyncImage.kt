@@ -25,6 +25,7 @@ import com.vayunmathur.library.image.ImageLoader
 import com.vayunmathur.library.image.ImageRequest
 import com.vayunmathur.library.image.ImageResult
 import com.vayunmathur.library.image.Size
+import kotlinx.coroutines.CancellationException
 
 /**
  * Coil-like AsyncImage backed by our ImageLoader (HttpURLConnection + custom caches + SVG + Video).
@@ -200,8 +201,13 @@ private sealed interface ImageLoadOutcome {
 }
 
 private suspend fun loadImageBitmap(request: ImageRequest, loader: ImageLoader): ImageLoadOutcome {
-    val result = runCatching { loader.execute(request) }
-        .getOrElse { return ImageLoadOutcome.Failed(it) }
+    val result = try {
+        loader.execute(request)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (expected: Exception) {
+        return ImageLoadOutcome.Failed(expected)
+    }
     return when (result) {
         is ImageResult.Success -> ImageLoadOutcome.Ready(result.bitmap)
         is ImageResult.Error -> ImageLoadOutcome.Failed(result.throwable)

@@ -784,10 +784,12 @@ private fun <T : NavKey> NavHostChrome(
                             },
                             backStack = backStack.backStack,
                             entryProvider = {
-                                EntryProviderScope(it)
-                                    .apply {
-                                        entryProvider()
-                                    }.result!!
+                                checkNotNull(
+                                    EntryProviderScope(it)
+                                        .apply {
+                                            entryProvider()
+                                        }.result,
+                                ) { "No NavEntry registered for key: $it" }
                             },
                         )
                         Box(Modifier.onSizeChanged { bottomBarHeightPx = it.height }) {

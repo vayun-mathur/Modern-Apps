@@ -1,5 +1,6 @@
 package com.vayunmathur.library.wearlink.conduit
 
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.StreamHeader
 import com.vayunmathur.library.wearlink.WearLinkProtocol
 import java.io.BufferedOutputStream
@@ -146,7 +147,8 @@ class ConduitRouter(
                     output.write(chunk)
                     bytesWritten += size
                     true
-                } catch (_: IOException) {
+                } catch (expected: IOException) {
+                    runCatching { Log.debug("ConduitRouter", "Outbound stream spool write failed for $path", expected) }
                     false
                 }
             }
@@ -160,7 +162,8 @@ class ConduitRouter(
                 output?.flush()
                 output?.close()
                 true
-            } catch (_: IOException) {
+            } catch (expected: IOException) {
+                runCatching { Log.debug("ConduitRouter", "Outbound stream spool close failed for $path", expected) }
                 abort()
                 false
             }
@@ -361,7 +364,10 @@ class ConduitRouter(
                     file = File.createTempFile("conduit-out-$appId-", ".bin", streamSpoolDir)
                     val out = BufferedOutputStream(FileOutputStream(file))
                     OutboundStream(path, header, file, out, null)
-                } catch (_: IOException) {
+                } catch (expected: IOException) {
+                    runCatching {
+                        Log.debug("ConduitRouter", "Failed to create outbound stream spool for $path", expected)
+                    }
                     runCatching { file?.delete() }
                     return false
                 }

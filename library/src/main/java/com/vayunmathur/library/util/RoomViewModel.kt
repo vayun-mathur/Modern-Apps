@@ -10,6 +10,7 @@ import androidx.room3.Query
 import androidx.room3.RoomDatabase
 import androidx.room3.Upsert
 import androidx.room3.migration.Migration
+import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.LocalTime
 import kotlinx.serialization.json.Json
@@ -78,9 +79,13 @@ val databases: MutableMap<KClass<*>, RoomDatabase> = mutableMapOf()
 inline fun <reified T : RoomDatabase> closeCachedDatabase() {
     synchronized(databases) {
         val db = databases.remove(T::class)
-        // Closing can race with in-flight queries; ignore the resulting failure
+        // Closing can race with in-flight queries; log and ignore the failure
         // since we are discarding the instance anyway.
-        try { db?.close() } catch (_: RuntimeException) {}
+        try {
+            db?.close()
+        } catch (expected: RuntimeException) {
+            Log.debug("RoomViewModel", "Ignoring close race on cached database", expected)
+        }
     }
 }
 

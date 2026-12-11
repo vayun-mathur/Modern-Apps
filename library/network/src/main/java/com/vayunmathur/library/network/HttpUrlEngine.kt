@@ -8,6 +8,7 @@ import java.io.Closeable
 import java.io.IOException
 import java.io.InputStream
 import java.net.HttpURLConnection
+import java.net.MalformedURLException
 import java.net.URL
 import java.util.zip.GZIPInputStream
 import java.util.zip.Inflater
@@ -95,7 +96,11 @@ internal object HttpUrlEngine {
         val isSuccess: Boolean get() = status in 200..299
 
         override fun close() {
-            try { stream.close() } catch (_: Exception) {}
+            try {
+                stream.close()
+            } catch (expected: IOException) {
+                Log.debug(TAG, "Failed to close response stream for $finalUrl", expected)
+            }
         }
     }
 
@@ -107,6 +112,7 @@ internal object HttpUrlEngine {
         IOException("Response body of at least $bytesRead bytes exceeds limit of $maxBytes bytes")
 
     private val BODY_HEADERS = setOf("content-type", "content-length", "content-encoding", "transfer-encoding")
+    private val BLOCKED_SCHEMES = setOf("file", "jar", "ftp", "gopher", "mailto", "data", "content")
 
     internal fun sameOrigin(a: URL, b: URL): Boolean {
         val portA = if (a.port != -1) a.port else a.defaultPort
@@ -135,6 +141,13 @@ internal object HttpUrlEngine {
         }
     }
 
+    private fun openHttpConnection(urlString: String): HttpURLConnection {
+        val parsedUrl = URL(urlString)
+        val protocol = parsedUrl.protocol.lowercase()
+        val conn = if (protocol in BLOCKED_SCHEMES) null else parsedUrl.openConnection() as? HttpURLConnection
+        return conn ?: throw IOException("Unsupported URL scheme: ${parsedUrl.protocol}")
+    }
+
     fun openConnection(
         urlString: String,
         method: String,
@@ -145,7 +158,7 @@ internal object HttpUrlEngine {
         sslSocketFactory: SSLSocketFactory? = null,
         useSystemTrust: Boolean = false,
     ): HttpURLConnection {
-        val conn = (URL(urlString).openConnection() as HttpURLConnection).apply {
+        val conn = openHttpConnection(urlString).apply {
             connectTimeout = connectTimeoutMs?.toInt() ?: CONNECT_TIMEOUT
             readTimeout = readTimeoutMs?.toInt() ?: READ_TIMEOUT
             instanceFollowRedirects = false
@@ -157,7 +170,11 @@ internal object HttpUrlEngine {
         try {
             // Certificate pinning / reduced trust: explicit factory wins, else app-wide default,
             // unless the caller opted into platform system trust for a dynamic host.
-            val effectiveFactory = if (useSystemTrust) null else (sslSocketFactory ?: NetworkClient.defaultSslSocketFactory)
+            val effectiveFactory = if (useSystemTrust) {
+                null
+            } else {
+                sslSocketFactory ?: NetworkClient.defaultSslSocketFactory
+            }
             if (effectiveFactory != null && conn is HttpsURLConnection) {
                 conn.sslSocketFactory = effectiveFactory
             }
@@ -173,9 +190,9 @@ internal object HttpUrlEngine {
             if (bodyBytes != null) {
                 writeBody(conn, bodyBytes)
             }
-        } catch (t: Throwable) {
+        } catch (expected: Throwable) {
             conn.disconnect()
-            throw t
+            throw expected
         }
 
         return conn
@@ -212,7 +229,7 @@ internal object HttpUrlEngine {
         val url = URL(urlString)
         val port = if (url.port >= 0) url.port else url.defaultPort
         Origin(url.protocol.lowercase(), url.host.lowercase(), port)
-    } catch (e: Exception) {
+    } catch (_: MalformedURLException) {
         null
     }
 
@@ -220,17 +237,16 @@ internal object HttpUrlEngine {
      * Headers for a redirect hop from [fromUrl] to [toUrl]: on any origin
      * change — scheme, host, or port (a port change is cross-origin, not
      * same-host) — credential headers are dropped. Same-origin redirects
-     * keep every header. Unparseable URLs keep headers (the connection
-     * itself will fail on them downstream).
+     * keep every header. Unparseable URLs fail closed and drop credentials.
      */
     internal fun headersForRedirect(
         headers: Map<String, *>,
         fromUrl: String,
         toUrl: String,
     ): Map<String, *> {
-        val from = originOf(fromUrl) ?: return headers
-        val to = originOf(toUrl) ?: return headers
-        if (from == to) return headers
+        val from = originOf(fromUrl)
+        val to = originOf(toUrl)
+        if (from != null && to != null && from == to) return headers
         return headers.filterKeys { it.lowercase() !in CREDENTIAL_HEADERS }
     }
 
@@ -292,8 +308,10 @@ internal object HttpUrlEngine {
         conn.outputStream.use { it.write(bodyBytes) }
     }
 
-    fun extractHeaders(conn: HttpURLConnection): Map<String, List<String>> {
-        return conn.headerFields.filterKeys { it != null }.mapKeys { it.key!! }
+    fun extractHeaders(conn: HttpURLConnection): Map<String, List<String>> = buildMap {
+        for ((key, values) in conn.headerFields) {
+            if (key != null) put(key, values)
+        }
     }
 
     fun maybeDecompress(conn: HttpURLConnection, raw: InputStream?): InputStream? {
@@ -303,11 +321,24 @@ internal object HttpUrlEngine {
             ?: return raw
         val lower = encoding.lowercase()
         return when {
-            lower.contains("br") -> try { org.brotli.dec.BrotliInputStream(raw) } catch (_: Throwable) { raw }
-            lower.contains("gzip") -> try { GZIPInputStream(raw) } catch (_: Exception) { raw }
+            lower.contains("br") -> try {
+                org.brotli.dec.BrotliInputStream(raw)
+            } catch (expected: Exception) {
+                Log.debug(TAG, "Brotli decompression init failed; returning raw stream", expected)
+                raw
+            }
+            lower.contains("gzip") -> try {
+                GZIPInputStream(raw)
+            } catch (expected: IOException) {
+                Log.debug(TAG, "Gzip decompression init failed; returning raw stream", expected)
+                raw
+            }
             lower.contains("deflate") -> try {
                 InflaterInputStream(raw, Inflater(true))
-            } catch (_: Exception) { raw }
+            } catch (expected: Exception) {
+                Log.debug(TAG, "Deflate decompression init failed; returning raw stream", expected)
+                raw
+            }
             else -> raw
         }
     }
@@ -433,7 +464,11 @@ internal object HttpUrlEngine {
         if (redirects >= MAX_REDIRECTS) return null
         val loc = conn.getHeaderField("Location") ?: conn.getHeaderField("location") ?: return null
         val nextUrl = URL(URL(currentUrl), loc).toString()
-        try { conn.inputStream?.close() } catch (_: IOException) {}
+        try {
+            conn.inputStream?.close()
+        } catch (expected: IOException) {
+            Log.debug(TAG, "Failed to close redirect response stream for $currentUrl", expected)
+        }
         conn.disconnect()
         val dropBody = status == STATUS_SEE_OTHER ||
             ((status == HttpURLConnection.HTTP_MOVED_PERM || status == HttpURLConnection.HTTP_MOVED_TEMP) &&
@@ -498,7 +533,11 @@ internal object HttpUrlEngine {
         override fun read(b: ByteArray, off: Int, len: Int): Int = wrapped.read(b, off, len)
         override fun available(): Int = wrapped.available()
         override fun close() {
-            try { wrapped.close() } catch (_: IOException) {}
+            try {
+                wrapped.close()
+            } catch (expected: IOException) {
+                Log.debug(TAG, "Failed to close underlying response stream", expected)
+            }
             conn.disconnect()
         }
     }

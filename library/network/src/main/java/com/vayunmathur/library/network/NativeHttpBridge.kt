@@ -1,5 +1,6 @@
 package com.vayunmathur.library.network
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
@@ -103,6 +104,9 @@ object NativeHttpBridge {
                 )
             }
             return packReply(response.status, response.url, response.headers, response.bytes)
+        } catch (e: InterruptedException) {
+            Thread.currentThread().interrupt()
+            return packFailure(url, e.message ?: "request interrupted")
         } catch (e: Exception) {
             return packFailure(url, e.message ?: e::class.simpleName ?: "request failed")
         }
@@ -130,6 +134,8 @@ object NativeHttpBridge {
                                 body = null,
                             )
                             packReply(response.status, response.url, response.headers, response.bytes)
+                        } catch (e: CancellationException) {
+                            throw e
                         } catch (e: Exception) {
                             packFailure(url, e.message ?: e::class.simpleName ?: "request failed")
                         }
@@ -138,6 +144,9 @@ object NativeHttpBridge {
                 pending.awaitAll()
             }
             return packBatch(replies)
+        } catch (e: InterruptedException) {
+            Thread.currentThread().interrupt()
+            return packBatch(ranges.map { packFailure(url, e.message ?: "batch interrupted") })
         } catch (e: Exception) {
             // The batch framing itself failed: every slot reports the failure, so no slot hangs.
             return packBatch(ranges.map { packFailure(url, e.message ?: e::class.simpleName ?: "batch failed") })

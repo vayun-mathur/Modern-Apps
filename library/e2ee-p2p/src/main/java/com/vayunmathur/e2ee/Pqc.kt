@@ -18,7 +18,9 @@ package com.vayunmathur.e2ee
 object Pqc {
     /** Generate an ML-KEM keypair. Returns (kemPubDer, kemPrivDer). */
     fun generateKem(): Pair<ByteArray, ByteArray> {
+        check(PqcNative.available) { "PQC native library unavailable" }
         val kp = PqcNative.nativeMlkemKeygen() ?: error("ML-KEM keygen failed")
+        check(kp.size >= KEYPAIR_PARTS) { "ML-KEM keygen returned incomplete result" }
         return kp[0] to kp[1]
     }
 
@@ -31,19 +33,24 @@ object Pqc {
 
     /** Generate a fresh share-link key. */
     fun generateLinkKey(): LinkKey {
+        check(PqcNative.available) { "PQC native library unavailable" }
         val kp = PqcNative.nativeMlkemLinkKeygen() ?: error("ML-KEM link keygen failed")
+        check(kp.size >= KEYPAIR_PARTS) { "ML-KEM link keygen returned incomplete result" }
         return LinkKey(kp[0], bundle(kp[1], ByteArray(0)))
     }
 
     /** Re-derive a share-link public bundle from a stored 32-byte seed. */
     fun linkPublicFromSeed(seed: ByteArray): ByteArray {
+        check(PqcNative.available) { "PQC native library unavailable" }
         val kemPub = PqcNative.nativeMlkemLinkPubFromSeed(seed) ?: error("ML-KEM link derive failed")
         return bundle(kemPub, ByteArray(0))
     }
 
     /** Generate an ML-DSA keypair. Returns (dsaPubDer, dsaPrivDer). */
     fun generateDsa(): Pair<ByteArray, ByteArray> {
+        check(PqcNative.available) { "PQC native library unavailable" }
         val kp = PqcNative.nativeMldsaKeygen() ?: error("ML-DSA keygen failed")
+        check(kp.size >= KEYPAIR_PARTS) { "ML-DSA keygen returned incomplete result" }
         return kp[0] to kp[1]
     }
 
@@ -55,28 +62,44 @@ object Pqc {
 
     /** Encrypts to a recipient bundle: ML-KEM encapsulate → AES-256-GCM. Layout `[4B encapLen][encap][aes]`. */
     fun encryptTo(recipientBundle: ByteArray, plaintext: ByteArray): ByteArray {
+        check(PqcNative.available) { "PQC native library unavailable" }
         val (kemPub, _) = splitBundle(recipientBundle)
         val enc = PqcNative.nativeMlkemEncaps(kemPub) ?: error("ML-KEM encaps failed")
+        check(enc.size >= KEYPAIR_PARTS) { "ML-KEM encaps returned incomplete result" }
         val encapsulation = enc[0]
         val sharedSecret = enc[1]
-        val ct = E2ee.aesEncrypt(sharedSecret, plaintext)
+        val ct = try {
+            E2ee.aesEncrypt(sharedSecret, plaintext)
+        } finally {
+            sharedSecret.fill(0)
+        }
         return lenPrefix(encapsulation, ct)
     }
 
     /** Decrypts data from [encryptTo] with this identity's ML-KEM private key (DER). */
     fun decrypt(kemPrivateDer: ByteArray, data: ByteArray): ByteArray {
+        check(PqcNative.available) { "PQC native library unavailable" }
         val (encap, ct) = unLenPrefix(data)
         val sharedSecret = PqcNative.nativeMlkemDecaps(kemPrivateDer, encap) ?: error("ML-KEM decaps failed")
-        return E2ee.aesDecrypt(sharedSecret, ct)
+        return try {
+            E2ee.aesDecrypt(sharedSecret, ct)
+        } finally {
+            sharedSecret.fill(0)
+        }
     }
 
-    fun signWith(dsaPrivateDer: ByteArray, data: ByteArray): ByteArray =
-        PqcNative.nativeMldsaSign(dsaPrivateDer, data) ?: error("ML-DSA sign failed")
+    fun signWith(dsaPrivateDer: ByteArray, data: ByteArray): ByteArray {
+        check(PqcNative.available) { "PQC native library unavailable" }
+        return PqcNative.nativeMldsaSign(dsaPrivateDer, data) ?: error("ML-DSA sign failed")
+    }
 
-    fun verify(bundle: ByteArray, data: ByteArray, signature: ByteArray): Boolean = runCatching {
-        val (_, dsaPub) = splitBundle(bundle)
-        PqcNative.nativeMldsaVerify(dsaPub, data, signature)
-    }.getOrDefault(false)
+    fun verify(bundle: ByteArray, data: ByteArray, signature: ByteArray): Boolean {
+        if (!PqcNative.available) return false
+        return runCatching {
+            val (_, dsaPub) = splitBundle(bundle)
+            PqcNative.nativeMldsaVerify(dsaPub, data, signature)
+        }.getOrDefault(false)
+    }
 
     /** Verification security code from two public bundles (identical on both devices when unmodified). */
     fun securityCode(myBundle: ByteArray, peerBundle: ByteArray): String =
@@ -99,6 +122,7 @@ object Pqc {
         return out
     }
 
+    private const val KEYPAIR_PARTS = 2
     private const val LEN_PREFIX_BYTES = 4
     private const val BYTE_BITS = 8
     private const val BYTE_SECOND_SHIFT = 16

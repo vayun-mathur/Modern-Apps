@@ -29,40 +29,42 @@ abstract class BaseBackupAgent : BackupAgent() {
         newState: ParcelFileDescriptor?
     ) {
         val backupFile = File(cacheDir, "backup.zip")
-        FileOutputStream(backupFile).use { fos ->
-            BackupHelper.performFullBackup(
-                this,
-                dbConfigs,
-                datastoreNames,
-                prefNames,
-                extraFiles,
-                fos,
-                dbCodec
-            )
-        }
+        try {
+            FileOutputStream(backupFile).use { fos ->
+                BackupHelper.performFullBackup(
+                    this,
+                    dbConfigs,
+                    datastoreNames,
+                    prefNames,
+                    extraFiles,
+                    fos,
+                    dbCodec
+                )
+            }
 
-        val lastModified = backupFile.lastModified()
-        
-        // Simple state management: check if file changed. The old state is
-        // read once into memory: a stream over the descriptor closes it when
-        // closed, so the unchanged path cannot re-read it for its copy.
-        val oldStateBytes = oldState?.let { readStateBytes(it) } ?: ByteArray(0)
-        val oldTimestamp = if (oldStateBytes.size >= STATE_TIMESTAMP_BYTES) {
-            java.nio.ByteBuffer.wrap(oldStateBytes).long
-        } else {
-            0L
-        }
-        if (lastModified > oldTimestamp) {
-            val bytes = backupFile.readBytes()
-            data?.writeEntityHeader(BACKUP_KEY, bytes.size)
-            data?.writeEntityData(bytes, bytes.size)
+            val lastModified = backupFile.lastModified()
 
-            newState?.let { writeState(it, lastModified) }
-        } else {
-            newState?.let { writeStateBytes(it, oldStateBytes) }
+            // Simple state management: check if file changed. The old state is
+            // read once into memory: a stream over the descriptor closes it when
+            // closed, so the unchanged path cannot re-read it for its copy.
+            val oldStateBytes = oldState?.let { readStateBytes(it) } ?: ByteArray(0)
+            val oldTimestamp = if (oldStateBytes.size >= STATE_TIMESTAMP_BYTES) {
+                java.nio.ByteBuffer.wrap(oldStateBytes).long
+            } else {
+                0L
+            }
+            if (lastModified > oldTimestamp) {
+                val bytes = backupFile.readBytes()
+                data?.writeEntityHeader(BACKUP_KEY, bytes.size)
+                data?.writeEntityData(bytes, bytes.size)
+
+                newState?.let { writeState(it, lastModified) }
+            } else {
+                newState?.let { writeStateBytes(it, oldStateBytes) }
+            }
+        } finally {
+            backupFile.delete()
         }
-        
-        backupFile.delete()
     }
 
     override fun onRestore(
@@ -73,27 +75,30 @@ abstract class BaseBackupAgent : BackupAgent() {
         while (data?.readNextHeader() == true) {
             if (data.key == BACKUP_KEY) {
                 val dataSize = data.dataSize
+                if (dataSize < 0) continue
                 val buffer = ByteArray(dataSize)
                 data.readEntityData(buffer, 0, dataSize)
-                
+
                 val restoreFile = File(cacheDir, "restore.zip")
-                restoreFile.writeBytes(buffer)
-                
-                val extraFilesMapping = extraFiles.associateBy { it.name }
-                
-                restoreFile.inputStream().use { fis ->
-                    BackupHelper.performFullRestore(
-                        this,
-                        dbConfigs,
-                        datastoreNames,
-                        prefNames,
-                        extraFilesMapping,
-                        fis,
-                        dbCodec
-                    )
+                try {
+                    restoreFile.writeBytes(buffer)
+
+                    val extraFilesMapping = extraFiles.associateBy { it.name }
+
+                    restoreFile.inputStream().use { fis ->
+                        BackupHelper.performFullRestore(
+                            this,
+                            dbConfigs,
+                            datastoreNames,
+                            prefNames,
+                            extraFilesMapping,
+                            fis,
+                            dbCodec
+                        )
+                    }
+                } finally {
+                    restoreFile.delete()
                 }
-                
-                restoreFile.delete()
                 newState?.let { writeState(it, System.currentTimeMillis()) }
             } else {
                 data.skipEntityData()

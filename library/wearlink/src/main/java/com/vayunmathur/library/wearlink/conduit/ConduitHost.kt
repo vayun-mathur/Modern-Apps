@@ -3,6 +3,7 @@ package com.vayunmathur.library.wearlink.conduit
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.BadParcelableException
 import android.os.Bundle
 import android.os.DeadObjectException
 import android.os.Handler
@@ -149,24 +150,30 @@ internal class ConduitOutboundQueue(
                             sendMessage(op.path, op.body, op.requireAck)
                         } catch (ce: CancellationException) {
                             throw ce
-                        } catch (_: Exception) {
-                            // Best-effort delivery; session/transport logs failures.
+                        } catch (expected: Exception) {
+                            runCatching {
+                                Log.debug("ConduitOutboundQueue", "sendMessage failed for ${op.path}", expected)
+                            }
                         }
                     is Op.Data ->
                         try {
                             putData(op.path, op.body)
                         } catch (ce: CancellationException) {
                             throw ce
-                        } catch (_: Exception) {
-                            // Best-effort delivery; session/transport logs failures.
+                        } catch (expected: Exception) {
+                            runCatching {
+                                Log.debug("ConduitOutboundQueue", "putData failed for ${op.path}", expected)
+                            }
                         }
                     is Op.StreamFile -> {
                         try {
                             sendStreamFile(op.path, op.header, op.file)
                         } catch (ce: CancellationException) {
                             throw ce
-                        } catch (_: Exception) {
-                            // Best-effort delivery; session/transport logs failures.
+                        } catch (expected: Exception) {
+                            runCatching {
+                                Log.debug("ConduitOutboundQueue", "sendStreamFile failed for ${op.path}", expected)
+                            }
                         } finally {
                             runCatching { op.file.delete() }
                         }
@@ -533,16 +540,26 @@ class ConduitHost(
     }
 
     private fun handle(message: Message): Boolean {
-        val data = message.data ?: return true
+        val data =
+            try {
+                message.data
+            } catch (expected: BadParcelableException) {
+                Log.status(TAG, "Ignoring malformed IPC bundle for what=${message.what}: ${expected.message}")
+                return true
+            } ?: return true
         val replyTo = message.replyTo
-        when (message.what) {
-            ConduitProtocol.MSG_REGISTER -> handleRegister(replyTo, data, message.sendingUid)
-            ConduitProtocol.MSG_UNREGISTER -> handleUnregister(replyTo)
-            ConduitProtocol.MSG_SEND_MESSAGE -> handleSendMessage(replyTo, data)
-            ConduitProtocol.MSG_PUT_DATA -> handlePutData(replyTo, data)
-            ConduitProtocol.MSG_STREAM_OPEN -> handleStreamOpen(replyTo, data)
-            ConduitProtocol.MSG_STREAM_CHUNK -> handleStreamChunk(replyTo, data)
-            ConduitProtocol.MSG_STREAM_CLOSE -> handleStreamClose(replyTo, data)
+        try {
+            when (message.what) {
+                ConduitProtocol.MSG_REGISTER -> handleRegister(replyTo, data, message.sendingUid)
+                ConduitProtocol.MSG_UNREGISTER -> handleUnregister(replyTo)
+                ConduitProtocol.MSG_SEND_MESSAGE -> handleSendMessage(replyTo, data)
+                ConduitProtocol.MSG_PUT_DATA -> handlePutData(replyTo, data)
+                ConduitProtocol.MSG_STREAM_OPEN -> handleStreamOpen(replyTo, data)
+                ConduitProtocol.MSG_STREAM_CHUNK -> handleStreamChunk(replyTo, data)
+                ConduitProtocol.MSG_STREAM_CLOSE -> handleStreamClose(replyTo, data)
+            }
+        } catch (expected: BadParcelableException) {
+            Log.status(TAG, "Ignoring unreadable IPC extras for what=${message.what}: ${expected.message}")
         }
         return true
     }

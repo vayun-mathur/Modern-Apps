@@ -287,7 +287,8 @@ class WearLinkClientNode(
                 }
             target.send(message)
             sent = true
-        } catch (_: RemoteException) {
+        } catch (expected: RemoteException) {
+            Log.debug(TAG, "stream pipe open IPC failed for $path", expected)
             sent = false
         } finally {
             if (!sent || !local) {
@@ -498,7 +499,8 @@ class WearLinkClientNode(
             message.data = bundle
             target.send(message)
             true
-        } catch (_: RemoteException) {
+        } catch (expected: RemoteException) {
+            Log.debug(TAG, "conduit IPC send what=$what failed for $appId", expected)
             false
         } finally {
             if (crossProcess) {
@@ -510,32 +512,50 @@ class WearLinkClientNode(
     internal fun handleConduitMessage(message: Message): Boolean {
         val data = message.data ?: return true
         when (message.what) {
-            ConduitProtocol.MSG_ON_MESSAGE -> {
-                val path = data.getString(ConduitProtocol.KEY_PATH) ?: return true
-                val body = ConduitIpc.readPayload(data, WearLinkProtocol.MAX_MESSAGE_BYTES) ?: return true
-                listener.onMessage(path, body)
-            }
-            ConduitProtocol.MSG_ON_DATA -> {
-                val path = data.getString(ConduitProtocol.KEY_PATH) ?: return true
-                val body = ConduitIpc.readPayload(data, WearLinkProtocol.MAX_DATA_ITEM_BYTES) ?: return true
-                listener.onData(path, body)
-            }
-            ConduitProtocol.MSG_ON_STATUS -> {
-                val mapped =
-                    mapStatus(
-                        data.getString(ConduitProtocol.KEY_STATE),
-                        data.getString(ConduitProtocol.KEY_PEER_LABEL),
-                        data.getString(ConduitProtocol.KEY_REASON),
-                    )
-                synchronized(lifecycleLock) {
-                    if (desiredStarted) _state.value = mapped
-                }
-            }
+            ConduitProtocol.MSG_ON_MESSAGE -> onMessageReceived(data)
+            ConduitProtocol.MSG_ON_DATA -> onDataReceived(data)
+            ConduitProtocol.MSG_ON_STATUS -> onStatusReceived(data)
             ConduitProtocol.MSG_ON_STREAM_OPEN -> onStreamOpen(data)
             ConduitProtocol.MSG_ON_STREAM_CHUNK -> onStreamChunk(data)
             ConduitProtocol.MSG_ON_STREAM_CLOSE -> onStreamClose(data)
         }
         return true
+    }
+
+    private fun onMessageReceived(data: Bundle) {
+        val path = data.getString(ConduitProtocol.KEY_PATH) ?: return
+        val body = ConduitIpc.readPayload(data, WearLinkProtocol.MAX_MESSAGE_BYTES) ?: return
+        try {
+            listener.onMessage(path, body)
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (expected: Exception) {
+            Log.error(TAG, "listener onMessage failed for $path", expected)
+        }
+    }
+
+    private fun onDataReceived(data: Bundle) {
+        val path = data.getString(ConduitProtocol.KEY_PATH) ?: return
+        val body = ConduitIpc.readPayload(data, WearLinkProtocol.MAX_DATA_ITEM_BYTES) ?: return
+        try {
+            listener.onData(path, body)
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (expected: Exception) {
+            Log.error(TAG, "listener onData failed for $path", expected)
+        }
+    }
+
+    private fun onStatusReceived(data: Bundle) {
+        val mapped =
+            mapStatus(
+                data.getString(ConduitProtocol.KEY_STATE),
+                data.getString(ConduitProtocol.KEY_PEER_LABEL),
+                data.getString(ConduitProtocol.KEY_REASON),
+            )
+        synchronized(lifecycleLock) {
+            if (desiredStarted) _state.value = mapped
+        }
     }
 
     private fun onStreamOpen(data: Bundle) {

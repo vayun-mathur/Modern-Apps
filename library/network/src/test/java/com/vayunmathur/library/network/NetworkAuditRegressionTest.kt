@@ -312,6 +312,54 @@ class NetworkAuditRegressionTest {
         }
     }
 
+    @Test
+    fun openConnectionRejectsNonHttpSchemeWithIOException() {
+        val ex = assertFailsWith<java.io.IOException> {
+            HttpUrlEngine.openConnection(
+                urlString = "file:///etc/hosts",
+                method = "GET",
+                headers = emptyMap<String, Any>(),
+                bodyBytes = null,
+                connectTimeoutMs = 1_000L,
+            )
+        }
+        assertTrue(ex.message.orEmpty().contains("Unsupported URL scheme"))
+    }
+
+    @Test
+    fun headersForRedirectFailsClosedOnUnparseableUrl() {
+        val headers = mapOf(
+            "Authorization" to "Bearer secret",
+            "Cookie" to "sid=1",
+            "X-Trace" to "keep",
+        )
+        val out = HttpUrlEngine.headersForRedirect(headers, "not-a-valid-url", "https://a.example/next")
+        assertFalse("Authorization" in out)
+        assertFalse("Cookie" in out)
+        assertEquals("keep", out["X-Trace"])
+    }
+
+    @Test
+    fun webSocketRejectsCrlfHeaderInjection() {
+        val server = ServerSocket(0, 5, InetAddress.getByName("127.0.0.1"))
+        thread(isDaemon = true) {
+            runCatching { server.accept().close() }
+        }
+        try {
+            val ex = assertFailsWith<java.io.IOException> {
+                runBlocking {
+                    WebSocketClient.connect(
+                        urlStr = "ws://127.0.0.1:${server.localPort}/ws",
+                        headers = mapOf("X-Custom" to "ok\r\nX-Injected: evil"),
+                    )
+                }
+            }
+            assertTrue(ex.message.orEmpty().contains("Invalid control character"))
+        } finally {
+            runCatching { server.close() }
+        }
+    }
+
     private fun readWsKey(input: InputStream): String {
         val header = ByteArrayOutputStream()
         var matched = 0

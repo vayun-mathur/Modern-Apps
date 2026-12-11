@@ -2,9 +2,11 @@ package com.vayunmathur.library.wearlink.conduit
 
 import android.app.ActivityOptions
 import android.app.PendingIntent
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.WEAR_OPEN_ON_PHONE_PATH_SUFFIX
 import com.vayunmathur.library.wearlink.camera.WearCameraProtocol
 import com.vayunmathur.library.wearlink.camera.WearOpKind
@@ -181,7 +183,7 @@ object OpenOnPhoneLauncher {
         val launched =
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 val sent =
-                    runCatching {
+                    try {
                         val options =
                             ActivityOptions
                                 .makeBasic()
@@ -199,16 +201,54 @@ object OpenOnPhoneLauncher {
                                 options.toBundle(),
                             )
                         pending.send(options.toBundle())
-                    }.isSuccess
-                if (sent) true else runCatching { context.startActivity(intent) }.isSuccess
+                        true
+                    } catch (expected: PendingIntent.CanceledException) {
+                        safeStatus("PendingIntent open-on-phone canceled for ${activityClass.name}", expected)
+                        false
+                    } catch (expected: SecurityException) {
+                        safeStatus("PendingIntent open-on-phone denied for ${activityClass.name}", expected)
+                        false
+                    } catch (expected: Exception) {
+                        safeStatus("PendingIntent open-on-phone failed for ${activityClass.name}", expected)
+                        false
+                    }
+                if (sent) true else startActivitySafely(context, intent, activityClass.name)
             } else {
-                runCatching { context.startActivity(intent) }.isSuccess
+                startActivitySafely(context, intent, activityClass.name)
             }
         if (!launched) {
             releaseLaunch(activityClass.name, entityId, now)
         }
         return launched
     }
+
+    private fun startActivitySafely(
+        context: Context,
+        intent: Intent,
+        activityClassName: String,
+    ): Boolean =
+        try {
+            context.startActivity(intent)
+            true
+        } catch (expected: ActivityNotFoundException) {
+            safeStatus("Activity not found for open-on-phone $activityClassName", expected)
+            false
+        } catch (expected: SecurityException) {
+            safeStatus("Activity start denied for open-on-phone $activityClassName", expected)
+            false
+        } catch (expected: Exception) {
+            safeStatus("Activity start failed for open-on-phone $activityClassName", expected)
+            false
+        }
+
+    private fun safeStatus(
+        message: String,
+        tr: Throwable,
+    ) {
+        runCatching { Log.status(TAG, message, tr) }
+    }
+
+    private const val TAG = "OpenOnPhoneLauncher"
 
     /** Window in which a repeat launch for the same target is a duplicate. */
     const val DEDUPE_WINDOW_MS: Long = 2_000L

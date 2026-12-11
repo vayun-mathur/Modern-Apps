@@ -16,6 +16,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -202,9 +203,15 @@ class DataStoreUtils internal constructor(private val dataStore: DataStore<Prefe
 
     fun addStringToSet(key: String, id: String) {
         scope.launch {
-            editAndSync {
-                val set = it[stringSetPreferencesKey(key)] ?: setOf()
-                it[stringSetPreferencesKey(key)] = set + id
+            try {
+                editAndSync {
+                    val set = it[stringSetPreferencesKey(key)] ?: setOf()
+                    it[stringSetPreferencesKey(key)] = set + id
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (expected: Exception) {
+                Log.error(TAG, "Failed to add string to set '$key'", expected)
             }
         }
     }
@@ -224,9 +231,15 @@ class DataStoreUtils internal constructor(private val dataStore: DataStore<Prefe
 
     fun removeStringFromSet(key: String, id: String) {
         scope.launch {
-            editAndSync {
-                val set = it[stringSetPreferencesKey(key)] ?: setOf()
-                it[stringSetPreferencesKey(key)] = set - id
+            try {
+                editAndSync {
+                    val set = it[stringSetPreferencesKey(key)] ?: setOf()
+                    it[stringSetPreferencesKey(key)] = set - id
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (expected: Exception) {
+                Log.error(TAG, "Failed to remove string from set '$key'", expected)
             }
         }
     }

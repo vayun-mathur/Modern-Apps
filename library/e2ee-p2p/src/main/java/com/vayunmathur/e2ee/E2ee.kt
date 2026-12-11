@@ -15,8 +15,10 @@ import javax.crypto.spec.SecretKeySpec
  */
 object E2ee {
     private const val GCM_TAG_BITS = 128
+    private const val GCM_TAG_BYTES = GCM_TAG_BITS / 8
     private const val IV_LEN = 12
     private const val AES_KEY_BYTES = 32
+    private val VALID_AES_KEY_SIZES = setOf(16, 24, AES_KEY_BYTES)
 
     private val random = SecureRandom()
 
@@ -25,6 +27,7 @@ object E2ee {
 
     /** Encrypts [plaintext] with [key]; the random 12-byte IV is prepended to the ciphertext. */
     fun aesEncrypt(key: ByteArray, plaintext: ByteArray): ByteArray {
+        require(key.size in VALID_AES_KEY_SIZES) { "invalid AES key size: ${key.size}" }
         val iv = ByteArray(IV_LEN).also { random.nextBytes(it) }
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(GCM_TAG_BITS, iv))
@@ -33,7 +36,8 @@ object E2ee {
 
     /** Decrypts data produced by [aesEncrypt] (IV prepended). */
     fun aesDecrypt(key: ByteArray, data: ByteArray): ByteArray {
-        require(data.size >= IV_LEN) { "ciphertext too short: ${data.size}" }
+        require(key.size in VALID_AES_KEY_SIZES) { "invalid AES key size: ${key.size}" }
+        require(data.size >= IV_LEN + GCM_TAG_BYTES) { "ciphertext too short: ${data.size}" }
         val iv = data.copyOfRange(0, IV_LEN)
         val ct = data.copyOfRange(IV_LEN, data.size)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")

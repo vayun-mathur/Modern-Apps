@@ -2,6 +2,7 @@ package com.vayunmathur.library.network
 
 import android.util.Base64
 import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
@@ -89,7 +90,7 @@ class WebSocketClient private constructor(
      */
     private suspend fun FlowCollector<WsFrame>.emitNextFrame(): Boolean {
         val decoded = try {
-            readWireFrame()
+            withContext(Dispatchers.IO) { readWireFrame() }
         } catch (e: IOException) {
             if (!closed) Log.dev(TAG, "ws read error ${e.message}")
             return false
@@ -98,8 +99,10 @@ class WebSocketClient private constructor(
             is DecodedFrame.Ignore -> true
             is DecodedFrame.Ping -> {
                 try {
-                    sendPong(decoded.payload)
-                } catch (_: Exception) { }
+                    withContext(Dispatchers.IO) { sendPong(decoded.payload) }
+                } catch (expected: IOException) {
+                    if (!closed) Log.dev(TAG, "ws pong write error ${expected.message}")
+                }
                 true
             }
             is DecodedFrame.Emit -> {
@@ -153,7 +156,11 @@ class WebSocketClient private constructor(
                 runCatching { output.flush() }
                 runCatching { socket.close() }
             }
-        } catch (_: Exception) {
+        } catch (e: CancellationException) {
+            runCatching { socket.close() }
+            throw e
+        } catch (expected: Exception) {
+            Log.dev(TAG, "ws close error ${expected.message}")
             runCatching { socket.close() }
         }
     }
@@ -173,7 +180,6 @@ class WebSocketClient private constructor(
 
     private fun sendPong(payload: ByteArray = ByteArray(0)) {
         writeFrame(opcode = OPCODE_PONG, payload = payload, mask = true)
-        output.flush()
     }
 
     private fun writeFrame(opcode: Int, payload: ByteArray, mask: Boolean) {
@@ -534,6 +540,13 @@ class WebSocketClient private constructor(
                 (endpoint.scheme == "ws" && endpoint.port != DEFAULT_WS_PORT)
             val hostHeader = if (nonDefaultPort) "${endpoint.host}:${endpoint.port}" else endpoint.host
 
+            requireNoCrlf(endpoint.path, "WebSocket path")
+            requireNoCrlf(hostHeader, "WebSocket host")
+            headers.forEach { (k, v) ->
+                requireNoCrlf(k, "WebSocket header name")
+                requireNoCrlf(v, "WebSocket header value")
+            }
+
             writer.write("GET ${endpoint.path} HTTP/1.1\r\n")
             writer.write("Host: $hostHeader\r\n")
             writer.write("Upgrade: websocket\r\n")
@@ -544,6 +557,12 @@ class WebSocketClient private constructor(
             writer.write("\r\n")
             writer.flush()
             return expectedAccept
+        }
+
+        private fun requireNoCrlf(value: String, label: String) {
+            require(!value.contains('\r') && !value.contains('\n') && !value.contains('\u0000')) {
+                "Invalid control character in $label"
+            }
         }
 
         private fun readHandshakeResponse(sock: Socket): List<String> {
@@ -662,6 +681,11 @@ suspend fun webSocket(
     try {
         WsSession(c).block()
     } finally {
-        try { c.close() } catch (_: Exception) { }
+        // close() runs inside NonCancellable; never throw from finally or it masks block()'s exception.
+        try {
+            c.close()
+        } catch (expected: Exception) {
+            Log.dev("WebSocketClient", "ws cleanup close failed: ${expected.message}")
+        }
     }
 }

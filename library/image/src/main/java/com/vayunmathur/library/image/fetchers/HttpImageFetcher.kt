@@ -43,9 +43,10 @@ object HttpImageFetcher {
         return withContext(Dispatchers.IO) {
             val bytes = try {
                 transport(url)
-            } catch (failure: Throwable) {
-                if (failure is CancellationException) throw failure
-                val fallback = fallbackUrl(url) ?: throw failure
+            } catch (e: CancellationException) {
+                throw e
+            } catch (expected: Exception) {
+                val fallback = fallbackUrl(url) ?: throw expected
                 transport(fallback)
             }
             FetchResult.Bytes(bytes)

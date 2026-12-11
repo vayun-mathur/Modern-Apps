@@ -13,8 +13,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.sdk.games.GameHubClient
 import com.vayunmathur.sdk.games.GameMetadata
+import kotlinx.coroutines.CancellationException
+
+private const val GAME_HUB_COMPOSE_TAG = "GameHubCompose"
 
 @Composable
 fun rememberGameHubClient(gameId: String): GameHubClient {
@@ -103,7 +107,11 @@ fun GameHubComposeHook(
     LaunchedEffect(gameId) {
         try {
             client.registerGame(resolveGameMetadata(context, gameId, metadata))
-        } catch (_: Exception) { }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (expected: Exception) {
+            Log.debug(GAME_HUB_COMPOSE_TAG, "registerGame failed for $gameId", expected)
+        }
     }
 
     // Achievement binding only when manager available; cancels previous bind on change
@@ -154,6 +162,10 @@ fun GameHubSessionHook(gameId: String, displayName: String) {
                 GameMetadata(gameId = gameId, displayName = displayName)
             )
             client.registerGame(gm)
-        } catch (_: Exception) { }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (expected: Exception) {
+            Log.debug(GAME_HUB_COMPOSE_TAG, "registerGame failed for $gameId", expected)
+        }
     }
 }

@@ -1,8 +1,10 @@
 package com.vayunmathur.library.util
 
 import android.content.Context
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.sdk.games.DailyStreak
 import com.vayunmathur.sdk.games.GameHubClient
+import kotlinx.coroutines.CancellationException
 
 /**
  * Forwards a game's daily-puzzle streak to the hub, right where the game already records it.
@@ -11,6 +13,7 @@ import com.vayunmathur.sdk.games.GameHubClient
  * other failure is swallowed — a game must never break because the hub is unhappy.
  */
 object DailyStreakReporter {
+    private const val TAG = "DailyStreakReporter"
 
     suspend fun report(context: Context, gameId: String, streak: DailyChallengeStore.Streak, day: Long) {
         try {
@@ -21,6 +24,10 @@ object DailyStreakReporter {
                     lastCompletedDay = day,
                 )
             )
-        } catch (_: Exception) { }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (expected: Exception) {
+            Log.debug(TAG, "Failed to report daily streak for $gameId", expected)
+        }
     }
 }

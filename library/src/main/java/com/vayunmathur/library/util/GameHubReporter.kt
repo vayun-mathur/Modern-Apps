@@ -1,11 +1,13 @@
 package com.vayunmathur.library.util
 
 import android.content.Context
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.sdk.games.AchievementDefinition
 import com.vayunmathur.sdk.games.AchievementProgress
 import com.vayunmathur.sdk.games.AchievementTier
 import com.vayunmathur.sdk.games.GameHubClient
 import com.vayunmathur.sdk.games.GameMetadata
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -14,6 +16,8 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * Bridges legacy [AchievementsManager] into [GameHubClient].
@@ -22,6 +26,7 @@ import kotlinx.coroutines.launch
  */
 object GameHubReporter {
 
+    private const val TAG = "GameHubReporter"
     private const val XP_MASTER = 100
     private const val XP_MAJOR = 50
     private const val XP_BASE = 25
@@ -40,6 +45,19 @@ object GameHubReporter {
     ): ReporterHandle {
         val job = SupervisorJob()
         val scope = CoroutineScope(job + Dispatchers.IO)
+        launchInitialSync(scope, gameId, legacyManager, hubClient, gameMetadata)
+        launchUnlockMirror(scope, gameId, legacyManager, hubClient)
+        launchProgressMirror(scope, gameId, legacyManager, hubClient)
+        return ReporterHandle(job)
+    }
+
+    private fun launchInitialSync(
+        scope: CoroutineScope,
+        gameId: String,
+        legacyManager: AchievementsManager,
+        hubClient: GameHubClient,
+        gameMetadata: GameMetadata,
+    ) {
         scope.launch {
             try {
                 hubClient.registerGame(gameMetadata)
@@ -56,49 +74,76 @@ object GameHubReporter {
                 }
                 hubClient.registerAchievements(defs)
 
-                val statuses = try {
-                    legacyManager.getAchievementStatuses().first()
-                } catch (_: Exception) {
-                    emptyList()
-                }
-                val progressList = statuses.map { s ->
-                    AchievementProgress(
-                        achievementId = s.achievement.id,
-                        progress = s.progress,
-                        isUnlocked = s.isUnlocked,
-                        unlockedAt = if (s.isUnlocked) System.currentTimeMillis() else null
-                    )
-                }
+                val statuses = readInitialStatuses(gameId, legacyManager)
+                val progressList = toProgressList(statuses)
                 if (progressList.isNotEmpty()) hubClient.syncAchievementProgress(progressList)
-            } catch (_: Exception) { }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (expected: Exception) {
+                Log.debug(TAG, "Initial game hub sync failed for $gameId", expected)
+            }
         }
+    }
 
+    private suspend fun readInitialStatuses(
+        gameId: String,
+        legacyManager: AchievementsManager,
+    ): List<AchievementStatus> = try {
+        legacyManager.getAchievementStatuses().first()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (expected: Exception) {
+        Log.debug(TAG, "Failed to read initial achievement statuses for $gameId", expected)
+        emptyList()
+    }
+
+    private fun launchUnlockMirror(
+        scope: CoroutineScope,
+        gameId: String,
+        legacyManager: AchievementsManager,
+        hubClient: GameHubClient,
+    ) {
         scope.launch {
             try {
                 legacyManager.newAchievement.collectLatest { achievement ->
                     if (achievement != null) hubClient.unlockAchievement(achievement.id)
                 }
-            } catch (_: Exception) { }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (expected: Exception) {
+                Log.debug(TAG, "Achievement unlock forwarding failed for $gameId", expected)
+            }
         }
+    }
 
+    private fun launchProgressMirror(
+        scope: CoroutineScope,
+        gameId: String,
+        legacyManager: AchievementsManager,
+        hubClient: GameHubClient,
+    ) {
         scope.launch {
             try {
                 legacyManager.getAchievementStatuses().collectLatest { statuses ->
-                    val progressList = statuses.map { s ->
-                        AchievementProgress(
-                            achievementId = s.achievement.id,
-                            progress = s.progress,
-                            isUnlocked = s.isUnlocked,
-                            unlockedAt = if (s.isUnlocked) System.currentTimeMillis() else null
-                        )
-                    }
-                    hubClient.syncAchievementProgress(progressList)
+                    hubClient.syncAchievementProgress(toProgressList(statuses))
                 }
-            } catch (_: Exception) { }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (expected: Exception) {
+                Log.debug(TAG, "Achievement progress sync failed for $gameId", expected)
+            }
         }
-
-        return ReporterHandle(job)
     }
+
+    private fun toProgressList(statuses: List<AchievementStatus>): List<AchievementProgress> =
+        statuses.map { s ->
+            AchievementProgress(
+                achievementId = s.achievement.id,
+                progress = s.progress,
+                isUnlocked = s.isUnlocked,
+                unlockedAt = if (s.isUnlocked) System.currentTimeMillis() else null
+            )
+        }
 
     /** Handle to a running reporter binding; [cancel] stops its mirroring job. */
     class ReporterHandle(private val job: Job) {
@@ -123,19 +168,45 @@ object GameHubReporter {
 /** Reports game-session start/stop to the game hub for one client. */
 class GameHubSessionReporter(private val client: GameHubClient) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val sessionMutex = Mutex()
     private var currentSessionId: String? = null
 
     fun start() {
         scope.launch {
-            try {
-                if (currentSessionId == null) currentSessionId = client.startSession()
-            } catch (_: Exception) { }
+            sessionMutex.withLock {
+                try {
+                    if (currentSessionId == null) currentSessionId = client.startSession()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (expected: Exception) {
+                    Log.debug(TAG, "Failed to start game hub session", expected)
+                }
+            }
         }
     }
 
     fun end() {
-        val sid = currentSessionId ?: return
-        currentSessionId = null
-        scope.launch { try { client.endSession(sid) } catch (_: Exception) { } }
+        scope.launch {
+            sessionMutex.withLock {
+                val sid = currentSessionId ?: return@withLock
+                currentSessionId = null
+                try {
+                    client.endSession(sid)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (expected: Exception) {
+                    Log.debug(TAG, "Failed to end game hub session", expected)
+                }
+            }
+        }
+    }
+
+    /** Cancels pending session-reporting work when the caller is torn down. */
+    fun close() {
+        scope.cancel()
+    }
+
+    private companion object {
+        const val TAG = "GameHubSessionReporter"
     }
 }

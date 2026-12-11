@@ -14,6 +14,7 @@ import com.vayunmathur.library.image.fetchers.FetchResult
 import com.vayunmathur.library.image.fetchers.Fetcher
 import com.vayunmathur.library.image.fetchers.FileFetcher
 import com.vayunmathur.library.image.util.sha256
+import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -21,6 +22,7 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -53,6 +55,8 @@ class ImageLoader private constructor(
 
     /** Process-wide default ImageLoader access. */
     companion object {
+        private const val TAG = "ImageLoader"
+
         @Volatile
         private var singleton: ImageLoader? = null
 
@@ -71,6 +75,16 @@ class ImageLoader private constructor(
         fun setDefault(loader: ImageLoader) {
             singleton = loader
         }
+
+        private fun safeDebug(message: String, tr: Throwable? = null) {
+            runCatching { Log.debug(TAG, message, tr) }
+        }
+    }
+
+    /** Cancels in-flight image loading work owned by this loader instance. */
+    fun shutdown() {
+        scope.cancel()
+        synchronized(inFlight) { inFlight.clear() }
     }
 
     private fun dataKey(request: ImageRequest): String = when (val d = request.data) {
@@ -125,7 +139,8 @@ class ImageLoader private constructor(
         if (request.data is Bitmap) return null
         return try {
             memoryCache?.get(computeCacheKey(request))?.takeIf { !it.isRecycled }
-        } catch (_: Exception) {
+        } catch (expected: Exception) {
+            safeDebug("Memory cache peek failed", expected)
             null
         }
     }
@@ -216,7 +231,8 @@ class ImageLoader private constructor(
             cache.get(scope.diskKey)
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
+        } catch (expected: Exception) {
+            safeDebug("Disk cache lookup failed", expected)
             null
         } ?: return null
         scope.diskBytes = diskBytes
@@ -230,7 +246,8 @@ class ImageLoader private constructor(
             VideoFrameDecoder.decode(scope.request, scope.context)
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
+        } catch (expected: Exception) {
+            safeDebug("Video frame decode failed", expected)
             null
         } ?: return null
         return bitmapResult(videoBmp, scope, ImageResult.DataSource.MEMORY)
@@ -240,8 +257,8 @@ class ImageLoader private constructor(
         resolveFromFetchersOrNull(scope)
     } catch (e: CancellationException) {
         throw e
-    } catch (t: Throwable) {
-        ImageResult.Error(t)
+    } catch (expected: Exception) {
+        ImageResult.Error(expected)
     }
 
     private suspend fun resolveFromFetchersOrNull(scope: LoadScope): ImageResult? =
@@ -256,7 +273,8 @@ class ImageLoader private constructor(
                 fetcher.fetch(scope.request.data, scope.context)
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
+            } catch (expected: Exception) {
+                safeDebug("Fetcher ${fetcher.javaClass.simpleName} failed", expected)
                 null
             } ?: continue
             return classifyFetchResult(result, scope)
@@ -301,15 +319,18 @@ class ImageLoader private constructor(
             ?: return ImageResult.Error(
                 IllegalArgumentException("Unable to fetch data: ${scope.request.data}"),
             )
-        val decoded = runCatching {
+        val decoded = try {
             decodeBytes(bytes, scope.request)
                 ?: scope.request.videoFrameMillis?.let {
                     VideoFrameDecoder.decode(scope.request, scope.context)
                 }
-        }.getOrElse { return ImageResult.Error(it) }
-            ?: return ImageResult.Error(
-                IllegalArgumentException("Failed to decode image bytes (${bytes.size} bytes)"),
-            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (expected: Exception) {
+            return ImageResult.Error(expected)
+        } ?: return ImageResult.Error(
+            IllegalArgumentException("Failed to decode image bytes (${bytes.size} bytes)"),
+        )
 
         val transformed = applyTransformations(decoded, scope.request)
         putMemory(scope.cacheKey, transformed)
@@ -346,7 +367,8 @@ class ImageLoader private constructor(
     private fun putMemory(cacheKey: String, bitmap: Bitmap) {
         try {
             memoryCache?.put(cacheKey, bitmap)
-        } catch (_: Exception) {
+        } catch (expected: Exception) {
+            safeDebug("Memory cache write failed", expected)
         }
     }
 
@@ -354,7 +376,8 @@ class ImageLoader private constructor(
         if (diskCache == null || scope.isLocal) return
         try {
             diskCache.put(scope.diskKey, bytes)
-        } catch (_: Exception) {
+        } catch (expected: Exception) {
+            safeDebug("Disk cache write failed", expected)
         }
     }
 
@@ -365,7 +388,9 @@ class ImageLoader private constructor(
                 current = t.transform(current, request.size ?: Size.Original)
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {}
+            } catch (expected: Exception) {
+                safeDebug("Transformation ${t.cacheKey} failed", expected)
+            }
         }
         return current
     }
@@ -471,7 +496,10 @@ class ImageLoader private constructor(
             val disk = diskCacheInstance ?: try {
                 val dir = context.applicationContext.cacheDir.resolve("image_cache")
                 DiskCache.Builder().directory(dir).build()
-            } catch (_: Exception) { null }
+            } catch (expected: Exception) {
+                safeDebug("Failed to initialize default disk cache", expected)
+                null
+            }
 
             val defaultFetchers = listOf(
                 BitmapFetcher(),

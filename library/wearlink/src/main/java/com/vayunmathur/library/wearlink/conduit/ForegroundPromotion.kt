@@ -1,5 +1,9 @@
 package com.vayunmathur.library.wearlink.conduit
 
+import com.vayunmathur.library.log.Log
+
+private const val FOREGROUND_PROMOTION_TAG = "ForegroundPromotion"
+
 /**
  * Guarded foreground promotion for the two conduit services.
  *
@@ -31,7 +35,8 @@ class ForegroundPromotion(
             promote()
             isForeground = true
             true
-        } catch (_: Exception) {
+        } catch (expected: Exception) {
+            runCatching { Log.debug(FOREGROUND_PROMOTION_TAG, "Foreground promotion deferred", expected) }
             false
         }
     }
@@ -65,11 +70,13 @@ fun startWithForegroundFallback(
     try {
         foregroundStart()
         ConduitStartMode.FOREGROUND
-    } catch (_: Exception) {
+    } catch (expected: Exception) {
+        runCatching { Log.debug(FOREGROUND_PROMOTION_TAG, "Foreground start denied; trying plain start", expected) }
         try {
             plainStart()
             ConduitStartMode.PLAIN
-        } catch (_: Exception) {
+        } catch (expectedFallback: Exception) {
+            runCatching { Log.status(FOREGROUND_PROMOTION_TAG, "Plain conduit start failed", expectedFallback) }
             ConduitStartMode.FAILED
         }
     }

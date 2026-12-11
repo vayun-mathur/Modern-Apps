@@ -122,6 +122,10 @@ object NetworkClient {
     /** HTTP 204 No Content — never has a body to parse. */
     private const val STATUS_NO_CONTENT = 204
 
+    /** Inclusive HTTP 2xx success range. */
+    private const val HTTP_OK_MIN = 200
+    private const val HTTP_OK_MAX = 299
+
     /** Characters of an error body quoted into an IOException message. */
     private const val JSON_ERROR_MESSAGE_CHARS = 500
 
@@ -173,8 +177,8 @@ object NetworkClient {
     }
 
     private fun applyBundle(appCtx: Context, bundle: TrustBundle) {
-        currentBundle = bundle
         if (bundle == TrustBundle.SYSTEM) {
+            currentBundle = bundle
             defaultSslSocketFactory = null
             defaultTrustManager = null
             Log.status(TAG, "Initialized with SYSTEM bundle (platform default trust)")
@@ -184,7 +188,9 @@ object NetworkClient {
         if (result == null) {
             // Never widen a narrow bundle to system trust: that would silently talk
             // to FIRST_PARTY/STANDARD/EXTENDED/ESIM hosts under any public CA.
-            // Throwing from init() is the one shape no caller can ignore.
+            // Reset initialized so a later init() retries and never caches a null factory.
+            initialized = false
+            currentBundle = bundle
             defaultSslSocketFactory = null
             defaultTrustManager = null
             Log.error(TAG, "Bundle $bundle produced no factory (missing DERs?); refusing to fall back to system trust")
@@ -192,6 +198,7 @@ object NetworkClient {
                 "TrustBundle $bundle produced no SSLSocketFactory; refusing system-trust fallback",
             )
         }
+        currentBundle = bundle
         defaultSslSocketFactory = result.first
         defaultTrustManager = result.second
         Log.status(TAG, "Initialized with bundle $bundle")
@@ -225,7 +232,8 @@ object NetworkClient {
                 if (n < 0) break
                 used += n
             }
-        } catch (_: java.io.IOException) {
+        } catch (expected: java.io.IOException) {
+            Log.debug(TAG, "Failed to read full error prefix (read $used bytes)", expected)
         }
         return String(buffer, 0, used, Charsets.UTF_8)
     }
@@ -423,7 +431,8 @@ object NetworkClient {
                                 val n = raw.read(buffer, offset, length)
                                 if (n == -1) closed = true
                                 n
-                            } catch (_: java.io.IOException) {
+                            } catch (expected: java.io.IOException) {
+                                Log.debug(TAG, "Stream read closed on IO error", expected)
                                 closed = true
                                 -1
                             }
@@ -537,7 +546,7 @@ object NetworkClient {
                 val next = URL(URL(currentUrl), loc).toString()
                 val nextHeaders = HttpUrlEngine.sanitizeRedirectHeaders(currentHeaders, currentUrl, next)
                 LengthStep.Redirect(next, nextHeaders, redirects + 1)
-            } else if (status !in 200..299) {
+            } else if (status !in HTTP_OK_MIN..HTTP_OK_MAX) {
                 LengthStep.Done(null)
             } else {
                 val len = conn.getHeaderField("Content-Length")?.toLongOrNull()

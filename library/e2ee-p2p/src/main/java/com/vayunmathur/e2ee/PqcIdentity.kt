@@ -91,16 +91,12 @@ class PqcIdentity internal constructor(
             val hasAny: Boolean
                 get() = kemPub != null || kemPriv != null || dsaPub != null || dsaPriv != null
 
-            private val isComplete: Boolean
-                get() = kemPub != null && kemPriv != null && dsaPub != null && dsaPriv != null
-
             fun toIdentityOrNull(): PqcIdentity? {
-                if (!isComplete) return null
-                return PqcIdentity(
-                    Pqc.bundle(kemPub!!, dsaPub!!),
-                    kemPriv!!,
-                    dsaPriv!!
-                )
+                val kp = kemPub ?: return null
+                val kpr = kemPriv ?: return null
+                val dp = dsaPub ?: return null
+                val dpr = dsaPriv ?: return null
+                return PqcIdentity(Pqc.bundle(kp, dp), kpr, dpr)
             }
         }
 

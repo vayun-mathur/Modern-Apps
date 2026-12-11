@@ -119,6 +119,6 @@ replayed to it on its next registration, in either direction.
 
 ## Verify
 ```
-./gradlew :library:wearlink:testDebugUnitTest
+./gradlew :library:wearlink:testDevUnitTest
 ./gradlew :library:wearlink:lint
 ```

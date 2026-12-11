@@ -10,6 +10,8 @@ import android.graphics.RectF
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.toColorInt
 import com.vayunmathur.library.image.ImageRequest
+import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.CancellationException
 import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserFactory
 import java.io.StringReader
@@ -55,25 +57,34 @@ object SvgDecoder {
             canvas.drawColor(Color.TRANSPARENT)
             renderSvgToCanvas(canvas, svgString, outW, outH, rootInfo)
             bitmap
-        } catch (_: Exception) { null }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (expected: Exception) {
+            runCatching { Log.debug(SVG_TAG_LOG, "SVG decode failed", expected) }
+            null
+        }
     }
 
     private fun decodeToString(bytes: ByteArray): String =
         try {
             String(bytes, Charsets.UTF_8)
-        } catch (_: Exception) {
+        } catch (expected: Exception) {
+            runCatching { Log.debug(SVG_TAG_LOG, "UTF-8 SVG decode failed; using ISO-8859-1", expected) }
             String(bytes, Charsets.ISO_8859_1)
         }
 
     private fun resolveOutputSize(request: ImageRequest): Pair<Int, Int> {
         val reqSize = request.size
-        if (reqSize != null && !reqSize.isOriginal() && reqSize.width > 0 && reqSize.height > 0) {
+        val hasExplicitBounds = reqSize != null && !reqSize.isOriginal()
+        if (hasExplicitBounds && reqSize.width > 0 && reqSize.height > 0) {
             return reqSize.width.coerceAtMost(BitmapDecoder.MAX_ORIGINAL_DIMENSION) to
                 reqSize.height.coerceAtMost(BitmapDecoder.MAX_ORIGINAL_DIMENSION)
         }
         return DEFAULT_OUTPUT_DIMENSION to DEFAULT_OUTPUT_DIMENSION
     }
 }
+
+private const val SVG_TAG_LOG = "SvgDecoder"
 
 private const val SVG_EXTENSION = ".svg"
 private const val SVG_QUERY_MARKER = ".svg?"
@@ -496,6 +507,7 @@ internal fun newXmlParser(): XmlPullParser {
     factory.isNamespaceAware = false
     val parser = factory.newPullParser()
     parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false)
+    runCatching { parser.setFeature(XmlPullParser.FEATURE_PROCESS_DOCDECL, false) }
     return parser
 }
 

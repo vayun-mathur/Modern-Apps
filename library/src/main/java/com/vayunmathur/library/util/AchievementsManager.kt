@@ -1,9 +1,12 @@
 package com.vayunmathur.library.util
 
 import android.content.Context
+import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -35,7 +38,10 @@ abstract class AchievementsManager(
     private val unlockedKey get() = "${keyPrefix}achievements_unlocked"
     private fun progressKey(id: String) = "${keyPrefix}achievement_progress_$id"
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
+        Log.error(TAG, "Achievement operation failed", throwable)
+    }
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + exceptionHandler)
 
     /**
      * Unlocks not yet shown, oldest first. Unlocks often land together — a win can complete "first win"
@@ -63,7 +69,7 @@ abstract class AchievementsManager(
             if (ds.setLongIfGreater(progressKey(id), progress.toLong()) &&
                 progress >= achievement.targetProgress
             ) {
-                onAchievementUnlocked(id)
+                if (ds.addStringToSetIfAbsent(unlockedKey, id)) enqueue(achievement)
             }
         }
     }
@@ -100,5 +106,14 @@ abstract class AchievementsManager(
     /** Forget everything stored under [keyPrefix]. Used when the save it belongs to is deleted. */
     suspend fun forgetAll() {
         ds.removeKeys(listOf(unlockedKey) + achievements.map { progressKey(it.id) })
+    }
+
+    /** Cancels pending background work when a per-save manager is discarded. */
+    fun close() {
+        scope.cancel()
+    }
+
+    private companion object {
+        const val TAG = "AchievementsManager"
     }
 }

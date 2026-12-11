@@ -2,6 +2,7 @@ package com.vayunmathur.library.image
 
 import com.vayunmathur.library.image.util.ensureExists
 import com.vayunmathur.library.image.util.sha256
+import com.vayunmathur.library.log.Log
 import java.io.File
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
@@ -39,7 +40,8 @@ class DiskCache internal constructor(
             if (!file.exists()) return null
             try {
                 file.readBytes()
-            } catch (_: Exception) {
+            } catch (expected: Exception) {
+                safeDebug("Disk cache read failed for ${file.name}", expected)
                 null
             }
         } ?: return null
@@ -50,7 +52,8 @@ class DiskCache internal constructor(
         try {
             val now = System.currentTimeMillis()
             if (now - file.lastModified() > TOUCH_INTERVAL_MS) file.setLastModified(now)
-        } catch (_: Exception) {
+        } catch (expected: Exception) {
+            safeDebug("Disk cache touch failed for ${file.name}", expected)
         }
         return bytes
     }
@@ -77,8 +80,9 @@ class DiskCache internal constructor(
                 } else {
                     bytes.size.toLong() - previous
                 }
-            } catch (_: Exception) {
+            } catch (expected: Exception) {
                 tmp?.delete()
+                safeDebug("Disk cache write failed for ${file.name}", expected)
                 return
             }
         }
@@ -96,7 +100,9 @@ class DiskCache internal constructor(
             try {
                 val len = if (file.exists()) file.length() else 0L
                 if (file.delete()) addToTotal(-len)
-            } catch (_: Exception) {}
+            } catch (expected: Exception) {
+                safeDebug("Disk cache remove failed for ${file.name}", expected)
+            }
         }
     }
 
@@ -113,7 +119,9 @@ class DiskCache internal constructor(
                 try {
                     directory.listFiles()?.forEach { it.delete() }
                     setTotal(0L)
-                } catch (_: Exception) {}
+                } catch (expected: Exception) {
+                    safeDebug("Disk cache clear failed", expected)
+                }
             }
         }
     }
@@ -156,7 +164,8 @@ class DiskCache internal constructor(
     private fun measureDirectory(): Long = try {
         directory.listFiles()?.filter { it.isFile && !it.name.contains(TMP_MARKER) }
             ?.sumOf { it.length() } ?: 0L
-    } catch (_: Exception) {
+    } catch (expected: Exception) {
+        safeDebug("Disk cache directory measure failed", expected)
         0L
     }
 
@@ -180,13 +189,15 @@ class DiskCache internal constructor(
             // Applied as a delta, not as an absolute from the (already stale) scan
             // above: writes that completed while this pass ran must keep their deltas.
             addToTotal(-freed)
-        } catch (_: Exception) {
+        } catch (expected: Exception) {
+            safeDebug("Disk cache trim failed", expected)
         } finally {
             trimLock.unlock()
         }
     }
 
     private companion object {
+        const val TAG = "DiskCache"
         const val STRIPE_COUNT = 16
         const val MAX_BYTES = 200L * 1024 * 1024
 
@@ -199,6 +210,10 @@ class DiskCache internal constructor(
          * filesystem write on every read.
          */
         const val TOUCH_INTERVAL_MS = 60_000L
+
+        fun safeDebug(message: String, tr: Throwable? = null) {
+            runCatching { Log.debug(TAG, message, tr) }
+        }
     }
 
     /** Builder for a DiskCache in a configured directory. */

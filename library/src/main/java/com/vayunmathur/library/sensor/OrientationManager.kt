@@ -8,6 +8,7 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.view.Surface
 import android.view.WindowManager
+import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlin.math.asin
@@ -77,7 +78,10 @@ class OrientationManager(private val context: Context) : SensorEventListener {
                 alt,
                 System.currentTimeMillis()
             ).declination.toDouble()
-        } catch (_: Exception) { 0.0 }
+        } catch (expected: Exception) {
+            runCatching { Log.debug(TAG, "GeomagneticField failed for ($lat, $lon)", expected) }
+            0.0
+        }
     }
 
     /**
@@ -361,6 +365,7 @@ class OrientationManager(private val context: Context) : SensorEventListener {
 
     /** Sensor-vector sizes and angle constants for the fusion math. */
     companion object {
+        private const val TAG = "OrientationManager"
         private const val ROTATION_MATRIX_SIZE = 9
         private const val SENSOR_VECTOR_SIZE = 3
         private const val MATRIX_UP_Z = 8

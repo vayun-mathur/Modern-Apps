@@ -30,18 +30,22 @@ object Hkdf {
         // RFC 5869 §2.2: if salt is not provided or empty, it is set to HashLen zeros.
         val effectiveSalt = if (salt.isEmpty()) ByteArray(HASH_LEN) else salt
         val prk = hmac(effectiveSalt, ikm)
-        val blocks = (length + HASH_LEN - 1) / HASH_LEN
-        val output = ByteArray(blocks * HASH_LEN)
-        var previous = ByteArray(0)
-        for (i in 1..blocks) {
-            val mac = Mac.getInstance(HMAC).apply { init(SecretKeySpec(prk, HMAC)) }
-            mac.update(previous)
-            mac.update(info)
-            mac.update(i.toByte())
-            previous = mac.doFinal()
-            previous.copyInto(output, (i - 1) * HASH_LEN)
+        try {
+            val blocks = (length + HASH_LEN - 1) / HASH_LEN
+            val output = ByteArray(blocks * HASH_LEN)
+            var previous = ByteArray(0)
+            for (i in 1..blocks) {
+                val mac = Mac.getInstance(HMAC).apply { init(SecretKeySpec(prk, HMAC)) }
+                mac.update(previous)
+                mac.update(info)
+                mac.update(i.toByte())
+                previous = mac.doFinal()
+                previous.copyInto(output, (i - 1) * HASH_LEN)
+            }
+            return output.copyOf(length)
+        } finally {
+            prk.fill(0)
         }
-        return output.copyOf(length)
     }
 
     private fun hmac(key: ByteArray, data: ByteArray): ByteArray =

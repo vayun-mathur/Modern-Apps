@@ -106,11 +106,11 @@ private fun StringBuilder.appendSpecialLine(line: String, listMatch: MatchResult
         append(line.trimEnd() + "\n")
         return
     }
-    val rawIndent = listMatch.groups[1]!!.value
+    val rawIndent = listMatch.groups[1]?.value ?: return
     val level = rawIndent.length / LIST_INDENT_SPACES
     val normalizedIndent = "  ".repeat(level)
-    val marker = listMatch.groups[2]!!.value
-    val rest = listMatch.groups[3]!!.value
+    val marker = listMatch.groups[2]?.value ?: return
+    val rest = listMatch.groups[3]?.value ?: return
     val newMarker = if (marker.length == 1 && "*+-".contains(marker)) "•" else marker
     append("$normalizedIndent$newMarker ${rest.trimStart()}\n")
 }
@@ -236,7 +236,7 @@ fun parseMarkdown(
         mdHeaderRegex.findAll(finalText).forEach { match ->
             val start = match.range.first
             val end = match.range.last + 1
-            val markers = match.groups[1]!!
+            val markers = match.groups[1] ?: return@forEach
             val level = markers.value.trim().length
             val fontSize = (HEADER_BASE_SP - (level * HEADER_STEP_SP)).sp
 
@@ -260,13 +260,16 @@ fun parseMarkdown(
         mdListItemRegex.findAll(finalText).forEach { match ->
             val start = match.range.first
             val end = match.range.last + 1
-            val indentation = match.groups[1]!!.value
-            val markerString = match.groups[2]!!.value
+            val indentGroup = match.groups[1] ?: return@forEach
+            val markerGroup = match.groups[2] ?: return@forEach
+            val contentGroup = match.groups[4] ?: return@forEach
+            val indentation = indentGroup.value
+            val markerString = markerGroup.value
             val taskStatus = match.groups[3]?.value
-            val contentStart = match.groups[4]!!.range.first
+            val contentStart = contentGroup.range.first
 
             if (!showMarkers) {
-                hideRange(match.groups[1]!!.range.first, match.groups[1]!!.range.last + 1)
+                hideRange(indentGroup.range.first, indentGroup.range.last + 1)
             }
 
             if (process) {
@@ -289,7 +292,7 @@ fun parseMarkdown(
             )
 
             if (!showMarkers && taskStatus != null) {
-                addStyle(SpanStyle(color = Color.Transparent), match.groups[2]!!.range.first, contentStart)
+                addStyle(SpanStyle(color = Color.Transparent), markerGroup.range.first, contentStart)
             }
 
             if (taskStatus != null && taskStatus.lowercase() == "x") {
@@ -338,9 +341,11 @@ fun parseMarkdown(
         mdLatexFormatRegex.findAll(finalText).forEach { match ->
             val start = match.range.first
             val end = match.range.last + 1
-            val cmd = match.groups[1]!!.value
-            val contentStart = match.groups[2]!!.range.first
-            val contentEnd = match.groups[2]!!.range.last + 1
+            val cmdGroup = match.groups[1] ?: return@forEach
+            val contentGroup = match.groups[2] ?: return@forEach
+            val cmd = cmdGroup.value
+            val contentStart = contentGroup.range.first
+            val contentEnd = contentGroup.range.last + 1
 
             hideRange(start, contentStart)
             hideRange(contentEnd, end)
@@ -359,12 +364,14 @@ fun parseMarkdown(
         }
 
         // 5. Inline Formatting (Post-processing)
-        
+
         // Links
         mdLinkRegex.findAll(finalText).forEach { match ->
-            val textStart = match.groups[1]!!.range.first
-            val textEnd = match.groups[1]!!.range.last + 1
-            val url = match.groups[2]!!.value
+            val textGroup = match.groups[1] ?: return@forEach
+            val urlGroup = match.groups[2] ?: return@forEach
+            val textStart = textGroup.range.first
+            val textEnd = textGroup.range.last + 1
+            val url = urlGroup.value
 
             hideRange(match.range.first, textStart)
             hideRange(textEnd, match.range.last + 1)
@@ -423,7 +430,7 @@ private fun fencedRangesOf(
     // single-backtick regex does not chew on the fence backticks).
     mdFencedRegex.findAll(finalText).forEach { match ->
         ranges += match.range
-        val content = match.groups[2]!!
+        val content = match.groups[2] ?: return@forEach
         scope.styleFenceContent(content)
     }
     return ranges
@@ -448,7 +455,7 @@ private fun applyInlineSpans(
 ) {
     // Bold
     mdBoldRegex.findAll(finalText).forEach { match ->
-        val marker = match.groups[1]!!.value
+        val marker = match.groups[1]?.value ?: return@forEach
         hideRange(match.range.first, match.range.first + marker.length)
         hideRange(match.range.last + 1 - marker.length, match.range.last + 1)
         scope.addStyle(

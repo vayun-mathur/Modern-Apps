@@ -95,6 +95,11 @@ class E2eeHkdfIdentityTest {
         assertFailsWith<Exception> { E2ee.aesDecrypt(E2ee.newContentKey(), ct) }
         // Random IV: same plaintext encrypts differently each time.
         assertFalse(ct.contentEquals(E2ee.aesEncrypt(key, plain)))
+        // Invalid AES key sizes and ciphertexts shorter than IV (12) + GCM tag (16) fail fast.
+        assertFailsWith<IllegalArgumentException> { E2ee.aesEncrypt(ByteArray(0), plain) }
+        assertFailsWith<IllegalArgumentException> { E2ee.aesEncrypt(ByteArray(15), plain) }
+        assertFailsWith<IllegalArgumentException> { E2ee.aesDecrypt(ByteArray(15), ct) }
+        assertFailsWith<IllegalArgumentException> { E2ee.aesDecrypt(key, ByteArray(27)) }
     }
 
     @Test

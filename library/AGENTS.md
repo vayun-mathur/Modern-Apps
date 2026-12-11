@@ -70,7 +70,6 @@
 - com/vayunmathur/library/util/FileDropModifier.kt — `onFileDrop` (see notes/)
 - com/vayunmathur/library/util/SecureResultReceiver.kt
 - com/vayunmathur/library/util/SharedEditableText.kt
-- com/vayunmathur/library/util/Hkdf.kt
 - com/vayunmathur/library/util/Markdown.kt
 - com/vayunmathur/library/util/Format.kt
 - com/vayunmathur/library/util/LocalizedDateNames.kt
