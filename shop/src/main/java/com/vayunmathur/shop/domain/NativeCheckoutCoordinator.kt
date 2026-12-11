@@ -2,12 +2,12 @@ package com.vayunmathur.shop.domain
 
 import com.vayunmathur.shop.data.CartLine
 import com.vayunmathur.shop.data.CheckoutInputs
-import com.vayunmathur.shop.data.InFlightCheckout
 import com.vayunmathur.shop.data.CheckoutPhase
+import com.vayunmathur.shop.data.InFlightCheckout
 import com.vayunmathur.shop.data.NativeCheckoutState
 import com.vayunmathur.shop.data.PlacedOrder
-import com.vayunmathur.shop.data.UcpCheckout
 import com.vayunmathur.shop.data.SubmittedLine
+import com.vayunmathur.shop.data.UcpCheckout
 import com.vayunmathur.shop.data.UcpError
 import com.vayunmathur.shop.network.ShopBackend
 import com.vayunmathur.shop.network.ShopBackendException
@@ -25,6 +25,7 @@ internal interface NativeCheckoutGateway {
         inputs: CheckoutInputs,
         intent: String,
     ): Result<UcpCheckout>
+
     suspend fun update(
         shop: String,
         sessionId: String,
@@ -32,7 +33,11 @@ internal interface NativeCheckoutGateway {
         inputs: CheckoutInputs,
         intent: String,
     ): Result<UcpCheckout>
-    suspend fun get(shop: String, sessionId: String): Result<UcpCheckout>
+
+    suspend fun get(
+        shop: String,
+        sessionId: String,
+    ): Result<UcpCheckout>
 }
 
 internal class ServerCheckoutGateway(
@@ -43,21 +48,25 @@ internal class ServerCheckoutGateway(
         lines: List<CartLine>,
         inputs: CheckoutInputs,
         intent: String,
-    ): Result<UcpCheckout> =
-        backend.createCheckout(shop, lines, inputs, intent)
+    ): Result<UcpCheckout> = backend.createCheckout(shop, lines, inputs, intent)
+
     override suspend fun update(
         shop: String,
         sessionId: String,
         lines: List<CartLine>,
         inputs: CheckoutInputs,
         intent: String,
-    ): Result<UcpCheckout> =
-        backend.updateCheckout(shop, sessionId, lines, inputs, intent)
-    override suspend fun get(shop: String, sessionId: String): Result<UcpCheckout> =
-        backend.getCheckout(shop, sessionId)
+    ): Result<UcpCheckout> = backend.updateCheckout(shop, sessionId, lines, inputs, intent)
+
+    override suspend fun get(
+        shop: String,
+        sessionId: String,
+    ): Result<UcpCheckout> = backend.getCheckout(shop, sessionId)
 }
 
-internal fun interface PendingCheckoutSink { suspend fun save(order: PlacedOrder) }
+internal fun interface PendingCheckoutSink {
+    suspend fun save(order: PlacedOrder)
+}
 
 /** Single-owner ephemeral state; mutex guards each merchant against overlapping writes and reads. */
 private const val MAX_QUANTITY = 99
@@ -77,12 +86,19 @@ internal class NativeCheckoutCoordinator(
     private val createdAt = mutableMapOf<Pair<String, String>, Long>()
     val snapshot: List<NativeCheckoutState> get() = states.values.toList()
 
-    private fun publish(key: Pair<String, String>, state: NativeCheckoutState) {
+    private fun publish(
+        key: Pair<String, String>,
+        state: NativeCheckoutState,
+    ) {
         states[key] = state
         changed(snapshot)
     }
 
-    fun edit(platform: String, shop: String, inputs: CheckoutInputs) {
+    fun edit(
+        platform: String,
+        shop: String,
+        inputs: CheckoutInputs,
+    ) {
         val key = platform to shop
         val state = states[key] ?: NativeCheckoutState(platform, shop)
         if (!state.busy) publish(key, state.copy(inputs = inputs))
@@ -95,11 +111,12 @@ internal class NativeCheckoutCoordinator(
                 publish(
                     key,
                     state.copy(
-                        phase = if (state.phase == CheckoutPhase.Uncertain) {
-                            CheckoutPhase.Uncertain
-                        } else {
-                            CheckoutPhase.BrowserRequired
-                        },
+                        phase =
+                            if (state.phase == CheckoutPhase.Uncertain) {
+                                CheckoutPhase.Uncertain
+                            } else {
+                                CheckoutPhase.BrowserRequired
+                            },
                         message = "Cart changed. Continue on the store's website.",
                     ),
                 )
@@ -107,7 +124,10 @@ internal class NativeCheckoutCoordinator(
         }
     }
 
-    fun forget(platform: String, shop: String) {
+    fun forget(
+        platform: String,
+        shop: String,
+    ) {
         val key = platform to shop
         if (states.remove(key) != null) changed(snapshot)
         createdAt.remove(key)
@@ -129,10 +149,13 @@ internal class NativeCheckoutCoordinator(
         }
     }
 
-    private fun expired(key: Pair<String, String>, checkout: UcpCheckout): Boolean = checkout.expiresAt?.let {
-        runCatching { Instant.parse(it).toEpochMilli() <= now() }.getOrDefault(true)
-    } ?: (now() - (createdAt[key] ?: now()) !in 0 until 6 * 60 * 60 * 1000L)
-
+    private fun expired(
+        key: Pair<String, String>,
+        checkout: UcpCheckout,
+    ): Boolean =
+        checkout.expiresAt?.let {
+            runCatching { Instant.parse(it).toEpochMilli() <= now() }.getOrDefault(true)
+        } ?: (now() - (createdAt[key] ?: now()) !in 0 until 6 * 60 * 60 * 1000L)
 
     /**
      * True when [submitted] lines match [lines] by variant and quantity.
@@ -212,6 +235,24 @@ internal class NativeCheckoutCoordinator(
         return false
     }
 
+    private fun inFlightRecord(
+        key: Pair<String, String>,
+        intent: String,
+        lines: List<CartLine>,
+        previous: UcpCheckout?,
+        status: String,
+    ) = InFlightCheckout(
+        intent = intent,
+        platformId = key.first,
+        shopDomain = key.second,
+        storeName = lines.firstNotNullOfOrNull { it.storeName.ifBlank { null } }.orEmpty(),
+        lines = lines.map { it.copy(imageUrl = "") },
+        checkoutId = previous?.checkoutId,
+        trackingToken = previous?.trackingToken.orEmpty(),
+        status = status,
+        createdAtMs = now(),
+    )
+
     /** The single attempted write for a submit; publishes the refusal and returns null on failure. */
     private suspend fun executeWrite(
         key: Pair<String, String>,
@@ -228,54 +269,34 @@ internal class NativeCheckoutCoordinator(
         val intent = newIntent()
         // Persist the intent BEFORE the write goes out: process death from here on
         // leaves a record the next launch reconciles instead of re-creating.
-        intentSink(
-            InFlightCheckout(
-                intent = intent,
-                platformId = key.first,
-                shopDomain = key.second,
-                storeName = lines.firstNotNullOfOrNull { it.storeName.ifBlank { null } }.orEmpty(),
-                lines = lines.map { it.copy(imageUrl = "") },
-                checkoutId = previous?.checkoutId,
-                trackingToken = previous?.trackingToken.orEmpty(),
-                status = InFlightCheckout.STATUS_INFLIGHT,
-                createdAtMs = now(),
-            ),
-        )
-        val checkout = (if (previous == null) {
-            gateway.create(shop, lines.toList(), sentInputs, intent)
-        } else {
-            gateway.update(shop, previous.checkoutId, lines.toList(), sentInputs, intent)
-        }).getOrElse {
-            val unsupported = (it as? ShopBackendException)?.error as? UcpError.Unsupported
-            if (unsupported != null) {
-                // A definitive rejection created nothing: no in-flight record remains.
-                intentDone(key.first, key.second)
-            } else {
-                intentSink(
-                    InFlightCheckout(
-                        intent = intent,
-                        platformId = key.first,
-                        shopDomain = key.second,
-                        storeName = lines.firstNotNullOfOrNull { it.storeName.ifBlank { null } }.orEmpty(),
-                        lines = lines.map { it.copy(imageUrl = "") },
-                        checkoutId = previous?.checkoutId,
-                        trackingToken = previous?.trackingToken.orEmpty(),
-                        status = InFlightCheckout.STATUS_UNCERTAIN,
-                        createdAtMs = now(),
+        intentSink(inFlightRecord(key, intent, lines, previous, InFlightCheckout.STATUS_INFLIGHT))
+        val checkout =
+            (
+                if (previous == null) {
+                    gateway.create(shop, lines.toList(), sentInputs, intent)
+                } else {
+                    gateway.update(shop, previous.checkoutId, lines.toList(), sentInputs, intent)
+                }
+            ).getOrElse {
+                val unsupported = (it as? ShopBackendException)?.error as? UcpError.Unsupported
+                if (unsupported != null) {
+                    // A definitive rejection created nothing: no in-flight record remains.
+                    intentDone(key.first, key.second)
+                } else {
+                    intentSink(inFlightRecord(key, intent, lines, previous, InFlightCheckout.STATUS_UNCERTAIN))
+                }
+                publish(
+                    key,
+                    state.copy(
+                        phase = if (unsupported != null) CheckoutPhase.BrowserRequired else CheckoutPhase.Uncertain,
+                        handoffUrl = unsupported?.continueUrl?.let(MerchantUrls::httpsUrl),
+                        message =
+                            unsupported?.reason
+                                ?: "Checkout status unknown. Check Orders or the store.",
                     ),
                 )
+                return null
             }
-            publish(
-                key,
-                state.copy(
-                    phase = if (unsupported != null) CheckoutPhase.BrowserRequired else CheckoutPhase.Uncertain,
-                    handoffUrl = unsupported?.continueUrl?.let(MerchantUrls::httpsUrl),
-                    message = unsupported?.reason
-                        ?: "Checkout status unknown. Check Orders or the store.",
-                ),
-            )
-            return null
-        }
         if (previous != null && checkout.checkoutId != previous.checkoutId) {
             publish(
                 key,
@@ -302,24 +323,27 @@ internal class NativeCheckoutCoordinator(
     ) {
         val sentInputs = if (previous == null) state.inputs.copy(options = emptyMap()) else state.inputs
         val responseMatchesCart = cartMatches(checkout.submittedLines, lines)
-        val reason = checkout.review.browserOnlyReason ?: if (!responseMatchesCart) {
-            "Items changed by store. Review on its website."
-        } else {
-            null
-        }
-        val next = state.copy(
-            checkout = checkout,
-            submittedInputs = sentInputs,
-            submittedLines = lines.toList(),
-            phase = if (expired(key, checkout)) {
-                CheckoutPhase.Expired
-            } else if (reason != null) {
-                CheckoutPhase.BrowserRequired
+        val reason =
+            checkout.review.browserOnlyReason ?: if (!responseMatchesCart) {
+                "Items changed by store. Review on its website."
             } else {
-                CheckoutPhase.Reviewing
-            },
-            message = reason,
-        )
+                null
+            }
+        val next =
+            state.copy(
+                checkout = checkout,
+                submittedInputs = sentInputs,
+                submittedLines = lines.toList(),
+                phase =
+                    if (expired(key, checkout)) {
+                        CheckoutPhase.Expired
+                    } else if (reason != null) {
+                        CheckoutPhase.BrowserRequired
+                    } else {
+                        CheckoutPhase.Reviewing
+                    },
+                message = reason,
+            )
         publish(key, next)
         // Persist only the existing pending history projection, never buyer, address, messages or raw response.
         sink.save(
@@ -359,7 +383,13 @@ internal class NativeCheckoutCoordinator(
             )
         }
     }
-    suspend fun submit(platform: String, shop: String, lines: List<CartLine>, sink: PendingCheckoutSink) {
+
+    suspend fun submit(
+        platform: String,
+        shop: String,
+        lines: List<CartLine>,
+        sink: PendingCheckoutSink,
+    ) {
         val key = platform to shop
         val lock = locks.getOrPut(key) { Mutex() }
         if (!lock.tryLock()) return
@@ -397,11 +427,12 @@ internal class NativeCheckoutCoordinator(
                     key,
                     it.copy(
                         phase = if (mutationStarted) CheckoutPhase.Uncertain else CheckoutPhase.Error,
-                        message = if (mutationStarted) {
-                            "Session status unknown. Check the store's website."
-                        } else {
-                            "Checkout is unavailable."
-                        },
+                        message =
+                            if (mutationStarted) {
+                                "Session status unknown. Check the store's website."
+                            } else {
+                                "Checkout is unavailable."
+                            },
                     ),
                 )
             }
@@ -419,32 +450,38 @@ internal class NativeCheckoutCoordinator(
     fun restore(record: InFlightCheckout) {
         val key = record.platformId to record.shopDomain
         if (states[key]?.busy == true) return
-        val checkout = record.checkoutId?.takeIf { it.isNotBlank() }?.let {
-            UcpCheckout(checkoutId = it, trackingToken = record.trackingToken)
-        }
+        val checkout =
+            record.checkoutId?.takeIf { it.isNotBlank() }?.let {
+                UcpCheckout(checkoutId = it, trackingToken = record.trackingToken)
+            }
         if (checkout != null) createdAt.putIfAbsent(key, record.createdAtMs)
         publish(
             key,
             NativeCheckoutState(
                 platformId = record.platformId,
                 shopDomain = record.shopDomain,
-                phase = if (checkout != null && record.status == InFlightCheckout.STATUS_PENDING) {
-                    CheckoutPhase.Reviewing
-                } else {
-                    CheckoutPhase.Uncertain
-                },
+                phase =
+                    if (checkout != null && record.status == InFlightCheckout.STATUS_PENDING) {
+                        CheckoutPhase.Reviewing
+                    } else {
+                        CheckoutPhase.Uncertain
+                    },
                 checkout = checkout,
-                message = if (checkout == null) {
-                    "Checkout may have started. Check Orders or the store."
-                } else {
-                    null
-                },
+                message =
+                    if (checkout == null) {
+                        "Checkout may have started. Check Orders or the store."
+                    } else {
+                        null
+                    },
                 submittedLines = record.lines,
             ),
         )
     }
 
-    suspend fun reconcile(platform: String, shop: String) {
+    suspend fun reconcile(
+        platform: String,
+        shop: String,
+    ) {
         val key = platform to shop
         val lock = locks.getOrPut(key) { Mutex() }
         if (!lock.tryLock()) return
@@ -454,32 +491,38 @@ internal class NativeCheckoutCoordinator(
             val refreshed = gateway.get(shop, checkout.checkoutId).getOrNull() ?: return
             if (refreshed.checkoutId != checkout.checkoutId) return
             // A GET can show authoritative review but cannot prove that an uncertain write was applied.
-            val responseMatchesCart = refreshed.submittedLines.isEmpty() ||
-                cartMatches(refreshed.submittedLines, state.submittedLines)
-            val browserReason = refreshed.review.browserOnlyReason ?: if (!responseMatchesCart) {
-                "Items changed by store. Continue on its website."
-            } else {
-                null
-            }
+            val responseMatchesCart =
+                refreshed.submittedLines.isEmpty() ||
+                    cartMatches(refreshed.submittedLines, state.submittedLines)
+            val browserReason =
+                refreshed.review.browserOnlyReason ?: if (!responseMatchesCart) {
+                    "Items changed by store. Continue on its website."
+                } else {
+                    null
+                }
             publish(
                 key,
                 state.copy(
                     checkout = refreshed,
-                    phase = if (state.phase == CheckoutPhase.Uncertain) {
-                        CheckoutPhase.Uncertain
-                    } else if (browserReason != null) {
-                        CheckoutPhase.BrowserRequired
-                    } else {
-                        state.phase
-                    },
-                    message = if (state.phase == CheckoutPhase.Uncertain) {
-                        "Session refreshed. Continue on the store's website."
-                    } else {
-                        browserReason ?: state.message
-                    },
+                    phase =
+                        if (state.phase == CheckoutPhase.Uncertain) {
+                            CheckoutPhase.Uncertain
+                        } else if (browserReason != null) {
+                            CheckoutPhase.BrowserRequired
+                        } else {
+                            state.phase
+                        },
+                    message =
+                        if (state.phase == CheckoutPhase.Uncertain) {
+                            "Session refreshed. Continue on the store's website."
+                        } else {
+                            browserReason ?: state.message
+                        },
                 ),
             )
             refreshExpiry()
-        } finally { lock.unlock() }
+        } finally {
+            lock.unlock()
+        }
     }
 }

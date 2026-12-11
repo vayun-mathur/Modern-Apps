@@ -14,8 +14,6 @@ import androidx.work.WorkerParameters
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.MaNotifications
 import com.vayunmathur.library.work.startRepeatedTask
-import java.io.IOException
-import kotlinx.coroutines.CancellationException
 import com.vayunmathur.shop.MainActivity
 import com.vayunmathur.shop.R
 import com.vayunmathur.shop.data.OrderStore
@@ -23,6 +21,8 @@ import com.vayunmathur.shop.data.PlacedOrder
 import com.vayunmathur.shop.domain.OrderTrackingUpdates
 import com.vayunmathur.shop.network.ShopBackend
 import com.vayunmathur.shop.network.ShopHttpBackend
+import kotlinx.coroutines.CancellationException
+import java.io.IOException
 import kotlin.time.Duration.Companion.hours
 
 /** Polls the server for merchant order updates and keeps the background schedule in sync. */
@@ -31,19 +31,29 @@ object OrderTrackingSync {
     private const val CHANNEL_ID = "delivery_updates"
 
     /** Returns the saved orders plus those whose delivery status changed. */
-    suspend fun refresh(context: Context, backend: ShopBackend = ShopHttpBackend): OrderTrackingUpdates.Merge {
+    suspend fun refresh(
+        context: Context,
+        backend: ShopBackend = ShopHttpBackend,
+    ): OrderTrackingUpdates.Merge {
         val queries = OrderTrackingUpdates.queriesToPoll(OrderStore.getAll(context))
         if (queries.isEmpty()) return OrderTrackingUpdates.Merge(OrderStore.getAll(context), emptyList())
-        val updates = backend.orderStatus(queries).getOrNull()
-            ?: return OrderTrackingUpdates.Merge(OrderStore.getAll(context), emptyList())
+        val updates =
+            backend.orderStatus(queries).getOrElse { error ->
+                Log.status("OrderTrackingSync", "order tracking refresh failed: ${error::class.simpleName}")
+                return OrderTrackingUpdates.Merge(OrderStore.getAll(context), emptyList())
+            }
         var changed = emptyList<PlacedOrder>()
-        val saved = OrderStore.update(context) { current ->
-            OrderTrackingUpdates.merge(current, updates).also { changed = it.changed }.orders
-        }
+        val saved =
+            OrderStore.update(context) { current ->
+                OrderTrackingUpdates.merge(current, updates).also { changed = it.changed }.orders
+            }
         return OrderTrackingUpdates.Merge(saved, changed)
     }
 
-    fun schedule(context: Context, orders: List<PlacedOrder>) {
+    fun schedule(
+        context: Context,
+        orders: List<PlacedOrder>,
+    ) {
         if (orders.any(OrderTrackingUpdates::needsTracking)) {
             startRepeatedTask<OrderTrackingWorker>(context, WORK_NAME, 1.hours)
         } else {
@@ -57,7 +67,10 @@ object OrderTrackingSync {
 
     // Guarded below; the library worker uses the same suppression for the same lint gap.
     @SuppressLint("MissingPermission")
-    fun notifyChanges(context: Context, changed: List<PlacedOrder>) {
+    fun notifyChanges(
+        context: Context,
+        changed: List<PlacedOrder>,
+    ) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED
@@ -75,7 +88,8 @@ object OrderTrackingSync {
                 notificationId = order.trackingToken.hashCode(),
                 launchIntent = Intent(context, MainActivity::class.java).setAction(MainActivity.ACTION_SHOW_ORDERS),
             ) { builder ->
-                builder.setSmallIcon(android.R.drawable.stat_sys_download_done)
+                builder
+                    .setSmallIcon(android.R.drawable.stat_sys_download_done)
                     .setContentTitle(context.getString(R.string.order_update_title, order.displayName, label))
                     .setContentText(status)
                     .setAutoCancel(true)
@@ -85,16 +99,17 @@ object OrderTrackingSync {
 }
 
 @StringRes
-fun trackingStatusRes(status: String): Int = when (status) {
-    "shipped" -> R.string.tracking_shipped
-    "in_transit" -> R.string.tracking_in_transit
-    "out_for_delivery" -> R.string.tracking_out_for_delivery
-    "partially_delivered" -> R.string.tracking_partially_delivered
-    "delivered" -> R.string.tracking_delivered
-    "delivery_issue" -> R.string.tracking_delivery_issue
-    "canceled" -> R.string.tracking_canceled
-    else -> R.string.tracking_confirmed
-}
+fun trackingStatusRes(status: String): Int =
+    when (status) {
+        "shipped" -> R.string.tracking_shipped
+        "in_transit" -> R.string.tracking_in_transit
+        "out_for_delivery" -> R.string.tracking_out_for_delivery
+        "partially_delivered" -> R.string.tracking_partially_delivered
+        "delivered" -> R.string.tracking_delivered
+        "delivery_issue" -> R.string.tracking_delivery_issue
+        "canceled" -> R.string.tracking_canceled
+        else -> R.string.tracking_confirmed
+    }
 
 /** Background worker performing order tracking. */
 class OrderTrackingWorker(
@@ -106,8 +121,8 @@ class OrderTrackingWorker(
     // repeated task's WorkManager backoff; bad local data or a revoked
     // notification permission fails this poll — the hourly period polls again.
     @Suppress("TooGenericExceptionCaught")
-    override suspend fun doWork(): Result {
-        return try {
+    override suspend fun doWork(): Result =
+        try {
             AppInit.start(applicationContext)
             AppInit.awaitReady()
             val result = OrderTrackingSync.refresh(applicationContext)
@@ -124,7 +139,6 @@ class OrderTrackingWorker(
             Log.error(TAG, "order tracking poll failed", e)
             Result.failure()
         }
-    }
 
     /** Logging tag for [OrderTrackingWorker]. */
     companion object {

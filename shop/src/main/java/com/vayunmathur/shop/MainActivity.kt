@@ -9,6 +9,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.xr.ui.SpatialAppHost
+import com.vayunmathur.shop.intents.ShopLaunchIntent
+import com.vayunmathur.shop.intents.ShopLaunchTarget
 import com.vayunmathur.shop.platform.AppInit
 import com.vayunmathur.shop.platform.ShopViewModel
 
@@ -48,24 +50,17 @@ class MainActivity : MaActivity() {
     }
 
     private fun handleLink(intent: Intent?) {
-        if (intent?.action == ACTION_SHOW_ORDERS) {
-            ordersRequest++
-            return
+        when (val target = ShopLaunchIntent.parse(intent)) {
+            ShopLaunchTarget.Orders -> ordersRequest++
+            ShopLaunchTarget.Cart -> cartRequest++
+            is ShopLaunchTarget.MerchantUrl -> linkRequest = ++linkSequence to target.url
+            null -> Unit
         }
-        // Assistant checkout handoff (shop://cart): open the cart only;
-        // preparing a cart is not a checkout and never a paid order.
-        val data = intent?.data
-        if (intent?.action == Intent.ACTION_VIEW && data?.scheme == "shop" && data.host == "cart") {
-            cartRequest++
-            return
-        }
-        if (intent?.action != Intent.ACTION_VIEW) return
-        intent.dataString?.let { linkRequest = ++linkSequence to it }
     }
 
     /** Shared constants and helpers for MainActivity. */
     companion object {
-        const val ACTION_SHOW_ORDERS = "com.vayunmathur.shop.action.SHOW_ORDERS"
+        const val ACTION_SHOW_ORDERS = ShopLaunchIntent.ACTION_SHOW_ORDERS
     }
 
     @Composable

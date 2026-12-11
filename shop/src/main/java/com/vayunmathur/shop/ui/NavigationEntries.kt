@@ -10,9 +10,12 @@ import com.vayunmathur.library.util.SiblingPage
 import com.vayunmathur.shop.Route
 import com.vayunmathur.shop.platform.ShopViewModel
 
+/** True when a tab reset to [target] can run immediately (not already there, loading, or gated). */
+internal fun Route?.canResetTo(target: Route): Boolean =
+    this != target && this != Route.Loading && this != Route.ProfileSetup
+
 /** Graph root for the current profile state: the gate until the profile validates, then Search. */
-internal fun shopStartRoute(profileComplete: Boolean): Route =
-    if (profileComplete) Route.Search else Route.ProfileSetup
+internal fun shopStartRoute(profileComplete: Boolean): Route = if (profileComplete) Route.Search else Route.ProfileSetup
 
 /**
  * Enforces and lifts the profile gate once the profile has loaded:
@@ -39,7 +42,6 @@ internal fun applyShopProfileGate(
     backStack.reset(Route.Search)
     return true
 }
-
 
 /**
  * Applies a resolved deep-link route. While the profile is incomplete the

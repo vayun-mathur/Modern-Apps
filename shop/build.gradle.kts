@@ -16,8 +16,8 @@ android {
 }
 
 dependencies {
-    // Shopify UCP endpoints (myshopify.com, catalog.shopify.com, cdn.shopify.com)
-    // serve public-CA chains: STANDARD, not FIRST_PARTY.
+    // All merchant traffic and proxied product images go through api.maproj.org
+    // (FIRST_PARTY trust bundle).
     implementation(project(":library:network"))
     // Product images over the platform HTTP stack.
     implementation(project(":library:image"))

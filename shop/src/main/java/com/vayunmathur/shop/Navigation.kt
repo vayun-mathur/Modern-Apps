@@ -15,10 +15,11 @@ import com.vayunmathur.library.ui.TabbedPagerScaffold
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.rememberLoadingNavBackStack
 import com.vayunmathur.shop.platform.ShopViewModel
-import com.vayunmathur.shop.ui.applyShopProfileGate
-import com.vayunmathur.shop.ui.shopEntries
 import com.vayunmathur.shop.ui.ShopLinkEffect
 import com.vayunmathur.shop.ui.ShopNotificationPermissionEffect
+import com.vayunmathur.shop.ui.applyShopProfileGate
+import com.vayunmathur.shop.ui.canResetTo
+import com.vayunmathur.shop.ui.shopEntries
 import com.vayunmathur.shop.ui.shopStartRoute
 
 @Composable
@@ -38,11 +39,12 @@ fun Navigation(
     // hydrate, then resolve in place to Search (for a valid saved profile) or
     // ProfileSetup so already-set-up users never see a ProfileSetup flash.
     val hasLoaded by viewModel.hasLoaded.collectAsStateWithLifecycle()
-    val backStack = rememberLoadingNavBackStack<Route>(
-        loading = Route.Loading,
-        ready = hasLoaded,
-        target = { shopStartRoute(viewModel.profileComplete) },
-    )
+    val backStack =
+        rememberLoadingNavBackStack<Route>(
+            loading = Route.Loading,
+            ready = hasLoaded,
+            target = { shopStartRoute(viewModel.profileComplete) },
+        )
     LaunchedEffect(viewModel.profileLoaded, viewModel.profileComplete, backStack.backStack.lastOrNull()) {
         applyShopProfileGate(backStack, viewModel.profileLoaded, viewModel.profileComplete)
     }
@@ -50,19 +52,13 @@ fun Navigation(
     // While loading or gated the reset is deferred — once Loading resolves or
     // the gate lifts to Search, this effect re-runs on the stack change.
     LaunchedEffect(ordersRequest, backStack.backStack.lastOrNull()) {
-        val top = backStack.backStack.lastOrNull()
-        if (ordersRequest > 0 && top != Route.Orders &&
-            top != Route.Loading && top != Route.ProfileSetup
-        ) {
+        if (ordersRequest > 0 && backStack.backStack.lastOrNull().canResetTo(Route.Orders)) {
             backStack.reset(Route.Orders)
         }
     }
     // Assistant cart handoff (shop://cart): same deferred-until-ready/ungated reset.
     LaunchedEffect(cartRequest, backStack.backStack.lastOrNull()) {
-        val top = backStack.backStack.lastOrNull()
-        if (cartRequest > 0 && top != Route.Cart &&
-            top != Route.Loading && top != Route.ProfileSetup
-        ) {
+        if (cartRequest > 0 && backStack.backStack.lastOrNull().canResetTo(Route.Cart)) {
             backStack.reset(Route.Cart)
         }
     }
@@ -76,12 +72,13 @@ fun Navigation(
         MainNavigation(backStack) { shopEntries(backStack, viewModel, context) }
         return
     }
-    val tabs = listOf<RouteTab<Route>>(
-        RouteTab(Route.Search, stringResource(R.string.search)) { IconSearch() },
-        RouteTab(Route.Cart, stringResource(R.string.cart)) { IconShoppingCart() },
-        RouteTab(Route.Orders, stringResource(R.string.orders)) { IconReceipt() },
-        RouteTab(Route.Profile, stringResource(R.string.profile_title)) { IconPerson() },
-    )
+    val tabs =
+        listOf<RouteTab<Route>>(
+            RouteTab(Route.Search, stringResource(R.string.search)) { IconSearch() },
+            RouteTab(Route.Cart, stringResource(R.string.cart)) { IconShoppingCart() },
+            RouteTab(Route.Orders, stringResource(R.string.orders)) { IconReceipt() },
+            RouteTab(Route.Profile, stringResource(R.string.profile_title)) { IconPerson() },
+        )
     // Route-backed tabs: selecting a tab resets the stack to that sibling route.
     // MainNavigation is hosted in the content slot, so detail/checkout destinations
     // pushed over a tab render here with no tab selected, and each entry keeps its
@@ -94,4 +91,3 @@ fun Navigation(
         MainNavigation(backStack) { shopEntries(backStack, viewModel, context) }
     }
 }
-

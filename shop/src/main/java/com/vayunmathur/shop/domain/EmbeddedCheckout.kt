@@ -8,20 +8,34 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 
 /** What the host should do with one message from the merchant's Embedded Checkout. */
 sealed interface EcAction {
     /** Immutable value describing reply; carries json. */
-    data class Reply(val json: String) : EcAction
+    data class Reply(
+        val json: String,
+    ) : EcAction
+
     /** Immutable value describing open window; carries id, url. */
-    data class OpenWindow(val id: JsonElement, val url: String) : EcAction
+    data class OpenWindow(
+        val id: JsonElement,
+        val url: String,
+    ) : EcAction
+
     /** Immutable value describing completed; carries orderId, permalinkUrl, totalMinor. */
-    data class Completed(val orderId: String, val permalinkUrl: String?, val totalMinor: Long?) : EcAction
+    data class Completed(
+        val orderId: String,
+        val permalinkUrl: String?,
+        val totalMinor: Long?,
+    ) : EcAction
+
     /** Immutable value describing failed; carries message. */
-    data class Failed(val message: String) : EcAction
+    data class Failed(
+        val message: String,
+    ) : EcAction
+
     /** Singleton holding ignore state and operations. */
     data object Ignore : EcAction
 }
@@ -36,14 +50,18 @@ object EmbeddedCheckout {
     private const val METHOD_NOT_FOUND = -32601
     private val json = Json { ignoreUnknownKeys = true }
 
-    fun embeddedUrl(continueUrl: String, dark: Boolean): String? {
+    fun embeddedUrl(
+        continueUrl: String,
+        dark: Boolean,
+    ): String? {
         val base = MerchantUrls.httpsUrl(continueUrl) ?: return null
         val hashIndex = base.indexOf('#')
         val withoutFragment = if (hashIndex >= 0) base.substring(0, hashIndex) else base
         val fragment = if (hashIndex >= 0) base.substring(hashIndex) else ""
         val separator = if ('?' in withoutFragment) '&' else '?'
         val scheme = if (dark) "dark" else "light"
-        return "$withoutFragment${separator}ec_version=$VERSION&ec_color_scheme=$scheme&ec_delegate=window.open$fragment"
+        return "$withoutFragment${separator}ec_version=$VERSION" +
+            "&ec_color_scheme=$scheme&ec_delegate=window.open$fragment"
     }
 
     fun handle(message: String): EcAction {
@@ -67,49 +85,71 @@ object EmbeddedCheckout {
         }
     }
 
-    fun windowOpenResult(id: JsonElement, ok: Boolean): String = buildJsonObject {
-        put("jsonrpc", "2.0")
-        put("id", id)
-        put("result", buildJsonObject {
-            put("ucp", ucp(if (ok) "success" else "error"))
-            if (!ok) {
-                put("messages", buildJsonArray {
-                    add(buildJsonObject {
-                        put("type", "error")
-                        put("code", "window_open_rejected_error")
-                        put("content", "Window open rejected by host")
-                    })
-                })
-            }
-        })
-    }.toString()
+    fun windowOpenResult(
+        id: JsonElement,
+        ok: Boolean,
+    ): String =
+        buildJsonObject {
+            put("jsonrpc", "2.0")
+            put("id", id)
+            put(
+                "result",
+                buildJsonObject {
+                    put("ucp", ucp(if (ok) "success" else "error"))
+                    if (!ok) {
+                        put(
+                            "messages",
+                            buildJsonArray {
+                                add(
+                                    buildJsonObject {
+                                        put("type", "error")
+                                        put("code", "window_open_rejected_error")
+                                        put("content", "Window open rejected by host")
+                                    },
+                                )
+                            },
+                        )
+                    }
+                },
+            )
+        }.toString()
 
-    private fun success(id: JsonElement): String = buildJsonObject {
-        put("jsonrpc", "2.0")
-        put("id", id)
-        put("result", buildJsonObject { put("ucp", ucp("success")) })
-    }.toString()
+    private fun success(id: JsonElement): String =
+        buildJsonObject {
+            put("jsonrpc", "2.0")
+            put("id", id)
+            put("result", buildJsonObject { put("ucp", ucp("success")) })
+        }.toString()
 
-    private fun methodNotFound(id: JsonElement, method: String): String = buildJsonObject {
-        put("jsonrpc", "2.0")
-        put("id", id)
-        put("error", buildJsonObject {
-            put("code", METHOD_NOT_FOUND)
-            put("message", "Unsupported by host: $method")
-        })
-    }.toString()
+    private fun methodNotFound(
+        id: JsonElement,
+        method: String,
+    ): String =
+        buildJsonObject {
+            put("jsonrpc", "2.0")
+            put("id", id)
+            put(
+                "error",
+                buildJsonObject {
+                    put("code", METHOD_NOT_FOUND)
+                    put("message", "Unsupported by host: $method")
+                },
+            )
+        }.toString()
 
-    private fun ucp(status: String) = buildJsonObject {
-        put("version", VERSION)
-        put("status", status)
-    }
+    private fun ucp(status: String) =
+        buildJsonObject {
+            put("version", VERSION)
+            put("status", status)
+        }
 
     private fun completed(params: JsonObject?): EcAction {
         val checkout = params?.get("checkout") as? JsonObject ?: return EcAction.Ignore
         val order = checkout["order"] as? JsonObject
-        val orderId = (order?.get("id") as? JsonPrimitive)?.contentOrNull
-            ?: (checkout["id"] as? JsonPrimitive)?.contentOrNull
-            ?: return EcAction.Ignore
+        val orderId =
+            (order?.get("id") as? JsonPrimitive)?.contentOrNull
+                ?: (checkout["id"] as? JsonPrimitive)?.contentOrNull
+                ?: return EcAction.Ignore
         val permalink = (order?.get("permalink_url") as? JsonPrimitive)?.contentOrNull?.let(MerchantUrls::httpsUrl)
         return EcAction.Completed(orderId, permalink, totalMinor(checkout))
     }

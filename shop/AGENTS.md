@@ -1,7 +1,7 @@
 # Shop (:shop)
 
 Scope: this module plus library/network, library/image and library/ui as needed.
-Package roots: ui, data, domain, platform, network.
+Package roots: ui, data, domain, platform, network, intents.
 Entry types: MainActivity, Route, Navigation. Navigation remains a root-only graph.
 
 ## Behavior
@@ -17,20 +17,23 @@ Entry types: MainActivity, Route, Navigation. Navigation remains a root-only gra
 - Preserve cart lines through partial failures and browser handoffs. A session or browser return is not a paid order.
 - In-progress orders (not completed, shown as "Continue in browser") show a delete icon on the Orders tab; deleting removes that record entirely from `OrderStore`. Completed orders show no delete icon and are not deletable from the Orders tab.
 - Delivery tracking comes from UCP order webhooks received server-side (`POST /shop/v1/order-webhooks`: RFC 9421 from generic UCP businesses via the platform profile's `webhook_url`, or Shopify HMAC once a partner manager has registered the URL) and from UCP `get_order`. The server identifies the platform the spec-native way, with no API keys: when `SHOP_SIGNING_KEY` is set it signs every merchant request (RFC 9421, ES256) and publishes the public JWK in `/.well-known/ucp` (`keys[]`; plus `signing_keys[]` in 2026-04-08). A 401 from a business retries once unsigned. Checkout creation returns an opaque `trackingToken`; the app stores it on the pending record, and `ec.complete` updates that same record (adding the merchant `orderId`) rather than adding a new one. The Orders tab and an hourly `OrderTrackingWorker` (scheduled only while a placed order is undelivered) poll `POST /shop/v1/orders/status` with `{token, orderId}`; the server reads `get_order` at most every 10 minutes per order and accepts a result only if its `checkout_id` matches that token's checkout. Status changes post "Delivery updates" notifications. Tracking records are PII-free (no destinations or buyer data); the merchant's `permalink_url` stays the authoritative order page.
-- Payment happens only inside the merchant's own checkout via UCP Embedded Checkout (ECP) without payment delegation: `ui/EmbeddedCheckoutScreen` loads the merchant `continue_url` with `ec_version`/`ec_color_scheme`/`ec_delegate=window.open` in a WebView. The app never sees card data or tokens and never calls Complete Checkout. The `EmbeddedCheckoutProtocolConsumer` bridge is an origin-scoped `WebViewCompat.addWebMessageListener` (merchant domain, its subdomains, the handoff host, shop.app); `domain/EmbeddedCheckout` answers `ec.ready`, opens `ec.window.open_request` links in a Custom Tab, and treats `ec.complete` as the only completion signal. Only the order id, order permalink and total are persisted; the session URL stays in memory.
+- Payment happens only inside the merchant's own checkout via UCP Embedded Checkout (ECP) without payment delegation: `ui/EmbeddedCheckoutScreen` loads the merchant `continue_url` with `ec_version`/`ec_color_scheme`/`ec_delegate=window.open` in a hardened WebView (`allowFileAccess = false`, `allowContentAccess = false`, `MIXED_CONTENT_NEVER_ALLOW`, public-HTTPS navigation check, SSL errors cancelled and surfaced). The app never sees card data or tokens and never calls Complete Checkout. The `EmbeddedCheckoutProtocolConsumer` bridge is an origin-scoped `WebViewCompat.addWebMessageListener` (merchant domain, its subdomains, the handoff host, shop.app); `domain/EmbeddedCheckout` answers `ec.ready`, opens `ec.window.open_request` links in a Custom Tab, and treats `ec.complete` as the only completion signal. Only the order id, order permalink and total are persisted; the session URL stays in memory.
 - Only supported integer quantities can be added. Detail refresh sends the product ID and selected options, and must confirm the exact variant before cart actions. If a valid detail response returns only another featured option, one fresh advertised merchant search may confirm the exact SKU. Cached snapshots and empty lookup responses are not verification; denied/rate-limited calls are never retried automatically.
 - Use variant seller identity for Global Catalog routing, not the shop.app product-page host. Show store names (cart lines and pending orders persist `storeName`); fall back to the domain only when no name is known.
 - Product HTML is converted to inert styled text without a WebView; only validated public HTTPS description links may open externally.
 - Product responses remain session-scoped; persisted cart snapshots omit remote image URLs.
-- Merchant image hosts and cdn.shopify.com are allowed; other image hosts are dropped.
-- Await AppInit readiness before network operations so the standard trust bundle is initialized.
+- Merchant image hosts and cdn.shopify.com are allowed by the server proxy; other image hosts are dropped.
+- Await AppInit readiness before network operations (including image fetches) so the `TrustBundle.FIRST_PARTY` trust bundle for `api.maproj.org` is initialized.
+- Wide-screen / tablet layouts: `SearchScreen` uses an adaptive multi-column product grid; `ProductScreen` renders gallery/details and the buy box side-by-side on `Expanded` widths; `CartScreen` renders cart lines and the checkout summary card side-by-side on `Expanded` widths; `OrdersContent` switches to a multi-column grid on `Expanded` widths; `ProfileContent` caps width with `DesktopMaxWidthContainer` and pairs short fields on `Medium`/`Expanded` widths.
 
 ## Android XR (same APK on headsets)
 The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the shop UI renders in a spatial panel; everywhere else it renders directly, unchanged.
 
 ## Responsibilities
 - `ShopBackend` owns the five server calls (search/product/checkout/merchants/order status) plus error-envelope mapping. It never talks to merchant hosts.
-- ShopViewModel owns the cart, profile and the in-flight one-tap checkout. Buyer PII must never enter logs or persisted history; the encrypted profile database is its only store.
+- `ShopPrefs` in `data/` is the sole SharedPreferences owner (cart, orders, checkout intent, link defaults) and recovers from type or JSON corruption with defaults.
+- `intents/` validates all exported entry points: `ShopLaunchIntent` validates `MainActivity` deep links (`ACTION_SHOW_ORDERS`, `shop://cart`, public merchant URLs) and the assistant intents validate domain/quantity inputs.
+- ShopViewModel owns the cart, profile, `SavedStateHandle`-backed search query/scope, and the in-flight one-tap checkout (via `ShopCheckoutSession`). Buyer PII and checkout session URLs must never enter logs, saved state, or persisted history; the encrypted profile database is the buyer profile's only store.
 - Local stores retain pending checkout records for browser recovery plus placed orders with their server tracking projection.
 - UI uses shared app scaffolds and controls; one public composable per file. Metadata previews are class members with PreviewTest and Preview.
 

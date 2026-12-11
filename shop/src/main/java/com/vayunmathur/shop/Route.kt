@@ -3,7 +3,8 @@ package com.vayunmathur.shop
 import com.vayunmathur.library.util.NavKey
 import kotlinx.serialization.Serializable
 
-// SCREENSHOT COVERAGE EXCEPTION: EmbeddedCheckout: merchant WebView checkout loads a secret-bearing live continue_url held only in in-memory ViewModel state; Layoutlib cannot render the merchant page
+// SCREENSHOT COVERAGE EXCEPTION: EmbeddedCheckout: secret continue_url is memory-only; Layoutlib cannot load WebView
+
 /** Contract for route. */
 @Serializable
 sealed interface Route : NavKey {

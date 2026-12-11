@@ -1,5 +1,6 @@
 package com.vayunmathur.shop.network
 
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.shop.data.CartLine
 import com.vayunmathur.shop.data.CatalogOptionSelection
@@ -37,6 +38,7 @@ interface ShopBackend {
         limit: Int = 20,
         country: String = "US",
     ): Result<List<UcpProduct>>
+
     suspend fun getProduct(
         shop: String,
         productId: String,
@@ -44,14 +46,24 @@ interface ShopBackend {
         title: String? = null,
         selectedOptions: List<CatalogOptionSelection> = emptyList(),
     ): Result<UcpProduct>
-    suspend fun getProductByHandle(shop: String, handle: String): Result<UcpProduct>
+
+    suspend fun getProductByHandle(
+        shop: String,
+        handle: String,
+    ): Result<UcpProduct>
+
     suspend fun createCheckout(
         shop: String,
         lines: List<CartLine>,
         inputs: CheckoutInputs,
         idempotencyKey: String,
     ): Result<UcpCheckout>
-    suspend fun getCheckout(shop: String, sessionId: String): Result<UcpCheckout>
+
+    suspend fun getCheckout(
+        shop: String,
+        sessionId: String,
+    ): Result<UcpCheckout>
+
     suspend fun updateCheckout(
         shop: String,
         sessionId: String,
@@ -59,8 +71,10 @@ interface ShopBackend {
         inputs: CheckoutInputs,
         idempotencyKey: String,
     ): Result<UcpCheckout>
+
     /** Latest tracking per token; tokens without a merchant update yet are omitted. */
     suspend fun orderStatus(orders: List<OrderStatusQuery>): Result<Map<String, OrderTracking>>
+
     /**
      * Scoped merchant lookup for an opened merchant link. Returns the
      * directory record, or null when the host is unknown (404) so callers
@@ -70,11 +84,18 @@ interface ShopBackend {
 }
 
 /** Shop Backend Exception: a ucp error implementation for shop backend exception. */
-class ShopBackendException(val error: UcpError) : Exception(error.toString())
+class ShopBackendException(
+    val error: UcpError,
+) : Exception(error.toString())
 
 internal object ShopHttpBackend : ShopBackend {
     internal const val BASE = "https://api.maproj.org/shop/v1"
-    internal val json = Json { ignoreUnknownKeys = true; encodeDefaults = true; explicitNulls = false }
+    internal val json =
+        Json {
+            ignoreUnknownKeys = true
+            encodeDefaults = true
+            explicitNulls = false
+        }
     internal var request: suspend (
         method: String,
         url: String,
@@ -87,33 +108,42 @@ internal object ShopHttpBackend : ShopBackend {
         // timeout aborted those slow-but-successful searches, so the read
         // budget matches the server's 30s call budget and the coroutine
         // cap leaves room for connect + read back to back.
-        val response = withTimeout(45_000) {
-            NetworkClient.execute(
-                url, method,
-                headers = mapOf(
-                    "Accept" to "application/json",
-                    "Content-Type" to "application/json",
-                ),
-                body = body,
-                followRedirects = false,
-                connectTimeoutMs = 10_000,
-                readTimeoutMs = 30_000,
-            )
-        }
+        val response =
+            withTimeout(45_000) {
+                NetworkClient.execute(
+                    url,
+                    method,
+                    headers =
+                        mapOf(
+                            "Accept" to "application/json",
+                            "Content-Type" to "application/json",
+                        ),
+                    body = body,
+                    followRedirects = false,
+                    connectTimeoutMs = 10_000,
+                    readTimeoutMs = 30_000,
+                )
+            }
         BackendRawResponse(response.status, response.text, response.headers, response.header("Retry-After"))
     }
 
-    override suspend fun search(query: String, shop: String?, limit: Int, country: String): Result<List<UcpProduct>> =
+    override suspend fun search(
+        query: String,
+        shop: String?,
+        limit: Int,
+        country: String,
+    ): Result<List<UcpProduct>> =
         catching {
             require(query.isNotBlank() && query.length <= MAX_QUERY_LENGTH) { "Invalid query" }
             require(limit in 1..MAX_SEARCH_LIMIT) { "Invalid limit" }
             require(country.matches(Regex("^[A-Z]{2}$"))) { "Invalid country" }
-            val url = buildString {
-                append("$BASE/search?query=").append(query.encode())
-                append("&limit=").append(limit)
-                append("&country=").append(country)
-                if (!shop.isNullOrBlank()) append("&shop=").append(shop.encode())
-            }
+            val url =
+                buildString {
+                    append("$BASE/search?query=").append(query.encode())
+                    append("&limit=").append(limit)
+                    append("&country=").append(country)
+                    if (!shop.isNullOrBlank()) append("&shop=").append(shop.encode())
+                }
             val raw = get(url)
             raw.parse<ShopSearchResponse>().products.map { it.toModel() }
         }
@@ -124,28 +154,35 @@ internal object ShopHttpBackend : ShopBackend {
         variantId: String?,
         title: String?,
         selectedOptions: List<CatalogOptionSelection>,
-    ): Result<UcpProduct> = catching {
-        require(shop.isNotBlank() && productId.isNotBlank()) { "Invalid product request" }
-        val url = buildString {
-            append("$BASE/product?shop=").append(shop.encode())
-            append("&id=").append(productId.encode())
-            if (!variantId.isNullOrBlank()) append("&variant=").append(variantId.encode())
-            if (!title.isNullOrBlank()) append("&title=").append(title.encode())
-            if (selectedOptions.isNotEmpty()) {
-                val selected = selectedOptions.map {
-                    ShopCatalogOption(it.name, it.label, it.id)
+    ): Result<UcpProduct> =
+        catching {
+            require(shop.isNotBlank() && productId.isNotBlank()) { "Invalid product request" }
+            val url =
+                buildString {
+                    append("$BASE/product?shop=").append(shop.encode())
+                    append("&id=").append(productId.encode())
+                    if (!variantId.isNullOrBlank()) append("&variant=").append(variantId.encode())
+                    if (!title.isNullOrBlank()) append("&title=").append(title.encode())
+                    if (selectedOptions.isNotEmpty()) {
+                        val selected =
+                            selectedOptions.map {
+                                ShopCatalogOption(it.name, it.label, it.id)
+                            }
+                        append("&selected=").append(json.encodeToString(selected).encode())
+                    }
                 }
-                append("&selected=").append(json.encodeToString(selected).encode())
-            }
+            get(url).parse<ShopProductResponse>().product.toModel()
         }
-        get(url).parse<ShopProductResponse>().product.toModel()
-    }
 
-    override suspend fun getProductByHandle(shop: String, handle: String): Result<UcpProduct> = catching {
-        require(shop.isNotBlank() && handle.isNotBlank()) { "Invalid product request" }
-        val url = "$BASE/product?shop=${shop.encode()}&handle=${handle.encode()}"
-        get(url).parse<ShopProductResponse>().product.toModel()
-    }
+    override suspend fun getProductByHandle(
+        shop: String,
+        handle: String,
+    ): Result<UcpProduct> =
+        catching {
+            require(shop.isNotBlank() && handle.isNotBlank()) { "Invalid product request" }
+            val url = "$BASE/product?shop=${shop.encode()}&handle=${handle.encode()}"
+            get(url).parse<ShopProductResponse>().product.toModel()
+        }
 
     override suspend fun createCheckout(
         shop: String,
@@ -157,16 +194,20 @@ internal object ShopHttpBackend : ShopBackend {
             checkLines(lines, shop)
             require(idempotencyKey.isNotBlank()) { "Invalid idempotency key" }
             require(idempotencyKey.length <= MAX_IDEMPOTENCY_KEY_LENGTH) { "Invalid idempotency key" }
-            val request = ShopCreateCheckoutRequest(
-                shop,
-                lines.map { it.toRequestLine() },
-                inputs.toRequestInputs(),
-                idempotencyKey,
-            )
+            val request =
+                ShopCreateCheckoutRequest(
+                    shop,
+                    lines.map { it.toRequestLine() },
+                    inputs.toRequestInputs(),
+                    idempotencyKey,
+                )
             post("$BASE/checkout-sessions", json.encodeToString(request)).parseSession()
         }
 
-    override suspend fun getCheckout(shop: String, sessionId: String): Result<UcpCheckout> =
+    override suspend fun getCheckout(
+        shop: String,
+        sessionId: String,
+    ): Result<UcpCheckout> =
         catching {
             require(shop.isNotBlank() && sessionId.isNotBlank()) { "Invalid checkout request" }
             get("$BASE/checkout-sessions?shop=${shop.encode()}&id=${sessionId.encode()}").parseSession()
@@ -178,20 +219,22 @@ internal object ShopHttpBackend : ShopBackend {
         lines: List<CartLine>,
         inputs: CheckoutInputs,
         idempotencyKey: String,
-    ): Result<UcpCheckout> = catching {
-        checkLines(lines, shop)
-        require(sessionId.isNotBlank()) { "Invalid checkout request" }
-        require(idempotencyKey.isNotBlank()) { "Invalid idempotency key" }
+    ): Result<UcpCheckout> =
+        catching {
+            checkLines(lines, shop)
+            require(sessionId.isNotBlank()) { "Invalid checkout request" }
+            require(idempotencyKey.isNotBlank()) { "Invalid idempotency key" }
             require(idempotencyKey.length <= MAX_IDEMPOTENCY_KEY_LENGTH) { "Invalid idempotency key" }
-        val request = ShopUpdateCheckoutRequest(
-            shop,
-            sessionId,
-            lines.map { it.toRequestLine() },
-            inputs.toRequestInputs(),
-            idempotencyKey,
-        )
-        put("$BASE/checkout-sessions", json.encodeToString(request)).parseSession()
-    }
+            val request =
+                ShopUpdateCheckoutRequest(
+                    shop,
+                    sessionId,
+                    lines.map { it.toRequestLine() },
+                    inputs.toRequestInputs(),
+                    idempotencyKey,
+                )
+            put("$BASE/checkout-sessions", json.encodeToString(request)).parseSession()
+        }
 
     override suspend fun orderStatus(orders: List<OrderStatusQuery>): Result<Map<String, OrderTracking>> =
         catching {
@@ -218,6 +261,7 @@ internal object ShopHttpBackend : ShopBackend {
             }
         }
 
+    private const val TAG = "ShopHttpBackend"
     private const val MAX_QUERY_LENGTH = 200
     private const val MAX_SEARCH_LIMIT = 50
     private const val MAX_HOST_LENGTH = 253
@@ -232,7 +276,10 @@ internal object ShopHttpBackend : ShopBackend {
     private const val MAX_ORDER_ID_LENGTH = 500
     private val TOKEN = Regex("^[0-9a-f]{32}$")
 
-    private fun checkLines(lines: List<CartLine>, shop: String) {
+    private fun checkLines(
+        lines: List<CartLine>,
+        shop: String,
+    ) {
         require(lines.isNotEmpty()) { "Invalid checkout lines" }
         require(lines.all { it.shopDomain == shop && it.quantity in 1..MAX_QUANTITY }) {
             "Invalid checkout lines"
@@ -240,8 +287,16 @@ internal object ShopHttpBackend : ShopBackend {
     }
 
     private suspend fun get(url: String): BackendRawResponse = request("GET", url, null)
-    private suspend fun post(url: String, body: String): BackendRawResponse = request("POST", url, body)
-    private suspend fun put(url: String, body: String): BackendRawResponse = request("PUT", url, body)
+
+    private suspend fun post(
+        url: String,
+        body: String,
+    ): BackendRawResponse = request("POST", url, body)
+
+    private suspend fun put(
+        url: String,
+        body: String,
+    ): BackendRawResponse = request("PUT", url, body)
 
     private inline fun <reified T> BackendRawResponse.parse(): T {
         checkStatus()
@@ -255,12 +310,13 @@ internal object ShopHttpBackend : ShopBackend {
 
     private fun BackendRawResponse.parseSession(): UcpCheckout {
         checkStatus()
-        val session = runCatching { json.decodeFromString<ShopCheckoutSession>(body) }
-            .getOrElse {
-                throw ShopBackendException(
-                    UcpError.Malformed("Unexpected server response."),
-                )
-            }
+        val session =
+            runCatching { json.decodeFromString<ShopCheckoutSession>(body) }
+                .getOrElse {
+                    throw ShopBackendException(
+                        UcpError.Malformed("Unexpected server response."),
+                    )
+                }
         return session.toModel()
     }
 
@@ -274,24 +330,29 @@ internal object ShopHttpBackend : ShopBackend {
         if (envelope != null) {
             failStatus(
                 when (envelope.code) {
-                    "transport" -> UcpError.Transport(
-                        envelope.message.ifBlank { "Couldn't reach the store." },
-                    )
-                    "rate_limited" -> UcpError.RateLimited(
-                        envelope.retryAfterMs ?: retryAfter?.toLongOrNull()?.times(MILLIS_PER_SECOND),
-                    )
+                    "transport" ->
+                        UcpError.Transport(
+                            envelope.message.ifBlank { "Couldn't reach the store." },
+                        )
+                    "rate_limited" ->
+                        UcpError.RateLimited(
+                            envelope.retryAfterMs ?: retryAfter?.toLongOrNull()?.times(MILLIS_PER_SECOND),
+                        )
                     "http" -> UcpError.Http(status, "")
-                    "malformed" -> UcpError.Malformed(
-                        envelope.message.ifBlank { "Unexpected store response." },
-                    )
+                    "malformed" ->
+                        UcpError.Malformed(
+                            envelope.message.ifBlank { "Unexpected store response." },
+                        )
                     "rpc" -> UcpError.Rpc(envelope.message.ifBlank { "Store couldn't process request." })
-                    "uncertain" -> UcpError.Transport(
-                        "Checkout status unknown. Check Orders or the store.",
-                    )
-                    "unsupported" -> UcpError.Unsupported(
-                        envelope.message.ifBlank { "Continue on the store's website." },
-                        envelope.continueUrl,
-                    )
+                    "uncertain" ->
+                        UcpError.Transport(
+                            "Checkout status unknown. Check Orders or the store.",
+                        )
+                    "unsupported" ->
+                        UcpError.Unsupported(
+                            envelope.message.ifBlank { "Continue on the store's website." },
+                            envelope.continueUrl,
+                        )
                     // Unknown or empty envelopes (e.g. a proxy error page) say nothing about the merchant.
                     else -> UcpError.Http(status, envelope.message)
                 },
@@ -303,24 +364,28 @@ internal object ShopHttpBackend : ShopBackend {
         failStatus(UcpError.Http(status, ""))
     }
 
-    private suspend fun <T> catching(block: suspend () -> T): Result<T> = try {
-        Result.success(block())
-    } catch (_: TimeoutCancellationException) {
-        currentCoroutineContext().ensureActive()
-        Result.failure(ShopBackendException(UcpError.Transport("Merchant request timed out")))
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (error: ShopBackendException) {
-        Result.failure(error)
-    } catch (_: IllegalArgumentException) {
-        Result.failure(ShopBackendException(UcpError.Malformed("Invalid shop request")))
-    } catch (_: Exception) {
-        Result.failure(
-            ShopBackendException(
-                UcpError.Transport("Couldn't reach the store."),
-            ),
-        )
-    }
+    @Suppress("TooGenericExceptionCaught") // Network boundary maps any transport failure into Result.failure.
+    private suspend fun <T> catching(block: suspend () -> T): Result<T> =
+        try {
+            Result.success(block())
+        } catch (_: TimeoutCancellationException) {
+            currentCoroutineContext().ensureActive()
+            Result.failure(ShopBackendException(UcpError.Transport("Merchant request timed out")))
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: ShopBackendException) {
+            Result.failure(error)
+        } catch (_: IllegalArgumentException) {
+            Result.failure(ShopBackendException(UcpError.Malformed("Invalid shop request")))
+        } catch (error: Exception) {
+            // Pure-JVM unit tests run without android.util.Log stubs; guard logging so tests stay pure.
+            runCatching { Log.status(TAG, "shop backend request failed: ${error::class.simpleName}") }
+            Result.failure(
+                ShopBackendException(
+                    UcpError.Transport("Couldn't reach the store."),
+                ),
+            )
+        }
 }
 
 internal data class BackendRawResponse(

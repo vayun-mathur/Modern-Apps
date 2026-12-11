@@ -137,4 +137,20 @@
     <string name="select_label">Select</string>
     <!-- OrdersScreen: order row summary. %1$s is the item-count text, %2$s is the formatted order total -->
     <string name="order_summary_format">%1$s · %2$s</string>
+    <!-- LinkDefaults: message when no system settings activity can handle the link-defaults intent -->
+    <string name="settings_no_app">No app can open settings.</string>
+    <!-- ProfileScreen: message when saving the encrypted profile fails -->
+    <string name="profile_save_failed">Couldn\'t save profile. Try again.</string>
+    <!-- SearchScreen: TalkBack label for the dismissible store-scope chip. %1$s is the store name -->
+    <string name="clear_store_filter">Clear store filter for %1$s</string>
+    <!-- ProductScreen: TalkBack label for a product gallery photo without alt text. %1$s = title, %2$d = index, %3$d = total -->
+    <string name="product_image_description">%1$s, photo %2$d of %3$d</string>
+    <!-- CartScreen: TalkBack label for removing one product line. %1$s is the product title -->
+    <string name="remove_item_from_cart">Remove %1$s</string>
+    <!-- CartScreen: heading for the checkout summary card on wide screens -->
+    <string name="cart_summary_title">Summary</string>
+    <!-- VariantPicker: TalkBack label for selecting an available variant. %1$s = variant title, %2$s = formatted price -->
+    <string name="select_variant_description">Select %1$s, %2$s</string>
+    <!-- VariantPicker: TalkBack label for the currently selected variant. %1$s = variant title, %2$s = formatted price -->
+    <string name="selected_variant_description">%1$s, %2$s, selected</string>
 </resources>

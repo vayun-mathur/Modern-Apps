@@ -1,7 +1,8 @@
 package com.vayunmathur.shop.data
 
 import android.content.Context
-import androidx.core.content.edit
+import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -12,14 +13,13 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 /**
- * Local cart, persisted as JSON in SharedPreferences. Lines carry a snapshot of the
- * title/price/image at add time so the cart renders offline; prices are always
- * re-confirmed server-side before checkout is created.
+ * Local cart, persisted as JSON in SharedPreferences via [ShopPrefs]. Lines carry a snapshot
+ * of the title/price at add time so the cart renders offline; prices are always re-confirmed
+ * server-side before checkout is created.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 object ShopCartStore {
-
-    private const val PREFS_NAME = "shop_cart"
+    private const val TAG = "ShopCartStore"
     private const val KEY = "cart_lines_v1"
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -30,33 +30,46 @@ object ShopCartStore {
      */
     private val io = Dispatchers.IO.limitedParallelism(1)
 
-    /** Outlives composition: a cart edit has to be persisted even if the screen goes away. */
-    private val scope = CoroutineScope(SupervisorJob() + io)
-
-    suspend fun getAll(context: Context): List<CartLine> = withContext(io) {
-        val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getString(KEY, null) ?: return@withContext emptyList()
-        try {
-            json.decodeFromString<List<CartLine>>(raw)
-        } catch (_: Exception) {
-            emptyList()
+    private val exceptionHandler =
+        CoroutineExceptionHandler { _, error ->
+            Log.error(TAG, "cart persistence failed: ${error::class.simpleName}")
         }
-    }
 
-    fun save(context: Context, items: List<CartLine>) {
+    /** Outlives composition: a cart edit has to be persisted even if the screen goes away. */
+    private val scope = CoroutineScope(SupervisorJob() + io + exceptionHandler)
+
+    suspend fun getAll(context: Context): List<CartLine> =
+        withContext(io) {
+            ShopPrefs.getJson(ShopPrefs.cart(context), KEY, json, emptyList())
+        }
+
+    fun save(
+        context: Context,
+        items: List<CartLine>,
+    ) {
         val appCtx = context.applicationContext
         val snapshot = items.toList()
         scope.launch {
-            appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                .edit { putString(KEY, json.encodeToString(snapshot)) }
+            ShopPrefs.putString(ShopPrefs.cart(appCtx), KEY, json.encodeToString(snapshot))
+        }
+    }
+
+    /** Persists [items] on the serialized cart writer and suspends until queued to prefs. */
+    suspend fun saveAndAwait(
+        context: Context,
+        items: List<CartLine>,
+    ) {
+        val appCtx = context.applicationContext
+        val snapshot = items.toList()
+        withContext(io) {
+            ShopPrefs.putString(ShopPrefs.cart(appCtx), KEY, json.encodeToString(snapshot))
         }
     }
 
     fun clear(context: Context) {
         val appCtx = context.applicationContext
         scope.launch {
-            appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                .edit { remove(KEY) }
+            ShopPrefs.remove(ShopPrefs.cart(appCtx), KEY)
         }
     }
 }

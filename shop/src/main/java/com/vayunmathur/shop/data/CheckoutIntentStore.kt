@@ -1,7 +1,6 @@
 package com.vayunmathur.shop.data
 
 import android.content.Context
-import androidx.core.content.edit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -36,6 +35,7 @@ data class InFlightCheckout(
     val status: String = STATUS_INFLIGHT,
     val createdAtMs: Long = 0,
 ) {
+    /** Lifecycle status constants for [InFlightCheckout]. */
     companion object {
         const val STATUS_INFLIGHT = "inflight"
         const val STATUS_UNCERTAIN = "uncertain"
@@ -43,35 +43,37 @@ data class InFlightCheckout(
     }
 }
 
-/** Persists the single in-flight checkout intent as JSON in SharedPreferences (OrderStore pattern). */
+/** Persists the single in-flight checkout intent as JSON in SharedPreferences via [ShopPrefs]. */
 object CheckoutIntentStore {
-    private const val PREFS_NAME = "shop_checkout_intent"
     private const val KEY = "inflight_v1"
     private val json = Json { ignoreUnknownKeys = true }
     private val writeMutex = Mutex()
 
-    suspend fun get(context: Context): InFlightCheckout? = withContext(Dispatchers.IO) {
-        val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getString(KEY, null) ?: return@withContext null
-        runCatching { json.decodeFromString<InFlightCheckout>(raw) }.getOrNull()
-    }
-
-    suspend fun save(context: Context, record: InFlightCheckout) = writeMutex.withLock {
+    suspend fun get(context: Context): InFlightCheckout? =
         withContext(Dispatchers.IO) {
-            context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                .edit { putString(KEY, json.encodeToString(record)) }
+            ShopPrefs.getJson<InFlightCheckout?>(ShopPrefs.checkoutIntent(context), KEY, json, null)
+        }
+
+    suspend fun save(
+        context: Context,
+        record: InFlightCheckout,
+    ) = writeMutex.withLock {
+        withContext(Dispatchers.IO) {
+            ShopPrefs.putString(ShopPrefs.checkoutIntent(context), KEY, json.encodeToString(record))
         }
     }
 
-    suspend fun clear(context: Context, platformId: String, shopDomain: String) = writeMutex.withLock {
+    suspend fun clear(
+        context: Context,
+        platformId: String,
+        shopDomain: String,
+    ) = writeMutex.withLock {
         withContext(Dispatchers.IO) {
-            val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            val current = prefs.getString(KEY, null)?.let {
-                runCatching { json.decodeFromString<InFlightCheckout>(it) }.getOrNull()
-            }
+            val prefs = ShopPrefs.checkoutIntent(context)
+            val current = ShopPrefs.getJson<InFlightCheckout?>(prefs, KEY, json, null)
             // Only clear our own store's record; another store may have taken over.
             if (current == null || (current.platformId == platformId && current.shopDomain == shopDomain)) {
-                prefs.edit { remove(KEY) }
+                ShopPrefs.remove(prefs, KEY)
             }
         }
     }

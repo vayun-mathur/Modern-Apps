@@ -12,17 +12,24 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconDelete
@@ -30,6 +37,9 @@ import com.vayunmathur.library.ui.IconReceipt
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.adaptiveGridCells
+import com.vayunmathur.library.ui.isExpandedWidth
+import com.vayunmathur.library.ui.paneContentMargin
 import com.vayunmathur.shop.R
 import com.vayunmathur.shop.data.Money
 import com.vayunmathur.shop.data.OrderShipment
@@ -40,6 +50,7 @@ import com.vayunmathur.shop.platform.trackingStatusRes
 import java.text.DateFormat
 import java.time.OffsetDateTime
 import java.util.Date
+import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
 
 /**
  * Stateless orders list: checkout history plus merchant-reported delivery
@@ -53,6 +64,8 @@ fun OrdersContent(
     onOpenUrl: (String) -> Unit,
     onDeleteOrder: (PlacedOrder) -> Unit = {},
 ) {
+    val horizontalMargin = paneContentMargin()
+    val expanded = isExpandedWidth()
     AppScaffold(
         title = stringResource(R.string.orders),
         isRefreshing = refreshing,
@@ -67,24 +80,51 @@ fun OrdersContent(
                     icon = { IconReceipt(modifier = Modifier.size(48.dp)) },
                 )
             }
-        } else {
-            LazyColumn(
-                contentPadding = PaddingValues(16.dp),
+        } else if (expanded) {
+            LazyVerticalGrid(
+                columns = adaptiveGridCells(minCellSize = 360.dp),
+                contentPadding = PaddingValues(horizontal = horizontalMargin, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxSize().padding(padding),
             ) {
-                itemsIndexed(orders, key = { index, order -> "$index-${order.shopDomain}-${order.checkoutId}-${order.placedAtMs}" }) { _, order ->
+                gridItemsIndexed(orders, key = ::orderRowKey) { _, order ->
                     OrderRow(order = order, onOpen = onOpenUrl, onDelete = { onDeleteOrder(order) })
+                }
+            }
+        } else {
+            DesktopMaxWidthContainer(modifier = Modifier.padding(padding)) {
+                LazyColumn(
+                    contentPadding = PaddingValues(horizontal = horizontalMargin, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    itemsIndexed(orders, key = ::orderRowKey) { _, order ->
+                        OrderRow(order = order, onOpen = onOpenUrl, onDelete = { onDeleteOrder(order) })
+                    }
                 }
             }
         }
     }
 }
 
+private fun orderRowKey(
+    index: Int,
+    order: PlacedOrder,
+): String = "$index-${order.shopDomain}-${order.checkoutId}-${order.placedAtMs}"
+
 @Composable
-private fun OrderRow(order: PlacedOrder, onOpen: (String) -> Unit, onDelete: () -> Unit = {}) {
+private fun OrderRow(
+    order: PlacedOrder,
+    onOpen: (String) -> Unit,
+    onDelete: () -> Unit = {},
+) {
     val tracking = order.tracking
     val completed = order.status == "completed"
+    val placedTime =
+        remember(order.placedAtMs) {
+            DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(order.placedAtMs))
+        }
     Card {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(
@@ -96,7 +136,7 @@ private fun OrderRow(order: PlacedOrder, onOpen: (String) -> Unit, onDelete: () 
                     style = MaterialTheme.typography.titleSmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).semantics { heading() },
                 )
                 tracking?.label?.let {
                     Text(
@@ -125,22 +165,30 @@ private fun OrderRow(order: PlacedOrder, onOpen: (String) -> Unit, onDelete: () 
                     else -> stringResource(R.string.checkout_pending)
                 },
                 style = MaterialTheme.typography.labelLarge,
-                color = if (tracking?.status == "delivery_issue") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                color =
+                    if (tracking?.status == "delivery_issue") {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.primary
+                    },
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
             if (tracking != null && tracking.refundedTotal > 0) {
+                val refunded = MoneyFormat.format(Money(tracking.refundedTotal, tracking.currency))
                 Text(
-                    stringResource(R.string.tracking_refunded, MoneyFormat.format(Money(tracking.refundedTotal, tracking.currency))),
+                    stringResource(R.string.tracking_refunded, refunded),
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
             tracking?.shipments?.forEach { ShipmentRow(it, onOpen) }
             Text(
-                DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(order.placedAtMs)),
+                placedTime,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            val orderUrl = tracking?.permalinkUrl?.let(MerchantUrls::httpsUrl)
-                ?: order.continueUrl.takeIf { it.isNotBlank() }
+            val orderUrl =
+                tracking?.permalinkUrl?.let(MerchantUrls::httpsUrl)
+                    ?: order.continueUrl.takeIf { it.isNotBlank() }
             if (orderUrl != null) {
                 Spacer(Modifier.height(4.dp))
                 Button(onClick = { onOpen(orderUrl) }) {
@@ -152,13 +200,18 @@ private fun OrderRow(order: PlacedOrder, onOpen: (String) -> Unit, onDelete: () 
 }
 
 @Composable
-private fun ShipmentRow(shipment: OrderShipment, onOpen: (String) -> Unit) {
+private fun ShipmentRow(
+    shipment: OrderShipment,
+    onOpen: (String) -> Unit,
+) {
+    val displayTime = remember(shipment.occurredAt) { shipment.occurredAt.toDisplayTime() }
     Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
-        val headline = listOfNotNull(
-            shipment.carrier,
-            stringResource(trackingStatusRes(shipment.status)),
-            shipment.occurredAt.toDisplayTime(),
-        ).joinToString(" · ")
+        val headline =
+            listOfNotNull(
+                shipment.carrier,
+                stringResource(trackingStatusRes(shipment.status)),
+                displayTime,
+            ).joinToString(" · ")
         Text(headline, style = MaterialTheme.typography.bodyMedium)
         shipment.description?.let {
             Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -183,7 +236,9 @@ private fun ShipmentRow(shipment: OrderShipment, onOpen: (String) -> Unit) {
     }
 }
 
-private fun String.toDisplayTime(): String? = runCatching {
-    DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
-        .format(Date(OffsetDateTime.parse(this).toInstant().toEpochMilli()))
-}.getOrNull()
+private fun String.toDisplayTime(): String? =
+    runCatching {
+        DateFormat
+            .getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
+            .format(Date(OffsetDateTime.parse(this).toInstant().toEpochMilli()))
+    }.getOrNull()

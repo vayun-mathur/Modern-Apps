@@ -1,55 +1,42 @@
 package com.vayunmathur.shop.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.text.LinkInteractionListener
-import androidx.compose.ui.text.fromHtml
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.vayunmathur.library.image.compose.AsyncImage
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.AppScaffold
-import com.vayunmathur.library.ui.Button
-import com.vayunmathur.library.ui.DetailSection
 import com.vayunmathur.library.ui.ErrorState
-import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.rememberMessenger
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.shop.R
-import com.vayunmathur.shop.data.UcpProduct
 import com.vayunmathur.shop.data.message
 import com.vayunmathur.shop.domain.MerchantUrls
-import com.vayunmathur.shop.domain.MoneyFormat
 import com.vayunmathur.shop.network.ShopBackend
 import com.vayunmathur.shop.network.ShopBackendException
 import com.vayunmathur.shop.network.ShopHttpBackend
 import com.vayunmathur.shop.platform.AppInit
 import com.vayunmathur.shop.platform.ShopViewModel
 import kotlinx.coroutines.CancellationException
+import com.vayunmathur.library.ui.R as UiR
+
+private const val PRODUCT_TAG = "ProductScreen"
 
 /** Search snapshots paint immediately, but only a live, exact-variant refresh permits purchase. */
 @Composable
@@ -72,22 +59,27 @@ fun ProductScreen(
     val refreshFailedMessage = stringResource(R.string.product_refresh_failed)
     val addedToCartMessage = stringResource(R.string.added_to_cart)
     var product by remember(variantId, platformId, shopDomain) {
-        mutableStateOf((viewModel.results + viewModel.linkedProducts).firstOrNull { candidate ->
-            candidate.platformId == platformId && candidate.variants.any {
-                it.id == variantId && (candidate.shopDomain == shopDomain || it.shopDomain == shopDomain)
-            }
-        })
+        mutableStateOf(
+            (viewModel.results + viewModel.linkedProducts).firstOrNull { candidate ->
+                candidate.platformId == platformId &&
+                    candidate.variants.any {
+                        it.id == variantId && (candidate.shopDomain == shopDomain || it.shopDomain == shopDomain)
+                    }
+            },
+        )
     }
-    var selectedVariant by remember(variantId, platformId, shopDomain) { mutableStateOf(variantId) }
-    var quantity by remember(variantId, platformId, shopDomain) { mutableIntStateOf(1) }
+    var selectedVariant by rememberSaveable(variantId, platformId, shopDomain) { mutableStateOf(variantId) }
+    var quantity by rememberSaveable(variantId, platformId, shopDomain) { mutableIntStateOf(1) }
     var retry by remember(variantId, platformId, shopDomain) { mutableIntStateOf(0) }
     var refreshing by remember(variantId, platformId, shopDomain) { mutableStateOf(true) }
     var activeKey by remember(variantId, platformId, shopDomain) { mutableStateOf<Pair<String, String>?>(null) }
     var verifiedKey by remember(variantId, platformId, shopDomain) { mutableStateOf<Pair<String, String>?>(null) }
     var failure by remember(variantId, platformId, shopDomain) { mutableStateOf<String?>(null) }
     val selected = product?.variants?.firstOrNull { it.id == selectedVariant }
-    val publisherDomain = selected?.shopDomain?.takeIf { it.isNotBlank() }
-        ?: product?.shopDomain?.takeIf { it.isNotBlank() } ?: shopDomain
+    val publisherDomain =
+        selected?.shopDomain?.takeIf { it.isNotBlank() }
+            ?: product?.shopDomain?.takeIf { it.isNotBlank() }
+            ?: shopDomain
     val refreshKey = selectedVariant to publisherDomain
     val loading = refreshing || activeKey != refreshKey
 
@@ -97,48 +89,66 @@ fun ProductScreen(
         verifiedKey = null
         failure = null
         val snapshot = product
-        val publisherName = selected?.storeName?.takeIf { it.isNotBlank() }
-            ?: snapshot?.takeIf { it.shopDomain == publisherDomain }?.storeName.orEmpty()
+        val publisherName =
+            selected?.storeName?.takeIf { it.isNotBlank() }
+                ?: snapshot?.takeIf { it.shopDomain == publisherDomain }?.storeName.orEmpty()
         try {
             if (publisherDomain.isBlank()) {
                 failure = domainMissingMessage
             } else {
                 AppInit.awaitReady()
-                backend.getProduct(
-                    publisherDomain, snapshot?.id?.takeIf { it.isNotBlank() } ?: selectedVariant,
-                    selectedVariant, snapshot?.title, selected?.selectedOptions.orEmpty(),
-                ).fold(
-                    onSuccess = { live ->
-                        if (live.variants.none { it.id == selectedVariant }) {
-                            failure = variantMissingMessage
-                        } else {
-                            // Detail responses can narrow to one option. Other choices stay unverified until selected.
-                            val choices = snapshot?.variants?.map { previous ->
-                                live.variants.firstOrNull { it.id == previous.id }?.let { refreshed ->
-                                    refreshed.copy(
-                                        storeName = refreshed.storeName.ifBlank { previous.storeName },
-                                        shopDomain = refreshed.shopDomain.ifBlank { previous.shopDomain },
-                                        selectedOptions = refreshed.selectedOptions.ifEmpty { previous.selectedOptions },
+                backend
+                    .getProduct(
+                        publisherDomain,
+                        snapshot?.id?.takeIf { it.isNotBlank() } ?: selectedVariant,
+                        selectedVariant,
+                        snapshot?.title,
+                        selected?.selectedOptions.orEmpty(),
+                    ).fold(
+                        onSuccess = { live ->
+                            if (live.variants.none { it.id == selectedVariant }) {
+                                failure = variantMissingMessage
+                            } else {
+                                // Detail responses can narrow to one option. Other choices stay unverified until selected.
+                                val choices =
+                                    snapshot
+                                        ?.variants
+                                        ?.map { previous ->
+                                            live.variants.firstOrNull { it.id == previous.id }?.let { refreshed ->
+                                                refreshed.copy(
+                                                    storeName = refreshed.storeName.ifBlank { previous.storeName },
+                                                    shopDomain = refreshed.shopDomain.ifBlank { previous.shopDomain },
+                                                    selectedOptions =
+                                                        refreshed.selectedOptions.ifEmpty {
+                                                            previous.selectedOptions
+                                                        },
+                                                )
+                                            } ?: previous
+                                        }.orEmpty()
+                                val extraVariants =
+                                    live.variants.filter { fresh ->
+                                        choices.none { it.id == fresh.id }
+                                    }
+                                product =
+                                    live.copy(
+                                        storeName = live.storeName.ifBlank { publisherName },
+                                        variants = choices + extraVariants,
                                     )
-                                } ?: previous
-                            }.orEmpty()
-                            product = live.copy(
-                                storeName = live.storeName.ifBlank { publisherName },
-                                variants = choices + live.variants.filter { fresh -> choices.none { it.id == fresh.id } },
-                            )
-                            verifiedKey = refreshKey
-                        }
-                    },
-                    onFailure = { error ->
-                        if (error is CancellationException) throw error
-                        failure = (error as? ShopBackendException)?.error?.message()
-                            ?: refreshFailedMessage
-                    },
-                )
+                                verifiedKey = refreshKey
+                            }
+                        },
+                        onFailure = { error ->
+                            if (error is CancellationException) throw error
+                            Log.status(PRODUCT_TAG, "product refresh failed: ${error::class.simpleName}")
+                            failure = (error as? ShopBackendException)?.error?.message()
+                                ?: refreshFailedMessage
+                        },
+                    )
             }
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
+            Log.status(PRODUCT_TAG, "product refresh failed: ${error::class.simpleName}")
             failure = (error as? ShopBackendException)?.error?.message()
                 ?: refreshFailedMessage
         } finally {
@@ -148,12 +158,14 @@ fun ProductScreen(
 
     val verified = !loading && verifiedKey == refreshKey
     val canAdd = verified && product?.checkoutEligible == true && selected?.available == true
+
     /** Returns the (platformId, shopDomain) the line was added under, or null. */
     val addToCart: () -> Pair<String, String>? = add@{
         val current = product
         val liveVariant = current?.variants?.firstOrNull { it.id == selectedVariant }
         if (!canAdd || current == null || liveVariant == null) return@add null
-        val cartProduct = current.copy(shopDomain = liveVariant.shopDomain.takeIf { it.isNotBlank() } ?: current.shopDomain)
+        val targetDomain = liveVariant.shopDomain.takeIf { it.isNotBlank() } ?: current.shopDomain
+        val cartProduct = current.copy(shopDomain = targetDomain)
         viewModel.addToCart(cartProduct, selectedVariant, quantity, context)
         cartProduct.platformId to cartProduct.shopDomain
     }
@@ -167,7 +179,10 @@ fun ProductScreen(
         if (current == null) {
             if (loading) {
                 Box(Modifier.fillMaxSize().padding(padding).padding(16.dp), contentAlignment = Alignment.Center) {
-                    Text(stringResource(R.string.product_checking))
+                    Text(
+                        stringResource(R.string.product_checking),
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
                 }
             } else {
                 ErrorState(
@@ -188,11 +203,19 @@ fun ProductScreen(
                 onSelectVariant = { selectedVariant = it },
                 onQuantityChange = { quantity = it },
                 onRetry = { retry += 1 },
-                onAddToCart = { if (canAdd) { addToCart(); messenger.show(addedToCartMessage) } },
+                onAddToCart = {
+                    if (canAdd) {
+                        addToCart()
+                        messenger.show(addedToCartMessage)
+                    }
+                },
                 onBuyNow = {
                     addToCart()?.let { (store, shop) ->
                         viewModel.checkoutStore(
-                            store, shop, context, dark,
+                            store,
+                            shop,
+                            context,
+                            dark,
                             onReady = { onPayInApp(store, shop) },
                             onError = messenger::show,
                         )
@@ -205,120 +228,3 @@ fun ProductScreen(
         }
     }
 }
-
-/** Stateless content shared with metadata fixtures; all effects belong to the screen host. */
-@Composable
-internal fun ProductDetailContent(
-    product: UcpProduct,
-    selectedVariantId: String,
-    quantity: Int,
-    loading: Boolean,
-    verified: Boolean,
-    failure: String?,
-    onSelectVariant: (String) -> Unit,
-    onQuantityChange: (Int) -> Unit,
-    onRetry: () -> Unit,
-    onAddToCart: () -> Unit,
-    onBuyNow: () -> Unit,
-    onOpenUrl: (String) -> Unit,
-    modifier: Modifier = Modifier,
-    startingCheckout: Boolean = false,
-) {
-    val variant = product.variants.firstOrNull { it.id == selectedVariantId }
-    val storeDomain = variant?.shopDomain?.takeIf { it.isNotBlank() } ?: product.shopDomain
-    val storeName = variant?.storeName?.takeIf { it.isNotBlank() }
-        ?: product.storeName.takeIf { storeDomain == product.shopDomain }.orEmpty()
-    val canAdd = verified && !loading && product.checkoutEligible && variant?.available == true
-    val description = remember(product.descriptionHtml, product.description, onOpenUrl) {
-        // Native conversion also handles merchants that put HTML fragments in the plain field.
-        AnnotatedString.fromHtml(
-            product.descriptionHtml.ifBlank { product.description },
-            linkInteractionListener = LinkInteractionListener { link ->
-                (link as? LinkAnnotation.Url)?.url?.let { url ->
-                    MerchantUrls.httpsUrl(url)?.let(onOpenUrl)
-                }
-            },
-        )
-    }
-    val uniqueImages = remember(product.images) { product.images.distinctBy { it.url } }
-    LazyColumn(
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = modifier,
-    ) {
-        if (uniqueImages.isNotEmpty()) {
-            item {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(uniqueImages, key = { it.url }) { image ->
-                        AsyncImage(
-                            model = image.url,
-                            contentDescription = image.alt ?: product.title,
-                            modifier = Modifier.fillParentMaxWidth(0.85f).height(280.dp),
-                            contentScale = ContentScale.Crop,
-                        )
-                    }
-                }
-            }
-        }
-        item {
-            DetailSection(stringResource(R.string.store_label)) {
-                Text(
-                    storeName.ifBlank { storeDomain.ifBlank { stringResource(R.string.store_label) } },
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        item {
-            DetailSection(stringResource(R.string.price_label)) {
-                Text(
-                    variant?.price?.let { MoneyFormat.format(it) } ?: stringResource(R.string.select_option_price),
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
-        }
-        if (product.variants.size > 1) {
-            item {
-                DetailSection(stringResource(R.string.options_label)) {
-                    VariantPicker(product.variants, selectedVariantId, onSelectVariant)
-                }
-            }
-        }
-        item { ProductQuantityRow(quantity, onQuantityChange) }
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                when {
-                    loading -> Text(stringResource(R.string.product_checking))
-                    !verified -> {
-                        Text(failure ?: stringResource(R.string.product_not_verified))
-                        Button(onClick = onRetry) { Text(stringResource(UiR.string.retry)) }
-                    }
-                    variant?.available != true -> Text(stringResource(R.string.product_variant_out_of_stock))
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = onAddToCart, enabled = canAdd, modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.add_to_cart), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    Button(onClick = onBuyNow, enabled = canAdd && !startingCheckout, modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.buy_now), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-                if ((!product.checkoutEligible || !verified && !loading) && MerchantUrls.httpsUrl(product.url) != null) {
-                    Button(onClick = { onOpenUrl(product.url) }) {
-                        Text(stringResource(R.string.view_on_merchant_site), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-            }
-        }
-        if (description.isNotBlank()) {
-            item {
-                DetailSection(stringResource(R.string.details_label)) {
-                    Text(description, style = MaterialTheme.typography.bodyMedium)
-                }
-            }
-        }
-    }
-}
-
