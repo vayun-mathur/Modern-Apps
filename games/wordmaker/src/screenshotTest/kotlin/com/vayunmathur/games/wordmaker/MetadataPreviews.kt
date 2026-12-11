@@ -25,28 +25,30 @@ private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
  * [CrosswordData.fromString] is pure string parsing, so it is safe inside a preview.
  */
 private fun crossword(vararg rows: String): CrosswordData =
-    CrosswordData.fromString(rows.joinToString("\n"))!!
+    checkNotNull(CrosswordData.fromString(rows.joinToString("\n"))) { "Invalid preview crossword" }
 
 /** `assets/levels/101.txt` — VERIFY and its seven shorter words. */
-private val LEVEL_101 = crossword(
-    "...FIVE.",
-    ".F.I.E..",
-    "RIFE.R.R",
-    ".R.R.IVY",
-    "VERY.F.E",
-    ".....Y..",
-)
+private val LEVEL_101 =
+    crossword(
+        "...FIVE.",
+        ".F.I.E..",
+        "RIFE.R.R",
+        ".R.R.IVY",
+        "VERY.F.E",
+        ".....Y..",
+    )
 
 /** `assets/levels/333.txt` — TOMBOY, big enough to fill the board on the win screen. */
-private val LEVEL_333 = crossword(
-    "....BOOM.",
-    ".M..O..O.",
-    "BOOTY.TOO",
-    ".O....O..",
-    ".TOMBOY..",
-    "...O.....",
-    "TOMB.BOOT",
-)
+private val LEVEL_333 =
+    crossword(
+        "....BOOM.",
+        ".M..O..O.",
+        "BOOTY.TOO",
+        ".O....O..",
+        ".TOMBOY..",
+        "...O.....",
+        "TOMB.BOOT",
+    )
 
 /**
  * Store listing images for `:games:wordmaker`. See `common-conventions-preview-metadata`.
@@ -66,20 +68,20 @@ private val LEVEL_333 = crossword(
  * has to settle on the first frame.
  */
 class MetadataPreviews {
-
     @PreviewTest
     @Preview(name = "1-puzzle", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview1Puzzle() {
         DynamicTheme(darkTheme = true) {
             WordGameScreen(
-                state = WordGameUiState(
-                    crosswordData = LEVEL_101,
-                    currentLevel = 101,
-                    foundWords = setOf("FIVE", "RIFE", "IVY"),
-                    bonusWords = setOf("FIR", "IRE", "REV", "VIE"),
-                    revealedHints = setOf(4 to 0),
-                ),
+                state =
+                    WordGameUiState(
+                        crosswordData = LEVEL_101,
+                        currentLevel = 101,
+                        foundWords = setOf("FIVE", "RIFE", "IVY"),
+                        bonusWords = setOf("FIR", "IRE", "REV", "VIE"),
+                        revealedHints = setOf(4 to 0),
+                    ),
                 actions = WordGameActions.Noop,
                 onOpenGameCenter = {},
                 onOpenSettings = {},
@@ -93,14 +95,15 @@ class MetadataPreviews {
     fun Preview2Solved() {
         DynamicTheme(darkTheme = true) {
             WordGameScreen(
-                state = WordGameUiState(
-                    crosswordData = LEVEL_333,
-                    currentLevel = 333,
-                    // Every solution word found, which is what puts the screen in its win
-                    // state: the grid fills in and the wheel gives way to "Next Level".
-                    foundWords = LEVEL_333.solutionWords,
-                    bonusWords = setOf("BOO", "MOT", "TOM", "YOB"),
-                ),
+                state =
+                    WordGameUiState(
+                        crosswordData = LEVEL_333,
+                        currentLevel = 333,
+                        // Every solution word found, which is what puts the screen in its win
+                        // state: the grid fills in and the wheel gives way to "Next Level".
+                        foundWords = LEVEL_333.solutionWords,
+                        bonusWords = setOf("BOO", "MOT", "TOM", "YOB"),
+                    ),
                 actions = WordGameActions.Noop,
                 onOpenGameCenter = {},
                 onOpenSettings = {},
@@ -114,12 +117,13 @@ class MetadataPreviews {
     fun Preview3Competitive() {
         DynamicTheme(darkTheme = true) {
             CompetitiveLobbyScreen(
-                state = CompetitiveLobbyUiState(
-                    gameMode = GameMode.COMPETITIVE,
-                    difficulty = Difficulty.HARD,
-                    score = 185,
-                    result = CompetitiveResult(won = true, delta = Difficulty.HARD.winDelta),
-                ),
+                state =
+                    CompetitiveLobbyUiState(
+                        gameMode = GameMode.COMPETITIVE,
+                        difficulty = Difficulty.HARD,
+                        score = 185,
+                        result = CompetitiveResult(won = true, delta = Difficulty.HARD.winDelta),
+                    ),
                 actions = CompetitiveLobbyActions.Noop,
                 onOpenGameCenter = {},
                 onOpenSettings = {},

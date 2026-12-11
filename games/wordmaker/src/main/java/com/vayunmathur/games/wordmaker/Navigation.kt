@@ -1,6 +1,7 @@
 package com.vayunmathur.games.wordmaker
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -13,6 +14,7 @@ import com.vayunmathur.games.wordmaker.platform.WordMakerViewModel
 import com.vayunmathur.games.wordmaker.ui.CompetitiveLobbyPage
 import com.vayunmathur.games.wordmaker.ui.SettingsPage
 import com.vayunmathur.games.wordmaker.ui.WordMakerGameLoader
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.GameCenterScreen
 import com.vayunmathur.library.util.AchievementsManager
 import com.vayunmathur.library.util.FullscreenPage
@@ -23,6 +25,9 @@ import com.vayunmathur.library.util.OpenSettingsIfRequested
 import com.vayunmathur.library.util.rememberNavBackStack
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.IOException
+
+private const val TAG = "WordMakerNavigation"
 
 @Composable
 fun Navigation(viewModel: WordMakerViewModel) {
@@ -66,7 +71,10 @@ fun Navigation(viewModel: WordMakerViewModel) {
  * (game center, settings) are left alone and re-synced on pop.
  */
 @Composable
-private fun WordMakerRouteEffect(backStack: NavBackStack<Route>, viewModel: WordMakerViewModel) {
+private fun WordMakerRouteEffect(
+    backStack: NavBackStack<Route>,
+    viewModel: WordMakerViewModel,
+) {
     val gameMode by viewModel.gameMode.collectAsState()
     val competitiveActive by viewModel.competitiveActive.collectAsState()
     val top = backStack.backStack.lastOrNull()
@@ -85,8 +93,11 @@ internal fun syncWordMakerRoute(
     competitiveActive: Boolean,
 ) {
     val target: Route =
-        if (gameMode == GameMode.COMPETITIVE && !competitiveActive) Route.CompetitiveLobby
-        else Route.Game
+        if (gameMode == GameMode.COMPETITIVE && !competitiveActive) {
+            Route.CompetitiveLobby
+        } else {
+            Route.Game
+        }
     when (backStack.backStack.lastOrNull()) {
         target -> Unit
         Route.Game, Route.CompetitiveLobby -> backStack.reset(target)
@@ -97,13 +108,26 @@ internal fun syncWordMakerRoute(
 @Composable
 internal fun rememberAchievementsManager(levelDataStore: LevelDataStore): AchievementsManager? {
     val context = LocalContext.current
-    val state = produceState<AchievementsManager?>(initialValue = null, context, levelDataStore) {
-        value = withContext(Dispatchers.IO) {
-            val json = context.assets.open("achievements.json")
-                .bufferedReader()
-                .use { it.readText() }
-            WordMakerAchievementsManager(context, json, levelDataStore)
+    val state =
+        produceState<WordMakerAchievementsManager?>(initialValue = null, context, levelDataStore) {
+            value =
+                withContext(Dispatchers.IO) {
+                    try {
+                        val json =
+                            context.assets
+                                .open("achievements.json")
+                                .bufferedReader()
+                                .use { it.readText() }
+                        WordMakerAchievementsManager(context, json, levelDataStore)
+                    } catch (e: IOException) {
+                        Log.error(TAG, "Failed to load achievements.json", e)
+                        null
+                    }
+                }
         }
+    val manager = state.value
+    DisposableEffect(manager) {
+        onDispose { manager?.closeAll() }
     }
-    return state.value
+    return manager
 }

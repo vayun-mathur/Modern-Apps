@@ -18,6 +18,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
@@ -31,9 +35,9 @@ import com.vayunmathur.games.wordmaker.ui.components.CompetitiveStatusBar
 import com.vayunmathur.games.wordmaker.ui.components.DailyStatusBar
 import com.vayunmathur.games.wordmaker.ui.components.LetterChooser
 import com.vayunmathur.library.ui.Button
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import kotlinx.coroutines.delay
+import com.vayunmathur.library.ui.R as UiR
 
 /**
  * Status bars plus the letter wheel below the board, extracted from
@@ -66,10 +70,12 @@ fun WordGameWheel(
     bonusShakeAnim: Animatable<Float, AnimationVector1D>,
     onWordBoxPositioned: (Offset) -> Unit,
     onLetterPositioned: (Int, Offset) -> Unit,
+    sideBySide: Boolean = false,
+    onWordFeedback: (WordFeedbackKind, String) -> Unit = { _, _ -> },
 ) {
     Column(
         modifier = Modifier.fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (isCompetitive) {
             CompetitiveCountdown(
@@ -83,18 +89,31 @@ fun WordGameWheel(
         Spacer(modifier = Modifier.weight(1f))
         Box(
             modifier = Modifier.height(wheelHeight),
-            contentAlignment = Alignment.Center
+            contentAlignment = Alignment.Center,
         ) {
             if (isWon && isDaily) {
                 Text(
                     stringResource(R.string.daily_come_back_tomorrow),
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                    modifier =
+                        Modifier
+                            .padding(horizontal = 16.dp)
+                            .semantics { liveRegion = LiveRegionMode.Polite },
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
                 )
             } else if (isWon && !isCompetitive) {
-                Button(onClick = { actions.saveLevel(currentLevel + 1) }) {
-                    Text(stringResource(UiR.string.next_level))
+                val levelCompleteText = stringResource(R.string.a11y_level_complete, currentLevel)
+                Box(contentAlignment = Alignment.Center) {
+                    Box(
+                        modifier =
+                            Modifier.semantics {
+                                liveRegion = LiveRegionMode.Polite
+                                contentDescription = levelCompleteText
+                            },
+                    )
+                    Button(onClick = { actions.saveLevel(currentLevel + 1) }) {
+                        Text(stringResource(UiR.string.next_level))
+                    }
                 }
             } else if (isCompetitive && (isWon || timedOut)) {
                 // Level finished — the between-levels lobby (WordMakerGameLoader) takes over.
@@ -104,26 +123,31 @@ fun WordGameWheel(
                     tapToSpell = tapToSpell,
                     wheelSpacing = wheelSpacing,
                     onShuffle = onShuffle,
-                    onWordSubmitted = wordSubmitHandler(
-                        crosswordData = crosswordData,
-                        foundWords = foundWords,
-                        bonusWords = bonusWords,
-                        pendingSolutionWords = animations.pendingSolutionWords,
-                        queuedBonusWords = animations.queuedBonusWords,
-                        actions = actions,
-                        density = density,
-                        wordShakeAnim = wordShakeAnim,
-                        bonusShakeAnim = bonusShakeAnim,
-                        onAnimateSolution = animations.enqueueSolution,
-                        onAnimateBonus = animations.enqueueBonus,
-                    ),
+                    onWordSubmitted =
+                        wordSubmitHandler(
+                            crosswordData = crosswordData,
+                            foundWords = foundWords,
+                            bonusWords = bonusWords,
+                            pendingSolutionWords = animations.pendingSolutionWords,
+                            queuedBonusWords = animations.queuedBonusWords,
+                            actions = actions,
+                            density = density,
+                            wordShakeAnim = wordShakeAnim,
+                            bonusShakeAnim = bonusShakeAnim,
+                            onAnimateSolution = animations.enqueueSolution,
+                            onAnimateBonus = animations.enqueueBonus,
+                            onFeedback = onWordFeedback,
+                        ),
                     onWordBoxPositioned = onWordBoxPositioned,
                     onLetterPositioned = onLetterPositioned,
                     // Read in the word box's graphicsLayer, not here: reading the shake value
                     // in composition recomposed the whole wheel on every shake frame.
-                    wordShakeTranslation = { wordShakeAnim.value }
+                    wordShakeTranslation = { wordShakeAnim.value },
                 )
             }
+        }
+        if (sideBySide) {
+            Spacer(modifier = Modifier.weight(1f))
         }
     }
 }
@@ -133,7 +157,11 @@ fun WordGameWheel(
  * as the seconds run down, not the screen. It stops (frozen) once the level is over.
  */
 @Composable
-private fun CompetitiveCountdown(score: Int, deadline: Long, running: Boolean) {
+private fun CompetitiveCountdown(
+    score: Int,
+    deadline: Long,
+    running: Boolean,
+) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(deadline, running) {
         // One fresh reading even when stopping, so the frozen value is the moment it ended.

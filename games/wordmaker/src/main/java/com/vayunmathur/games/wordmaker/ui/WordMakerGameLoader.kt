@@ -24,7 +24,10 @@ import com.vayunmathur.library.ui.game.GameTopBarActions
 import com.vayunmathur.library.util.NavBackStack
 
 @Composable
-fun WordMakerGameLoader(backStack: NavBackStack<Route>, viewModel: WordMakerViewModel) {
+fun WordMakerGameLoader(
+    backStack: NavBackStack<Route>,
+    viewModel: WordMakerViewModel,
+) {
     val currentLevel by viewModel.currentLevel.collectAsState()
     val crosswordData by viewModel.crosswordData.collectAsState()
     val error by viewModel.error.collectAsState()
@@ -37,6 +40,9 @@ fun WordMakerGameLoader(backStack: NavBackStack<Route>, viewModel: WordMakerView
         achievementsManager?.checkExistingAchievements()
     }
 
+    val currentError = error
+    val currentCrossword = crosswordData
+
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         when {
             // The competitive lobby is Route.CompetitiveLobby, swapped with
@@ -44,9 +50,9 @@ fun WordMakerGameLoader(backStack: NavBackStack<Route>, viewModel: WordMakerView
             // below are this destination's own loading/error/content.
             // Inside the normal scaffold (mode chooser, settings) with a Retry button, rather
             // than a bare line of text the player could not get away from.
-            error != null -> {
+            currentError != null -> {
                 WordMakerLoadError(
-                    message = error!!,
+                    message = currentError,
                     gameMode = gameMode,
                     levelNumber = currentLevel,
                     onSelectMode = viewModel::setGameMode,
@@ -56,9 +62,9 @@ fun WordMakerGameLoader(backStack: NavBackStack<Route>, viewModel: WordMakerView
                 )
             }
 
-            achievementsManager != null && crosswordData != null -> {
+            achievementsManager != null && currentCrossword != null -> {
                 WordGamePage(
-                    crosswordData = crosswordData!!,
+                    crosswordData = currentCrossword,
                     currentLevel = currentLevel,
                     viewModel = viewModel,
                     achievementsManager = achievementsManager,
@@ -113,9 +119,10 @@ private fun WordMakerLoadingScaffold(
         alignment = AppBarAlignment.Center,
     ) { innerPadding ->
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
             contentAlignment = Alignment.Center,
         ) {
             Text(stringResource(R.string.loading))

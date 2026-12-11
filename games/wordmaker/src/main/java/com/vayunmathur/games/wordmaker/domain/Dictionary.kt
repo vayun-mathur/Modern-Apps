@@ -1,7 +1,11 @@
 package com.vayunmathur.games.wordmaker.domain
+
 import android.content.Context
-import java.nio.ByteBuffer
+import com.vayunmathur.library.log.Log
 import org.brotli.dec.BrotliInputStream
+import java.io.IOException
+import java.nio.ByteBuffer
+import java.util.Locale
 
 /**
  * Word data backed by two compact assets generated offline by
@@ -14,7 +18,9 @@ import org.brotli.dec.BrotliInputStream
  */
 class Dictionary {
     @Volatile private var edges: IntArray = IntArray(0)
+
     @Volatile private var rootOffset: Int = 0
+
     @Volatile private var loaded: Boolean = false
     private lateinit var appContext: Context
 
@@ -34,18 +40,21 @@ class Dictionary {
     }
 
     operator fun contains(word: String): Boolean {
-        if (!loaded) return false
-        val bytes = word.toByteArray(Charsets.UTF_8)
-        if (bytes.isEmpty()) return false
         val edges = this.edges
+        val bytes = word.toByteArray(Charsets.UTF_8)
+        if (!loaded || edges.isEmpty() || bytes.isEmpty()) return false
         var node = rootOffset
         for (j in bytes.indices) {
+            if (node !in edges.indices) return false
             val code = bytes[j].toInt() and 0xFF
             var i = node
             var found = -1
-            while (true) {
+            while (i < edges.size) {
                 val e = edges[i]
-                if ((e ushr 24) and 0xFF == code) { found = i; break }
+                if ((e ushr 24) and 0xFF == code) {
+                    found = i
+                    break
+                }
                 if (e and LAST_BIT != 0) break
                 i++
             }
@@ -62,9 +71,12 @@ class Dictionary {
         // after it failed) must show no definition, not crash on the
         // lateinit context or a failed asset read.
         if (!::appContext.isInitialized) return emptyList()
-        return runCatching {
-            (definitions ?: loadDefinitions())[word.lowercase()] ?: emptyList()
-        }.getOrDefault(emptyList())
+        return try {
+            (definitions ?: loadDefinitions())[word.lowercase(Locale.ROOT)] ?: emptyList()
+        } catch (e: IOException) {
+            Log.error(TAG, "Failed to load dictionary definitions", e)
+            emptyList()
+        }
     }
 
     @Synchronized
@@ -83,6 +95,7 @@ class Dictionary {
     }
 
     private companion object {
+        const val TAG = "Dictionary"
         const val MAGIC = 0x57444731 // "WDG1"
         const val OFFSET_MASK = (1 shl 22) - 1
         const val FINAL_BIT = 1 shl 22

@@ -14,6 +14,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -28,10 +32,10 @@ import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.game.GameTopBarActions
 import kotlin.math.abs
+import com.vayunmathur.library.ui.R as UiR
 
 @Composable
 fun CompetitiveLobbyScreen(
@@ -64,14 +68,16 @@ fun CompetitiveLobbyScreen(
                 contentAlignment = Alignment.Center,
             ) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                        .padding(24.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .padding(24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
                         stringResource(R.string.competitive_score, state.score),
+                        modifier = Modifier.semantics { heading() },
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp,
                         textAlign = TextAlign.Center,
@@ -80,11 +86,13 @@ fun CompetitiveLobbyScreen(
                     result?.let {
                         Spacer(Modifier.height(24.dp))
                         Text(
-                            text = if (it.won) {
-                                pluralStringResource(R.plurals.competitive_solved, abs(it.delta), it.delta)
-                            } else {
-                                pluralStringResource(R.plurals.competitive_timed_out, abs(it.delta), it.delta)
-                            },
+                            text =
+                                if (it.won) {
+                                    pluralStringResource(R.plurals.competitive_solved, abs(it.delta), it.delta)
+                                } else {
+                                    pluralStringResource(R.plurals.competitive_timed_out, abs(it.delta), it.delta)
+                                },
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                             color = if (it.won) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                             fontWeight = FontWeight.Bold,
                             fontSize = 22.sp,
@@ -95,6 +103,7 @@ fun CompetitiveLobbyScreen(
                     Spacer(Modifier.height(32.dp))
                     Text(
                         stringResource(R.string.competitive_difficulty),
+                        modifier = Modifier.semantics { heading() },
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
                     )
@@ -112,8 +121,8 @@ fun CompetitiveLobbyScreen(
                     Button(onClick = { actions.loadNextCompetitiveLevel() }) {
                         Text(
                             stringResource(
-                                if (result == null) R.string.competitive_start else UiR.string.next_level
-                            )
+                                if (result == null) R.string.competitive_start else UiR.string.next_level,
+                            ),
                         )
                     }
                 }

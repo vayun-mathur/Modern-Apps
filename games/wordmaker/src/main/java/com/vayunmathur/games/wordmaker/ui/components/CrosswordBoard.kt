@@ -33,8 +33,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.vayunmathur.games.wordmaker.R
 import com.vayunmathur.games.wordmaker.data.CrosswordData
 
 @Composable
@@ -46,39 +48,46 @@ fun CrosswordBoard(
     hiddenWords: Set<String>,
     onCellPositioned: (position: Pair<Int, Int>, offset: Offset) -> Unit,
     onCellClicked: (row: Int, col: Int) -> Unit,
-    scaleUpdated: (Float) -> Unit
+    scaleUpdated: (Float) -> Unit,
 ) {
     val allCharPositions = mutableMapOf<Pair<Int, Int>, Char>()
+    val foundCellPositions = mutableSetOf<Pair<Int, Int>>()
     crosswordData.letterPositions.forEach { (word, occurrences) ->
         for (positions in occurrences) {
             val isFound = word in foundWords && word !in hiddenWords
             word.forEachIndexed { index, char ->
                 val pos = positions[index]
-                if (isFound || (pos in revealedHints && pos !in allCharPositions)) {
+                if (isFound) {
+                    allCharPositions[pos] = char
+                    foundCellPositions.add(pos)
+                } else if (pos in revealedHints && pos !in allCharPositions) {
                     allCharPositions[pos] = char
                 }
             }
         }
     }
+    val showDefinitionLabel = stringResource(R.string.cd_show_definition)
     // The board is a fixed-size graphic that pinch-zoom scales as a whole, so the letters are
     // sized in dp: 18 sp clipped inside the 35 dp cells at large font scales.
     val size = CELL_SIZE
     val fontSize = with(LocalDensity.current) { CELL_GLYPH.toSp() }
 
     BoxWithConstraints(
-        modifier = Modifier
-            .fillMaxSize()
-            .clip(RectangleShape)
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .clip(RectangleShape),
     ) {
         val numRows = crosswordData.gridStructure.size
         val numCols = if (numRows > 0) crosswordData.gridStructure[0].length else 0
 
         val density = LocalDensity.current
         val board = with(density) { Size((CELL_PITCH * numCols).toPx(), (CELL_PITCH * numRows).toPx()) }
-        val box = Size(
-            if (constraints.hasBoundedWidth) constraints.maxWidth.toFloat() else board.width,
-            if (constraints.hasBoundedHeight) constraints.maxHeight.toFloat() else board.height,
-        )
+        val box =
+            Size(
+                if (constraints.hasBoundedWidth) constraints.maxWidth.toFloat() else board.width,
+                if (constraints.hasBoundedHeight) constraints.maxHeight.toFloat() else board.height,
+            )
         // Recomputed from the current size on every layout, so after a rotation the board is
         // fitted to the new box instead of keeping a scale meant for the old one. The user's
         // zoom is stored relative to this fit and re-clamped to the new size.
@@ -94,63 +103,87 @@ fun CrosswordBoard(
                 .collect { currentScaleUpdated(it) }
         }
 
-        val state = rememberTransformableState { centroid, zoomChange, offsetChange, _ ->
-            // Zoom is clamped between the fit and BoardZoom.maxZoom, and the pan so the board
-            // cannot be pushed off-screen. The graphicsLayer pivots on the board centre, which
-            // sits on the box centre, so the centroid is taken relative to the box centre.
-            zoom = zoom.clampedTo(fit, board, box).transformed(
-                fit = fit,
-                board = board,
-                box = box,
-                centroid = centroid - Offset(box.width / 2, box.height / 2),
-                zoomChange = zoomChange,
-                panChange = offsetChange,
-            )
-        }
+        val state =
+            rememberTransformableState { centroid, zoomChange, offsetChange, _ ->
+                // Zoom is clamped between the fit and BoardZoom.maxZoom, and the pan so the board
+                // cannot be pushed off-screen. The graphicsLayer pivots on the board centre, which
+                // sits on the box centre, so the centroid is taken relative to the box centre.
+                zoom =
+                    zoom.clampedTo(fit, board, box).transformed(
+                        fit = fit,
+                        board = board,
+                        box = box,
+                        centroid = centroid - Offset(box.width / 2, box.height / 2),
+                        zoomChange = zoomChange,
+                        panChange = offsetChange,
+                    )
+            }
 
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                // Double-tap anywhere off a found word puts the board back to fit-to-screen.
-                // Outside transformable on purpose: the tap detector consumes the down, and
-                // transformable abandons a gesture whose events were consumed before it saw them.
-                .pointerInput(crosswordData) {
-                    detectTapGestures(onDoubleTap = { zoom = BoardZoom() })
-                }
-                .transformable(state = state)
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    // Double-tap anywhere off a found word puts the board back to fit-to-screen.
+                    // Outside transformable on purpose: the tap detector consumes the down, and
+                    // transformable abandons a gesture whose events were consumed before it saw them.
+                    .pointerInput(crosswordData) {
+                        detectTapGestures(onDoubleTap = { zoom = BoardZoom() })
+                    }.transformable(state = state),
         ) {
             Column(
-                modifier = Modifier.align(Alignment.Center)
-                    // Centred even when larger than the box, so the layer's pivot (the board
-                    // centre) is the box centre the zoom maths assumes.
-                    .wrapContentSize(align = Alignment.Center, unbounded = true)
-                    .graphicsLayer {
-                        val view = zoom.clampedTo(fit, board, box)
-                        val scale = view.scale(fit)
-                        scaleX = scale
-                        scaleY = scale
-                        translationX = view.pan.x
-                        translationY = view.pan.y
-                    }
+                modifier =
+                    Modifier
+                        .align(Alignment.Center)
+                        // Centred even when larger than the box, so the layer's pivot (the board
+                        // centre) is the box centre the zoom maths assumes.
+                        .wrapContentSize(align = Alignment.Center, unbounded = true)
+                        .graphicsLayer {
+                            val view = zoom.clampedTo(fit, board, box)
+                            val scale = view.scale(fit)
+                            scaleX = scale
+                            scaleY = scale
+                            translationX = view.pan.x
+                            translationY = view.pan.y
+                        },
             ) {
                 crosswordData.gridStructure.forEachIndexed { y, rowString ->
                     Row {
                         rowString.forEachIndexed { x, char ->
                             if (char != '.') {
-                                val letter = allCharPositions[Pair(y, x)]
+                                val cell = Pair(y, x)
+                                val letter = allCharPositions[cell]
+                                val isFoundCell = cell in foundCellPositions
+                                val surfaceColor =
+                                    if (letter != null) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceVariant
+                                    }
+                                val textColor =
+                                    if (letter != null) MaterialTheme.colorScheme.onPrimary else Color.Unspecified
                                 SurfaceText(
-                                    Modifier.padding(1.dp)
-                                        .onGloballyPositioned {
-                                            onCellPositioned(Pair(y, x), it.localToRoot(Offset.Zero))
-                                        }.clickable(enabled = letter != null) {
-                                            onCellClicked(y, x)
-                                        },
-                                    RoundedCornerShape(4.dp),
-                                    if (letter != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                                    letter?.toString() ?: " ",
-                                    Modifier,
-                                    FontWeight.Bold, fontSize, size,
-                                    textColor = if (letter != null) MaterialTheme.colorScheme.onPrimary else Color.Unspecified,
+                                    modifier =
+                                        Modifier
+                                            .padding(1.dp)
+                                            .onGloballyPositioned {
+                                                onCellPositioned(cell, it.localToRoot(Offset.Zero))
+                                            }.then(
+                                                if (isFoundCell) {
+                                                    Modifier.clickable(onClickLabel = showDefinitionLabel) {
+                                                        onCellClicked(y, x)
+                                                    }
+                                                } else {
+                                                    Modifier
+                                                },
+                                            ),
+                                    surfaceShape = RoundedCornerShape(4.dp),
+                                    surfaceColor = surfaceColor,
+                                    text = letter?.toString() ?: " ",
+                                    textModifier = Modifier,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = fontSize,
+                                    surfaceSize = size,
+                                    textColor = textColor,
                                     lineHeight = TILE_GLYPH_LINE_HEIGHT,
                                 )
                             } else {

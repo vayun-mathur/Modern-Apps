@@ -15,7 +15,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.games.wordmaker.R
 import com.vayunmathur.library.ui.Badge
@@ -41,20 +44,26 @@ fun BoxScope.WordGameCornerButtons(
     hintCooldownEnd: Long,
     onOpenHint: () -> Unit,
 ) {
+    val bonusStateDesc =
+        if (bonusWords.isNotEmpty()) {
+            pluralStringResource(R.plurals.bonus_words_title, bonusWords.size, bonusWords.size)
+        } else {
+            null
+        }
     Box(
-        modifier = Modifier
-            .align(Alignment.BottomStart)
-            // Same 16 dp inset as the hint button opposite, so the two corner buttons line up
-            // (the extra 32 dp bottom padding left the bonus button floating higher).
-            .padding(16.dp)
-            // Report the button's centre, the bonus flight's landing point. Measured outside
-            // the shake layer, so a shake does not move the target.
-            .onGloballyPositioned {
-                onBonusButtonPositioned(it.localToRoot(Offset(it.size.width / 2f, it.size.height / 2f)))
-            }
-            .graphicsLayer {
-                translationX = bonusShake()
-            },
+        modifier =
+            Modifier
+                .align(Alignment.BottomStart)
+                // Same 16 dp inset as the hint button opposite, so the two corner buttons line up
+                // (the extra 32 dp bottom padding left the bonus button floating higher).
+                .padding(16.dp)
+                // Report the button's centre, the bonus flight's landing point. Measured outside
+                // the shake layer, so a shake does not move the target.
+                .onGloballyPositioned {
+                    onBonusButtonPositioned(it.localToRoot(Offset(it.size.width / 2f, it.size.height / 2f)))
+                }.graphicsLayer {
+                    translationX = bonusShake()
+                },
     ) {
         // Badge: how many bonus words this puzzle has so far (#915).
         BadgedBox(
@@ -67,6 +76,10 @@ fun BoxScope.WordGameCornerButtons(
             FilledIconButton(
                 onClick = onOpenBonusWords,
                 enabled = bonusWords.isNotEmpty(),
+                modifier =
+                    Modifier.semantics {
+                        if (bonusStateDesc != null) stateDescription = bonusStateDesc
+                    },
             ) {
                 IconBook(contentDescription = stringResource(R.string.bonus_words))
             }
@@ -77,9 +90,10 @@ fun BoxScope.WordGameCornerButtons(
         HintButton(
             cooldownEnd = hintCooldownEnd,
             onOpenHint = onOpenHint,
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(16.dp),
+            modifier =
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(16.dp),
         )
     }
 }
@@ -89,7 +103,11 @@ fun BoxScope.WordGameCornerButtons(
  * as screen state it recomposed the whole game ten times a second.
  */
 @Composable
-private fun HintButton(cooldownEnd: Long, onOpenHint: () -> Unit, modifier: Modifier) {
+private fun HintButton(
+    cooldownEnd: Long,
+    onOpenHint: () -> Unit,
+    modifier: Modifier,
+) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(cooldownEnd) {
         while (true) {
@@ -99,10 +117,26 @@ private fun HintButton(cooldownEnd: Long, onOpenHint: () -> Unit, modifier: Modi
         }
     }
     val hintEnabled by remember(cooldownEnd) { derivedStateOf { now >= cooldownEnd } }
+    val cooldownSeconds by remember(cooldownEnd) {
+        derivedStateOf {
+            val remaining = cooldownEnd - now
+            if (remaining <= 0L) 0 else ((remaining + MILLIS_PER_SECOND - 1L) / MILLIS_PER_SECOND).toInt()
+        }
+    }
+    val cooldownStateDesc =
+        if (cooldownSeconds > 0) {
+            pluralStringResource(R.plurals.a11y_hint_cooldown, cooldownSeconds, cooldownSeconds)
+        } else {
+            null
+        }
     Box(modifier) {
         FilledIconButton(
             onClick = onOpenHint,
             enabled = hintEnabled,
+            modifier =
+                Modifier.semantics {
+                    if (cooldownStateDesc != null) stateDescription = cooldownStateDesc
+                },
         ) {
             // The button's disabled colours already dim the icon during the cooldown; a
             // second 0.5 alpha on top made it nearly invisible.
@@ -113,10 +147,10 @@ private fun HintButton(cooldownEnd: Long, onOpenHint: () -> Unit, modifier: Modi
 }
 
 private const val COOLDOWN_TICK_MS = 100L
+private const val MILLIS_PER_SECOND = 1_000L
 
 /** Most bonus words the badge spells out; beyond it shows "99+". */
 private const val BONUS_BADGE_MAX = 99
 
 /** Badge text for [count] bonus words: the number, capped at "99+". */
-internal fun bonusBadgeText(count: Int): String =
-    if (count > BONUS_BADGE_MAX) "$BONUS_BADGE_MAX+" else count.toString()
+internal fun bonusBadgeText(count: Int): String = if (count > BONUS_BADGE_MAX) "$BONUS_BADGE_MAX+" else count.toString()

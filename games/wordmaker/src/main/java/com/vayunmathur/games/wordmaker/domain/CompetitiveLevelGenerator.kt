@@ -2,6 +2,9 @@ package com.vayunmathur.games.wordmaker.domain
 
 import android.content.Context
 import com.vayunmathur.games.wordmaker.data.CrosswordData
+import com.vayunmathur.library.log.Log
+import java.io.IOException
+import java.util.Locale
 import kotlin.random.Random
 
 /**
@@ -15,8 +18,9 @@ import kotlin.random.Random
  * competitive difficulty is driven by the countdown timer, not board complexity. Word choice is
  * restricted to a common-frequency prefix of the word list so generated boards stay playable.
  */
-class CompetitiveLevelGenerator(private val words: List<String>) {
-
+class CompetitiveLevelGenerator(
+    private val words: List<String>,
+) {
     // Restrict generation to the most common words for playability and speed.
     private val pool: List<String> = words.take(COMMON_LIMIT).filter { it.length in 3..8 }
     private val wheelCandidates: List<String> = pool.filter { it.length in 7..8 }
@@ -34,10 +38,11 @@ class CompetitiveLevelGenerator(private val words: List<String>) {
             val wheelWord = wheelCandidates.random(rng)
             val wheelCounts = counts(wheelWord)
 
-            val candidates = pool.filter { w ->
-                val wc = counts(w)
-                wc.all { (c, n) -> n <= (wheelCounts[c] ?: 0) }
-            }
+            val candidates =
+                pool.filter { w ->
+                    val wc = counts(w)
+                    wc.all { (c, n) -> n <= (wheelCounts[c] ?: 0) }
+                }
             if (candidates.size < 6) return@repeat
 
             repeat(PLACEMENT_ATTEMPTS) {
@@ -67,7 +72,10 @@ class CompetitiveLevelGenerator(private val words: List<String>) {
     }
 
     /** Enough placed words, all mandatory ones present, and a usable letter wheel. */
-    private fun isAcceptableBoard(placed: List<String>, mandatory: List<String>): Boolean {
+    private fun isAcceptableBoard(
+        placed: List<String>,
+        mandatory: List<String>,
+    ): Boolean {
         if (placed.size < MIN_PLACED_WORDS) return false
         if (!mandatory.all { it in placed }) return false
         return hasUsableWheel(wheelLetters(placed))
@@ -100,7 +108,7 @@ class CompetitiveLevelGenerator(private val words: List<String>) {
         placed: MutableList<String>,
         rows: Int,
         cols: Int,
-        rng: Random
+        rng: Random,
     ): Boolean {
         if (words.isEmpty()) return true
         val sorted = words.sortedByDescending { it.length }
@@ -114,7 +122,13 @@ class CompetitiveLevelGenerator(private val words: List<String>) {
         return placed.size >= 4
     }
 
-    private fun placeFirstWord(grid: Array<CharArray>, word: String, rows: Int, cols: Int, rng: Random): Boolean {
+    private fun placeFirstWord(
+        grid: Array<CharArray>,
+        word: String,
+        rows: Int,
+        cols: Int,
+        rng: Random,
+    ): Boolean {
         val horizontal = rng.nextDouble() < 0.5
         val r = (rows / 4) + (0..(rows / 4)).random(rng)
         val c = (cols / 4) + (0..(cols / 4)).random(rng)
@@ -125,7 +139,13 @@ class CompetitiveLevelGenerator(private val words: List<String>) {
         return false
     }
 
-    private fun tryPlaceIntersecting(grid: Array<CharArray>, word: String, rows: Int, cols: Int, rng: Random): Boolean {
+    private fun tryPlaceIntersecting(
+        grid: Array<CharArray>,
+        word: String,
+        rows: Int,
+        cols: Int,
+        rng: Random,
+    ): Boolean {
         val placements = mutableListOf<Triple<Int, Int, Boolean>>()
         for (r in 0 until rows) {
             for (c in 0 until cols) {
@@ -150,7 +170,7 @@ class CompetitiveLevelGenerator(private val words: List<String>) {
         c: Int,
         horizontal: Boolean,
         rows: Int,
-        cols: Int
+        cols: Int,
     ): Boolean {
         if (horizontal) {
             return canPlaceRun(
@@ -199,7 +219,7 @@ class CompetitiveLevelGenerator(private val words: List<String>) {
         c: Int,
         horizontal: Boolean,
         rows: Int,
-        cols: Int
+        cols: Int,
     ): Boolean {
         if (horizontal) {
             if (r > 0 && grid[r - 1][c] != ' ') return false
@@ -211,7 +231,13 @@ class CompetitiveLevelGenerator(private val words: List<String>) {
         return true
     }
 
-    private fun intersects(grid: Array<CharArray>, word: String, r: Int, c: Int, horizontal: Boolean): Boolean {
+    private fun intersects(
+        grid: Array<CharArray>,
+        word: String,
+        r: Int,
+        c: Int,
+        horizontal: Boolean,
+    ): Boolean {
         for (i in word.indices) {
             val cr = if (horizontal) r else r + i
             val cc = if (horizontal) c + i else c
@@ -220,7 +246,13 @@ class CompetitiveLevelGenerator(private val words: List<String>) {
         return false
     }
 
-    private fun doPlace(grid: Array<CharArray>, word: String, r: Int, c: Int, horizontal: Boolean) {
+    private fun doPlace(
+        grid: Array<CharArray>,
+        word: String,
+        r: Int,
+        c: Int,
+        horizontal: Boolean,
+    ) {
         for (i in word.indices) {
             if (horizontal) grid[r][c + i] = word[i] else grid[r + i][c] = word[i]
         }
@@ -249,6 +281,7 @@ class CompetitiveLevelGenerator(private val words: List<String>) {
 
     /** Generation limits and asset loading for [CompetitiveLevelGenerator]. */
     companion object {
+        private const val TAG = "CompetitiveLevelGenerator"
         private const val COMMON_LIMIT = 20000
         private const val WHEEL_ATTEMPTS = 60
         private const val PLACEMENT_ATTEMPTS = 120
@@ -269,39 +302,56 @@ class CompetitiveLevelGenerator(private val words: List<String>) {
             return CompetitiveLevelGenerator(words)
         }
 
-        private fun loadBadWords(context: Context): Set<String> = runCatching {
-            context.assets.open("wordgen/bad-words.txt").bufferedReader().useLines { lines ->
-                lines.map { it.trim().uppercase() }.filter { it.isNotEmpty() }.toHashSet()
+        private fun loadBadWords(context: Context): Set<String> =
+            try {
+                context.assets.open("wordgen/bad-words.txt").bufferedReader().useLines { lines ->
+                    lines.map { it.trim().uppercase(Locale.ROOT) }.filter { it.isNotEmpty() }.toHashSet()
+                }
+            } catch (e: IOException) {
+                Log.error(TAG, "Failed to load wordgen/bad-words.txt", e)
+                hashSetOf()
             }
-        }.getOrDefault(hashSetOf())
 
-        private fun substringBlocklist(badExact: Set<String>): List<String> = badExact.filter { word ->
-            val alpha = word.all { c -> c in 'A'..'Z' }
-            if (!alpha) return@filter false
-            if (word in EXACT_ONLY_WORDS) return@filter false // exact-only
-            when {
-                word.length >= MIN_SUBSTRING_BLOCK_LENGTH -> true
-                word.length == SHORT_WORD_LENGTH && word !in INNOCENT_SHORT_WORDS -> true
-                else -> false
+        private fun substringBlocklist(badExact: Set<String>): List<String> =
+            badExact.filter { word ->
+                val alpha = word.all { c -> c in 'A'..'Z' }
+                if (!alpha) return@filter false
+                if (word in EXACT_ONLY_WORDS) return@filter false // exact-only
+                when {
+                    word.length >= MIN_SUBSTRING_BLOCK_LENGTH -> true
+                    word.length == SHORT_WORD_LENGTH && word !in INNOCENT_SHORT_WORDS -> true
+                    else -> false
+                }
             }
-        }
 
-        private fun isBadWord(word: String, badExact: Set<String>, badSubstrings: List<String>): Boolean {
+        private fun isBadWord(
+            word: String,
+            badExact: Set<String>,
+            badSubstrings: List<String>,
+        ): Boolean {
             if (word in badExact) return true
             return badSubstrings.any { it in word }
         }
 
-        private fun loadCommonWords(context: Context, keep: (String) -> Boolean): List<String> {
+        private fun loadCommonWords(
+            context: Context,
+            keep: (String) -> Boolean,
+        ): List<String> {
             val seen = HashSet<String>()
             val words = ArrayList<String>()
-            context.assets.open("wordgen/common_words_list.txt").bufferedReader().useLines { lines ->
-                for (raw in lines) {
-                    val w = raw.trim().uppercase()
-                    if (isKeepableWord(w, seen, keep)) {
-                        seen.add(w)
-                        words.add(w)
+            try {
+                context.assets.open("wordgen/common_words_list.txt").bufferedReader().useLines { lines ->
+                    for (raw in lines) {
+                        val w = raw.trim().uppercase(Locale.ROOT)
+                        if (isKeepableWord(w, seen, keep)) {
+                            seen.add(w)
+                            words.add(w)
+                        }
                     }
                 }
+            } catch (e: IOException) {
+                Log.error(TAG, "Failed to load wordgen/common_words_list.txt", e)
+                return emptyList()
             }
             return words
         }
@@ -322,14 +372,55 @@ class CompetitiveLevelGenerator(private val words: List<String>) {
         //   FRIG in REFRIGERATOR, HELL in SHELL, CRAP in SCRAP, HECK in CHECK, etc.
         // - 3-letter innocent substrings ASS/TIT/SEX/CUM allowed as substring (CLASS, TITLE)
         // Must apply to vertical words as well as horizontal during generation.
-        private val EXACT_ONLY_WORDS = setOf(
-            "FRIGGING", "FRIGGIN", "FRIGGED", "FRIG", "FRIKKIN", "FRIKKING", "FRICKING", "FRICKIN",
-            "FRICK", "FECKING", "FECKIN", "FECK", "FREAKING", "FREAKIN", "DAMN", "DAMNED", "DAMNING",
-            "DAMNABLY", "DAMNDEST", "DAMMIT", "GODDAMN", "GODDAMNED", "GODDAM", "HELL", "HELLS",
-            "HELLISH", "CRAP", "CRAPPY", "CRAPPER", "PISS", "PISSED", "PISSER", "PISSING", "PISSY",
-            "DARN", "DARNED", "DARNDEST", "DANG", "DANGED", "HECK", "HECKLE", "HECKLING", "HECKLED",
-            "HECKLER", "BLOODY", "BLOODILY",
-        )
+        private val EXACT_ONLY_WORDS =
+            setOf(
+                "FRIGGING",
+                "FRIGGIN",
+                "FRIGGED",
+                "FRIG",
+                "FRIKKIN",
+                "FRIKKING",
+                "FRICKING",
+                "FRICKIN",
+                "FRICK",
+                "FECKING",
+                "FECKIN",
+                "FECK",
+                "FREAKING",
+                "FREAKIN",
+                "DAMN",
+                "DAMNED",
+                "DAMNING",
+                "DAMNABLY",
+                "DAMNDEST",
+                "DAMMIT",
+                "GODDAMN",
+                "GODDAMNED",
+                "GODDAM",
+                "HELL",
+                "HELLS",
+                "HELLISH",
+                "CRAP",
+                "CRAPPY",
+                "CRAPPER",
+                "PISS",
+                "PISSED",
+                "PISSER",
+                "PISSING",
+                "PISSY",
+                "DARN",
+                "DARNED",
+                "DARNDEST",
+                "DANG",
+                "DANGED",
+                "HECK",
+                "HECKLE",
+                "HECKLING",
+                "HECKLED",
+                "HECKLER",
+                "BLOODY",
+                "BLOODILY",
+            )
         private val INNOCENT_SHORT_WORDS = setOf("ASS", "TIT", "SEX", "CUM")
         private const val MIN_SUBSTRING_BLOCK_LENGTH = 4
         private const val SHORT_WORD_LENGTH = 3

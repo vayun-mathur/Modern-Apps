@@ -18,8 +18,8 @@ import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.lerp
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -80,7 +80,11 @@ fun WordGameOverlays(
     }
 
     if (showBonusWordsDialog) {
-        BonusWordsDialog(bonusWords = bonusWords, getDefinition = actions::getDefinition) {
+        BonusWordsDialog(
+            bonusWords = bonusWords,
+            getDefinition = actions::getDefinition,
+            loadDefinition = actions::loadDefinition,
+        ) {
             onDismissBonusWords()
         }
     }
@@ -103,23 +107,29 @@ fun WordGameOverlays(
                 text = word,
                 fontWeight = FontWeight.Bold,
                 fontSize = 32.sp,
-                modifier = Modifier
-                    .onSizeChanged { wordSize = it }
-                    .absoluteOffset {
-                        val offset = bonusFlightOffset(
-                            wordBoxOffset(), bonusButtonCenter(), rootOffset, wordSize, animationProgress.value
-                        )
-                        IntOffset(offset.x.toInt(), offset.y.toInt())
-                    }
-                    // Progress is read in placement and in the layer, never in composition, so a
-                    // flight re-places and redraws the word without recomposing anything.
-                    .graphicsLayer {
-                        val progress = animationProgress.value
-                        val animScale = 1f - (progress * 0.5f)
-                        scaleX = animScale
-                        scaleY = animScale
-                        alpha = 1f - progress
-                    }
+                modifier =
+                    Modifier
+                        .onSizeChanged { wordSize = it }
+                        .absoluteOffset {
+                            val offset =
+                                bonusFlightOffset(
+                                    wordBoxOffset(),
+                                    bonusButtonCenter(),
+                                    rootOffset,
+                                    wordSize,
+                                    animationProgress.value,
+                                )
+                            IntOffset(offset.x.toInt(), offset.y.toInt())
+                        }
+                        // Progress is read in placement and in the layer, never in composition, so a
+                        // flight re-places and redraws the word without recomposing anything.
+                        .graphicsLayer {
+                            val progress = animationProgress.value
+                            val animScale = 1f - (progress * 0.5f)
+                            scaleX = animScale
+                            scaleY = animScale
+                            alpha = 1f - progress
+                        },
             )
         }
         if (animatedLetters.isNotEmpty()) {
@@ -129,15 +139,22 @@ fun WordGameOverlays(
             val size = 35.dp * zoom
             val fontSize = with(LocalDensity.current) { (18.dp * zoom).toSp() }
             animatedLetters.forEach { letter ->
-                SurfaceText(Modifier.absoluteOffset {
-                        val offset = lerp(letter.startOffset, letter.endOffset, letter.progress.value)
-                        IntOffset(offset.x.toInt(), offset.y.toInt())
-                    },
-                    RoundedCornerShape(4.dp * zoom),
-                    MaterialTheme.colorScheme.primary, letter.char.toString(),
-                    Modifier, FontWeight.Bold, fontSize, size,
+                SurfaceText(
+                    modifier =
+                        Modifier.absoluteOffset {
+                            val offset = lerp(letter.startOffset, letter.endOffset, letter.progress.value)
+                            IntOffset(offset.x.toInt(), offset.y.toInt())
+                        },
+                    surfaceShape = RoundedCornerShape(4.dp * zoom),
+                    surfaceColor = MaterialTheme.colorScheme.primary,
+                    text = letter.char.toString(),
+                    textModifier = Modifier,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = fontSize,
+                    surfaceSize = size,
                     textColor = MaterialTheme.colorScheme.onPrimary,
-                    lineHeight = TILE_GLYPH_LINE_HEIGHT)
+                    lineHeight = TILE_GLYPH_LINE_HEIGHT,
+                )
             }
         }
     }

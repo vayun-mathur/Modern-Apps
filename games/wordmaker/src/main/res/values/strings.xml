@@ -81,4 +81,21 @@
     <string name="no_definition_available">No definition available.</string>
     <!-- WordMakerGameLoader: Shown while a level or game data is loading. Verb, progressive -->
     <string name="loading">Loading…</string>
+    <!-- CrosswordBoard / BonusWordsDialog: TalkBack action label for tapping a word to show its definition. Verb phrase -->
+    <string name="cd_show_definition">Show definition</string>
+    <!-- WordGameScreen: TalkBack live announcement when a submitted word matches a solution word; %1$s = word. Sentence -->
+    <string name="a11y_word_found"><xliff:g id="word" example="CAT">%1$s</xliff:g> found</string>
+    <!-- WordGameScreen: TalkBack live announcement when a submitted word is credited as a bonus word; %1$s = word. Sentence -->
+    <string name="a11y_bonus_word_found"><xliff:g id="word" example="ACT">%1$s</xliff:g> added to bonus words</string>
+    <!-- WordGameScreen: TalkBack live announcement when a submitted word was already found; %1$s = word. Sentence -->
+    <string name="a11y_word_already_found"><xliff:g id="word" example="CAT">%1$s</xliff:g> already found</string>
+    <!-- WordGameScreen: TalkBack live announcement when a submitted word is not valid for the puzzle; %1$s = word. Sentence -->
+    <string name="a11y_word_invalid"><xliff:g id="word" example="XYZ">%1$s</xliff:g> not in puzzle</string>
+    <!-- WordGameWheel: TalkBack live announcement when a casual level is completed; %1$d = level number. Sentence -->
+    <string name="a11y_level_complete">Level <xliff:g id="level" example="12">%1$d</xliff:g> complete</string>
+    <!-- WordGameCornerButtons: TalkBack state description while the hint button is cooling down; %1$d = seconds left. Phrase -->
+    <plurals name="a11y_hint_cooldown">
+        <item quantity="one">Available in <xliff:g id="seconds" example="1">%1$d</xliff:g> second</item>
+        <item quantity="other">Available in <xliff:g id="seconds" example="15">%1$d</xliff:g> seconds</item>
+    </plurals>
 </resources>
