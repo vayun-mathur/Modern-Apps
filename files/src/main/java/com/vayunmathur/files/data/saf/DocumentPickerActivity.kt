@@ -28,26 +28,32 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import com.vayunmathur.files.R
+import com.vayunmathur.files.intents.DocumentPickerIntentContract
+import com.vayunmathur.files.intents.PickerMode
 import com.vayunmathur.files.platform.FileBrowserItem
 import com.vayunmathur.files.platform.FilesViewModel
 import com.vayunmathur.files.platform.sanitizedFileName
 import com.vayunmathur.files.platform.uniqueDestination
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.DynamicTheme
 import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
@@ -62,12 +68,14 @@ import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.TextField
-import com.vayunmathur.library.ui.R as UiR
-import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import com.vayunmathur.library.ui.R as UiR
+
+private const val TAG_PICKER = "DocumentPicker"
+private val PICKER_MAX_WIDTH = 840.dp
 
 /**
  * The system Storage Access Framework picker, standing in for DocumentsUI when Files is the
@@ -76,15 +84,12 @@ import java.io.File
  * privileged, persistable.
  *
  * Handles OPEN_DOCUMENT, GET_CONTENT, OPEN_DOCUMENT_TREE and CREATE_DOCUMENT. The component is
- * disabled on non-privileged installs (see FilesApp), so this never runs there.
+ * disabled on non-privileged installs (see MainActivity), so this never runs there.
  */
 class DocumentPickerActivity : ComponentActivity() {
-
-    private enum class Mode { OPEN, GET_CONTENT, TREE, CREATE }
-
     private val vm: FilesViewModel by viewModels()
 
-    private lateinit var mode: Mode
+    private lateinit var mode: PickerMode
     private var allowMultiple = false
     private var mimeFilters: List<String> = emptyList()
     private var initialName: String = "untitled"
@@ -92,8 +97,9 @@ class DocumentPickerActivity : ComponentActivity() {
 
     /** True when Files holds MANAGE_DOCUMENTS, i.e. it is the system documents UI. */
     private val privileged: Boolean
-        get() = checkSelfPermission(android.Manifest.permission.MANAGE_DOCUMENTS) ==
-            PackageManager.PERMISSION_GRANTED
+        get() =
+            checkSelfPermission(android.Manifest.permission.MANAGE_DOCUMENTS) ==
+                PackageManager.PERMISSION_GRANTED
 
     override fun onResume() {
         super.onResume()
@@ -103,24 +109,16 @@ class DocumentPickerActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        mode = when (intent?.action) {
-            Intent.ACTION_OPEN_DOCUMENT -> Mode.OPEN
-            Intent.ACTION_GET_CONTENT -> Mode.GET_CONTENT
-            Intent.ACTION_OPEN_DOCUMENT_TREE -> Mode.TREE
-            Intent.ACTION_CREATE_DOCUMENT -> Mode.CREATE
-            else -> {
-                setResult(RESULT_CANCELED)
-                finish()
-                return
-            }
+        val request = DocumentPickerIntentContract.parse(intent)
+        if (request == null) {
+            setResult(RESULT_CANCELED)
+            finish()
+            return
         }
-        allowMultiple = (mode == Mode.OPEN || mode == Mode.GET_CONTENT) &&
-            intent.getBooleanExtra(Intent.EXTRA_ALLOW_MULTIPLE, false)
-        // EXTRA_MIME_TYPES wins over the bare type when present, matching SAF semantics.
-        mimeFilters = intent.getStringArrayExtra(Intent.EXTRA_MIME_TYPES)?.toList()
-            ?: intent.type?.let { listOf(it) }
-            ?: emptyList()
-        initialName = intent.getStringExtra(Intent.EXTRA_TITLE)?.takeIf { it.isNotBlank() } ?: "untitled"
+        mode = request.mode
+        allowMultiple = request.allowMultiple
+        mimeFilters = request.mimeFilters
+        initialName = request.initialName
 
         enableEdgeToEdge()
         setContent { DynamicTheme { PickerRoot() } }
@@ -129,9 +127,27 @@ class DocumentPickerActivity : ComponentActivity() {
     @Composable
     private fun PickerRoot() {
         val granted by vm.isFilesGranted.collectAsState()
-        LaunchedEffect(granted) { if (granted) vm.openInternalStorage() }
+        var savedDirPath by rememberSaveable { mutableStateOf<String?>(null) }
+
+        LaunchedEffect(granted) {
+            if (!granted) return@LaunchedEffect
+            val target =
+                savedDirPath?.let { path ->
+                    withContext(Dispatchers.IO) { File(path).takeIf { it.isDirectory } }
+                }
+            if (target != null) {
+                vm.navigateTo(target)
+            } else {
+                vm.openInternalStorage()
+            }
+        }
         if (!granted) {
-            Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .padding(24.dp),
+                contentAlignment = Alignment.Center,
+            ) {
                 Text(
                     stringResource(R.string.grant_all_files_access),
                     textAlign = TextAlign.Center,
@@ -139,26 +155,36 @@ class DocumentPickerActivity : ComponentActivity() {
             }
             return
         }
-        PickerContent()
+        PickerContent(onDirectoryChanged = { savedDirPath = it.absolutePath })
     }
 
     @OptIn(ExperimentalMaterial3Api::class)
     @Composable
-    private fun PickerContent() {
+    private fun PickerContent(onDirectoryChanged: (File) -> Unit) {
         val currentDir by vm.currentDirectory.collectAsState()
         val entries by vm.entries.collectAsState()
         val (dirs, files) = entries
         val root = vm.rootDirectory
 
-        val visibleFiles = remember(files, mode) {
-            if (mode == Mode.TREE) emptyList()
-            else files.filter { it.realFile?.let { f -> StorageUris.matchesMime(f, mimeFilters) } == true }
+        LaunchedEffect(currentDir) {
+            onDirectoryChanged(currentDir)
         }
 
-        val selected = remember { mutableStateMapOf<String, File>() }
-        var createName by remember { mutableStateOf(initialName) }
+        val visibleFiles =
+            remember(files, mode) {
+                if (mode == PickerMode.TREE) {
+                    emptyList()
+                } else {
+                    files.filter { it.realFile?.let { f -> StorageUris.matchesMime(f, mimeFilters) } == true }
+                }
+            }
+
+        var selectedPaths by rememberSaveable { mutableStateOf(emptyList<String>()) }
+        val selectedKeySet = remember(selectedPaths) { selectedPaths.toSet() }
+        var createName by rememberSaveable(initialName) { mutableStateOf(initialName) }
 
         val atRoot = currentDir.absolutePath == root.absolutePath
+
         fun navUp() {
             if (atRoot) cancel() else vm.navigateTo(currentDir.parentFile ?: root)
         }
@@ -168,46 +194,54 @@ class DocumentPickerActivity : ComponentActivity() {
             title = titleFor(mode),
             onNavigateBack = { navUp() },
         ) { padding ->
-            Column(Modifier.fillMaxSize().padding(padding)) {
-                PickerPathHeader(currentDir.absolutePath)
-                HorizontalDivider()
+            DesktopMaxWidthContainer(
+                modifier = Modifier.padding(padding),
+                maxWidth = PICKER_MAX_WIDTH,
+            ) {
+                Column(Modifier.fillMaxSize()) {
+                    PickerPathHeader(currentDir.absolutePath)
+                    HorizontalDivider()
 
-                PickerEntries(
-                    dirs = dirs,
-                    visibleFiles = visibleFiles,
-                    selected = selected,
-                    onOpenDir = { dir -> dir.realFile?.let { vm.navigateTo(it) } },
-                    onPickFile = { file ->
-                        if (mode == Mode.CREATE) {
-                            createName = file.name
-                        } else {
-                            toggleOrReturnFile(file, selected)
-                        }
-                    },
-                )
+                    PickerEntries(
+                        dirs = dirs,
+                        visibleFiles = visibleFiles,
+                        selectedKeys = selectedKeySet,
+                        onOpenDir = { dir -> dir.realFile?.let { vm.navigateTo(it) } },
+                        onPickFile = { file ->
+                            if (mode == PickerMode.CREATE) {
+                                createName = file.name
+                            } else {
+                                selectedPaths = toggleOrReturnFile(file, selectedPaths)
+                            }
+                        },
+                    )
 
-                BottomBar(
-                    mode = mode,
-                    selectedCount = selected.size,
-                    createName = createName,
-                    onCreateNameChange = { createName = it },
-                    onUseFolder = { returnTree(currentDir) },
-                    onConfirmSelection = { returnFiles(selected.values.toList()) },
-                    onCreate = { createAndReturn(currentDir, createName) },
-                    onCancel = { cancel() },
-                )
+                    BottomBar(
+                        mode = mode,
+                        selectedCount = selectedPaths.size,
+                        createName = createName,
+                        onCreateNameChange = { createName = it },
+                        onUseFolder = { returnTree(currentDir) },
+                        onConfirmSelection = { returnFiles(selectedPaths.map(::File)) },
+                        onCreate = { createAndReturn(currentDir, createName) },
+                        onCancel = { cancel() },
+                    )
+                }
             }
         }
     }
 
-    private fun toggleOrReturnFile(file: FileBrowserItem, selected: MutableMap<String, File>) {
-        val target = file.realFile ?: return
+    private fun toggleOrReturnFile(
+        file: FileBrowserItem,
+        selectedPaths: List<String>,
+    ): List<String> {
+        val target = file.realFile ?: return selectedPaths
         if (!allowMultiple) {
             returnFiles(listOf(target))
-            return
+            return selectedPaths
         }
-        if (selected.containsKey(file.key)) selected.remove(file.key)
-        else selected[file.key] = target
+        val path = target.absolutePath
+        return if (path in selectedPaths) selectedPaths - path else selectedPaths + path
     }
 
     @Composable
@@ -218,7 +252,10 @@ class DocumentPickerActivity : ComponentActivity() {
             color = MaterialTheme.colorScheme.outline,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
         )
     }
 
@@ -226,18 +263,25 @@ class DocumentPickerActivity : ComponentActivity() {
     private fun ColumnScope.PickerEntries(
         dirs: List<FileBrowserItem>,
         visibleFiles: List<FileBrowserItem>,
-        selected: Map<String, File>,
+        selectedKeys: Set<String>,
         onOpenDir: (FileBrowserItem) -> Unit,
         onPickFile: (FileBrowserItem) -> Unit,
     ) {
         if (dirs.isEmpty() && visibleFiles.isEmpty()) {
             EmptyState(
                 title = stringResource(R.string.no_files),
-                modifier = Modifier.weight(1f).fillMaxWidth(),
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
             )
             return
         }
-        LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
+        LazyColumn(
+            Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+        ) {
             items(dirs, key = { "d:" + it.key }) { dir ->
                 PickerRow(
                     item = dir,
@@ -247,9 +291,10 @@ class DocumentPickerActivity : ComponentActivity() {
                 PickerDivider()
             }
             items(visibleFiles, key = { "f:" + it.key }) { file ->
+                val path = file.realFile?.absolutePath
                 PickerRow(
                     item = file,
-                    checked = selected.containsKey(file.key),
+                    checked = path != null && path in selectedKeys,
                     onClick = { onPickFile(file) },
                 )
                 PickerDivider()
@@ -261,13 +306,22 @@ class DocumentPickerActivity : ComponentActivity() {
     private fun PickerDivider() {
         HorizontalDivider(
             thickness = 0.5.dp,
-            color = MaterialTheme.colorScheme.outlineVariant
+            color = MaterialTheme.colorScheme.outlineVariant,
         )
     }
 
     @Composable
-    private fun PickerRow(item: FileBrowserItem, checked: Boolean, onClick: () -> Unit) {
-        Box(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+    private fun PickerRow(
+        item: FileBrowserItem,
+        checked: Boolean,
+        onClick: () -> Unit,
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .semantics(mergeDescendants = true) { selected = checked }
+                .clickable(onClick = onClick),
+        ) {
             ListItem(
                 content = {
                     Text(
@@ -285,7 +339,7 @@ class DocumentPickerActivity : ComponentActivity() {
 
     @Composable
     private fun BottomBar(
-        mode: Mode,
+        mode: PickerMode,
         selectedCount: Int,
         createName: String,
         onCreateNameChange: (String) -> Unit,
@@ -295,29 +349,34 @@ class DocumentPickerActivity : ComponentActivity() {
         onCancel: () -> Unit,
     ) {
         // A single tap already returns in single-open mode, so no confirm bar is needed there.
-        val needsBar = mode == Mode.TREE || mode == Mode.CREATE || allowMultiple
+        val needsBar = mode == PickerMode.TREE || mode == PickerMode.CREATE || allowMultiple
         if (!needsBar) return
         Surface(color = MaterialTheme.colorScheme.surfaceVariant) {
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 when (mode) {
-                    Mode.CREATE -> CreateBar(
-                        createName = createName,
-                        onCreateNameChange = onCreateNameChange,
-                        onCreate = onCreate,
-                    )
-                    Mode.TREE -> TreeBar(
-                        onUseFolder = onUseFolder,
-                        onCancel = onCancel,
-                    )
-                    else -> SelectBar(
-                        selectedCount = selectedCount,
-                        onConfirmSelection = onConfirmSelection,
-                        onCancel = onCancel,
-                    )
+                    PickerMode.CREATE ->
+                        CreateBar(
+                            createName = createName,
+                            onCreateNameChange = onCreateNameChange,
+                            onCreate = onCreate,
+                        )
+                    PickerMode.TREE ->
+                        TreeBar(
+                            onUseFolder = onUseFolder,
+                            onCancel = onCancel,
+                        )
+                    else ->
+                        SelectBar(
+                            selectedCount = selectedCount,
+                            onConfirmSelection = onConfirmSelection,
+                            onCancel = onCancel,
+                        )
                 }
             }
         }
@@ -344,7 +403,10 @@ class DocumentPickerActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun RowScope.TreeBar(onUseFolder: () -> Unit, onCancel: () -> Unit) {
+    private fun RowScope.TreeBar(
+        onUseFolder: () -> Unit,
+        onCancel: () -> Unit,
+    ) {
         CancelButton(onCancel)
         Box(Modifier.weight(1f))
         Button(onClick = onUseFolder) { Text(stringResource(R.string.saf_use_this_folder)) }
@@ -370,37 +432,49 @@ class DocumentPickerActivity : ComponentActivity() {
         }
     }
 
-    private fun titleFor(mode: Mode): String = getString(
-        when (mode) {
-            Mode.CREATE -> R.string.saf_title_create
-            Mode.TREE -> R.string.saf_title_tree
-            else -> R.string.saf_title_open
-        }
-    )
+    private fun titleFor(mode: PickerMode): String =
+        getString(
+            when (mode) {
+                PickerMode.CREATE -> R.string.saf_title_create
+                PickerMode.TREE -> R.string.saf_title_tree
+                else -> R.string.saf_title_open
+            },
+        )
 
     // ---- Result plumbing ----
 
     private fun uriForFile(file: File): Uri? {
         val providerUri = if (privileged) StorageUris.documentUriFor(this, file) else null
-        return providerUri ?: runCatching { StorageUris.fileProviderUriFor(this, file) }.getOrNull()
+        return providerUri ?: runCatching { StorageUris.fileProviderUriFor(this, file) }
+            .onFailure { Log.status(TAG_PICKER, "Could not build picker URI for ${file.name}", it) }
+            .getOrNull()
     }
 
     private fun returnFiles(fileList: List<File>) {
         val uris = fileList.mapNotNull { uriForFile(it) }
-        if (uris.isEmpty()) { cancel(); return }
-        val persistable = privileged && mode != Mode.GET_CONTENT
+        if (uris.isEmpty()) {
+            cancel()
+            return
+        }
+        val persistable = privileged && mode != PickerMode.GET_CONTENT
         // ACTION_OPEN_DOCUMENT grants read/write access per Android SAF contract so
         // callers (e.g. document editors) can save edits back; GET_CONTENT is read-only.
-        finishWithResult(uris, write = mode == Mode.OPEN, persistable = persistable)
+        finishWithResult(uris, write = mode == PickerMode.OPEN, persistable = persistable)
     }
 
     private fun returnTree(dir: File) {
         val uri = if (privileged) StorageUris.treeUriFor(this, dir) else null
-        if (uri == null) { cancel(); return }
+        if (uri == null) {
+            cancel()
+            return
+        }
         finishWithResult(listOf(uri), write = true, persistable = privileged)
     }
 
-    private fun createAndReturn(dir: File, rawName: String) {
+    private fun createAndReturn(
+        dir: File,
+        rawName: String,
+    ) {
         if (isCreating) return
         // The initial name comes from the calling app (EXTRA_TITLE) and is
         // only user-editable text, so it must never act as a path: reduce it
@@ -409,12 +483,19 @@ class DocumentPickerActivity : ComponentActivity() {
         isCreating = true
         lifecycleScope.launch {
             try {
-                val file = withContext(Dispatchers.IO) {
-                    val target = uniqueDestination(dir, name)
-                    val created = runCatching { target.createNewFile() }.getOrDefault(false)
-                    target.takeIf { created }
+                val file =
+                    withContext(Dispatchers.IO) {
+                        val target = uniqueDestination(dir, name)
+                        val created =
+                            runCatching { target.createNewFile() }
+                                .onFailure { Log.status(TAG_PICKER, "Could not create document ${target.name}", it) }
+                                .getOrDefault(false)
+                        target.takeIf { created }
+                    }
+                if (file == null) {
+                    cancel()
+                    return@launch
                 }
-                if (file == null) { cancel(); return@launch }
                 val uri = uriForFile(file)
                 if (uri == null) {
                     withContext(Dispatchers.IO) { runCatching { file.delete() } }
@@ -428,7 +509,11 @@ class DocumentPickerActivity : ComponentActivity() {
         }
     }
 
-    private fun finishWithResult(uris: List<Uri>, write: Boolean, persistable: Boolean) {
+    private fun finishWithResult(
+        uris: List<Uri>,
+        write: Boolean,
+        persistable: Boolean,
+    ) {
         val result = Intent()
         var flags = Intent.FLAG_GRANT_READ_URI_PERMISSION
         if (write) flags = flags or Intent.FLAG_GRANT_WRITE_URI_PERMISSION

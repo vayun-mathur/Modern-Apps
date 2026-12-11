@@ -7,6 +7,7 @@ import androidx.compose.foundation.draganddrop.dragAndDropTarget
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
@@ -19,8 +20,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draganddrop.mimeTypes
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.vayunmathur.files.R
 import com.vayunmathur.files.platform.FilesActions
 import com.vayunmathur.files.platform.FilesUiState
 import com.vayunmathur.library.ui.IconChevronRight
@@ -66,29 +74,59 @@ internal fun DirectoryTitle(
     isReadOnly: Boolean,
 ) {
     val root = rootDirectory
-    val breadcrumbs = remember(
-        currentDirectory, zipPath, zipInternalPath, rootDisplayName
-    ) {
-        val crumbs = mutableListOf<Crumb>()
-        val zp = zipPath
-        if (zp == null) {
-            fileAncestors(currentDirectory, root).forEach { f ->
-                crumbs.add(Crumb(displayName = if (f.absolutePath == root.absolutePath) rootDisplayName else f.name, realFile = f, zipInternalPath = null))
+    val breadcrumbs =
+        remember(
+            currentDirectory,
+            zipPath,
+            zipInternalPath,
+            rootDisplayName,
+        ) {
+            val crumbs = mutableListOf<Crumb>()
+            val zp = zipPath
+            if (zp == null) {
+                fileAncestors(currentDirectory, root).forEach { f ->
+                    crumbs.add(
+                        Crumb(
+                            displayName =
+                                if (f.absolutePath ==
+                                    root.absolutePath
+                                ) {
+                                    rootDisplayName
+                                } else {
+                                    f.name
+                                },
+                            realFile = f,
+                            zipInternalPath = null,
+                        ),
+                    )
+                }
+            } else {
+                val parent = zp.parentFile ?: root
+                fileAncestors(parent, root).forEach { f ->
+                    crumbs.add(
+                        Crumb(
+                            displayName =
+                                if (f.absolutePath ==
+                                    root.absolutePath
+                                ) {
+                                    rootDisplayName
+                                } else {
+                                    f.name
+                                },
+                            realFile = f,
+                            zipInternalPath = null,
+                        ),
+                    )
+                }
+                crumbs.add(Crumb(displayName = zp.name, realFile = null, zipInternalPath = ""))
+                var accum = ""
+                for (seg in zipInternalPath.split("/").filter { it.isNotEmpty() }) {
+                    accum = if (accum.isEmpty()) seg else "$accum/$seg"
+                    crumbs.add(Crumb(displayName = seg, realFile = null, zipInternalPath = accum))
+                }
             }
-        } else {
-            val parent = zp.parentFile ?: root
-            fileAncestors(parent, root).forEach { f ->
-                crumbs.add(Crumb(displayName = if (f.absolutePath == root.absolutePath) rootDisplayName else f.name, realFile = f, zipInternalPath = null))
-            }
-            crumbs.add(Crumb(displayName = zp.name, realFile = null, zipInternalPath = ""))
-            var accum = ""
-            for (seg in zipInternalPath.split("/").filter { it.isNotEmpty() }) {
-                accum = if (accum.isEmpty()) seg else "$accum/$seg"
-                crumbs.add(Crumb(displayName = seg, realFile = null, zipInternalPath = accum))
-            }
+            crumbs
         }
-        crumbs
-    }
 
     if (isCategory) {
         Text(
@@ -102,9 +140,10 @@ internal fun DirectoryTitle(
         LaunchedEffect(breadcrumbs.size) {
             scrollState.scrollTo(scrollState.maxValue)
         }
+        val currentFolderLabel = stringResource(R.string.cd_current_folder)
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.horizontalScroll(scrollState)
+            modifier = Modifier.horizontalScroll(scrollState),
         ) {
             breadcrumbs.forEachIndexed { index, crumb ->
                 var isBreadcrumbDraggingOver by remember(crumb) {
@@ -112,41 +151,59 @@ internal fun DirectoryTitle(
                 }
 
                 val canDrop = !isReadOnly && crumb.realFile != null && crumb.zipInternalPath == null
+                val isCurrentCrumb = index == breadcrumbs.lastIndex
 
                 Box(
-                    modifier = Modifier
-                        .background(
-                            if (isBreadcrumbDraggingOver) MaterialTheme.colorScheme.primaryContainer.copy(
-                                alpha = 0.5f
-                            )
-                            else Color.Transparent, shape = MaterialTheme.shapes.small
-                        )
-                        .then(
-                            if (canDrop) {
-                                Modifier.dragAndDropTarget(
-                                    shouldStartDragAndDrop = { event ->
-                                        event.mimeTypes().contains(
-                                            ClipDescription.MIMETYPE_TEXT_PLAIN
-                                        )
-                                    },
-                                    target = remember(crumb.realFile.absolutePath) {
-                                        dropTarget(
-                                            onDragStateChange = { isBreadcrumbDraggingOver = it },
-                                            onDrop = { sources -> actions.moveToBreadcrumb(sources, crumb.realFile) }
-                                        )
-                                    })
-                            } else Modifier
-                        )
-                        .clickable {
-                            val rf = crumb.realFile
-                            if (rf != null) {
-                                if (zipPath != null) actions.navigateToZipParentRealFolder(rf)
-                                else actions.navigateTo(rf)
-                            } else {
-                                actions.navigateToZipInternalPath(crumb.zipInternalPath ?: "")
-                            }
-                        }
-                        .padding(4.dp)) {
+                    contentAlignment = Alignment.Center,
+                    modifier =
+                        Modifier
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .background(
+                                if (isBreadcrumbDraggingOver) {
+                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+                                } else {
+                                    Color.Transparent
+                                },
+                                shape = MaterialTheme.shapes.small,
+                            ).then(
+                                if (canDrop) {
+                                    Modifier.dragAndDropTarget(
+                                        shouldStartDragAndDrop = { event ->
+                                            event.mimeTypes().contains(
+                                                ClipDescription.MIMETYPE_TEXT_PLAIN,
+                                            )
+                                        },
+                                        target =
+                                            remember(crumb.realFile.absolutePath) {
+                                                dropTarget(
+                                                    onDragStateChange = { isBreadcrumbDraggingOver = it },
+                                                    onDrop = { sources ->
+                                                        actions.moveToBreadcrumb(sources, crumb.realFile)
+                                                    },
+                                                )
+                                            },
+                                    )
+                                } else {
+                                    Modifier
+                                },
+                            ).semantics {
+                                role = Role.Button
+                                if (isCurrentCrumb) {
+                                    stateDescription = currentFolderLabel
+                                }
+                            }.clickable {
+                                val rf = crumb.realFile
+                                if (rf != null) {
+                                    if (zipPath != null) {
+                                        actions.navigateToZipParentRealFolder(rf)
+                                    } else {
+                                        actions.navigateTo(rf)
+                                    }
+                                } else {
+                                    actions.navigateToZipInternalPath(crumb.zipInternalPath ?: "")
+                                }
+                            }.padding(horizontal = 6.dp, vertical = 4.dp),
+                ) {
                     Text(
                         text = crumb.displayName,
                         style = MaterialTheme.typography.titleLarge,
@@ -154,7 +211,9 @@ internal fun DirectoryTitle(
                     )
                 }
                 if (index < breadcrumbs.size - 1) {
-                    IconChevronRight(tint = MaterialTheme.colorScheme.outline)
+                    Box(Modifier.clearAndSetSemantics {}) {
+                        IconChevronRight(tint = MaterialTheme.colorScheme.outline)
+                    }
                 }
             }
         }

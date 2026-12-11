@@ -21,14 +21,21 @@ data class FilesSearchHit(
 
 /** Splits [query] into lowercase match tokens; blank queries have none (and match all). */
 internal fun searchTokens(query: String): List<String> =
-    query.trim().lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
+    query
+        .trim()
+        .lowercase()
+        .split(Regex("\\s+"))
+        .filter { it.isNotEmpty() }
 
 /**
  * The listing's name match, tokenized: every whitespace-separated token must be
  * contained in [name] (case-insensitive), so "report pdf" narrows instead of
  * needing the exact phrase. A single token is exactly the old substring match.
  */
-internal fun searchMatches(name: String, query: String): Boolean {
+internal fun searchMatches(
+    name: String,
+    query: String,
+): Boolean {
     val tokens = searchTokens(query)
     return tokens.isEmpty() || tokens.all { name.contains(it, ignoreCase = true) }
 }
@@ -38,7 +45,10 @@ internal fun searchMatches(name: String, query: String): Boolean {
  * relative to [root] (e.g. "Docs/2024"), or [root]'s own name for items sitting
  * directly in it. Zip entries without a real file derive it from the inner path.
  */
-internal fun parentSubtitle(root: File, item: FileBrowserItem): String {
+internal fun parentSubtitle(
+    root: File,
+    item: FileBrowserItem,
+): String {
     val real = item.realFile
     if (real != null) {
         val parent = real.parentFile ?: return root.name
@@ -54,7 +64,10 @@ internal fun parentSubtitle(root: File, item: FileBrowserItem): String {
  * Enumerates one directory exactly as the browser does, flattened. This is the
  * only enumeration the walk uses — no new storage backend.
  */
-internal fun listDirChildren(dir: File, showHidden: Boolean): List<FileBrowserItem> {
+internal fun listDirChildren(
+    dir: File,
+    showHidden: Boolean,
+): List<FileBrowserItem> {
     val (dirs, files) = listRealDirItems(dir, showHidden)
     return dirs + files
 }
@@ -78,36 +91,59 @@ internal suspend fun recursiveSearch(
     listChildren: (File) -> List<FileBrowserItem> = { listDirChildren(it, showHidden) },
 ): List<FilesSearchHit> {
     if (searchTokens(query).isEmpty() || maxResults <= 0) return emptyList()
-    val hits = mutableListOf<FilesSearchHit>()
-    val visited = mutableSetOf<String>()
-    val queue = ArrayDeque<Pair<File, Int>>()
-    visited += canonicalKey(root)
-    queue.addLast(root to 0)
-    while (queue.isNotEmpty()) {
-        currentCoroutineContext().ensureActive()
-        val (dir, depth) = queue.removeFirst()
-        if (depth >= maxDepth) continue
+    val walker = RecursiveSearchWalker(root, query, maxDepth, maxResults, listChildren)
+    return walker.search()
+}
+
+private class RecursiveSearchWalker(
+    private val root: File,
+    private val query: String,
+    private val maxDepth: Int,
+    private val maxResults: Int,
+    private val listChildren: (File) -> List<FileBrowserItem>,
+) {
+    private val hits = mutableListOf<FilesSearchHit>()
+    private val visited = mutableSetOf<String>()
+    private val queue = ArrayDeque<Pair<File, Int>>()
+
+    suspend fun search(): List<FilesSearchHit> {
+        visited += canonicalKey(root)
+        queue.addLast(root to 0)
+        while (queue.isNotEmpty() && hits.size < maxResults) {
+            currentCoroutineContext().ensureActive()
+            val (dir, depth) = queue.removeFirst()
+            if (depth < maxDepth) {
+                visitDirectory(dir, depth)
+            }
+        }
+        return hits
+    }
+
+    private suspend fun visitDirectory(
+        dir: File,
+        depth: Int,
+    ) {
         val children = listChildren(dir)
         currentCoroutineContext().ensureActive()
         for (child in children) {
             currentCoroutineContext().ensureActive()
-            val childFile = child.realFile ?: continue
-            // Scope guard: nothing outside the browsed root is ever reported.
-            if (!isWithin(root, childFile)) continue
-            if (searchMatches(child.name, query)) {
-                hits += FilesSearchHit(child, parentSubtitle(root, child))
-                if (hits.size >= maxResults) return hits
-            }
-            if (child.isDirectory && visited.add(canonicalKey(childFile))) {
-                queue.addLast(childFile to depth + 1)
+            val childFile = child.realFile
+            if (childFile != null && isWithin(root, childFile)) {
+                if (searchMatches(child.name, query)) {
+                    hits += FilesSearchHit(child, parentSubtitle(root, child))
+                    if (hits.size >= maxResults) return
+                }
+                if (child.isDirectory && visited.add(canonicalKey(childFile))) {
+                    queue.addLast(childFile to depth + 1)
+                }
             }
         }
     }
-    return hits
 }
 
-private fun canonicalKey(file: File): String =
-    runCatching { file.canonicalPath }.getOrDefault(file.absolutePath)
+private fun canonicalKey(file: File): String = runCatching { file.canonicalPath }.getOrDefault(file.absolutePath)
 
-private fun isWithin(root: File, file: File): Boolean =
-    isPathWithin(canonicalKey(root), canonicalKey(file))
+private fun isWithin(
+    root: File,
+    file: File,
+): Boolean = isPathWithin(canonicalKey(root), canonicalKey(file))

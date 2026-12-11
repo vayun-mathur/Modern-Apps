@@ -28,28 +28,37 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w1280dp-h800dp")
 class DirectoryDialogsFlowTest {
-
     @get:Rule val rule = createComposeRule()
 
     private val root = File("/storage/emulated/0")
-    private fun item(name: String, dir: Boolean = false) = FileBrowserItem(
-        name, dir, if (dir) null else 10,
-        File(File(root, "Docs"), name), null, File(File(root, "Docs"), name).absolutePath,
+
+    private fun item(
+        name: String,
+        dir: Boolean = false,
+    ) = FileBrowserItem(
+        name,
+        dir,
+        if (dir) null else 10,
+        File(File(root, "Docs"), name),
+        null,
+        File(File(root, "Docs"), name).absolutePath,
     )
 
-    private fun state(selected: Set<FileBrowserItem> = emptySet()) = FilesUiState(
-        rootDirectory = root,
-        rootDisplayName = "Pixel",
-        currentDirectory = File(root, "Docs"),
-        directories = listOf(item("subfolder", dir = true)),
-        files = listOf(item("notes.txt"), item("bundle.zip")),
-        selectedPaths = selected,
-    )
+    private fun state(selected: Set<FileBrowserItem> = emptySet()) =
+        FilesUiState(
+            rootDirectory = root,
+            rootDisplayName = "Pixel",
+            currentDirectory = File(root, "Docs"),
+            directories = listOf(item("subfolder", dir = true)),
+            files = listOf(item("notes.txt"), item("bundle.zip")),
+            selectedPaths = selected,
+        )
 
     /** Top-bar clickable nodes sorted left-to-right by position. */
     private fun topBarIndices(): List<Int> {
         val nodes = rule.onAllNodes(hasClickAction()).fetchSemanticsNodes()
-        return nodes.withIndex()
+        return nodes
+            .withIndex()
             .filter { it.value.positionInRoot.y < 120f }
             .sortedBy { it.value.positionInRoot.x }
             .map { it.index }
@@ -82,17 +91,27 @@ class DirectoryDialogsFlowTest {
             )
             if (showNewFolder.value) {
                 NameDialog(
-                    title = "New folder", label = "Folder name", initial = "",
+                    title = "New folder",
+                    label = "Folder name",
+                    initial = "",
                     confirmLabel = "Create",
-                    onConfirm = { actions.createFolder(it); showNewFolder.value = false },
+                    onConfirm = {
+                        actions.createFolder(it)
+                        showNewFolder.value = false
+                    },
                     onDismiss = { showNewFolder.value = false },
                 )
             }
             if (showNewFile.value) {
                 NameDialog(
-                    title = "New file", label = "File name", initial = "untitled.txt",
+                    title = "New file",
+                    label = "File name",
+                    initial = "untitled.txt",
                     confirmLabel = "Create",
-                    onConfirm = { actions.createFile(it); showNewFile.value = false },
+                    onConfirm = {
+                        actions.createFile(it)
+                        showNewFile.value = false
+                    },
                     onDismiss = { showNewFile.value = false },
                 )
             }
@@ -128,14 +147,20 @@ class DirectoryDialogsFlowTest {
             renameTarget.value?.let { target ->
                 RenameDialog(
                     itemName = target.name,
-                    onConfirm = { actions.rename(target, it); renameTarget.value = null },
+                    onConfirm = {
+                        actions.rename(target, it)
+                        renameTarget.value = null
+                    },
                     onDismiss = { renameTarget.value = null },
                 )
             }
             archiveName.value?.let { initial ->
                 ArchiveDialog(
                     initialName = initial,
-                    onConfirm = { actions.archive(it); archiveName.value = null },
+                    onConfirm = {
+                        actions.archive(it)
+                        archiveName.value = null
+                    },
                     onDismiss = { archiveName.value = null },
                 )
             }
@@ -177,11 +202,12 @@ class DirectoryDialogsFlowTest {
         rule.setContent {
             Column {
                 DirectoryTopActions(
-                    state = when (stage.intValue) {
-                        0 -> state()
-                        1 -> state(selected = setOf(zipItem)).copy(hasIncomingUris = true)
-                        else -> state().copy(isSearchActive = true)
-                    },
+                    state =
+                        when (stage.intValue) {
+                            0 -> state()
+                            1 -> state(selected = setOf(zipItem)).copy(hasIncomingUris = true)
+                            else -> state().copy(isSearchActive = true)
+                        },
                     actions = actions,
                     canModifyHere = true,
                     isReadOnly = false,
@@ -194,8 +220,8 @@ class DirectoryDialogsFlowTest {
                 )
             }
         }
-        fun overflowIndex(): Int =
-            rule.onAllNodes(hasClickAction()).fetchSemanticsNodes().lastIndex
+
+        fun overflowIndex(): Int = rule.onAllNodes(hasClickAction()).fetchSemanticsNodes().lastIndex
         // plain overflow: every sort + descending + list view + select all
         rule.onAllNodes(hasClickAction())[overflowIndex()].performClick()
         rule.onNodeWithText("Date").performClick()
@@ -237,21 +263,38 @@ class DirectoryDialogsFlowTest {
     @Test
     fun `properties dialog for directory and zip-internal items`() {
         val stage = androidx.compose.runtime.mutableIntStateOf(0)
-        val ctx = androidx.test.core.app.ApplicationProvider
-            .getApplicationContext<android.content.Context>()
+        val ctx =
+            androidx.test.core.app.ApplicationProvider
+                .getApplicationContext<android.content.Context>()
         val realDir = File(ctx.cacheDir, "props-${System.nanoTime()}/folder").apply { mkdirs() }
         File(realDir, "child.txt").writeText("c")
-        val dirItem = FileBrowserItem(
-            "folder", true, null, realDir, null, "folder-key",
-        )
-        val zipItem = FileBrowserItem(
-            "inner.txt", false, 42, null, "docs/inner.txt", "zip:inner",
-            lastModified = 1_700_000_000_000,
-        )
+        val dirItem =
+            FileBrowserItem(
+                "folder",
+                true,
+                null,
+                realDir,
+                null,
+                "folder-key",
+            )
+        val zipItem =
+            FileBrowserItem(
+                "inner.txt",
+                false,
+                42,
+                null,
+                "docs/inner.txt",
+                "zip:inner",
+                lastModified = 1_700_000_000_000,
+            )
         rule.setContent {
             when (stage.intValue) {
-                0 -> com.vayunmathur.files.ui.dialogs.PropertiesDialog(dirItem, onDismiss = {})
-                else -> com.vayunmathur.files.ui.dialogs.PropertiesDialog(zipItem, onDismiss = {})
+                0 ->
+                    com.vayunmathur.files.ui.dialogs
+                        .PropertiesDialog(dirItem, onDismiss = {})
+                else ->
+                    com.vayunmathur.files.ui.dialogs
+                        .PropertiesDialog(zipItem, onDismiss = {})
             }
         }
         rule.onNodeWithText("folder").assertIsDisplayed()
@@ -266,8 +309,12 @@ class DirectoryDialogsFlowTest {
         var dismissed = false
         rule.setContent {
             NameDialog(
-                title = "New file", label = "File name", initial = "untitled.txt",
-                confirmLabel = "Create", onConfirm = {}, onDismiss = { dismissed = true },
+                title = "New file",
+                label = "File name",
+                initial = "untitled.txt",
+                confirmLabel = "Create",
+                onConfirm = {},
+                onDismiss = { dismissed = true },
             )
         }
         rule.onNodeWithText("Cancel").performClick()

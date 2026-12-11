@@ -3,10 +3,8 @@ package com.vayunmathur.files.ui
 import android.app.Application
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.files.MainActivity
 import com.vayunmathur.files.Route
@@ -31,28 +29,35 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(shadows = [ShadowEnvironmentFix::class], qualifiers = "w800dp-h1280dp")
 class ActivitiesAndBindersTest {
-
     private val app: Application get() = ApplicationProvider.getApplicationContext()
 
     @Test
     fun `main activity launches shell and handles send intents`() {
         val controller = Robolectric.buildActivity(MainActivity::class.java)
-        val activity = controller.create().start().resume().visible().get()
+        val activity =
+            controller
+                .create()
+                .start()
+                .resume()
+                .visible()
+                .get()
         ShadowLooper.idleMainLooper()
         assertNotNull(activity)
         // a SEND intent with a stream is accepted as incoming uris
-        val send = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_STREAM, Uri.parse("content://testdocs/shared.txt"))
-        }
+        val send =
+            Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_STREAM, Uri.parse("content://testdocs/shared.txt"))
+            }
         controller.newIntent(send)
-        val multi = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
-            type = "text/plain"
-            putParcelableArrayListExtra(
-                Intent.EXTRA_STREAM,
-                arrayListOf(Uri.parse("content://testdocs/a.txt")),
-            )
-        }
+        val multi =
+            Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+                type = "text/plain"
+                putParcelableArrayListExtra(
+                    Intent.EXTRA_STREAM,
+                    arrayListOf(Uri.parse("content://testdocs/a.txt")),
+                )
+            }
         controller.newIntent(multi)
         controller.newIntent(Intent(Intent.ACTION_MAIN))
         ShadowLooper.idleMainLooper()
@@ -71,7 +76,13 @@ class ActivitiesAndBindersTest {
         Robolectric.buildContentProvider(TestFileProvider::class.java).create("testdocs")
         val intent = Intent(Intent.ACTION_VIEW).setData(Uri.parse("content://testdocs/note.txt"))
         val controller = Robolectric.buildActivity(TextEditorActivity::class.java, intent)
-        val activity = controller.create().start().resume().visible().get()
+        val activity =
+            controller
+                .create()
+                .start()
+                .resume()
+                .visible()
+                .get()
         ShadowLooper.idleMainLooper()
         assertNotNull(activity)
         controller.pause().stop().destroy()
@@ -80,10 +91,11 @@ class ActivitiesAndBindersTest {
 
     @Test
     fun `document picker cancels unknown actions and renders open mode`() {
-        val unknown = Robolectric.buildActivity(
-            DocumentPickerActivity::class.java,
-            Intent(Intent.ACTION_MAIN),
-        )
+        val unknown =
+            Robolectric.buildActivity(
+                DocumentPickerActivity::class.java,
+                Intent(Intent.ACTION_MAIN),
+            )
         val cancelled = unknown.create().get()
         ShadowLooper.idleMainLooper()
         assertTrue(cancelled.isFinishing)
@@ -95,16 +107,23 @@ class ActivitiesAndBindersTest {
             Intent.ACTION_OPEN_DOCUMENT_TREE,
             Intent.ACTION_CREATE_DOCUMENT,
         )) {
-            val intent = Intent(action).apply {
-                type = "*/*"
-                putExtra(Intent.EXTRA_TITLE, "created.txt")
-                if (action == Intent.ACTION_OPEN_DOCUMENT) {
-                    putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
-                    putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("text/plain"))
+            val intent =
+                Intent(action).apply {
+                    type = "*/*"
+                    putExtra(Intent.EXTRA_TITLE, "created.txt")
+                    if (action == Intent.ACTION_OPEN_DOCUMENT) {
+                        putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                        putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("text/plain"))
+                    }
                 }
-            }
             val controller = Robolectric.buildActivity(DocumentPickerActivity::class.java, intent)
-            val activity = controller.create().start().resume().visible().get()
+            val activity =
+                controller
+                    .create()
+                    .start()
+                    .resume()
+                    .visible()
+                    .get()
             ShadowLooper.idleMainLooper()
             assertNotNull(activity)
             controller.pause().stop().destroy()
@@ -160,24 +179,27 @@ class ActivitiesAndBindersTest {
         actions.clearSelection()
 
         // Route.isDialog classifies content vs modal destinations so dialogs never flip isCurrent.
-        val contentRoutes = listOf(
-            Route.Loading,
-            Route.Home,
-            Route.Directory("/tmp"),
-            com.vayunmathur.files.Route.Category(com.vayunmathur.files.platform.FileCategory.IMAGES),
-            Route.Trash,
-            Route.Zip("/tmp/a.zip"),
-        )
-        val dialogRoutes = listOf(
-            Route.ArchiveDialog("a.zip"),
-            Route.RenameDialog("k", "n"),
-            Route.NewFolderDialog,
-            Route.NewFileDialog,
-            Route.PropertiesDialog("k", "n"),
-            Route.EmptyTrashDialog,
-            Route.PermanentDeleteDialog(1),
-            Route.EnableNotificationsDialog,
-        )
+        val contentRoutes =
+            listOf(
+                Route.Loading,
+                Route.Home,
+                Route.Directory("/tmp"),
+                com.vayunmathur.files.Route
+                    .Category(com.vayunmathur.files.platform.FileCategory.IMAGES),
+                Route.Trash,
+                Route.Zip("/tmp/a.zip"),
+            )
+        val dialogRoutes =
+            listOf(
+                Route.ArchiveDialog("a.zip"),
+                Route.RenameDialog("k", "n"),
+                Route.NewFolderDialog,
+                Route.NewFileDialog,
+                Route.PropertiesDialog("k", "n"),
+                Route.EmptyTrashDialog,
+                Route.PermanentDeleteDialog(1),
+                Route.EnableNotificationsDialog,
+            )
         assertTrue(contentRoutes.none { it.isDialog })
         assertTrue(dialogRoutes.all { it.isDialog })
 
@@ -193,7 +215,6 @@ class ActivitiesAndBindersTest {
 @RunWith(RobolectricTestRunner::class)
 @Config(shadows = [ShadowEnvironmentFix::class], qualifiers = "w800dp-h1280dp")
 class BindersComposeTest {
-
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
 
     @Test

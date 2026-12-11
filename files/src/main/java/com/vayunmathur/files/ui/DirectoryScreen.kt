@@ -21,10 +21,10 @@ import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconMenu
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.ScaffoldSearch
 import com.vayunmathur.library.ui.SnackbarHost
 import com.vayunmathur.library.ui.SnackbarHostState
+import com.vayunmathur.library.ui.R as UiR
 
 /**
  * The directory browser, with no dependency on the ViewModel so it can be rendered from a
@@ -152,55 +152,63 @@ internal fun DirectoryScreenCore(
     }
 
     AppScaffold(
-        modifier = Modifier
-            .onPreviewKeyEvent { event ->
-                handleDirectoryKey(
-                    event = event,
-                    dialogOpen = false,
-                    isSearchActive = isSearchActive,
-                    hasSelection = selectedPaths.isNotEmpty(),
-                    onFocusSearch = {
-                        if (isSearchActive) searchFocusRequester.requestFocus()
-                        else actions.setSearchActive(true)
-                    },
-                    onSelectAll = { actions.selectAll() },
-                    onClearSearch = { actions.setSearchActive(false) },
-                    onClearSelection = { actions.clearSelection() },
-                )
-            }
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() }, indication = null
-            ) {
-                focusManager.clearFocus()
-                actions.clearSelection()
-            },
+        modifier =
+            Modifier
+                .onPreviewKeyEvent { event ->
+                    handleDirectoryKey(
+                        event = event,
+                        dialogOpen = false,
+                        isSearchActive = isSearchActive,
+                        hasSelection = selectedPaths.isNotEmpty(),
+                        onFocusSearch = {
+                            if (isSearchActive) {
+                                searchFocusRequester.requestFocus()
+                            } else {
+                                actions.setSearchActive(true)
+                            }
+                        },
+                        onSelectAll = { actions.selectAll() },
+                        onClearSearch = { actions.setSearchActive(false) },
+                        onClearSelection = { actions.clearSelection() },
+                    )
+                }.clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                ) {
+                    focusManager.clearFocus()
+                    actions.clearSelection()
+                },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         navigationIcon = {
-                if (!isSearchActive && selectedPaths.isEmpty()) {
-                    IconButton(onClick = onOpenDrawer) { IconMenu() }
-                }
-            },
+            if (!isSearchActive && selectedPaths.isEmpty() && !LocalPermanentDrawerVisible.current) {
+                IconButton(onClick = onOpenDrawer) { IconMenu() }
+            }
+        },
         title = title,
         // Screen-level search belongs to the scaffold: while active it renders the shared
         // field as the top bar (title replaced), with the query flowing to the view model.
-        search = if (isSearchActive) {
-            ScaffoldSearch(
-                query = searchQuery,
-                onQueryChange = { actions.setSearchQuery(it) },
-                placeholder = stringResource(UiR.string.search),
-                modifier = Modifier.focusRequester(searchFocusRequester),
-            )
-        } else {
-            null
-        },
+        search =
+            if (isSearchActive) {
+                ScaffoldSearch(
+                    query = searchQuery,
+                    onQueryChange = { actions.setSearchQuery(it) },
+                    placeholder = stringResource(UiR.string.search),
+                    modifier = Modifier.focusRequester(searchFocusRequester),
+                )
+            } else {
+                null
+            },
         actions = {
             topActions(
                 onRenameRequest,
                 onShowPropertiesRequest,
                 {
                     onArchiveRequest(
-                        if (selectedPaths.size == 1) "${selectedPaths.first().name}.zip"
-                        else "archive.zip"
+                        if (selectedPaths.size == 1) {
+                            "${selectedPaths.first().name}.zip"
+                        } else {
+                            "archive.zip"
+                        },
                     )
                 },
                 onShowNewFolderRequest,

@@ -1,5 +1,6 @@
 package com.vayunmathur.files.ui
 
+import android.content.ActivityNotFoundException
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -14,7 +15,12 @@ import com.vayunmathur.files.R
 import com.vayunmathur.files.platform.FilesActions
 import com.vayunmathur.files.platform.FilesViewModel
 import com.vayunmathur.files.platform.HomeUiState
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.ui.SnackbarHostState
+import kotlinx.coroutines.CancellationException
+
+private const val TAG_HOME_BINDER = "HomeScreenBinder"
 
 @Composable
 fun HomeScreenBinder(
@@ -38,12 +44,14 @@ fun HomeScreenBinder(
     LaunchedEffect(isCurrent) {
         if (!isCurrent) return@LaunchedEffect
         viewModel.intents.collect { intent ->
+            val failureMessage = resources.getString(R.string.no_app_found_to_open_file)
             try {
-                context.startActivity(intent)
-            } catch (e: kotlinx.coroutines.CancellationException) {
+                ExternalIntents.launch(context, intent, failureMessage)
+            } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
-                viewModel.showMessage(resources.getString(R.string.no_app_found_to_open_file))
+            } catch (e: SecurityException) {
+                Log.status(TAG_HOME_BINDER, "Failed to launch external intent", e)
+                viewModel.showMessage(failureMessage)
             }
         }
     }
@@ -57,23 +65,23 @@ fun HomeScreenBinder(
         viewModel.installPermissionRequests.collect {
             try {
                 installPermissionLauncher.launch(unknownAppSourcesSettings(context))
-            } catch (_: android.content.ActivityNotFoundException) {
+            } catch (e: ActivityNotFoundException) {
+                Log.status(TAG_HOME_BINDER, "Unknown app sources settings unavailable", e)
                 viewModel.showMessage(resources.getString(R.string.install_permission_denied))
             }
         }
     }
 
     HomeScreen(
-        home = HomeUiState(
-            rootDisplayName = Build.MODEL,
-            storage = storage,
-            recents = recents,
-            bookmarks = bookmarks,
-        ),
+        home =
+            HomeUiState(
+                rootDisplayName = Build.MODEL,
+                storage = storage,
+                recents = recents,
+                bookmarks = bookmarks,
+            ),
         actions = actions,
         snackbarHostState = snackbarHostState,
         onOpenDrawer = onOpenDrawer,
     )
 }
-
-

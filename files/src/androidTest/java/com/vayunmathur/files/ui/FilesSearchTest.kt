@@ -8,12 +8,12 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
-import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.IOException
 
 /**
  * Files search journey: launches, opens Internal storage, taps search, types a
@@ -26,7 +26,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class FilesSearchTest {
-
     @Test
     fun searchNoMatch_showsEmptyState() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -37,7 +36,7 @@ class FilesSearchTest {
         grantAllRequestedPermissions(
             instrumentation.uiAutomation,
             targetContext.packageManager,
-            packageName
+            packageName,
         )
 
         val intent = targetContext.packageManager.getLaunchIntentForPackage(packageName)
@@ -51,10 +50,11 @@ class FilesSearchTest {
             "permission gate is showing; grants did not clear it",
             device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS),
         )
-        val internal = device.wait(
-            Until.findObject(By.text(DIRECTORY_TITLE)),
-            CONTENT_TIMEOUT_MS
-        )
+        val internal =
+            device.wait(
+                Until.findObject(By.text(DIRECTORY_TITLE)),
+                CONTENT_TIMEOUT_MS,
+            )
         assertNotNull("internal storage never appeared; the app may have crashed", internal)
         internal!!.click()
         // Open search, type a query nothing can match, and the empty state shows.
@@ -65,10 +65,11 @@ class FilesSearchTest {
             "search field never appeared; the search did not open",
             device.wait(Until.findObject(By.text(SEARCH_HINT)), CONTENT_TIMEOUT_MS),
         )
-        val field = device.wait(
-            Until.findObject(By.clazz(EDIT_TEXT_CLASS)),
-            CONTENT_TIMEOUT_MS
-        )
+        val field =
+            device.wait(
+                Until.findObject(By.clazz(EDIT_TEXT_CLASS)),
+                CONTENT_TIMEOUT_MS,
+            )
         assertNotNull("search input never appeared; the search did not open", field)
         field!!.text = NO_MATCH_QUERY
         assertNotNull(
@@ -84,11 +85,12 @@ class FilesSearchTest {
         packageManager: PackageManager,
         packageName: String,
     ) {
-        val info = try {
-            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
+        val info =
+            try {
+                packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+            } catch (e: PackageManager.NameNotFoundException) {
+                throw AssertionError("package $packageName not installed", e)
+            }
         for (permission in info.requestedPermissions.orEmpty()) {
             try {
                 uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
@@ -126,9 +128,10 @@ class FilesSearchTest {
          * have no pm-grantable permission, but the shell can flip their appops.
          * Ignored where the appop does not exist; the gate assertion reports it.
          */
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-        )
+        private val SPECIAL_ACCESS_COMMANDS =
+            arrayOf(
+                "appops set %s SCHEDULE_EXACT_ALARM allow",
+                "appops set %s USE_FULL_SCREEN_INTENT allow",
+            )
     }
 }

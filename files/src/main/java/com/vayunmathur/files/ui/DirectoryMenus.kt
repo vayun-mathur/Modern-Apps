@@ -18,7 +18,7 @@ import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.IconArchive
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconCheck
-import com.vayunmathur.library.ui.IconClose
+import com.vayunmathur.library.ui.IconClear
 import com.vayunmathur.library.ui.IconContentCut
 import com.vayunmathur.library.ui.IconCopy
 import com.vayunmathur.library.ui.IconDelete
@@ -36,8 +36,8 @@ import com.vayunmathur.library.ui.IconStar
 import com.vayunmathur.library.ui.IconUnarchive
 import com.vayunmathur.library.ui.IconVisibilityOff
 import com.vayunmathur.library.ui.IconVisible
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.R as UiR
 
 /** Top-bar action slot for [DirectoryScreen]: search / selection / overflow menus. */
 @Composable
@@ -95,16 +95,21 @@ internal fun DirectoryTopActions(
     var showOverflow by remember { mutableStateOf(false) }
     var showSelectionOverflow by remember { mutableStateOf(false) }
 
-    val zipToUnzip = remember(selectedPaths) {
-        selectedPaths.singleOrNull()?.takeIf {
-            !it.isDirectory && it.realFile != null && it.name.endsWith(".zip", ignoreCase = true)
+    val zipToUnzip =
+        remember(selectedPaths) {
+            selectedPaths.singleOrNull()?.takeIf {
+                !it.isDirectory && it.realFile != null && it.name.endsWith(".zip", ignoreCase = true)
+            }
         }
-    }
 
     if (isSearchActive) {
-        IconButton(onClick = { actions.setSearchActive(false) }) { IconClose() }
+        IconButton(onClick = { actions.setSearchActive(false) }) {
+            IconClear(contentDescription = stringResource(R.string.cd_close_search))
+        }
     } else if (selectedPaths.isNotEmpty()) {
-        IconButton(onClick = { actions.clearSelection() }) { IconClose() }
+        IconButton(onClick = { actions.clearSelection() }) {
+            IconClear(contentDescription = stringResource(R.string.cd_clear_selection))
+        }
         IconButton(onClick = { actions.deleteSelection() }) { IconDelete() }
         IconButton(onClick = { showSelectionOverflow = true }) { IconMoreVert() }
         DropdownMenu(
@@ -114,18 +119,27 @@ internal fun DirectoryTopActions(
             DropdownMenuItem(
                 text = { Text(stringResource(UiR.string.copy)) },
                 leadingIcon = { IconCopy() },
-                onClick = { showSelectionOverflow = false; actions.copySelection() },
+                onClick = {
+                    showSelectionOverflow = false
+                    actions.copySelection()
+                },
             )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.cut)) },
                 leadingIcon = { IconContentCut() },
-                onClick = { showSelectionOverflow = false; actions.cutSelection() },
+                onClick = {
+                    showSelectionOverflow = false
+                    actions.cutSelection()
+                },
             )
             if (selectedPaths.any { !it.isDirectory && it.realFile != null }) {
                 DropdownMenuItem(
                     text = { Text(stringResource(UiR.string.share)) },
                     leadingIcon = { IconShare() },
-                    onClick = { showSelectionOverflow = false; actions.shareSelection() },
+                    onClick = {
+                        showSelectionOverflow = false
+                        actions.shareSelection()
+                    },
                 )
             }
             val single = selectedPaths.singleOrNull()
@@ -133,7 +147,10 @@ internal fun DirectoryTopActions(
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.open_with)) },
                     leadingIcon = { IconShare() },
-                    onClick = { showSelectionOverflow = false; actions.openWith(single) },
+                    onClick = {
+                        showSelectionOverflow = false
+                        actions.openWith(single)
+                    },
                 )
             }
             if (single != null) {
@@ -148,14 +165,20 @@ internal fun DirectoryTopActions(
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.properties)) },
                     leadingIcon = { IconInfo() },
-                    onClick = { showSelectionOverflow = false; onShowProperties(single) },
+                    onClick = {
+                        showSelectionOverflow = false
+                        onShowProperties(single)
+                    },
                 )
             }
             if (single != null && single.isDirectory && single.realFile != null) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.add_bookmark)) },
                     leadingIcon = { IconStar() },
-                    onClick = { showSelectionOverflow = false; actions.addBookmark(single) },
+                    onClick = {
+                        showSelectionOverflow = false
+                        actions.addBookmark(single)
+                    },
                 )
             }
             if (canModifyHere) {
@@ -172,14 +195,20 @@ internal fun DirectoryTopActions(
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.extract)) },
                     leadingIcon = { IconUnarchive() },
-                    onClick = { showSelectionOverflow = false; onPickUnzipDestination() },
+                    onClick = {
+                        showSelectionOverflow = false
+                        onPickUnzipDestination()
+                    },
                 )
             }
             if (hasIncomingUris && canModifyHere) {
                 DropdownMenuItem(
                     text = { Text(stringResource(UiR.string.save)) },
                     leadingIcon = { IconSave() },
-                    onClick = { showSelectionOverflow = false; actions.saveIncomingUris() },
+                    onClick = {
+                        showSelectionOverflow = false
+                        actions.saveIncomingUris()
+                    },
                 )
             }
         }
@@ -197,49 +226,70 @@ internal fun DirectoryTopActions(
                 DropdownMenuItem(
                     text = { Text(sortLabel(option)) },
                     leadingIcon = { if (sortBy == option) IconCheck() },
-                    onClick = { showOverflow = false; actions.setSortBy(option) },
+                    onClick = {
+                        showOverflow = false
+                        actions.setSortBy(option)
+                    },
                 )
             }
             HorizontalDivider()
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.sort_ascending)) },
                 leadingIcon = { if (sortAscending) IconCheck() },
-                onClick = { showOverflow = false; actions.setSortAscending(true) },
+                onClick = {
+                    showOverflow = false
+                    actions.setSortAscending(true)
+                },
             )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.sort_descending)) },
                 leadingIcon = { if (!sortAscending) IconCheck() },
-                onClick = { showOverflow = false; actions.setSortAscending(false) },
+                onClick = {
+                    showOverflow = false
+                    actions.setSortAscending(false)
+                },
             )
             DropdownMenuItem(
                 text = {
                     Text(
                         stringResource(
-                            if (viewMode == ViewMode.LIST) R.string.grid_view
-                            else R.string.list_view
-                        )
+                            if (viewMode == ViewMode.LIST) {
+                                R.string.grid_view
+                            } else {
+                                R.string.list_view
+                            },
+                        ),
                     )
                 },
                 leadingIcon = {
                     if (viewMode == ViewMode.LIST) IconGrid() else IconList()
                 },
-                onClick = { showOverflow = false; actions.toggleViewMode() },
+                onClick = {
+                    showOverflow = false
+                    actions.toggleViewMode()
+                },
             )
             DropdownMenuItem(
                 text = {
                     Text(
                         stringResource(
-                            if (showHidden) R.string.hide_hidden else R.string.show_hidden
-                        )
+                            if (showHidden) R.string.hide_hidden else R.string.show_hidden,
+                        ),
                     )
                 },
                 leadingIcon = { if (showHidden) IconVisibilityOff() else IconVisible() },
-                onClick = { showOverflow = false; actions.toggleHidden() },
+                onClick = {
+                    showOverflow = false
+                    actions.toggleHidden()
+                },
             )
             if (!isReadOnly) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.select_all)) },
-                    onClick = { showOverflow = false; actions.selectAll() },
+                    onClick = {
+                        showOverflow = false
+                        actions.selectAll()
+                    },
                 )
             }
             if (canModifyHere) {
@@ -247,12 +297,18 @@ internal fun DirectoryTopActions(
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.new_folder)) },
                     leadingIcon = { IconNewFolder() },
-                    onClick = { showOverflow = false; onShowNewFolder() },
+                    onClick = {
+                        showOverflow = false
+                        onShowNewFolder()
+                    },
                 )
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.new_file)) },
                     leadingIcon = { IconNewFile() },
-                    onClick = { showOverflow = false; onShowNewFile() },
+                    onClick = {
+                        showOverflow = false
+                        onShowNewFile()
+                    },
                 )
             }
         }

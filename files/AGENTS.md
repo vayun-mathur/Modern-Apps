@@ -17,7 +17,8 @@ _Install: ./install files (dev by default)._
 - Built-in text editor (`TextEditorActivity` + `TextEditorViewModel`); zip/unzip via workers with progress notifications
 - SAF surfaces (`DocumentPickerActivity`, `StorageUris`) so other apps can pick files here
 - OpenAssistant name search (`files_search_files` via `intents/SearchFilesIntent`): filename text query over the MediaStore index, limit clamped to 10, returning name + folder label + size + modified only — no file contents and no full paths
-**Architecture / data-flow:** `ui/FilesShell` + directory pages → `platform/FilesViewModel` (+ `FilesUiContract`) → `platform/FilesListing` over SAF/MediaStore; long ops run in `ZipWorker`/`UnzipWorker` with `ProgressNotificationWorker` surfacing progress. `Navigation.kt` starts on `Route.Loading` (`ui/FilesLoadingScreen`, `LoadingPage()` metadata) via `rememberLoadingNavBackStack` until `FilesViewModel.hasLoaded` flips true after the initial home load completes, then resolves in place to `Route.Home` while keeping the drawer and top app bar visible.
+**Architecture / data-flow:** `ui/FilesShell` (permanent navigation sidebar on expanded windows, modal drawer on compact/medium) + directory pages → `platform/FilesViewModel` (+ `FilesUiContract`, backed by `data/FilesPrefs` with corruption recovery and `SavedStateHandle` for search state) → `platform/FilesListing` over SAF/MediaStore; long ops run in `ZipWorker`/`UnzipWorker` with `ProgressNotificationWorker` surfacing progress and `AppMessages` surfacing background failures. `Navigation.kt` starts on `Route.Loading` (`ui/FilesLoadingScreen`, `LoadingPage()` metadata) via `rememberLoadingNavBackStack` until `FilesViewModel.hasLoaded` flips true after the initial home load completes, then resolves in place to `Route.Home` while keeping the drawer and top app bar visible. `HomeScreen`, `TrashScreen`, `TextEditorActivity`, and `DocumentPickerActivity` cap body width via `DesktopMaxWidthContainer` on wide windows; `DirectoryBody` shows a 35%/65% parent-child split on expanded widths.
+**Exported IPC validation:** `intents/FilesEntryIntents.kt` validates every exported entry point (`TextEditorIntentContract`, `ShareIntoFilesIntentContract`, `DocumentPickerIntentContract`), rejecting app-private `file://` URIs (including via symlinks), unsupported schemes, and path-traversal titles; `TextEditorViewModel` enforces the same app-private URI guard as defense-in-depth. External file/app launches use `ExternalIntents.launch`.
 **Dialogs / search:** every dialog is a `Route` destination with `DialogPage()` metadata (`ArchiveDialog`, `RenameDialog`, `NewFolderDialog`, `NewFileDialog`, `PropertiesDialog`, `EmptyTrashDialog`, `PermanentDeleteDialog`, `EnableNotificationsDialog` — entries in `ui/FilesDialogEntries.kt`, identity in route args, stateless content under `ui/dialogs/`, results through the shared `FilesViewModel` actions/flows). The navigation layer pushes `PermanentDeleteDialog`/`EnableNotificationsDialog` when the view model calls for them. Screen-level search goes through the scaffold's `search` slot (`ScaffoldSearch` in `DirectoryScreenCore`); `DirectoryTitle` renders only breadcrumbs/category title.
 **Entry points + reading order:** `Route` → `MainActivity.kt` → `Navigation.kt` → `ui/FilesShell.kt` → `platform/FilesViewModel.kt` → `platform/FilesListing.kt`.
 
@@ -33,7 +34,8 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/files/MainActivity.kt
 - com/vayunmathur/files/Navigation.kt
 - com/vayunmathur/files/Route.kt
-### data/saf/ — picker + URI bookkeeping
+### data/ — preferences, picker, and URI bookkeeping
+- com/vayunmathur/files/data/FilesPrefs.kt — single `files_prefs.xml` owner with corruption recovery
 - com/vayunmathur/files/data/saf/DocumentPickerActivity.kt
 - com/vayunmathur/files/data/saf/StorageUris.kt
 ### platform/ — ViewModel, listing, clipboard, workers
@@ -45,11 +47,14 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/files/platform/UnzipWorker.kt
 - com/vayunmathur/files/platform/ProgressNotificationWorker.kt
 - com/vayunmathur/files/platform/ArchiveLimits.kt
-### intents/ — assistant name-search IPC
+### intents/ — exported IPC validation & assistant name-search
+- com/vayunmathur/files/intents/FilesEntryIntents.kt
 - com/vayunmathur/files/intents/SearchFilesIntent.kt
 - com/vayunmathur/files/intents/FilesAssistantBackend.kt
 ### ui/ + ui/components/ + ui/dialogs/ — shell, listing, editor
 - com/vayunmathur/files/ui/FilesShell.kt
+- com/vayunmathur/files/ui/FilesDrawer.kt — navigation drawer content (permanent sidebar on expanded widths, modal on compact/medium)
+- com/vayunmathur/files/ui/FilesNavigationEntries.kt — navigation side-effects and content destination entries for `Navigation`
 - com/vayunmathur/files/ui/FilesLoadingScreen.kt — stateless startup loading screen for `Route.Loading`
 - com/vayunmathur/files/ui/FilesNavActions.kt
 - com/vayunmathur/files/ui/DirectoryScreen.kt

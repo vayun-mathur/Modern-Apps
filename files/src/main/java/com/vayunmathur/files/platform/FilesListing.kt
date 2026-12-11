@@ -1,10 +1,15 @@
 package com.vayunmathur.files.platform
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.net.Uri
 import android.provider.MediaStore
+import com.vayunmathur.files.data.FilesPrefs
+import com.vayunmathur.library.log.Log
 import java.io.File
 import java.util.zip.ZipFile
+
+private const val TAG_LISTING = "FilesListing"
 
 /**
  * Stateless helpers behind [FilesViewModel]'s home screen and zip browsing, split out
@@ -15,49 +20,71 @@ import java.util.zip.ZipFile
 private const val MEDIA_QUERY_LIMIT = 2000
 private const val RECENT_ITEMS_LIMIT = 40
 
-internal fun File.toBrowserItem() = FileBrowserItem(
-    name = name,
-    isDirectory = isDirectory,
-    size = if (isFile) length() else null,
-    realFile = this,
-    zipInnerPath = null,
-    key = absolutePath,
-    lastModified = lastModified(),
-)
+internal fun File.toBrowserItem() =
+    FileBrowserItem(
+        name = name,
+        isDirectory = isDirectory,
+        size = if (isFile) length() else null,
+        realFile = this,
+        zipInnerPath = null,
+        key = absolutePath,
+        lastModified = lastModified(),
+    )
 
-internal fun queryCategoryItems(context: Context, category: FileCategory): List<FileBrowserItem> =
+internal fun queryCategoryItems(
+    context: Context,
+    category: FileCategory,
+): List<FileBrowserItem> =
     when (category) {
-        FileCategory.IMAGES -> queryMediaItems(
-            context,
-            MediaStore.Images.Media.EXTERNAL_CONTENT_URI, null, null, MEDIA_QUERY_LIMIT,
-        )
-        FileCategory.VIDEOS -> queryMediaItems(
-            context,
-            MediaStore.Video.Media.EXTERNAL_CONTENT_URI, null, null, MEDIA_QUERY_LIMIT,
-        )
-        FileCategory.AUDIO -> queryMediaItems(
-            context,
-            MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, null, null, MEDIA_QUERY_LIMIT,
-        )
-        FileCategory.DOCUMENTS -> {
-            val mimes = arrayOf(
-                "application/pdf", "application/msword",
-                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                "application/vnd.ms-excel",
-                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                "application/vnd.ms-powerpoint",
-                "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-                "text/plain", "text/markdown", "text/csv", "application/rtf",
+        FileCategory.IMAGES ->
+            queryMediaItems(
+                context,
+                MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                null,
+                null,
+                MEDIA_QUERY_LIMIT,
             )
-            val selection = mimes.joinToString(" OR ") {
-                "${MediaStore.Files.FileColumns.MIME_TYPE}=?"
-            }
+        FileCategory.VIDEOS ->
+            queryMediaItems(
+                context,
+                MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
+                null,
+                null,
+                MEDIA_QUERY_LIMIT,
+            )
+        FileCategory.AUDIO ->
+            queryMediaItems(
+                context,
+                MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                null,
+                null,
+                MEDIA_QUERY_LIMIT,
+            )
+        FileCategory.DOCUMENTS -> {
+            val mimes =
+                arrayOf(
+                    "application/pdf",
+                    "application/msword",
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                    "application/vnd.ms-excel",
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    "application/vnd.ms-powerpoint",
+                    "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+                    "text/plain",
+                    "text/markdown",
+                    "text/csv",
+                    "application/rtf",
+                )
+            val selection =
+                mimes.joinToString(" OR ") {
+                    "${MediaStore.Files.FileColumns.MIME_TYPE}=?"
+                }
             queryMediaItems(
                 context,
                 MediaStore.Files.getContentUri("external"),
                 selection,
                 mimes,
-                MEDIA_QUERY_LIMIT
+                MEDIA_QUERY_LIMIT,
             )
         }
         FileCategory.DOWNLOADS -> emptyList()
@@ -69,7 +96,7 @@ internal fun queryRecentItems(context: Context): List<FileBrowserItem> =
         MediaStore.Files.getContentUri("external"),
         null,
         null,
-        RECENT_ITEMS_LIMIT
+        RECENT_ITEMS_LIMIT,
     )
 
 internal fun queryMediaItems(
@@ -84,30 +111,43 @@ internal fun queryMediaItems(
     val out = mutableListOf<FileBrowserItem>()
     try {
         context.contentResolver.query(uri, projection, selection, args, sort)?.use { c ->
-            val idx = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DATA)
-            val seen = HashSet<String>()
-            while (c.moveToNext() && out.size < limit) {
-                val path = c.getString(idx) ?: continue
-                if (!seen.add(path)) continue
-                val f = File(path)
-                if (f.isFile) out.add(f.toBrowserItem())
-            }
+            readMediaRows(c, out, limit)
         }
-    } catch (_: IllegalArgumentException) {
-    } catch (_: SecurityException) {
+    } catch (e: IllegalArgumentException) {
+        Log.status(TAG_LISTING, "MediaStore query rejected for $uri", e)
+    } catch (e: SecurityException) {
         // MediaStore denies the query outright when media permission is
         // revoked; an empty category beats crashing the home screen.
+        Log.status(TAG_LISTING, "MediaStore query denied for $uri", e)
     }
     return out
 }
 
-internal fun loadBookmarkItems(prefs: android.content.SharedPreferences): List<FileBrowserItem> {
-    val saved = prefs.getStringSet("bookmarks", emptySet()) ?: emptySet()
-    return saved.map { File(it) }
+private fun readMediaRows(
+    cursor: android.database.Cursor,
+    out: MutableList<FileBrowserItem>,
+    limit: Int,
+) {
+    val idx = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DATA)
+    val seen = HashSet<String>()
+    while (cursor.moveToNext() && out.size < limit) {
+        val path = cursor.getString(idx)
+        if (path != null && seen.add(path)) {
+            val f = File(path)
+            if (f.isFile) out.add(f.toBrowserItem())
+        }
+    }
+}
+
+internal fun loadBookmarkItems(prefs: SharedPreferences): List<FileBrowserItem> =
+    loadBookmarkItems(FilesPrefs(prefs).bookmarks)
+
+internal fun loadBookmarkItems(paths: Set<String>): List<FileBrowserItem> =
+    paths
+        .map { File(it) }
         .filter { it.exists() }
         .sortedBy { it.name.lowercase() }
         .map { it.toBrowserItem() }
-}
 
 /**
  * A plain file name from an untrusted display name, or null when there is none.
@@ -123,9 +163,13 @@ internal fun sanitizedFileName(rawName: String?): String? {
 }
 
 /** A destination in [dir] named [name], suffixed with " (n)" if that already exists. */
-internal fun uniqueDestination(dir: File, name: String): File {
+internal fun uniqueDestination(
+    dir: File,
+    name: String,
+): File {
     fun occupied(file: File): Boolean =
-        java.nio.file.Files.exists(file.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS)
+        java.nio.file.Files
+            .exists(file.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS)
 
     var candidate = File(dir, name)
     if (!occupied(candidate)) return candidate
@@ -159,21 +203,24 @@ private data class ZipListingEntry(
 )
 
 /** Folders found so far (keyed so duplicate entries share one row) plus file rows. */
-private class ZipListingAccumulator(private val internalDir: String) {
+private class ZipListingAccumulator(
+    private val internalDir: String,
+) {
     val dirs = mutableMapOf<String, FileBrowserItem>()
     val files = mutableMapOf<String, FileBrowserItem>()
 
     fun addDir(first: String) {
         if (dirs.containsKey(first)) return
         val fullInner = joinInner(first)
-        dirs[first] = FileBrowserItem(
-            name = first,
-            isDirectory = true,
-            size = null,
-            realFile = null,
-            zipInnerPath = fullInner,
-            key = "zip:$fullInner",
-        )
+        dirs[first] =
+            FileBrowserItem(
+                name = first,
+                isDirectory = true,
+                size = null,
+                realFile = null,
+                zipInnerPath = fullInner,
+                key = "zip:$fullInner",
+            )
     }
 
     fun addEntry(entry: ZipListingEntry) {
@@ -186,19 +233,19 @@ private class ZipListingAccumulator(private val internalDir: String) {
         if (entry.isDirectory) {
             addDir(entry.remainder)
         } else {
-            files[entry.remainder] = FileBrowserItem(
-                name = entry.remainder,
-                isDirectory = false,
-                size = entry.size.takeIf { it >= 0 },
-                realFile = null,
-                zipInnerPath = entry.fullInner,
-                key = "zip:${entry.fullInner}",
-            )
+            files[entry.remainder] =
+                FileBrowserItem(
+                    name = entry.remainder,
+                    isDirectory = false,
+                    size = entry.size.takeIf { it >= 0 },
+                    realFile = null,
+                    zipInnerPath = entry.fullInner,
+                    key = "zip:${entry.fullInner}",
+                )
         }
     }
 
-    private fun joinInner(first: String): String =
-        if (internalDir.isEmpty()) first else "$internalDir/$first"
+    private fun joinInner(first: String): String = if (internalDir.isEmpty()) first else "$internalDir/$first"
 }
 
 /**
@@ -226,12 +273,14 @@ private fun classifyZipEntry(
     size: Long,
     internalDir: String,
 ): ZipListingEntry? {
-    val entrySegments = normalizedZipSegments(rawName) ?: return null
-    if (entrySegments.isEmpty()) return null
-    val internalSegments = normalizedZipSegments(internalDir) ?: return null
-    // The folder being browsed itself, an ancestor of it, or another branch entirely.
-    if (entrySegments.size <= internalSegments.size) return null
-    if (entrySegments.subList(0, internalSegments.size) != internalSegments) return null
+    val entrySegments = normalizedZipSegments(rawName)
+    val internalSegments = normalizedZipSegments(internalDir)
+    val validPrefix =
+        entrySegments != null &&
+            internalSegments != null &&
+            entrySegments.size > internalSegments.size &&
+            entrySegments.subList(0, internalSegments.size) == internalSegments
+    if (!validPrefix) return null
     val remainder = entrySegments.drop(internalSegments.size).joinToString("/")
     if (remainder.isEmpty()) return null
     val fullInner = entrySegments.joinToString("/")
@@ -247,8 +296,9 @@ internal fun listZipDirItems(
             // Browse and build rows under the canonical folder, so a folder reached
             // through a non-canonical internal path still keys its children where
             // extraction would put them.
-            val canonicalInternal = normalizedZipSegments(internalDir)
-                ?.joinToString("/") ?: return emptyList<FileBrowserItem>() to emptyList()
+            val canonicalInternal =
+                normalizedZipSegments(internalDir)
+                    ?.joinToString("/") ?: return emptyList<FileBrowserItem>() to emptyList()
             val acc = ZipListingAccumulator(canonicalInternal)
             for (entry in zf.entries()) {
                 classifyZipEntry(entry.name, entry.isDirectory, entry.size, canonicalInternal)
@@ -257,18 +307,21 @@ internal fun listZipDirItems(
             // A malformed archive can declare both a file and a folder under the
             // same path (e.g. "foo" and "foo/bar.txt"). Ensure distinct LazyList
             // keys so rendering directories + files together never crashes Compose.
-            val files = acc.files.values.map { fileItem ->
-                if (fileItem.name in acc.dirs) {
-                    fileItem.copy(key = "zip-file:${fileItem.zipInnerPath ?: fileItem.name}")
-                } else {
-                    fileItem
+            val files =
+                acc.files.values.map { fileItem ->
+                    if (fileItem.name in acc.dirs) {
+                        fileItem.copy(key = "zip-file:${fileItem.zipInnerPath ?: fileItem.name}")
+                    } else {
+                        fileItem
+                    }
                 }
-            }
             acc.dirs.values.toList() to files
         }
-    } catch (_: java.io.IOException) {
+    } catch (e: java.io.IOException) {
+        Log.status(TAG_LISTING, "Failed to read zip listing for ${zipFile.name}", e)
         emptyList<FileBrowserItem>() to emptyList()
-    } catch (_: IllegalArgumentException) {
+    } catch (e: IllegalArgumentException) {
+        Log.status(TAG_LISTING, "Malformed zip listing for ${zipFile.name}", e)
         emptyList<FileBrowserItem>() to emptyList()
     }
 }

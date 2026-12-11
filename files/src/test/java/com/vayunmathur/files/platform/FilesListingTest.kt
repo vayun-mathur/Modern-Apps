@@ -16,25 +16,34 @@ import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 class FilesListingTest {
-
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()
 
     private fun tempDir(name: String): File =
         File(ctx.cacheDir, "listing-$name-${System.nanoTime()}").apply { mkdirs() }
 
-    private fun item(name: String, dir: Boolean = false, size: Long? = 1, modified: Long = 0) =
-        FileBrowserItem(
-            name = name, isDirectory = dir, size = size,
-            realFile = null, zipInnerPath = null, key = name, lastModified = modified,
-        )
+    private fun item(
+        name: String,
+        dir: Boolean = false,
+        size: Long? = 1,
+        modified: Long = 0,
+    ) = FileBrowserItem(
+        name = name,
+        isDirectory = dir,
+        size = size,
+        realFile = null,
+        zipInnerPath = null,
+        key = name,
+        lastModified = modified,
+    )
 
     @Test
     fun `sort by name date size and type both directions`() {
-        val items = listOf(
-            item("b.txt", size = 30, modified = 3),
-            item("A.md", size = 10, modified = 1),
-            item("c.txt", size = 20, modified = 2),
-        )
+        val items =
+            listOf(
+                item("b.txt", size = 30, modified = 3),
+                item("A.md", size = 10, modified = 1),
+                item("c.txt", size = 20, modified = 2),
+            )
         assertEquals(listOf("A.md", "b.txt", "c.txt"), sortItemsList(items, SortBy.NAME, true).map { it.name })
         assertEquals(listOf("c.txt", "b.txt", "A.md"), sortItemsList(items, SortBy.NAME, false).map { it.name })
         assertEquals(listOf("A.md", "c.txt", "b.txt"), sortItemsList(items, SortBy.DATE, true).map { it.name })
@@ -80,7 +89,11 @@ class FilesListingTest {
         dir.deleteRecursively()
     }
 
-    private fun makeZip(dir: File, name: String, entries: Map<String, String?>): File {
+    private fun makeZip(
+        dir: File,
+        name: String,
+        entries: Map<String, String?>,
+    ): File {
         val zip = File(dir, name)
         ZipOutputStream(zip.outputStream()).use { out ->
             for ((entryName, content) in entries) {
@@ -95,10 +108,17 @@ class FilesListingTest {
     @Test
     fun `list zip root shows folders and files`() {
         val dir = tempDir("zip")
-        val zip = makeZip(
-            dir, "a.zip",
-            mapOf("docs/readme.txt" to "hello", "docs/inner/deep.txt" to "x", "top.txt" to "top", "emptydir/" to null),
-        )
+        val zip =
+            makeZip(
+                dir,
+                "a.zip",
+                mapOf(
+                    "docs/readme.txt" to "hello",
+                    "docs/inner/deep.txt" to "x",
+                    "top.txt" to "top",
+                    "emptydir/" to null,
+                ),
+            )
         val (dirs, files) = listZipDirItems(zip, "")
         assertEquals(setOf("docs", "emptydir"), dirs.map { it.name }.toSet())
         assertEquals(listOf("top.txt"), files.map { it.name })
@@ -123,18 +143,20 @@ class FilesListingTest {
         // all land at plain canonical paths on extraction: top.txt, abs.txt and
         // rooted.txt at the root, docs/b.txt and docs/c.txt inside docs.
         // Browsing must show that same layout, not phantom "." folders or drops.
-        val zip = makeZip(
-            dir, "a.zip",
-            mapOf(
-                "./top.txt" to "top",
-                "/abs.txt" to "abs",
-                "docs//b.txt" to "b",
-                "docs/./c.txt" to "c",
-                "docs/../rooted.txt" to "rooted",
-                "../evil.txt" to "evil",
-                "docs/../../evil2.txt" to "evil2",
-            ),
-        )
+        val zip =
+            makeZip(
+                dir,
+                "a.zip",
+                mapOf(
+                    "./top.txt" to "top",
+                    "/abs.txt" to "abs",
+                    "docs//b.txt" to "b",
+                    "docs/./c.txt" to "c",
+                    "docs/../rooted.txt" to "rooted",
+                    "../evil.txt" to "evil",
+                    "docs/../../evil2.txt" to "evil2",
+                ),
+            )
         val (dirs, files) = listZipDirItems(zip, "")
         assertEquals(setOf("docs"), dirs.map { it.name }.toSet())
         assertEquals(setOf("top.txt", "abs.txt", "rooted.txt"), files.map { it.name }.toSet())
@@ -152,11 +174,12 @@ class FilesListingTest {
     @Test
     fun `list zip assigns distinct keys when archive has colliding file and folder name`() {
         val dir = tempDir("zip-collide")
-        val zip = makeZip(
-            dir,
-            "collide.zip",
-            mapOf("foo" to "file-body", "foo/bar.txt" to "nested"),
-        )
+        val zip =
+            makeZip(
+                dir,
+                "collide.zip",
+                mapOf("foo" to "file-body", "foo/bar.txt" to "nested"),
+            )
         val (dirs, files) = listZipDirItems(zip, "")
         val all = dirs + files
         assertEquals(2, all.size)
@@ -194,7 +217,11 @@ class FilesListingTest {
         src.atomicMoveTo(dest)
         assertFalse(src.exists())
         assertEquals("payload", dest.readText())
-        val srcDir = File(dir, "srcdir").apply { mkdirs(); File(this, "in.txt").writeText("in") }
+        val srcDir =
+            File(dir, "srcdir").apply {
+                mkdirs()
+                File(this, "in.txt").writeText("in")
+            }
         val destDir = File(dir, "destdir")
         srcDir.atomicMoveTo(destDir)
         assertFalse(srcDir.exists())
@@ -225,7 +252,9 @@ class FilesListingTest {
         // Dangling symlink: the fallback copy copies good.txt, then fails here,
         // leaving a partial destination behind unless it is cleaned up.
         java.nio.file.Files.createSymbolicLink(
-            File(src, "badlink.txt").toPath(), java.nio.file.Path.of("does-not-exist")
+            File(src, "badlink.txt").toPath(),
+            java.nio.file.Path
+                .of("does-not-exist"),
         )
         val destParent = tempDir("move-partial-dest")
         val dest = File(destParent, "destdir")
@@ -239,7 +268,7 @@ class FilesListingTest {
             val failure = runCatching { src.atomicMoveTo(dest) }
             assertTrue(
                 failure.exceptionOrNull() is java.io.IOException,
-                "expected IOException, got $failure"
+                "expected IOException, got $failure",
             )
             assertTrue(src.exists(), "failed move must leave the source intact")
             assertFalse(dest.exists(), "failed move must not leave a partial destination behind")
@@ -260,7 +289,8 @@ class FilesListingTest {
         // A link inside the moved folder that points at a folder outside it.
         // The copy fallback may copy what it points at, but deleting the
         // source afterwards must remove the link only, never the target.
-        java.nio.file.Files.createSymbolicLink(File(src, "link").toPath(), outside.toPath())
+        java.nio.file.Files
+            .createSymbolicLink(File(src, "link").toPath(), outside.toPath())
         val destParent = tempDir("move-link-dest")
         val dest = File(destParent, "destdir")
         // Force the NIO atomic move onto the copy fallback: renaming a directory
@@ -338,8 +368,12 @@ class FilesListingTest {
     @Test
     fun `noop actions are all callable`() {
         val a = FilesActions.Noop
-        a.clearSelection(); a.navigateTo(File("/")); a.handleBack()
-        a.createFolder("x"); a.openTrash(); a.showMessage("m")
+        a.clearSelection()
+        a.navigateTo(File("/"))
+        a.handleBack()
+        a.createFolder("x")
+        a.openTrash()
+        a.showMessage("m")
         assertFalse(a.handleBack())
         assertNotNull(a.toString())
     }

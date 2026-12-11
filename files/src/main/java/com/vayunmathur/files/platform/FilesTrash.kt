@@ -1,11 +1,13 @@
 package com.vayunmathur.files.platform
 
-import android.app.Application
 import android.content.Context
 import android.net.Uri
 import android.provider.MediaStore
+import com.vayunmathur.library.log.Log
 import java.io.File
 import java.nio.file.Files
+
+private const val TAG_TRASH = "FilesTrash"
 
 /**
  * System-trash (MediaStore) helpers behind [FilesViewModel]'s trash-first delete.
@@ -49,7 +51,10 @@ internal fun File.deleteTreeWithoutFollowingLinks(): Boolean {
 }
 
 /** MediaStore Uris for the subset of [files] that the platform can trash. */
-internal fun resolveTrashableUris(context: Context, files: List<File>): Map<File, Uri> {
+internal fun resolveTrashableUris(
+    context: Context,
+    files: List<File>,
+): Map<File, Uri> {
     if (files.isEmpty()) return emptyMap()
     val collection = MediaStore.Files.getContentUri("external")
     val out = mutableMapOf<File, Uri>()
@@ -62,20 +67,27 @@ internal fun resolveTrashableUris(context: Context, files: List<File>): Map<File
 }
 
 /** The MediaStore Uri for one file, or null when it is unindexed or not a media item. */
-private fun queryTrashableUri(context: Context, collection: Uri, file: File): Uri? =
+private fun queryTrashableUri(
+    context: Context,
+    collection: Uri,
+    file: File,
+): Uri? =
     try {
-        context.contentResolver.query(
-            collection,
-            arrayOf(MediaStore.MediaColumns._ID, MediaStore.Files.FileColumns.MEDIA_TYPE),
-            "${MediaStore.MediaColumns.DATA}=?",
-            arrayOf(file.absolutePath),
-            null,
-        )?.use { c ->
-            if (c.moveToFirst()) mediaItemUri(c.getInt(1), c.getLong(0)) else null
-        }
-    } catch (_: IllegalArgumentException) {
+        context.contentResolver
+            .query(
+                collection,
+                arrayOf(MediaStore.MediaColumns._ID, MediaStore.Files.FileColumns.MEDIA_TYPE),
+                "${MediaStore.MediaColumns.DATA}=?",
+                arrayOf(file.absolutePath),
+                null,
+            )?.use { c ->
+                if (c.moveToFirst()) mediaItemUri(c.getInt(1), c.getLong(0)) else null
+            }
+    } catch (e: IllegalArgumentException) {
+        Log.debug(TAG_TRASH, "MediaStore lookup rejected for ${file.name}", e)
         null
-    } catch (_: SecurityException) {
+    } catch (e: SecurityException) {
+        Log.debug(TAG_TRASH, "MediaStore lookup denied for ${file.name}", e)
         null
     }
 
@@ -83,49 +95,60 @@ private fun queryTrashableUri(context: Context, collection: Uri, file: File): Ur
  * The per-collection Uri MediaStore's trash/delete requests require. They reject generic
  * `Files` Uris ("All requested items must be Media items"), so non-media files get `null`.
  */
-private fun mediaItemUri(mediaType: Int, id: Long): Uri? {
-    val collection = when (mediaType) {
-        MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE -> MediaStore.Images.Media.getContentUri("external")
-        MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO -> MediaStore.Video.Media.getContentUri("external")
-        MediaStore.Files.FileColumns.MEDIA_TYPE_AUDIO -> MediaStore.Audio.Media.getContentUri("external")
-        else -> return null
-    }
+private fun mediaItemUri(
+    mediaType: Int,
+    id: Long,
+): Uri? {
+    val collection =
+        when (mediaType) {
+            MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE -> MediaStore.Images.Media.getContentUri("external")
+            MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO -> MediaStore.Video.Media.getContentUri("external")
+            MediaStore.Files.FileColumns.MEDIA_TYPE_AUDIO -> MediaStore.Audio.Media.getContentUri("external")
+            else -> return null
+        }
     return android.content.ContentUris.withAppendedId(collection, id)
 }
 
 /** All items currently in the system trash, newest first. Files only — the platform trash. */
-internal fun queryTrashedItems(context: Context, limit: Int = TRASH_QUERY_LIMIT): List<FileBrowserItem> {
+internal fun queryTrashedItems(
+    context: Context,
+    limit: Int = TRASH_QUERY_LIMIT,
+): List<FileBrowserItem> {
     val collection = MediaStore.Files.getContentUri("external")
-    val projection = arrayOf(
-        MediaStore.MediaColumns._ID,
-        MediaStore.MediaColumns.DISPLAY_NAME,
-        MediaStore.MediaColumns.DATA,
-        MediaStore.MediaColumns.SIZE,
-        MediaStore.MediaColumns.DATE_MODIFIED,
-        MediaStore.Files.FileColumns.MEDIA_TYPE,
-    )
-    val queryArgs = android.os.Bundle().apply {
-        putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_ONLY)
-        putString(
-            android.content.ContentResolver.QUERY_ARG_SQL_SORT_ORDER,
-            "${MediaStore.MediaColumns.DATE_MODIFIED} DESC"
+    val projection =
+        arrayOf(
+            MediaStore.MediaColumns._ID,
+            MediaStore.MediaColumns.DISPLAY_NAME,
+            MediaStore.MediaColumns.DATA,
+            MediaStore.MediaColumns.SIZE,
+            MediaStore.MediaColumns.DATE_MODIFIED,
+            MediaStore.Files.FileColumns.MEDIA_TYPE,
         )
-        putInt(android.content.ContentResolver.QUERY_ARG_LIMIT, limit)
-    }
+    val queryArgs =
+        android.os.Bundle().apply {
+            putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_ONLY)
+            putString(
+                android.content.ContentResolver.QUERY_ARG_SQL_SORT_ORDER,
+                "${MediaStore.MediaColumns.DATE_MODIFIED} DESC",
+            )
+            putInt(android.content.ContentResolver.QUERY_ARG_LIMIT, limit)
+        }
     val out = mutableListOf<FileBrowserItem>()
     try {
         context.contentResolver.query(collection, projection, queryArgs, null)?.use { c ->
             readTrashRows(c, out)
         }
-    } catch (_: IllegalArgumentException) {
-    } catch (_: SecurityException) {
+    } catch (e: IllegalArgumentException) {
+        Log.status(TAG_TRASH, "Trashed items query rejected", e)
+    } catch (e: SecurityException) {
+        Log.status(TAG_TRASH, "Trashed items query denied", e)
     }
     return out
 }
 
 private fun readTrashRows(
     cursor: android.database.Cursor,
-    out: MutableList<FileBrowserItem>
+    out: MutableList<FileBrowserItem>,
 ) {
     val idIdx = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)
     val nameIdx = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DISPLAY_NAME)

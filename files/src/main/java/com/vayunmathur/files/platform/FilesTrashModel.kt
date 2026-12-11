@@ -5,11 +5,14 @@ import android.app.PendingIntent
 import android.content.Context
 import android.net.Uri
 import android.provider.MediaStore
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.vayunmathur.files.R
+import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import java.io.File
+
+private const val TAG_TRASH_MODEL = "FilesTrashModel"
 
 /**
  * System trash (MediaStore) actions behind [FilesViewModel], as a layer of the chain
@@ -18,10 +21,11 @@ import java.io.File
  * This is the platform trash, not an app-owned `.trash` folder: trashed items live in the
  * shared MediaStore trash with 30-day auto-delete, restore, and per-batch user-consent dialogs.
  */
-abstract class FilesTrashModel(application: Application) :
-    FilesHomeModel(application),
+abstract class FilesTrashModel(
+    application: Application,
+    savedStateHandle: SavedStateHandle? = null,
+) : FilesHomeModel(application, savedStateHandle),
     TrashActions {
-
     override fun trashSelection() {
         val selection = selectedPathsState.value.toList()
         if (selection.isEmpty()) return
@@ -32,8 +36,9 @@ abstract class FilesTrashModel(application: Application) :
             if (trashable.isNotEmpty()) {
                 selectedPathsState.value = emptySet()
                 loadDirectory()
-                val message = ctx.resources
-                    .getQuantityString(R.plurals.moved_to_trash, trashable.size, trashable.size)
+                val message =
+                    ctx.resources
+                        .getQuantityString(R.plurals.moved_to_trash, trashable.size, trashable.size)
                 emitTrashConsent(ctx, message) {
                     trashPendingIntent(ctx, trashable.values.toList(), true)
                 }
@@ -83,11 +88,12 @@ abstract class FilesTrashModel(application: Application) :
 
     override fun toggleTrashSelection(item: FileBrowserItem) {
         val current = trashSelectionState.value
-        trashSelectionState.value = if (current.any { it.key == item.key }) {
-            current.filterNot { it.key == item.key }.toSet()
-        } else {
-            current + item
-        }
+        trashSelectionState.value =
+            if (current.any { it.key == item.key }) {
+                current.filterNot { it.key == item.key }.toSet()
+            } else {
+                current + item
+            }
     }
 
     override fun clearTrashSelection() {
@@ -150,18 +156,22 @@ abstract class FilesTrashModel(application: Application) :
         successMessage: String,
         buildRequest: () -> PendingIntent,
     ) {
-        val intent = try {
-            buildRequest()
-        } catch (_: IllegalArgumentException) {
-            emit(ctx.getString(R.string.trash_request_failed))
-            return
-        } catch (_: SecurityException) {
-            emit(ctx.getString(R.string.trash_request_failed))
-            return
-        } catch (_: IllegalStateException) {
-            emit(ctx.getString(R.string.trash_request_failed))
-            return
-        }
+        val intent =
+            try {
+                buildRequest()
+            } catch (e: IllegalArgumentException) {
+                Log.status(TAG_TRASH_MODEL, "Trash consent request rejected", e)
+                emit(ctx.getString(R.string.trash_request_failed))
+                return
+            } catch (e: SecurityException) {
+                Log.status(TAG_TRASH_MODEL, "Trash consent request denied", e)
+                emit(ctx.getString(R.string.trash_request_failed))
+                return
+            } catch (e: IllegalStateException) {
+                Log.status(TAG_TRASH_MODEL, "Trash consent request unavailable", e)
+                emit(ctx.getString(R.string.trash_request_failed))
+                return
+            }
         pendingTrashMessage = successMessage
         trashConsentRequestsFlow.emit(intent)
     }
@@ -180,19 +190,25 @@ abstract class FilesTrashModel(application: Application) :
 }
 
 /** Consent-gated request to move [uris] to (or restore from) the system trash. */
-internal fun trashPendingIntent(context: Context, uris: List<Uri>, trash: Boolean): PendingIntent =
-    MediaStore.createTrashRequest(context.contentResolver, uris, trash)
+internal fun trashPendingIntent(
+    context: Context,
+    uris: List<Uri>,
+    trash: Boolean,
+): PendingIntent = MediaStore.createTrashRequest(context.contentResolver, uris, trash)
 
 /** Consent-gated request to permanently delete [uris] from the system trash. */
-internal fun deleteForeverPendingIntent(context: Context, uris: List<Uri>): PendingIntent =
-    MediaStore.createDeleteRequest(context.contentResolver, uris)
+internal fun deleteForeverPendingIntent(
+    context: Context,
+    uris: List<Uri>,
+): PendingIntent = MediaStore.createDeleteRequest(context.contentResolver, uris)
 
 /** MediaStore Uris for [selection], preferring the cached [FileBrowserItem.mediaUri]. */
 internal fun urisForSelection(
     context: Context,
-    selection: List<FileBrowserItem>
-): List<Uri> = selection.mapNotNull { item ->
-    item.mediaUri ?: item.realFile?.let { file ->
-        resolveTrashableUris(context, listOf(file))[file]
+    selection: List<FileBrowserItem>,
+): List<Uri> =
+    selection.mapNotNull { item ->
+        item.mediaUri ?: item.realFile?.let { file ->
+            resolveTrashableUris(context, listOf(file))[file]
+        }
     }
-}

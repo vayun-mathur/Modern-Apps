@@ -9,16 +9,17 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class FilesDeleteTreeTest {
+    private fun tempDir(name: String): File = Files.createTempDirectory("delete-tree-$name-").toFile()
 
-    private fun tempDir(name: String): File =
-        Files.createTempDirectory("delete-tree-$name-").toFile()
+    private fun linkExists(link: File): Boolean = Files.exists(link.toPath(), LinkOption.NOFOLLOW_LINKS)
 
-    private fun linkExists(link: File): Boolean =
-        Files.exists(link.toPath(), LinkOption.NOFOLLOW_LINKS)
-
-    private fun tryLink(link: File, target: File): Boolean = runCatching {
-        Files.createSymbolicLink(link.toPath(), target.toPath())
-    }.isSuccess
+    private fun tryLink(
+        link: File,
+        target: File,
+    ): Boolean =
+        runCatching {
+            Files.createSymbolicLink(link.toPath(), target.toPath())
+        }.isSuccess
 
     @Test
     fun `plain tree is fully deleted`() {

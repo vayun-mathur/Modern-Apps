@@ -22,11 +22,13 @@ import kotlin.test.assertTrue
  */
 @RunWith(RobolectricTestRunner::class)
 class FilesAssistantIntentsTest {
-
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()
 
-    private class FakeBackend(var entries: List<FileEntry> = emptyList()) : FilesAssistantBackend {
+    private class FakeBackend(
+        var entries: List<FileEntry> = emptyList(),
+    ) : FilesAssistantBackend {
         var loadCalls = 0
+
         override fun loadEntries(context: Context): List<FileEntry> {
             loadCalls++
             return entries
@@ -63,11 +65,12 @@ class FilesAssistantIntentsTest {
 
     @Test
     fun `name match is tokenized AND case-insensitive`() {
-        fake.entries = listOf(
-            entry("Annual Report.PDF"),
-            entry("report.txt"),
-            entry("notes.pdf"),
-        )
+        fake.entries =
+            listOf(
+                entry("Annual Report.PDF"),
+                entry("report.txt"),
+                entry("notes.pdf"),
+            )
         val hits = searchFiles(ctx, FileSearchQuery("report pdf", 5), fake)
         assertEquals(listOf("Annual Report.PDF"), hits.map { it.name })
         val one = searchFiles(ctx, FileSearchQuery("REPORT", 5), fake)
@@ -107,10 +110,10 @@ class FilesAssistantIntentsTest {
 
     @Test
     fun `backend failure returns empty instead of throwing`() {
-        val failing = object : FilesAssistantBackend {
-            override fun loadEntries(context: Context): List<FileEntry> =
-                throw SecurityException("denied")
-        }
+        val failing =
+            object : FilesAssistantBackend {
+                override fun loadEntries(context: Context): List<FileEntry> = throw SecurityException("denied")
+            }
         assertEquals(emptyList(), searchFiles(ctx, FileSearchQuery("x", 5), failing))
     }
 }

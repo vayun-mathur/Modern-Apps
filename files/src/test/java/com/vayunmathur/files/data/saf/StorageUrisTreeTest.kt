@@ -11,7 +11,6 @@ import kotlin.test.assertNull
 
 @RunWith(RobolectricTestRunner::class)
 class StorageUrisTreeTest {
-
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()
 
     @Test
@@ -52,7 +51,10 @@ class StorageUrisTreeTest {
 
     @Test
     fun `resolveInsideRoot rejects traversal outside storage volume root`() {
-        val root = java.nio.file.Files.createTempDirectory("storage-root-").toFile()
+        val root =
+            java.nio.file.Files
+                .createTempDirectory("storage-root-")
+                .toFile()
         try {
             assertEquals(root, StorageUris.resolveInsideRoot(root, ""))
             assertEquals(

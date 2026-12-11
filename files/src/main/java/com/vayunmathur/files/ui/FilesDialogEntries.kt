@@ -3,8 +3,9 @@ package com.vayunmathur.files.ui
 import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.files.R
 import com.vayunmathur.files.Route
 import com.vayunmathur.files.platform.FileBrowserItem
@@ -17,11 +18,11 @@ import com.vayunmathur.files.ui.dialogs.NameDialog
 import com.vayunmathur.files.ui.dialogs.PermanentDeleteDialog
 import com.vayunmathur.files.ui.dialogs.PropertiesDialog
 import com.vayunmathur.files.ui.dialogs.RenameDialog
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.rememberPermissionRequest
 import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.EntryProviderScope
 import com.vayunmathur.library.util.NavBackStack
+import com.vayunmathur.library.ui.R as UiR
 
 /**
  * Dialog destinations for files: every dialog is a [Route] with `DialogPage()` metadata, the
@@ -38,15 +39,21 @@ fun EntryProviderScope<Route>.filesDialogEntries(
     entry<Route.ArchiveDialog>(metadata = DialogPage()) { route ->
         ArchiveDialog(
             initialName = route.initialName,
-            onConfirm = { name -> actions.archive(name); backStack.pop() },
+            onConfirm = { name ->
+                actions.archive(name)
+                backStack.pop()
+            },
             onDismiss = { backStack.pop() },
         )
     }
     entry<Route.RenameDialog>(metadata = DialogPage()) { route ->
-        val item = remember(route.itemKey) { viewModel.findItem(route.itemKey) }
+        val item = resolveDialogItem(viewModel, route.itemKey)
         RenameDialog(
             itemName = route.itemName,
-            onConfirm = { newName -> item?.let { actions.rename(it, newName) }; backStack.pop() },
+            onConfirm = { newName ->
+                (item ?: viewModel.findItem(route.itemKey))?.let { actions.rename(it, newName) }
+                backStack.pop()
+            },
             onDismiss = { backStack.pop() },
         )
     }
@@ -56,7 +63,10 @@ fun EntryProviderScope<Route>.filesDialogEntries(
             label = stringResource(R.string.folder_name_label),
             initial = "",
             confirmLabel = stringResource(UiR.string.create),
-            onConfirm = { name -> actions.createFolder(name); backStack.pop() },
+            onConfirm = { name ->
+                actions.createFolder(name)
+                backStack.pop()
+            },
             onDismiss = { backStack.pop() },
         )
     }
@@ -66,34 +76,62 @@ fun EntryProviderScope<Route>.filesDialogEntries(
             label = stringResource(R.string.file_name_label),
             initial = "untitled.txt",
             confirmLabel = stringResource(UiR.string.create),
-            onConfirm = { name -> actions.createFile(name); backStack.pop() },
+            onConfirm = { name ->
+                actions.createFile(name)
+                backStack.pop()
+            },
             onDismiss = { backStack.pop() },
         )
     }
     entry<Route.PropertiesDialog>(metadata = DialogPage()) { route ->
-        val item = remember(route.itemKey) { viewModel.findItem(route.itemKey) }
+        val item = resolveDialogItem(viewModel, route.itemKey)
+        val entries by viewModel.entries.collectAsStateWithLifecycle()
+        val trashed by viewModel.trashedItems.collectAsStateWithLifecycle()
         if (item != null) {
             PropertiesDialog(item = item, onDismiss = { backStack.pop() })
-        } else {
+        } else if (entries.first.isNotEmpty() || entries.second.isNotEmpty() || trashed.isNotEmpty()) {
             LaunchedEffect(route.itemKey) { backStack.pop() }
         }
     }
     entry<Route.EmptyTrashDialog>(metadata = DialogPage()) {
         EmptyTrashDialog(
-            onConfirm = { actions.emptyTrash(); backStack.pop() },
+            onConfirm = {
+                actions.emptyTrash()
+                backStack.pop()
+            },
             onDismiss = { backStack.pop() },
         )
     }
     entry<Route.PermanentDeleteDialog>(metadata = DialogPage()) { route ->
         PermanentDeleteDialog(
             count = route.count,
-            onConfirm = { actions.confirmPermanentDelete(); backStack.pop() },
-            onDismiss = { actions.dismissPermanentDelete(); backStack.pop() },
+            onConfirm = {
+                actions.confirmPermanentDelete()
+                backStack.pop()
+            },
+            onDismiss = {
+                actions.dismissPermanentDelete()
+                backStack.pop()
+            },
         )
     }
     entry<Route.EnableNotificationsDialog>(metadata = DialogPage()) {
         EnableNotificationsDialogHost(backStack, viewModel)
     }
+}
+
+@Composable
+private fun resolveDialogItem(
+    viewModel: FilesViewModel,
+    itemKey: String,
+): FileBrowserItem? {
+    val selected by viewModel.selectedPaths.collectAsStateWithLifecycle()
+    val entries by viewModel.entries.collectAsStateWithLifecycle()
+    val trashed by viewModel.trashedItems.collectAsStateWithLifecycle()
+    return selected.firstOrNull { it.key == itemKey }
+        ?: entries.first.firstOrNull { it.key == itemKey }
+        ?: entries.second.firstOrNull { it.key == itemKey }
+        ?: trashed.firstOrNull { it.key == itemKey }
 }
 
 @Composable

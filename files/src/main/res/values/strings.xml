@@ -182,4 +182,21 @@
     <string name="editor_load_failed">Could not read this file.</string>
     <!-- Text editor: shown when writing the edited content back failed -->
     <string name="editor_save_failed">Could not save changes.</string>
+
+    <!-- Snackbar when background archiving fails -->
+    <string name="archive_failed">Could not create archive</string>
+    <!-- Snackbar when background extraction fails -->
+    <string name="unzip_failed">Could not extract archive</string>
+    <!-- Snackbar when background extraction exceeds available storage budget -->
+    <string name="unzip_too_large">Archive is too large to extract</string>
+    <!-- Snackbar when system settings cannot be opened to grant permission -->
+    <string name="settings_unavailable">Could not open system settings</string>
+
+    <!-- Accessibility descriptions for icon-only actions -->
+    <string name="cd_remove_bookmark">Remove bookmark <xliff:g id="name" example="Documents">%1$s</xliff:g></string>
+    <string name="cd_close_search">Close search</string>
+    <string name="cd_clear_selection">Clear selection</string>
+    <string name="cd_clear_clipboard">Clear clipboard</string>
+    <string name="cd_current_folder">Current folder</string>
+    <string name="cd_done_editing">Done editing</string>
 </resources>

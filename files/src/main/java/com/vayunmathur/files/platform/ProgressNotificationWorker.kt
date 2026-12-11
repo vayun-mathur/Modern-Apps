@@ -1,4 +1,5 @@
 package com.vayunmathur.files.platform
+
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -12,6 +13,9 @@ import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
 import com.vayunmathur.files.MainActivity
 import com.vayunmathur.files.R
+import com.vayunmathur.library.log.Log
+
+private const val TAG_PROGRESS_WORKER = "ProgressWorker"
 
 /**
  * Shared foreground-notification plumbing for the zip/unzip workers. Progress updates are
@@ -25,7 +29,6 @@ abstract class ProgressNotificationWorker(
     @StringRes private val channelNameRes: Int,
     @StringRes private val contentTitleRes: Int,
 ) : CoroutineWorker(context, params) {
-
     private companion object {
         const val FULL_PROGRESS = 100
         const val ID_HASH_MASK = 0x0FFFFFFF
@@ -47,22 +50,24 @@ abstract class ProgressNotificationWorker(
             NotificationChannel(
                 channelId,
                 applicationContext.getString(channelNameRes),
-                NotificationManager.IMPORTANCE_LOW
-            )
+                NotificationManager.IMPORTANCE_LOW,
+            ),
         )
     }
 
     private fun buildNotification(progress: Int): android.app.Notification {
         // Tap opens the app: the ongoing foreground notification was a dead tap before.
-        val contentIntent = PendingIntent.getActivity(
-            applicationContext,
-            notificationId,
-            Intent(applicationContext, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-        return NotificationCompat.Builder(applicationContext, channelId)
+        val contentIntent =
+            PendingIntent.getActivity(
+                applicationContext,
+                notificationId,
+                Intent(applicationContext, MainActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                },
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+        return NotificationCompat
+            .Builder(applicationContext, channelId)
             .setContentTitle(applicationContext.getString(contentTitleRes))
             .setContentIntent(contentIntent)
             .setSmallIcon(R.drawable.folder_24px)
@@ -75,7 +80,7 @@ abstract class ProgressNotificationWorker(
         ForegroundInfo(
             notificationId,
             buildNotification(progress),
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
         )
 
     /**
@@ -87,22 +92,30 @@ abstract class ProgressNotificationWorker(
     protected suspend fun tryStartForeground(progress: Int) {
         try {
             setForeground(createForegroundInfo(progress))
-        } catch (_: IllegalStateException) {
-        } catch (_: SecurityException) {
+        } catch (e: IllegalStateException) {
+            Log.status(TAG_PROGRESS_WORKER, "Foreground promotion rejected by OS", e)
+        } catch (e: SecurityException) {
+            Log.status(TAG_PROGRESS_WORKER, "Foreground promotion missing permission", e)
         }
     }
 
-    protected fun updateProgress(current: Long, total: Long) {
+    protected fun updateProgress(
+        current: Long,
+        total: Long,
+    ) {
         if (total <= 0) return
-        val progress = ((current.coerceAtLeast(0L).toDouble() / total.toDouble()) * FULL_PROGRESS)
-            .toInt()
-            .coerceIn(0, FULL_PROGRESS)
+        val progress =
+            ((current.coerceAtLeast(0L).toDouble() / total.toDouble()) * FULL_PROGRESS)
+                .toInt()
+                .coerceIn(0, FULL_PROGRESS)
         if (progress != lastProgress) {
             lastProgress = progress
             try {
                 notificationManager.notify(notificationId, buildNotification(progress))
-            } catch (_: IllegalArgumentException) {
-            } catch (_: SecurityException) {
+            } catch (e: IllegalArgumentException) {
+                Log.debug(TAG_PROGRESS_WORKER, "Could not post progress notification", e)
+            } catch (e: SecurityException) {
+                Log.debug(TAG_PROGRESS_WORKER, "Progress notification denied", e)
             }
         }
     }
@@ -110,8 +123,10 @@ abstract class ProgressNotificationWorker(
     protected fun cancelNotification() {
         try {
             notificationManager.cancel(notificationId)
-        } catch (_: IllegalArgumentException) {
-        } catch (_: SecurityException) {
+        } catch (e: IllegalArgumentException) {
+            Log.debug(TAG_PROGRESS_WORKER, "Could not cancel progress notification", e)
+        } catch (e: SecurityException) {
+            Log.debug(TAG_PROGRESS_WORKER, "Notification cancel denied", e)
         }
     }
 }

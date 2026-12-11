@@ -31,7 +31,8 @@ internal val VIDEO_EXTS = setOf("mp4", "mkv", "webm", "mov", "avi", "3gp", "m4v"
 internal val AUDIO_EXTS = setOf("mp3", "wav", "flac", "ogg", "m4a", "aac", "opus", "mid", "amr")
 internal val DOC_EXTS = setOf("pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "md", "rtf", "csv", "odt")
 internal val ARCHIVE_EXTS = setOf("zip", "rar", "7z", "tar", "gz", "bz2", "xz")
-internal val CODE_EXTS = setOf("kt", "java", "c", "cpp", "h", "py", "js", "ts", "html", "css", "json", "xml", "sh", "rs", "go")
+internal val CODE_EXTS =
+    setOf("kt", "java", "c", "cpp", "h", "py", "js", "ts", "html", "css", "json", "xml", "sh", "rs", "go")
 
 internal val COLOR_IMAGE = Color(0xFF4CAF50)
 internal val COLOR_VIDEO = Color(0xFF9C27B0)
@@ -49,7 +50,11 @@ internal const val THUMBNAIL_SIZE_PX = 256
 
 /** Leading visual for a browser item: an image thumbnail, or a type-colored icon. */
 @Composable
-internal fun FileLeading(item: FileBrowserItem, isSelected: Boolean, sizeDp: Dp) {
+internal fun FileLeading(
+    item: FileBrowserItem,
+    isSelected: Boolean,
+    sizeDp: Dp,
+) {
     val context = LocalContext.current
     val ext = item.name.substringAfterLast('.', "").lowercase()
     if (!item.isDirectory && item.realFile != null && ext in IMAGE_EXTS) {
@@ -58,14 +63,17 @@ internal fun FileLeading(item: FileBrowserItem, isSelected: Boolean, sizeDp: Dp)
             // resolution produced ~500 MB bitmaps that crashed Canvas on draw
             // (files #768). 256 px matches the Photos grid and also keys the
             // cache per size instead of colliding with full-res entries.
-            model = ImageRequest.Builder(context)
-                .data(item.realFile)
-                .size(THUMBNAIL_SIZE_PX)
-                .build(),
+            model =
+                ImageRequest
+                    .Builder(context)
+                    .data(item.realFile)
+                    .size(THUMBNAIL_SIZE_PX)
+                    .build(),
             contentDescription = null,
-            modifier = Modifier
-                .size(sizeDp)
-                .clip(RoundedCornerShape(6.dp)),
+            modifier =
+                Modifier
+                    .size(sizeDp)
+                    .clip(RoundedCornerShape(6.dp)),
             contentScale = ContentScale.Crop,
         )
         return
@@ -80,6 +88,9 @@ internal fun FileLeading(item: FileBrowserItem, isSelected: Boolean, sizeDp: Dp)
         ext == "apk" -> IconPackage(tint = COLOR_APK)
         ext in CODE_EXTS -> IconCode(tint = COLOR_CODE)
         ext in IMAGE_EXTS -> IconImage(tint = COLOR_IMAGE)
-        else -> IconFile(tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)
+        else ->
+            IconFile(
+                tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+            )
     }
 }

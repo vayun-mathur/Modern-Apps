@@ -3,11 +3,10 @@ package com.vayunmathur.files
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
-import androidx.core.content.IntentCompat
 import com.vayunmathur.files.data.saf.DocumentPickerActivity
+import com.vayunmathur.files.intents.ShareIntoFilesIntentContract
 import com.vayunmathur.files.platform.FilesViewModel
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.MaActivity
@@ -45,15 +44,9 @@ class MainActivity : MaActivity() {
     }
 
     private fun handleIntent(intent: Intent?) {
-        intent?.takeIf { it.type != null } ?: return
-        when (intent.action) {
-            Intent.ACTION_SEND -> IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
-                ?.let { viewModel.setIncomingUris(listOf(it)) }
-            Intent.ACTION_SEND_MULTIPLE -> IntentCompat.getParcelableArrayListExtra(
-                intent,
-                Intent.EXTRA_STREAM,
-                Uri::class.java,
-            )?.takeIf { it.isNotEmpty() }?.let { viewModel.setIncomingUris(it) }
+        val uris = ShareIntoFilesIntentContract.parse(this, intent)
+        if (uris.isNotEmpty()) {
+            viewModel.setIncomingUris(uris)
         }
     }
 
@@ -67,7 +60,9 @@ class MainActivity : MaActivity() {
     private fun ensureDocumentPickerEnabled() {
         if (checkSelfPermission(android.Manifest.permission.MANAGE_DOCUMENTS) !=
             PackageManager.PERMISSION_GRANTED
-        ) return
+        ) {
+            return
+        }
         val picker = ComponentName(this, DocumentPickerActivity::class.java)
         // Broad catch is deliberate: enablement crosses PackageManager and must
         // never take down launch.

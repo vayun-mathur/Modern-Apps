@@ -22,15 +22,19 @@ object StorageUris {
     const val EXTERNAL_STORAGE_AUTHORITY = "com.android.externalstorage.documents"
 
     /** Document id (e.g. `primary:Pictures/a.jpg`) for [file], or null if it isn't on a known volume. */
-    fun documentIdFor(context: Context, file: File): String? {
+    fun documentIdFor(
+        context: Context,
+        file: File,
+    ): String? {
         val sm = context.getSystemService(StorageManager::class.java) ?: return null
         val path = file.absolutePath
         // Longest matching volume root wins (handles nested mount points deterministically).
-        val best = sm.storageVolumes
-            .mapNotNull { vol -> vol.directory?.let { it to vol } }
-            .filter { (dir, _) -> path == dir.absolutePath || path.startsWith(dir.absolutePath + "/") }
-            .maxByOrNull { (dir, _) -> dir.absolutePath.length }
-            ?: return null
+        val best =
+            sm.storageVolumes
+                .mapNotNull { vol -> vol.directory?.let { it to vol } }
+                .filter { (dir, _) -> path == dir.absolutePath || path.startsWith(dir.absolutePath + "/") }
+                .maxByOrNull { (dir, _) -> dir.absolutePath.length }
+                ?: return null
         val (dir, vol) = best
         val volumeId = if (vol.isPrimary) "primary" else (vol.uuid ?: return null)
         val relative = path.removePrefix(dir.absolutePath).trimStart('/')
@@ -38,7 +42,10 @@ object StorageUris {
     }
 
     /** Provider-backed single-document URI for [file], or null if it isn't on a known volume. */
-    fun documentUriFor(context: Context, file: File): Uri? =
+    fun documentUriFor(
+        context: Context,
+        file: File,
+    ): Uri? =
         documentIdFor(context, file)?.let {
             DocumentsContract.buildDocumentUri(EXTERNAL_STORAGE_AUTHORITY, it)
         }
@@ -57,34 +64,47 @@ object StorageUris {
      * (an SD card's UUID is not the primary volume), and everything after the
      * first colon is the path inside it, colons in folder names included.
      */
-    fun fileForTreeUri(context: Context, uri: Uri): File? {
+    fun fileForTreeUri(
+        context: Context,
+        uri: Uri,
+    ): File? {
         if (uri.authority != EXTERNAL_STORAGE_AUTHORITY) return null
         val documentId = runCatching { DocumentsContract.getTreeDocumentId(uri) }.getOrNull()
         val (volumeId, relative) = documentId?.let(::volumeAndRelative) ?: return null
         val sm = context.getSystemService(StorageManager::class.java) ?: return null
-        val root = sm.storageVolumes.firstOrNull { vol ->
-            if (volumeId == "primary") vol.isPrimary else vol.uuid == volumeId
-        }?.directory ?: return null
+        val root =
+            sm.storageVolumes
+                .firstOrNull { vol ->
+                    if (volumeId == "primary") vol.isPrimary else vol.uuid == volumeId
+                }?.directory ?: return null
         return resolveInsideRoot(root, relative)
     }
 
     /** Resolves [relative] inside [root], returning null if it climbs outside [root]. */
-    internal fun resolveInsideRoot(root: File, relative: String): File? {
+    internal fun resolveInsideRoot(
+        root: File,
+        relative: String,
+    ): File? {
         if (relative.isEmpty()) return root
         val rootCanonical = runCatching { root.canonicalFile }.getOrNull() ?: return null
-        val resolved = runCatching { File(rootCanonical, relative).canonicalFile }.getOrNull()
-            ?: return null
-        val prefix = if (rootCanonical.path.endsWith(File.separator)) {
-            rootCanonical.path
-        } else {
-            rootCanonical.path + File.separator
-        }
+        val resolved =
+            runCatching { File(rootCanonical, relative).canonicalFile }.getOrNull()
+                ?: return null
+        val prefix =
+            if (rootCanonical.path.endsWith(File.separator)) {
+                rootCanonical.path
+            } else {
+                rootCanonical.path + File.separator
+            }
         val inside = resolved.path == rootCanonical.path || resolved.path.startsWith(prefix)
         return resolved.takeIf { inside }
     }
 
     /** Provider-backed tree URI for directory [dir], or null if it isn't on a known volume. */
-    fun treeUriFor(context: Context, dir: File): Uri? =
+    fun treeUriFor(
+        context: Context,
+        dir: File,
+    ): Uri? =
         documentIdFor(context, dir)?.let {
             DocumentsContract.buildTreeDocumentUri(EXTERNAL_STORAGE_AUTHORITY, it)
         }
@@ -93,8 +113,10 @@ object StorageUris {
      * Fallback URI for a plain (non-privileged) `GET_CONTENT` response, where we can't grant a
      * provider URI. Returns a FileProvider URI the caller can read via a one-shot grant.
      */
-    fun fileProviderUriFor(context: Context, file: File): Uri =
-        FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+    fun fileProviderUriFor(
+        context: Context,
+        file: File,
+    ): Uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
 
     fun mimeTypeOf(file: File): String =
         MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase())
@@ -104,13 +126,19 @@ object StorageUris {
      * Whether [file] satisfies the caller's requested MIME constraints. [filters] come from the
      * request's `type` plus `EXTRA_MIME_TYPES`; an empty list means "any".
      */
-    fun matchesMime(file: File, filters: List<String>): Boolean {
+    fun matchesMime(
+        file: File,
+        filters: List<String>,
+    ): Boolean {
         if (filters.isEmpty() || filters.any { it == "*/*" }) return true
         val mime = mimeTypeOf(file)
         return filters.any { filter -> mimeMatches(filter, mime) }
     }
 
-    private fun mimeMatches(filter: String, mime: String): Boolean {
+    private fun mimeMatches(
+        filter: String,
+        mime: String,
+    ): Boolean {
         val normalizedFilter = filter.substringBefore(';').trim().lowercase()
         val normalizedMime = mime.substringBefore(';').trim().lowercase()
         if (normalizedFilter == normalizedMime) return true

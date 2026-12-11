@@ -15,13 +15,15 @@ import com.vayunmathur.library.ui.TopAppBar
  * showing the scaffold's refresh indicator over an empty content area.
  */
 @Composable
-fun FilesLoadingScreen(
-    onOpenDrawer: () -> Unit = {},
-) {
+fun FilesLoadingScreen(onOpenDrawer: () -> Unit = {}) {
     LazyListScaffold(
         topBar = {
             TopAppBar(
-                navigationIcon = { IconButton(onClick = onOpenDrawer) { IconMenu() } },
+                navigationIcon = {
+                    if (!LocalPermanentDrawerVisible.current) {
+                        IconButton(onClick = onOpenDrawer) { IconMenu() }
+                    }
+                },
                 title = { Text(stringResource(R.string.app_name)) },
             )
         },

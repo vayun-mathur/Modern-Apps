@@ -1,5 +1,6 @@
 package com.vayunmathur.files.ui
 
+import android.content.ActivityNotFoundException
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -20,7 +21,12 @@ import com.vayunmathur.files.data.saf.StorageUris
 import com.vayunmathur.files.platform.FileBrowserItem
 import com.vayunmathur.files.platform.FilesActions
 import com.vayunmathur.files.platform.FilesViewModel
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.ui.SnackbarHostState
+import kotlinx.coroutines.CancellationException
+
+private const val TAG_DIR_PAGE = "DirectoryPage"
 
 /**
  * Binds [FilesViewModel] to the stateless [DirectoryScreen].
@@ -64,12 +70,14 @@ fun DirectoryPage(
     LaunchedEffect(isCurrent) {
         if (!isCurrent) return@LaunchedEffect
         viewModel.intents.collect { intent ->
+            val failureMessage = resources.getString(R.string.no_app_found_to_open_file)
             try {
-                context.startActivity(intent)
-            } catch (e: kotlinx.coroutines.CancellationException) {
+                ExternalIntents.launch(context, intent, failureMessage)
+            } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
-                viewModel.showMessage(resources.getString(R.string.no_app_found_to_open_file))
+            } catch (e: SecurityException) {
+                Log.status(TAG_DIR_PAGE, "Failed to launch external intent", e)
+                viewModel.showMessage(failureMessage)
             }
         }
     }
@@ -83,7 +91,8 @@ fun DirectoryPage(
         viewModel.installPermissionRequests.collect {
             try {
                 installPermissionLauncher.launch(unknownAppSourcesSettings(context))
-            } catch (_: android.content.ActivityNotFoundException) {
+            } catch (e: ActivityNotFoundException) {
+                Log.status(TAG_DIR_PAGE, "Unknown app sources settings unavailable", e)
                 viewModel.showMessage(resources.getString(R.string.install_permission_denied))
             }
         }
@@ -94,15 +103,17 @@ fun DirectoryPage(
     // when the pick returns, so neither flow needs collecting at this root.
     val treeLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-            val zipToUnzip = viewModel.selectedPaths.value.singleOrNull()?.takeIf {
-                !it.isDirectory && it.realFile != null && it.name.endsWith(".zip", ignoreCase = true)
-            }
+            val zipToUnzip =
+                viewModel.selectedPaths.value.singleOrNull()?.takeIf {
+                    !it.isDirectory && it.realFile != null && it.name.endsWith(".zip", ignoreCase = true)
+                }
             if (uri != null && zipToUnzip != null) {
                 // Resolve the picked tree against its own volume: splitting the
                 // URI on ':' and re-rooting at the primary volume extracts an
                 // SD-card pick into the same-named internal folder instead.
-                val path = StorageUris.fileForTreeUri(context, uri)
-                    ?: viewModel.currentDirectory.value
+                val path =
+                    StorageUris.fileForTreeUri(context, uri)
+                        ?: viewModel.currentDirectory.value
                 viewModel.unzip(zipToUnzip, path)
             }
         }
@@ -132,7 +143,14 @@ fun DirectoryPage(
                 onRename = onRename,
                 onShowProperties = onShowProperties,
                 onArchive = onArchive,
-                onPickUnzipDestination = { treeLauncher.launch(null) },
+                onPickUnzipDestination = {
+                    try {
+                        treeLauncher.launch(null)
+                    } catch (e: ActivityNotFoundException) {
+                        Log.status(TAG_DIR_PAGE, "No document tree picker available", e)
+                        viewModel.showMessage(resources.getString(R.string.no_app_found_to_open_file))
+                    }
+                },
                 onShowNewFolder = onShowNewFolder,
                 onShowNewFile = onShowNewFile,
             )
@@ -148,7 +166,10 @@ fun DirectoryPage(
  * non-current back-stack entry frozen on the folder it showed, per collected flow.
  */
 @Composable
-private fun <T> frozen(isCurrent: Boolean, live: T): T {
+private fun <T> frozen(
+    isCurrent: Boolean,
+    live: T,
+): T {
     var last by remember { mutableStateOf(live) }
     SideEffect { if (isCurrent) last = live }
     return if (isCurrent) live else last
@@ -302,11 +323,12 @@ private fun DirectoryListingLive(
     val viewMode by viewModel.viewMode.collectAsStateWithLifecycle()
     val (directories, files) = frozen(isCurrent, entries)
     // Zip and category scopes keep the current-listing filter: no recursive walk.
-    val recursiveResults = if (isReadOnly || frozen(isCurrent, categoryTitle) != null) {
-        null
-    } else {
-        frozen(isCurrent, searchResults)
-    }
+    val recursiveResults =
+        if (isReadOnly || frozen(isCurrent, categoryTitle) != null) {
+            null
+        } else {
+            frozen(isCurrent, searchResults)
+        }
     DirectoryListing(
         directories = directories,
         files = files,

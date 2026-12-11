@@ -6,7 +6,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -31,7 +31,7 @@ fun NameDialog(
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var name by remember(initial) { mutableStateOf(initial) }
+    var name by rememberSaveable(initial) { mutableStateOf(initial) }
     val trimmed = name.trim()
     val canConfirm = trimmed.isNotEmpty()
     val confirm = { if (canConfirm) onConfirm(trimmed) }

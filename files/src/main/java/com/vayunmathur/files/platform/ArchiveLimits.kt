@@ -12,7 +12,6 @@ import java.io.File
  * device rather than just this app.
  */
 object ArchiveLimits {
-
     /**
      * Space deliberately left unused. Android misbehaves badly on a full volume, so extraction stops
      * well before the last byte.
@@ -23,8 +22,7 @@ object ArchiveLimits {
     const val MAX_ENTRIES = 100_000
 
     /** How many bytes an extraction into a volume with [freeBytes] available may write. */
-    fun extractionBudget(freeBytes: Long): Long =
-        (freeBytes - FREE_SPACE_HEADROOM_BYTES).coerceAtLeast(0)
+    fun extractionBudget(freeBytes: Long): Long = (freeBytes - FREE_SPACE_HEADROOM_BYTES).coerceAtLeast(0)
 
     /**
      * Total size the archive says it will expand to, or null if any entry declines to say.
@@ -50,7 +48,10 @@ object ArchiveLimits {
      * The separator matters: comparing paths by raw prefix lets an entry escape into a sibling whose
      * name merely starts the same way, so `../out-evil/x` would pass for a destination of `out`.
      */
-    fun resolveEntry(destDirCanonical: File, entryName: String): File? {
+    fun resolveEntry(
+        destDirCanonical: File,
+        entryName: String,
+    ): File? {
         if ('\u0000' in entryName) return null
         val resolved = File(destDirCanonical, entryName).canonicalFile
         val inside = isPathWithin(destDirCanonical.path, resolved.path)

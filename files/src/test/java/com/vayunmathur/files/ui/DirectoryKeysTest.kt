@@ -1,6 +1,5 @@
 package com.vayunmathur.files.ui
 
-import android.view.KeyEvent as AndroidKeyEvent
 import androidx.compose.ui.input.key.KeyEvent
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -8,17 +7,20 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import android.view.KeyEvent as AndroidKeyEvent
 
 /** Direct tests for [handleDirectoryKey]: focus-search, select-all and Escape ordering. */
 @RunWith(RobolectricTestRunner::class)
 class DirectoryKeysTest {
-
     private class Sink {
         val calls = mutableListOf<String>()
     }
 
-    private fun event(keyCode: Int, meta: Int = 0, action: Int = AndroidKeyEvent.ACTION_DOWN): KeyEvent =
-        KeyEvent(AndroidKeyEvent(0L, 0L, action, keyCode, 0, meta))
+    private fun event(
+        keyCode: Int,
+        meta: Int = 0,
+        action: Int = AndroidKeyEvent.ACTION_DOWN,
+    ): KeyEvent = KeyEvent(AndroidKeyEvent(0L, 0L, action, keyCode, 0, meta))
 
     private fun handle(
         e: KeyEvent,
@@ -27,16 +29,17 @@ class DirectoryKeysTest {
         hasSelection: Boolean = false,
         sink: Sink = Sink(),
     ): Pair<Boolean, Sink> {
-        val handled = handleDirectoryKey(
-            event = e,
-            dialogOpen = dialogOpen,
-            isSearchActive = isSearchActive,
-            hasSelection = hasSelection,
-            onFocusSearch = { sink.calls += "focusSearch" },
-            onSelectAll = { sink.calls += "selectAll" },
-            onClearSearch = { sink.calls += "clearSearch" },
-            onClearSelection = { sink.calls += "clearSelection" },
-        )
+        val handled =
+            handleDirectoryKey(
+                event = e,
+                dialogOpen = dialogOpen,
+                isSearchActive = isSearchActive,
+                hasSelection = hasSelection,
+                onFocusSearch = { sink.calls += "focusSearch" },
+                onSelectAll = { sink.calls += "selectAll" },
+                onClearSearch = { sink.calls += "clearSearch" },
+                onClearSelection = { sink.calls += "clearSelection" },
+            )
         return handled to sink
     }
 
@@ -62,8 +65,12 @@ class DirectoryKeysTest {
 
     @Test
     fun escapeClearsSearchBeforeSelection() {
-        val (_, s1) = handle(
-            event(AndroidKeyEvent.KEYCODE_ESCAPE), isSearchActive = true, hasSelection = true)
+        val (_, s1) =
+            handle(
+                event(AndroidKeyEvent.KEYCODE_ESCAPE),
+                isSearchActive = true,
+                hasSelection = true,
+            )
         assertEquals(listOf("clearSearch"), s1.calls)
         val (_, s2) = handle(event(AndroidKeyEvent.KEYCODE_ESCAPE), hasSelection = true)
         assertEquals(listOf("clearSelection"), s2.calls)

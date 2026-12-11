@@ -31,48 +31,67 @@ class FakeMediaProvider : ContentProvider() {
     override fun onCreate(): Boolean = true
 
     private fun rows(projection: Array<out String>?): MatrixCursor {
-        val columns = projection ?: arrayOf(
-            MediaStore.MediaColumns._ID,
-            MediaStore.MediaColumns.DISPLAY_NAME,
-            MediaStore.MediaColumns.DATA,
-            MediaStore.MediaColumns.SIZE,
-            MediaStore.MediaColumns.DATE_MODIFIED,
-            MediaStore.Files.FileColumns.MEDIA_TYPE,
-        )
+        val columns =
+            projection ?: arrayOf(
+                MediaStore.MediaColumns._ID,
+                MediaStore.MediaColumns.DISPLAY_NAME,
+                MediaStore.MediaColumns.DATA,
+                MediaStore.MediaColumns.SIZE,
+                MediaStore.MediaColumns.DATE_MODIFIED,
+                MediaStore.Files.FileColumns.MEDIA_TYPE,
+            )
         val cursor = MatrixCursor(columns)
-        val values = mapOf<String, Any>(
-            MediaStore.MediaColumns._ID to 42L,
-            MediaStore.MediaColumns.DISPLAY_NAME to displayName,
-            MediaStore.MediaColumns.DATA to dataPath,
-            MediaStore.MediaColumns.SIZE to 123L,
-            MediaStore.MediaColumns.DATE_MODIFIED to 1_700_000_000L,
-            MediaStore.Files.FileColumns.MEDIA_TYPE to MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE,
-        )
+        val values =
+            mapOf<String, Any>(
+                MediaStore.MediaColumns._ID to 42L,
+                MediaStore.MediaColumns.DISPLAY_NAME to displayName,
+                MediaStore.MediaColumns.DATA to dataPath,
+                MediaStore.MediaColumns.SIZE to 123L,
+                MediaStore.MediaColumns.DATE_MODIFIED to 1_700_000_000L,
+                MediaStore.Files.FileColumns.MEDIA_TYPE to MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE,
+            )
         cursor.addRow(columns.map { values[it] })
         return cursor
     }
 
     override fun query(
-        uri: Uri, projection: Array<out String>?, selection: String?,
-        selectionArgs: Array<out String>?, sortOrder: String?,
+        uri: Uri,
+        projection: Array<out String>?,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+        sortOrder: String?,
     ): Cursor = rows(projection)
 
     override fun query(
-        uri: Uri, projection: Array<out String>?, queryArgs: Bundle?,
+        uri: Uri,
+        projection: Array<out String>?,
+        queryArgs: Bundle?,
         cancellationSignal: CancellationSignal?,
     ): Cursor = rows(projection)
 
     override fun getType(uri: Uri): String = "image/png"
-    override fun insert(uri: Uri, values: ContentValues?): Uri? = null
-    override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int = 0
+
+    override fun insert(
+        uri: Uri,
+        values: ContentValues?,
+    ): Uri? = null
+
+    override fun delete(
+        uri: Uri,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+    ): Int = 0
+
     override fun update(
-        uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?,
+        uri: Uri,
+        values: ContentValues?,
+        selection: String?,
+        selectionArgs: Array<out String>?,
     ): Int = 0
 }
 
 @RunWith(RobolectricTestRunner::class)
 class TrashMediaProviderTest {
-
     private val ctx get() = ApplicationProvider.getApplicationContext<android.content.Context>()
     private lateinit var file: File
 
@@ -105,10 +124,16 @@ class TrashMediaProviderTest {
         val dir = File(ctx.cacheDir, "adir-${System.nanoTime()}").apply { mkdirs() }
         assertTrue(resolveTrashableUris(ctx, listOf(dir)).isEmpty())
         // selection resolution prefers the cached media uri, else re-queries
-        val cached = FileBrowserItem(
-            "x.txt", false, 1, file, null, "k1",
-            mediaUri = Uri.parse("content://media/external/images/media/7"),
-        )
+        val cached =
+            FileBrowserItem(
+                "x.txt",
+                false,
+                1,
+                file,
+                null,
+                "k1",
+                mediaUri = Uri.parse("content://media/external/images/media/7"),
+            )
         val uncached = FileBrowserItem("y.txt", false, 1, file, null, "k2")
         val uris = urisForSelection(ctx, listOf(cached, uncached))
         assertEquals(2, uris.size)
@@ -127,18 +152,39 @@ class TrashMediaProviderTest {
 /** Provider that denies every query with SecurityException (revoked media permission). */
 class DenyingMediaProvider : ContentProvider() {
     override fun onCreate(): Boolean = true
+
     override fun query(
-        uri: Uri, projection: Array<out String>?, selection: String?,
-        selectionArgs: Array<out String>?, sortOrder: String?,
+        uri: Uri,
+        projection: Array<out String>?,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+        sortOrder: String?,
     ): Cursor = throw SecurityException("media permission revoked")
+
     override fun query(
-        uri: Uri, projection: Array<out String>?, queryArgs: Bundle?,
+        uri: Uri,
+        projection: Array<out String>?,
+        queryArgs: Bundle?,
         cancellationSignal: CancellationSignal?,
     ): Cursor = throw SecurityException("media permission revoked")
+
     override fun getType(uri: Uri): String? = null
-    override fun insert(uri: Uri, values: ContentValues?): Uri? = null
-    override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int = 0
+
+    override fun insert(
+        uri: Uri,
+        values: ContentValues?,
+    ): Uri? = null
+
+    override fun delete(
+        uri: Uri,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+    ): Int = 0
+
     override fun update(
-        uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?,
+        uri: Uri,
+        values: ContentValues?,
+        selection: String?,
+        selectionArgs: Array<out String>?,
     ): Int = 0
 }

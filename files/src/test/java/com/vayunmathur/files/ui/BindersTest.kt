@@ -22,7 +22,6 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(shadows = [ShadowEnvironmentFix::class], qualifiers = "w800dp-h1280dp")
 class BindersTest {
-
     @get:Rule val rule = createComposeRule()
 
     private val app: Application get() = ApplicationProvider.getApplicationContext()
@@ -39,8 +38,12 @@ class BindersTest {
         vm.navigateTo(dir)
         // wait for the listing to arrive
         val deadline = System.currentTimeMillis() + 10_000
-        while (vm.entries.value.second.isEmpty() && System.currentTimeMillis() < deadline) {
-            ShadowLooper.idleMainLooper(); Thread.sleep(20)
+        while (vm.entries.value.second
+                .isEmpty() &&
+            System.currentTimeMillis() < deadline
+        ) {
+            ShadowLooper.idleMainLooper()
+            Thread.sleep(20)
         }
     }
 
@@ -82,15 +85,17 @@ class BindersTest {
         val stage = androidx.compose.runtime.mutableIntStateOf(0)
         rule.setContent {
             when (stage.intValue) {
-                0 -> com.vayunmathur.files.ui.dialogs.PermanentDeleteDialog(
-                    count = 1,
-                    onConfirm = { actions.confirmPermanentDelete() },
-                    onDismiss = { actions.dismissPermanentDelete() },
-                )
-                else -> com.vayunmathur.files.ui.dialogs.EnableNotificationsDialog(
-                    onConfirm = {},
-                    onDismiss = { vm.setNotificationsPrompted() },
-                )
+                0 ->
+                    com.vayunmathur.files.ui.dialogs.PermanentDeleteDialog(
+                        count = 1,
+                        onConfirm = { actions.confirmPermanentDelete() },
+                        onDismiss = { actions.dismissPermanentDelete() },
+                    )
+                else ->
+                    com.vayunmathur.files.ui.dialogs.EnableNotificationsDialog(
+                        onConfirm = {},
+                        onDismiss = { vm.setNotificationsPrompted() },
+                    )
             }
         }
         rule.onNodeWithText("Delete 1 item permanently?").assertIsDisplayed()

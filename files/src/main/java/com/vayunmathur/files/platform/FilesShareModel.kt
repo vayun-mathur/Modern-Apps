@@ -7,17 +7,23 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
 import androidx.core.content.FileProvider
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
 import com.vayunmathur.files.R
-import com.vayunmathur.library.ui.R as UiR
+import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
 import java.util.Locale
+import com.vayunmathur.library.ui.R as UiR
+
+private const val TAG_SHARE = "FilesShare"
 
 /**
  * The clipboard (copy/cut/paste), share, archive, APK-install and open-with actions behind
@@ -25,14 +31,17 @@ import java.util.Locale
  * under the function cap. The `FilesActions` overrides live here next to the state they
  * touch ([FilesCoreModel.clipboardState] and friends).
  */
-abstract class FilesShareModel(application: Application) :
-    FilesEditModel(application),
+abstract class FilesShareModel(
+    application: Application,
+    savedStateHandle: SavedStateHandle? = null,
+) : FilesEditModel(application, savedStateHandle),
     ShareOpenActions,
     ArchiveActions,
     ClipboardActions,
     FeedbackActions {
-
-    private val savingIncomingUris = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val savingIncomingUris =
+        java.util.concurrent.atomic
+            .AtomicBoolean(false)
 
     // ---- Clipboard (copy/cut/paste) ----
     override fun copySelection() {
@@ -67,7 +76,11 @@ abstract class FilesShareModel(application: Application) :
         pasteSources(sources, currentDirectoryState.value, clipboardIsCutState.value)
     }
 
-    private fun pasteSources(sources: List<File>, target: File, isCut: Boolean) {
+    private fun pasteSources(
+        sources: List<File>,
+        target: File,
+        isCut: Boolean,
+    ) {
         viewModelScope.launch(Dispatchers.IO) {
             var lastError: IOException? = null
             var lastSecurityError: SecurityException? = null
@@ -103,8 +116,16 @@ abstract class FilesShareModel(application: Application) :
         }
     }
 
-    private fun pasteOne(source: File, target: File, isCut: Boolean) {
-        if (!java.nio.file.Files.exists(source.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS)) return
+    private fun pasteOne(
+        source: File,
+        target: File,
+        isCut: Boolean,
+    ) {
+        if (!java.nio.file.Files
+                .exists(source.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS)
+        ) {
+            return
+        }
         // Don't paste a folder into itself or a descendant (including via symlinks).
         if (target.isSameOrDescendantOf(source)) {
             throw IOException("Cannot paste a folder into itself")
@@ -124,29 +145,33 @@ abstract class FilesShareModel(application: Application) :
     // ---- Share ----
     override fun shareSelection() {
         val ctx = getApplication<Application>()
-        val files = selectedPathsState.value.mapNotNull { it.realFile }.filter { it.isFile }
+        val files = selectedPathsState.value.filter { !it.isDirectory }.mapNotNull { it.realFile }
         if (files.isEmpty()) return
-        val uris = try {
-            ArrayList(files.map {
-                FileProvider.getUriForFile(ctx, "${ctx.packageName}.fileprovider", it)
-            })
-        } catch (e: IllegalArgumentException) {
-            emitMoveFailed(e)
-            return
-        }
-        val intent = if (uris.size == 1) {
-            Intent(Intent.ACTION_SEND).apply {
-                type = mimeFor(files.first())
-                putExtra(Intent.EXTRA_STREAM, uris.first())
+        val uris =
+            try {
+                ArrayList(
+                    files.map {
+                        FileProvider.getUriForFile(ctx, "${ctx.packageName}.fileprovider", it)
+                    },
+                )
+            } catch (e: IllegalArgumentException) {
+                emitMoveFailed(e)
+                return
             }
-        } else {
-            Intent(Intent.ACTION_SEND_MULTIPLE).apply {
-                type = "*/*"
-                putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+        val intent =
+            if (uris.size == 1) {
+                Intent(Intent.ACTION_SEND).apply {
+                    type = mimeFor(files.first())
+                    putExtra(Intent.EXTRA_STREAM, uris.first())
+                }
+            } else {
+                Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+                    type = "*/*"
+                    putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+                }
+            }.apply {
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
             }
-        }.apply {
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
         selectedPathsState.value = emptySet()
         viewModelScope.launch {
             intentsFlow.emit(Intent.createChooser(intent, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -165,19 +190,29 @@ abstract class FilesShareModel(application: Application) :
         // fresh "name (n).zip" on collision, like create and paste do.
         val baseName = sanitizedFileName(archiveName) ?: return
         val destFileName = if (baseName.endsWith(".zip", ignoreCase = true)) baseName else "$baseName.zip"
-        val destFile = uniqueDestination(currentDirectoryState.value, destFileName)
-        val sources = selectedPathsState.value.mapNotNull { it.realFile?.absolutePath }
-            .toTypedArray()
+        val sources =
+            selectedPathsState.value
+                .mapNotNull { it.realFile?.absolutePath }
+                .toTypedArray()
         if (sources.isEmpty()) return
-        enqueueZip(sources, destFile)
+        val targetDir = currentDirectoryState.value
         selectedPathsState.value = emptySet()
-        emit(getApplication<Application>().getString(R.string.archiving_started))
+        viewModelScope.launch(Dispatchers.IO) {
+            val destFile = uniqueDestination(targetDir, destFileName)
+            enqueueZip(sources, destFile)
+            emit(getApplication<Application>().getString(R.string.archiving_started))
+        }
     }
 
-    private fun enqueueZip(sources: Array<String>, destFile: File) {
-        val zipWork = OneTimeWorkRequestBuilder<ZipWorker>().setInputData(
-            workDataOf("source_paths" to sources, "dest_path" to destFile.absolutePath)
-        ).build()
+    private fun enqueueZip(
+        sources: Array<String>,
+        destFile: File,
+    ) {
+        val zipWork =
+            OneTimeWorkRequestBuilder<ZipWorker>()
+                .setInputData(
+                    workDataOf("source_paths" to sources, "dest_path" to destFile.absolutePath),
+                ).build()
         WorkManager.getInstance(getApplication<Application>()).enqueue(zipWork)
     }
 
@@ -190,7 +225,9 @@ abstract class FilesShareModel(application: Application) :
 
     private suspend fun checkZipReadable(file: File) {
         try {
-            java.util.zip.ZipFile(file).use { _ -> }
+            java.util.zip
+                .ZipFile(file)
+                .use { _ -> }
             zipOpenedState.emit(file)
         } catch (e: IOException) {
             emitZipOpenFailed(e.localizedMessage)
@@ -223,7 +260,10 @@ abstract class FilesShareModel(application: Application) :
         saveUris(uris, currentDirectoryState.value)
     }
 
-    private fun saveUris(uris: List<Uri>, target: File) {
+    private fun saveUris(
+        uris: List<Uri>,
+        target: File,
+    ) {
         val ctx = getApplication<Application>()
         viewModelScope.launch(Dispatchers.IO) {
             var lastError: IOException? = null
@@ -286,16 +326,18 @@ abstract class FilesShareModel(application: Application) :
 
     private fun launchApkInstallFile(file: File) {
         val ctx = getApplication<Application>()
-        val uri = try {
-            FileProvider.getUriForFile(ctx, "${ctx.packageName}.fileprovider", file)
-        } catch (e: IllegalArgumentException) {
-            emitMoveFailed(e)
-            return
-        }
-        val intent = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(uri, "application/vnd.android.package-archive")
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION
-        }
+        val uri =
+            try {
+                FileProvider.getUriForFile(ctx, "${ctx.packageName}.fileprovider", file)
+            } catch (e: IllegalArgumentException) {
+                emitMoveFailed(e)
+                return
+            }
+        val intent =
+            Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION
+            }
         viewModelScope.launch { intentsFlow.emit(intent) }
     }
 
@@ -303,16 +345,18 @@ abstract class FilesShareModel(application: Application) :
     override fun openWith(item: FileBrowserItem) {
         val ctx = getApplication<Application>()
         val file = item.realFile ?: return
-        val uri = try {
-            FileProvider.getUriForFile(ctx, "${ctx.packageName}.fileprovider", file)
-        } catch (e: IllegalArgumentException) {
-            emitMoveFailed(e)
-            return
-        }
-        val view = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(uri, mimeFor(file))
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
+        val uri =
+            try {
+                FileProvider.getUriForFile(ctx, "${ctx.packageName}.fileprovider", file)
+            } catch (e: IllegalArgumentException) {
+                emitMoveFailed(e)
+                return
+            }
+        val view =
+            Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, mimeFor(file))
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
         val chooser = Intent.createChooser(view, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         viewModelScope.launch { intentsFlow.emit(chooser) }
     }
@@ -325,17 +369,19 @@ abstract class FilesShareModel(application: Application) :
         }
         val file = item.realFile ?: return
         val mimeType = mimeFor(file)
-        val uri = try {
-            FileProvider.getUriForFile(ctx, "${ctx.packageName}.fileprovider", file)
-        } catch (e: IllegalArgumentException) {
-            emitMoveFailed(e)
-            return
-        }
-        val intent = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(uri, mimeType)
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or
-                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-        }
+        val uri =
+            try {
+                FileProvider.getUriForFile(ctx, "${ctx.packageName}.fileprovider", file)
+            } catch (e: IllegalArgumentException) {
+                emitMoveFailed(e)
+                return
+            }
+        val intent =
+            Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, mimeType)
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            }
         viewModelScope.launch { intentsFlow.emit(intent) }
     }
 
@@ -348,47 +394,47 @@ abstract class FilesShareModel(application: Application) :
 internal const val MAX_INCOMING_FILE_BYTES = 100L * 1024 * 1024
 
 /** Copies a shared content [Uri] into [targetDir] under its display name. */
-internal fun saveUriToPath(context: Context, uri: Uri, targetDir: File) {
+internal fun saveUriToPath(
+    context: Context,
+    uri: Uri,
+    targetDir: File,
+) {
     // The display name is supplied by the sending app's provider, so it must
     // never be treated as a path, and an existing file here must not be
     // truncated: sanitize to a plain name and pick a fresh destination.
-    val name = sanitizedFileName(getSharedFileName(context, uri))
-        ?: "shared_file_${System.currentTimeMillis()}"
+    val name =
+        sanitizedFileName(getSharedFileName(context, uri))
+            ?: "shared_file_${System.currentTimeMillis()}"
     // Size pre-check: a provider that declares its size lets us refuse an
     // oversized share before writing anything. Providers may lie or omit
     // the size, so the copy below enforces the same cap while streaming.
-    declaredSharedSize(context, uri)?.let { size ->
-        if (size > MAX_INCOMING_FILE_BYTES) {
-            throw IOException("Shared file is too large (over 100 MB): $name")
-        }
+    val declared = declaredSharedSize(context, uri)
+    if (declared != null && declared > MAX_INCOMING_FILE_BYTES) {
+        throw IOException("Shared file is too large (over 100 MB): $name")
     }
     val targetFile = uniqueDestination(targetDir, name)
-    val input = context.contentResolver.openInputStream(uri)
-        ?: throw IOException("Could not open shared file: $uri")
+    val input =
+        context.contentResolver.openInputStream(uri)
+            ?: throw IOException("Could not open shared file: $uri")
+    input.use { streamBoundedToNewFile(it, targetFile, name) }
+}
+
+private fun streamBoundedToNewFile(
+    input: InputStream,
+    targetFile: File,
+    name: String,
+) {
     var created = false
     var completed = false
     try {
-        input.use {
-            val out = java.nio.file.Files.newOutputStream(
+        val out =
+            java.nio.file.Files.newOutputStream(
                 targetFile.toPath(),
                 java.nio.file.StandardOpenOption.CREATE_NEW,
                 java.nio.file.StandardOpenOption.WRITE,
             )
-            created = true
-            out.use { stream ->
-                val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                var copied = 0L
-                while (true) {
-                    val read = input.read(buffer)
-                    if (read < 0) break
-                    copied += read
-                    if (copied > MAX_INCOMING_FILE_BYTES) {
-                        throw IOException("Shared file is too large (over 100 MB): $name")
-                    }
-                    stream.write(buffer, 0, read)
-                }
-            }
-        }
+        created = true
+        out.use { stream -> copyWithLimit(input, stream, name) }
         completed = true
     } finally {
         // Never leave a truncated or oversized partial copy behind, and never
@@ -397,34 +443,76 @@ internal fun saveUriToPath(context: Context, uri: Uri, targetDir: File) {
     }
 }
 
+private fun copyWithLimit(
+    input: InputStream,
+    stream: java.io.OutputStream,
+    name: String,
+) {
+    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+    var copied = 0L
+    while (true) {
+        val read = input.read(buffer)
+        if (read < 0) break
+        copied += read
+        if (copied > MAX_INCOMING_FILE_BYTES) {
+            throw IOException("Shared file is too large (over 100 MB): $name")
+        }
+        stream.write(buffer, 0, read)
+    }
+}
+
 /** Declared size of a shared [Uri] from its provider, or null when unknown. */
-private fun declaredSharedSize(context: Context, uri: Uri): Long? {
+private fun declaredSharedSize(
+    context: Context,
+    uri: Uri,
+): Long? {
     if (uri.scheme != "content") return null
     return try {
         context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { cursor ->
             val index = cursor.getColumnIndex(OpenableColumns.SIZE)
             if (index != -1 && cursor.moveToFirst()) cursor.getLong(index).takeIf { it >= 0 } else null
         }
-    } catch (_: Exception) {
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: SecurityException) {
+        Log.debug(TAG_SHARE, "Size query denied for shared URI", e)
+        null
+    } catch (e: IllegalArgumentException) {
+        Log.debug(TAG_SHARE, "Size query rejected for shared URI", e)
+        null
+    } catch (e: UnsupportedOperationException) {
+        Log.debug(TAG_SHARE, "Size query unsupported for shared URI", e)
+        null
+    } catch (e: IllegalStateException) {
+        Log.debug(TAG_SHARE, "Size query unavailable for shared URI", e)
         null
     }
 }
 
 /** Display name for a shared [Uri]: the provider's name when set, else the last path segment. */
-private fun getSharedFileName(context: Context, uri: Uri): String? {
+private fun getSharedFileName(
+    context: Context,
+    uri: Uri,
+): String? {
     if (uri.scheme == "content") {
         queryDisplayName(context, uri)?.let { return it }
     }
     return uri.path?.substringAfterLast('/')
 }
 
-private fun queryDisplayName(context: Context, uri: Uri): String? = try {
-    context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
-        val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-        if (nameIndex != -1 && cursor.moveToFirst()) cursor.getString(nameIndex) else null
+private fun queryDisplayName(
+    context: Context,
+    uri: Uri,
+): String? =
+    try {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+            if (nameIndex != -1 && cursor.moveToFirst()) cursor.getString(nameIndex) else null
+        }
+    } catch (e: SecurityException) {
+        Log.debug(TAG_SHARE, "Display name query denied for shared URI", e)
+        null
+    } catch (e: IllegalArgumentException) {
+        Log.debug(TAG_SHARE, "Display name query rejected for shared URI", e)
+        null
     }
-} catch (_: SecurityException) {
-    null
-} catch (_: IllegalArgumentException) {
-    null
-}

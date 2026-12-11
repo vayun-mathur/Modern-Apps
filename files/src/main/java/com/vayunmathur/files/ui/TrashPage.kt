@@ -1,7 +1,5 @@
 package com.vayunmathur.files.ui
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -43,10 +41,11 @@ fun TrashPage(
         }
     }
 
-    val liveState = TrashUiState(
-        items = trashedItems,
-        selectedItems = trashSelection,
-    )
+    val liveState =
+        TrashUiState(
+            items = trashedItems,
+            selectedItems = trashSelection,
+        )
     var lastShown by remember { mutableStateOf(liveState) }
     if (isCurrent) SideEffect { lastShown = liveState }
 

@@ -6,6 +6,9 @@ import com.vayunmathur.files.platform.queryMediaItems
 import com.vayunmathur.files.platform.searchMatches
 import com.vayunmathur.library.intents.files.FileHitData
 import com.vayunmathur.library.intents.files.FileSearchQuery
+import com.vayunmathur.library.log.Log
+
+private const val TAG_ASSISTANT = "FilesAssistant"
 
 internal const val DEFAULT_FILE_SEARCH_LIMIT = 5
 internal const val MAX_FILE_SEARCH_LIMIT = 10
@@ -47,7 +50,11 @@ internal object RealFilesAssistantBackend : FilesAssistantBackend {
         ).map { item ->
             FileEntry(
                 name = item.name,
-                directoryLabel = item.realFile?.parentFile?.name.orEmpty(),
+                directoryLabel =
+                    item.realFile
+                        ?.parentFile
+                        ?.name
+                        .orEmpty(),
                 sizeBytes = item.size,
                 modifiedMillis = item.lastModified,
                 isDirectory = item.isDirectory,
@@ -58,8 +65,7 @@ internal object RealFilesAssistantBackend : FilesAssistantBackend {
 /** Test seam, mirroring the `overrideForTest` singletons elsewhere. */
 internal var filesAssistantBackendForTest: FilesAssistantBackend? = null
 
-internal fun filesAssistantBackend(): FilesAssistantBackend =
-    filesAssistantBackendForTest ?: RealFilesAssistantBackend
+internal fun filesAssistantBackend(): FilesAssistantBackend = filesAssistantBackendForTest ?: RealFilesAssistantBackend
 
 /**
  * Validated provider contract for `files_search_files`: blank queries return
@@ -75,19 +81,29 @@ internal fun searchFiles(
 ): List<FileHitData> {
     val query = input.query.trim()
     if (query.isEmpty()) return emptyList()
-    val limit = if (input.limit <= 0) {
-        DEFAULT_FILE_SEARCH_LIMIT
-    } else {
-        input.limit.coerceAtMost(MAX_FILE_SEARCH_LIMIT)
-    }
-    val entries = try {
-        backend.loadEntries(context)
-    } catch (e: kotlinx.coroutines.CancellationException) {
-        throw e
-    } catch (_: Exception) {
-        emptyList()
-    }
-    return entries.asSequence()
+    val limit =
+        if (input.limit <= 0) {
+            DEFAULT_FILE_SEARCH_LIMIT
+        } else {
+            input.limit.coerceAtMost(MAX_FILE_SEARCH_LIMIT)
+        }
+    val entries =
+        try {
+            backend.loadEntries(context)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: SecurityException) {
+            Log.status(TAG_ASSISTANT, "Permission denied loading file index for assistant search", e)
+            emptyList()
+        } catch (e: IllegalArgumentException) {
+            Log.status(TAG_ASSISTANT, "Invalid query loading file index for assistant search", e)
+            emptyList()
+        } catch (e: IllegalStateException) {
+            Log.status(TAG_ASSISTANT, "Unavailable file index for assistant search", e)
+            emptyList()
+        }
+    return entries
+        .asSequence()
         .filter { searchMatches(it.name, query) }
         .take(limit)
         .map { entry ->
@@ -98,6 +114,5 @@ internal fun searchFiles(
                 modifiedMillis = entry.modifiedMillis,
                 isDirectory = entry.isDirectory,
             )
-        }
-        .toList()
+        }.toList()
 }

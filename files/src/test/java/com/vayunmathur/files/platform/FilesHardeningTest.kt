@@ -36,7 +36,10 @@ class StrictModeFileProvider : ContentProvider() {
 
     override fun onCreate(): Boolean = true
 
-    override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
+    override fun openFile(
+        uri: Uri,
+        mode: String,
+    ): ParcelFileDescriptor {
         val file = File(rootDir, uri.lastPathSegment ?: "unnamed")
         if (mode.contains("w")) {
             lastWriteMode = mode
@@ -46,45 +49,83 @@ class StrictModeFileProvider : ContentProvider() {
     }
 
     override fun query(
-        uri: Uri, projection: Array<out String>?, selection: String?,
-        selectionArgs: Array<out String>?, sortOrder: String?,
+        uri: Uri,
+        projection: Array<out String>?,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+        sortOrder: String?,
     ): Cursor? = null
 
     override fun getType(uri: Uri): String = "text/plain"
-    override fun insert(uri: Uri, values: ContentValues?): Uri? = null
-    override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int = 0
+
+    override fun insert(
+        uri: Uri,
+        values: ContentValues?,
+    ): Uri? = null
+
+    override fun delete(
+        uri: Uri,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+    ): Int = 0
+
     override fun update(
-        uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?,
+        uri: Uri,
+        values: ContentValues?,
+        selection: String?,
+        selectionArgs: Array<out String>?,
     ): Int = 0
 }
 
 /** Provider that denies query and openFile with SecurityException. */
 class HostileShareProvider : ContentProvider() {
     override fun onCreate(): Boolean = true
-    override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor =
-        throw SecurityException("no read grant")
+
+    override fun openFile(
+        uri: Uri,
+        mode: String,
+    ): ParcelFileDescriptor = throw SecurityException("no read grant")
+
     override fun query(
-        uri: Uri, projection: Array<out String>?, selection: String?,
-        selectionArgs: Array<out String>?, sortOrder: String?,
+        uri: Uri,
+        projection: Array<out String>?,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+        sortOrder: String?,
     ): Cursor = throw SecurityException("no query grant")
+
     override fun getType(uri: Uri): String? = null
-    override fun insert(uri: Uri, values: ContentValues?): Uri? = null
-    override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int = 0
+
+    override fun insert(
+        uri: Uri,
+        values: ContentValues?,
+    ): Uri? = null
+
+    override fun delete(
+        uri: Uri,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+    ): Int = 0
+
     override fun update(
-        uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?,
+        uri: Uri,
+        values: ContentValues?,
+        selection: String?,
+        selectionArgs: Array<out String>?,
     ): Int = 0
 }
 
 @RunWith(RobolectricTestRunner::class)
 @Config(shadows = [ShadowEnvironmentFix::class])
 class FilesHardeningTest {
-
     private val app: Application get() = ApplicationProvider.getApplicationContext()
 
-    private fun tempDir(name: String): File =
-        Files.createTempDirectory("files-hardening-$name-").toFile()
+    private fun tempDir(name: String): File = Files.createTempDirectory("files-hardening-$name-").toFile()
 
-    private fun awaitCondition(timeoutMs: Long = 10_000, cond: () -> Boolean) {
+    private fun awaitCondition(
+        timeoutMs: Long = 10_000,
+        cond: () -> Boolean,
+    ) {
         val deadlineNanos = System.nanoTime() + timeoutMs * 1_000_000L
         while (!cond() && System.nanoTime() < deadlineNanos) {
             ShadowLooper.idleMainLooper()
@@ -99,11 +140,13 @@ class FilesHardeningTest {
         try {
             StrictModeFileProvider.rootDir = dir
             StrictModeFileProvider.lastWriteMode = null
-            Robolectric.buildContentProvider(StrictModeFileProvider::class.java)
+            Robolectric
+                .buildContentProvider(StrictModeFileProvider::class.java)
                 .create("strictdocs")
-            val target = File(dir, "doc.txt").apply {
-                writeText("original long text that must not leave trailing garbage")
-            }
+            val target =
+                File(dir, "doc.txt").apply {
+                    writeText("original long text that must not leave trailing garbage")
+                }
             val uri = Uri.parse("content://strictdocs/doc.txt")
             val editor = TextEditorViewModel(app)
             editor.save(uri, "short")
@@ -121,7 +164,8 @@ class FilesHardeningTest {
         val dir = tempDir("editor-huge")
         try {
             StrictModeFileProvider.rootDir = dir
-            Robolectric.buildContentProvider(StrictModeFileProvider::class.java)
+            Robolectric
+                .buildContentProvider(StrictModeFileProvider::class.java)
                 .create("strictdocs-huge")
             val huge = File(dir, "huge.txt")
             huge.outputStream().use { out ->
@@ -148,9 +192,10 @@ class FilesHardeningTest {
             val src = File(root, "src").apply { mkdirs() }
             File(src, "a.txt").writeText("alpha")
             val sub = File(src, "sub").apply { mkdirs() }
-            val linked = runCatching {
-                Files.createSymbolicLink(File(sub, "loop").toPath(), src.toPath())
-            }.isSuccess
+            val linked =
+                runCatching {
+                    Files.createSymbolicLink(File(sub, "loop").toPath(), src.toPath())
+                }.isSuccess
             if (!linked) return
             val dest = File(root, "dest")
             assertFailsWith<IOException> { src.copyTreeSafely(dest) }
@@ -175,9 +220,10 @@ class FilesHardeningTest {
 
             val src = File(root, "src.txt").apply { writeText("src") }
             val dangling = File(root, "dangling.txt")
-            val linked = runCatching {
-                Files.createSymbolicLink(dangling.toPath(), File(root, "missing").toPath())
-            }.isSuccess
+            val linked =
+                runCatching {
+                    Files.createSymbolicLink(dangling.toPath(), File(root, "missing").toPath())
+                }.isSuccess
             if (linked) {
                 assertFailsWith<IOException> { src.atomicMoveTo(dangling) }
                 assertTrue(Files.isSymbolicLink(dangling.toPath()))
@@ -203,7 +249,8 @@ class FilesHardeningTest {
     fun `saveIncomingUris handles provider SecurityException without crashing`() {
         val dir = tempDir("hostile-share")
         try {
-            Robolectric.buildContentProvider(HostileShareProvider::class.java)
+            Robolectric
+                .buildContentProvider(HostileShareProvider::class.java)
                 .create("hostileshare")
             val vm = FilesViewModel(app)
             vm.navigateTo(dir)
@@ -224,9 +271,16 @@ class FilesHardeningTest {
             File(dir, "unrelated-real-file.txt").writeText("real")
             val vm = FilesViewModel(app)
             vm.navigateTo(dir)
-            awaitCondition { vm.entries.value.second.any { it.name == "unrelated-real-file.txt" } }
+            awaitCondition {
+                vm.entries.value.second
+                    .any { it.name == "unrelated-real-file.txt" }
+            }
             vm.openCategory(FileCategory.IMAGES)
-            awaitCondition { vm.categoryTitle.value != null && vm.entries.value.second.isEmpty() }
+            awaitCondition {
+                vm.categoryTitle.value != null &&
+                    vm.entries.value.second
+                        .isEmpty()
+            }
             // Changing sort or hidden must reload the category, never the old real folder.
             vm.setSortBy(SortBy.DATE)
             vm.toggleHidden()
@@ -234,7 +288,8 @@ class FilesHardeningTest {
             ShadowLooper.idleMainLooper()
             assertTrue(vm.isCategoryMode())
             assertTrue(
-                vm.entries.value.second.none { it.name == "unrelated-real-file.txt" },
+                vm.entries.value.second
+                    .none { it.name == "unrelated-real-file.txt" },
                 "category listing was clobbered by real directory files: ${vm.entries.value}",
             )
             vm.toggleHidden()
@@ -249,9 +304,10 @@ class FilesHardeningTest {
         try {
             val file = File(root, "real.txt").apply { writeText("keep") }
             val link = File(root, "alias.txt")
-            val linked = runCatching {
-                Files.createSymbolicLink(link.toPath(), file.toPath())
-            }.isSuccess
+            val linked =
+                runCatching {
+                    Files.createSymbolicLink(link.toPath(), file.toPath())
+                }.isSuccess
             if (!linked) return
             assertFailsWith<java.nio.file.FileAlreadyExistsException> { file.atomicMoveTo(link) }
             assertTrue(file.isFile)
@@ -278,8 +334,14 @@ class FilesHardeningTest {
             val original = File(dir, "report.txt").apply { writeText("body") }
             val vm = FilesViewModel(app)
             vm.navigateTo(dir)
-            awaitCondition { vm.entries.value.second.any { it.name == "report.txt" } }
-            vm.addToSelection(vm.entries.value.second.first { it.name == "report.txt" })
+            awaitCondition {
+                vm.entries.value.second
+                    .any { it.name == "report.txt" }
+            }
+            vm.addToSelection(
+                vm.entries.value.second
+                    .first { it.name == "report.txt" },
+            )
             vm.cutSelection()
             vm.pasteHere()
             awaitCondition { vm.clipboard.value.isEmpty() }
@@ -302,9 +364,10 @@ class FilesHardeningTest {
             assertEquals("after", real.readText())
             assertTrue(dir.listFiles()?.none { it.name.endsWith(".tmp") } == true)
 
-            val linked = runCatching {
-                Files.createSymbolicLink(link.toPath(), real.toPath())
-            }.isSuccess
+            val linked =
+                runCatching {
+                    Files.createSymbolicLink(link.toPath(), real.toPath())
+                }.isSuccess
             if (linked) {
                 editor.save(Uri.fromFile(link), "via-link")
                 awaitCondition { editor.initialContent.value == "via-link" }
@@ -317,7 +380,7 @@ class FilesHardeningTest {
     }
 
     @Test
-    fun `unzip worker handles malformed utf8 entry and non-dir root entry cleanly`() {
+    fun `unzip worker handles malformed utf8 entry cleanly`() {
         val dir = tempDir("unzip-malformed")
         try {
             // Craft a zip with a normal file followed by an entry whose filename has invalid UTF-8.
@@ -342,22 +405,35 @@ class FilesHardeningTest {
             zipFile.writeBytes(bytes)
 
             val dest = File(dir, "out").apply { mkdirs() }
-            val worker = androidx.work.testing.TestListenableWorkerBuilder<UnzipWorker>(app)
-                .setInputData(
-                    androidx.work.workDataOf(
-                        "zip_path" to zipFile.absolutePath,
-                        "dest_path" to dest.absolutePath,
-                        "size_budget" to 100_000L,
-                    ),
-                )
-                .build()
+            val worker =
+                androidx.work.testing
+                    .TestListenableWorkerBuilder<UnzipWorker>(app)
+                    .setInputData(
+                        androidx.work.workDataOf(
+                            "zip_path" to zipFile.absolutePath,
+                            "dest_path" to dest.absolutePath,
+                            "size_budget" to 100_000L,
+                        ),
+                    ).build()
             val result = kotlinx.coroutines.runBlocking { worker.doWork() }
-            assertEquals(androidx.work.ListenableWorker.Result.failure(), result)
+            assertEquals(
+                androidx.work.ListenableWorker.Result
+                    .failure(),
+                result,
+            )
             assertFalse(
                 File(dest, "first.txt").exists(),
                 "partial output must be cleaned up when ZipInputStream throws IllegalArgumentException",
             )
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
 
+    @Test
+    fun `unzip worker ignores non-dir root entry cleanly`() {
+        val dir = tempDir("unzip-dot")
+        try {
             // Non-directory entry "." must be ignored instead of clobbering destDir.
             val dotZip = File(dir, "dot.zip")
             java.util.zip.ZipOutputStream(dotZip.outputStream()).use { out ->
@@ -369,17 +445,19 @@ class FilesHardeningTest {
                 out.closeEntry()
             }
             val destDot = File(dir, "out-dot")
-            val dotWorker = androidx.work.testing.TestListenableWorkerBuilder<UnzipWorker>(app)
-                .setInputData(
-                    androidx.work.workDataOf(
-                        "zip_path" to dotZip.absolutePath,
-                        "dest_path" to destDot.absolutePath,
-                        "size_budget" to 100_000L,
-                    ),
-                )
-                .build()
+            val dotWorker =
+                androidx.work.testing
+                    .TestListenableWorkerBuilder<UnzipWorker>(app)
+                    .setInputData(
+                        androidx.work.workDataOf(
+                            "zip_path" to dotZip.absolutePath,
+                            "dest_path" to destDot.absolutePath,
+                            "size_budget" to 100_000L,
+                        ),
+                    ).build()
             assertEquals(
-                androidx.work.ListenableWorker.Result.success(),
+                androidx.work.ListenableWorker.Result
+                    .success(),
                 kotlinx.coroutines.runBlocking { dotWorker.doWork() },
             )
             assertTrue(destDot.isDirectory)

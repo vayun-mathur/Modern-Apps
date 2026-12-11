@@ -4,8 +4,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -26,21 +26,25 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @org.robolectric.annotation.Config(qualifiers = "w800dp-h1280dp")
 class HomeTrashScreenTest {
-
     @get:Rule val rule = createComposeRule()
 
-    private fun item(name: String, dir: Boolean = false, size: Long? = 10, key: String = name) =
-        FileBrowserItem(name, dir, size, File("/storage/emulated/0/$name"), null, key)
+    private fun item(
+        name: String,
+        dir: Boolean = false,
+        size: Long? = 10,
+        key: String = name,
+    ) = FileBrowserItem(name, dir, size, File("/storage/emulated/0/$name"), null, key)
 
     @Test
     fun `home screen shows storage categories bookmarks and recents`() {
         val actions = RecordingFilesActions()
-        val home = HomeUiState(
-            rootDisplayName = "Pixel",
-            storage = StorageInfo(totalBytes = 1000, freeBytes = 250),
-            recents = listOf(item("recent.txt"), item("installer.apk")),
-            bookmarks = listOf(item("Docs", dir = true)),
-        )
+        val home =
+            HomeUiState(
+                rootDisplayName = "Pixel",
+                storage = StorageInfo(totalBytes = 1000, freeBytes = 250),
+                recents = listOf(item("recent.txt"), item("installer.apk")),
+                bookmarks = listOf(item("Docs", dir = true)),
+            )
         rule.setContent { HomeScreen(home = home, actions = actions) }
         rule.onNodeWithText("Files").assertIsDisplayed()
         assertTrue(rule.onAllNodesWithText("Internal storage").fetchSemanticsNodes().isNotEmpty())
@@ -86,9 +90,10 @@ class HomeTrashScreenTest {
     fun `trash screen lists items and selection actions`() {
         val actions = RecordingFilesActions()
         val ghost = item("ghost.txt", key = "trash:1")
-        val state = androidx.compose.runtime.mutableStateOf(
-            TrashUiState(items = listOf(ghost)),
-        )
+        val state =
+            androidx.compose.runtime.mutableStateOf(
+                TrashUiState(items = listOf(ghost)),
+            )
         rule.setContent { TrashScreen(state = state.value, actions = actions) }
         rule.onNodeWithText("ghost.txt").assertIsDisplayed()
         // single tap toggles selection even when nothing is selected yet
@@ -96,16 +101,22 @@ class HomeTrashScreenTest {
         assertTrue(actions.calls.contains("trashToggle:ghost.txt"))
         actions.calls.clear()
         // long press selects via toggle
-        rule.onNodeWithText("ghost.txt").performTouchInput { down(center); advanceEventTime(700); up() }
+        rule.onNodeWithText("ghost.txt").performTouchInput {
+            down(center)
+            advanceEventTime(700)
+            up()
+        }
         assertTrue(actions.calls.contains("trashToggle:ghost.txt"))
         // now render with a selection: restore / delete / clear buttons appear
         rule.runOnIdle { state.value = TrashUiState(items = listOf(ghost), selectedItems = setOf(ghost)) }
         // top-bar icon buttons (clear, restore, delete-forever) sit above the list;
         // pick them out by position rather than semantics-tree order
         val nodes = rule.onAllNodes(hasClickAction()).fetchSemanticsNodes()
-        val topBar = nodes.withIndex()
-            .filter { it.value.positionInRoot.y < 100f }
-            .sortedBy { it.value.positionInRoot.x }
+        val topBar =
+            nodes
+                .withIndex()
+                .filter { it.value.positionInRoot.y < 100f }
+                .sortedBy { it.value.positionInRoot.x }
         assertTrue(topBar.size >= 3)
         rule.onAllNodes(hasClickAction())[topBar[1].index].performClick()
 
@@ -127,16 +138,21 @@ class HomeTrashScreenTest {
             )
             if (showEmpty.value) {
                 com.vayunmathur.files.ui.dialogs.EmptyTrashDialog(
-                    onConfirm = { actions.emptyTrash(); showEmpty.value = false },
+                    onConfirm = {
+                        actions.emptyTrash()
+                        showEmpty.value = false
+                    },
                     onDismiss = { showEmpty.value = false },
                 )
             }
         }
         // overflow (more-vert) is the right-most top-bar icon button
         val nodes = rule.onAllNodes(hasClickAction()).fetchSemanticsNodes()
-        val topBar = nodes.withIndex()
-            .filter { it.value.positionInRoot.y < 100f }
-            .sortedBy { it.value.positionInRoot.x }
+        val topBar =
+            nodes
+                .withIndex()
+                .filter { it.value.positionInRoot.y < 100f }
+                .sortedBy { it.value.positionInRoot.x }
         rule.onAllNodes(hasClickAction())[topBar.last().index].performClick()
         rule.onNodeWithText("Empty trash").assertIsDisplayed()
         rule.onNodeWithText("Empty trash").performClick()
@@ -164,7 +180,11 @@ class HomeTrashScreenTest {
         assertTrue(actions.calls.contains("trash"))
         rule.onNode(hasClickAction() and hasAnyDescendant(hasText("Docs")), useUnmergedTree = true).performClick()
         assertTrue(actions.calls.contains("bookmark:Docs"))
-        rule.onNode(hasClickAction() and hasAnyDescendant(hasText("Internal storage")), useUnmergedTree = true).performClick()
+        rule
+            .onNode(
+                hasClickAction() and hasAnyDescendant(hasText("Internal storage")),
+                useUnmergedTree = true,
+            ).performClick()
         assertTrue(actions.calls.contains("storage"))
     }
 
@@ -181,24 +201,33 @@ class HomeTrashScreenTest {
     @Test
     fun `parent pane lists siblings of current folder`() {
         val actions = RecordingFilesActions()
-        val ctx = androidx.test.core.app.ApplicationProvider
-            .getApplicationContext<android.content.Context>()
+        val ctx =
+            androidx.test.core.app.ApplicationProvider
+                .getApplicationContext<android.content.Context>()
         val rootDir = File(ctx.cacheDir, "pane-${System.nanoTime()}").apply { mkdirs() }
         val docs = File(rootDir, "Docs").apply { mkdirs() }
         File(rootDir, "sibling.txt").writeText("sib")
         File(rootDir, "Other").mkdirs()
         File(rootDir, ".hidden-sibling").writeText("h")
-        val state = androidx.compose.runtime.mutableStateOf(
-            FilesUiState(
-                rootDirectory = rootDir,
-                rootDisplayName = "Pixel",
-                currentDirectory = docs,
-                directories = emptyList(),
-                files = emptyList(),
-            ),
-        )
+        val state =
+            androidx.compose.runtime.mutableStateOf(
+                FilesUiState(
+                    rootDirectory = rootDir,
+                    rootDisplayName = "Pixel",
+                    currentDirectory = docs,
+                    directories = emptyList(),
+                    files = emptyList(),
+                ),
+            )
         rule.setContent { DirectoryParentPane(state = state.value, actions = actions) }
         rule.onNodeWithText("Pixel").assertIsDisplayed()
+        val loadDeadline = System.currentTimeMillis() + 5_000
+        while (rule.onAllNodesWithText("sibling.txt").fetchSemanticsNodes().isEmpty() &&
+            System.currentTimeMillis() < loadDeadline
+        ) {
+            rule.waitForIdle()
+            Thread.sleep(20)
+        }
         rule.onNodeWithText("sibling.txt").assertIsDisplayed()
         rule.onNodeWithText("Other").assertIsDisplayed()
         // hidden sibling filtered by default

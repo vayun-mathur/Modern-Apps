@@ -1,9 +1,11 @@
 package com.vayunmathur.files.platform
 
 import android.content.Context
-import com.vayunmathur.library.log.Log
+import android.os.StatFs
 import androidx.work.WorkerParameters
 import com.vayunmathur.files.R
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.util.AppMessages
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -23,21 +25,31 @@ import java.util.zip.ZipInputStream
 private const val TAG_UNZIP = "UnzipWorker"
 
 /** Background archive extraction with a byte budget, zip-slip checks, and all-or-nothing cleanup of partial output. */
-class UnzipWorker(context: Context, params: WorkerParameters) : ProgressNotificationWorker(
-    context,
-    params,
-    channelId = "unzip_progress_channel",
-    notificationIdBase = 2,
-    channelNameRes = R.string.unzip_channel_name,
-    contentTitleRes = R.string.unzipping,
-) {
-
+class UnzipWorker(
+    context: Context,
+    params: WorkerParameters,
+) : ProgressNotificationWorker(
+        context,
+        params,
+        channelId = "unzip_progress_channel",
+        notificationIdBase = 2,
+        channelNameRes = R.string.unzip_channel_name,
+        contentTitleRes = R.string.unzipping,
+    ) {
     override suspend fun doWork(): Result {
         val zipPathString = inputData.getString("zip_path") ?: return Result.failure()
         val destPathString = inputData.getString("dest_path") ?: return Result.failure()
         // The caller checks the archive's declared size against this too, but the declaration comes
         // from the archive and can lie, so the real ceiling is enforced here as bytes are written.
-        val budget = inputData.getLong("size_budget", Long.MAX_VALUE)
+        // Fall back to the destination volume's extraction budget if no budget was passed.
+        val destDir = File(destPathString)
+        val rawBudget = inputData.getLong("size_budget", -1L)
+        val budget =
+            if (rawBudget >= 0L) {
+                rawBudget
+            } else {
+                ArchiveLimits.extractionBudget(freeBytesOf(destDir))
+            }
 
         createNotificationChannel()
         tryStartForeground(0)
@@ -48,7 +60,7 @@ class UnzipWorker(context: Context, params: WorkerParameters) : ProgressNotifica
 
         return try {
             withContext(Dispatchers.IO) {
-                extractArchive(File(zipPathString), File(destPathString), budget, extracted, createdDirs)
+                extractArchive(File(zipPathString), destDir, budget, extracted, createdDirs)
             }
             Result.success()
         } catch (e: CancellationException) {
@@ -57,19 +69,23 @@ class UnzipWorker(context: Context, params: WorkerParameters) : ProgressNotifica
         } catch (e: ArchiveTooLargeException) {
             Log.status(TAG_UNZIP, "archive exceeds its extraction budget", e)
             cleanUpPartial(extracted, createdDirs)
+            AppMessages.show(applicationContext.getString(R.string.unzip_too_large))
             Result.failure()
         } catch (e: IOException) {
             Log.status(TAG_UNZIP, "failed to extract archive", e)
             cleanUpPartial(extracted, createdDirs)
+            AppMessages.show(applicationContext.getString(R.string.unzip_failed))
             Result.failure()
         } catch (e: IllegalArgumentException) {
             // Malformed UTF-8 entry names in ZipInputStream or invalid path characters.
             Log.status(TAG_UNZIP, "failed to extract archive", e)
             cleanUpPartial(extracted, createdDirs)
+            AppMessages.show(applicationContext.getString(R.string.unzip_failed))
             Result.failure()
         } catch (e: SecurityException) {
             Log.status(TAG_UNZIP, "failed to extract archive", e)
             cleanUpPartial(extracted, createdDirs)
+            AppMessages.show(applicationContext.getString(R.string.unzip_failed))
             Result.failure()
         } finally {
             cancelNotification()
@@ -81,7 +97,7 @@ class UnzipWorker(context: Context, params: WorkerParameters) : ProgressNotifica
         destDir: File,
         budget: Long,
         extracted: MutableList<File>,
-        createdDirs: MutableList<File>
+        createdDirs: MutableList<File>,
     ) {
         val destDirCanonical = destDir.canonicalFile
         val zipFileSize = zipFile.length()
@@ -96,16 +112,17 @@ class UnzipWorker(context: Context, params: WorkerParameters) : ProgressNotifica
                     if (++entryCount > ArchiveLimits.MAX_ENTRIES) {
                         throw ArchiveTooLargeException()
                     }
-                    totalWritten = extractOneEntry(
-                        zipInputStream,
-                        destDirCanonical,
-                        entry.name,
-                        entry.isDirectory,
-                        extracted,
-                        createdDirs,
-                        budget,
-                        totalWritten
-                    )
+                    totalWritten =
+                        extractOneEntry(
+                            zipInputStream,
+                            destDirCanonical,
+                            entry.name,
+                            entry.isDirectory,
+                            extracted,
+                            createdDirs,
+                            budget,
+                            totalWritten,
+                        )
                     zipInputStream.closeEntry()
                     entry = zipInputStream.nextEntry
                 }
@@ -121,9 +138,13 @@ class UnzipWorker(context: Context, params: WorkerParameters) : ProgressNotifica
         extracted: MutableList<File>,
         createdDirs: MutableList<File>,
         budget: Long,
-        totalWritten: Long
+        totalWritten: Long,
     ): Long {
-        val entryFile = ArchiveLimits.resolveEntry(destDirCanonical, entryName) ?: return totalWritten
+        val entryFile = ArchiveLimits.resolveEntry(destDirCanonical, entryName)
+        if (entryFile == null) {
+            Log.status(TAG_UNZIP, "Skipped unsafe archive entry outside destination")
+            return totalWritten
+        }
         if (isDirectory) {
             if (entryFile.isFile) throw IOException("Archive entry is an existing file: $entryName")
             ensureDirectory(entryFile, createdDirs)
@@ -143,11 +164,12 @@ class UnzipWorker(context: Context, params: WorkerParameters) : ProgressNotifica
             throw IOException("File already exists: $entryName")
         }
         entryFile.parentFile?.let { ensureDirectory(it, createdDirs) }
-        val out = Files.newOutputStream(
-            entryFile.toPath(),
-            StandardOpenOption.CREATE_NEW,
-            StandardOpenOption.WRITE,
-        )
+        val out =
+            Files.newOutputStream(
+                entryFile.toPath(),
+                StandardOpenOption.CREATE_NEW,
+                StandardOpenOption.WRITE,
+            )
         extracted.add(entryFile)
         out.use { stream ->
             return totalWritten + copyBounded(zipInputStream, stream, budget - totalWritten)
@@ -159,7 +181,10 @@ class UnzipWorker(context: Context, params: WorkerParameters) : ProgressNotifica
      * created in [createdDirs]. Pre-existing directories are never recorded, so cleanup can
      * remove this run's folders without ever touching ones that were already there.
      */
-    private fun ensureDirectory(dir: File, createdDirs: MutableList<File>) {
+    private fun ensureDirectory(
+        dir: File,
+        createdDirs: MutableList<File>,
+    ) {
         if (dir.isDirectory) return
         val missing = mutableListOf<File>()
         var current: File? = dir
@@ -174,7 +199,10 @@ class UnzipWorker(context: Context, params: WorkerParameters) : ProgressNotifica
         }
     }
 
-    private fun cleanUpPartial(extracted: List<File>, createdDirs: List<File>) {
+    private fun cleanUpPartial(
+        extracted: List<File>,
+        createdDirs: List<File>,
+    ) {
         extracted.forEach { runCatching { it.delete() } }
         // Deepest first; delete() only succeeds on an empty directory, so anything that
         // somehow still holds content is left alone rather than emptied by force.
@@ -189,7 +217,11 @@ class UnzipWorker(context: Context, params: WorkerParameters) : ProgressNotifica
      * A plain copy would follow the entry to its end, which is exactly what a zip bomb relies on: a
      * few kilobytes of input can ask for gigabytes of output.
      */
-    private suspend fun copyBounded(input: InputStream, out: OutputStream, remaining: Long): Long {
+    private suspend fun copyBounded(
+        input: InputStream,
+        out: OutputStream,
+        remaining: Long,
+    ): Long {
         if (remaining < 0) throw ArchiveTooLargeException()
         val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
         var written = 0L
@@ -204,8 +236,20 @@ class UnzipWorker(context: Context, params: WorkerParameters) : ProgressNotifica
         return written
     }
 
+    private fun freeBytesOf(destPath: File): Long =
+        runCatching {
+            var probe: File? = destPath
+            while (probe != null && !probe.exists()) {
+                probe = probe.parentFile
+            }
+            val target = probe ?: return@runCatching 0L
+            StatFs(target.absolutePath).availableBytes
+        }.getOrDefault(0L)
+
     /** Counts compressed bytes read so the notification shows real progress. */
-    private inner class ProgressTracker(private val total: Long) {
+    private inner class ProgressTracker(
+        private val total: Long,
+    ) {
         private var bytesRead = 0L
 
         fun addBytes(count: Long) {
@@ -217,7 +261,7 @@ class UnzipWorker(context: Context, params: WorkerParameters) : ProgressNotifica
     /** Forwards reads while reporting compressed progress to [tracker]. */
     private inner class ProgressInputStream(
         input: FileInputStream,
-        private val tracker: ProgressTracker
+        private val tracker: ProgressTracker,
     ) : FilterInputStream(input) {
         override fun read(): Int {
             val byte = super.read()
@@ -225,7 +269,11 @@ class UnzipWorker(context: Context, params: WorkerParameters) : ProgressNotifica
             return byte
         }
 
-        override fun read(buffer: ByteArray, off: Int, len: Int): Int {
+        override fun read(
+            buffer: ByteArray,
+            off: Int,
+            len: Int,
+        ): Int {
             val count = super.read(buffer, off, len)
             if (count != -1) tracker.addBytes(count.toLong())
             return count

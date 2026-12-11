@@ -2,9 +2,8 @@ package com.vayunmathur.files.platform
 
 import android.app.Application
 import android.os.Environment
-import androidx.core.content.edit
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
-import com.vayunmathur.files.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.collectLatest
@@ -21,12 +20,13 @@ import java.io.File
  * Second layer of the chain (see FilesCoreModel): navigation, selection, sort, and file
  * mutations. Sort persistence stays next to the comparators it feeds.
  */
-abstract class FilesBrowseModel(application: Application) :
-    FilesCoreModel(application),
+abstract class FilesBrowseModel(
+    application: Application,
+    savedStateHandle: SavedStateHandle? = null,
+) : FilesCoreModel(application, savedStateHandle),
     SelectionActions,
     NavigationActions,
     BrowseViewActions {
-
     // ---- Selection (only valid in real FS mode) ----
     override fun clearSelection() {
         if (selectedPathsState.value.isNotEmpty()) selectedPathsState.value = emptySet()
@@ -40,11 +40,12 @@ abstract class FilesBrowseModel(application: Application) :
     override fun toggleSelection(item: FileBrowserItem) {
         if (isZipMode()) return
         val current = selectedPathsState.value
-        selectedPathsState.value = if (current.any { it.key == item.key }) {
-            current.filterNot { it.key == item.key }.toSet()
-        } else {
-            current + item
-        }
+        selectedPathsState.value =
+            if (current.any { it.key == item.key }) {
+                current.filterNot { it.key == item.key }.toSet()
+            } else {
+                current + item
+            }
     }
 
     override fun selectAll() {
@@ -54,10 +55,10 @@ abstract class FilesBrowseModel(application: Application) :
     }
 
     // ---- Sort, view mode, search ----
-    override fun setSortBy(sort: SortBy) {
-        if (sortByState.value == sort) return
-        sortByState.value = sort
-        prefs.edit { putString("sort_by", sort.name) }
+    override fun setSortBy(sortBy: SortBy) {
+        if (sortByState.value == sortBy) return
+        sortByState.value = sortBy
+        filesPrefs.sortBy = sortBy
         loadDirectory()
     }
 
@@ -68,20 +69,22 @@ abstract class FilesBrowseModel(application: Application) :
     override fun setSortAscending(ascending: Boolean) {
         if (sortAscendingState.value == ascending) return
         sortAscendingState.value = ascending
-        prefs.edit { putBoolean("sort_ascending", ascending) }
+        filesPrefs.sortAscending = ascending
         loadDirectory()
     }
 
     override fun toggleViewMode() {
         val next = if (viewModeState.value == ViewMode.LIST) ViewMode.GRID else ViewMode.LIST
         viewModeState.value = next
-        prefs.edit { putString("view_mode", next.name) }
+        filesPrefs.viewMode = next
     }
 
     override fun setSearchActive(active: Boolean) {
         isSearchActiveState.value = active
+        savedStateHandle?.set(STATE_SEARCH_ACTIVE, active)
         if (!active) {
             searchQueryState.value = ""
+            savedStateHandle?.set(STATE_SEARCH_QUERY, "")
             searchResultsState.value = emptyList()
             isSearchLoadingState.value = false
         }
@@ -89,6 +92,7 @@ abstract class FilesBrowseModel(application: Application) :
 
     override fun setSearchQuery(query: String) {
         searchQueryState.value = query
+        savedStateHandle?.set(STATE_SEARCH_QUERY, query)
     }
 
     /**
@@ -103,8 +107,11 @@ abstract class FilesBrowseModel(application: Application) :
     fun startSearchPipeline() {
         viewModelScope.launch {
             combine(
-                searchQueryState, currentDirectoryState, zipPathState,
-                categoryTitleState, showHiddenState,
+                searchQueryState,
+                currentDirectoryState,
+                zipPathState,
+                categoryTitleState,
+                showHiddenState,
             ) { query, dir, zip, category, hidden ->
                 SearchRequest(query, dir, zip != null, category != null, hidden)
             }.debounce(SEARCH_DEBOUNCE_MS)
@@ -117,9 +124,10 @@ abstract class FilesBrowseModel(application: Application) :
                     }
                     isSearchLoadingState.value = true
                     try {
-                        searchResultsState.value = withContext(Dispatchers.IO) {
-                            recursiveSearch(request.root, request.query, request.showHidden)
-                        }
+                        searchResultsState.value =
+                            withContext(Dispatchers.IO) {
+                                recursiveSearch(request.root, request.query, request.showHidden)
+                            }
                     } finally {
                         isSearchLoadingState.value = false
                     }
@@ -130,7 +138,7 @@ abstract class FilesBrowseModel(application: Application) :
     override fun toggleHidden() {
         val next = !showHiddenState.value
         showHiddenState.value = next
-        prefs.edit { putBoolean("show_hidden", next) }
+        filesPrefs.showHidden = next
         loadDirectory()
     }
 
@@ -145,10 +153,8 @@ abstract class FilesBrowseModel(application: Application) :
             sortByState.value = SortBy.DATE
             sortAscendingState.value = false
         } else {
-            sortByState.value = runCatching {
-                SortBy.valueOf(prefs.getString("sort_by", null) ?: "NAME")
-            }.getOrDefault(SortBy.NAME)
-            sortAscendingState.value = prefs.getBoolean("sort_ascending", true)
+            sortByState.value = filesPrefs.sortBy
+            sortAscendingState.value = filesPrefs.sortAscending
         }
     }
 
@@ -164,7 +170,7 @@ abstract class FilesBrowseModel(application: Application) :
     }
 
     fun setNotificationsPrompted() {
-        prefs.edit { putBoolean("has_prompted_notifications", true) }
+        filesPrefs.hasPromptedNotifications = true
         setNotificationsPromptedState()
     }
 
@@ -223,7 +229,10 @@ abstract class FilesBrowseModel(application: Application) :
     }
 
     /** Loads a location inside an archive. Called by the navigation layer for a `Route.Zip`. */
-    override fun showZip(zip: File, internalPath: String) {
+    override fun showZip(
+        zip: File,
+        internalPath: String,
+    ) {
         categoryTitleState.value = null
         currentCategoryState.value = null
         zipPathState.value = zip

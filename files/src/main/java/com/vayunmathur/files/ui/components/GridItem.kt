@@ -13,6 +13,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -32,13 +34,14 @@ fun GridItem(
     subtitle: String? = null,
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .background(
-                if (isSelected) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent
-            )
-            .padding(8.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .semantics(mergeDescendants = true) { selected = isSelected }
+                .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+                .background(
+                    if (isSelected) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent,
+                ).padding(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) {

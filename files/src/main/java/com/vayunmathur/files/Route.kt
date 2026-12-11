@@ -25,14 +25,18 @@ sealed interface Route : NavKey {
 
     /** A folder on the real filesystem. One entry per level. */
     @Serializable
-    data class Directory(val path: String) : Route
+    data class Directory(
+        val path: String,
+    ) : Route
 
     /**
      * A flat, cross-directory listing - every image on the device, say - so it has no parent folder
      * to go up to and always sits directly on top of [Home].
      */
     @Serializable
-    data class Category(val category: FileCategory) : Route
+    data class Category(
+        val category: FileCategory,
+    ) : Route
 
     /**
      * The system trash. Like [Category], a flat listing with no parent folder, so it always
@@ -46,15 +50,23 @@ sealed interface Route : NavKey {
      * within it, so Back walks out of the archive the same way it walks up a directory.
      */
     @Serializable
-    data class Zip(val zipPath: String, val internalPath: String = "") : Route
+    data class Zip(
+        val zipPath: String,
+        val internalPath: String = "",
+    ) : Route
 
     /** Archive-name dialog over a directory/category/zip listing: the prefilled name for the current selection. */
     @Serializable
-    data class ArchiveDialog(val initialName: String) : Route
+    data class ArchiveDialog(
+        val initialName: String,
+    ) : Route
 
     /** Rename dialog for the selected item identified by [itemKey]; [itemName] seeds the field. */
     @Serializable
-    data class RenameDialog(val itemKey: String, val itemName: String) : Route
+    data class RenameDialog(
+        val itemKey: String,
+        val itemName: String,
+    ) : Route
 
     /** New-folder name dialog over the current listing. */
     @Serializable
@@ -66,7 +78,10 @@ sealed interface Route : NavKey {
 
     /** Properties dialog for the selected item identified by [itemKey]. */
     @Serializable
-    data class PropertiesDialog(val itemKey: String, val itemName: String) : Route
+    data class PropertiesDialog(
+        val itemKey: String,
+        val itemName: String,
+    ) : Route
 
     /** Empty-trash confirmation dialog over [Trash]. */
     @Serializable
@@ -78,7 +93,9 @@ sealed interface Route : NavKey {
      * dismissing settles that pending state in the view model.
      */
     @Serializable
-    data class PermanentDeleteDialog(val count: Int) : Route
+    data class PermanentDeleteDialog(
+        val count: Int,
+    ) : Route
 
     /**
      * Notification-permission rationale dialog. Pushed once by the navigation layer when files
@@ -89,20 +106,23 @@ sealed interface Route : NavKey {
 
     /** True for modal dialog destinations stacked over a content page. */
     val isDialog: Boolean
-        get() = when (this) {
-            Loading,
-            Home,
-            is Directory,
-            is Category,
-            Trash,
-            is Zip -> false
-            is ArchiveDialog,
-            is RenameDialog,
-            NewFolderDialog,
-            NewFileDialog,
-            is PropertiesDialog,
-            EmptyTrashDialog,
-            is PermanentDeleteDialog,
-            EnableNotificationsDialog -> true
-        }
+        get() =
+            when (this) {
+                Loading,
+                Home,
+                is Directory,
+                is Category,
+                Trash,
+                is Zip,
+                -> false
+                is ArchiveDialog,
+                is RenameDialog,
+                NewFolderDialog,
+                NewFileDialog,
+                is PropertiesDialog,
+                EmptyTrashDialog,
+                is PermanentDeleteDialog,
+                EnableNotificationsDialog,
+                -> true
+            }
 }

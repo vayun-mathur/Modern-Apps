@@ -33,7 +33,10 @@ class SeedEditorFile : TestRule {
         lateinit var dir: File
     }
 
-    override fun apply(base: Statement, description: Description): Statement =
+    override fun apply(
+        base: Statement,
+        description: Description,
+    ): Statement =
         object : Statement() {
             override fun evaluate() {
                 val ctx = ApplicationProvider.getApplicationContext<Context>()
@@ -49,23 +52,25 @@ class SeedEditorFile : TestRule {
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w812dp-h1280dp")
 class TextEditorComposeTest {
+    private val intent =
+        Intent(Intent.ACTION_VIEW).apply {
+            component =
+                ComponentName(
+                    "com.vayunmathur.files",
+                    "com.vayunmathur.files.ui.TextEditorActivity",
+                )
+            data = Uri.parse("content://testdocs/note.txt")
+        }
 
-    private val intent = Intent(Intent.ACTION_VIEW).apply {
-        component = ComponentName(
-            "com.vayunmathur.files",
-            "com.vayunmathur.files.ui.TextEditorActivity",
+    val rule =
+        AndroidComposeTestRule(
+            ActivityScenarioRule<TextEditorActivity>(intent),
+            activityProvider = { r ->
+                var found: TextEditorActivity? = null
+                r.scenario.onActivity { found = it }
+                checkNotNull(found)
+            },
         )
-        data = Uri.parse("content://testdocs/note.txt")
-    }
-
-    val rule = AndroidComposeTestRule(
-        ActivityScenarioRule<TextEditorActivity>(intent),
-        activityProvider = { r ->
-            var found: TextEditorActivity? = null
-            r.scenario.onActivity { found = it }
-            checkNotNull(found)
-        },
-    )
 
     @get:Rule
     val chain: TestRule = RuleChain.outerRule(SeedEditorFile()).around(rule)
@@ -90,8 +95,13 @@ class TextEditorComposeTest {
         rule.onAllNodes(hasClickAction())[topBar.last().index].performClick()
         rule.onNodeWithText("hello editor").performTextInput(" updated")
         rule.onAllNodes(hasClickAction())[
-            rule.onAllNodes(hasClickAction()).fetchSemanticsNodes().withIndex()
-                .filter { it.value.positionInRoot.y < 120f }.last().index,
+            rule
+                .onAllNodes(hasClickAction())
+                .fetchSemanticsNodes()
+                .withIndex()
+                .filter { it.value.positionInRoot.y < 120f }
+                .last()
+                .index,
         ].performClick()
         // save runs on IO; poll the file
         val saveDeadline = System.currentTimeMillis() + 10_000

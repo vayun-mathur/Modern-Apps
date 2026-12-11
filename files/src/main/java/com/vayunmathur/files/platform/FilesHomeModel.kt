@@ -2,9 +2,10 @@ package com.vayunmathur.files.platform
 
 import android.app.Application
 import android.os.StatFs
-import androidx.core.content.edit
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.vayunmathur.files.R
+import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -12,21 +13,24 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.io.File
 
+private const val TAG_HOME = "FilesHome"
+
 /**
  * Home-screen state (storage meter, recents, bookmarks, categories) behind [FilesViewModel],
  * as a layer of the chain (see FilesCoreModel) so the ViewModel stays under the function cap.
  */
-abstract class FilesHomeModel(application: Application) :
-    FilesShareModel(application),
+abstract class FilesHomeModel(
+    application: Application,
+    savedStateHandle: SavedStateHandle? = null,
+) : FilesShareModel(application, savedStateHandle),
     HomeActions {
-
     internal val storageState = MutableStateFlow<StorageInfo?>(null)
     val storage: StateFlow<StorageInfo?> = storageState.asStateFlow()
 
     internal val recentsState = MutableStateFlow<List<FileBrowserItem>>(emptyList())
     val recents: StateFlow<List<FileBrowserItem>> = recentsState.asStateFlow()
 
-    internal val bookmarksState = MutableStateFlow(loadBookmarks())
+    internal val bookmarksState = MutableStateFlow<List<FileBrowserItem>>(emptyList())
     val bookmarks: StateFlow<List<FileBrowserItem>> = bookmarksState.asStateFlow()
 
     private val hasLoadedState = MutableStateFlow(false)
@@ -81,18 +85,20 @@ abstract class FilesHomeModel(application: Application) :
 
     override fun addBookmark(item: FileBrowserItem) {
         val path = item.realFile ?: return
-        val set = (prefs.getStringSet("bookmarks", emptySet()) ?: emptySet()).toMutableSet()
-        set.add(path.absolutePath)
-        prefs.edit { putStringSet("bookmarks", set) }
-        bookmarksState.value = loadBookmarks()
+        filesPrefs.addBookmark(path.absolutePath)
+        bookmarksState.value =
+            (
+                bookmarksState.value.filterNot { it.realFile?.absolutePath == path.absolutePath } + item
+            ).sortedBy { it.name.lowercase() }
         emit(getApplication<Application>().getString(R.string.bookmark_added))
     }
 
     override fun removeBookmark(path: File) {
-        val set = (prefs.getStringSet("bookmarks", emptySet()) ?: emptySet()).toMutableSet()
-        set.remove(path.absolutePath)
-        prefs.edit { putStringSet("bookmarks", set) }
-        bookmarksState.value = loadBookmarks()
+        filesPrefs.removeBookmark(path.absolutePath)
+        bookmarksState.value =
+            bookmarksState.value.filterNot {
+                it.realFile?.absolutePath == path.absolutePath
+            }
     }
 
     /** Clears category/zip state before a home-screen reload. */
@@ -103,23 +109,27 @@ abstract class FilesHomeModel(application: Application) :
         zipInternalPathState.value = ""
     }
 
-    private fun loadBookmarks(): List<FileBrowserItem> = loadBookmarkItems(prefs)
+    private fun loadBookmarks(): List<FileBrowserItem> = loadBookmarkItems(filesPrefs.bookmarks)
 
-    private fun readStorage(): StorageInfo = try {
-        val stat = StatFs(rootDirectory.absolutePath)
-        StorageInfo(totalBytes = stat.totalBytes, freeBytes = stat.availableBytes)
-    } catch (_: IllegalArgumentException) {
-        StorageInfo(0, 0)
-    } catch (_: SecurityException) {
-        StorageInfo(0, 0)
-    }
+    private fun readStorage(): StorageInfo =
+        try {
+            val stat = StatFs(rootDirectory.absolutePath)
+            StorageInfo(totalBytes = stat.totalBytes, freeBytes = stat.availableBytes)
+        } catch (e: IllegalArgumentException) {
+            Log.status(TAG_HOME, "Could not stat external storage", e)
+            StorageInfo(0, 0)
+        } catch (e: SecurityException) {
+            Log.status(TAG_HOME, "Permission denied reading storage stats", e)
+            StorageInfo(0, 0)
+        }
 }
 
 /** Label for a home-screen category shortcut. */
-internal fun categoryLabel(category: FileCategory): Int = when (category) {
-    FileCategory.IMAGES -> R.string.cat_images
-    FileCategory.VIDEOS -> R.string.cat_videos
-    FileCategory.AUDIO -> R.string.cat_audio
-    FileCategory.DOCUMENTS -> R.string.cat_documents
-    FileCategory.DOWNLOADS -> R.string.cat_downloads
-}
+internal fun categoryLabel(category: FileCategory): Int =
+    when (category) {
+        FileCategory.IMAGES -> R.string.cat_images
+        FileCategory.VIDEOS -> R.string.cat_videos
+        FileCategory.AUDIO -> R.string.cat_audio
+        FileCategory.DOCUMENTS -> R.string.cat_documents
+        FileCategory.DOWNLOADS -> R.string.cat_downloads
+    }

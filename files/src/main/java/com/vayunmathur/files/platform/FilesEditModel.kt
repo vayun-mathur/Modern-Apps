@@ -1,6 +1,7 @@
 package com.vayunmathur.files.platform
 
 import android.app.Application
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.vayunmathur.files.R
 import kotlinx.coroutines.Dispatchers
@@ -15,12 +16,16 @@ import java.io.IOException
  * Each operation guards against zip mode up front — the browser is read-only inside archives —
  * then runs on IO and refreshes the listing.
  */
-abstract class FilesEditModel(application: Application) :
-    FilesBrowseModel(application),
+abstract class FilesEditModel(
+    application: Application,
+    savedStateHandle: SavedStateHandle? = null,
+) : FilesBrowseModel(application, savedStateHandle),
     EditActions,
     CreateActions {
-
-    internal fun createDestination(trimmedName: String, mkdir: Boolean) {
+    internal fun createDestination(
+        trimmedName: String,
+        mkdir: Boolean,
+    ) {
         // The dialog passes raw text, which may contain separators: keep the
         // creation inside the current folder, the same rule rename, archive
         // and the share paths enforce via sanitizedFileName. A blank name or
@@ -53,7 +58,10 @@ abstract class FilesEditModel(application: Application) :
         createDestination(name.trim(), mkdir = false)
     }
 
-    override fun rename(item: FileBrowserItem, newName: String) {
+    override fun rename(
+        item: FileBrowserItem,
+        newName: String,
+    ) {
         if (isZipMode()) return
         // The dialog passes raw text, which may contain separators: keep the
         // rename inside the item's own folder, the same rule the create and
@@ -89,31 +97,44 @@ abstract class FilesEditModel(application: Application) :
         pendingPermanentDeleteState.value = null
     }
 
-    override fun moveInto(sources: List<File>, target: File) {
+    override fun moveInto(
+        sources: List<File>,
+        target: File,
+    ) {
         if (isZipMode()) return
-        if (!target.isDirectory) return
         // Don't move a folder into itself or a descendant (including via symlinks).
         moveFiles(sources, target) { source ->
             !sameParentDir(source, target) && !target.isSameOrDescendantOf(source)
         }
     }
 
-    override fun moveToBreadcrumb(sources: List<File>, target: File) {
-        if (isZipMode() || !target.isDirectory) return
+    override fun moveToBreadcrumb(
+        sources: List<File>,
+        target: File,
+    ) {
+        if (isZipMode()) return
         moveFiles(sources, target) { source ->
             !sameParentDir(source, target) && !target.isSameOrDescendantOf(source)
         }
     }
 
-    private fun sameParentDir(source: File, target: File): Boolean {
+    private fun sameParentDir(
+        source: File,
+        target: File,
+    ): Boolean {
         val srcParent = source.parentFile ?: return false
         val srcCanon = runCatching { srcParent.canonicalFile }.getOrDefault(srcParent.absoluteFile)
         val dstCanon = runCatching { target.canonicalFile }.getOrDefault(target.absoluteFile)
         return srcCanon == dstCanon
     }
 
-    private fun moveFiles(sources: List<File>, target: File, canMove: (File) -> Boolean) {
+    private fun moveFiles(
+        sources: List<File>,
+        target: File,
+        canMove: (File) -> Boolean,
+    ) {
         viewModelScope.launch(Dispatchers.IO) {
+            if (!target.isDirectory) return@launch
             var movedAny = false
             var lastError: IOException? = null
             var lastSecurityError: SecurityException? = null

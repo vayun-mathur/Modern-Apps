@@ -1,8 +1,5 @@
 package com.vayunmathur.files.ui
 
-import com.vayunmathur.files.ui.dialogs.NameDialog
-import com.vayunmathur.files.ui.dialogs.PermanentDeleteDialog
-
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
@@ -11,12 +8,13 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.longClick
 import com.vayunmathur.files.platform.FileBrowserItem
 import com.vayunmathur.files.platform.FilesActions
 import com.vayunmathur.files.platform.FilesUiState
 import com.vayunmathur.files.platform.SortBy
 import com.vayunmathur.files.platform.ViewMode
+import com.vayunmathur.files.ui.dialogs.NameDialog
+import com.vayunmathur.files.ui.dialogs.PermanentDeleteDialog
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -27,84 +25,267 @@ import kotlin.test.assertTrue
 
 class RecordingFilesActions : FilesActions {
     val calls = mutableListOf<String>()
-    override fun clearSelection() { calls += "clearSelection" }
-    override fun addToSelection(item: FileBrowserItem) { calls += "add:${item.name}" }
-    override fun toggleSelection(item: FileBrowserItem) { calls += "toggle:${item.name}" }
-    override fun selectAll() { calls += "selectAll" }
-    override fun navigateTo(path: File) { calls += "nav:${path.name}" }
-    override fun navigateIntoZipDir(dirName: String) { calls += "zipDir:$dirName" }
-    override fun navigateToZipInternalPath(fullInternalPath: String) { calls += "zipPath:$fullInternalPath" }
-    override fun navigateToZipParentRealFolder(target: File) { calls += "zipParent:${target.name}" }
-    override fun showZip(zip: File, internalPath: String) { calls += "showZip" }
-    override fun showTrash() { calls += "showTrash" }
-    override fun handleBack(): Boolean { calls += "back"; return true }
-    override fun rename(item: FileBrowserItem, newName: String) { calls += "rename:${item.name}->$newName" }
-    override fun deleteSelection() { calls += "deleteSelection" }
-    override fun confirmPermanentDelete() { calls += "confirmPD" }
-    override fun dismissPermanentDelete() { calls += "dismissPD" }
-    override fun moveInto(sources: List<File>, target: File) { calls += "moveInto:${target.name}" }
-    override fun moveToBreadcrumb(sources: List<File>, target: File) { calls += "crumbMove:${target.name}" }
-    override fun openFile(item: FileBrowserItem) { calls += "open:${item.name}" }
-    override fun openWith(item: FileBrowserItem) { calls += "openWith:${item.name}" }
-    override fun installApk(item: FileBrowserItem) { calls += "apk:${item.name}" }
-    override fun shareSelection() { calls += "share" }
-    override fun onApkInstallPermissionResult() { calls += "apkResult" }
-    override fun openZipFile(item: FileBrowserItem) { calls += "openZip:${item.name}" }
-    override fun archive(archiveName: String) { calls += "archive:$archiveName" }
-    override fun saveIncomingUris() { calls += "saveUris" }
-    override fun unzip(zipItem: FileBrowserItem, destPath: File) { calls += "unzip" }
-    override fun setSortBy(sortBy: SortBy) { calls += "sort:$sortBy" }
-    override fun toggleSortDirection() { calls += "sortDir" }
-    override fun setSortAscending(ascending: Boolean) { calls += "sortAsc:$ascending" }
-    override fun toggleViewMode() { calls += "viewMode" }
-    override fun toggleHidden() { calls += "hidden" }
-    override fun setSearchActive(active: Boolean) { calls += "searchActive:$active" }
-    override fun setSearchQuery(query: String) { calls += "query:$query" }
-    override fun copySelection() { calls += "copy" }
-    override fun cutSelection() { calls += "cut" }
-    override fun pasteHere() { calls += "paste" }
-    override fun clearClipboard() { calls += "clearClip" }
-    override fun createFolder(name: String) { calls += "folder:$name" }
-    override fun createFile(name: String) { calls += "file:$name" }
-    override fun goHome() { calls += "home" }
-    override fun openInternalStorage() { calls += "storage" }
-    override fun openCategory(category: com.vayunmathur.files.platform.FileCategory) { calls += "cat:$category" }
-    override fun openBookmark(path: File) { calls += "bookmark:${path.name}" }
-    override fun addBookmark(item: FileBrowserItem) { calls += "addBm:${item.name}" }
-    override fun removeBookmark(path: File) { calls += "removeBm:${path.name}" }
-    override fun openTrash() { calls += "trash" }
-    override fun toggleTrashSelection(item: FileBrowserItem) { calls += "trashToggle:${item.name}" }
-    override fun clearTrashSelection() { calls += "trashClear" }
-    override fun restoreTrashSelection() { calls += "trashRestore" }
-    override fun deleteForeverTrashSelection() { calls += "trashDelete" }
-    override fun emptyTrash() { calls += "trashEmpty" }
-    override fun onTrashConsentResult(granted: Boolean) { calls += "trashConsent:$granted" }
-    override fun showMessage(message: String) { calls += "msg:$message" }
+
+    override fun clearSelection() {
+        calls += "clearSelection"
+    }
+
+    override fun addToSelection(item: FileBrowserItem) {
+        calls += "add:${item.name}"
+    }
+
+    override fun toggleSelection(item: FileBrowserItem) {
+        calls += "toggle:${item.name}"
+    }
+
+    override fun selectAll() {
+        calls += "selectAll"
+    }
+
+    override fun navigateTo(path: File) {
+        calls += "nav:${path.name}"
+    }
+
+    override fun navigateIntoZipDir(dirName: String) {
+        calls += "zipDir:$dirName"
+    }
+
+    override fun navigateToZipInternalPath(fullInternalPath: String) {
+        calls += "zipPath:$fullInternalPath"
+    }
+
+    override fun navigateToZipParentRealFolder(target: File) {
+        calls += "zipParent:${target.name}"
+    }
+
+    override fun showZip(
+        zip: File,
+        internalPath: String,
+    ) {
+        calls += "showZip"
+    }
+
+    override fun showTrash() {
+        calls += "showTrash"
+    }
+
+    override fun handleBack(): Boolean {
+        calls += "back"
+        return true
+    }
+
+    override fun rename(
+        item: FileBrowserItem,
+        newName: String,
+    ) {
+        calls += "rename:${item.name}->$newName"
+    }
+
+    override fun deleteSelection() {
+        calls += "deleteSelection"
+    }
+
+    override fun confirmPermanentDelete() {
+        calls += "confirmPD"
+    }
+
+    override fun dismissPermanentDelete() {
+        calls += "dismissPD"
+    }
+
+    override fun moveInto(
+        sources: List<File>,
+        target: File,
+    ) {
+        calls += "moveInto:${target.name}"
+    }
+
+    override fun moveToBreadcrumb(
+        sources: List<File>,
+        target: File,
+    ) {
+        calls += "crumbMove:${target.name}"
+    }
+
+    override fun openFile(item: FileBrowserItem) {
+        calls += "open:${item.name}"
+    }
+
+    override fun openWith(item: FileBrowserItem) {
+        calls += "openWith:${item.name}"
+    }
+
+    override fun installApk(item: FileBrowserItem) {
+        calls += "apk:${item.name}"
+    }
+
+    override fun shareSelection() {
+        calls += "share"
+    }
+
+    override fun onApkInstallPermissionResult() {
+        calls += "apkResult"
+    }
+
+    override fun openZipFile(item: FileBrowserItem) {
+        calls += "openZip:${item.name}"
+    }
+
+    override fun archive(archiveName: String) {
+        calls += "archive:$archiveName"
+    }
+
+    override fun saveIncomingUris() {
+        calls += "saveUris"
+    }
+
+    override fun unzip(
+        zipItem: FileBrowserItem,
+        destPath: File,
+    ) {
+        calls += "unzip"
+    }
+
+    override fun setSortBy(sortBy: SortBy) {
+        calls += "sort:$sortBy"
+    }
+
+    override fun toggleSortDirection() {
+        calls += "sortDir"
+    }
+
+    override fun setSortAscending(ascending: Boolean) {
+        calls += "sortAsc:$ascending"
+    }
+
+    override fun toggleViewMode() {
+        calls += "viewMode"
+    }
+
+    override fun toggleHidden() {
+        calls += "hidden"
+    }
+
+    override fun setSearchActive(active: Boolean) {
+        calls += "searchActive:$active"
+    }
+
+    override fun setSearchQuery(query: String) {
+        calls += "query:$query"
+    }
+
+    override fun copySelection() {
+        calls += "copy"
+    }
+
+    override fun cutSelection() {
+        calls += "cut"
+    }
+
+    override fun pasteHere() {
+        calls += "paste"
+    }
+
+    override fun clearClipboard() {
+        calls += "clearClip"
+    }
+
+    override fun createFolder(name: String) {
+        calls += "folder:$name"
+    }
+
+    override fun createFile(name: String) {
+        calls += "file:$name"
+    }
+
+    override fun goHome() {
+        calls += "home"
+    }
+
+    override fun openInternalStorage() {
+        calls += "storage"
+    }
+
+    override fun openCategory(category: com.vayunmathur.files.platform.FileCategory) {
+        calls += "cat:$category"
+    }
+
+    override fun openBookmark(path: File) {
+        calls += "bookmark:${path.name}"
+    }
+
+    override fun addBookmark(item: FileBrowserItem) {
+        calls += "addBm:${item.name}"
+    }
+
+    override fun removeBookmark(path: File) {
+        calls += "removeBm:${path.name}"
+    }
+
+    override fun openTrash() {
+        calls += "trash"
+    }
+
+    override fun toggleTrashSelection(item: FileBrowserItem) {
+        calls += "trashToggle:${item.name}"
+    }
+
+    override fun clearTrashSelection() {
+        calls += "trashClear"
+    }
+
+    override fun restoreTrashSelection() {
+        calls += "trashRestore"
+    }
+
+    override fun deleteForeverTrashSelection() {
+        calls += "trashDelete"
+    }
+
+    override fun emptyTrash() {
+        calls += "trashEmpty"
+    }
+
+    override fun onTrashConsentResult(granted: Boolean) {
+        calls += "trashConsent:$granted"
+    }
+
+    override fun showMessage(message: String) {
+        calls += "msg:$message"
+    }
 }
 
 @RunWith(RobolectricTestRunner::class)
 class DirectoryScreenTest {
-
     @get:Rule val rule = createComposeRule()
 
     private val root = File("/storage/emulated/0")
-    private fun dirItem(name: String, parent: File = root) =
-        FileBrowserItem(name, true, null, File(parent, name), null, File(parent, name).absolutePath)
-    private fun fileItem(name: String, parent: File = root, size: Long = 12) =
-        FileBrowserItem(name, false, size, File(parent, name), null, File(parent, name).absolutePath)
 
-    private fun baseState(block: FilesUiState.() -> FilesUiState = { this }) = FilesUiState(
-        rootDirectory = root,
-        rootDisplayName = "Pixel",
-        currentDirectory = File(root, "Docs"),
-        directories = listOf(dirItem("subfolder", File(root, "Docs"))),
-        files = listOf(
-            fileItem("notes.txt", File(root, "Docs")),
-            fileItem("bundle.zip", File(root, "Docs")),
-            fileItem("app.apk", File(root, "Docs")),
-            fileItem("photo.png", File(root, "Docs")),
-        ),
-    ).block()
+    private fun dirItem(
+        name: String,
+        parent: File = root,
+    ) = FileBrowserItem(name, true, null, File(parent, name), null, File(parent, name).absolutePath)
+
+    private fun fileItem(
+        name: String,
+        parent: File = root,
+        size: Long = 12,
+    ) = FileBrowserItem(name, false, size, File(parent, name), null, File(parent, name).absolutePath)
+
+    private fun baseState(block: FilesUiState.() -> FilesUiState = { this }) =
+        FilesUiState(
+            rootDirectory = root,
+            rootDisplayName = "Pixel",
+            currentDirectory = File(root, "Docs"),
+            directories = listOf(dirItem("subfolder", File(root, "Docs"))),
+            files =
+                listOf(
+                    fileItem("notes.txt", File(root, "Docs")),
+                    fileItem("bundle.zip", File(root, "Docs")),
+                    fileItem("app.apk", File(root, "Docs")),
+                    fileItem("photo.png", File(root, "Docs")),
+                ),
+        ).block()
 
     @Test
     fun `list screen renders breadcrumbs and items and clicks route correctly`() {
@@ -133,13 +314,18 @@ class DirectoryScreenTest {
         val actions = RecordingFilesActions()
         val selected = androidx.compose.runtime.mutableStateOf(baseState())
         rule.setContent { DirectoryScreen(state = selected.value, actions = actions) }
-        rule.onNodeWithText("notes.txt").performTouchInput { down(center); advanceEventTime(700); up() }
+        rule.onNodeWithText("notes.txt").performTouchInput {
+            down(center)
+            advanceEventTime(700)
+            up()
+        }
         assertTrue(actions.calls.contains("toggle:notes.txt"))
         // with a selection showing, clicking any item toggles instead of opening
         rule.runOnIdle {
-            selected.value = baseState().copy(
-                selectedPaths = setOf(fileItem("notes.txt", File(root, "Docs"))),
-            )
+            selected.value =
+                baseState().copy(
+                    selectedPaths = setOf(fileItem("notes.txt", File(root, "Docs"))),
+                )
         }
         rule.onNodeWithText("bundle.zip").performClick()
         assertTrue(actions.calls.contains("toggle:bundle.zip"))
@@ -172,9 +358,10 @@ class DirectoryScreenTest {
     @Test
     fun `search active filters by query and field reports typing`() {
         val actions = RecordingFilesActions()
-        val state = androidx.compose.runtime.mutableStateOf(
-            baseState().copy(isSearchActive = true, searchQuery = ""),
-        )
+        val state =
+            androidx.compose.runtime.mutableStateOf(
+                baseState().copy(isSearchActive = true, searchQuery = ""),
+            )
         rule.setContent { DirectoryScreen(state = state.value, actions = actions) }
         rule.onNodeWithText("Search").assertIsDisplayed()
         rule.onNodeWithText("notes.txt").assertIsDisplayed()
@@ -200,23 +387,27 @@ class DirectoryScreenTest {
     @Test
     fun `category and zip states render their titles`() {
         val actions = RecordingFilesActions()
-        val state = androidx.compose.runtime.mutableStateOf(
-            baseState().copy(categoryTitle = "Images"),
-        )
+        val state =
+            androidx.compose.runtime.mutableStateOf(
+                baseState().copy(categoryTitle = "Images"),
+            )
         rule.setContent { DirectoryScreen(state = state.value, actions = actions) }
         rule.onNodeWithText("Images").assertIsDisplayed()
         rule.runOnIdle {
-            state.value = baseState().copy(
-                categoryTitle = null,
-                zipPath = File(root, "Docs/bundle.zip"),
-                zipInternalPath = "docs/inner",
-                directories = listOf(
-                    FileBrowserItem("innerDir", true, null, null, "docs/innerDir", "zip:docs/innerDir"),
-                ),
-                files = listOf(
-                    FileBrowserItem("zipped.txt", false, 5, null, "docs/zipped.txt", "zip:docs/zipped.txt"),
-                ),
-            )
+            state.value =
+                baseState().copy(
+                    categoryTitle = null,
+                    zipPath = File(root, "Docs/bundle.zip"),
+                    zipInternalPath = "docs/inner",
+                    directories =
+                        listOf(
+                            FileBrowserItem("innerDir", true, null, null, "docs/innerDir", "zip:docs/innerDir"),
+                        ),
+                    files =
+                        listOf(
+                            FileBrowserItem("zipped.txt", false, 5, null, "docs/zipped.txt", "zip:docs/zipped.txt"),
+                        ),
+                )
         }
         rule.onNodeWithText("bundle.zip").assertIsDisplayed()
         rule.onNodeWithText("inner").assertIsDisplayed()
@@ -318,11 +509,15 @@ class DirectoryScreenTest {
         val stage = androidx.compose.runtime.mutableIntStateOf(0)
         rule.setContent {
             when (stage.intValue) {
-                0 -> NameDialog(
-                    title = "New folder", label = "Folder name", initial = "",
-                    confirmLabel = "Create",
-                    onConfirm = { confirmed = it }, onDismiss = { dismissed = true },
-                )
+                0 ->
+                    NameDialog(
+                        title = "New folder",
+                        label = "Folder name",
+                        initial = "",
+                        confirmLabel = "Create",
+                        onConfirm = { confirmed = it },
+                        onDismiss = { dismissed = true },
+                    )
                 1 -> PermanentDeleteDialog(count = 3, onConfirm = {}, onDismiss = { dismissed = true })
                 else -> SectionHeader("A section")
             }
@@ -340,22 +535,35 @@ class DirectoryScreenTest {
 
     @Test
     fun `file leading icons render for each file kind`() {
-        val names = listOf(
-            "a.jpg", "b.mp4", "c.mp3", "d.pdf", "e.zip", "f.apk", "g.kt", "h.bin", "plain.txt",
-        )
+        val names =
+            listOf(
+                "a.jpg",
+                "b.mp4",
+                "c.mp3",
+                "d.pdf",
+                "e.zip",
+                "f.apk",
+                "g.kt",
+                "h.bin",
+                "plain.txt",
+            )
         rule.setContent {
             Column {
                 names.forEach { n ->
                     FileLeading(
                         item = FileBrowserItem(n, false, 1, null, null, n),
                         isSelected = false,
-                        sizeDp = androidx.compose.ui.unit.Dp(40f),
+                        sizeDp =
+                            androidx.compose.ui.unit
+                                .Dp(40f),
                     )
                 }
                 FileLeading(
                     item = FileBrowserItem("folder", true, null, null, null, "folder"),
                     isSelected = true,
-                    sizeDp = androidx.compose.ui.unit.Dp(40f),
+                    sizeDp =
+                        androidx.compose.ui.unit
+                            .Dp(40f),
                 )
             }
         }
@@ -365,16 +573,19 @@ class DirectoryScreenTest {
     @Test
     fun `recursive search results render flattened with parent subtitles`() {
         val actions = RecordingFilesActions()
-        val hit = com.vayunmathur.files.platform.FilesSearchHit(
-            fileItem("deep-report.txt", File(root, "Docs/inner")),
-            parentSubtitle = "Docs/inner",
-        )
+        val hit =
+            com.vayunmathur.files.platform.FilesSearchHit(
+                fileItem("deep-report.txt", File(root, "Docs/inner")),
+                parentSubtitle = "Docs/inner",
+            )
         rule.setContent {
             DirectoryScreen(
-                state = baseState().copy(
-                    isSearchActive = true, searchQuery = "report",
-                    searchResults = listOf(hit),
-                ),
+                state =
+                    baseState().copy(
+                        isSearchActive = true,
+                        searchQuery = "report",
+                        searchResults = listOf(hit),
+                    ),
                 actions = actions,
             )
         }
@@ -389,10 +600,12 @@ class DirectoryScreenTest {
         val actions = RecordingFilesActions()
         rule.setContent {
             DirectoryScreen(
-                state = baseState().copy(
-                    isSearchActive = true, searchQuery = "zzznothing",
-                    searchResults = emptyList(),
-                ),
+                state =
+                    baseState().copy(
+                        isSearchActive = true,
+                        searchQuery = "zzznothing",
+                        searchResults = emptyList(),
+                    ),
                 actions = actions,
             )
         }

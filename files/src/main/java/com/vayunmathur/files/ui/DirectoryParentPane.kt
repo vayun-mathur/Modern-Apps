@@ -3,15 +3,18 @@ package com.vayunmathur.files.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -26,7 +29,10 @@ import com.vayunmathur.files.ui.components.GridItem
 import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.MaterialTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
+import androidx.compose.foundation.lazy.grid.items as gridItems
 
 /**
  * The parent folder listed beside the current one on expanded windows.
@@ -86,14 +92,20 @@ fun DirectoryParentPane(
         return
     }
 
-    val siblings = remember(
-        parent.absolutePath, showHidden, sortBy, sortAscending
+    val loadedSiblings by produceState<List<FileBrowserItem>?>(
+        initialValue = null,
+        key1 = parent.absolutePath,
+        key2 = showHidden,
+        key3 = sortBy to sortAscending,
     ) {
-        val all = parent.listFiles()?.toList().orEmpty()
-        val visible = if (showHidden) all else all.filterNot { it.name.startsWith(".") }
-        val (dirs, files) = visible.map { it.toSiblingItem() }.partition { it.isDirectory }
-        sortSiblings(dirs, sortBy, sortAscending) +
-            sortSiblings(files, sortBy, sortAscending)
+        value =
+            withContext(Dispatchers.IO) {
+                val all = parent.listFiles()?.toList().orEmpty()
+                val visible = if (showHidden) all else all.filterNot { it.name.startsWith(".") }
+                val (dirs, files) = visible.map { it.toSiblingItem() }.partition { it.isDirectory }
+                sortSiblings(dirs, sortBy, sortAscending) +
+                    sortSiblings(files, sortBy, sortAscending)
+            }
     }
 
     val onSiblingClick: (FileBrowserItem) -> Unit = { child ->
@@ -111,15 +123,21 @@ fun DirectoryParentPane(
     }
 
     val header = if (parent.absolutePath == root.absolutePath) rootDisplayName else parent.name
+    val siblings = loadedSiblings
     Column(modifier) {
         Box(
-            Modifier
-                .fillMaxWidth()
-                .clickable { actions.navigateTo(parent) }
+            contentAlignment = Alignment.CenterStart,
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = 48.dp)
+                    .clickable { actions.navigateTo(parent) },
         ) {
             SectionHeader(header)
         }
-        if (siblings.isEmpty()) {
+        if (siblings == null) {
+            Box(Modifier.weight(1f).fillMaxWidth())
+        } else if (siblings.isEmpty()) {
             EmptyState(
                 title = stringResource(R.string.no_files),
                 modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -156,7 +174,8 @@ fun DirectoryParentPane(
                         onStartDrag = { listOfNotNull(child.realFile) },
                     )
                     HorizontalDivider(
-                        thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant
+                        thickness = 0.5.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant,
                     )
                 }
             }
@@ -164,29 +183,32 @@ fun DirectoryParentPane(
     }
 }
 
-private fun File.toSiblingItem() = FileBrowserItem(
-    name = name,
-    isDirectory = isDirectory,
-    size = if (isFile) length() else null,
-    realFile = this,
-    zipInnerPath = null,
-    key = absolutePath,
-    lastModified = lastModified(),
-)
+private fun File.toSiblingItem() =
+    FileBrowserItem(
+        name = name,
+        isDirectory = isDirectory,
+        size = if (isFile) length() else null,
+        realFile = this,
+        zipInnerPath = null,
+        key = absolutePath,
+        lastModified = lastModified(),
+    )
 
 private fun sortSiblings(
     items: List<FileBrowserItem>,
     sortBy: SortBy,
     ascending: Boolean,
 ): List<FileBrowserItem> {
-    val comparator: Comparator<FileBrowserItem> = when (sortBy) {
-        SortBy.NAME -> compareBy { it.name.lowercase() }
-        SortBy.DATE -> compareBy { it.lastModified }
-        SortBy.SIZE -> compareBy { it.size ?: -1L }
-        SortBy.TYPE -> compareBy<FileBrowserItem> {
-            it.name.substringAfterLast('.', "").lowercase()
-        }.thenBy { it.name.lowercase() }
-    }
+    val comparator: Comparator<FileBrowserItem> =
+        when (sortBy) {
+            SortBy.NAME -> compareBy { it.name.lowercase() }
+            SortBy.DATE -> compareBy { it.lastModified }
+            SortBy.SIZE -> compareBy { it.size ?: -1L }
+            SortBy.TYPE ->
+                compareBy<FileBrowserItem> {
+                    it.name.substringAfterLast('.', "").lowercase()
+                }.thenBy { it.name.lowercase() }
+        }
     val sorted = items.sortedWith(comparator)
     return if (ascending) sorted else sorted.reversed()
 }

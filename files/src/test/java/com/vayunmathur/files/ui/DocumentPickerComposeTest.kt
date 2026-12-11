@@ -3,7 +3,6 @@ package com.vayunmathur.files.ui
 import android.content.Intent
 import android.os.Environment
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -18,7 +17,10 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
-private fun pickerIntent(action: String, block: Intent.() -> Unit = {}): Intent =
+private fun pickerIntent(
+    action: String,
+    block: Intent.() -> Unit = {},
+): Intent =
     Intent(action).apply {
         // The OPEN_DOCUMENT_TREE intent-filter declares no mime type.
         if (action != Intent.ACTION_OPEN_DOCUMENT_TREE) type = "*/*"
@@ -34,31 +36,34 @@ private fun seedExternalFiles(): File {
     return root
 }
 
-
 /** The picker component ships disabled; enable it so ActivityScenario can resolve it. */
 class EnablePickerComponent : org.junit.rules.TestRule {
     override fun apply(
         base: org.junit.runners.model.Statement,
         description: org.junit.runner.Description,
-    ): org.junit.runners.model.Statement = object : org.junit.runners.model.Statement() {
-        override fun evaluate() {
-            val ctx = androidx.test.core.app.ApplicationProvider
-                .getApplicationContext<android.content.Context>()
-            org.robolectric.Shadows.shadowOf(ctx as android.app.Application)
-                .grantPermissions(android.Manifest.permission.MANAGE_DOCUMENTS)
-            ctx.packageManager.setComponentEnabledSetting(
-                android.content.ComponentName(ctx, DocumentPickerActivity::class.java),
-                android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-                android.content.pm.PackageManager.DONT_KILL_APP,
-            )
-            base.evaluate()
+    ): org.junit.runners.model.Statement =
+        object : org.junit.runners.model.Statement() {
+            override fun evaluate() {
+                val ctx =
+                    androidx.test.core.app.ApplicationProvider
+                        .getApplicationContext<android.content.Context>()
+                org.robolectric.Shadows
+                    .shadowOf(ctx as android.app.Application)
+                    .grantPermissions(android.Manifest.permission.MANAGE_DOCUMENTS)
+                ctx.packageManager.setComponentEnabledSetting(
+                    android.content.ComponentName(ctx, DocumentPickerActivity::class.java),
+                    android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                    android.content.pm.PackageManager.DONT_KILL_APP,
+                )
+                base.evaluate()
+            }
         }
-    }
 }
 
 private fun pickerRule(intent: Intent) =
     androidx.compose.ui.test.junit4.AndroidComposeTestRule(
-        androidx.test.ext.junit.rules.ActivityScenarioRule<DocumentPickerActivity>(intent),
+        androidx.test.ext.junit.rules
+            .ActivityScenarioRule<DocumentPickerActivity>(intent),
         activityProvider = { rule ->
             var found: DocumentPickerActivity? = null
             rule.scenario.onActivity { found = it }
@@ -78,32 +83,36 @@ private fun pickerRule(intent: Intent) =
  * sandbox-only.
  */
 private fun clearFileProviderCache() {
-    val field = try {
-        androidx.core.content.FileProvider::class.java.getDeclaredField("sCache")
-    } catch (e: NoSuchFieldException) {
-        throw AssertionError(
-            "FileProvider no longer caches strategies in sCache; " +
-                "update this for the new androidx.core version",
-            e,
-        )
-    }
+    val field =
+        try {
+            androidx.core.content.FileProvider::class.java.getDeclaredField("sCache")
+        } catch (e: NoSuchFieldException) {
+            throw AssertionError(
+                "FileProvider no longer caches strategies in sCache; " +
+                    "update this for the new androidx.core version",
+                e,
+            )
+        }
     field.isAccessible = true
-    (field.get(null) as? MutableMap<*, *>
-        ?: throw AssertionError("FileProvider.sCache is no longer a map"))
-        .clear()
+    (
+        field.get(null) as? MutableMap<*, *>
+            ?: throw AssertionError("FileProvider.sCache is no longer a map")
+    ).clear()
 }
 
 @RunWith(RobolectricTestRunner::class)
 @Config(shadows = [ShadowEnvironmentFix::class], qualifiers = "w802dp-h1280dp")
 class PickerOpenSingleTest {
-    val rule = pickerRule(
-        pickerIntent(Intent.ACTION_OPEN_DOCUMENT),
-    )
+    val rule =
+        pickerRule(
+            pickerIntent(Intent.ACTION_OPEN_DOCUMENT),
+        )
 
     @get:Rule
-    val chain: org.junit.rules.TestRule = org.junit.rules.RuleChain
-        .outerRule(EnablePickerComponent())
-        .around(rule)
+    val chain: org.junit.rules.TestRule =
+        org.junit.rules.RuleChain
+            .outerRule(EnablePickerComponent())
+            .around(rule)
 
     @Test
     fun `open mode lists root and tapping a file returns it`() {
@@ -127,8 +136,10 @@ class PickerOpenSingleTest {
             rule.waitForIdle()
             // after navigation only the path header still mentions the folder
             // (the row itself is replaced by the folder's contents)
-            navigated = rule.onAllNodesWithText("pickfolder", substring = true)
-                .fetchSemanticsNodes().size == 1 &&
+            navigated = rule
+                .onAllNodesWithText("pickfolder", substring = true)
+                .fetchSemanticsNodes()
+                .size == 1 &&
                 rule.onAllNodesWithText("pickme.txt").fetchSemanticsNodes().isEmpty()
             if (!navigated) Thread.sleep(50)
         }
@@ -149,17 +160,19 @@ class PickerOpenSingleTest {
 @RunWith(RobolectricTestRunner::class)
 @Config(shadows = [ShadowEnvironmentFix::class], qualifiers = "w804dp-h1280dp")
 class PickerMultiSelectTest {
-    val rule = pickerRule(
-        pickerIntent(Intent.ACTION_GET_CONTENT) {
-            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
-            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("text/plain"))
-        },
-    )
+    val rule =
+        pickerRule(
+            pickerIntent(Intent.ACTION_GET_CONTENT) {
+                putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("text/plain"))
+            },
+        )
 
     @get:Rule
-    val chain: org.junit.rules.TestRule = org.junit.rules.RuleChain
-        .outerRule(EnablePickerComponent())
-        .around(rule)
+    val chain: org.junit.rules.TestRule =
+        org.junit.rules.RuleChain
+            .outerRule(EnablePickerComponent())
+            .around(rule)
 
     @Test
     fun `multi select filters mime and confirms selection`() {
@@ -191,14 +204,16 @@ class PickerMultiSelectTest {
 @RunWith(RobolectricTestRunner::class)
 @Config(shadows = [ShadowEnvironmentFix::class], qualifiers = "w806dp-h1280dp")
 class PickerTreeTest {
-    val rule = pickerRule(
-        pickerIntent(Intent.ACTION_OPEN_DOCUMENT_TREE),
-    )
+    val rule =
+        pickerRule(
+            pickerIntent(Intent.ACTION_OPEN_DOCUMENT_TREE),
+        )
 
     @get:Rule
-    val chain: org.junit.rules.TestRule = org.junit.rules.RuleChain
-        .outerRule(EnablePickerComponent())
-        .around(rule)
+    val chain: org.junit.rules.TestRule =
+        org.junit.rules.RuleChain
+            .outerRule(EnablePickerComponent())
+            .around(rule)
 
     @Test
     fun `tree mode shows folders only and use-folder cancels without privilege`() {
@@ -219,17 +234,19 @@ class PickerTreeTest {
 @RunWith(RobolectricTestRunner::class)
 @Config(shadows = [ShadowEnvironmentFix::class], qualifiers = "w810dp-h1280dp")
 class PickerCreateTraversalTest {
-    val rule = pickerRule(
-        pickerIntent(Intent.ACTION_CREATE_DOCUMENT) {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_TITLE, "../escaped-create.txt")
-        },
-    )
+    val rule =
+        pickerRule(
+            pickerIntent(Intent.ACTION_CREATE_DOCUMENT) {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TITLE, "../escaped-create.txt")
+            },
+        )
 
     @get:Rule
-    val chain: org.junit.rules.TestRule = org.junit.rules.RuleChain
-        .outerRule(EnablePickerComponent())
-        .around(rule)
+    val chain: org.junit.rules.TestRule =
+        org.junit.rules.RuleChain
+            .outerRule(EnablePickerComponent())
+            .around(rule)
 
     @Test
     fun `create with a path-like title stays in the chosen folder`() {
@@ -244,7 +261,8 @@ class PickerCreateTraversalTest {
         val inFolder = File(root, "escaped-create.txt")
         val escaped = File(root, "../escaped-create.txt").canonicalFile
         val createDeadline = System.currentTimeMillis() + 10_000
-        while (!inFolder.exists() && !escaped.exists() &&
+        while (!inFolder.exists() &&
+            !escaped.exists() &&
             System.currentTimeMillis() < createDeadline
         ) {
             rule.waitForIdle()
@@ -266,16 +284,18 @@ class PickerCreateTraversalTest {
 @RunWith(RobolectricTestRunner::class)
 @Config(shadows = [ShadowEnvironmentFix::class], qualifiers = "w808dp-h1280dp")
 class PickerCreateTest {
-    val rule = pickerRule(
-        pickerIntent(Intent.ACTION_CREATE_DOCUMENT) {
-            putExtra(Intent.EXTRA_TITLE, "created-doc.txt")
-        },
-    )
+    val rule =
+        pickerRule(
+            pickerIntent(Intent.ACTION_CREATE_DOCUMENT) {
+                putExtra(Intent.EXTRA_TITLE, "created-doc.txt")
+            },
+        )
 
     @get:Rule
-    val chain: org.junit.rules.TestRule = org.junit.rules.RuleChain
-        .outerRule(EnablePickerComponent())
-        .around(rule)
+    val chain: org.junit.rules.TestRule =
+        org.junit.rules.RuleChain
+            .outerRule(EnablePickerComponent())
+            .around(rule)
 
     @Test
     fun `create mode shows name field and save action`() {
@@ -310,9 +330,10 @@ class PickerOpenGrantsWriteTest {
     val rule = pickerRule(pickerIntent(Intent.ACTION_OPEN_DOCUMENT))
 
     @get:Rule
-    val chain: org.junit.rules.TestRule = org.junit.rules.RuleChain
-        .outerRule(EnablePickerComponent())
-        .around(rule)
+    val chain: org.junit.rules.TestRule =
+        org.junit.rules.RuleChain
+            .outerRule(EnablePickerComponent())
+            .around(rule)
 
     @Test
     fun `open document result grants read and write uri permissions`() {
@@ -329,7 +350,10 @@ class PickerOpenGrantsWriteTest {
             Thread.sleep(50)
         }
         assertTrue(rule.activity.isFinishing)
-        val resultIntent = org.robolectric.Shadows.shadowOf(rule.activity).resultIntent
+        val resultIntent =
+            org.robolectric.Shadows
+                .shadowOf(rule.activity)
+                .resultIntent
         assertTrue(resultIntent != null, "OPEN_DOCUMENT must return a result intent")
         val flags = resultIntent.flags
         assertTrue(flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)

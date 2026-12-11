@@ -1,9 +1,10 @@
 package com.vayunmathur.files.platform
 
 import android.content.Context
-import com.vayunmathur.library.log.Log
 import androidx.work.WorkerParameters
 import com.vayunmathur.files.R
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.util.AppMessages
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -27,17 +28,24 @@ private const val TAG_ZIP = "ZipWorker"
  * destination and removes partial output on failure.
  */
 
-class ZipWorker(context: Context, params: WorkerParameters) : ProgressNotificationWorker(
-    context,
-    params,
-    channelId = "zip_progress_channel",
-    notificationIdBase = 1,
-    channelNameRes = R.string.zip_channel_name,
-    contentTitleRes = R.string.archiving,
-) {
-
+class ZipWorker(
+    context: Context,
+    params: WorkerParameters,
+) : ProgressNotificationWorker(
+        context,
+        params,
+        channelId = "zip_progress_channel",
+        notificationIdBase = 1,
+        channelNameRes = R.string.zip_channel_name,
+        contentTitleRes = R.string.archiving,
+    ) {
     override suspend fun doWork(): Result {
-        val sourcePaths = inputData.getStringArray("source_paths") ?: return Result.failure()
+        val sourcePaths =
+            inputData
+                .getNullableStringArray("source_paths")
+                ?.filterNotNull()
+                ?.toTypedArray()
+                ?: return Result.failure()
         val destPathString = inputData.getString("dest_path") ?: return Result.failure()
         val destFile = File(destPathString)
 
@@ -51,14 +59,17 @@ class ZipWorker(context: Context, params: WorkerParameters) : ProgressNotificati
             checkDestination(sourcePaths, destFile)
         } catch (e: IOException) {
             Log.status(TAG_ZIP, "refused archive destination", e)
+            AppMessages.show(applicationContext.getString(R.string.archive_failed))
             cancelNotification()
             return Result.failure()
         } catch (e: SecurityException) {
             Log.status(TAG_ZIP, "refused archive destination", e)
+            AppMessages.show(applicationContext.getString(R.string.archive_failed))
             cancelNotification()
             return Result.failure()
         } catch (e: IllegalArgumentException) {
             Log.status(TAG_ZIP, "refused archive destination", e)
+            AppMessages.show(applicationContext.getString(R.string.archive_failed))
             cancelNotification()
             return Result.failure()
         }
@@ -77,14 +88,17 @@ class ZipWorker(context: Context, params: WorkerParameters) : ProgressNotificati
             // Only remove destFile if CREATE_NEW succeeded for this run: never
             // delete a pre-existing file that raced us.
             if (createdDest) runCatching { destFile.delete() }
+            AppMessages.show(applicationContext.getString(R.string.archive_failed))
             Result.failure()
         } catch (e: SecurityException) {
             Log.status(TAG_ZIP, "failed to create archive", e)
             if (createdDest) runCatching { destFile.delete() }
+            AppMessages.show(applicationContext.getString(R.string.archive_failed))
             Result.failure()
         } catch (e: IllegalArgumentException) {
             Log.status(TAG_ZIP, "failed to create archive", e)
             if (createdDest) runCatching { destFile.delete() }
+            AppMessages.show(applicationContext.getString(R.string.archive_failed))
             Result.failure()
         } finally {
             cancelNotification()
@@ -96,15 +110,19 @@ class ZipWorker(context: Context, params: WorkerParameters) : ProgressNotificati
      * exists, is one of the sources, or sits inside a source directory
      * (it would be read back into its own archive as it grows).
      */
-    private fun checkDestination(sourcePaths: Array<String>, destFile: File) {
+    private fun checkDestination(
+        sourcePaths: Array<String>,
+        destFile: File,
+    ) {
         if (Files.exists(destFile.toPath(), LinkOption.NOFOLLOW_LINKS)) {
             throw IOException("Archive already exists: ${destFile.path}")
         }
         val destCanonical = destFile.canonicalFile
         for (sourcePath in sourcePaths) {
             val source = File(sourcePath).canonicalFile
-            val insideSource = destCanonical == source ||
-                (source.isDirectory && isPathWithin(source.path, destCanonical.path))
+            val insideSource =
+                destCanonical == source ||
+                    (source.isDirectory && isPathWithin(source.path, destCanonical.path))
             if (insideSource) throw IOException("Archive would contain itself: ${destFile.path}")
         }
     }
@@ -118,11 +136,12 @@ class ZipWorker(context: Context, params: WorkerParameters) : ProgressNotificati
         sourcePaths.forEach { totalSize += calculateTotalSize(File(it)) }
 
         var bytesZipped = 0L
-        val outStream = Files.newOutputStream(
-            destFile.toPath(),
-            StandardOpenOption.CREATE_NEW,
-            StandardOpenOption.WRITE,
-        )
+        val outStream =
+            Files.newOutputStream(
+                destFile.toPath(),
+                StandardOpenOption.CREATE_NEW,
+                StandardOpenOption.WRITE,
+            )
         onDestCreated()
         outStream.use { fos ->
             ZipOutputStream(fos).use { zipOut ->
@@ -152,7 +171,7 @@ class ZipWorker(context: Context, params: WorkerParameters) : ProgressNotificati
         file: File,
         base: String,
         zipOutputStream: ZipOutputStream,
-        onProgress: (Long) -> Unit
+        onProgress: (Long) -> Unit,
     ) {
         currentCoroutineContext().ensureActive()
         if (Files.isSymbolicLink(file.toPath()) || !file.exists()) return
@@ -169,7 +188,7 @@ class ZipWorker(context: Context, params: WorkerParameters) : ProgressNotificati
         dir: File,
         entryName: String,
         zipOutputStream: ZipOutputStream,
-        onProgress: (Long) -> Unit
+        onProgress: (Long) -> Unit,
     ) {
         val rawChildren = dir.listFiles() ?: throw IOException("Could not list directory: ${dir.path}")
         val children = rawChildren.filterNot { Files.isSymbolicLink(it.toPath()) }
@@ -187,7 +206,7 @@ class ZipWorker(context: Context, params: WorkerParameters) : ProgressNotificati
         file: File,
         entryName: String,
         zipOutputStream: ZipOutputStream,
-        onProgress: (Long) -> Unit
+        onProgress: (Long) -> Unit,
     ) {
         zipOutputStream.putNextEntry(ZipEntry(entryName))
         val countingOut = CountingOutputStream(zipOutputStream, onProgress)
@@ -206,9 +225,13 @@ class ZipWorker(context: Context, params: WorkerParameters) : ProgressNotificati
 
     private class CountingOutputStream(
         out: OutputStream,
-        private val onProgress: (Long) -> Unit
+        private val onProgress: (Long) -> Unit,
     ) : FilterOutputStream(out) {
-        override fun write(b: ByteArray, off: Int, len: Int) {
+        override fun write(
+            b: ByteArray,
+            off: Int,
+            len: Int,
+        ) {
             super.write(b, off, len)
             onProgress(len.toLong())
         }
