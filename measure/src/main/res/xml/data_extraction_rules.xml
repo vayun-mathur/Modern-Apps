@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Measure. Audited state: preferences only, via DataStoreUtils into
-  filesDir/datastore_default.preferences_pb (MeasureViewModel) — unit selection
+  Measure. Audited state: preferences only, via MeasurePrefs/DataStoreUtils into
+  filesDir/datastore_default.preferences_pb — unit selection
   and calibration. No Room database, no file I/O, nothing on external storage.
 
   A few bytes of settings, no privacy concerns. Back everything up.

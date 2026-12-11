@@ -5,6 +5,7 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import com.vayunmathur.library.log.Log
 
 /**
  * Collects gyroscope and accelerometer samples for the VIO engine.
@@ -23,17 +24,18 @@ import android.hardware.SensorManager
  * crashing. Samples are drained in batches rather than pushed individually because
  * per-sample JNI overhead at that rate would exceed the integration work itself.
  */
-class ImuRecorder(context: Context) : SensorEventListener {
-
+class ImuRecorder(
+    context: Context,
+) : SensorEventListener {
     private val sensorManager =
-        context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+        context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
 
     private val lock = Any()
 
     /** Interleaved `[tNs, gx, gy, gz, ax, ay, az]`, matching the JNI packing. */
-    private val pending = ArrayList<Double>(VALUES_PER_SAMPLE * 512)
+    private val pending = ArrayList<Double>(VALUES_PER_SAMPLE * INITIAL_BUFFER_SAMPLES)
 
-    private var lastGyro = FloatArray(3)
+    private var lastGyro = FloatArray(AXES_PER_SENSOR)
     private var haveGyro = false
 
     @Volatile
@@ -44,8 +46,10 @@ class ImuRecorder(context: Context) : SensorEventListener {
 
     @Volatile
     private var sampleCount = 0L
+
     @Volatile
     private var firstSampleNs = 0L
+
     @Volatile
     private var lastSampleNs = 0L
 
@@ -57,21 +61,27 @@ class ImuRecorder(context: Context) : SensorEventListener {
      */
     fun start(): Boolean {
         if (running) return true
-        val gyro = sensorManager.getDefaultSensor(Sensor.TYPE_GYROSCOPE_UNCALIBRATED)
-            ?: sensorManager.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
-        val accel = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER_UNCALIBRATED)
-            ?: sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+        val manager = sensorManager ?: return false
+        val gyro =
+            manager.getDefaultSensor(Sensor.TYPE_GYROSCOPE_UNCALIBRATED)
+                ?: manager.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
+        val accel =
+            manager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER_UNCALIBRATED)
+                ?: manager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
         if (gyro == null || accel == null) return false
 
-        val registered = try {
-            sensorManager.registerListener(this, gyro, SAMPLING_PERIOD_US) &&
-                sensorManager.registerListener(this, accel, SAMPLING_PERIOD_US)
-        } catch (_: SecurityException) {
-            false
-        }
+        val registered =
+            try {
+                manager.registerListener(this, gyro, SAMPLING_PERIOD_US) &&
+                    manager.registerListener(this, accel, SAMPLING_PERIOD_US)
+            } catch (e: SecurityException) {
+                Log.status(TAG, "High-rate IMU sensor registration refused", e)
+                false
+            }
         if (!registered) {
             // Drop a half-registered pair: one sensor alone cannot be fused.
-            runCatching { sensorManager.unregisterListener(this) }
+            runCatching { manager.unregisterListener(this) }
+                .onFailure { Log.debug(TAG, "Failed to unregister partial IMU listener", it) }
             return false
         }
         running = true
@@ -80,7 +90,10 @@ class ImuRecorder(context: Context) : SensorEventListener {
 
     fun stop() {
         if (!running) return
-        sensorManager.unregisterListener(this)
+        sensorManager?.let { manager ->
+            runCatching { manager.unregisterListener(this) }
+                .onFailure { Log.debug(TAG, "Failed to unregister IMU listener", it) }
+        }
         running = false
         synchronized(lock) { pending.clear() }
         haveGyro = false
@@ -98,17 +111,22 @@ class ImuRecorder(context: Context) : SensorEventListener {
     fun lastTimestampNs(): Long = lastSampleNs
 
     /** Take everything queued so far, leaving the buffer empty. */
-    fun drain(): DoubleArray = synchronized(lock) {
-        if (pending.isEmpty()) return DoubleArray(0)
-        val out = DoubleArray(pending.size)
-        for (i in pending.indices) out[i] = pending[i]
-        pending.clear()
-        out
-    }
+    fun drain(): DoubleArray =
+        synchronized(lock) {
+            if (pending.isEmpty()) return DoubleArray(0)
+            val out = DoubleArray(pending.size)
+            for (i in pending.indices) out[i] = pending[i]
+            pending.clear()
+            out
+        }
 
-    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+    override fun onAccuracyChanged(
+        sensor: Sensor?,
+        accuracy: Int,
+    ) {}
 
     override fun onSensorChanged(event: SensorEvent) {
+        if (event.values.size < AXES_PER_SENSOR) return
         when (event.sensor.type) {
             Sensor.TYPE_GYROSCOPE_UNCALIBRATED, Sensor.TYPE_GYROSCOPE -> {
                 lastGyro[0] = event.values[0]
@@ -146,13 +164,20 @@ class ImuRecorder(context: Context) : SensorEventListener {
     }
 
     private companion object {
+        const val TAG = "ImuRecorder"
+
         /** 400 Hz (2 500 µs): the explicit high-rate period; never 0 (`FASTEST`). */
         const val SAMPLING_PERIOD_US = 2_500
+        const val AXES_PER_SENSOR = 3
         const val VALUES_PER_SAMPLE = 7
+        const val INITIAL_BUFFER_SAMPLES = 512
+
         /** ~20 s of headroom at 400 Hz. */
         const val MAX_PENDING_VALUES = VALUES_PER_SAMPLE * 8000
+
         /** Nanoseconds to seconds. */
         const val NS_TO_SECONDS = 1e-9
+
         /** Minimum span before the rate estimate is meaningful. */
         const val MIN_SPAN_SECONDS = 0.1
     }

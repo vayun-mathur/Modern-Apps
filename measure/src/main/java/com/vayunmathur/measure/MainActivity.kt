@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.xr.ui.SpatialAppHost
 import com.vayunmathur.measure.platform.MeasureViewModel
+import com.vayunmathur.measure.platform.refreshSensorsImpl
 import com.vayunmathur.measure.platform.startSensorsImpl
 import com.vayunmathur.measure.platform.stopSensorsImpl
 
@@ -28,6 +29,18 @@ class MainActivity : MaActivity() {
     override fun onStart() {
         super.onStart()
         viewModel.startSensorsImpl()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        viewModel.refreshSensorsImpl()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) {
+            viewModel.refreshSensorsImpl()
+        }
     }
 
     override fun onStop() {

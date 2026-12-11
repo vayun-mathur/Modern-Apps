@@ -10,11 +10,15 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.measure.R
 import com.vayunmathur.measure.domain.ArFlowState
 import com.vayunmathur.measure.domain.Units
 import com.vayunmathur.measure.domain.segmentsOf
@@ -42,17 +46,25 @@ fun ArOverlay(
     val error = MaterialTheme.colorScheme.error
     val ready = state.flowState is ArFlowState.Ready
     val searching = state.flowState is ArFlowState.Searching
-    val segmentLabels = segmentsOf(state.anchors).map {
-        Units.formatLength(it.lengthM, state.unitSystem, state.useFractionalInches)
-    }
+    val segmentLabels =
+        segmentsOf(state.anchors).map {
+            Units.formatLength(it.lengthM, state.unitSystem, state.useFractionalInches)
+        }
+    val overlayDescription =
+        when {
+            ready -> pluralStringResource(R.plurals.ar_overlay_ready, state.anchors.size, state.anchors.size)
+            searching -> pluralStringResource(R.plurals.ar_overlay_searching, state.anchors.size, state.anchors.size)
+            else -> pluralStringResource(R.plurals.ar_overlay_scanning, state.anchors.size, state.anchors.size)
+        }
 
     Canvas(
         modifier
+            .semantics { contentDescription = overlayDescription }
             .onSizeChanged { onCanvasSized(Size(it.width.toFloat(), it.height.toFloat())) }
             .pointerInput(ready) {
                 if (!ready) return@pointerInput
                 detectTapGestures { onTap() }
-            }
+            },
     ) {
         // Reticle at the centre: filled when a sane hit is selected,
         // hollow while searching, hidden until tracking starts.
@@ -75,10 +87,11 @@ fun ArOverlay(
                     val layout = measurer.measure(label, labelStyle)
                     val padX = 12f
                     val padY = 6f
-                    val topLeft = Offset(
-                        mid.x - layout.size.width / 2f,
-                        mid.y - layout.size.height - 14f,
-                    )
+                    val topLeft =
+                        Offset(
+                            mid.x - layout.size.width / 2f,
+                            mid.y - layout.size.height - 14f,
+                        )
                     drawRoundRect(
                         color = surface.copy(alpha = 0.85f),
                         topLeft = Offset(topLeft.x - padX, topLeft.y - padY),

@@ -7,7 +7,7 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.view.Surface
 import android.view.WindowManager
-import com.vayunmathur.measure.domain.HeldOrientation
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.measure.domain.LevelMath
 import com.vayunmathur.measure.domain.Tilt
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,14 +23,15 @@ import kotlinx.coroutines.flow.StateFlow
  * `SENSOR_DELAY_UI` rather than `GAME` — a spirit level is read by eye, and the faster
  * rate only adds jitter and power draw.
  */
-class TiltSensor(context: Context) : SensorEventListener {
-
+class TiltSensor(
+    context: Context,
+) : SensorEventListener {
     private val sensorManager =
-        context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+        context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
 
     @Suppress("DEPRECATION")
     private val windowManager =
-        context.getSystemService(Context.WINDOW_SERVICE) as WindowManager?
+        context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager
 
     private val _tilt = MutableStateFlow<Tilt?>(null)
     val tilt: StateFlow<Tilt?> = _tilt
@@ -52,21 +53,38 @@ class TiltSensor(context: Context) : SensorEventListener {
 
     fun start() {
         if (running) return
-        val sensor = sensorManager.getDefaultSensor(Sensor.TYPE_GRAVITY)
-            ?: sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
-            ?: return
-        sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_UI)
-        running = true
-        first = true
+        val manager = sensorManager ?: return
+        val sensor =
+            manager.getDefaultSensor(Sensor.TYPE_GRAVITY)
+                ?: manager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+                ?: return
+        val registered =
+            try {
+                manager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_UI)
+            } catch (e: SecurityException) {
+                Log.status(TAG, "Tilt sensor registration refused", e)
+                false
+            }
+        if (registered) {
+            running = true
+            first = true
+        }
     }
 
     fun stop() {
         if (!running) return
-        sensorManager.unregisterListener(this)
+        sensorManager?.let { manager ->
+            runCatching { manager.unregisterListener(this) }
+                .onFailure { Log.debug(TAG, "Failed to unregister tilt listener", it) }
+        }
         running = false
     }
 
-    fun setCalibration(pitch: Double, roll: Double, edge: Double) {
+    fun setCalibration(
+        pitch: Double,
+        roll: Double,
+        edge: Double,
+    ) {
         pitchOffset = pitch
         rollOffset = roll
         edgeOffset = edge
@@ -86,15 +104,21 @@ class TiltSensor(context: Context) : SensorEventListener {
         edgeOffset = 0.0
     }
 
-    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+    override fun onAccuracyChanged(
+        sensor: Sensor?,
+        accuracy: Int,
+    ) {}
 
     override fun onSensorChanged(event: SensorEvent) {
+        if (event.values.size < AXES_PER_SENSOR) return
         val x = event.values[0].toDouble()
         val y = event.values[1].toDouble()
         val z = event.values[2].toDouble()
 
         if (first) {
-            sx = x; sy = y; sz = z
+            sx = x
+            sy = y
+            sz = z
             first = false
         } else {
             sx += (x - sx) * ALPHA
@@ -107,25 +131,29 @@ class TiltSensor(context: Context) : SensorEventListener {
         lastRawRoll = r.rollDeg
         lastRawEdge = r.edgeAngleDeg
 
-        _tilt.value = Tilt(
-            pitchDeg = r.pitchDeg - pitchOffset,
-            rollDeg = r.rollDeg - rollOffset,
-            edgeAngleDeg = r.edgeAngleDeg - edgeOffset,
-            isFlat = r.isFlat,
-            orientation = r.orientation,
-            uiRotationDeg = LevelMath.uiRotation(r.quadrant, displayRotationDeg()),
-        )
+        _tilt.value =
+            Tilt(
+                pitchDeg = r.pitchDeg - pitchOffset,
+                rollDeg = r.rollDeg - rollOffset,
+                edgeAngleDeg = r.edgeAngleDeg - edgeOffset,
+                isFlat = r.isFlat,
+                orientation = r.orientation,
+                uiRotationDeg = LevelMath.uiRotation(r.quadrant, displayRotationDeg()),
+            )
     }
 
     @Suppress("DEPRECATION")
-    private fun displayRotationDeg(): Int = when (windowManager?.defaultDisplay?.rotation) {
-        Surface.ROTATION_90 -> QUARTER_TURN_DEG
-        Surface.ROTATION_180 -> HALF_TURN_DEG
-        Surface.ROTATION_270 -> THREE_QUARTER_TURN_DEG
-        else -> NO_ROTATION_DEG
-    }
+    private fun displayRotationDeg(): Int =
+        when (windowManager?.defaultDisplay?.rotation) {
+            Surface.ROTATION_90 -> QUARTER_TURN_DEG
+            Surface.ROTATION_180 -> HALF_TURN_DEG
+            Surface.ROTATION_270 -> THREE_QUARTER_TURN_DEG
+            else -> NO_ROTATION_DEG
+        }
 
     private companion object {
+        const val TAG = "TiltSensor"
+        const val AXES_PER_SENSOR = 3
         const val ALPHA = 0.2
         const val NO_ROTATION_DEG = 0
         const val QUARTER_TURN_DEG = 90

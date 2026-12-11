@@ -2,7 +2,7 @@
 
 > Scoped supplement. Global rules in root `AGENTS.md` apply. Stay inside `measure/` + allowed shared modules. Do not root-scan.
 
-_Install: ./install measure (dev by default)._
+_Install: ./install <device> measure (release by default)._
 - Gradle: :measure / dir: measure/
 - Package roots present: ui, data, domain, platform
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
@@ -11,8 +11,8 @@ _Install: ./install measure (dev by default)._
 - Rust: `measure_cv` crate wired via rustNativeLib (corners/LK/essential JNI) / screenshotTest: yes
 
 ## Overview
-**Purpose:** Offline measuring toolkit — compass, level, ruler, protractor + AR distance/area over a Rust visual-inertial tracker (features/LK/essential pose/triangulation/IMU scale). Real metres, no Play Services.
-**Key features:** Per-tool pages (AR/compass/level/ruler/saved/settings) + diagnostics; `domain/` pure geometry (level math, tilt, polygons, units, VIO math); `platform/sensor/` IMU recording; camera intrinsics; Rust CV tracker in `platform/vio/` behind the `ArHitProvider` seam.
+**Purpose:** Offline measuring toolkit — compass, level, ruler + AR distance/area over a Rust visual-inertial tracker (features/LK/essential pose/triangulation/IMU scale). Real metres, no Play Services.
+**Key features:** Per-tool pages (AR/compass/level/ruler/saved/settings) + diagnostics; `data/MeasurePrefs` as the sole DataStore preferences owner with corruption sanitization and cold-start hydration; `domain/` pure geometry (level math, tilt, polygons, units, AR flow/hit selection, VIO math); `platform/sensor/` IMU recording and gravity tilt; camera intrinsics; thread-safe Rust CV tracker in `platform/vio/` behind the `ArHitProvider` seam; adaptive two-pane wide-screen/landscape layouts for compass and level plus full-bleed capped-tick ruler and letterboxed lists/settings/diagnostics.
 **Entry points:** `Route` → `MainActivity.kt` → `Navigation.kt` → `ui/ArMeasurePage.kt` → `platform/MeasureViewModel.kt` → `platform/vio/VioEngine.kt` over crate `measure_cv` (math in `domain/VioMath.kt`).
 **Gotchas:** VIO needs device calibration + motion — test measuring by moving, not screenshots; intrinsics vary per device.
 
@@ -24,22 +24,31 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/measure/MainActivity.kt
 - com/vayunmathur/measure/Navigation.kt
 - com/vayunmathur/measure/Route.kt
-### data/ — saved measurements
+### data/ — preferences + saved measurements
+- com/vayunmathur/measure/data/MeasurePrefs.kt — sole DataStore preferences owner with corruption recovery and cold-start hydration
 - com/vayunmathur/measure/data/model/Models.kt
-### domain/ — pure geometry + VIO math
+### domain/ — pure geometry + AR flow + VIO math
+- com/vayunmathur/measure/domain/ArFlow.kt
+- com/vayunmathur/measure/domain/ArHit.kt
+- com/vayunmathur/measure/domain/MeasureMath.kt
 - com/vayunmathur/measure/domain/VioMath.kt — pose chaining, triangulation, plane fit, IMU scale (pure, ground-truth tested)
 - com/vayunmathur/measure/domain/LevelMath.kt
 - com/vayunmathur/measure/domain/Tilt.kt
 - com/vayunmathur/measure/domain/HeldOrientation.kt
 - com/vayunmathur/measure/domain/Polygon.kt
 - com/vayunmathur/measure/domain/Units.kt
-### platform/ — ViewModel, intrinsics, IMU
+### platform/ — ViewModel, intrinsics, IMU, VIO
 - com/vayunmathur/measure/platform/MeasureViewModel.kt
+- com/vayunmathur/measure/platform/MeasureSensorOps.kt
 - com/vayunmathur/measure/platform/MeasureUiContract.kt
+- com/vayunmathur/measure/platform/ArHitProvider.kt
 - com/vayunmathur/measure/platform/XrArHitProvider.kt — XR `ArHitProvider` over `:library:xr` perception (planes/pose/raycast/anchors)
 - com/vayunmathur/measure/platform/CameraIntrinsics.kt
 - com/vayunmathur/measure/platform/sensor/ImuRecorder.kt
 - com/vayunmathur/measure/platform/sensor/TiltSensor.kt
+- com/vayunmathur/measure/platform/vio/VioEngine.kt
+- com/vayunmathur/measure/platform/vio/MeasureCvNative.kt
+- com/vayunmathur/measure/platform/vio/ImuIntegrator.kt
 ### ui/ + ui/components/ — tool pages
 - com/vayunmathur/measure/ui/ArMeasurePage.kt
 - com/vayunmathur/measure/ui/ArMeasureContent.kt
@@ -55,12 +64,17 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/measure/ui/DiagnosticsContent.kt
 - com/vayunmathur/measure/ui/SettingsPage.kt
 - com/vayunmathur/measure/ui/SettingsContent.kt
+- com/vayunmathur/measure/ui/components/ArOverlay.kt
+- com/vayunmathur/measure/ui/components/ArReadoutCard.kt
+- com/vayunmathur/measure/ui/components/CompassDial.kt
+- com/vayunmathur/measure/ui/components/LevelBubble.kt
 - com/vayunmathur/measure/ui/components/MeasureBottomBar.kt
 - com/vayunmathur/measure/ui/components/MeasureCamera.kt
 
 ## Verify (this module only)
 ```
 ./gradlew :measure:compileDevKotlin
-./gradlew :measure:lint
-./gradlew :measure:checkMetadata
+./gradlew :measure:detekt
+./gradlew :measure:lint :measure:lintVitalRelease
+./gradlew :measure:testDevUnitTest
 ```

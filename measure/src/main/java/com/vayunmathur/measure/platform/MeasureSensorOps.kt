@@ -1,131 +1,118 @@
 package com.vayunmathur.measure.platform
 
 import androidx.lifecycle.viewModelScope
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.measure.data.MeasurePreferences
 import com.vayunmathur.measure.data.model.Anchor
 import com.vayunmathur.measure.data.model.TrackingQuality
-import com.vayunmathur.measure.data.model.UnitSystem
+import com.vayunmathur.measure.domain.ArFlow
+import com.vayunmathur.measure.domain.ArUnavailableReason
+import com.vayunmathur.measure.domain.HitCandidate
 import com.vayunmathur.measure.domain.areaIsTrustworthy
 import com.vayunmathur.measure.domain.lastSegmentLengthM
-import com.vayunmathur.measure.domain.polylineLengthM
 import com.vayunmathur.measure.domain.polygonArea
-import com.vayunmathur.measure.platform.vio.VioEngine
 import com.vayunmathur.measure.domain.polygonPerimeter
+import com.vayunmathur.measure.domain.polylineLengthM
+import com.vayunmathur.measure.platform.vio.VioEngine
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 // ------------------------------------------------------------------
-// Preferences + sensor collectors + lifecycle — moved from
-// MeasureViewModel.kt (TooManyFunctions split); behavior identical.
+// Preferences + sensor collectors + lifecycle — split from
+// MeasureViewModel.kt to keep class method count clean.
 // ------------------------------------------------------------------
 
-internal data class PreferenceValues(
-    val system: UnitSystem,
-    val fractional: Boolean,
-    val trueNorth: Boolean,
-    val diagnostics: Boolean,
-    val haptics: Boolean,
-    val keepOn: Boolean,
-    val levelPitch: Double?,
-    val levelRoll: Double?,
-    val levelEdge: Double?,
-)
-
-internal fun MeasureViewModel.loadPreferenceValuesImpl(): PreferenceValues {
-    val imperial = ds.getBoolean(KEY_IMPERIAL, false)
-    return PreferenceValues(
-        system = if (imperial) UnitSystem.Imperial else UnitSystem.Metric,
-        fractional = ds.getBoolean(KEY_FRACTIONAL, true),
-        trueNorth = ds.getBoolean(KEY_TRUE_NORTH, true),
-        diagnostics = ds.getBoolean(KEY_DIAGNOSTICS, false),
-        haptics = ds.getBoolean(KEY_HAPTICS, true),
-        keepOn = ds.getBoolean(KEY_KEEP_SCREEN_ON, true),
-        // Guard against NaN sentinels written by older versions on
-        // calibration clear: NaN is a stored value, not an absence.
-        levelPitch = ds.getDouble(KEY_LEVEL_PITCH)?.takeUnless { it.isNaN() },
-        levelRoll = ds.getDouble(KEY_LEVEL_ROLL)?.takeUnless { it.isNaN() },
-        levelEdge = ds.getDouble(KEY_LEVEL_EDGE)?.takeUnless { it.isNaN() },
-    )
-}
-
-internal fun MeasureViewModel.applyPreferencesImpl(p: PreferenceValues) {
+internal fun MeasureViewModel.applyPreferencesImpl(p: MeasurePreferences) {
     if (p.levelPitch != null && p.levelRoll != null) {
         tiltSensor.setCalibration(p.levelPitch, p.levelRoll, p.levelEdge ?: 0.0)
+    } else {
+        tiltSensor.clearCalibration()
     }
 
-    settingsState.value = SettingsUiState(
-        unitSystem = p.system,
-        useFractionalInches = p.fractional,
-        useTrueNorth = p.trueNorth,
-        levelCalibrated = p.levelPitch != null,
-        showDiagnostics = p.diagnostics,
-        hapticsEnabled = p.haptics,
-        keepScreenOn = p.keepOn,
-    )
+    val isCalibrated = p.levelPitch != null && p.levelRoll != null
+    settingsState.value =
+        SettingsUiState(
+            unitSystem = p.system,
+            useFractionalInches = p.fractional,
+            useTrueNorth = p.trueNorth,
+            levelCalibrated = isCalibrated,
+            showDiagnostics = p.diagnostics,
+            hapticsEnabled = p.haptics,
+            keepScreenOn = p.keepOn,
+        )
     compassState.value = compassState.value.copy(useTrueNorth = p.trueNorth)
-    rulerState.value = rulerState.value.copy(
-        unitSystem = p.system,
-        useFractionalInches = p.fractional,
-    )
-    levelState.value = levelState.value.copy(
-        unitSystem = p.system,
-        isCalibrated = p.levelPitch != null,
-    )
-    arState.value = arState.value.copy(
-        unitSystem = p.system,
-        useFractionalInches = p.fractional,
-    )
-    savedState.value = savedState.value.copy(
-        unitSystem = p.system,
-        useFractionalInches = p.fractional,
-    )
+    rulerState.value =
+        rulerState.value.copy(
+            unitSystem = p.system,
+            useFractionalInches = p.fractional,
+        )
+    levelState.value =
+        levelState.value.copy(
+            unitSystem = p.system,
+            isCalibrated = isCalibrated,
+        )
+    arState.value =
+        arState.value.copy(
+            unitSystem = p.system,
+            useFractionalInches = p.fractional,
+        )
+    savedState.value =
+        savedState.value.copy(
+            unitSystem = p.system,
+            useFractionalInches = p.fractional,
+        )
 }
 
 internal fun MeasureViewModel.loadPreferencesImpl() {
-    applyPreferencesImpl(loadPreferenceValuesImpl())
+    applyPreferencesImpl(prefs.loadSnapshot())
 }
 
 internal fun MeasureViewModel.observeSensorsImpl() {
     viewModelScope.launch {
         orientationManager.orientation.collect { o ->
             if (o == null) return@collect
-            compassState.value = compassState.value.copy(
-                azimuthTrueDeg = o.azimuthTrueDeg,
-                azimuthMagDeg = o.azimuthMagDeg,
-                declinationDeg = o.declinationDeg,
-                accuracy = o.accuracy,
-                hasLocation = o.declinationDeg != 0.0,
-            )
+            compassState.value =
+                compassState.value.copy(
+                    azimuthTrueDeg = o.azimuthTrueDeg,
+                    azimuthMagDeg = o.azimuthMagDeg,
+                    declinationDeg = o.declinationDeg,
+                    accuracy = o.accuracy,
+                    hasLocation = o.declinationDeg != 0.0,
+                )
         }
     }
     viewModelScope.launch {
         tiltSensor.tilt.collect { t ->
             if (t == null) return@collect
-            levelState.value = levelState.value.copy(
-                pitchDeg = t.pitchDeg,
-                rollDeg = t.rollDeg,
-                edgeAngleDeg = t.edgeAngleDeg,
-                isFlat = t.isFlat,
-                orientation = t.orientation,
-                uiRotationDeg = t.uiRotationDeg,
-            )
+            levelState.value =
+                levelState.value.copy(
+                    pitchDeg = t.pitchDeg,
+                    rollDeg = t.rollDeg,
+                    edgeAngleDeg = t.edgeAngleDeg,
+                    isFlat = t.isFlat,
+                    orientation = t.orientation,
+                    uiRotationDeg = t.uiRotationDeg,
+                )
             // Gravity-derived tilt, not the orientation pitch: OrientationManager's
             // remap targets the AR "window" model, where a phone lying flat reads
             // near -90 rather than 0, which would keep this warning permanently on.
-            compassState.value = compassState.value.copy(
-                tiltWarning = kotlin.math.abs(t.pitchDeg) > MeasureViewModel.COMPASS_TILT_LIMIT_DEG ||
-                    kotlin.math.abs(t.rollDeg) > MeasureViewModel.COMPASS_TILT_LIMIT_DEG,
-            )
+            compassState.value =
+                compassState.value.copy(
+                    tiltWarning =
+                        abs(t.pitchDeg) > MeasureViewModel.COMPASS_TILT_LIMIT_DEG ||
+                            abs(t.rollDeg) > MeasureViewModel.COMPASS_TILT_LIMIT_DEG,
+                )
         }
     }
 }
 
-// ------------------------------------------------------------------
-// Sensor lifecycle + AR anchors + saved measurements + settings + level
-// calibration + diagnostics — moved from MeasureViewModel.kt
-// (TooManyFunctions split); behavior identical.
-// ------------------------------------------------------------------
-
 internal fun MeasureViewModel.startSensorsImpl() {
     orientationManager.start()
+    tiltSensor.start()
+}
+
+internal fun MeasureViewModel.refreshSensorsImpl() {
+    orientationManager.refresh()
     tiltSensor.start()
 }
 
@@ -135,16 +122,22 @@ internal fun MeasureViewModel.stopSensorsImpl() {
 }
 
 /** Set the observer location so magnetic declination can be resolved. */
-internal fun MeasureViewModel.updateLocation(lat: Double, lon: Double) {
+internal fun MeasureViewModel.updateLocation(
+    lat: Double,
+    lon: Double,
+) {
     orientationManager.updateLocation(lat, lon)
 }
 
 /** Ruler scale, taken from the display's reported physical pixel density. */
 internal fun MeasureViewModel.setPixelsPerMmImpl(v: Float) {
-    if (v > 0f) rulerState.value = rulerState.value.copy(pixelsPerMm = v)
+    if (v > 0f && v.isFinite()) rulerState.value = rulerState.value.copy(pixelsPerMm = v)
 }
 
-internal fun MeasureViewModel.onTrackingUpdate(quality: TrackingQuality, hasPlane: Boolean) {
+internal fun MeasureViewModel.onTrackingUpdate(
+    quality: TrackingQuality,
+    hasPlane: Boolean,
+) {
     val now = System.currentTimeMillis()
     when (quality) {
         TrackingQuality.Initialising, TrackingQuality.Limited ->
@@ -153,37 +146,34 @@ internal fun MeasureViewModel.onTrackingUpdate(quality: TrackingQuality, hasPlan
         TrackingQuality.Lost -> if (lostSinceMs == null) lostSinceMs = now
     }
     if (quality != TrackingQuality.Lost) lostSinceMs = null
-    arState.value = if (quality == TrackingQuality.Lost) {
-        // Anchors from before a loss sit in a world frame the engine can
-        // no longer re-observe (see TrackingQuality.Lost); leaving them
-        // on screen would keep quoting distances that are not anchored
-        // to anything.
-        arState.value.copy(
-            quality = quality,
-            hasPlane = hasPlane,
-            anchors = emptyList(),
-            distanceM = null,
-            totalDistanceM = null,
-            areaM2 = null,
-            areaTrustworthy = true,
-            perimeterM = null,
-            polygonClosed = false,
-        )
-    } else {
-        arState.value.copy(quality = quality, hasPlane = hasPlane)
-    }
-    if (quality == TrackingQuality.Lost) {
-        arState.value = arState.value.copy(reticleHit = null)
-    }
+    arState.value =
+        if (quality == TrackingQuality.Lost) {
+            // Anchors from before a loss sit in a world frame the engine can
+            // no longer re-observe (see TrackingQuality.Lost); leaving them
+            // on screen would keep quoting distances that are not anchored
+            // to anything.
+            arState.value.copy(
+                quality = quality,
+                hasPlane = hasPlane,
+                anchors = emptyList(),
+                distanceM = null,
+                totalDistanceM = null,
+                areaM2 = null,
+                areaTrustworthy = true,
+                perimeterM = null,
+                polygonClosed = false,
+                reticleHit = null,
+            )
+        } else {
+            arState.value.copy(quality = quality, hasPlane = hasPlane)
+        }
     refreshFlowImpl()
 }
 
 internal fun MeasureViewModel.setCameraPermission(granted: Boolean) {
     if (!granted) {
-        unavailableReason = com.vayunmathur.measure.domain.ArUnavailableReason.CameraPermissionDenied
-    } else if (unavailableReason ==
-        com.vayunmathur.measure.domain.ArUnavailableReason.CameraPermissionDenied
-    ) {
+        unavailableReason = ArUnavailableReason.CameraPermissionDenied
+    } else if (unavailableReason == ArUnavailableReason.CameraPermissionDenied) {
         unavailableReason = null
     }
     arState.value = arState.value.copy(cameraPermissionGranted = granted)
@@ -198,25 +188,25 @@ internal fun MeasureViewModel.refreshFlowImpl(nowMs: Long = System.currentTimeMi
     // An XR perception session replaces the camera/VIO path wholesale:
     // no native engine, no camera permission and no phone availability
     // reason may gate it (the XR path never loads measure_cv).
-    val unavailable = when {
-        s.xrSessionActive -> null
-        !engineAvailable ->
-            com.vayunmathur.measure.domain.ArUnavailableReason.NativeEngineMissing
-        !s.cameraPermissionGranted ->
-            com.vayunmathur.measure.domain.ArUnavailableReason.CameraPermissionDenied
-        else -> unavailableReason
-    }
-    val flow = com.vayunmathur.measure.domain.ArFlow.derive(
-        unavailable = unavailable,
-        hasSession = if (s.xrSessionActive) true else vioEngine != null && s.cameraPermissionGranted,
-        quality = s.quality,
-        reticleHit = s.reticleHit,
-        scanningSinceMs = scanningSinceMs,
-        lostSinceMs = lostSinceMs,
-        nowMs = nowMs,
-    )
+    val unavailable =
+        when {
+            s.xrSessionActive -> null
+            !engineAvailable -> ArUnavailableReason.NativeEngineMissing
+            !s.cameraPermissionGranted -> ArUnavailableReason.CameraPermissionDenied
+            else -> unavailableReason
+        }
+    val flow =
+        ArFlow.derive(
+            unavailable = unavailable,
+            hasSession = if (s.xrSessionActive) true else vioEngine != null && s.cameraPermissionGranted,
+            quality = s.quality,
+            reticleHit = s.reticleHit,
+            scanningSinceMs = scanningSinceMs,
+            lostSinceMs = lostSinceMs,
+            nowMs = nowMs,
+        )
     if (flow != s.flowState) {
-        com.vayunmathur.library.log.Log.dev(
+        Log.dev(
             "MeasureCv",
             "flow ${s.flowState} -> $flow quality=${s.quality} hasSession=${vioEngine != null}",
         )
@@ -224,9 +214,7 @@ internal fun MeasureViewModel.refreshFlowImpl(nowMs: Long = System.currentTimeMi
     }
 }
 
-internal fun MeasureViewModel.onReticleHit(
-    hit: com.vayunmathur.measure.domain.HitCandidate?,
-) {
+internal fun MeasureViewModel.onReticleHit(hit: HitCandidate?) {
     arState.value = arState.value.copy(reticleHit = hit)
     refreshFlowImpl()
 }
@@ -240,7 +228,12 @@ internal fun MeasureViewModel.onEngineChanged(engine: VioEngine?) {
 }
 
 /** Called by the AR page with a world point resolved by the native engine. */
-internal fun MeasureViewModel.addResolvedAnchor(x: Double, y: Double, z: Double, onPlane: Boolean) {
+internal fun MeasureViewModel.addResolvedAnchor(
+    x: Double,
+    y: Double,
+    z: Double,
+    onPlane: Boolean,
+) {
     val anchor = Anchor(nextAnchorId++, x, y, z, onPlane)
     val anchors = arState.value.anchors + anchor
     arState.value = arState.value.copy(anchors = anchors).recomputedImpl()
@@ -252,9 +245,7 @@ internal fun MeasureViewModel.setXrSessionActive(active: Boolean) {
     refreshFlowImpl()
 }
 
-internal fun MeasureViewModel.setUnavailableReason(
-    reason: com.vayunmathur.measure.domain.ArUnavailableReason?,
-) {
+internal fun MeasureViewModel.setUnavailableReason(reason: ArUnavailableReason?) {
     unavailableReason = reason
     refreshFlowImpl()
 }
@@ -279,16 +270,18 @@ internal fun MeasureViewModel.updateDiagnosticsImpl(update: DiagnosticsUiState.(
  */
 internal fun ArMeasureUiState.recomputedImpl(): ArMeasureUiState {
     val trustworthy = areaIsTrustworthy(anchors)
-    val area = if (polygonClosed && anchors.size >= 3 && trustworthy) {
-        polygonArea(anchors)
-    } else {
-        null
-    }
-    val perimeter = if (polygonClosed && anchors.size >= 3) {
-        polygonPerimeter(anchors, closed = true)
-    } else {
-        null
-    }
+    val area =
+        if (polygonClosed && anchors.size >= MeasureViewModel.MIN_POLYGON_ANCHORS && trustworthy) {
+            polygonArea(anchors)
+        } else {
+            null
+        }
+    val perimeter =
+        if (polygonClosed && anchors.size >= MeasureViewModel.MIN_POLYGON_ANCHORS) {
+            polygonPerimeter(anchors, closed = true)
+        } else {
+            null
+        }
     return copy(
         distanceM = lastSegmentLengthM(anchors),
         totalDistanceM = polylineLengthM(anchors),

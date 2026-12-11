@@ -229,4 +229,36 @@
     <string name="diagnostics_principal_point">Principal point</string>
     <!-- DiagnosticsContent: row that restarts the AR tracking session from scratch. -->
     <string name="diagnostics_reset_tracking">Reset tracking</string>
+
+    <!-- MeasureCamera: snackbar shown when CameraX fails to initialize or bind. -->
+    <string name="ar_camera_error">Couldn\'t start camera</string>
+    <!-- ArMeasureContent: TalkBack description for removing a placed AR point. -->
+    <string name="ar_remove_anchor_point">Remove point %1$d</string>
+    <!-- ArOverlay: TalkBack description when the reticle is locked onto a hit. -->
+    <plurals name="ar_overlay_ready">
+        <item quantity="one">AR viewfinder ready, %1$d point placed. Tap to place a point.</item>
+        <item quantity="other">AR viewfinder ready, %1$d points placed. Tap to place a point.</item>
+    </plurals>
+    <!-- ArOverlay: TalkBack description while tracking is good and searching for a surface. -->
+    <plurals name="ar_overlay_searching">
+        <item quantity="one">AR viewfinder searching for a surface, %1$d point placed</item>
+        <item quantity="other">AR viewfinder searching for a surface, %1$d points placed</item>
+    </plurals>
+    <!-- ArOverlay: TalkBack description while tracking is scanning or initialising. -->
+    <plurals name="ar_overlay_scanning">
+        <item quantity="one">AR viewfinder scanning, %1$d point placed</item>
+        <item quantity="other">AR viewfinder scanning, %1$d points placed</item>
+    </plurals>
+    <!-- CompassContent: TalkBack description for the compass dial. %1$s is the formatted heading. -->
+    <string name="compass_dial_description">Compass dial pointing %1$s</string>
+    <!-- CompassContent: TalkBack description for the compass dial with a held bearing. -->
+    <string name="compass_dial_held_description">Compass dial pointing %1$s, held bearing %2$s</string>
+    <!-- LevelContent: TalkBack state description when the device is within level tolerance. -->
+    <string name="level_state_level">Level</string>
+    <!-- LevelContent: TalkBack description for the two-axis flat bubble canvas. -->
+    <string name="level_surface_bubble_description">Surface level bubble, pitch %1$s, roll %2$s</string>
+    <!-- LevelContent: TalkBack description for the single-axis edge bubble canvas. -->
+    <string name="level_edge_bubble_description">Edge level bubble, %1$s</string>
+    <!-- RulerContent: TalkBack description for the draggable on-screen ruler canvas. -->
+    <string name="ruler_scale_description">On-screen ruler, drag vertically to measure</string>
 </resources>

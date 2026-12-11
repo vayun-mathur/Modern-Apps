@@ -4,6 +4,7 @@ import android.content.Context
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.util.Size
+import com.vayunmathur.library.log.Log
 
 /**
  * Pinhole intrinsics for the analysis stream, in analysis-resolution pixels.
@@ -34,22 +35,22 @@ data class Intrinsics(
  * differs from the active array's.
  */
 object CameraIntrinsicsResolver {
+    private const val TAG = "CameraIntrinsics"
 
     /** Entries in LENS_INTRINSIC_CALIBRATION: fx, fy, cx, cy. */
     private const val MIN_CALIBRATION_VALUES = 4
 
-    fun resolve(context: Context, analysisSize: Size, cameraId: String? = null): Intrinsics? {
-        val manager = context.getSystemService(Context.CAMERA_SERVICE) as? CameraManager
-            ?: return null
-        val id = cameraId ?: firstBackCameraId(manager) ?: return null
-        val chars = runCatching { manager.getCameraCharacteristics(id) }.getOrNull()
-            ?: return null
-        val activeArray = chars.get(CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE)
-            ?: return null
+    fun resolve(
+        context: Context,
+        analysisSize: Size,
+        cameraId: String? = null,
+    ): Intrinsics? {
+        if (analysisSize.width <= 0 || analysisSize.height <= 0) return null
+        val chars = cameraCharacteristics(context, cameraId) ?: return null
+        val activeArray = chars.get(CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE) ?: return null
         val arrayW = activeArray.width().toDouble()
         val arrayH = activeArray.height().toDouble()
         if (arrayW <= 0 || arrayH <= 0) return null
-        if (analysisSize.width <= 0 || analysisSize.height <= 0) return null
         val crop = CropTransform.of(arrayW, arrayH, analysisSize)
         return calibrationIntrinsics(chars, crop)
             ?: fallbackIntrinsics(chars, arrayW, arrayH, crop, analysisSize)
@@ -66,7 +67,11 @@ object CameraIntrinsicsResolver {
         val top: Double,
     ) {
         companion object {
-            fun of(arrayW: Double, arrayH: Double, analysisSize: Size): CropTransform {
+            fun of(
+                arrayW: Double,
+                arrayH: Double,
+                analysisSize: Size,
+            ): CropTransform {
                 val analysisAspect = analysisSize.width.toDouble() / analysisSize.height
                 val arrayAspect = arrayW / arrayH
                 val cropW: Double
@@ -91,8 +96,9 @@ object CameraIntrinsicsResolver {
         chars: CameraCharacteristics,
         crop: CropTransform,
     ): Intrinsics? {
-        val calibration = chars.get(CameraCharacteristics.LENS_INTRINSIC_CALIBRATION)
-            ?: return null
+        val calibration =
+            chars.get(CameraCharacteristics.LENS_INTRINSIC_CALIBRATION)
+                ?: return null
         if (calibration.size < MIN_CALIBRATION_VALUES) return null
         val fx = calibration[0].toDouble() * crop.scale
         val fy = calibration[1].toDouble() * crop.scale
@@ -116,10 +122,15 @@ object CameraIntrinsicsResolver {
         // Fallback: focal length in millimetres against physical sensor size.
         // The focal length in active-array pixels is unchanged by the centred
         // crop (crop and focal share the cropped extent), then scales uniformly.
-        val focalMm = chars.get(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)
-            ?.firstOrNull()?.toDouble() ?: return null
-        val physical = chars.get(CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE)
-            ?: return null
+        val focalMm =
+            chars
+                .get(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)
+                ?.firstOrNull()
+                ?.toDouble()
+                ?: return null
+        val physical =
+            chars.get(CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE)
+                ?: return null
         if (physical.width <= 0f || physical.height <= 0f) return null
         return Intrinsics(
             fx = focalMm / physical.width * arrayW * crop.scale,
@@ -135,20 +146,33 @@ object CameraIntrinsicsResolver {
      * sensors use. Without this the two streams cannot be fused and VIO will not
      * converge, so the UI should refuse rather than produce silent nonsense.
      */
-    fun timestampsAlignWithSensors(context: Context, cameraId: String? = null): Boolean {
-        val manager = context.getSystemService(Context.CAMERA_SERVICE) as? CameraManager
-            ?: return false
-        val id = cameraId ?: firstBackCameraId(manager) ?: return false
-        val chars = runCatching { manager.getCameraCharacteristics(id) }.getOrNull() ?: return false
+    fun timestampsAlignWithSensors(
+        context: Context,
+        cameraId: String? = null,
+    ): Boolean {
+        val chars = cameraCharacteristics(context, cameraId) ?: return false
         return chars.get(CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE) ==
             CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE_REALTIME
+    }
+
+    private fun cameraCharacteristics(
+        context: Context,
+        cameraId: String?,
+    ): CameraCharacteristics? {
+        val manager = context.getSystemService(Context.CAMERA_SERVICE) as? CameraManager ?: return null
+        val id = cameraId ?: firstBackCameraId(manager) ?: return null
+        return runCatching { manager.getCameraCharacteristics(id) }
+            .onFailure { Log.debug(TAG, "Failed to read characteristics for camera '$id'", it) }
+            .getOrNull()
     }
 
     private fun firstBackCameraId(manager: CameraManager): String? =
         runCatching {
             manager.cameraIdList.firstOrNull { id ->
-                manager.getCameraCharacteristics(id)
+                manager
+                    .getCameraCharacteristics(id)
                     .get(CameraCharacteristics.LENS_FACING) == CameraCharacteristics.LENS_FACING_BACK
             }
-        }.getOrNull()
+        }.onFailure { Log.debug(TAG, "Failed to enumerate camera devices", it) }
+            .getOrNull()
 }

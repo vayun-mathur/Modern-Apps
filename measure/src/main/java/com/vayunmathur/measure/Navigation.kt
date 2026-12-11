@@ -6,8 +6,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalView
 import com.vayunmathur.library.util.MainNavigation
-import com.vayunmathur.library.util.SiblingPage
 import com.vayunmathur.library.util.OpenSettingsIfRequested
+import com.vayunmathur.library.util.SiblingPage
 import com.vayunmathur.library.util.rememberNavBackStack
 import com.vayunmathur.measure.platform.MeasureViewModel
 import com.vayunmathur.measure.ui.ArMeasurePage
@@ -23,10 +23,11 @@ fun Navigation(viewModel: MeasureViewModel) {
     val backStack = rememberNavBackStack<Route>(Route.Compass)
     val settings by viewModel.settings.collectAsState()
     val view = LocalView.current
-    val onToolScreen = when (backStack.last()) {
-        Route.Compass, Route.Level, Route.Ruler, Route.ArMeasure -> true
-        Route.Saved, Route.Settings, Route.Diagnostics -> false
-    }
+    val onToolScreen =
+        when (backStack.last()) {
+            Route.Compass, Route.Level, Route.Ruler, Route.ArMeasure -> true
+            Route.Saved, Route.Settings, Route.Diagnostics -> false
+        }
     val keepScreenOn = settings.keepScreenOn && onToolScreen
     DisposableEffect(view, keepScreenOn) {
         view.keepScreenOn = keepScreenOn

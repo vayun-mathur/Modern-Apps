@@ -1,10 +1,10 @@
 package com.vayunmathur.measure.platform.vio
 
 import com.vayunmathur.library.log.NativeLoader
-
 import com.vayunmathur.measure.domain.Pose3
 import com.vayunmathur.measure.domain.Vec3
 import java.nio.ByteBuffer
+import kotlin.math.sqrt
 
 /** One tracked correspondence, in pixels: previous -> current. [id] is stable for the feature's life. */
 data class CvPair(
@@ -40,11 +40,14 @@ data class CvFrameFlow(
  * host without the `.so` degrade to "AR unavailable" rather than crashing.
  */
 object MeasureCvNative {
-
     val available: Boolean by lazy { NativeLoader.load("measure_cv", "MeasureCvNative") }
 
-    fun createSession(fx: Double, fy: Double, cx: Double, cy: Double): Long =
-        if (!available) 0L else nativeCreateSession(fx, fy, cx, cy)
+    fun createSession(
+        fx: Double,
+        fy: Double,
+        cx: Double,
+        cy: Double,
+    ): Long = if (!available) 0L else nativeCreateSession(fx, fy, cx, cy)
 
     fun destroySession(handle: Long) {
         if (available && handle != 0L) nativeDestroySession(handle)
@@ -97,40 +100,60 @@ object MeasureCvNative {
     private fun parseFlow(raw: DoubleArray): CvFrameFlow? {
         if (raw.size < HEADER_SIZE) return null
         val pairCount = raw[0].toInt()
-        val pose = if (raw[1] != 0.0) {
-            val r = DoubleArray(9) { raw[4 + it] }
-            val t = Vec3(raw[13], raw[14], raw[15])
-            val len = kotlin.math.sqrt(t.x * t.x + t.y * t.y + t.z * t.z)
-            if (len > 1e-9) Pose3(r, Vec3(t.x / len, t.y / len, t.z / len)) else null
-        } else {
-            null
-        }
+        val pose =
+            if (raw[1] != 0.0) {
+                val r = DoubleArray(ROTATION_SIZE) { raw[ROTATION_START + it] }
+                val t = Vec3(raw[TX_INDEX], raw[TY_INDEX], raw[TZ_INDEX])
+                val len = sqrt(t.x * t.x + t.y * t.y + t.z * t.z)
+                if (len > NORM_EPS) Pose3(r, Vec3(t.x / len, t.y / len, t.z / len)) else null
+            } else {
+                null
+            }
         val pairs = ArrayList<CvPair>(pairCount)
         for (i in 0 until pairCount) {
             val base = HEADER_SIZE + i * VALUES_PER_PAIR
-            if (base + LAST_PAIR_OFFSET >= raw.size) break
-            pairs += CvPair(
-                raw[base].toLong(),
-                raw[base + 1], raw[base + 2], raw[base + 3], raw[base + LAST_PAIR_OFFSET],
-            )
+            if (base + CURR_Y_OFFSET >= raw.size) break
+            pairs +=
+                CvPair(
+                    raw[base].toLong(),
+                    raw[base + PREV_X_OFFSET],
+                    raw[base + PREV_Y_OFFSET],
+                    raw[base + CURR_X_OFFSET],
+                    raw[base + CURR_Y_OFFSET],
+                )
         }
         return CvFrameFlow(
-            firstFrame = raw[2] != 0.0,
+            firstFrame = raw[FIRST_FRAME_INDEX] != 0.0,
             pairs = pairs,
             pose = pose,
-            pointCount = raw[3].toInt(),
-            seeded = if (raw.size > 16) raw[16].toInt() else 0,
-            forwardOk = if (raw.size > 17) raw[17].toInt() else 0,
-            fbSurvivors = if (raw.size > 18) raw[18].toInt() else 0,
-            ransacInliers = if (raw.size > 19) raw[19].toInt() else -1,
+            pointCount = raw[POINT_COUNT_INDEX].toInt(),
+            seeded = if (raw.size > SEEDED_INDEX) raw[SEEDED_INDEX].toInt() else 0,
+            forwardOk = if (raw.size > FORWARD_OK_INDEX) raw[FORWARD_OK_INDEX].toInt() else 0,
+            fbSurvivors = if (raw.size > FB_SURVIVORS_INDEX) raw[FB_SURVIVORS_INDEX].toInt() else 0,
+            ransacInliers = if (raw.size > RANSAC_INLIERS_INDEX) raw[RANSAC_INLIERS_INDEX].toInt() else -1,
         )
     }
 
     private const val HEADER_SIZE = 20
+    private const val FIRST_FRAME_INDEX = 2
+    private const val POINT_COUNT_INDEX = 3
+    private const val ROTATION_START = 4
+    private const val ROTATION_SIZE = 9
+    private const val TX_INDEX = 13
+    private const val TY_INDEX = 14
+    private const val TZ_INDEX = 15
+    private const val SEEDED_INDEX = 16
+    private const val FORWARD_OK_INDEX = 17
+    private const val FB_SURVIVORS_INDEX = 18
+    private const val RANSAC_INLIERS_INDEX = 19
+    private const val NORM_EPS = 1e-9
+
     /** Values per tracked pair in the native array: id, prevX, prevY, currX, currY. */
     private const val VALUES_PER_PAIR = 5
-    /** Offset of the last (current-y) value within one tracked pair. */
-    private const val LAST_PAIR_OFFSET = 4
+    private const val PREV_X_OFFSET = 1
+    private const val PREV_Y_OFFSET = 2
+    private const val CURR_X_OFFSET = 3
+    private const val CURR_Y_OFFSET = 4
 
     private external fun nativeCreateSession(
         fx: Double,

@@ -6,18 +6,17 @@ import androidx.lifecycle.viewModelScope
 import com.vayunmathur.library.sensor.OrientationManager
 import com.vayunmathur.library.util.DataStoreUtils
 import com.vayunmathur.measure.R
-import com.vayunmathur.measure.data.model.Anchor
+import com.vayunmathur.measure.data.MeasurePrefs
 import com.vayunmathur.measure.data.model.MeasurementKind
 import com.vayunmathur.measure.data.model.SavedMeasurement
 import com.vayunmathur.measure.data.model.TrackingQuality
 import com.vayunmathur.measure.data.model.UnitSystem
-import com.vayunmathur.measure.data.model.distanceTo
-import com.vayunmathur.measure.platform.vio.VioEngine
+import com.vayunmathur.measure.domain.ArFlow
+import com.vayunmathur.measure.domain.ArUnavailableReason
+import com.vayunmathur.measure.domain.HitKind
 import com.vayunmathur.measure.platform.sensor.ImuRecorder
 import com.vayunmathur.measure.platform.sensor.TiltSensor
-import com.vayunmathur.measure.domain.polygonArea
-import com.vayunmathur.measure.domain.polygonPerimeter
-import kotlinx.coroutines.Dispatchers
+import com.vayunmathur.measure.platform.vio.VioEngine
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -26,11 +25,17 @@ import kotlinx.coroutines.launch
  * Owns the sensor lifecycles and the VIO session, and implements every actions
  * interface in the UI contract so pages can stay previewable.
  */
-class MeasureViewModel(app: Application) : AndroidViewModel(app),
-    CompassActions, LevelActions,
-    ArMeasureActions, SavedActions, SettingsActions, DiagnosticsActions {
-
-    internal val ds = DataStoreUtils.getInstance(app)
+class MeasureViewModel(
+    app: Application,
+) : AndroidViewModel(app),
+    CompassActions,
+    LevelActions,
+    ArMeasureActions,
+    SavedActions,
+    SettingsActions,
+    DiagnosticsActions {
+    internal val prefs = MeasurePrefs(app, viewModelScope)
+    internal val ds: DataStoreUtils get() = prefs.ds
 
     internal val orientationManager = OrientationManager(app)
     internal val tiltSensor = TiltSensor(app)
@@ -69,7 +74,7 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app),
 
     internal var scanningSinceMs: Long? = null
     internal var lostSinceMs: Long? = null
-    internal var unavailableReason: com.vayunmathur.measure.domain.ArUnavailableReason? = null
+    internal var unavailableReason: ArUnavailableReason? = null
 
     /** Hit provider seam; the page swaps in the native-backed one. */
     var hitProvider: ArHitProvider = FakeArHitProvider()
@@ -77,17 +82,28 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app),
     internal var nextAnchorId = 1L
     internal var nextMeasurementId = 1L
 
+    /** Set once the user or caller mutates any preference so cold-start hydration never overwrites it. */
+    @Volatile
+    internal var userMutatedPrefs = false
+
     init {
         loadPreferencesImpl()
+        viewModelScope.launch {
+            val hydrated = prefs.loadAwait()
+            if (!userMutatedPrefs) {
+                applyPreferencesImpl(hydrated)
+            }
+        }
         observeSensorsImpl()
     }
 
     // ---- CompassActions ----
 
     override fun setUseTrueNorth(v: Boolean) {
+        userMutatedPrefs = true
         compassState.value = compassState.value.copy(useTrueNorth = v)
         settingsState.value = settingsState.value.copy(useTrueNorth = v)
-        persistBoolean(KEY_TRUE_NORTH, v)
+        prefs.saveBoolean(KEY_TRUE_NORTH, v)
     }
 
     override fun holdBearing() {
@@ -103,53 +119,44 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app),
     // ---- LevelActions ----
 
     override fun calibrateZero() {
+        userMutatedPrefs = true
         val (pitch, roll, edge) = tiltSensor.captureZero()
         levelState.value = levelState.value.copy(isCalibrated = true)
         settingsState.value = settingsState.value.copy(levelCalibrated = true)
-        // IO, not Main: a DataStore edit suspended on the main
-        // dispatcher can strand the store's write lock if that
-        // dispatcher stops being pumped (Robolectric resets it
-        // between tests, wedging every later edit in the process).
-        viewModelScope.launch(Dispatchers.IO) {
-            ds.setDouble(KEY_LEVEL_PITCH, pitch)
-            ds.setDouble(KEY_LEVEL_ROLL, roll)
-            ds.setDouble(KEY_LEVEL_EDGE, edge)
-        }
+        prefs.saveLevelCalibration(pitch, roll, edge)
     }
 
     override fun clearCalibration() {
+        userMutatedPrefs = true
         tiltSensor.clearCalibration()
         levelState.value = levelState.value.copy(isCalibrated = false)
         settingsState.value = settingsState.value.copy(levelCalibrated = false)
-        viewModelScope.launch(Dispatchers.IO) {
-            // Remove the keys rather than writing NaN sentinels: a stored
-            // NaN reads back as a non-null Double, so the loader treated
-            // the level as calibrated forever and subtracted NaN offsets
-            // from every reading after a restart.
-            ds.removeKeys(listOf(KEY_LEVEL_PITCH, KEY_LEVEL_ROLL, KEY_LEVEL_EDGE))
-        }
+        prefs.clearLevelCalibration()
     }
 
-    /** Ruler scale, taken from the display's reported physical pixel density. */
     // ---- ArMeasureActions ----
 
     override fun placeAtReticle() {
         val hit = arState.value.reticleHit ?: return
-        if (!com.vayunmathur.measure.domain.ArFlow.canPlace(arState.value.flowState)) return
+        if (!ArFlow.canPlace(arState.value.flowState)) return
         // XR providers additionally fix the point with a world anchor;
         // the phone VIO provider does not implement the sink and its
         // anchors stay engine-tracked exactly as before.
         (hitProvider as? ArAnchorSink)?.anchor(hit)
         addResolvedAnchor(
-            hit.position.x, hit.position.y, hit.position.z,
-            onPlane = hit.kind == com.vayunmathur.measure.domain.HitKind.Plane,
+            hit.position.x,
+            hit.position.y,
+            hit.position.z,
+            onPlane = hit.kind == HitKind.Plane,
         )
     }
 
     override fun removeAnchor(id: Long) {
         val anchors = arState.value.anchors.filterNot { it.id == id }
-        arState.value = arState.value.copy(anchors = anchors, polygonClosed = false)
-            .recomputedImpl()
+        arState.value =
+            arState.value
+                .copy(anchors = anchors, polygonClosed = false)
+                .recomputedImpl()
     }
 
     override fun undoAnchor() {
@@ -158,38 +165,42 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app),
     }
 
     override fun clearAnchors() {
-        arState.value = arState.value.copy(
-            anchors = emptyList(),
-            distanceM = null,
-            totalDistanceM = null,
-            areaM2 = null,
-            areaTrustworthy = true,
-            perimeterM = null,
-            polygonClosed = false,
-        )
+        arState.value =
+            arState.value.copy(
+                anchors = emptyList(),
+                distanceM = null,
+                totalDistanceM = null,
+                areaM2 = null,
+                areaTrustworthy = true,
+                perimeterM = null,
+                polygonClosed = false,
+            )
     }
 
     override fun closePolygon() {
-        if (arState.value.anchors.size < MeasureViewModel.MIN_POLYGON_ANCHORS) return
+        if (arState.value.anchors.size < MIN_POLYGON_ANCHORS) return
         arState.value = arState.value.copy(polygonClosed = true).recomputedImpl()
     }
 
     override fun saveCurrentMeasurement(label: String) {
         val s = arState.value
-        val (kind, value) = when {
-            s.polygonClosed && s.areaM2 != null -> MeasurementKind.Area to s.areaM2
-            s.distanceM != null -> MeasurementKind.Distance to s.distanceM
-            else -> return
-        }
-        val m = SavedMeasurement(
-            id = nextMeasurementId++,
-            label = label.trim().ifBlank {
-                getApplication<Application>().getString(R.string.saved_default_label)
-            },
-            kind = kind,
-            value = value,
-            recordedAtEpochMs = System.currentTimeMillis(),
-        )
+        val (kind, value) =
+            when {
+                s.polygonClosed && s.areaM2 != null -> MeasurementKind.Area to s.areaM2
+                s.distanceM != null -> MeasurementKind.Distance to s.distanceM
+                else -> return
+            }
+        val m =
+            SavedMeasurement(
+                id = nextMeasurementId++,
+                label =
+                    label.trim().ifBlank {
+                        getApplication<Application>().getString(R.string.saved_default_label)
+                    },
+                kind = kind,
+                value = value,
+                recordedAtEpochMs = System.currentTimeMillis(),
+            )
         savedState.value = savedState.value.copy(measurements = savedState.value.measurements + m)
     }
 
@@ -205,64 +216,69 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app),
     // ---- SavedActions ----
 
     override fun delete(id: Long) {
-        savedState.value = savedState.value.copy(
-            measurements = savedState.value.measurements.filterNot { it.id == id }
-        )
+        savedState.value =
+            savedState.value.copy(
+                measurements = savedState.value.measurements.filterNot { it.id == id },
+            )
     }
 
-    override fun rename(id: Long, label: String) {
+    override fun rename(
+        id: Long,
+        label: String,
+    ) {
         val trimmed = label.trim()
         if (trimmed.isEmpty()) return
-        savedState.value = savedState.value.copy(
-            measurements = savedState.value.measurements.map {
-                if (it.id == id) it.copy(label = trimmed) else it
-            }
-        )
+        savedState.value =
+            savedState.value.copy(
+                measurements =
+                    savedState.value.measurements.map {
+                        if (it.id == id) it.copy(label = trimmed) else it
+                    },
+            )
     }
 
     // ---- SettingsActions ----
 
     override fun setUnitSystem(v: UnitSystem) {
+        userMutatedPrefs = true
         settingsState.value = settingsState.value.copy(unitSystem = v)
         rulerState.value = rulerState.value.copy(unitSystem = v)
         levelState.value = levelState.value.copy(unitSystem = v)
         arState.value = arState.value.copy(unitSystem = v)
         savedState.value = savedState.value.copy(unitSystem = v)
-        persistBoolean(KEY_IMPERIAL, v == UnitSystem.Imperial)
+        prefs.saveBoolean(KEY_IMPERIAL, v == UnitSystem.Imperial)
     }
 
     override fun setUseFractionalInches(v: Boolean) {
+        userMutatedPrefs = true
         settingsState.value = settingsState.value.copy(useFractionalInches = v)
         rulerState.value = rulerState.value.copy(useFractionalInches = v)
         arState.value = arState.value.copy(useFractionalInches = v)
         savedState.value = savedState.value.copy(useFractionalInches = v)
-        persistBoolean(KEY_FRACTIONAL, v)
+        prefs.saveBoolean(KEY_FRACTIONAL, v)
     }
 
     override fun setShowDiagnostics(v: Boolean) {
+        userMutatedPrefs = true
         settingsState.value = settingsState.value.copy(showDiagnostics = v)
-        persistBoolean(KEY_DIAGNOSTICS, v)
+        prefs.saveBoolean(KEY_DIAGNOSTICS, v)
     }
 
     override fun setHapticsEnabled(v: Boolean) {
+        userMutatedPrefs = true
         settingsState.value = settingsState.value.copy(hapticsEnabled = v)
-        persistBoolean(KEY_HAPTICS, v)
+        prefs.saveBoolean(KEY_HAPTICS, v)
     }
 
     override fun setKeepScreenOn(v: Boolean) {
+        userMutatedPrefs = true
         settingsState.value = settingsState.value.copy(keepScreenOn = v)
-        persistBoolean(KEY_KEEP_SCREEN_ON, v)
+        prefs.saveBoolean(KEY_KEEP_SCREEN_ON, v)
     }
 
     override fun clearLevelCalibration() = clearCalibration()
 
     // ---- DiagnosticsActions ----
-
-    private fun persistBoolean(key: String, value: Boolean) {
-        // IO for the same reason as calibrateZero: never hold a
-        // DataStore edit on the main dispatcher.
-        viewModelScope.launch(Dispatchers.IO) { ds.setBoolean(key, value) }
-    }
 
     override fun onCleared() {
         stopSensorsImpl()
@@ -272,18 +288,19 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app),
     /** Tuning constants for [MeasureViewModel], including the compass tilt limit and minimum polygon size. */
     companion object {
         internal const val COMPASS_TILT_LIMIT_DEG = 35.0
+
         /** Anchors needed before a polygon can be closed (area/perimeter need 3+). */
         internal const val MIN_POLYGON_ANCHORS = 3
     }
 }
 
-/** Preference keys for the measure settings (used by the Ops extensions). */
-internal const val KEY_IMPERIAL = "measure_imperial"
-internal const val KEY_FRACTIONAL = "measure_fractional_inches"
-internal const val KEY_TRUE_NORTH = "measure_true_north"
-internal const val KEY_DIAGNOSTICS = "measure_show_diagnostics"
-internal const val KEY_HAPTICS = "measure_haptics"
-internal const val KEY_KEEP_SCREEN_ON = "measure_keep_screen_on"
-internal const val KEY_LEVEL_PITCH = "measure_level_pitch_offset"
-internal const val KEY_LEVEL_ROLL = "measure_level_roll_offset"
-internal const val KEY_LEVEL_EDGE = "measure_level_edge_offset"
+/** Preference keys for the measure settings (owned by [MeasurePrefs]). */
+internal const val KEY_IMPERIAL = MeasurePrefs.KEY_IMPERIAL
+internal const val KEY_FRACTIONAL = MeasurePrefs.KEY_FRACTIONAL
+internal const val KEY_TRUE_NORTH = MeasurePrefs.KEY_TRUE_NORTH
+internal const val KEY_DIAGNOSTICS = MeasurePrefs.KEY_DIAGNOSTICS
+internal const val KEY_HAPTICS = MeasurePrefs.KEY_HAPTICS
+internal const val KEY_KEEP_SCREEN_ON = MeasurePrefs.KEY_KEEP_SCREEN_ON
+internal const val KEY_LEVEL_PITCH = MeasurePrefs.KEY_LEVEL_PITCH
+internal const val KEY_LEVEL_ROLL = MeasurePrefs.KEY_LEVEL_ROLL
+internal const val KEY_LEVEL_EDGE = MeasurePrefs.KEY_LEVEL_EDGE

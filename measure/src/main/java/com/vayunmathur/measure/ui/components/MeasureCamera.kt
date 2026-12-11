@@ -18,19 +18,25 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.util.AppMessages
+import com.vayunmathur.measure.R
 import com.vayunmathur.measure.data.model.TrackingQuality
 import com.vayunmathur.measure.platform.CameraIntrinsicsResolver
-import com.vayunmathur.measure.platform.vio.VioEngine
-import com.vayunmathur.library.log.Log
 import com.vayunmathur.measure.platform.sensor.ImuRecorder
+import com.vayunmathur.measure.platform.vio.VioEngine
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Per-frame diagnostics: frame rate, camera/IMU clock skew, IMU rate, tracked feature
@@ -40,6 +46,8 @@ typealias Diagnostics = (Double, Double, Double, Int, Int, Double) -> Unit
 
 /** Analysis resolution: enough texture for tracking, cheap enough to run every frame. */
 internal val ANALYSIS_SIZE = Size(640, 480)
+
+private const val TAG = "MeasureCamera"
 
 /**
  * Camera viewfinder plus the frame pump that drives the Rust VIO tracker.
@@ -61,6 +69,11 @@ fun MeasureCamera(
     val lifecycleOwner = LocalLifecycleOwner.current
     val surfaceRequest = remember { MutableStateFlow<SurfaceRequest?>(null) }
     val surfaceReqState by surfaceRequest.collectAsState()
+    val cameraErrorMessage = stringResource(R.string.ar_camera_error)
+
+    val currentOnTrackingUpdate by rememberUpdatedState(onTrackingUpdate)
+    val currentOnEngineReady by rememberUpdatedState(onEngineReady)
+    val currentOnDiagnostics by rememberUpdatedState(onDiagnostics)
 
     LaunchedEffect(lifecycleOwner) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -73,7 +86,7 @@ fun MeasureCamera(
             // front silently miscalibrates every bearing when the delivered
             // size differs (different aspect = cropped principal point).
             var engine: VioEngine? = null
-            val disposed = java.util.concurrent.atomic.AtomicBoolean(false)
+            val disposed = AtomicBoolean(false)
             try {
                 provider = ProcessCameraProvider.awaitInstance(context)
                 provider.unbindAll()
@@ -81,47 +94,59 @@ fun MeasureCamera(
                 val preview = Preview.Builder().build()
                 preview.setSurfaceProvider { req -> surfaceRequest.value = req }
 
-                val analysis = ImageAnalysis.Builder()
-                    .setResolutionSelector(
-                        ResolutionSelector.Builder()
-                            .setResolutionStrategy(
-                                ResolutionStrategy(
-                                    ANALYSIS_SIZE,
-                                    ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER,
-                                )
-                            )
-                            .build()
-                    )
-                    // Tracking must act on the newest frame; a backlog would feed the
-                    // estimator stale motion and make it diverge.
-                    .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                    .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_YUV_420_888)
-                    .build()
-                    .also {
-                        it.setAnalyzer(
-                            executor,
-                            VioFrameAnalyzer(
-                                null,
-                                imuRecorder,
-                                onTrackingUpdate,
-                                onDiagnostics,
-                                engineFactory = { size, rotation ->
-                                    if (disposed.get()) null else createEngine(context, size, rotation)
-                                },
-                                onEngineCreated = { created ->
-                                    engine = created
-                                    onEngineReady(created)
-                                },
-                            ),
+                val analysis =
+                    ImageAnalysis
+                        .Builder()
+                        .setResolutionSelector(
+                            ResolutionSelector
+                                .Builder()
+                                .setResolutionStrategy(
+                                    ResolutionStrategy(
+                                        ANALYSIS_SIZE,
+                                        ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER,
+                                    ),
+                                ).build(),
                         )
-                    }
+                        // Tracking must act on the newest frame; a backlog would feed the
+                        // estimator stale motion and make it diverge.
+                        .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                        .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_YUV_420_888)
+                        .build()
+                        .also {
+                            it.setAnalyzer(
+                                executor,
+                                VioFrameAnalyzer(
+                                    engine = null,
+                                    imuRecorder = imuRecorder,
+                                    onTrackingUpdate = { q, hasPlane ->
+                                        if (!disposed.get()) currentOnTrackingUpdate(q, hasPlane)
+                                    },
+                                    onDiagnostics = { fps, skew, imuHz, tracked, landmarks, confidence ->
+                                        if (!disposed.get()) {
+                                            currentOnDiagnostics(fps, skew, imuHz, tracked, landmarks, confidence)
+                                        }
+                                    },
+                                    engineFactory = { size, rotation ->
+                                        if (disposed.get()) null else createEngine(context, size, rotation)
+                                    },
+                                    onEngineCreated = { created ->
+                                        if (disposed.get()) {
+                                            created?.close()
+                                        } else {
+                                            engine = created
+                                            currentOnEngineReady(created)
+                                        }
+                                    },
+                                ),
+                            )
+                        }
                 analysisUseCase = analysis
 
                 // Without live IMU the visual tracker can never lock metric
                 // scale. Report Limited (the flow's Scanning state) instead of
                 // letting a refused high-rate registration crash the session.
                 if (!imuRecorder.start()) {
-                    onTrackingUpdate(TrackingQuality.Limited, false)
+                    currentOnTrackingUpdate(TrackingQuality.Limited, false)
                 }
                 provider.bindToLifecycle(
                     lifecycleOwner,
@@ -130,17 +155,28 @@ fun MeasureCamera(
                     analysis,
                 )
                 awaitCancellation()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (expected: Exception) {
+                Log.error(TAG, "Failed to start AR camera session", expected)
+                currentOnTrackingUpdate(TrackingQuality.Lost, false)
+                AppMessages.show(cameraErrorMessage)
             } finally {
                 disposed.set(true)
                 imuRecorder.stop()
                 analysisUseCase?.clearAnalyzer()
-                provider?.unbindAll()
+                runCatching { provider?.unbindAll() }
+                    .onFailure { Log.debug(TAG, "Failed to unbind camera provider", it) }
                 // Close the engine on the single-threaded analyzer executor so any
                 // in-flight processFrame completes before the native handle is freed.
                 runCatching { executor.execute { engine?.close() } }
+                    .onFailure {
+                        Log.debug(TAG, "Failed to schedule VIO engine close on executor; closing directly", it)
+                        engine?.close()
+                    }
                 executor.shutdown()
                 surfaceRequest.value = null
-                onEngineReady(null)
+                currentOnEngineReady(null)
             }
         }
     }
@@ -150,7 +186,11 @@ fun MeasureCamera(
     }
 }
 
-private fun createEngine(context: Context, actualSize: Size, rotationDegrees: Int): VioEngine? {
+private fun createEngine(
+    context: Context,
+    actualSize: Size,
+    rotationDegrees: Int,
+): VioEngine? {
     if (!VioEngine.available) {
         Log.dev("MeasureCv", "engine NOT created: native unavailable")
         return null
@@ -174,7 +214,6 @@ internal class VioFrameAnalyzer(
     private val engineFactory: ((Size, Int) -> VioEngine?)? = null,
     private val onEngineCreated: (VioEngine?) -> Unit = {},
 ) : ImageAnalysis.Analyzer {
-
     private var engine: VioEngine? = engine
     private var engineCreationTried = false
 
@@ -184,8 +223,9 @@ internal class VioFrameAnalyzer(
 
     override fun analyze(image: ImageProxy) {
         try {
+            if (image.planes.isEmpty()) return
             frameCount++
-            if (frameCount % 60L == 1L) {
+            if (frameCount % LOG_EVERY_FRAMES == 1L) {
                 Log.dev(
                     "MeasureCv",
                     "analyzer frame=$frameCount ${image.width}x${image.height} format=${image.format} " +
@@ -196,10 +236,11 @@ internal class VioFrameAnalyzer(
             }
             if (engine == null && !engineCreationTried && engineFactory != null) {
                 engineCreationTried = true
-                engine = engineFactory(
-                    Size(image.width, image.height),
-                    image.imageInfo.rotationDegrees,
-                )
+                engine =
+                    engineFactory(
+                        Size(image.width, image.height),
+                        image.imageInfo.rotationDegrees,
+                    )
                 onEngineCreated(engine)
             }
             val eng = engine ?: return
@@ -210,27 +251,28 @@ internal class VioFrameAnalyzer(
             if (imu.isNotEmpty()) eng.pushImu(imu)
 
             val plane = image.planes[0]
-
             val tNs = image.imageInfo.timestamp
             // Hand the Y plane's direct buffer straight to the engine: it is
             // de-strided natively, with no per-frame Kotlin copy of the plane.
             // The image is only closed in the finally block, after this
             // synchronous call has returned.
-            val result = eng.processFrame(
-                yPlane = plane.buffer,
-                width = image.width,
-                height = image.height,
-                rowStride = plane.rowStride,
-                timestampNs = tNs,
-            )
+            val result =
+                eng.processFrame(
+                    yPlane = plane.buffer,
+                    width = image.width,
+                    height = image.height,
+                    rowStride = plane.rowStride,
+                    timestampNs = tNs,
+                )
             // Cap at Limited while the IMU is down: visual tracking may run,
             // but with no IMU windows the metric scale cannot lock, so Good
             // (the only state that allows placing anchors) must not be quoted.
-            val quality = if (!imuRecorder.isActive && result.quality != TrackingQuality.Lost) {
-                TrackingQuality.Limited
-            } else {
-                result.quality
-            }
+            val quality =
+                if (!imuRecorder.isActive && result.quality != TrackingQuality.Lost) {
+                    TrackingQuality.Limited
+                } else {
+                    result.quality
+                }
             onTrackingUpdate(quality, result.hasPlane)
 
             if (lastFrameNs != 0L) {
@@ -238,9 +280,6 @@ internal class VioFrameAnalyzer(
             }
             lastFrameNs = tNs
             val fps = if (frameIntervalNs > 0) 1e9 / frameIntervalNs else 0.0
-            // Camera and IMU share the REALTIME clock on supported devices, so this gap
-            // should stay near zero. A large or growing value means the streams cannot
-            // be fused and tracking will not converge.
             val skewMs = (tNs - imuRecorder.lastTimestampNs()) / 1e6
             onDiagnostics(
                 fps,
@@ -253,5 +292,9 @@ internal class VioFrameAnalyzer(
         } finally {
             image.close()
         }
+    }
+
+    private companion object {
+        const val LOG_EVERY_FRAMES = 60L
     }
 }

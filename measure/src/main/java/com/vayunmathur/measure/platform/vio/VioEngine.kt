@@ -1,27 +1,30 @@
 package com.vayunmathur.measure.platform.vio
 
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.measure.data.model.TrackingQuality
 import com.vayunmathur.measure.domain.FittedPlane
 import com.vayunmathur.measure.domain.HitCandidate
 import com.vayunmathur.measure.domain.HitKind
+import com.vayunmathur.measure.domain.PlaneClass
 import com.vayunmathur.measure.domain.Pose3
 import com.vayunmathur.measure.domain.Vec3
 import com.vayunmathur.measure.domain.chainPose
 import com.vayunmathur.measure.domain.estimateScale
 import com.vayunmathur.measure.domain.gravityClass
-import com.vayunmathur.measure.domain.PlaneClass
-import com.vayunmathur.measure.domain.projectionMatrix
 import com.vayunmathur.measure.domain.project
+import com.vayunmathur.measure.domain.projectionMatrix
 import com.vayunmathur.measure.domain.ransacPlane
 import com.vayunmathur.measure.domain.reprojectionErrorPx
 import com.vayunmathur.measure.domain.rotate3
 import com.vayunmathur.measure.domain.solveCameraCentre
 import com.vayunmathur.measure.domain.triangulate
 import com.vayunmathur.measure.platform.Intrinsics
-import com.vayunmathur.library.log.Log
 import java.nio.ByteBuffer
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.abs
 import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.math.sqrt
 
 /** Per-frame result the analyzer forwards to the ViewModel. */
@@ -41,6 +44,13 @@ private data class Landmark(
     val birthFrame: Int = 0,
 )
 
+/** One triangulated keyframe correspondence carrying its resolved keyframe pixel. */
+private data class TriangulatedPair(
+    val pair: CvPair,
+    val kfPoint: Pair<Double, Double>,
+    val world: Vec3,
+)
+
 /**
  * Visual-inertial tracker behind the AR measurement flow.
  *
@@ -55,12 +65,10 @@ private data class Landmark(
  * plane fit; and metric scale by aligning visual displacements with
  * double-integrated IMU displacement windows.
  *
- * Everything visual lives in scale-free units until the IMU scale
- * locks — projection is scale-invariant, so only quoted distances
- * wait for the lock, mirroring the old engine's "no metric scale, no
- * measurements" rule. A missing native library degrades [available]
- * to false and the UI falls back to the manual tools instead of
- * crashing.
+ * Mutable Kotlin state is guarded by [stateLock] so UI-thread queries
+ * ([centreCandidates], [projectPoints]) and [reset] cannot race with
+ * the CameraX analyzer thread. The native JNI frame call runs outside
+ * [stateLock] so the main thread never waits on Rust CV work.
  */
 class VioEngine(
     private val intrinsics: Intrinsics,
@@ -70,7 +78,6 @@ class VioEngine(
     /** Clockwise rotation of the analysis frames vs the display (from ImageProxy). */
     private val rotationDegrees: Int = 0,
 ) {
-
     /** Native-engine availability and per-frame tuning constants for [VioEngine]. */
     companion object {
         /** True when the in-tree Rust CV library loaded on this device/host. */
@@ -78,6 +85,15 @@ class VioEngine(
             get() = MeasureCvNative.available
 
         private const val VALUES_PER_POINT = 3
+        private const val IMU_SAMPLE_STRIDE = 7
+        private const val IMU_GYRO_OFFSET = 1
+        private const val IMU_ACCEL_OFFSET = 4
+        private const val DIAGNOSTIC_LOG_INTERVAL = 30
+        private const val INITIALISING_FRAME_WINDOW = 30
+        private const val MATURE_OBSERVATIONS = 4
+        private const val PRE_SOLVE_PURGE_DELAY_FRAMES = 20
+        private const val KEYFRAME_BA_ITERATIONS = 3
+        private const val NORM_EPS = 1e-12
         private const val MIN_TRACKED_FOR_POSE = 15
         private const val GOOD_TRACKED = 40
         private const val GOOD_LANDMARKS = 20
@@ -89,25 +105,27 @@ class VioEngine(
         private const val MIN_LANDMARKS_FOR_CENTRE = 12
         private const val LOST_AFTER_FAILURES = 3
         private const val PLANE_EXTENT_MARGIN_M = 0.5
-        /** Landmarks closer than this (visual units) are the same point. */
         private const val MIN_LANDMARK_SEPARATION = 0.01
-        /**
-         * Scale-estimate windows kept for the visual/IMU alignment. Only
-         * recent windows price the scale: the landmark map's gauge drifts
-         * slowly as cohorts are re-triangulated, and a long memory
-         * averages stale gauges into the estimate.
-         */
         private const val MAX_SCALE_WINDOWS = 6
-        /** Landmarks needed before a dominant plane is worth fitting. */
         private const val MIN_LANDMARKS_FOR_PLANE = 12
         const val TAG = "MeasureCv"
     }
 
-    private val cameraMatrix = doubleArrayOf(
-        intrinsics.fx, 0.0, intrinsics.cx,
-        0.0, intrinsics.fy, intrinsics.cy,
-        0.0, 0.0, 1.0,
-    )
+    private val stateLock = Any()
+    private val closed = AtomicBoolean(false)
+
+    private val cameraMatrix =
+        doubleArrayOf(
+            intrinsics.fx,
+            0.0,
+            intrinsics.cx,
+            0.0,
+            intrinsics.fy,
+            intrinsics.cy,
+            0.0,
+            0.0,
+            1.0,
+        )
 
     /** Rust CV session handle; 0 when the native library is unavailable. */
     private val nativeHandle: Long =
@@ -119,6 +137,7 @@ class VioEngine(
 
     private var worldFromCam: Pose3 = Pose3.identity()
     private var keyframePose: Pose3? = null
+
     /** Keyframe points by stable feature id (see CvPair.id). */
     private var keyframePoints: Map<Long, Pair<Double, Double>> = emptyMap()
     private var keyframeTimeNs: Long = 0L
@@ -145,54 +164,35 @@ class VioEngine(
     @Volatile private var lastQuality: TrackingQuality = TrackingQuality.Initialising
 
     /**
-     * Device->camera rotation for the accel/gyro axes, as a row-major 3x3.
-     *
-     * SensorEvent values are in Android device axes (x right, y up, z out
-     * of the screen); the visual pose lives in raw camera-image axes
-     * (x = image right, y = image down, z into the scene). The fixed part
-     * maps device->image axes at zero rotation, `(ax, -ay, -az)`; the
-     * in-plane part then rotates by the frame rotation. Without this the
-     * integrator's gravity subtraction uses a "camera frame" the camera
-     * never had: on a still phone it double-integrated metres of phantom
-     * displacement from un-cancelled gravity, the visual/IMU ratios
-     * scattered, and scale confidence stayed at 0 forever (device logs,
-     * 2026-11-17).
+     * Device->camera rotation for the accel/gyro axes, as a row-major 3x3:
+     * `Rz(-rotation) * diag(1, -1, -1)`.
      */
-    private val deviceToCameraR: DoubleArray = run {
-        val theta = Math.toRadians(-rotationDegrees.toDouble())
-        val c = kotlin.math.cos(theta)
-        val s = kotlin.math.sin(theta)
-        // Rz(-rotation) * diag(1, -1, -1), expanded.
-        doubleArrayOf(c, s, 0.0, s, -c, 0.0, 0.0, 0.0, -1.0)
-    }
+    private val deviceToCameraR: DoubleArray =
+        run {
+            val theta = Math.toRadians(-rotationDegrees.toDouble())
+            val c = cos(theta)
+            val s = sin(theta)
+            doubleArrayOf(c, s, 0.0, s, -c, 0.0, 0.0, 0.0, -1.0)
+        }
 
     /** Feed the packed IMU batch (`[tNs, gx, gy, gz, ax, ay, az]` per sample). */
     fun pushImu(packed: DoubleArray) {
-        // Re-express gyro+accel in camera axes before integration.
         val r = deviceToCameraR
-        run {
-            var i = 0
-            while (i + 7 <= packed.size) {
-                for (base in intArrayOf(i + 1, i + 4)) {
-                    val x = packed[base]
-                    val y = packed[base + 1]
-                    val z = packed[base + 2]
-                    packed[base] = r[0] * x + r[1] * y + r[2] * z
-                    packed[base + 1] = r[3] * x + r[4] * y + r[5] * z
-                    packed[base + 2] = r[6] * x + r[7] * y + r[8] * z
-                }
-                i += 7
-            }
+        var i = 0
+        while (i + IMU_SAMPLE_STRIDE <= packed.size) {
+            rotateSampleTripleInPlace(packed, i + IMU_GYRO_OFFSET, r)
+            rotateSampleTripleInPlace(packed, i + IMU_ACCEL_OFFSET, r)
+            i += IMU_SAMPLE_STRIDE
         }
-        imu.push(packed)
-        if (!upSeeded) {
-            imu.meanAccelCam()?.let { a ->
-                val len = sqrt(a.x * a.x + a.y * a.y + a.z * a.z)
-                if (len > 1.0) {
-                    // Accelerometer reads gravity reaction: up is -a, in the
-                    // first camera frame, which is the world frame by fiat.
-                    worldUp = Vec3(-a.x / len, -a.y / len, -a.z / len)
-                    upSeeded = true
+        synchronized(stateLock) {
+            imu.push(packed)
+            if (!upSeeded) {
+                imu.meanAccelCam()?.let { a ->
+                    val len = sqrt(a.x * a.x + a.y * a.y + a.z * a.z)
+                    if (len > 1.0) {
+                        worldUp = Vec3(-a.x / len, -a.y / len, -a.z / len)
+                        upSeeded = true
+                    }
                 }
             }
         }
@@ -205,9 +205,12 @@ class VioEngine(
         rowStride: Int,
         timestampNs: Long,
     ): VioFrameResult {
-        framesSeen++
-        val flow = MeasureCvNative.processFrame(nativeHandle, yPlane, width, height, rowStride)
-        return processFlow(flow, width, height, rowStride, timestampNs)
+        val flow =
+            if (closed.get()) null else MeasureCvNative.processFrame(nativeHandle, yPlane, width, height, rowStride)
+        return synchronized(stateLock) {
+            framesSeen++
+            processFlow(flow, width, height, rowStride, timestampNs)
+        }
     }
 
     /**
@@ -221,9 +224,12 @@ class VioEngine(
         rowStride: Int,
         timestampNs: Long,
     ): VioFrameResult {
-        framesSeen++
-        val flow = MeasureCvNative.processFrame(nativeHandle, yPlane, width, height, rowStride)
-        return processFlow(flow, width, height, rowStride, timestampNs)
+        val flow =
+            if (closed.get()) null else MeasureCvNative.processFrame(nativeHandle, yPlane, width, height, rowStride)
+        return synchronized(stateLock) {
+            framesSeen++
+            processFlow(flow, width, height, rowStride, timestampNs)
+        }
     }
 
     private fun processFlow(
@@ -233,156 +239,127 @@ class VioEngine(
         rowStride: Int,
         timestampNs: Long,
     ): VioFrameResult {
-        val flow = flowOrNull
-            ?: run {
-                if (framesSeen % 30 == 1) Log.dev(TAG, "frame=$framesSeen native=null handle=$nativeHandle avail=$available")
+        val flow =
+            flowOrNull ?: run {
+                if (framesSeen % DIAGNOSTIC_LOG_INTERVAL == 1) {
+                    Log.dev(TAG, "frame=$framesSeen native=null handle=$nativeHandle avail=$available")
+                }
                 return trackingFailure(0)
             }
-        if (framesSeen % 30 == 1 || flow.firstFrame) {
-            Log.dev(
-                TAG,
-                "frame=$framesSeen ${width}x$height stride=$rowStride first=${flow.firstFrame} " +
-                    "seeded=${flow.seeded} cornersNext=${flow.pointCount} fwdOk=${flow.forwardOk} " +
-                    "fb=${flow.fbSurvivors} pairs=${flow.pairs.size} ransac=${flow.ransacInliers} " +
-                    "pose=${flow.pose != null} landmarks=${landmarks.size} scaleConf=$scaleConfidence scale=$scale",
-            )
-        }
-        if (flow.firstFrame) {
-            return result(TrackingQuality.Initialising, flow.pointCount)
-        }
-        if (flow.pairs.size < MIN_TRACKED_FOR_POSE) {
-            return trackingFailure(flow.pairs.size)
-        }
-        val rel = flow.pose ?: return poseFailure(flow.pairs)
+        logFrameDiagnostics(flow, width, height, rowStride)
+        if (flow.firstFrame) return result(TrackingQuality.Initialising, flow.pointCount)
+        if (flow.pairs.size < MIN_TRACKED_FOR_POSE) return trackingFailure(flow.pairs.size)
+        val rel = flow.pose ?: return trackingFailure(flow.pairs.size, allowInitialising = false)
+
         consecutiveFailures = 0
         worldFromCam = chainPose(worldFromCam, rel)
-        // Once a landmark map exists, replace the chained centre with a
-        // centre solved against the map: chained centres accumulate one
-        // *unit* translation per frame (essential poses have no scale),
-        // which encodes frame count rather than distance and made every
-        // IMU/visual scale ratio depend on walking speed. Rotation from
-        // the chain is unaffected and is kept.
-        if (landmarks.size >= MIN_LANDMARKS_FOR_CENTRE) {
-            val matched = ArrayList<Pair<Landmark, CvPair>>()
-            for (pair in flow.pairs) {
-                val lm = landmarkById[pair.id] ?: continue
-                matched += lm to pair
-                lm.observations++
-            }
-            // Prefer well-observed landmarks: young ones were triangulated
-            // from early poses and can sit in a distorted part of the map.
-            val mature = matched.filter { it.first.observations >= 4 }
-            val use = if (mature.size >= MIN_LANDMARKS_FOR_CENTRE) mature else matched
-            val observations = use.map { (lm, pair) ->
-                val bearingCam = Vec3(
-                    (pair.currX - intrinsics.cx) / intrinsics.fx,
-                    (pair.currY - intrinsics.cy) / intrinsics.fy,
-                    1.0,
-                )
-                lm.position to rotate3(worldFromCam.r, bearingCam)
-            }
-            debugCentreAttempts++
-            val solved = solveCameraCentre(observations)
-            if (solved != null) {
-                debugCentreSolves++
-                if (centreSolveBirthFrame < 0) centreSolveBirthFrame = framesSeen
-                // One-time map heal: landmarks triangulated before centre
-                // solving existed were placed from unit-chained (time-
-                // warped) poses, so each early cohort is a differently
-                // warped copy of the scene and the solved centre jumps as
-                // cohorts rotate. Once solving is established, drop the
-                // pre-solve map; it rebuilds from solved poses only.
-                if (!preSolveMapPurged && framesSeen - centreSolveBirthFrame > 20) {
-                    preSolveMapPurged = true
-                    val before = landmarks.size
-                    landmarks.removeAll { it.birthFrame < centreSolveBirthFrame }
-                    landmarkById.clear()
-                    landmarks.forEach { landmarkById[it.id] = it }
-                    // Scale windows spanning the warp are meaningless.
-                    visualWindows.clear()
-                    imuWindows.clear()
-                    scale = null
-                    scaleConfidence = 0.0
-                    Log.dev(TAG, "map heal: purged ${before - landmarks.size} pre-solve landmarks")
-                }
-                if (framesSeen % 30 == 1) {
-                    Log.dev(TAG, "centre solve obs=${observations.size} chained=${worldFromCam.t} solved=$solved")
-                }
-                worldFromCam = Pose3(worldFromCam.r, solved)
-                // Keep the last few solved centres: their average poses
-                // keyframes and scale windows. A single frame's solve
-                // wanders by more than a window's real motion (cohort-
-                // correlated landmark depth errors), and triangulating
-                // from such a pose poisons the next cohort's depths.
-            }
-        }
-        val currPts = flow.pairs.map { it.currX to it.currY }
+        solveCentreAgainstMap(flow.pairs)
         updateKeyframes(flow.pairs, timestampNs)
-        val q = when {
-            scale == null -> TrackingQuality.Initialising
-            currPts.size >= GOOD_TRACKED && landmarks.size >= GOOD_LANDMARKS ->
-                TrackingQuality.Good
-            else -> TrackingQuality.Limited
-        }
-        return result(q, currPts.size)
-    }
 
-    private fun trackingFailure(trackedCount: Int): VioFrameResult {
-        consecutiveFailures++
-        val q = when {
-            consecutiveFailures >= LOST_AFTER_FAILURES -> TrackingQuality.Lost
-            framesSeen < 30 -> TrackingQuality.Initialising
-            else -> TrackingQuality.Limited
-        }
+        val trackedCount = flow.pairs.size
+        val q =
+            when {
+                scale == null -> TrackingQuality.Initialising
+                trackedCount >= GOOD_TRACKED && landmarks.size >= GOOD_LANDMARKS -> TrackingQuality.Good
+                else -> TrackingQuality.Limited
+            }
         return result(q, trackedCount)
     }
 
-    private fun poseFailure(pairs: List<CvPair>): VioFrameResult {
-        consecutiveFailures++
-        return result(
-            if (consecutiveFailures >= LOST_AFTER_FAILURES) {
-                TrackingQuality.Lost
-            } else {
-                TrackingQuality.Limited
-            },
-            pairs.size,
+    private fun logFrameDiagnostics(
+        flow: CvFrameFlow,
+        width: Int,
+        height: Int,
+        rowStride: Int,
+    ) {
+        if (framesSeen % DIAGNOSTIC_LOG_INTERVAL != 1 && !flow.firstFrame) return
+        Log.dev(
+            TAG,
+            "frame=$framesSeen ${width}x$height stride=$rowStride first=${flow.firstFrame} " +
+                "seeded=${flow.seeded} cornersNext=${flow.pointCount} fwdOk=${flow.forwardOk} " +
+                "fb=${flow.fbSurvivors} pairs=${flow.pairs.size} ransac=${flow.ransacInliers} " +
+                "pose=${flow.pose != null} landmarks=${landmarks.size} scaleConf=$scaleConfidence scale=$scale",
         )
     }
 
-    private fun updateKeyframes(pairs: List<CvPair>, timestampNs: Long) {
+    private fun solveCentreAgainstMap(pairs: List<CvPair>) {
+        if (landmarks.size < MIN_LANDMARKS_FOR_CENTRE) return
+        val matched =
+            pairs.mapNotNull { pair ->
+                val lm = landmarkById[pair.id] ?: return@mapNotNull null
+                lm.observations++
+                lm to pair
+            }
+        val mature = matched.filter { it.first.observations >= MATURE_OBSERVATIONS }
+        val use = if (mature.size >= MIN_LANDMARKS_FOR_CENTRE) mature else matched
+        val observations =
+            use.map { (lm, pair) ->
+                lm.position to rotate3(worldFromCam.r, pixelBearing(intrinsics, pair.currX, pair.currY))
+            }
+        debugCentreAttempts++
+        val solved = solveCameraCentre(observations) ?: return
+        debugCentreSolves++
+        if (centreSolveBirthFrame < 0) centreSolveBirthFrame = framesSeen
+        purgePreSolveMapIfReady()
+        if (framesSeen % DIAGNOSTIC_LOG_INTERVAL == 1) {
+            Log.dev(TAG, "centre solve obs=${observations.size} chained=${worldFromCam.t} solved=$solved")
+        }
+        worldFromCam = Pose3(worldFromCam.r, solved)
+    }
+
+    private fun purgePreSolveMapIfReady() {
+        if (preSolveMapPurged || framesSeen - centreSolveBirthFrame <= PRE_SOLVE_PURGE_DELAY_FRAMES) return
+        preSolveMapPurged = true
+        val before = landmarks.size
+        landmarks.removeAll { it.birthFrame < centreSolveBirthFrame }
+        landmarkById.clear()
+        landmarks.forEach { landmarkById[it.id] = it }
+        visualWindows.clear()
+        imuWindows.clear()
+        scale = null
+        scaleConfidence = 0.0
+        Log.dev(TAG, "map heal: purged ${before - landmarks.size} pre-solve landmarks")
+    }
+
+    private fun trackingFailure(
+        trackedCount: Int,
+        allowInitialising: Boolean = true,
+    ): VioFrameResult {
+        consecutiveFailures++
+        val q =
+            when {
+                consecutiveFailures >= LOST_AFTER_FAILURES -> TrackingQuality.Lost
+                allowInitialising && framesSeen < INITIALISING_FRAME_WINDOW -> TrackingQuality.Initialising
+                else -> TrackingQuality.Limited
+            }
+        return result(q, trackedCount)
+    }
+
+    private fun updateKeyframes(
+        pairs: List<CvPair>,
+        timestampNs: Long,
+    ) {
         val kf = keyframePose
         if (kf == null) {
             setKeyframe(pairs, timestampNs)
             return
         }
-        // Parallax is accumulated keyframe->current flow for the *same*
-        // features (matched by stable id), not one frame's flow: a slow
-        // scanning pan moves only a few px/frame, so the old per-frame
-        // 24px gate never fired and no keyframe after the first existed.
         val matched = pairs.filter { keyframePoints.containsKey(it.id) }
         if (matched.size < MIN_TRACKED_FOR_POSE) {
-            // Keyframe features are gone; re-anchor on the current set.
             debugReanchors++
             Log.dev(TAG, "keyframe re-anchor: only ${matched.size} kf features survive")
             setKeyframe(pairs, timestampNs)
-        } else if (meanKfFlow(matched) >= KEYFRAME_PARALLAX_PX) {
+        } else if (meanKeyframeFlow(matched, keyframePoints) >= KEYFRAME_PARALLAX_PX) {
             debugKeyframes++
             onKeyframe(kf, matched, timestampNs)
             setKeyframe(pairs, timestampNs)
         }
     }
 
-    private fun meanKfFlow(matched: List<CvPair>): Double {
-        if (matched.isEmpty()) return 0.0
-        var sum = 0.0
-        for (p in matched) {
-            val kfPt = keyframePoints[p.id] ?: continue
-            sum += kfPt.distanceTo(p.currX to p.currY)
-        }
-        return sum / matched.size
-    }
-
-    private fun result(quality: TrackingQuality, tracked: Int): VioFrameResult {
+    private fun result(
+        quality: TrackingQuality,
+        tracked: Int,
+    ): VioFrameResult {
         lastQuality = quality
         return VioFrameResult(
             quality = quality,
@@ -394,73 +371,86 @@ class VioEngine(
     }
 
     /** Centre-ray hit candidates: landmarks plus the fitted-plane intersection. */
-    fun centreCandidates(width: Int, height: Int): List<HitCandidate> {
-        val s = scale ?: return emptyList()
-        val p = currentProjection()
-        val centre = (width / 2.0) to (height / 2.0)
-        val camCentre = worldFromCam.t
-        val out = ArrayList<HitCandidate>()
-        for (lm in landmarks) {
-            val uv = project(p, lm.position) ?: continue
-            val du = uv.first - centre.first
-            val dv = uv.second - centre.second
-            val angleDeg = Math.toDegrees(atan2(sqrt(du * du + dv * dv), intrinsics.fx))
-            val distVisual = camCentre.distanceTo(lm.position)
-            out += HitCandidate(
-                kind = HitKind.FeaturePoint,
-                position = lm.position * s,
-                distanceM = distVisual * s,
-                angularErrorDeg = angleDeg,
-            )
-        }
-        plane?.let { pl ->
-            val dir = centreRayWorld()
-            val hit = pl.intersectRay(camCentre, dir) ?: return@let
-            // Extent check: the infinite plane is not the surface. Only
-            // hits near the observed inlier cloud may be placed on.
-            if (hit.distanceTo(pl.point) <= planeExtentM) {
-                out += HitCandidate(
-                    kind = HitKind.Plane,
-                    position = hit * s,
-                    distanceM = camCentre.distanceTo(hit) * s,
-                    angularErrorDeg = 0.0,
-                    normalDotUp = abs(
-                        pl.normal.x * worldUp.x + pl.normal.y * worldUp.y +
-                            pl.normal.z * worldUp.z,
-                    ),
-                )
+    fun centreCandidates(
+        width: Int,
+        height: Int,
+    ): List<HitCandidate> =
+        synchronized(stateLock) {
+            val s = scale ?: return emptyList()
+            val p = currentProjection()
+            val centre = (width / 2.0) to (height / 2.0)
+            val camCentre = worldFromCam.t
+            val out = ArrayList<HitCandidate>()
+            for (lm in landmarks) {
+                val uv = project(p, lm.position) ?: continue
+                val du = uv.first - centre.first
+                val dv = uv.second - centre.second
+                val angleDeg = Math.toDegrees(atan2(sqrt(du * du + dv * dv), intrinsics.fx))
+                val distVisual = camCentre.distanceTo(lm.position)
+                out +=
+                    HitCandidate(
+                        kind = HitKind.FeaturePoint,
+                        position = lm.position * s,
+                        distanceM = distVisual * s,
+                        angularErrorDeg = angleDeg,
+                    )
             }
+            plane?.let { pl ->
+                val dir = centreRayWorld()
+                val hit = pl.intersectRay(camCentre, dir) ?: return@let
+                if (hit.distanceTo(pl.point) <= planeExtentM) {
+                    out +=
+                        HitCandidate(
+                            kind = HitKind.Plane,
+                            position = hit * s,
+                            distanceM = camCentre.distanceTo(hit) * s,
+                            angularErrorDeg = 0.0,
+                            normalDotUp =
+                                abs(
+                                    pl.normal.x * worldUp.x +
+                                        pl.normal.y * worldUp.y +
+                                        pl.normal.z * worldUp.z,
+                                ),
+                        )
+                }
+            }
+            out
         }
-        return out
-    }
 
     /**
      * Project metric world points to normalised screen coordinates
-     * (`[nx, ny, visible]` per point), the contract the overlay has
-     * always consumed. [width]/[height] are analysis-stream pixels.
+     * (`[nx, ny, visible]` per point), the contract the overlay consumes.
+     * [width]/[height] are analysis-stream pixels.
      */
-    fun projectPoints(world: DoubleArray, width: Double, height: Double): DoubleArray {
-        if (world.isEmpty() || width <= 0.0 || height <= 0.0) return DoubleArray(0)
-        val s = scale ?: return DoubleArray(world.size / VALUES_PER_POINT * VALUES_PER_POINT)
-        val p = currentProjection()
-        val out = DoubleArray((world.size / VALUES_PER_POINT) * VALUES_PER_POINT)
-        for (i in 0 until world.size / VALUES_PER_POINT) {
-            val visual = Vec3(
-                world[i * VALUES_PER_POINT] / s,
-                world[i * VALUES_PER_POINT + 1] / s,
-                world[i * VALUES_PER_POINT + 2] / s,
-            )
-            val uv = project(p, visual)
-            out[i * VALUES_PER_POINT] = (uv?.first ?: 0.0) / width
-            out[i * VALUES_PER_POINT + 1] = (uv?.second ?: 0.0) / height
-            out[i * VALUES_PER_POINT + 2] = if (uv != null) 1.0 else 0.0
+    fun projectPoints(
+        world: DoubleArray,
+        width: Double,
+        height: Double,
+    ): DoubleArray =
+        synchronized(stateLock) {
+            if (world.isEmpty() || width <= 0.0 || height <= 0.0) return DoubleArray(0)
+            val s = scale ?: return DoubleArray(world.size / VALUES_PER_POINT * VALUES_PER_POINT)
+            val p = currentProjection()
+            val out = DoubleArray((world.size / VALUES_PER_POINT) * VALUES_PER_POINT)
+            for (i in 0 until world.size / VALUES_PER_POINT) {
+                val visual =
+                    Vec3(
+                        world[i * VALUES_PER_POINT] / s,
+                        world[i * VALUES_PER_POINT + 1] / s,
+                        world[i * VALUES_PER_POINT + 2] / s,
+                    )
+                val uv = project(p, visual)
+                out[i * VALUES_PER_POINT] = (uv?.first ?: 0.0) / width
+                out[i * VALUES_PER_POINT + 1] = (uv?.second ?: 0.0) / height
+                out[i * VALUES_PER_POINT + 2] = if (uv != null) 1.0 else 0.0
+            }
+            out
         }
-        return out
-    }
 
     /** Harness/diagnostics accessors: current world pose and locked scale. */
-    internal fun debugPose(): Pose3 = worldFromCam
-    internal fun debugScale(): Double? = scale
+    internal fun debugPose(): Pose3 = synchronized(stateLock) { worldFromCam }
+
+    internal fun debugScale(): Double? = synchronized(stateLock) { scale }
 
     internal var debugCentreSolves = 0
     internal var debugCentreAttempts = 0
@@ -475,141 +465,139 @@ class VioEngine(
 
     /** Per-window (visualMag, imuMag) pairs feeding the scale estimator. */
     internal fun debugScaleWindows(): List<Pair<Double, Double>> =
-        visualWindows.zip(imuWindows) { v, m ->
-            val vm = sqrt(v.x * v.x + v.y * v.y + v.z * v.z)
-            val im = sqrt(m.x * m.x + m.y * m.y + m.z * m.z)
-            vm to im
+        synchronized(stateLock) {
+            visualWindows.zip(imuWindows) { v, m ->
+                val vm = sqrt(v.x * v.x + v.y * v.y + v.z * v.z)
+                val im = sqrt(m.x * m.x + m.y * m.y + m.z * m.z)
+                vm to im
+            }
         }
 
     fun reset() {
-        MeasureCvNative.reset(nativeHandle)
-        worldFromCam = Pose3.identity()
-        keyframePose = null
-        keyframePoints = emptyMap()
-        landmarks.clear()
-        landmarkById.clear()
-        plane = null
-        planeExtentM = 0.0
-        scale = null
-        scaleConfidence = 0.0
-        visualWindows.clear()
-        imuWindows.clear()
-        lastKeyframeCentre = null
-        imu.reset()
-        consecutiveFailures = 0
-        framesSeen = 0
-        centreSolveBirthFrame = -1
-        preSolveMapPurged = false
-        debugCentreSolves = 0
-        debugCentreAttempts = 0
-        debugKeyframes = 0
-        debugTriangulated = 0
-        debugReprojRejected = 0
-        debugReanchors = 0
-        lastQuality = TrackingQuality.Initialising
+        if (!closed.get()) {
+            MeasureCvNative.reset(nativeHandle)
+        }
+        synchronized(stateLock) {
+            worldFromCam = Pose3.identity()
+            keyframePose = null
+            keyframePoints = emptyMap()
+            landmarks.clear()
+            landmarkById.clear()
+            plane = null
+            planeExtentM = 0.0
+            scale = null
+            scaleConfidence = 0.0
+            visualWindows.clear()
+            imuWindows.clear()
+            lastKeyframeCentre = null
+            imu.reset()
+            consecutiveFailures = 0
+            framesSeen = 0
+            centreSolveBirthFrame = -1
+            preSolveMapPurged = false
+            debugCentreSolves = 0
+            debugCentreAttempts = 0
+            debugKeyframes = 0
+            debugTriangulated = 0
+            debugReprojRejected = 0
+            debugReanchors = 0
+            lastQuality = TrackingQuality.Initialising
+        }
     }
 
     fun close() {
-        MeasureCvNative.destroySession(nativeHandle)
+        if (closed.compareAndSet(false, true)) {
+            MeasureCvNative.destroySession(nativeHandle)
+        }
     }
 
-    private fun onKeyframe(prevKfPose: Pose3, matched: List<CvPair>, timestampNs: Long) {
+    private fun onKeyframe(
+        prevKfPose: Pose3,
+        matched: List<CvPair>,
+        timestampNs: Long,
+    ) {
         val kfPoints = keyframePoints
-        if (kfPoints.size >= MIN_TRACKED_FOR_POSE && matched.size >= MIN_TRACKED_FOR_POSE) {
-            // Correspondences are matched by stable feature id: the same
-            // scene point in the keyframe and in the current frame. (The
-            // old code paired list indices, which name different points
-            // as soon as LK/FB/RANSAC filtering drops or top-up inserts
-            // any point, so every triangulation failed its reprojection
-            // gate and no landmark was ever created.)
-            // Keyframe-local refinement (a two-view bundle adjustment):
-            // triangulate the matched bearings, re-solve both keyframe
-            // centres against those points, and repeat. Poses and
-            // landmarks become mutually consistent within the window
-            // instead of each cohort inheriting the single-frame centre
-            // noise (or smoothing lag) of the poses that created it —
-            // the inconsistency that scattered scale ratios ~3x.
-            var poseA = prevKfPose
-            var poseB = worldFromCam
-            var refinedWorld: List<Pair<CvPair, Vec3>> = emptyList()
-            repeat(3) {
-                val paR = projectionMatrix(cameraMatrix, poseA)
-                val pbR = projectionMatrix(cameraMatrix, poseB)
-                val tri = ArrayList<Pair<CvPair, Vec3>>()
-                for (pair in matched) {
-                    val a = kfPoints[pair.id] ?: continue
+        if (kfPoints.size < MIN_TRACKED_FOR_POSE || matched.size < MIN_TRACKED_FOR_POSE) return
+        val (refinedPoseB, refinedWorld) = refineKeyframeWindow(prevKfPose, matched, kfPoints)
+        worldFromCam = refinedPoseB
+        val reprojRejected = matched.size - refinedWorld.size
+        debugReprojRejected += reprojRejected
+        val added = ingestRefinedLandmarks(refinedWorld)
+        Log.dev(
+            TAG,
+            "keyframe kfPts=${kfPoints.size} matched=${matched.size} triangulated=$added " +
+                "reprojRejected=$reprojRejected landmarks=${landmarks.size} plane=${plane != null}",
+        )
+        if (added > 0) refitPlane()
+        updateScaleWindows(timestampNs)
+    }
+
+    private fun refineKeyframeWindow(
+        prevKfPose: Pose3,
+        matched: List<CvPair>,
+        kfPoints: Map<Long, Pair<Double, Double>>,
+    ): Pair<Pose3, List<TriangulatedPair>> {
+        var poseA = prevKfPose
+        var poseB = worldFromCam
+        var refinedWorld: List<TriangulatedPair> = emptyList()
+        repeat(KEYFRAME_BA_ITERATIONS) {
+            val paR = projectionMatrix(cameraMatrix, poseA)
+            val pbR = projectionMatrix(cameraMatrix, poseB)
+            val tri =
+                matched.mapNotNull { pair ->
+                    val a = kfPoints[pair.id] ?: return@mapNotNull null
                     val b = pair.currX to pair.currY
-                    val world = triangulate(paR, a, pbR, b) ?: continue
+                    val world = triangulate(paR, a, pbR, b) ?: return@mapNotNull null
                     val errA = reprojectionErrorPx(paR, world, a)
                     val errB = reprojectionErrorPx(pbR, world, b)
-                    if (errA > MAX_REPROJECTION_PX || errB > MAX_REPROJECTION_PX) continue
-                    tri += pair to world
+                    if (errA <= MAX_REPROJECTION_PX && errB <= MAX_REPROJECTION_PX) {
+                        TriangulatedPair(pair, a, world)
+                    } else {
+                        null
+                    }
                 }
-                refinedWorld = tri
-                if (tri.size < MIN_TRACKED_FOR_POSE) return@repeat
-                val obsA = tri.map { (pair, world) ->
-                    val a = kfPoints[pair.id]!!
-                    val bearing = Vec3(
-                        (a.first - intrinsics.cx) / intrinsics.fx,
-                        (a.second - intrinsics.cy) / intrinsics.fy,
-                        1.0,
-                    )
-                    world to rotate3(poseA.r, bearing)
-                }
-                val obsB = tri.map { (pair, world) ->
-                    val bearing = Vec3(
-                        (pair.currX - intrinsics.cx) / intrinsics.fx,
-                        (pair.currY - intrinsics.cy) / intrinsics.fy,
-                        1.0,
-                    )
-                    world to rotate3(poseB.r, bearing)
-                }
-                solveCameraCentre(obsA)?.let { poseA = Pose3(poseA.r, it) }
-                solveCameraCentre(obsB)?.let { poseB = Pose3(poseB.r, it) }
-            }
-            worldFromCam = poseB
-            var added = 0
-            val reprojRejected = matched.size - refinedWorld.size
-            debugReprojRejected += reprojRejected
-            for ((pair, world) in refinedWorld) {
-                val existing = landmarkById[pair.id]
-                if (existing != null) {
-                    // Re-triangulate with the current (map-solved) poses:
-                    // landmarks born from early unit-chained poses carry
-                    // that distortion until refreshed like this.
-                    landmarks.remove(existing)
-                    val refreshed = Landmark(pair.id, world, existing.observations + 1, framesSeen)
-                    landmarks += refreshed
-                    landmarkById[pair.id] = refreshed
-                    continue
-                }
-                if (landmarks.any { it.position.distanceTo(world) < MIN_LANDMARK_SEPARATION }) continue
-                val lm = Landmark(pair.id, world, observations = 2, birthFrame = framesSeen)
+            refinedWorld = tri
+            if (tri.size < MIN_TRACKED_FOR_POSE) return@repeat
+            val obsA =
+                tri.map { it.world to rotate3(poseA.r, pixelBearing(intrinsics, it.kfPoint.first, it.kfPoint.second)) }
+            val obsB =
+                tri.map { it.world to rotate3(poseB.r, pixelBearing(intrinsics, it.pair.currX, it.pair.currY)) }
+            solveCameraCentre(obsA)?.let { poseA = Pose3(poseA.r, it) }
+            solveCameraCentre(obsB)?.let { poseB = Pose3(poseB.r, it) }
+        }
+        return poseB to refinedWorld
+    }
+
+    private fun ingestRefinedLandmarks(refinedWorld: List<TriangulatedPair>): Int {
+        var added = 0
+        for (item in refinedWorld) {
+            val existing = landmarkById[item.pair.id]
+            if (existing != null) {
+                landmarks.remove(existing)
+                val refreshed = Landmark(item.pair.id, item.world, existing.observations + 1, framesSeen)
+                landmarks += refreshed
+                landmarkById[item.pair.id] = refreshed
+            } else if (landmarks.none { it.position.distanceTo(item.world) < MIN_LANDMARK_SEPARATION }) {
+                val lm = Landmark(item.pair.id, item.world, observations = 2, birthFrame = framesSeen)
                 landmarks += lm
                 debugTriangulated++
                 landmarkById[lm.id] = lm
                 added++
             }
-            if (landmarks.size > MAX_LANDMARKS) {
-                // Evict the least-observed landmarks first: early,
-                // pre-map triangulations are exactly the ones with few
-                // confirming observations.
-                landmarks.sortBy { it.observations }
-                landmarks.subList(0, landmarks.size - MAX_LANDMARKS).clear()
-                landmarkById.clear()
-                landmarks.forEach { landmarkById[it.id] = it }
-            }
-            Log.dev(
-                TAG,
-                "keyframe kfPts=${kfPoints.size} matched=${matched.size} triangulated=$added " +
-                    "reprojRejected=$reprojRejected landmarks=${landmarks.size} plane=${plane != null}",
-            )
-            if (added > 0) refitPlane()
-            updateScaleWindows(timestampNs)
         }
+        if (landmarks.size > MAX_LANDMARKS) {
+            landmarks.sortBy { it.observations }
+            landmarks.subList(0, landmarks.size - MAX_LANDMARKS).clear()
+            landmarkById.clear()
+            landmarks.forEach { landmarkById[it.id] = it }
+        }
+        return added
     }
 
-    private fun setKeyframe(points: List<CvPair>, timestampNs: Long) {
+    private fun setKeyframe(
+        points: List<CvPair>,
+        timestampNs: Long,
+    ) {
         keyframePose = worldFromCam
         keyframePoints = points.associate { it.id to (it.currX to it.currY) }
         keyframeTimeNs = timestampNs
@@ -640,7 +628,7 @@ class VioEngine(
                 )
             } ?: Log.dev(TAG, "scale windows=${visualWindows.size} estimate=null imuDisp=$imuDisp")
         } else {
-            Log.dev(TAG, "scale imuDisp=null window ${keyframeTimeNs}..$timestampNs (too few IMU samples?)")
+            Log.dev(TAG, "scale imuDisp=null window $keyframeTimeNs..$timestampNs (too few IMU samples?)")
         }
         lastKeyframeCentre = centre
     }
@@ -651,28 +639,56 @@ class VioEngine(
         val (pl, inliers) = fitted
         if (gravityClass(pl.normal, worldUp) == PlaneClass.Slanted) return
         plane = pl
-        // Observed extent: farthest inlier from the centroid, plus slack.
-        planeExtentM = inliers.maxOfOrNull { it.distanceTo(pl.point) }
-            ?.plus(PLANE_EXTENT_MARGIN_M) ?: 0.0
+        planeExtentM =
+            inliers
+                .maxOfOrNull { it.distanceTo(pl.point) }
+                ?.plus(PLANE_EXTENT_MARGIN_M)
+                ?: 0.0
     }
 
-    private fun currentProjection(): DoubleArray =
-        projectionMatrix(cameraMatrix, worldFromCam)
+    private fun currentProjection(): DoubleArray = projectionMatrix(cameraMatrix, worldFromCam)
 
     /** World-space direction of the centre-pixel ray. */
     private fun centreRayWorld(): Vec3 {
-        // The centre pixel back-projects onto the optical axis, so the
-        // camera-space ray is +Z; rotate it into the world frame.
-        val camDir = Vec3(0.0, 0.0, 1.0)
-        val worldDir = rotate3(worldFromCam.r, camDir)
+        val worldDir = rotate3(worldFromCam.r, Vec3(0.0, 0.0, 1.0))
         val len = sqrt(worldDir.x * worldDir.x + worldDir.y * worldDir.y + worldDir.z * worldDir.z)
-        if (len < 1e-12) return Vec3(0.0, 0.0, 1.0)
+        if (len < NORM_EPS) return Vec3(0.0, 0.0, 1.0)
         return Vec3(worldDir.x / len, worldDir.y / len, worldDir.z / len)
     }
+}
 
+private fun pixelBearing(
+    intrinsics: Intrinsics,
+    x: Double,
+    y: Double,
+): Vec3 = Vec3((x - intrinsics.cx) / intrinsics.fx, (y - intrinsics.cy) / intrinsics.fy, 1.0)
+
+private fun meanKeyframeFlow(
+    matched: List<CvPair>,
+    keyframePoints: Map<Long, Pair<Double, Double>>,
+): Double {
+    if (matched.isEmpty()) return 0.0
+    var sum = 0.0
+    for (p in matched) {
+        val kfPt = keyframePoints[p.id] ?: continue
+        sum += kfPt.distanceTo(p.currX to p.currY)
+    }
+    return sum / matched.size
+}
+
+private fun rotateSampleTripleInPlace(
+    packed: DoubleArray,
+    base: Int,
+    r: DoubleArray,
+) {
+    val rotated = rotate3(r, Vec3(packed[base], packed[base + 1], packed[base + 2]))
+    packed[base] = rotated.x
+    packed[base + 1] = rotated.y
+    packed[base + 2] = rotated.z
 }
 
 private operator fun Vec3.times(s: Double): Vec3 = Vec3(x * s, y * s, z * s)
+
 private fun Pair<Double, Double>.distanceTo(other: Pair<Double, Double>): Double {
     val dx = first - other.first
     val dy = second - other.second
