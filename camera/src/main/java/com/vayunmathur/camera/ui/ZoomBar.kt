@@ -23,14 +23,21 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.vayunmathur.camera.R
 import com.vayunmathur.camera.domain.ZoomScrubRouter
 import com.vayunmathur.camera.platform.formatZoomLabel
 import com.vayunmathur.library.ui.Text
+import kotlinx.coroutines.CancellationException
 
 /** Horizontal extent of one ZoomBar chip in the bar, for tap resolution. */
 private data class ZoomChipBounds(val ratio: Float, val left: Float, val right: Float)
@@ -119,6 +126,7 @@ internal fun ZoomBar(
                     router.updateZoomRange(minZoom, maxZoom)
                     frozenLevels = currentDisplayLevels
                     router.dragStart(down.position.x, size.width.toFloat(), currentZoomState)
+                    var completed = false
                     try {
                         while (true) {
                             val event = awaitPointerEvent()
@@ -131,28 +139,34 @@ internal fun ZoomBar(
                         // sync + persistence run there, once); a release
                         // without scrubbing selects the chip under the finger.
                         val wasScrub = router.dragEnd()
+                        completed = true
                         frozenLevels = null
                         if (!wasScrub) {
                             zoomChipAt(currentChipBounds, down.position.x)
                                 ?.let { currentOnZoomSelected(it) }
                         }
-                    } catch (e: Exception) {
+                    } catch (e: CancellationException) {
                         router.dragCancel()
                         frozenLevels = null
                         throw e
+                    } finally {
+                        if (!completed) {
+                            router.dragCancel()
+                            frozenLevels = null
+                        }
                     }
                 }
             }
-            .padding(horizontal = 6.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+            .padding(horizontal = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(0.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         displayLevels.forEachIndexed { index, (label, ratio) ->
             val isSelected = kotlin.math.abs(currentZoom - ratio) < 0.05f
+            val chipDescription = stringResource(R.string.a11y_zoom_level, label)
             Box(
                 modifier = Modifier
-                    .size(36.dp)
-                    .selectedPill(isSelected, CircleShape)
+                    .size(48.dp)
                     .clip(CircleShape)
                     .onGloballyPositioned { coordinates ->
                         val bounds = ZoomChipBounds(
@@ -168,18 +182,30 @@ internal fun ZoomBar(
                             }.take(displayLevels.size)
                         }
                     }
-                    .semantics { onClick { onZoomSelected(ratio); true } },
+                    .semantics {
+                        contentDescription = chipDescription
+                        role = Role.Tab
+                        selected = isSelected
+                        onClick(label = chipDescription) { onZoomSelected(ratio); true }
+                    },
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    label,
-                    color = if (isSelected) Color.White else Color(0xFFBBBBBB),
-                    fontSize = 13.sp,
-                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                    maxLines = 1,
-                    softWrap = false,
-                    modifier = Modifier.rotate(iconRotation),
-                )
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .selectedPill(isSelected, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        label,
+                        color = if (isSelected) Color.White else Color(0xFFBBBBBB),
+                        fontSize = 13.sp,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.rotate(iconRotation),
+                    )
+                }
             }
         }
     }

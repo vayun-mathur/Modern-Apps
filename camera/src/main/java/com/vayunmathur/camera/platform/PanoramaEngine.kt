@@ -129,7 +129,11 @@ class PanoramaEngine(private val context: Context) : SensorEventListener {
             val old = _latestFrame
             _latestFrame = value
             if (old !== value && old != null && !old.isRecycled) {
-                try { old.recycle() } catch (_: Exception) {}
+                try {
+                    old.recycle()
+                } catch (e: IllegalStateException) {
+                    Log.dev("PanoramaEngine", "old latestFrame recycle failed", e)
+                }
             }
         }
     var latestFrameRotation: Int
@@ -142,7 +146,11 @@ class PanoramaEngine(private val context: Context) : SensorEventListener {
         _latestFrame = frame
         _latestFrameRotation = rotation
         if (old !== frame && old != null && !old.isRecycled) {
-            try { old.recycle() } catch (_: Exception) {}
+            try {
+                old.recycle()
+            } catch (e: IllegalStateException) {
+                Log.dev("PanoramaEngine", "replaced frame recycle failed", e)
+            }
         }
     }
 
@@ -301,7 +309,11 @@ class PanoramaEngine(private val context: Context) : SensorEventListener {
         } finally {
             // The analyzer hands off ownership; either the rotated copy above survives as JPEG
             // bytes or nothing does — the source bitmap is always consumed here.
-            try { frame.recycle() } catch (_: Exception) {}
+            try {
+                frame.recycle()
+            } catch (e: IllegalStateException) {
+                Log.dev("PanoramaEngine", "captured frame recycle failed", e)
+            }
         }
     }
 
@@ -313,7 +325,11 @@ class PanoramaEngine(private val context: Context) : SensorEventListener {
         val rotMatrix = Matrix().apply { postRotate(normalized.toFloat()) }
         return try {
             Bitmap.createBitmap(frame, 0, 0, frame.width, frame.height, rotMatrix, true)
-        } catch (_: Exception) {
+        } catch (e: IllegalArgumentException) {
+            Log.debug("PanoramaEngine", "uprightFrame rotation failed", e)
+            null
+        } catch (e: IllegalStateException) {
+            Log.debug("PanoramaEngine", "uprightFrame rotation failed", e)
             null
         }
     }
@@ -323,11 +339,16 @@ class PanoramaEngine(private val context: Context) : SensorEventListener {
         val baos = ByteArrayOutputStream()
         val ok = try {
             rotated.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, baos)
-        } catch (_: Exception) {
+        } catch (e: IllegalStateException) {
+            Log.debug("PanoramaEngine", "compressFrame failed", e)
             false
         }
         if (rotated !== frame) {
-            try { rotated.recycle() } catch (_: Exception) {}
+            try {
+                rotated.recycle()
+            } catch (e: IllegalStateException) {
+                Log.dev("PanoramaEngine", "rotated frame recycle failed", e)
+            }
         }
         if (!ok) return null
         val jpeg = baos.toByteArray()
@@ -678,7 +699,8 @@ class PanoramaEngine(private val context: Context) : SensorEventListener {
         } finally {
             try {
                 tmp?.delete()
-            } catch (_: Exception) {
+            } catch (e: SecurityException) {
+                Log.dev("PanoramaEngine", "Failed to delete temp pano GPS file", e)
             }
         }
     }
@@ -701,7 +723,11 @@ class PanoramaEngine(private val context: Context) : SensorEventListener {
         // takeFrame() takes ownership; recycle whatever the analyzer left pending.
         val (pending, _) = takeFrame()
         if (pending != null && !pending.isRecycled) {
-            try { pending.recycle() } catch (_: Exception) {}
+            try {
+                pending.recycle()
+            } catch (e: IllegalStateException) {
+                Log.dev("PanoramaEngine", "pending frame recycle failed on reset", e)
+            }
         }
     }
 }

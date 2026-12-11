@@ -165,7 +165,11 @@ internal fun CameraViewModel.captureNightBurst(
         session.setManualExposure(null, null)
         try {
             applyManualControls()
-        } catch (_: Exception) {}
+        } catch (e: IllegalStateException) {
+            Log.status("CameraViewModel", "Failed to restore manual controls after night burst", e)
+        } catch (e: IllegalArgumentException) {
+            Log.status("CameraViewModel", "Failed to restore manual controls after night burst", e)
+        }
         onDone(collected.toList())
     }
     fun takeNext() {

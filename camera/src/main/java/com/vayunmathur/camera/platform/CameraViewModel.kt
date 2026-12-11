@@ -499,11 +499,22 @@ class CameraViewModel(internal val app: Application) : AndroidViewModel(app) {
     var captureForResult: Boolean = false
         private set
     internal var resultOutputUri: Uri? = null
+    internal var videoCaptureForResult: Boolean = false
+    internal var videoResultOutputUri: Uri? = null
+    internal var onVideoCaptureResult: ((Uri?) -> Unit)? = null
 
-    /** Enters capture-for-result mode; [outputUri] is the caller's EXTRA_OUTPUT (may be null). */
+    /** Enters capture-for-result mode; [outputUri] is the caller's validated EXTRA_OUTPUT (may be null). */
     fun enableCaptureForResult(outputUri: Uri?) {
         captureForResult = true
         resultOutputUri = outputUri
+    }
+
+    /** Enters video capture-for-result mode; [outputUri] is the caller's validated EXTRA_OUTPUT (may be null). */
+    fun enableVideoCaptureForResult(outputUri: Uri?, onResult: (Uri?) -> Unit) {
+        videoCaptureForResult = true
+        videoResultOutputUri = outputUri
+        onVideoCaptureResult = onResult
+        cameraModeMutable.value = CameraMode.VIDEO
     }
 
     internal val panoramaEngine = PanoramaEngine(app)
@@ -733,9 +744,26 @@ class CameraViewModel(internal val app: Application) : AndroidViewModel(app) {
     override fun onCleared() {
         unregisterLevelSensor()
         clearMotionFrames()
-        try { bokehExecutor.shutdown() } catch (_: Exception) {}
-        try { analysisExecutor.shutdown() } catch (_: Exception) {}
-        try { stillBokeh.close() } catch (_: Exception) {}
+        panoramaEngine.stopSweep()
+        panoramaEngine.reset()
+        if (camera2RecordingState.engine != null) {
+            stopCamera2Recording()
+        }
+        try {
+            bokehExecutor.shutdown()
+        } catch (e: SecurityException) {
+            Log.debug("CameraViewModel", "bokehExecutor.shutdown failed", e)
+        }
+        try {
+            analysisExecutor.shutdown()
+        } catch (e: SecurityException) {
+            Log.debug("CameraViewModel", "analysisExecutor.shutdown failed", e)
+        }
+        try {
+            stillBokeh.close()
+        } catch (e: IllegalStateException) {
+            Log.debug("CameraViewModel", "stillBokeh.close failed", e)
+        }
     }
 }
 // (ManualLifecycleOwner lives in CameraViewModelTypes.kt.)

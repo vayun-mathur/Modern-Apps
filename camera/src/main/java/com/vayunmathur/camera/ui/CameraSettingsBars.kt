@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -19,6 +21,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -50,6 +55,7 @@ internal fun HorizontalSettingSlider(
 ) {
     Row(
         modifier = modifier
+            .widthIn(max = 480.dp)
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -122,21 +128,42 @@ internal fun SettingsButtonRow(
         modifier = modifier
             .background(Color(0x99000000), androidx.compose.foundation.shape.RoundedCornerShape(24.dp))
             .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 6.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+            .padding(horizontal = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(0.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         settings.forEach { (setting, icon) ->
             val isActive = activeSetting == setting
+            val label = stringResource(
+                when (setting) {
+                    CameraSetting.BRIGHTNESS -> R.string.a11y_setting_brightness
+                    CameraSetting.SHADOWS -> R.string.a11y_setting_shadows
+                    CameraSetting.WARMTH -> R.string.a11y_setting_warmth
+                    CameraSetting.EXPOSURE_TIME -> R.string.a11y_setting_shutter_speed
+                    CameraSetting.ISO -> R.string.a11y_setting_iso
+                    CameraSetting.PORTRAIT_BLUR -> R.string.a11y_setting_portrait_blur
+                }
+            )
             Box(
                 modifier = Modifier
-                    .size(36.dp)
-                    .selectedPill(isActive, CircleShape)
+                    .size(48.dp)
                     .clip(CircleShape)
-                    .clickable { onSelect(if (isActive) null else setting) },
+                    .semantics { contentDescription = label }
+                    .selectable(
+                        selected = isActive,
+                        role = Role.Tab,
+                        onClick = { onSelect(if (isActive) null else setting) },
+                    ),
                 contentAlignment = Alignment.Center
             ) {
-                icon(Modifier.size(20.dp).rotate(iconRotation), if (isActive) Color.White else Color(0xFFBBBBBB))
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .selectedPill(isActive, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    icon(Modifier.size(20.dp).rotate(iconRotation), if (isActive) Color.White else Color(0xFFBBBBBB))
+                }
             }
         }
     }
@@ -150,24 +177,33 @@ internal fun ExposureTimeBar(
 ) {
     val stops = CameraViewModel.EXPOSURE_TIME_STOPS
     val isManual = selectedIndex > 0
+    val resetDesc = stringResource(R.string.a11y_reset_shutter_speed)
     Row(
         modifier = modifier
+            .widthIn(max = 480.dp)
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
-                .size(32.dp)
-                .background(
-                    if (isManual) Color(0xFF3C3C3C) else Color.Transparent,
-                    CircleShape
-                )
+                .size(48.dp)
                 .clip(CircleShape)
-                .clickable { onIndexChange(0) },
+                .semantics { contentDescription = resetDesc }
+                .clickable(role = Role.Button) { onIndexChange(0) },
             contentAlignment = Alignment.Center
         ) {
-            IconTimer(Modifier.size(20.dp), Color.White)
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .background(
+                        if (isManual) Color(0xFF3C3C3C) else Color.Transparent,
+                        CircleShape
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                IconTimer(Modifier.size(20.dp), Color.White)
+            }
         }
         Slider(
             value = selectedIndex.toFloat(),
@@ -203,21 +239,30 @@ internal fun IsoBar(
     modifier: Modifier = Modifier
 ) {
     val isManual = selectedIndex > 0
+    val resetDesc = stringResource(R.string.a11y_reset_iso)
     Row(
         modifier = modifier
+            .widthIn(max = 480.dp)
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
-                .size(32.dp)
-                .background(if (isManual) Color(0xFF3C3C3C) else Color.Transparent, CircleShape)
+                .size(48.dp)
                 .clip(CircleShape)
-                .clickable { onIndexChange(0) },
+                .semantics { contentDescription = resetDesc }
+                .clickable(role = Role.Button) { onIndexChange(0) },
             contentAlignment = Alignment.Center
         ) {
-            IconIso(Modifier.size(20.dp), Color.White)
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .background(if (isManual) Color(0xFF3C3C3C) else Color.Transparent, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                IconIso(Modifier.size(20.dp), Color.White)
+            }
         }
         if (isoStops.isEmpty()) {
             Text(

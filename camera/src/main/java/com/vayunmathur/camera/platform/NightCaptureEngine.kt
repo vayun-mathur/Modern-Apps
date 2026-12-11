@@ -174,7 +174,14 @@ object NightCaptureEngine {
             } finally {
                 StitchNative.free(handle)
             }
-        } catch (_: Throwable) {
+        } catch (e: LinkageError) {
+            com.vayunmathur.library.log.Log.status("NightCaptureEngine", "Native JPEG merge unavailable", e)
+            null
+        } catch (e: IllegalStateException) {
+            com.vayunmathur.library.log.Log.status("NightCaptureEngine", "Native JPEG merge failed", e)
+            null
+        } catch (e: IllegalArgumentException) {
+            com.vayunmathur.library.log.Log.status("NightCaptureEngine", "Native JPEG merge failed", e)
             null
         }
     }
@@ -190,14 +197,41 @@ object NightCaptureEngine {
                 val jpeg = StitchNative.mergeNight(handle) ?: return null
                 BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size)
             } finally {
-                try {
-                    StitchNative.freeNight(handle)
-                } catch (_: Throwable) {
-                    try { StitchNative.free(handle) } catch (_: Throwable) {}
-                }
+                freeNightHandle(handle)
             }
-        } catch (_: Throwable) {
+        } catch (e: LinkageError) {
+            com.vayunmathur.library.log.Log.status("NightCaptureEngine", "Lossless RGBA night merge unavailable", e)
             null
+        } catch (e: IllegalStateException) {
+            com.vayunmathur.library.log.Log.status("NightCaptureEngine", "Lossless RGBA night merge failed", e)
+            null
+        } catch (e: IllegalArgumentException) {
+            com.vayunmathur.library.log.Log.status("NightCaptureEngine", "Lossless RGBA night merge failed", e)
+            null
+        }
+    }
+
+    private fun freeNightHandle(handle: Long) {
+        try {
+            StitchNative.freeNight(handle)
+        } catch (e: LinkageError) {
+            com.vayunmathur.library.log.Log.debug("NightCaptureEngine", "freeNight unavailable; trying free", e)
+            try {
+                StitchNative.free(handle)
+            } catch (e2: LinkageError) {
+                com.vayunmathur.library.log.Log.debug("NightCaptureEngine", "fallback free unavailable", e2)
+            } catch (e2: IllegalStateException) {
+                com.vayunmathur.library.log.Log.debug("NightCaptureEngine", "fallback free failed", e2)
+            }
+        } catch (e: IllegalStateException) {
+            com.vayunmathur.library.log.Log.debug("NightCaptureEngine", "freeNight failed; trying free", e)
+            try {
+                StitchNative.free(handle)
+            } catch (e2: LinkageError) {
+                com.vayunmathur.library.log.Log.debug("NightCaptureEngine", "fallback free unavailable", e2)
+            } catch (e2: IllegalStateException) {
+                com.vayunmathur.library.log.Log.debug("NightCaptureEngine", "fallback free failed", e2)
+            }
         }
     }
 

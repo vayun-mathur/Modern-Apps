@@ -14,6 +14,8 @@ internal fun CameraModesPane(
     iconRotation: Float,
     onPickerChanged: (Boolean) -> Unit,
     onSettingsClick: () -> Unit,
+    photoPickerEnabled: Boolean = true,
+    settingsEnabled: Boolean = true,
 ) {
     ModeSelector(
         cameraMode = cameraMode,
@@ -28,6 +30,8 @@ internal fun CameraModesPane(
         iconRotation = iconRotation,
         onPickerChanged = onPickerChanged,
         onSettingsClick = onSettingsClick,
+        photoPickerEnabled = photoPickerEnabled,
         videoPickerEnabled = videoPickerEnabled,
+        settingsEnabled = settingsEnabled,
     )
 }

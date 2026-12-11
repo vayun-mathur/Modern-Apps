@@ -227,7 +227,11 @@ internal fun CameraViewModel.buildAvifExifTiff(
         Log.status("CameraViewModel", "Failed to build AVIF EXIF payload", e)
         null
     } finally {
-        try { tmp?.delete() } catch (_: Exception) {}
+        try {
+            tmp?.delete()
+        } catch (e: SecurityException) {
+            Log.dev("CameraViewModel", "Failed to delete temp EXIF carrier file", e)
+        }
     }
 }
 
@@ -339,7 +343,11 @@ internal fun CameraViewModel.stampStillBytes(
         Log.status("CameraViewModel", "Failed to stamp EXIF on still bytes", e)
         jpeg
     } finally {
-        try { tmp?.delete() } catch (_: Exception) {}
+        try {
+            tmp?.delete()
+        } catch (e: SecurityException) {
+            Log.dev("CameraViewModel", "Failed to delete temp EXIF stamp file", e)
+        }
     }
 }
 

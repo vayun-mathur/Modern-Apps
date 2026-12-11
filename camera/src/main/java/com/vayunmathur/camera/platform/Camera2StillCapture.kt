@@ -121,6 +121,9 @@ internal fun CameraViewModel.tryCaptureCamera2Still(): Boolean {
             override fun onStillFailed(message: String) {
                 Log.status("Camera2Still", "capture failed: $message")
                 isCapturingMutable.value = false
+                com.vayunmathur.library.util.AppMessages.show(
+                    app.getString(com.vayunmathur.camera.R.string.camera_capture_failed)
+                )
             }
         }
     // Ring first when the policy selects it; its runtime fallback to a
@@ -285,7 +288,13 @@ internal fun CameraViewModel.onCamera2StillCaptured(
                         .onFailure { Log.error("Camera2Still", "background save failed", it) }
                         .getOrNull()
                 }
-                if (uri != null) setLastCaptureUri(uri)
+                if (uri != null) {
+                    setLastCaptureUri(uri)
+                } else {
+                    com.vayunmathur.library.util.AppMessages.show(
+                        app.getString(com.vayunmathur.camera.R.string.camera_save_failed)
+                    )
+                }
             } finally {
                 stillSaveQueue.release()
             }
@@ -297,6 +306,11 @@ internal fun CameraViewModel.onCamera2StillCaptured(
             runCatching { saveCamera2Still(still) }
                 .onFailure { Log.error("Camera2Still", "save failed", it) }
                 .getOrNull()
+        }
+        if (uri == null) {
+            com.vayunmathur.library.util.AppMessages.show(
+                app.getString(com.vayunmathur.camera.R.string.camera_save_failed)
+            )
         }
         finishCapture(uri)
     }

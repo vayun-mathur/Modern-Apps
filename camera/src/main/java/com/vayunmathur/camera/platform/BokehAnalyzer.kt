@@ -177,7 +177,11 @@ class BokehAnalyzer(
         // Destroy outside lock after nulling handle, but close() itself was blocked until
         // any in-flight segment() finished (lock held across native call), so the GPU is
         // no longer reading the buffers this frees.
-        try { toClose?.close() } catch (_: Exception) {}
+        try {
+            toClose?.close()
+        } catch (e: IllegalStateException) {
+            Log.dev("BokehAnalyzer", "segmenter.close failed", e)
+        }
     }
 
     private fun downscaleIfNeeded(src: Bitmap, maxSide: Int): Bitmap {

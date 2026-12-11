@@ -98,5 +98,8 @@ class WifiConnector(private val context: Context) {
     } catch (e: ActivityNotFoundException) {
         Log.status("WifiConnector", "No WiFi settings screen available", e)
         WifiConnectResult.FAILED
+    } catch (e: SecurityException) {
+        Log.status("WifiConnector", "Opening WiFi settings was denied", e)
+        WifiConnectResult.FAILED
     }
 }

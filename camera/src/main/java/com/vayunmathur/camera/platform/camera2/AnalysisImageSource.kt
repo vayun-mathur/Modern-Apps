@@ -259,7 +259,11 @@ class AnalysisImageSource(
             null
         } ?: return
         if (closed.get()) {
-            try { image.close() } catch (_: IllegalStateException) {}
+            try {
+                image.close()
+            } catch (e: IllegalStateException) {
+                Log.dev("AnalysisImageSource", "image.close failed after source closed", e)
+            }
             return
         }
         dispatcher.dispatch(ImageAnalysisFrame(image, metadata))
@@ -284,8 +288,13 @@ class AnalysisImageSource(
                         Log.error("AnalysisImageSource", "deferred reader close threw", e)
                     }
                 }
-            } catch (_: RejectedExecutionException) {
-                try { reader.close() } catch (_: IllegalStateException) {}
+            } catch (e: RejectedExecutionException) {
+                Log.dev("AnalysisImageSource", "executor rejected deferred close; closing reader inline", e)
+                try {
+                    reader.close()
+                } catch (e2: IllegalStateException) {
+                    Log.error("AnalysisImageSource", "inline reader close threw", e2)
+                }
             } finally {
                 exec.shutdown()
             }

@@ -95,8 +95,8 @@ class Camera2RecordingCore(
     fun prepareEncoderSurface(): Surface? {
         preparedEncoderSurface?.let { return it }
         return try {
-            if (videoCodec == null) configureVideoCodec()
-            val surface = videoCodec!!.createInputSurface()
+            val codec = videoCodec ?: configureVideoCodec()
+            val surface = codec.createInputSurface()
             encoderHandoff.markSurfaceExposed()
             lifecycle.markSurfacePrepared()
             preparedEncoderSurface = surface
@@ -109,7 +109,7 @@ class Camera2RecordingCore(
 
     fun preparedEncoderSurface(): Surface? = preparedEncoderSurface
 
-    private fun configureVideoCodec() {
+    private fun configureVideoCodec(): MediaCodec {
         val videoFormat = MediaFormat.createVideoFormat(config.videoMime, config.width, config.height)
             .apply {
                 setInteger(
@@ -128,10 +128,12 @@ class Camera2RecordingCore(
                 }
                 setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, config.iFrameIntervalSec)
             }
-        videoCodec = MediaCodec.createEncoderByType(config.videoMime).apply {
+        val configured = MediaCodec.createEncoderByType(config.videoMime).apply {
             configure(videoFormat, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
         }
+        videoCodec = configured
         encoderHandoff.markCodecConfigured()
+        return configured
     }
 
     /**
@@ -180,7 +182,11 @@ class Camera2RecordingCore(
                         "Opus audio encoder unavailable; recording video-only",
                         e,
                     )
-                    try { audioCodec?.release() } catch (_: Exception) {}
+                    try {
+                        audioCodec?.release()
+                    } catch (releaseErr: IllegalStateException) {
+                        Log.dev("Camera2Recorder", "audioCodec.release failed after init error", releaseErr)
+                    }
                     audioCodec = null
                 }
             }
@@ -328,7 +334,7 @@ class Camera2RecordingCore(
         audioMuxerRejected = true
         audioTrackExpected = false
         audioEosReceived = true
-        try { audioRecord?.release() } catch (_: Exception) {}
+        releaseMediaResource("audioRecord.release") { audioRecord?.release() }
         audioRecord = null
     }
 
@@ -359,7 +365,11 @@ class Camera2RecordingCore(
             return
         }
         if (record.state != AudioRecord.STATE_INITIALIZED) {
-            try { record.release() } catch (_: Exception) {}
+            try {
+                record.release()
+            } catch (e: IllegalStateException) {
+                Log.dev("Camera2Recorder", "uninitialized AudioRecord.release failed", e)
+            }
             dropAudioTrack("AudioRecord uninitialized; recording video-only")
             return
         }
@@ -452,7 +462,8 @@ class Camera2RecordingCore(
                 if (eosIndex >= 0) {
                     codec.queueInputBuffer(eosIndex, 0, 0, presentationUs, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
                 }
-            } catch (_: IllegalStateException) {
+            } catch (e: IllegalStateException) {
+                Log.dev("Camera2Recorder", "Audio EOS queue skipped after codec stop", e)
             }
         }, "Camera2RecorderAudio").apply { start() }
     }
@@ -462,7 +473,8 @@ class Camera2RecordingCore(
             videoCodec?.signalEndOfInputStream()
             encoderHandoff.markEosSignalled()
             lifecycle.markEosSignalled()
-        } catch (_: IllegalStateException) {
+        } catch (e: IllegalStateException) {
+            Log.status("Camera2Recorder", "signalEndOfInputStream failed", e)
         }
         draining = false
     }
@@ -470,7 +482,8 @@ class Camera2RecordingCore(
     fun stopAudio() {
         try {
             audioRecord?.stop()
-        } catch (_: IllegalStateException) {
+        } catch (e: IllegalStateException) {
+            Log.dev("Camera2Recorder", "audioRecord.stop failed", e)
         }
     }
 
@@ -483,7 +496,8 @@ class Camera2RecordingCore(
         if (muxerStarted) {
             try {
                 muxer?.stop()
-            } catch (_: IllegalStateException) {
+            } catch (e: IllegalStateException) {
+                Log.status("Camera2Recorder", "muxer.stop failed during finalize", e)
             }
         }
         lifecycle.markFinalized()
@@ -497,21 +511,35 @@ class Camera2RecordingCore(
 
     fun release() {
         draining = false
-        try { audioRecord?.stop() } catch (_: Exception) {}
+        try {
+            audioRecord?.stop()
+        } catch (e: IllegalStateException) {
+            Log.dev("Camera2Recorder", "audioRecord.stop failed on release", e)
+        }
         val current = Thread.currentThread()
         if (drainThread != null && drainThread !== current) {
-            try { drainThread?.join(DRAIN_JOIN_TIMEOUT_MS) } catch (_: InterruptedException) {}
+            try {
+                drainThread?.join(DRAIN_JOIN_TIMEOUT_MS)
+            } catch (e: InterruptedException) {
+                Thread.currentThread().interrupt()
+                Log.dev("Camera2Recorder", "drainThread.join interrupted on release", e)
+            }
         }
         if (audioThread != null && audioThread !== current) {
-            try { audioThread?.join(DRAIN_JOIN_TIMEOUT_MS) } catch (_: InterruptedException) {}
+            try {
+                audioThread?.join(DRAIN_JOIN_TIMEOUT_MS)
+            } catch (e: InterruptedException) {
+                Thread.currentThread().interrupt()
+                Log.dev("Camera2Recorder", "audioThread.join interrupted on release", e)
+            }
         }
-        try { audioRecord?.release() } catch (_: Exception) {}
-        try { audioCodec?.stop() } catch (_: Exception) {}
-        try { audioCodec?.release() } catch (_: Exception) {}
-        try { videoCodec?.stop() } catch (_: Exception) {}
-        try { videoCodec?.release() } catch (_: Exception) {}
-        try { muxer?.release() } catch (_: Exception) {}
-        try { preparedEncoderSurface?.release() } catch (_: Exception) {}
+        releaseMediaResource("audioRecord") { audioRecord?.release() }
+        releaseMediaResource("audioCodec.stop") { audioCodec?.stop() }
+        releaseMediaResource("audioCodec.release") { audioCodec?.release() }
+        releaseMediaResource("videoCodec.stop") { videoCodec?.stop() }
+        releaseMediaResource("videoCodec.release") { videoCodec?.release() }
+        releaseMediaResource("muxer.release") { muxer?.release() }
+        releaseMediaResource("preparedEncoderSurface.release") { preparedEncoderSurface?.release() }
         preparedEncoderSurface = null
         encoderHandoff.markReleased()
         lifecycle.markReleased()
@@ -531,6 +559,14 @@ class Camera2RecordingCore(
         videoFrameIndex = 0L
         drainThread = null
         audioThread = null
+    }
+
+    private inline fun releaseMediaResource(name: String, block: () -> Unit) {
+        try {
+            block()
+        } catch (e: IllegalStateException) {
+            Log.dev("Camera2Recorder", "$name failed on release", e)
+        }
     }
 
     companion object {

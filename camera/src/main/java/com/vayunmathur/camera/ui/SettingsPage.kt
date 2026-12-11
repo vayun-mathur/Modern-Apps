@@ -288,11 +288,9 @@ private fun SaveLocationSection(
     val treeUri = (saveTarget as? SaveTarget.SafTree)?.treeUri
     LaunchedEffect(treeUri) {
         folderName = treeUri?.let {
-            runCatching {
-                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    SafDocuments.displayName(context.contentResolver, it)
-                }
-            }.getOrNull()
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching { SafDocuments.displayName(context.contentResolver, it) }.getOrNull()
+            }
         }
     }
     SettingsSection(title = stringResource(R.string.settings_save_location)) {

@@ -92,7 +92,13 @@ object MediaStoreSaver {
         }
         // A failed write must not leave a 0-byte ghost row that becomes the gallery thumbnail.
         if (!ok) {
-            try { resolver.delete(uri, null, null) } catch (_: Exception) {}
+            try {
+                resolver.delete(uri, null, null)
+            } catch (e: SecurityException) {
+                Log.debug("MediaStoreSaver", "Failed to delete incomplete bitmap row $uri", e)
+            } catch (e: IllegalArgumentException) {
+                Log.debug("MediaStoreSaver", "Failed to delete incomplete bitmap row $uri", e)
+            }
             return null
         }
         return uri
@@ -139,7 +145,13 @@ object MediaStoreSaver {
             false
         }
         if (!ok) {
-            try { resolver.delete(uri, null, null) } catch (_: Exception) {}
+            try {
+                resolver.delete(uri, null, null)
+            } catch (e: SecurityException) {
+                Log.debug("MediaStoreSaver", "Failed to delete incomplete JPEG row $uri", e)
+            } catch (e: IllegalArgumentException) {
+                Log.debug("MediaStoreSaver", "Failed to delete incomplete JPEG row $uri", e)
+            }
             return null
         }
         return uri
@@ -231,7 +243,13 @@ object MediaStoreSaver {
             false
         }
         if (!ok) {
-            try { resolver.delete(uri, null, null) } catch (_: Exception) {}
+            try {
+                resolver.delete(uri, null, null)
+            } catch (e: SecurityException) {
+                Log.debug("MediaStoreSaver", "Failed to delete incomplete video row $uri", e)
+            } catch (e: IllegalArgumentException) {
+                Log.debug("MediaStoreSaver", "Failed to delete incomplete video row $uri", e)
+            }
             return null
         }
         return uri

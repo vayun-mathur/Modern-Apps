@@ -184,7 +184,11 @@ internal fun CameraViewModel.scanSafDoc(docUri: Uri) {
     val name = try {
         app.contentResolver.query(docUri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
             ?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
-    } catch (_: Exception) {
+    } catch (e: SecurityException) {
+        Log.debug("CameraViewModel", "Failed to query SAF doc display name for $docUri", e)
+        null
+    } catch (e: IllegalArgumentException) {
+        Log.debug("CameraViewModel", "Failed to query SAF doc display name for $docUri", e)
         null
     } ?: return
     try {

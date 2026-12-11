@@ -27,6 +27,7 @@ import com.vayunmathur.camera.platform.applyImageCaptureFlashMode
 import com.vayunmathur.camera.platform.enableTorch
 import com.vayunmathur.camera.platform.onLuminance
 import com.vayunmathur.camera.platform.onSessionBound
+import com.vayunmathur.camera.platform.registerLevelSensor
 import com.vayunmathur.camera.platform.refreshNightExtensionUsable
 import com.vayunmathur.camera.platform.runSessionBindWithRetry
 import com.vayunmathur.camera.platform.setCaptureDisplayRotationDegrees
@@ -35,6 +36,7 @@ import com.vayunmathur.camera.platform.setAnalysisSink
 import com.vayunmathur.camera.platform.onSceneMotionSample
 import com.vayunmathur.camera.platform.camera2.toBitmapFromPlanes
 import com.vayunmathur.camera.platform.teardownSession
+import com.vayunmathur.camera.platform.unregisterLevelSensor
 import com.vayunmathur.camera.data.updateLocation
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
@@ -229,7 +231,11 @@ internal fun CameraScreenEffects(
                     }
                     val prev = state.maskBitmap
                     if (prev != null && prev !== mask && !prev.isRecycled) {
-                        try { prev.recycle() } catch (_: Exception) {}
+                        try {
+                            prev.recycle()
+                        } catch (e: IllegalStateException) {
+                            Log.dev("BokehDebug", "Failed to recycle previous mask bitmap", e)
+                        }
                     }
                     state.maskBitmap = mask
                     Log.dev("BokehDebug", "mask stored ${mask.width}x${mask.height}")
@@ -256,7 +262,11 @@ internal fun CameraScreenEffects(
             mainHandler.post {
                 state.maskBitmap?.let { bmp ->
                     if (!bmp.isRecycled) {
-                        try { bmp.recycle() } catch (_: Exception) {}
+                        try {
+                            bmp.recycle()
+                        } catch (e: IllegalStateException) {
+                            Log.dev("BokehDebug", "Failed to recycle disposed mask bitmap", e)
+                        }
                     }
                 }
                 state.maskBitmap = null
@@ -264,64 +274,36 @@ internal fun CameraScreenEffects(
         }
     }
 
-    // Unified session binding, made lifecycle-aware so the camera is released when the app is
-    // backgrounded and rebound on resume. Without this the ManualLifecycleOwner stays RESUMED,
-    // the OS reclaims the camera while we're away, and the preview comes back frozen.
+    // Unified session binding, made lifecycle-aware so the camera is released on background.
     val lifecycleOwner = LocalLifecycleOwner.current
-    // Resume re-arms bind failures, independently of which preview
-    // branch is currently selected: a latched failure flips
-    // useCamera2Preview off, so clearing the latch inside that
-    // branch's own lifecycle block could never run again and the
-    // error stuck across pause/resume until a mode/lens change or
-    // process restart. Each STARTED entry is a fresh bind attempt;
-    // clearing here flips the preview branch back on, which rebuilds
-    // its session holder and reopens on the live surface.
+    LaunchedEffect(lifecycleOwner, state.levelEnabled) {
+        if (!state.levelEnabled) return@LaunchedEffect
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            viewModel.registerLevelSensor()
+            try { awaitCancellation() } finally { viewModel.unregisterLevelSensor() }
+        }
+    }
+    // Each STARTED entry re-arms bind failures so a latched failure never sticks across resume.
     LaunchedEffect(lifecycleOwner) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             viewModel.clearBindFailuresOnResume()
-            try { awaitCancellation() } finally { }
+            awaitCancellation()
         }
     }
-    // Codec/audio-device/mirror are fixed at bind time (Recorder mime, preferred device, MirrorMode), so
-    // they join the effect keys: changing them in Settings rebinds instead of silently waiting
-    // for the next mode switch. The keys are the APPLIED snapshot (bindTimeSettings), not the
-    // live desired values: while recording the snapshot is held, so a Settings change made
-    // mid-recording (Settings is a separate route over this screen) persists without tearing
-    // down the session — and the recording — and only rebinds when the snapshot releases at
-    // stop. Aspect ratio is applied live (setCropAspectRatio) — no rebind.
-    // The photo session's capture mode (ZSL or not) is fixed at bind time too, so it rebinds when
-    // manual exposure or night mode makes ZSL unsafe, or safe again (#914). Other kinds ignore it.
+    // Codec/audio-device/mirror are fixed at bind time (held in bindTimeSettings while recording);
+    // ZSL capture mode is also bind-time for PHOTO.
     val zslCompatible by viewModel.zslCompatible.collectAsState()
     val zslKey = if (sessionKind == SessionKind.PHOTO) zslCompatible else null
     val bindSettings by viewModel.bindTimeSettings.collectAsState()
     LaunchedEffect(cameraMode, lensFacing, selectedLens, sessionKind, useNightPreview, useCamera2Preview, useCamera2NightPreview, useCamera2SloMoPreview, zslKey, bindSettings, state.sessionBindRetry, lifecycleOwner) {
-        // Camera2 preview engine (Phase 2, PHOTO, no other outputs yet) owns a
-        // camera via Camera2Session directly. SetupPhotoSession() would double-open
-        // the same cameraId — Camera2 open fails ERROR_CAMERA_IN_USE. So keep full
-        // CameraX teardown lifecycle, skip CameraX Preview/ImageCapture/ImageAnalysis
-        // preview binding, and let Camera2Preview compose the surface.
-        // Same for the Camera2 NIGHT extension preview: its extension
-        // session owns the camera, so CameraX (including its own night
-        // extension session) must not bind alongside it.
         if (useCamera2Preview || useCamera2NightPreview || useCamera2SloMoPreview) {
             lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.sessionBindFailedMutable.value = false
-                // Resume is a fresh bind attempt: clear the one-shot
-                // Camera2 fallback latch too, otherwise a bind that failed
-                // once keeps useCamera2Preview latched off forever and the
-                // user is parked on the manual-retry error across resumes.
                 viewModel.clearCamera2Fallback()
                 viewModel.teardownSession()
-                // Session-active flags the analyzer/UI effects key on;
-                // the Camera2 composables own the actual sessions.
                 viewModel.photoSessionActiveMutable.value =
                     sessionKind == SessionKind.PHOTO || sessionKind == SessionKind.PORTRAIT ||
                     sessionKind == SessionKind.PANORAMA
-                // teardownSession() above cleared analysisStreamActive;
-                // the analyzer effect (composed earlier) has already
-                // installed this mode's sink, so republish from it now —
-                // otherwise the "QR scanning paused" banner survives every
-                // mode switch despite a live analysis stream.
                 viewModel.onSessionBound()
                 viewModel.videoSessionActiveMutable.value = sessionKind == SessionKind.VIDEO
                 viewModel.highSpeedActiveMutable.value = sessionKind == SessionKind.HIGH_SPEED

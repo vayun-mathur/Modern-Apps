@@ -106,8 +106,16 @@ internal object AvifHardwareEncoder {
             feed(codec, bitmap, width, height)
             return drain(codec)
         } finally {
-            try { codec?.stop() } catch (_: Exception) {}
-            try { codec?.release() } catch (_: Exception) {}
+            try {
+                codec?.stop()
+            } catch (e: IllegalStateException) {
+                Log.dev("StillEncoder", "AVIF codec.stop failed", e)
+            }
+            try {
+                codec?.release()
+            } catch (e: IllegalStateException) {
+                Log.dev("StillEncoder", "AVIF codec.release failed", e)
+            }
         }
     }
 

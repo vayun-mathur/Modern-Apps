@@ -132,8 +132,11 @@ internal fun BoxWithConstraintsScope.CameraPreviewBox(
                                     shader.setInputShader("alphaMask", maskShader)
                                     shader.setFloatUniform("blurScale", bokehBlurScale(state.blurStrength))
                                     effect = RenderEffect.createRuntimeShaderEffect(shader, "cameraInput")
-                                } catch (_: Exception) {
+                                } catch (e: IllegalStateException) {
                                     // Mask may be recycled between snapshot and render – skip bokeh this frame
+                                    Log.dev("BokehDebug", "Skipping bokeh frame due to recycled mask", e)
+                                } catch (e: IllegalArgumentException) {
+                                    Log.dev("BokehDebug", "Skipping bokeh frame due to invalid shader input", e)
                                 }
                             }
                         }

@@ -131,7 +131,10 @@ internal class Camera2PreviewSession(
         try {
             withContext(Dispatchers.Default) {
                 val manager = context.getSystemService(CameraManager::class.java)
-                    ?: throw IllegalStateException("no CameraManager")
+                if (manager == null) {
+                    pendingInitError = "Camera2 preview init failed for facing $lensFacing: no CameraManager"
+                    return@withContext
+                }
                 when (
                     val resolution = Camera2IdResolver.resolve(
                         lensFacing,
@@ -143,18 +146,25 @@ internal class Camera2PreviewSession(
                         resolvedCameraId = resolution.cameraId
                         val facade = CharacteristicsFacade.tryFromCameraManager(
                             manager, resolution.cameraId,
-                        ) ?: throw IllegalArgumentException(
-                            "getCameraCharacteristics failed for Camera2 id ${resolution.cameraId}",
                         )
+                        if (facade == null) {
+                            pendingInitError =
+                                "Camera2 preview init failed for facing $lensFacing: " +
+                                    "getCameraCharacteristics failed for Camera2 id ${resolution.cameraId}"
+                            return@withContext
+                        }
                         facadeSnapshot = facade.snapshot
                         built = buildSessionForProfile(facade.snapshot, manager)
                     }
                 }
             }
-        } catch (e: RuntimeException) {
-            // Any characteristics-fetch failure — an unknown-device error
-            // or a HAL binder failure — is an error path here; it must
-            // never escape composition as a thrown exception.
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: IllegalStateException) {
+            pendingInitError = "Camera2 preview init failed for facing $lensFacing: ${e.message}"
+        } catch (e: IllegalArgumentException) {
+            pendingInitError = "Camera2 preview init failed for facing $lensFacing: ${e.message}"
+        } catch (e: SecurityException) {
             pendingInitError = "Camera2 preview init failed for facing $lensFacing: ${e.message}"
         }
         if (closed) {

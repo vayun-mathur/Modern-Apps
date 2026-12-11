@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -37,7 +37,7 @@ fun CameraPhotoFormatSettings(
     modifier: Modifier = Modifier,
 ) {
     SettingsSection(title = stringResource(R.string.settings_photo_format), modifier = modifier) {
-        var expanded by remember { mutableStateOf(false) }
+        var expanded by rememberSaveable { mutableStateOf(false) }
         Box(
             modifier = Modifier
                 .fillMaxWidth()

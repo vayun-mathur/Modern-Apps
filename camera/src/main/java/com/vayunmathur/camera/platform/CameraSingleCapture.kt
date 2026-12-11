@@ -119,7 +119,13 @@ private fun CameraViewModel.runSingleCapture(session: Camera2Session, plan: Sing
                                         Log.error("CameraViewModel", "Single capture save failed", it)
                                     }.getOrNull()
                                 }
-                                if (uri != null) setLastCaptureUri(uri)
+                                if (uri != null) {
+                                    setLastCaptureUri(uri)
+                                } else {
+                                    com.vayunmathur.library.util.AppMessages.show(
+                                        app.getString(com.vayunmathur.camera.R.string.camera_save_failed)
+                                    )
+                                }
                             } finally {
                                 stillSaveQueue.release()
                             }
@@ -129,7 +135,14 @@ private fun CameraViewModel.runSingleCapture(session: Camera2Session, plan: Sing
                             val uri = withContext(Dispatchers.IO) {
                                 runCatching {
                                     processSingleFrame(plan, still.jpegBytes, still.metadata.rotationDegrees)
+                                }.onFailure {
+                                    Log.error("CameraViewModel", "Single capture save failed", it)
                                 }.getOrNull()
+                            }
+                            if (uri == null) {
+                                com.vayunmathur.library.util.AppMessages.show(
+                                    app.getString(com.vayunmathur.camera.R.string.camera_save_failed)
+                                )
                             }
                             finishCapture(uri)
                         }
@@ -141,6 +154,9 @@ private fun CameraViewModel.runSingleCapture(session: Camera2Session, plan: Sing
 
             override fun onStillFailed(message: String) {
                 Log.error("CameraViewModel", "Single capture failed: $message")
+                com.vayunmathur.library.util.AppMessages.show(
+                    app.getString(com.vayunmathur.camera.R.string.camera_capture_failed)
+                )
                 finishCapture(null)
             }
         },

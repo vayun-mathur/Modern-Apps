@@ -12,6 +12,7 @@ import com.vayunmathur.library.wearlink.camera.WearCameraProtocol
 import com.vayunmathur.library.wearlink.camera.WearOpKind
 import com.vayunmathur.library.wearlink.camera.decodeWearCameraState
 import com.vayunmathur.library.wearlink.camera.encodeWearCameraOp
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -30,7 +31,11 @@ import kotlinx.coroutines.launch
  */
 object WearLinkBridge {
     private const val TAG = "WearLinkBridge"
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = CoroutineScope(
+        SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, e ->
+            Log.error(TAG, "Unhandled error in WearLinkBridge coroutine", e)
+        },
+    )
 
     @Volatile
     private var node: WearLinkClientNode? = null

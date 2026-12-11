@@ -36,6 +36,8 @@ internal fun CameraBottomControls(
     onCaptureResult: ((Bitmap?) -> Unit)?,
     onCapture: () -> Unit,
     animatedRotation: Float,
+    videoCaptureForResult: Boolean = false,
+    secureMode: Boolean = false,
 ) {
     val context = LocalContext.current
     val cameraMode = state.cameraMode
@@ -104,7 +106,7 @@ internal fun CameraBottomControls(
                 isCapturing = state.isCapturing,
                 recordingPaused = state.recordingPaused,
                 videoSnapshotSupported = state.videoSnapshotSupported,
-                galleryBitmap = state.galleryBitmap,
+                galleryBitmap = if (secureMode) null else state.galleryBitmap,
                 onCaptureResult = onCaptureResult,
                 onBurstStart = { viewModel.startBurst() },
                 onBurstStop = { viewModel.stopBurst() },
@@ -116,6 +118,7 @@ internal fun CameraBottomControls(
                 iconRotation = animatedRotation,
                 flipEnabled = !state.isSloMo,
                 pauseSupported = !state.camera2Recording && !state.isSloMo,
+                galleryEnabled = !secureMode,
             )
         },
         modes = {
@@ -128,7 +131,9 @@ internal fun CameraBottomControls(
                 iconRotation = animatedRotation,
                 onPickerChanged = onPickerChanged,
                 onSettingsClick = { backStack.add(Route.Settings) },
+                photoPickerEnabled = !videoCaptureForResult,
                 videoPickerEnabled = onCaptureResult == null,
+                settingsEnabled = !secureMode,
             )
         },
         sideBySide = captureControlsSideBySide(state.deviceRotation),

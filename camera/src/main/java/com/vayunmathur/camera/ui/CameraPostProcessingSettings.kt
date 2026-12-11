@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -65,7 +65,7 @@ fun CameraPostProcessingSettings(
             // in SettingsPage, rather than the library's `ExposedDropdownMenu` wrapper,
             // which currently recurses into itself.
             val displayed = motionPhotoDuration
-            var motionExpanded by remember { mutableStateOf(false) }
+            var motionExpanded by rememberSaveable { mutableStateOf(false) }
             Box(
                 modifier = Modifier
                     .fillMaxWidth()

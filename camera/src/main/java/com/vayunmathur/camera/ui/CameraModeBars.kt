@@ -7,10 +7,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.vayunmathur.library.ui.IconCamera
@@ -23,6 +26,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -72,19 +78,29 @@ internal fun ModeSelector(
             }
             modes.forEach { (mode, label) ->
                 val isSelected = cameraMode == mode
-                Text(
-                    text = label,
-                    color = Color.White,
-                    fontSize = 14.sp,
-                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                    maxLines = 1,
-                    softWrap = false,
+                Box(
                     modifier = Modifier
-                        .selectedPill(isSelected, RoundedCornerShape(20.dp))
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                         .clip(RoundedCornerShape(20.dp))
-                        .clickable { if (!isSelected) onModeSelected(mode) }
-                        .padding(horizontal = 16.dp, vertical = 6.dp)
-                )
+                        .selectable(
+                            selected = isSelected,
+                            role = Role.Tab,
+                            onClick = { if (!isSelected) onModeSelected(mode) },
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = label,
+                        color = Color.White,
+                        fontSize = 14.sp,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier
+                            .selectedPill(isSelected, RoundedCornerShape(20.dp))
+                            .padding(horizontal = 16.dp, vertical = 6.dp)
+                    )
+                }
             }
         }
     }
@@ -96,59 +112,109 @@ internal fun BottomBar(
     iconRotation: Float,
     onPickerChanged: (Boolean) -> Unit,
     onSettingsClick: () -> Unit,
+    photoPickerEnabled: Boolean = true,
     videoPickerEnabled: Boolean = true,
+    settingsEnabled: Boolean = true,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+    val photoModesDesc = stringResource(R.string.a11y_photo_modes)
+    val videoModesDesc = stringResource(R.string.a11y_video_modes)
+    Box(
+        modifier = Modifier.fillMaxWidth(),
+        contentAlignment = Alignment.Center,
     ) {
-        Box(
-            modifier = Modifier
-                .size(44.dp)
-                .clip(CircleShape)
-                .background(Color(0xFF3C3C3C), CircleShape)
-                .clickable(onClick = onSettingsClick),
-            contentAlignment = Alignment.Center
-        ) {
-            IconSettings(
-                tint = Color.White,
-                modifier = Modifier.size(22.dp).rotate(iconRotation)
-            )
-        }
-
         Row(
             modifier = Modifier
-                .background(Color(0xFF3C3C3C), RoundedCornerShape(20.dp))
-                .padding(4.dp),
+                .widthIn(max = 480.dp)
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .selectedPill(isPhotoType, CircleShape, Color(0xFF5C5C5C))
-                    .clip(CircleShape)
-                    .clickable { if (!isPhotoType) onPickerChanged(true) },
-                contentAlignment = Alignment.Center
-            ) {
-                IconCamera(Modifier.size(20.dp).rotate(iconRotation), Color.White)
+            if (settingsEnabled) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .clickable(role = Role.Button, onClick = onSettingsClick),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .background(Color(0xFF3C3C3C), CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        IconSettings(
+                            tint = Color.White,
+                            modifier = Modifier.size(22.dp).rotate(iconRotation)
+                        )
+                    }
+                }
+            } else {
+                Spacer(Modifier.size(48.dp))
             }
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .selectedPill(!isPhotoType, CircleShape, Color(0xFF5C5C5C))
-                    .clip(CircleShape)
-                    // IMAGE_CAPTURE callers wait on a still: the video picker stays disabled so
-                    // the user can't enter a mode whose shutter never resolves the intent.
-                    .clickable(enabled = videoPickerEnabled) { if (isPhotoType) onPickerChanged(false) },
-                contentAlignment = Alignment.Center
-            ) {
-                IconVideoCamera(Modifier.size(20.dp).rotate(iconRotation), if (videoPickerEnabled) Color.White else Color(0xFF777777))
-            }
-        }
 
-        Spacer(Modifier.size(44.dp))
+            Row(
+                modifier = Modifier
+                    .background(Color(0xFF3C3C3C), RoundedCornerShape(24.dp))
+                    .padding(horizontal = 2.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .semantics { contentDescription = photoModesDesc }
+                        .selectable(
+                            selected = isPhotoType,
+                            enabled = photoPickerEnabled,
+                            role = Role.Tab,
+                            onClick = { if (!isPhotoType) onPickerChanged(true) },
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .selectedPill(isPhotoType, CircleShape, Color(0xFF5C5C5C)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        IconCamera(
+                            Modifier.size(20.dp).rotate(iconRotation),
+                            if (photoPickerEnabled) Color.White else Color(0xFF777777),
+                        )
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .semantics { contentDescription = videoModesDesc }
+                        // IMAGE_CAPTURE callers wait on a still: the video picker stays disabled so
+                        // the user can't enter a mode whose shutter never resolves the intent.
+                        .selectable(
+                            selected = !isPhotoType,
+                            enabled = videoPickerEnabled,
+                            role = Role.Tab,
+                            onClick = { if (isPhotoType) onPickerChanged(false) },
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .selectedPill(!isPhotoType, CircleShape, Color(0xFF5C5C5C)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        IconVideoCamera(
+                            Modifier.size(20.dp).rotate(iconRotation),
+                            if (videoPickerEnabled) Color.White else Color(0xFF777777),
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.size(48.dp))
+        }
     }
 }

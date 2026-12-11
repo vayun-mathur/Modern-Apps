@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import com.vayunmathur.camera.platform.CameraViewModel
 import com.vayunmathur.camera.platform.effectiveZoomRatioForMode
 
@@ -82,9 +83,11 @@ internal fun rememberCameraScreenState(viewModel: CameraViewModel): CameraScreen
     // Kept OUTSIDE the remember(keys) below so they survive holder recreation. Without this
     // the portrait bokeh mask (written from BokehAnalyzer's background thread) is reset to
     // null every time a collected value like roll changes, and the preview never blurs.
-    val activeSettingState = remember { mutableStateOf<CameraSetting?>(null) }
+    // activeSetting and deviceRotation use rememberSaveable so open sliders and orientation
+    // survive configuration changes and process death.
+    val activeSettingState = rememberSaveable { mutableStateOf<CameraSetting?>(null) }
     val maskBitmapState = remember { mutableStateOf<Bitmap?>(null) }
-    val deviceRotationState = remember { mutableIntStateOf(0) }
+    val deviceRotationState = rememberSaveable { mutableIntStateOf(0) }
 
     return remember(
         cameraMode, lensFacing, selectedLens, availableLenses, hasFlashUnit, flashMode, torchEnabled, videoCodec, audioInputDevice, mirrorFront, isRecording, recordingDuration,

@@ -370,7 +370,11 @@ class StillBokehRenderer(private val context: Context) : AutoCloseable {
     @Synchronized
     override fun close() {
         closed = true
-        try { segmenter?.close() } catch (_: Exception) {}
+        try {
+            segmenter?.close()
+        } catch (e: IllegalStateException) {
+            Log.dev("PortraitBokeh", "segmenter.close failed", e)
+        }
         segmenter = null
     }
 

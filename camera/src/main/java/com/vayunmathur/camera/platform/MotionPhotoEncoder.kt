@@ -71,10 +71,14 @@ object MotionPhotoEncoder {
             Log.error(TAG, "Motion Photo MP4 encode failed", e)
             return false
         } finally {
-            try { codec?.stop() } catch (_: Exception) {}
-            try { codec?.release() } catch (_: Exception) {}
-            try { if (muxerStarted) muxer?.stop() } catch (_: Exception) {}
-            try { muxer?.release() } catch (_: Exception) {}
+            try { codec?.stop() } catch (e: IllegalStateException) { Log.dev(TAG, "codec.stop failed", e) }
+            try { codec?.release() } catch (e: IllegalStateException) { Log.dev(TAG, "codec.release failed", e) }
+            try {
+                if (muxerStarted) muxer?.stop()
+            } catch (e: IllegalStateException) {
+                Log.dev(TAG, "muxer.stop failed", e)
+            }
+            try { muxer?.release() } catch (e: IllegalStateException) { Log.dev(TAG, "muxer.release failed", e) }
         }
     }
 
@@ -187,9 +191,9 @@ object MotionPhotoEncoder {
         }
 
         private fun writeSample(outIndex: Int) {
-            val encoded: ByteBuffer? = codec.getOutputBuffer(outIndex)
+            val encoded: ByteBuffer = codec.getOutputBuffer(outIndex) ?: return
             if (isConfigFreeSample(encoded)) {
-                encoded!!.position(bufferInfo.offset)
+                encoded.position(bufferInfo.offset)
                 encoded.limit(bufferInfo.offset + bufferInfo.size)
                 muxer.writeSampleData(trackIndex, encoded, bufferInfo)
             }

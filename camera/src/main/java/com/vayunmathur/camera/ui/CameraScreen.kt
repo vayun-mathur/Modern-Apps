@@ -15,6 +15,8 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
+import com.vayunmathur.camera.R
 import com.vayunmathur.camera.Route
 import com.vayunmathur.camera.platform.CameraMode
 import com.vayunmathur.camera.platform.CameraViewModel
@@ -46,6 +48,8 @@ fun CameraScreen(
     backStack: NavBackStack<Route>,
     viewModel: CameraViewModel,
     onCaptureResult: ((Bitmap?) -> Unit)? = null,
+    videoCaptureForResult: Boolean = false,
+    secureMode: Boolean = false,
     // Screenshot/preview fake viewfinder provider only. Production default is
     // null and MainActivity never passes it, so on device the live camera
     // surfaces always serve; screenshotTest fixtures pass a deterministic
@@ -53,6 +57,7 @@ fun CameraScreen(
     screenshotFakePreview: (@Composable (Modifier) -> Unit)? = null,
 ) {
     val view = LocalView.current
+    val captureFailedMessage = stringResource(R.string.camera_capture_failed)
     val state = rememberCameraScreenState(viewModel)
 
     // The shutter action, shared by the on-screen button and the volume-key (hardware) shutter.
@@ -75,7 +80,9 @@ fun CameraScreen(
                 if (onCaptureResult != null) {
                     viewModel.capturePhotoForResult(
                         onSaved = { thumbnail -> onCaptureResult(thumbnail) },
-                        onError = { /* stay in camera so the user can retry */ }
+                        onError = {
+                            com.vayunmathur.library.util.AppMessages.show(captureFailedMessage)
+                        },
                     )
                 } else {
                     viewModel.takePhoto()
@@ -168,6 +175,8 @@ fun CameraScreen(
                     viewModel = viewModel,
                     backStack = backStack,
                     onCaptureResult = onCaptureResult,
+                    videoCaptureForResult = videoCaptureForResult,
+                    secureMode = secureMode,
                     onCapture = { currentCapture() },
                     animatedRotation = animatedRotation,
                 )

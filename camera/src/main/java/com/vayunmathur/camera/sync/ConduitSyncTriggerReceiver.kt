@@ -5,9 +5,11 @@ import android.content.Context
 import android.content.Intent
 import com.vayunmathur.camera.platform.FormFactor
 import com.vayunmathur.camera.platform.WearCameraSync
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.camera.WearCameraProtocol
 import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
 import com.vayunmathur.library.wearlink.conduit.ConduitSync
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -74,7 +76,12 @@ class ConduitSyncTriggerReceiver : BroadcastReceiver() {
     }
 
     private companion object {
+        const val TAG = "ConduitSyncTrigger"
         const val SYNC_TRIGGER_TIMEOUT_MS = 5_000L
-        val receiverScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val receiverScope = CoroutineScope(
+            SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, e ->
+                Log.error(TAG, "Unhandled error in conduit sync trigger", e)
+            },
+        )
     }
 }

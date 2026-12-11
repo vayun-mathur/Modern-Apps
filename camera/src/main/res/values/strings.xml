@@ -155,6 +155,46 @@
     <string name="camera_bind_failed_message">Try again, or switch lens or mode.</string>
     <!-- Messenger note when a video recording fails to start or finalize -->
     <string name="camera_recording_failed">Recording failed — nothing was saved</string>
+    <!-- Messenger note when taking a photo fails -->
+    <string name="camera_capture_failed">Couldn\'t take photo</string>
+    <!-- Messenger note when saving a captured photo fails -->
+    <string name="camera_save_failed">Couldn\'t save photo</string>
+    <!-- Messenger note when stitching or saving a panorama fails -->
+    <string name="panorama_stitch_failed">Couldn\'t stitch panorama</string>
+
+    <!-- Accessibility descriptions for camera controls -->
+    <string name="a11y_take_photo">Take photo</string>
+    <string name="a11y_start_recording">Start recording</string>
+    <string name="a11y_stop_recording">Stop recording</string>
+    <string name="a11y_start_panorama">Start panorama</string>
+    <string name="a11y_pause_recording">Pause recording</string>
+    <string name="a11y_resume_recording">Resume recording</string>
+    <string name="a11y_video_snapshot">Take photo while recording</string>
+    <string name="a11y_dismiss">Dismiss</string>
+    <string name="a11y_flash_on">Flash on</string>
+    <string name="a11y_flash_off">Flash off</string>
+    <string name="a11y_flash_auto">Flash auto</string>
+    <string name="a11y_torch_on">Flashlight on</string>
+    <string name="a11y_grid">Grid</string>
+    <string name="a11y_level">Level</string>
+    <string name="a11y_timer">Timer</string>
+    <string name="a11y_timer_off">Off</string>
+    <string name="a11y_mic_muted">Microphone muted</string>
+    <string name="a11y_mic_on">Microphone on</string>
+    <string name="a11y_on">On</string>
+    <string name="a11y_off">Off</string>
+    <string name="a11y_photo_modes">Photo modes</string>
+    <string name="a11y_video_modes">Video modes</string>
+    <string name="a11y_setting_brightness">Brightness</string>
+    <string name="a11y_setting_shadows">Shadows</string>
+    <string name="a11y_setting_warmth">Warmth</string>
+    <string name="a11y_setting_shutter_speed">Shutter speed</string>
+    <string name="a11y_setting_iso">ISO</string>
+    <string name="a11y_setting_portrait_blur">Portrait blur</string>
+    <string name="a11y_reset_shutter_speed">Reset shutter speed to auto</string>
+    <string name="a11y_reset_iso">Reset ISO to auto</string>
+    <string name="a11y_zoom_level">Zoom %1$s</string>
+    <string name="a11y_invalid_capture_output">Invalid capture output destination</string>
 
 
     <!-- Save location settings (SettingsPage) -->

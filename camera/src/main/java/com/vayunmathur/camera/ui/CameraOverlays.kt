@@ -1,24 +1,21 @@
 package com.vayunmathur.camera.ui
 
-import android.content.ActivityNotFoundException
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import com.vayunmathur.library.log.Log
 import android.util.Patterns
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -30,19 +27,18 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import com.vayunmathur.camera.R
-import com.vayunmathur.camera.domain.FidoRequestType
-import com.vayunmathur.camera.domain.fidoRequestType
 import com.vayunmathur.library.ui.Button
+import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.ui.LinearProgressIndicator
 import com.vayunmathur.library.ui.FilledTonalButton
 import com.vayunmathur.library.ui.IconBedtime
-import com.vayunmathur.library.ui.IconClose
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Motion
 import com.vayunmathur.library.ui.Text
@@ -101,25 +97,35 @@ internal fun NightModeButton(
     iconRotation: Float,
     modifier: Modifier = Modifier
 ) {
-    Row(
+    Box(
         modifier = modifier
-            .background(Color(0x99000000), RoundedCornerShape(24.dp))
-            .selectedPill(active, RoundedCornerShape(24.dp))
+            .defaultMinSize(minHeight = 48.dp)
             .clip(RoundedCornerShape(24.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .toggleable(
+                value = active,
+                role = Role.Switch,
+                onValueChange = { onClick() },
+            ),
+        contentAlignment = Alignment.Center,
     ) {
-        IconBedtime(Modifier.size(20.dp).rotate(iconRotation), if (active) Color.White else Color(0xFFBBBBBB))
-        Text(
-            text = stringResource(R.string.night),
-            color = if (active) Color.White else Color(0xFFBBBBBB),
-            fontSize = 13.sp,
-            fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Row(
+            modifier = Modifier
+                .background(Color(0x99000000), RoundedCornerShape(24.dp))
+                .selectedPill(active, RoundedCornerShape(24.dp))
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconBedtime(Modifier.size(20.dp).rotate(iconRotation), if (active) Color.White else Color(0xFFBBBBBB))
+            Text(
+                text = stringResource(R.string.night),
+                color = if (active) Color.White else Color(0xFFBBBBBB),
+                fontSize = 13.sp,
+                fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
@@ -154,12 +160,23 @@ internal fun QrResultOverlay(text: String, onDismiss: () -> Unit, context: Conte
         ) {
             if (Patterns.WEB_URL.matcher(text).matches()) {
                 Button(onClick = {
-                    val url = if (!text.startsWith("http")) "https://$text" else text
-                    val uri = url.toUri()
-                    try {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, uri))
-                    } catch (e: ActivityNotFoundException) {
-                        Log.status("CameraOverlays", "No app to open URL", e)
+                    val trimmed = text.trim()
+                    val url = if (
+                        trimmed.startsWith("http://", ignoreCase = true) ||
+                        trimmed.startsWith("https://", ignoreCase = true)
+                    ) {
+                        trimmed
+                    } else {
+                        "https://$trimmed"
+                    }
+                    val uri = url.toUri().normalizeScheme()
+                    if (uri.scheme == "http" || uri.scheme == "https") {
+                        ExternalIntents.launch(
+                            context,
+                            Intent(Intent.ACTION_VIEW, uri),
+                            context.getString(R.string.no_app_to_open_url),
+                        )
+                    } else {
                         AppMessages.show(context.getString(R.string.no_app_to_open_url))
                     }
                 }) {
@@ -167,8 +184,7 @@ internal fun QrResultOverlay(text: String, onDismiss: () -> Unit, context: Conte
                 }
             }
             FilledTonalButton(onClick = {
-                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                clipboard.setPrimaryClip(ClipData.newPlainText("QR", text))
+                ExternalIntents.copyToClipboard(context, text, "QR")
             }) {
                 Text(stringResource(R.string.copy_text), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
@@ -177,101 +193,6 @@ internal fun QrResultOverlay(text: String, onDismiss: () -> Unit, context: Conte
             }
         }
     }
-}
-
-/**
- * Standalone action for FIDO hybrid/caBLE QR codes (desktop "use a passkey
- * from another device"): a single passkey button with the dismiss X tucked
- * inside it. The label reflects the QR's request-type hint — "Create a
- * passkey" for registration (`mc`), "Sign in with a passkey" for assertion
- * (`ga`). Rendered in [CameraSettingsColumn] directly above the zoom bar —
- * not in the generic QR popup above, whose text preview and copy button are
- * meaningless for the FIDO digit blob.
- */
-@Composable
-internal fun FidoQrCard(text: String, onDismiss: () -> Unit, context: Context, modifier: Modifier = Modifier) {
-    val labelRes = when (fidoRequestType(text)) {
-        FidoRequestType.CREATE -> R.string.create_passkey
-        FidoRequestType.SIGN_IN -> R.string.sign_in_with_passkey
-        FidoRequestType.UNKNOWN -> R.string.use_passkey
-    }
-    Button(
-        onClick = {
-            // Intent-filter scheme matching is case-SENSITIVE, so the
-            // "FIDO" scheme must be lowercased or nothing will handle it.
-            val uri = text.toUri().normalizeScheme()
-            try {
-                context.startActivity(Intent(Intent.ACTION_VIEW, uri))
-                onDismiss()
-            } catch (e: ActivityNotFoundException) {
-                Log.status("CameraOverlays", "No app to open FIDO link", e)
-                AppMessages.show(context.getString(R.string.no_app_to_open_url))
-            }
-        },
-        modifier = modifier.padding(16.dp)
-    ) {
-        Text(
-            stringResource(labelRes),
-            modifier = Modifier.weight(1f, fill = false),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        IconClose(
-            modifier = Modifier.padding(start = 8.dp).size(18.dp).clickable(onClick = onDismiss),
-            tint = MaterialTheme.colorScheme.onPrimary
-        )
-    }
-}
-
-/**
- * Standalone action for eSIM activation-code QRs, styled like [FidoQrCard]:
- * one "Add eSIM" button with the dismiss X inside, rendered directly above
- * the zoom bar.
- */
-@Composable
-internal fun EsimQrCard(text: String, onDismiss: () -> Unit, context: Context, modifier: Modifier = Modifier) {
-    Button(
-        onClick = {
-            val code = text.trim().let { if (it.startsWith("LPA:", ignoreCase = true)) it else "LPA:$it" }
-            val url = "https://esimsetup.android.com/esim_qrcode_provisioning?carddata=$code"
-            try {
-                context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
-                onDismiss()
-            } catch (e: ActivityNotFoundException) {
-                Log.status("CameraOverlays", "No app to handle eSIM provisioning", e)
-                AppMessages.show(context.getString(R.string.no_app_to_add_esim))
-            }
-        },
-        modifier = modifier.padding(16.dp)
-    ) {
-        Text(
-            stringResource(R.string.add_esim),
-            modifier = Modifier.weight(1f, fill = false),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        IconClose(
-            modifier = Modifier.padding(start = 8.dp).size(18.dp).clickable(onClick = onDismiss),
-            tint = MaterialTheme.colorScheme.onPrimary
-        )
-    }
-}
-
-/**
- * Whether [text] is an SGP.22 eSIM activation code (`LPA:1$<smdp>$<matchingId>`,
- * prefix and trailing fields optional — see euicc's `parse_activation_code`).
- *
- * Same standard as the euicc scanner's `looksLikeActivationCode`: a bare
- * `1$<smdp>$...` code has no readable tag, so only the `$`-delimited shape
- * marks it.
- */
-internal fun isEsimActivationCode(text: String): Boolean {
-    val trimmed = text.trim()
-    if (trimmed.startsWith("LPA:", ignoreCase = true)) return true
-    if (!trimmed.contains('$')) return false
-    val parts = trimmed.split('$')
-    // Version + SM-DP+ + matching ID at minimum.
-    return parts.size >= 3 && parts[1].isNotBlank()
 }
 
 @Composable

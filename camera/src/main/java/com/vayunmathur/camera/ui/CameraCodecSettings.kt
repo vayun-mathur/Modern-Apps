@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -57,7 +58,7 @@ fun CameraCodecSettings(
             SettingsSection(title = stringResource(R.string.settings_video_codec)) {
                 // Built from [OutlinedButton] + [DropdownMenu] rather than the library's
                 // `ExposedDropdownMenu` wrapper, which currently recurses into itself.
-                var expanded by remember { mutableStateOf(false) }
+                var expanded by rememberSaveable { mutableStateOf(false) }
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -114,7 +115,7 @@ fun CameraCodecSettings(
         SettingsSection(title = stringResource(R.string.settings_audio_input_device)) {
             // Built from [OutlinedButton] + [DropdownMenu] rather than the library's
             // `ExposedDropdownMenu` wrapper, which currently recurses into itself.
-            var audioExpanded by remember { mutableStateOf(false) }
+            var audioExpanded by rememberSaveable { mutableStateOf(false) }
             // Only real devices are listed; a chosen device that is no
             // longer connected (or no explicit choice yet) selects no row.
             val selectedOption = audioInputDeviceOptions.firstOrNull {

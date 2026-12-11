@@ -238,8 +238,9 @@ class Camera2VideoRecordingEngine(
 
     @SuppressLint("MissingPermission")
     private fun openCamera(cameraId: String, previewSurface: Surface?) {
-        cameraThread = HandlerThread("Camera2RecorderCamera").apply { start() }
-        cameraHandler = Handler(cameraThread!!.looper)
+        val thread = HandlerThread("Camera2RecorderCamera").apply { start() }
+        cameraThread = thread
+        cameraHandler = Handler(thread.looper)
         val manager = context.getSystemService(CameraManager::class.java)
         val encoderSurface = core.preparedEncoderSurface() ?: prepareEncoderSurface()
             ?: throw IllegalStateException("encoder input surface unavailable")
@@ -486,17 +487,34 @@ class Camera2VideoRecordingEngine(
         running = false
         adaptationThread?.interrupt()
         if (adaptationThread != null && adaptationThread !== Thread.currentThread()) {
-            try { adaptationThread?.join(Camera2RecordingCore.DRAIN_JOIN_TIMEOUT_MS) } catch (_: InterruptedException) {}
+            try {
+                adaptationThread?.join(Camera2RecordingCore.DRAIN_JOIN_TIMEOUT_MS)
+            } catch (e: InterruptedException) {
+                Thread.currentThread().interrupt()
+                Log.dev("Camera2Recorder", "adaptationThread.join interrupted on release", e)
+            }
         }
         adaptationThread = null
         // Close the session/device here too, not only in stop(): the
         // start-failure and engine-error paths reach releaseAll without
         // a clean stop, and a leaked device is the classic cause of
         // the NEXT open failing with camera-in-use.
-        try { captureSession?.close() } catch (_: Exception) {}
-        try { cameraDevice?.close() } catch (_: Exception) {}
+        try {
+            captureSession?.close()
+        } catch (e: IllegalStateException) {
+            Log.dev("Camera2Recorder", "captureSession.close failed on release", e)
+        }
+        try {
+            cameraDevice?.close()
+        } catch (e: IllegalStateException) {
+            Log.dev("Camera2Recorder", "cameraDevice.close failed on release", e)
+        }
         cameraDevice = null
-        try { analysisReader?.close() } catch (_: Exception) {}
+        try {
+            analysisReader?.close()
+        } catch (e: IllegalStateException) {
+            Log.dev("Camera2Recorder", "analysisReader.close failed on release", e)
+        }
         // The preview surface is owned by the recording viewfinder's
         // TextureView (via its bridge), never released here.
         analysisReader = null
@@ -505,7 +523,11 @@ class Camera2VideoRecordingEngine(
         captureSession = null
         repeatingSurfaces = emptyList()
         core.release()
-        try { cameraThread?.quitSafely() } catch (_: Exception) {}
+        try {
+            cameraThread?.quitSafely()
+        } catch (e: IllegalStateException) {
+            Log.dev("Camera2Recorder", "cameraThread.quitSafely failed on release", e)
+        }
     }
 
     companion object {

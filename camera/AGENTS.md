@@ -4,7 +4,7 @@
 
 _Install: ./install camera (dev by default)._
 - Gradle: :camera / dir: camera/
-- Package roots present: ui, domain, platform, data, sync
+- Package roots present: ui, domain, platform, data, intents, sync
 - Entry files: MainActivity.kt (sole launcher; routes watches to WearMainActivity), Route.kt (`Route.Camera` / `Route.Settings`), ui/WearMainActivity.kt
 - Deps: :library:ml, :library:wearlink, :library:log, :library:xr, Wear Compose material
 - Metadata: metadata_data/camera.md (present)
@@ -18,7 +18,7 @@ _Install: ./install camera (dev by default)._
 - Photo-sphere capture: guide waypoints spaced from the active lens's measured FOV at 40% overlap (rows reach the poles), heading/pitch from the fused rotation-vector sensor (gyro dead reckoning, then accelerometer+magnetometer, as fallbacks), stitch seeded with the HAL focal length, and output rendered onto a full 360×180 equirect canvas whose GPano XMP describes that sphere (Google Photos renders it as a sphere)
 - Portrait mode with on-device segmentation (MediaPipe selfie + MODNet matting on a Vulkan compute runtime, `.maml` assets)
 - QR/barcode scanning (zxing) and optional GPS geotagging written into EXIF
-**Architecture / data-flow:** Single-screen `ui/CameraScreen` + `platform/CameraViewModel` over per-mode `platform/` session objects on the `platform/camera2/` driver; `domain/` holds pure lens-selection logic, `platform/` capability queries; heavy work (stitch, night align, bokeh) goes through Rust JNI (`platform/StitchNative`) and lands in MediaStore via `data/MediaStoreSaver`. `onCreateBeforeContent` only honors the `ACTION_IMAGE_CAPTURE` capture-for-result intent; `Content()` sits behind a camera+mic permission gate.
+**Architecture / data-flow:** Single-screen `ui/CameraScreen` + `platform/CameraViewModel` over per-mode `platform/` session objects on the `platform/camera2/` driver; `domain/` holds pure lens-selection logic, `platform/` capability queries; heavy work (stitch, night align, bokeh) goes through Rust JNI (`platform/StitchNative`) and lands in MediaStore via `data/MediaStoreSaver`. `onCreateBeforeContent` validates exported capture intents via `intents/CameraLaunchIntent` (`ACTION_IMAGE_CAPTURE`, `ACTION_VIDEO_CAPTURE` with external `content://` `EXTRA_OUTPUT` validation, and `STILL_IMAGE_CAMERA_SECURE` lockscreen gating); `Content()` sits behind a camera+mic permission gate.
 **Lens selection:** `platform/LensSelector.enumerateLenses` feeds `domain/LensDiscovery` with every top-level camera id plus each logical camera's `getPhysicalCameraIds()` sub-cameras (validated against their stream-configuration maps); the Camera2 preview always opens the facing's logical camera, so lens stops (sub-1x / tele included) are reached through the single continuous `ui/ZoomBar` row and pinch zoom, which apply the ratio to that session rather than opening a sub-camera id; live scrub/pinch moves go through `setZoomRatioLive` (no persistence, no lens sync), and only the committed final ratio (chip tap, scrub/pinch release, lens/Wear selection, via `setZoomRatio`) landing on a lens's nominal ratio syncs `selectedLens` to that lens (startup persistence + night-detection reset, via `syncSelectedLensToZoomStop`), while a ratio between stops leaves the selection alone.
 **Entry points + reading order:** `MainActivity.kt` → `Route.kt` (`Route.Camera`/`Settings`) → `ui/CameraScreen.kt` → `platform/CameraViewModel.kt` → `platform/CameraSessions.kt` → `platform/PanoramaEngine.kt` / `NightCaptureEngine.kt`.
 
@@ -70,6 +70,8 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ### Root — entry + navigation
 - com/vayunmathur/camera/MainActivity.kt
 - com/vayunmathur/camera/Route.kt
+### intents/ — validated launch contracts
+- com/vayunmathur/camera/intents/CameraLaunchIntent.kt — validates exported `ACTION_IMAGE_CAPTURE` / `ACTION_VIDEO_CAPTURE` `EXTRA_OUTPUT` URIs (external `content://` only) and `STILL_IMAGE_CAMERA_SECURE` lockscreen launches
 ### domain/ — pure lens-selection logic
 - com/vayunmathur/camera/domain/LensModel.kt
 - com/vayunmathur/camera/domain/LensDiscovery.kt — offered-lens computation over pure `LensCandidate`s: every session-configurable camera the HAL exposes (top-level ids plus logical cameras' physical sub-cameras) is offered; a physical ultra-wide is never dropped for overlapping the logical zoom range; on logical-only devices the logical camera's zoom-ratio range synthesizes the ultra-wide (sub-1x) and telephoto (2x) stops no camera id exposes, anchored to the logical id (`PhysicalLens.synthesizedFromZoomRange`)
@@ -98,6 +100,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/camera/ui/CameraPreviewOverlays.kt
 - com/vayunmathur/camera/ui/CaptureFlashOverlay.kt
 - com/vayunmathur/camera/ui/CameraOverlays.kt
+- com/vayunmathur/camera/ui/QrActionCards.kt
 - com/vayunmathur/camera/ui/CameraPanoramaOverlay.kt
 - com/vayunmathur/camera/ui/CameraTopBar.kt
 - com/vayunmathur/camera/ui/CameraBottomControls.kt

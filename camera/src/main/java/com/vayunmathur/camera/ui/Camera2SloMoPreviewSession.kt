@@ -27,42 +27,36 @@ internal class Camera2SloMoPreviewSession(
 ) {
     val executor = Camera2Executor("Camera2SloMoPreview-${lensFacing?.name ?: "unknown"}")
 
-    @Volatile
-    var session: Camera2HighSpeedSession? = null
+    @Volatile var session: Camera2HighSpeedSession? = null
         private set
-
-    @Volatile
-    private var core: Camera2RecordingCore? = null
-
-    @Volatile
-    private var resolvedCameraId: String? = null
-
-    @Volatile
-    private var selection: com.vayunmathur.camera.platform.camera2.HighSpeedSelection? = null
-
+    @Volatile private var core: Camera2RecordingCore? = null
+    @Volatile private var resolvedCameraId: String? = null
+    @Volatile private var selection: com.vayunmathur.camera.platform.camera2.HighSpeedSelection? = null
     /** Muxer orientation hint for the next recording, set at record press. */
-    @Volatile
-    private var orientationDegrees: Int = 0
-
-    @Volatile
-    private var lastPreviewSurface: android.view.Surface? = null
-
-    @Volatile
-    private var recordingFile: java.io.File? = null
-
-    @Volatile
-    private var recordCallback: ((java.io.File, Boolean) -> Unit)? = null
-
-    @Volatile
-    private var recordStartedAtMs: Long = 0L
-
-    @Volatile
-    private var closed = false
-
+    @Volatile private var orientationDegrees: Int = 0
+    @Volatile private var lastPreviewSurface: android.view.Surface? = null
+    @Volatile private var recordingFile: java.io.File? = null
+    @Volatile private var recordCallback: ((java.io.File, Boolean) -> Unit)? = null
+    @Volatile private var recordStartedAtMs: Long = 0L
+    @Volatile private var closed = false
     private val errorGate = OnceErrorReporter(onError)
+    @Volatile private var pendingInitError: String? = null
 
-    @Volatile
-    private var pendingInitError: String? = null
+    private fun openWithEncoderSurface(
+        liveSession: Camera2HighSpeedSession,
+        liveCore: Camera2RecordingCore,
+        cameraId: String,
+        surface: android.view.Surface,
+    ) {
+        // Constrained high-speed sessions reject outputs outside the HFR size list.
+        selection?.let { bridge.setDefaultBufferSize(it.size.width, it.size.height) }
+        val encoderSurface = liveCore.prepareEncoderSurface()
+        if (encoderSurface == null) {
+            errorGate.report("slo-mo encoder surface unavailable")
+        } else {
+            liveSession.open(cameraId, encoderSurface, surface)
+        }
+    }
 
     val bridge: PreviewSurfaceBridge = PreviewSurfaceBridge { event ->
         val liveSession = session
@@ -74,26 +68,11 @@ internal class Camera2SloMoPreviewSession(
         when (event) {
             is PreviewSurfaceEvent.Available -> {
                 lastPreviewSurface = event.surface
-                // Constrained high-speed sessions reject outputs outside
-                // the HFR size list: pin the preview texture's buffers
-                // to the selection size before configuring.
-                selection?.let { bridge.setDefaultBufferSize(it.size.width, it.size.height) }
-                val encoderSurface = liveCore.prepareEncoderSurface()
-                if (encoderSurface == null) {
-                    errorGate.report("slo-mo encoder surface unavailable")
-                } else {
-                    liveSession.open(liveCameraId, encoderSurface, event.surface)
-                }
+                openWithEncoderSurface(liveSession, liveCore, liveCameraId, event.surface)
             }
             is PreviewSurfaceEvent.SizeChanged -> {
                 liveSession.close()
-                selection?.let { bridge.setDefaultBufferSize(it.size.width, it.size.height) }
-                val encoderSurface = liveCore.prepareEncoderSurface()
-                if (encoderSurface == null) {
-                    errorGate.report("slo-mo encoder surface unavailable")
-                } else {
-                    liveSession.open(liveCameraId, encoderSurface, event.surface)
-                }
+                openWithEncoderSurface(liveSession, liveCore, liveCameraId, event.surface)
             }
             is PreviewSurfaceEvent.Destroyed -> {
                 lastPreviewSurface = null
@@ -109,7 +88,10 @@ internal class Camera2SloMoPreviewSession(
         try {
             withContext(Dispatchers.Default) {
                 val manager = context.getSystemService(CameraManager::class.java)
-                    ?: throw IllegalStateException("no CameraManager")
+                if (manager == null) {
+                    pendingInitError = "Camera2 slo-mo preview init failed for facing $lensFacing: no CameraManager"
+                    return@withContext
+                }
                 when (
                     val resolution = Camera2IdResolver.resolve(
                         lensFacing,
@@ -121,9 +103,13 @@ internal class Camera2SloMoPreviewSession(
                         resolvedCameraId = resolution.cameraId
                         val facade = CharacteristicsFacade.tryFromCameraManager(
                             manager, resolution.cameraId,
-                        ) ?: throw IllegalArgumentException(
-                            "getCameraCharacteristics failed for Camera2 id ${resolution.cameraId}",
                         )
+                        if (facade == null) {
+                            pendingInitError =
+                                "Camera2 slo-mo preview init failed for facing $lensFacing: " +
+                                    "getCameraCharacteristics failed for Camera2 id ${resolution.cameraId}"
+                            return@withContext
+                        }
                         val selection = HighSpeedPlanner.select(facade.snapshot)
                         if (selection == null) {
                             pendingInitError = "no constrained high-speed slo-mo point " +
@@ -157,7 +143,13 @@ internal class Camera2SloMoPreviewSession(
                     }
                 }
             }
-        } catch (e: RuntimeException) {
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: IllegalStateException) {
+            pendingInitError = "Camera2 slo-mo preview init failed for facing $lensFacing: ${e.message}"
+        } catch (e: IllegalArgumentException) {
+            pendingInitError = "Camera2 slo-mo preview init failed for facing $lensFacing: ${e.message}"
+        } catch (e: SecurityException) {
             pendingInitError = "Camera2 slo-mo preview init failed for facing $lensFacing: ${e.message}"
         }
         if (closed) {
@@ -304,7 +296,11 @@ internal class Camera2SloMoPreviewSession(
         if (liveSession != null) {
             runCatching { liveSession.close() }
         }
-        try { core?.release() } catch (_: Exception) {}
+        try {
+            core?.release()
+        } catch (e: IllegalStateException) {
+            Log.debug("Camera2SloMoPreview", "core.release failed during rebuild", e)
+        }
         if (closed) {
             core = null
             return

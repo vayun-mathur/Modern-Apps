@@ -5,6 +5,7 @@ import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
 import android.media.MediaMuxer
+import com.vayunmathur.library.log.Log
 import java.io.File
 import java.nio.ByteBuffer
 
@@ -51,14 +52,22 @@ object VideoProcessor {
             try {
                 muxer.stop()
             } catch (e: IllegalStateException) {
-                try { outputFile.delete() } catch (_: Exception) {}
+                deleteQuietly(outputFile)
                 throw java.io.IOException("Failed to finalize timelapse output", e)
             }
         } finally {
             if (muxer != null) {
-                try { muxer.release() } catch (_: Exception) {}
+                try {
+                    muxer.release()
+                } catch (e: IllegalStateException) {
+                    Log.debug(TAG, "muxer.release failed", e)
+                }
             }
-            try { extractor.release() } catch (_: Exception) {}
+            try {
+                extractor.release()
+            } catch (e: IllegalStateException) {
+                Log.debug(TAG, "extractor.release failed", e)
+            }
         }
     }
 
@@ -69,10 +78,20 @@ object VideoProcessor {
             retriever.setDataSource(inputFile.path)
             retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)
                 ?.toIntOrNull() ?: 0
-        } catch (_: Exception) {
+        } catch (e: IllegalArgumentException) {
+            Log.debug(TAG, "readRotation failed for ${inputFile.name}", e)
+            0
+        } catch (e: IllegalStateException) {
+            Log.debug(TAG, "readRotation failed for ${inputFile.name}", e)
             0
         } finally {
-            try { retriever.release() } catch (_: Exception) {}
+            try {
+                retriever.release()
+            } catch (e: IllegalStateException) {
+                Log.debug(TAG, "retriever.release failed", e)
+            } catch (e: java.io.IOException) {
+                Log.debug(TAG, "retriever.release failed", e)
+            }
         }
     }
 
@@ -91,10 +110,28 @@ object VideoProcessor {
 
     /** Releases a half-created session and deletes the empty output. */
     private fun releaseQuietly(extractor: MediaExtractor, muxer: MediaMuxer?, outputFile: File) {
-        try { extractor.release() } catch (_: Exception) {}
-        try { muxer?.release() } catch (_: Exception) {}
-        try { outputFile.delete() } catch (_: Exception) {}
+        try {
+            extractor.release()
+        } catch (e: IllegalStateException) {
+            Log.debug(TAG, "extractor.release failed", e)
+        }
+        try {
+            muxer?.release()
+        } catch (e: IllegalStateException) {
+            Log.debug(TAG, "muxer.release failed", e)
+        }
+        deleteQuietly(outputFile)
     }
+
+    private fun deleteQuietly(file: File) {
+        try {
+            file.delete()
+        } catch (e: SecurityException) {
+            Log.debug(TAG, "Failed to delete ${file.name}", e)
+        }
+    }
+
+    private const val TAG = "VideoProcessor"
 
     /**
      * Copies video samples while remapping timestamps.

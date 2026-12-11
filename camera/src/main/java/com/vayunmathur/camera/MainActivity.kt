@@ -11,7 +11,8 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
-import androidx.core.content.IntentCompat
+import com.vayunmathur.camera.intents.CameraLaunchIntent
+import com.vayunmathur.camera.intents.CameraLaunchRequest
 import com.vayunmathur.camera.ui.CameraScreen
 import com.vayunmathur.camera.ui.SettingsPage
 import com.vayunmathur.camera.ui.WearMainActivity
@@ -22,6 +23,7 @@ import com.vayunmathur.library.ui.AppPermissionsGate
 import com.vayunmathur.library.ui.AppPermissionsSpec
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.ui.PermissionRequirement
+import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.library.util.OpenSettingsIfRequested
 import com.vayunmathur.library.util.FullscreenPage
 import com.vayunmathur.library.util.ListDetailPage
@@ -44,6 +46,9 @@ import kotlinx.serialization.Serializable
 class MainActivity : MaActivity() {
     private val viewModel: CameraViewModel by viewModels()
     private var captureForResult: Boolean = false
+    private var videoCaptureForResult: Boolean = false
+    private var secureMode: Boolean = false
+    private var launchRejected: Boolean = false
 
     /** True on a watch, where this activity only forwards to [WearMainActivity]. */
     private var routedToWear = false
@@ -77,16 +82,32 @@ class MainActivity : MaActivity() {
 
     override fun onCreateBeforeContent() {
         if (routedToWear) return
-        // Honor the system "take a photo" intent (MediaStore.ACTION_IMAGE_CAPTURE) so other apps
-        // can request a photo via startActivityForResult. Default to CANCELED so back/cancel
-        // returns the right result to the caller.
-        captureForResult = intent?.action == MediaStore.ACTION_IMAGE_CAPTURE
-        if (captureForResult) {
-            setResult(RESULT_CANCELED)
-            val outputUri = IntentCompat.getParcelableExtra(
-                intent, MediaStore.EXTRA_OUTPUT, Uri::class.java
-            )
-            viewModel.enableCaptureForResult(outputUri)
+        // Validate exported launch intents through intents/CameraLaunchIntent before
+        // touching capture state or EXTRA_OUTPUT URIs.
+        when (val launch = CameraLaunchIntent.parse(intent, packageName)) {
+            is CameraLaunchRequest.InvalidOutputUri -> {
+                launchRejected = true
+                setResult(RESULT_CANCELED)
+                AppMessages.show(getString(R.string.a11y_invalid_capture_output))
+                finish()
+                return
+            }
+            is CameraLaunchRequest.ImageCapture -> {
+                captureForResult = true
+                setResult(RESULT_CANCELED)
+                viewModel.enableCaptureForResult(launch.outputUri)
+            }
+            is CameraLaunchRequest.VideoCapture -> {
+                videoCaptureForResult = true
+                setResult(RESULT_CANCELED)
+                viewModel.enableVideoCaptureForResult(launch.outputUri) { savedUri ->
+                    runOnUiThread { finishWithVideoCaptureResult(savedUri) }
+                }
+            }
+            CameraLaunchRequest.SecureCamera -> {
+                secureMode = true
+            }
+            CameraLaunchRequest.Normal -> Unit
         }
         // Wear OS companion (live viewfinder + remote controls over the
         // Watch conduit client): lifecycle-bound to foreground visibility —
@@ -130,6 +151,7 @@ class MainActivity : MaActivity() {
         wearForegroundActive = false
         wearSyncStartPending = false
         if (!routedToWear) {
+            viewModel.onVideoCaptureResult = null
             val wearSync = com.vayunmathur.camera.platform.WearCameraSync.get(this)
             wearSync.onActivityStopped(wearForegroundToken)
             wearSync.clearViewModel(viewModel)
@@ -141,7 +163,7 @@ class MainActivity : MaActivity() {
     override fun Content() {
         // On a watch this activity is finishing towards WearMainActivity;
         // compose nothing (and touch no phone state) in the meantime.
-        if (routedToWear) return
+        if (routedToWear || launchRejected) return
         // XR: spatial panel on headsets, direct render everywhere else.
         // The gate hosts MainNavigation, so wrapping the gate puts the
         // permission wall and the navigation it guards in the same panel;
@@ -175,7 +197,9 @@ class MainActivity : MaActivity() {
                         CameraScreen(
                             backStack,
                             viewModel,
-                            onCaptureResult = if (captureForResult) ::finishWithCaptureResult else null
+                            onCaptureResult = if (captureForResult) ::finishWithCaptureResult else null,
+                            videoCaptureForResult = videoCaptureForResult,
+                            secureMode = secureMode,
                         )
                     }
                     entry<Route.Settings>(metadata = ListDetailPage()) {
@@ -192,6 +216,13 @@ class MainActivity : MaActivity() {
      */
     private fun finishWithCaptureResult(thumbnail: Bitmap?) {
         val data = thumbnail?.let { Intent().putExtra("data", it) }
+        setResult(RESULT_OK, data)
+        finish()
+    }
+
+    private fun finishWithVideoCaptureResult(savedUri: Uri?) {
+        if (savedUri == null || isDestroyed || isFinishing) return
+        val data = Intent().setData(savedUri)
         setResult(RESULT_OK, data)
         finish()
     }

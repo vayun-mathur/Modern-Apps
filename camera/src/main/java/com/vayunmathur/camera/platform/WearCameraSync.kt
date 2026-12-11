@@ -298,7 +298,11 @@ class WearCameraSync private constructor(context: Context) {
     }
 
     private val appContext = context.applicationContext
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = CoroutineScope(
+        SupervisorJob() + Dispatchers.IO + kotlinx.coroutines.CoroutineExceptionHandler { _, e ->
+            Log.error(TAG, "Unhandled error in WearCameraSync coroutine", e)
+        },
+    )
     private val lifecycleLock = Any()
     private val foregroundTokens = mutableSetOf<Any>()
     private val viewModelFlow = MutableStateFlow<CameraViewModel?>(null)

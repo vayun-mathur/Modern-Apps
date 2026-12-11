@@ -298,6 +298,8 @@ internal fun CameraViewModel.registerRecordingPreviewSurface(surface: android.vi
             state.startPending = false
             isRecordingMutable.value = true
             startRecordingTimer()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.error("Camera2Recorder", "Camera2 recording failed to start", e)
             state.engine = null
@@ -387,7 +389,28 @@ private fun CameraViewModel.onCamera2RecordingFinalized(outcome: VideoRecordingO
         } else {
             cacheFile
         }
-        saveVideoStaged(displayName, fileToSave)?.let { setLastCaptureUri(it) }
+        val savedUri = if (videoCaptureForResult) {
+            val callerUri = videoResultOutputUri
+            if (callerUri != null) {
+                MediaStoreSaver.saveVideoFileToUri(app.contentResolver, callerUri, fileToSave)
+            } else {
+                saveVideoStaged(displayName, fileToSave)
+            }
+        } else {
+            saveVideoStaged(displayName, fileToSave)
+        }
+        if (savedUri != null) {
+            if (!videoCaptureForResult) {
+                setLastCaptureUri(savedUri)
+            } else {
+                onVideoCaptureResult?.invoke(savedUri)
+            }
+        } else {
+            Log.error("Camera2Recorder", "Video save returned null for $displayName")
+            com.vayunmathur.library.util.AppMessages.show(
+                app.getString(com.vayunmathur.camera.R.string.camera_recording_failed)
+            )
+        }
         fileToSave.delete()
     }
 }
@@ -546,6 +569,9 @@ internal fun CameraViewModel.finishPanoramaSweep() {
             val result = panoramaEngine.stitch()
             if (result == null) {
                 Log.error("CameraViewModel", "Panorama stitch failed – no output (check registration)")
+                com.vayunmathur.library.util.AppMessages.show(
+                    app.getString(com.vayunmathur.camera.R.string.panorama_stitch_failed)
+                )
             } else {
                 val (jpeg, info) = result
                 Log.status("CameraViewModel", "Panorama stitched ${jpeg.size} bytes, saving")
@@ -567,6 +593,9 @@ internal fun CameraViewModel.finishPanoramaSweep() {
                     setLastCaptureUri(uri)
                 } else {
                     Log.error("CameraViewModel", "Panorama MediaStore save returned null")
+                    com.vayunmathur.library.util.AppMessages.show(
+                        app.getString(com.vayunmathur.camera.R.string.camera_save_failed)
+                    )
                 }
             }
         } finally {

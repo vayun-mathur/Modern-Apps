@@ -146,6 +146,7 @@ internal fun Modifier.previewGestures(
         router.pointerDown(1, down.position.x, down.position.y, currentZoom())
         val longPressDeadlineMs = down.uptimeMillis + viewConfiguration.longPressTimeoutMillis
         var lastEventMs = down.uptimeMillis
+        var completed = false
         try {
             while (true) {
                 val event = if (router.isLongPressPending) {
@@ -182,9 +183,9 @@ internal fun Modifier.previewGestures(
                 }
             }
             router.gestureEnd()
-        } catch (e: Exception) {
-            router.gestureCancel()
-            throw e
+            completed = true
+        } finally {
+            if (!completed) router.gestureCancel()
         }
     }
 }
