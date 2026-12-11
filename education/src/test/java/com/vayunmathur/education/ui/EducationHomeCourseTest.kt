@@ -81,6 +81,14 @@ class EducationHomeCourseTest {
     }
 
     @Test
+    fun loadingScreenShowsHomeChromeAndOmitsEmptyCatalogText() {
+        composeRule.setContent { EducationLoadingScreen() }
+        composeRule.onNodeWithText(str(R.string.learn)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.no_content_packs_are_installed_yet)).assertDoesNotExist()
+        composeRule.onNodeWithText(str(R.string.nothing_here_yet_ask_a_grown_up_to_add_l)).assertDoesNotExist()
+    }
+
+    @Test
     fun courseShowsUnitsChallengeAndOpens() {
         var unit: String? = null
         var exercise: String? = null

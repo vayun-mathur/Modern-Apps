@@ -335,6 +335,20 @@ class EducationViewModelTest {
 
     private class ForeignVm : androidx.lifecycle.ViewModel()
 
+    @Test fun hasLoadedFlipsTrueEvenWhenContentAndProgressAreEmpty() {
+        val emptyVm = EducationViewModel(
+            application = app,
+            preloadedContent = ContentRepository(emptyList()),
+            preloadedRepository = Fx.repository(ctx),
+            seedLearnerIfMissing = false,
+        )
+        awaitVm("empty vm hasLoaded") { emptyVm.hasLoaded.value }
+        assertTrue(emptyVm.hasLoaded.value)
+        assertTrue(emptyVm.content.courses.isEmpty())
+        assertTrue(emptyVm.progress.value.isEmpty())
+        assertTrue(emptyVm.deadlines.value.isEmpty())
+    }
+
     @Test fun factoryRejectsForeignViewModelClass() {
         val factory = EducationViewModelFactory(app, Fx.content(), Fx.repository(ctx))
         assertEquals(vm.javaClass, factory.create(EducationViewModel::class.java).javaClass)

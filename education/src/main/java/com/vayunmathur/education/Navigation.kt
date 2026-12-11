@@ -9,6 +9,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.education.platform.EducationViewModel
 import com.vayunmathur.education.ui.BadgesPage
 import com.vayunmathur.education.ui.CoursePage
+import com.vayunmathur.education.ui.EducationLoadingScreen
 import com.vayunmathur.education.ui.HomePage
 import com.vayunmathur.education.ui.K2LessonPage
 import com.vayunmathur.education.ui.K2QuizPage
@@ -32,18 +33,24 @@ import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.FullscreenPage
 import com.vayunmathur.library.util.ListDetailPage
 import com.vayunmathur.library.util.ListPage
+import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.MorphPage
-import com.vayunmathur.library.util.rememberNavBackStack
+import com.vayunmathur.library.util.rememberLoadingNavBackStack
 
 @Composable
 fun Navigation(viewModel: EducationViewModel) {
+    val hasLoaded by viewModel.hasLoaded.collectAsStateWithLifecycle()
     val learnerState by viewModel.learner.collectAsStateWithLifecycle()
-    learnerState ?: return
-    val backStack = rememberNavBackStack<Route>(Route.Home)
+    val backStack = rememberLoadingNavBackStack<Route>(
+        loading = Route.Loading,
+        ready = hasLoaded && learnerState != null,
+        target = { Route.Home },
+    )
     val badge by viewModel.newBadge.collectAsStateWithLifecycle()
     Box(Modifier.fillMaxSize()) {
         MainNavigation(backStack) {
+            entry<Route.Loading>(metadata = LoadingPage()) { EducationLoadingScreen() }
             entry<Route.Home>(metadata = ListPage()) { HomePage(backStack, viewModel) }
             // Morph on the three levels of the title chain: a course card's title carries into the
             // course bar, a unit card's into the unit bar, a lesson card's into the lesson bar.

@@ -13,7 +13,7 @@ _Install: ./install education (dev by default)._
 ## Overview
 **Purpose:** Kids' learning app — age-banded K2 + explorer curriculum (lessons, quizzes, tracing, drag-match) with badges/streaks, parent gate, offline progress; video lessons stream via `:youpipe:extractor`.
 **Key features:** Bundled curriculum (`domain/` model + validator, `data/ContentRepository.kt`) → course/unit/lesson/quiz pages; learner progress + deadlines in Room; video player pages stream videos; narrator + achievement helpers.
-**Entry points:** `MainActivity.kt` → `Navigation.kt` (`Route` entries, incl. `DeadlineDatePickerDialog` as a `DialogPage()`) → `ui/HomePage.kt` → `platform/EducationViewModel.kt` → `data/EducationRepository.kt`. Screens push dialog routes instead of holding pending-target state (`ParentPage` pushes `Route.DeadlineDatePickerDialog(unitId)`); each page has a stateless `…Content`/`…ScreenContent` slice that `src/screenshotTest` `MetadataPreviews` captures per route (`<n>-<route-kebab>`), except `VideoPlayer` (streaming ExoPlayer surface, exempted in `Route.kt`).
+**Entry points:** `MainActivity.kt` → `Navigation.kt` (`rememberLoadingNavBackStack` starting on `Route.Loading` with `LoadingPage()` metadata until `EducationViewModel.hasLoaded` flips true after installed content packs, learner, progress, and deadlines load, resolving to `Route.Home`; plus `DeadlineDatePickerDialog` as a `DialogPage()`) → `ui/EducationLoadingScreen.kt` / `ui/HomePage.kt` → `platform/EducationViewModel.kt` → `data/EducationRepository.kt`. Screens push dialog routes instead of holding pending-target state (`ParentPage` pushes `Route.DeadlineDatePickerDialog(unitId)`); each page has a stateless `…Content`/`…ScreenContent` slice that `src/screenshotTest` `MetadataPreviews` captures per route (`<n>-<route-kebab>`), except `VideoPlayer` (streaming ExoPlayer surface, exempted in `Route.kt`).
 **Gotchas:**
 - Curriculum content is validated (`ContentValidator`) — content edits must pass validation, not just compile
 - Video is the only network use — everything else must work fully offline (classroom mode)
@@ -24,8 +24,8 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ## Key files
 ### Root — app init + entry
 - com/vayunmathur/education/MainActivity.kt
-- com/vayunmathur/education/Route.kt — sealed `Route` destinations + screenshot exemption for `VideoPlayer`
-- com/vayunmathur/education/Navigation.kt — `MainNavigation` entries for every route
+- com/vayunmathur/education/Route.kt — sealed `Route` destinations (incl. `Loading`) + screenshot exemption for `VideoPlayer`
+- com/vayunmathur/education/Navigation.kt — `rememberLoadingNavBackStack` startup `Route.Loading` gated on `EducationViewModel.hasLoaded` + `MainNavigation` entries for every route
 ### domain/ — curriculum model
 - com/vayunmathur/education/domain/ContentModel.kt
 - com/vayunmathur/education/domain/ContentValidator.kt
@@ -49,6 +49,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/education/intents/EducationProgressSummary.kt — validated summary builder: per-course/subject skill counts, ≤5 upcoming deadlines (titles ≤120 chars), no lesson/question content or deadline notes
 ### ui/ — shell, courses, K2, quizzes, video, parents
 - com/vayunmathur/education/ui/Shell.kt
+- com/vayunmathur/education/ui/EducationLoadingScreen.kt — stateless startup loading screen for `Route.Loading` (`DetailLazyColumn` with home top bar, disabled actions, `isRefreshing = true`, `refreshEnabled = false`, and clean empty body)
 - com/vayunmathur/education/ui/HomePage.kt
 - com/vayunmathur/education/ui/ScholarHomeScreen.kt
 - com/vayunmathur/education/ui/CourseDispatch.kt

@@ -9,6 +9,9 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 sealed interface Route : NavKey {
+    /** Startup placeholder shown while installed content packs, learner, progress, and deadlines load. */
+    @Serializable
+    data object Loading : Route
     /** Catalog home destination showing courses, streak, stars, and deadlines. */
     @Serializable
     data object Home : Route

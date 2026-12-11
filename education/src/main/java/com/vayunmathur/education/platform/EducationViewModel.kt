@@ -25,24 +25,24 @@ import com.vayunmathur.library.util.Achievement
 import com.vayunmathur.library.util.AchievementStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.security.MessageDigest
 
 /**
- * The single hub for the Education app: exposes the (immutable) content spine
+ * The single hub for the Education app: exposes the loaded content spine
  * plus the learner's mutable state (progress, streak, deadlines), and owns the
  * quiz-grading, streak, PIN, onboarding and parent-mode logic.
  */
 class EducationViewModel(
     application: Application,
-    val content: ContentRepository,
-    private val repository: EducationRepository,
+    preloadedContent: ContentRepository? = null,
+    preloadedRepository: EducationRepository? = null,
+    seedLearnerIfMissing: Boolean = preloadedRepository == null,
 ) : AndroidViewModel(application) {
 
     /**
@@ -53,16 +53,95 @@ class EducationViewModel(
      * changes, silently losing edits, streak/star totals or attempts.
      */
     private val writeMutex = Mutex()
+    private val loadedLock = Any()
 
-    val learner: StateFlow<Learner?> = repository.learnerFlow()
-        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    @Volatile
+    private var repository: EducationRepository? = preloadedRepository
 
-    val progress: StateFlow<Map<String, SkillProgress>> = repository.skillProgressFlow()
-        .map { list -> list.associateBy { it.skillId } }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+    private val _content = MutableStateFlow(preloadedContent ?: ContentRepository(emptyList()))
 
-    val deadlines: StateFlow<List<Deadline>> = repository.deadlinesFlow()
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    /** Loaded content packs; populated before [hasLoaded] flips true. */
+    val content: ContentRepository get() = _content.value
+
+    private val _learner = MutableStateFlow<Learner?>(null)
+    val learner: StateFlow<Learner?> = _learner.asStateFlow()
+
+    private val _progress = MutableStateFlow<Map<String, SkillProgress>>(emptyMap())
+    val progress: StateFlow<Map<String, SkillProgress>> = _progress.asStateFlow()
+
+    private val _deadlines = MutableStateFlow<List<Deadline>>(emptyList())
+    val deadlines: StateFlow<List<Deadline>> = _deadlines.asStateFlow()
+
+    private val _hasLoaded = MutableStateFlow(false)
+
+    /**
+     * Flips true once installed content packs, learner, skill progress, and
+     * deadlines have all emitted at least once (even when empty), so
+     * [com.vayunmathur.education.Route.Loading] never resolves to a premature
+     * empty-catalog state.
+     */
+    val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
+
+    private var contentLoaded = preloadedContent != null
+    private var learnerLoaded = false
+    private var progressLoaded = false
+    private var deadlinesLoaded = false
+
+    init {
+        viewModelScope.launch(Dispatchers.IO) {
+            if (preloadedContent == null) {
+                _content.value = ContentRepository.load(getApplication())
+                synchronized(loadedLock) {
+                    contentLoaded = true
+                    updateHasLoadedLocked()
+                }
+            }
+            val repo = preloadedRepository ?: EducationRepository.get(getApplication()).also {
+                repository = it
+            }
+            if (seedLearnerIfMissing) {
+                writeMutex.withLock {
+                    if (repo.getLearner() == null) repo.upsertLearner(Learner())
+                }
+            }
+            launch {
+                repo.learnerFlow().collect { value ->
+                    _learner.value = value
+                    synchronized(loadedLock) {
+                        learnerLoaded = true
+                        updateHasLoadedLocked()
+                    }
+                }
+            }
+            launch {
+                repo.skillProgressFlow().collect { list ->
+                    _progress.value = list.associateBy { it.skillId }
+                    synchronized(loadedLock) {
+                        progressLoaded = true
+                        updateHasLoadedLocked()
+                    }
+                }
+            }
+            launch {
+                repo.deadlinesFlow().collect { list ->
+                    _deadlines.value = list
+                    synchronized(loadedLock) {
+                        deadlinesLoaded = true
+                        updateHasLoadedLocked()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun updateHasLoadedLocked() {
+        if (contentLoaded && learnerLoaded && progressLoaded && deadlinesLoaded) {
+            _hasLoaded.value = true
+        }
+    }
+
+    private fun requireRepository(): EducationRepository =
+        repository ?: EducationRepository.get(getApplication()).also { repository = it }
 
     // --- Badges / stickers -----------------------------------------------
 
@@ -104,8 +183,9 @@ class EducationViewModel(
     private inline fun updateLearner(crossinline transform: (Learner) -> Learner) {
         viewModelScope.launch(Dispatchers.IO) {
             writeMutex.withLock {
-                val current = repository.getLearner() ?: Learner()
-                repository.upsertLearner(transform(current))
+                val repo = requireRepository()
+                val current = repo.getLearner() ?: Learner()
+                repo.upsertLearner(transform(current))
             }
         }
     }
@@ -120,17 +200,18 @@ class EducationViewModel(
             // Locked so two rapid sets for the same module cannot both miss
             // the existing row and insert duplicate deadlines.
             writeMutex.withLock {
-                val existing = repository.getDeadlineFor(type.name, moduleId)
+                val repo = requireRepository()
+                val existing = repo.getDeadlineFor(type.name, moduleId)
                 val row = existing?.copy(dueEpochDay = dueEpochDay, note = note)
                     ?: Deadline(moduleType = type.name, moduleId = moduleId, dueEpochDay = dueEpochDay, note = note)
-                repository.upsertDeadline(row)
+                repo.upsertDeadline(row)
             }
         }
     }
 
     fun removeDeadline(deadline: Deadline) {
         viewModelScope.launch(Dispatchers.IO) {
-            writeMutex.withLock { repository.deleteDeadline(deadline) }
+            writeMutex.withLock { requireRepository().deleteDeadline(deadline) }
         }
     }
 
@@ -178,31 +259,32 @@ class EducationViewModel(
     fun commitResult(result: QuizResult) {
         viewModelScope.launch(Dispatchers.IO) {
             writeMutex.withLock {
-            val today = todayEpochDay()
-            for ((skillId, stars) in result.perSkillStars) {
-                val existing = repository.getSkillProgress(skillId)
-                repository.upsertSkillProgress(
-                    SkillProgress(
-                        skillId = skillId,
-                        stars = maxOf(existing?.stars ?: 0, stars),
-                        attempts = (existing?.attempts ?: 0) + 1,
-                        lastPracticedEpochDay = today,
+                val repo = requireRepository()
+                val today = todayEpochDay()
+                for ((skillId, stars) in result.perSkillStars) {
+                    val existing = repo.getSkillProgress(skillId)
+                    repo.upsertSkillProgress(
+                        SkillProgress(
+                            skillId = skillId,
+                            stars = maxOf(existing?.stars ?: 0, stars),
+                            attempts = (existing?.attempts ?: 0) + 1,
+                            lastPracticedEpochDay = today,
+                        ),
                     )
+                }
+                // Recompute total stars from the source of truth after the upserts.
+                val all = repo.getAllSkillProgress()
+                val totalStars = all.sumOf { it.stars }
+                val current = repo.getLearner() ?: Learner()
+                val newStreak = nextStreak(current.streakCount, current.lastActivityEpochDay, today)
+                repo.upsertLearner(
+                    current.copy(
+                        streakCount = newStreak,
+                        lastActivityEpochDay = today,
+                        totalStars = totalStars,
+                    ),
                 )
-            }
-            // Recompute total stars from the source of truth after the upserts.
-            val all = repository.getAllSkillProgress()
-            val totalStars = all.sumOf { it.stars }
-            val current = repository.getLearner() ?: Learner()
-            val newStreak = nextStreak(current.streakCount, current.lastActivityEpochDay, today)
-            repository.upsertLearner(
-                current.copy(
-                    streakCount = newStreak,
-                    lastActivityEpochDay = today,
-                    totalStars = totalStars,
-                )
-            )
-            awardBadges(result, all, totalStars, newStreak)
+                awardBadges(result, all, totalStars, newStreak)
             }
         }
     }
@@ -286,17 +368,22 @@ data class QuizResult(
     val perSkillStars: Map<String, Int>,
 )
 
-/** Factory that creates [EducationViewModel] with its content and repository dependencies. */
+/** Factory that creates [EducationViewModel] with optional preloaded content and repository dependencies. */
 class EducationViewModelFactory(
     private val application: Application,
-    private val content: ContentRepository,
-    private val repository: EducationRepository,
+    private val content: ContentRepository? = null,
+    private val repository: EducationRepository? = null,
 ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         require(modelClass.isAssignableFrom(EducationViewModel::class.java)) {
             "Unexpected ViewModel class: $modelClass"
         }
-        return EducationViewModel(application, content, repository) as T
+        return EducationViewModel(
+            application = application,
+            preloadedContent = content,
+            preloadedRepository = repository,
+            seedLearnerIfMissing = repository == null,
+        ) as T
     }
 }
