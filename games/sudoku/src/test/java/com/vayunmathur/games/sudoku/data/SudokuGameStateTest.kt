@@ -8,7 +8,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class SudokuGameStateTest {
-
     private val puzzle = SudokuGenerator.generate(BoardSize.SIX, Difficulty.EASY, Random(1))
     private val fresh = SudokuGameState.from(puzzle)
 
@@ -18,8 +17,10 @@ class SudokuGameStateTest {
     /** A digit that does not belong in [blank]. */
     private val wrongDigit = (1..puzzle.size.side).first { it != puzzle.solution[blank] }
 
-    private fun SudokuGameState.withEntry(index: Int, digit: Int) =
-        copy(entries = entries.toMutableList().also { it[index] = digit })
+    private fun SudokuGameState.withEntry(
+        index: Int,
+        digit: Int,
+    ) = copy(entries = entries.toMutableList().also { it[index] = digit })
 
     @Test
     fun aWrongDigitIsRecognisedButNotBlocked() {
@@ -48,9 +49,10 @@ class SudokuGameStateTest {
     @Test
     fun aFullBoardWithAMistakeDoesNotComplete() {
         // This is the only signal the player gets that something is off.
-        val entries = List(puzzle.size.cellCount) {
-            if (fresh.isGiven(it)) 0 else puzzle.solution[it]
-        }
+        val entries =
+            List(puzzle.size.cellCount) {
+                if (fresh.isGiven(it)) 0 else puzzle.solution[it]
+            }
         val solved = fresh.copy(entries = entries)
         assertTrue(solved.isComplete)
 
@@ -70,9 +72,10 @@ class SudokuGameStateTest {
     fun duplicatedDigitsInAUnitConflict() {
         // A second blank in the same row as [blank], entered with the same digit.
         val side = puzzle.size.side
-        val peer = puzzle.givens.indices.first {
-            it != blank && it / side == blank / side && puzzle.givens[it] == 0
-        }
+        val peer =
+            puzzle.givens.indices.first {
+                it != blank && it / side == blank / side && puzzle.givens[it] == 0
+            }
         val s = fresh.withEntry(blank, 1).withEntry(peer, 1)
         val conflicts = s.conflictingIndices()
         assertTrue(blank in conflicts && peer in conflicts, "both copies are marked: $conflicts")
@@ -84,9 +87,10 @@ class SudokuGameStateTest {
         val given = puzzle.givens.indices.first { puzzle.givens[it] != 0 }
         // The blank in the given's row that entering the given's digit would duplicate.
         val side = puzzle.size.side
-        val cell = puzzle.givens.indices.first {
-            puzzle.givens[it] == 0 && it / side == given / side
-        }
+        val cell =
+            puzzle.givens.indices.first {
+                puzzle.givens[it] == 0 && it / side == given / side
+            }
         val s = fresh.withEntry(cell, puzzle.givens[given])
         val conflicts = s.conflictingIndices()
         assertTrue(cell in conflicts && given in conflicts, "entry and given are marked: $conflicts")
@@ -155,6 +159,5 @@ class SudokuGameStateTest {
         assertEquals("C", sudokuSymbol(12))
     }
 
-    private fun wrongDigitFor(index: Int) =
-        (1..puzzle.size.side).first { it != puzzle.solution[index] }
+    private fun wrongDigitFor(index: Int) = (1..puzzle.size.side).first { it != puzzle.solution[index] }
 }

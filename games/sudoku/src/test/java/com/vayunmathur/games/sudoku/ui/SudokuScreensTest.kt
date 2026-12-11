@@ -32,9 +32,9 @@ import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 class SudokuScreensTest {
-
     @get:Rule val rule = createComposeRule()
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()
+
     private fun str(id: Int) = ctx.getString(id)
 
     private class RecordingActions : SudokuActions {
@@ -47,15 +47,42 @@ class SudokuScreensTest {
         var restarts = 0
         var playAgains = 0
         var giveUps = 0
-        override fun selectCell(index: Int) { cells += index }
-        override fun enterDigit(digit: Int) { digits += digit }
-        override fun clearCell() { clears++ }
-        override fun toggleNotesMode() { notesToggles++ }
-        override fun hint() { hints++ }
-        override fun undo() { undos++ }
-        override fun restart() { restarts++ }
-        override fun playAgain() { playAgains++ }
-        override fun giveUp() { giveUps++ }
+
+        override fun selectCell(index: Int) {
+            cells += index
+        }
+
+        override fun enterDigit(digit: Int) {
+            digits += digit
+        }
+
+        override fun clearCell() {
+            clears++
+        }
+
+        override fun toggleNotesMode() {
+            notesToggles++
+        }
+
+        override fun hint() {
+            hints++
+        }
+
+        override fun undo() {
+            undos++
+        }
+
+        override fun restart() {
+            restarts++
+        }
+
+        override fun playAgain() {
+            playAgains++
+        }
+
+        override fun giveUp() {
+            giveUps++
+        }
     }
 
     private fun freshGame(

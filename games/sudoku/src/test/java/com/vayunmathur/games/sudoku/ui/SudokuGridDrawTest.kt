@@ -29,7 +29,6 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class SudokuGridDrawTest {
-
     @get:Rule val rule = createComposeRule()
 
     @Test
@@ -41,9 +40,10 @@ class SudokuGridDrawTest {
             SudokuGrid(game = current, onSelect = {}, modifier = Modifier.size(360.dp))
         }
         for (size in BoardSize.entries) {
-            current = SudokuGameState.from(
-                SudokuGenerator.generate(size, Difficulty.EASY, Random(2)),
-            )
+            current =
+                SudokuGameState.from(
+                    SudokuGenerator.generate(size, Difficulty.EASY, Random(2)),
+                )
             rule.waitForIdle()
             val image = rule.onRoot().captureToImage()
             assertTrue(image.width > 0 && image.height > 0, "captured ${size.name} board")

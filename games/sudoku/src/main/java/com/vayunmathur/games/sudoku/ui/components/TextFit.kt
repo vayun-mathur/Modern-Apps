@@ -14,5 +14,7 @@ import androidx.compose.ui.unit.TextUnit
  * until it fills the box, never past it. Pixels rather than raw values because Android 14's
  * non-linear font scaling makes `sp` to `px` non-proportional.
  */
-internal fun Density.fitSp(preferred: TextUnit, cap: Dp): TextUnit =
-    if (preferred.toPx() > cap.toPx()) cap.toSp() else preferred
+internal fun Density.fitSp(
+    preferred: TextUnit,
+    cap: Dp,
+): TextUnit = if (preferred.toPx() > cap.toPx()) cap.toSp() else preferred

@@ -8,7 +8,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class SudokuGeneratorTest {
-
     @Test
     fun everyPuzzleHasExactlyOneSolution() {
         // The whole promise of the generator: the player never has to guess.
@@ -57,9 +56,10 @@ class SudokuGeneratorTest {
     @Test
     fun harderDifficultiesGiveNoMoreClues() {
         val size = BoardSize.NINE
-        val counts = Difficulty.entries.map { difficulty ->
-            SudokuGenerator.generate(size, difficulty, Random(9)).givens.count { it != 0 }
-        }
+        val counts =
+            Difficulty.entries.map { difficulty ->
+                SudokuGenerator.generate(size, difficulty, Random(9)).givens.count { it != 0 }
+            }
         assertEquals(counts, counts.sortedDescending(), "clue counts should not increase: $counts")
     }
 

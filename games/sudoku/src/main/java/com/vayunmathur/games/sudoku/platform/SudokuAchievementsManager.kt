@@ -12,7 +12,6 @@ class SudokuAchievementsManager(
     json: String,
     private val statsRepository: SudokuStatsRepository,
 ) : AchievementsManager(context, json) {
-
     /**
      * Back-fills from the stats file on launch, so an achievement added in a later release is
      * awarded for work the player has already done rather than only for the next puzzle they finish.

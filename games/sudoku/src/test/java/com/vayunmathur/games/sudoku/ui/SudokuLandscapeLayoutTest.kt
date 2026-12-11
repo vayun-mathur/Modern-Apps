@@ -27,11 +27,13 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w800dp-h360dp-land")
 class SudokuLandscapeLayoutTest {
-
     @get:Rule val rule = createComposeRule()
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()
 
-    private fun cellDesc(game: SudokuGameState, index: Int): String {
+    private fun cellDesc(
+        game: SudokuGameState,
+        index: Int,
+    ): String {
         val side = game.size.side
         val value = game.valueAt(index)
         val spoken = if (value == 0) ctx.getString(R.string.cd_empty) else sudokuSymbol(value)
@@ -50,8 +52,10 @@ class SudokuLandscapeLayoutTest {
             GameBoardScreen(state = SudokuUiState(game = game), actions = SudokuActions.Noop, onExit = {})
         }
         val root = rule.onRoot().getUnclippedBoundsInRoot()
-        val bottomCell = rule.onNodeWithContentDescription(cellDesc(game, size.cellCount - 1))
-            .getUnclippedBoundsInRoot()
+        val bottomCell =
+            rule
+                .onNodeWithContentDescription(cellDesc(game, size.cellCount - 1))
+                .getUnclippedBoundsInRoot()
         val topCell = rule.onNodeWithContentDescription(cellDesc(game, 0)).getUnclippedBoundsInRoot()
         assertTrue(
             bottomCell.bottom <= root.bottom,

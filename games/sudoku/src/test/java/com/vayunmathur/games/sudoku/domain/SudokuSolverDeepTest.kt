@@ -17,29 +17,174 @@ import kotlin.test.assertTrue
  * solution.
  */
 class SudokuSolverDeepTest {
-
-    private val classicPuzzle = listOf(
-        5, 3, 0, 0, 7, 0, 0, 0, 0,
-        6, 0, 0, 1, 9, 5, 0, 0, 0,
-        0, 9, 8, 0, 0, 0, 0, 6, 0,
-        8, 0, 0, 0, 6, 0, 0, 0, 3,
-        4, 0, 0, 8, 0, 3, 0, 0, 1,
-        7, 0, 0, 0, 2, 0, 0, 0, 6,
-        0, 6, 0, 0, 0, 0, 2, 8, 0,
-        0, 0, 0, 4, 1, 9, 0, 0, 5,
-        0, 0, 0, 0, 8, 0, 0, 7, 9,
-    )
-    private val classicSolution = listOf(
-        5, 3, 4, 6, 7, 8, 9, 1, 2,
-        6, 7, 2, 1, 9, 5, 3, 4, 8,
-        1, 9, 8, 3, 4, 2, 5, 6, 7,
-        8, 5, 9, 7, 6, 1, 4, 2, 3,
-        4, 2, 6, 8, 5, 3, 7, 9, 1,
-        7, 1, 3, 9, 2, 4, 8, 5, 6,
-        9, 6, 1, 5, 3, 7, 2, 8, 4,
-        2, 8, 7, 4, 1, 9, 6, 3, 5,
-        3, 4, 5, 2, 8, 6, 1, 7, 9,
-    )
+    private val classicPuzzle =
+        listOf(
+            5,
+            3,
+            0,
+            0,
+            7,
+            0,
+            0,
+            0,
+            0,
+            6,
+            0,
+            0,
+            1,
+            9,
+            5,
+            0,
+            0,
+            0,
+            0,
+            9,
+            8,
+            0,
+            0,
+            0,
+            0,
+            6,
+            0,
+            8,
+            0,
+            0,
+            0,
+            6,
+            0,
+            0,
+            0,
+            3,
+            4,
+            0,
+            0,
+            8,
+            0,
+            3,
+            0,
+            0,
+            1,
+            7,
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            6,
+            0,
+            6,
+            0,
+            0,
+            0,
+            0,
+            2,
+            8,
+            0,
+            0,
+            0,
+            0,
+            4,
+            1,
+            9,
+            0,
+            0,
+            5,
+            0,
+            0,
+            0,
+            0,
+            8,
+            0,
+            0,
+            7,
+            9,
+        )
+    private val classicSolution =
+        listOf(
+            5,
+            3,
+            4,
+            6,
+            7,
+            8,
+            9,
+            1,
+            2,
+            6,
+            7,
+            2,
+            1,
+            9,
+            5,
+            3,
+            4,
+            8,
+            1,
+            9,
+            8,
+            3,
+            4,
+            2,
+            5,
+            6,
+            7,
+            8,
+            5,
+            9,
+            7,
+            6,
+            1,
+            4,
+            2,
+            3,
+            4,
+            2,
+            6,
+            8,
+            5,
+            3,
+            7,
+            9,
+            1,
+            7,
+            1,
+            3,
+            9,
+            2,
+            4,
+            8,
+            5,
+            6,
+            9,
+            6,
+            1,
+            5,
+            3,
+            7,
+            2,
+            8,
+            4,
+            2,
+            8,
+            7,
+            4,
+            1,
+            9,
+            6,
+            3,
+            5,
+            3,
+            4,
+            5,
+            2,
+            8,
+            6,
+            1,
+            7,
+            9,
+        )
 
     @Test
     fun knownPuzzleSolvesToItsKnownSolution() {
@@ -65,12 +210,20 @@ class SudokuSolverDeepTest {
     @Test
     fun contradictionsInColumnAndBoxAreRejected() {
         val size = BoardSize.SIX
-        val columnClash = blank(size).toMutableList().also { it[0] = 4; it[size.side] = 4 }
+        val columnClash =
+            blank(size).toMutableList().also {
+                it[0] = 4
+                it[size.side] = 4
+            }
         assertNull(SudokuSolver(size).solve(columnClash))
         assertEquals(0, SudokuSolver(size).countSolutions(columnClash))
 
         // Index 7 is row 1, column 1 on a 6x6: same 2x3 box as index 0, different row and column.
-        val boxClash = blank(size).toMutableList().also { it[0] = 2; it[7] = 2 }
+        val boxClash =
+            blank(size).toMutableList().also {
+                it[0] = 2
+                it[7] = 2
+            }
         assertNull(SudokuSolver(size).solve(boxClash))
         assertEquals(0, SudokuSolver(size).countSolutions(boxClash))
     }
@@ -79,9 +232,15 @@ class SudokuSolverDeepTest {
     fun aCellWithNoCandidatesIsUnsolvableWithoutAnyDuplicate() {
         val size = BoardSize.SIX
         // Cell 0 sees 2..6 in its row and 1 in its column: legal givens, no way to fill it.
-        val grid = blank(size).toMutableList().also {
-            it[1] = 2; it[2] = 3; it[3] = 4; it[4] = 5; it[5] = 6; it[size.side] = 1
-        }
+        val grid =
+            blank(size).toMutableList().also {
+                it[1] = 2
+                it[2] = 3
+                it[3] = 4
+                it[4] = 5
+                it[5] = 6
+                it[size.side] = 1
+            }
         assertNull(SudokuSolver(size).solve(grid))
         assertEquals(0, SudokuSolver(size).countSolutions(grid))
     }
@@ -90,7 +249,11 @@ class SudokuSolverDeepTest {
     fun solverRecoversAfterAFailedLoad() {
         val size = BoardSize.SIX
         val solver = SudokuSolver(size)
-        val bad = blank(size).toMutableList().also { it[0] = 1; it[1] = 1 }
+        val bad =
+            blank(size).toMutableList().also {
+                it[0] = 1
+                it[1] = 1
+            }
         assertNull(solver.solve(bad))
         // The scratch masks must be reset by the next load, not left poisoned by the clash.
         val solved = assertNotNull(solver.solve(blank(size), Random(3)))

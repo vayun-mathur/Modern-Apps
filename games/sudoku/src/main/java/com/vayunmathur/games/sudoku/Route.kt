@@ -12,11 +12,13 @@ sealed interface Route : NavKey {
     data object Home : Route
 
     /**
-     * Carries the [GameConfig] so the board can deal itself a puzzle if it is ever entered without
-     * one in memory — the ViewModel holds the grid but nothing restores it after process death.
+     * Carries the [GameConfig] so the board can restore its saved in-progress game from
+     * `SudokuDataStore` (or deal a fresh puzzle if none matches) after process death.
      */
     @Serializable
-    data class Game(val config: GameConfig) : Route
+    data class Game(
+        val config: GameConfig,
+    ) : Route
 
     /** Destination for the shared game-center screen. */
     @Serializable

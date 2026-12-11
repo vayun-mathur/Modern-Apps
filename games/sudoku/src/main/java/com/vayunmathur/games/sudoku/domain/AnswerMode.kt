@@ -21,7 +21,6 @@ import com.vayunmathur.games.sudoku.data.SudokuGameState
  * - anything else is placed, exactly as classic mode always has.
  */
 object AnswerMode {
-
     /**
      * What a tap on [digit] should do to [game].
      *
@@ -29,12 +28,17 @@ object AnswerMode {
      * has a single cause from the caller's point of view (there is nowhere to write), whatever the
      * underlying reason.
      */
-    fun decide(game: SudokuGameState, digit: Int): DigitAttempt {
+    fun decide(
+        game: SudokuGameState,
+        digit: Int,
+    ): DigitAttempt {
         val index = game.selected
-        val usable = index in 0 until game.size.cellCount &&
-            !game.isGiven(index) &&
-            !game.isWon &&
-            !game.isGameOver
+        val usable =
+            digit in 1..game.size.side &&
+                index in 0 until game.size.cellCount &&
+                !game.isGiven(index) &&
+                !game.isWon &&
+                !game.isGameOver
         if (!usable) return DigitAttempt.Ignore
         if (game.notesMode) {
             // Pencilling over an entered digit would have to delete it first (the ViewModel's
@@ -69,14 +73,24 @@ sealed interface DigitAttempt {
     data object Ignore : DigitAttempt
 
     /** Pencil-mark toggle; never judged and never costs a life. */
-    data class Note(val index: Int, val digit: Int) : DigitAttempt
+    data class Note(
+        val index: Int,
+        val digit: Int,
+    ) : DigitAttempt
 
     /** Re-tapping the digit already showing, which clears the cell. */
-    data class Erase(val index: Int) : DigitAttempt
+    data class Erase(
+        val index: Int,
+    ) : DigitAttempt
 
     /** A digit that may be written; correct by construction in answer mode. */
-    data class Place(val index: Int, val digit: Int) : DigitAttempt
+    data class Place(
+        val index: Int,
+        val digit: Int,
+    ) : DigitAttempt
 
     /** A wrong digit in answer mode: refused, never placed, one life. */
-    data class Reject(val digit: Int) : DigitAttempt
+    data class Reject(
+        val digit: Int,
+    ) : DigitAttempt
 }

@@ -20,9 +20,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -84,9 +87,13 @@ fun NumberPad(
                         notesMode = game.notesMode,
                         // What is on the board, clamped: classic mode accepts duplicates, so the
                         // count can overshoot and the badge must never go negative.
-                        remaining = (size.side - (0 until size.cellCount).count {
-                            game.valueAt(it) == digit
-                        }).coerceAtLeast(0),
+                        remaining =
+                            (
+                                size.side -
+                                    (0 until size.cellCount).count {
+                                        game.valueAt(it) == digit
+                                    }
+                            ).coerceAtLeast(0),
                         // Only answer mode can complete a digit: classic entries may be wrong or
                         // moved, so the count proves nothing there.
                         enabled = !game.answerMode || !game.isDigitComplete(digit),
@@ -140,42 +147,55 @@ private fun DigitKey(
         }
     }
     // On the scheme's effects spec rather than a hand-rolled tween, so the fade matches the app.
-    val background = animatedColor(
+    val background =
+        animatedColor(
+            when {
+                lit -> scheme.errorContainer
+                !enabled -> scheme.surfaceContainerHighest
+                else -> scheme.background
+            },
+        )
+    val contentColor =
         when {
-            lit -> scheme.errorContainer
-            !enabled -> scheme.surfaceContainerHighest
-            else -> scheme.background
+            lit -> scheme.onErrorContainer
+            // A finished digit reads as done, not broken: surface text rather than the error colour.
+            !enabled -> scheme.onSurface.copy(alpha = DISABLED_ALPHA)
+            else -> scheme.onSurface
         }
-    )
-    val contentColor = when {
-        lit -> scheme.onErrorContainer
-        // A finished digit reads as done, not broken: surface text rather than the error colour.
-        !enabled -> scheme.onSurface.copy(alpha = DISABLED_ALPHA)
-        else -> scheme.onSurface
-    }
     // Pencil marks keep their own quieter colour, dimming only when the key itself is done or lit.
-    val noteColor = when {
-        lit -> scheme.onErrorContainer
-        !enabled -> scheme.onSurfaceVariant.copy(alpha = DISABLED_ALPHA)
-        else -> scheme.onSurfaceVariant
-    }
+    val noteColor =
+        when {
+            lit -> scheme.onErrorContainer
+            !enabled -> scheme.onSurfaceVariant.copy(alpha = DISABLED_ALPHA)
+            else -> scheme.onSurfaceVariant
+        }
     val label = sudokuSymbol(digit)
     val density = LocalDensity.current
     // The key is a fixed 50dp, so the digit and the badge stacked under it are capped by the key:
     // at 200% font they used to total ~66sp of line boxes and both clipped.
     val digitSize = density.fitSp(FullFontSize, KeySize * KEY_DIGIT_FRACTION)
     val badgeSize = density.fitSp(BadgeFontSize, KeySize * KEY_BADGE_FRACTION)
-    val description = stringResource(
-        if (notesMode) R.string.cd_note_key else R.string.cd_digit_key,
-        label,
-    )
+    val description =
+        stringResource(
+            if (notesMode) R.string.cd_note_key else R.string.cd_digit_key,
+            label,
+        )
+    val remainingDescription =
+        if (notesMode) {
+            null
+        } else {
+            pluralStringResource(R.plurals.cd_digit_remaining, remaining, remaining)
+        }
     Box(
         Modifier
             .size(KeySize)
             .background(background)
             .border(OutlineWidth, scheme.outline)
-            .clickable(enabled = enabled, onClick = onClick)
-            .clearAndSetSemantics { contentDescription = description },
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .clearAndSetSemantics {
+                contentDescription = description
+                if (remainingDescription != null) stateDescription = remainingDescription
+            },
         contentAlignment = Alignment.Center,
     ) {
         if (notesMode) {
@@ -215,16 +235,22 @@ private fun DigitKey(
  * still tells the player exactly which mark the tap will place.
  */
 @Composable
-private fun NoteSlot(digit: Int, label: String, size: BoardSize, contentColor: Color) {
+private fun NoteSlot(
+    digit: Int,
+    label: String,
+    size: BoardSize,
+    contentColor: Color,
+) {
     val slotHeight = KeySize / size.boxRows
     val slotWidth = KeySize / size.boxCols
     val density = LocalDensity.current
     // Capped by the slot, and the line box in non-scaling sp: an sp line height grew with the
     // font setting and overflowed the slot, clipping the 3x4 pad's bottom row at 200%.
-    val noteSize = density.fitSp(
-        NoteFontSize,
-        minOf(slotHeight * NOTE_SLOT_HEIGHT_FRACTION, slotWidth * NOTE_SLOT_WIDTH_FRACTION),
-    )
+    val noteSize =
+        density.fitSp(
+            NoteFontSize,
+            minOf(slotHeight * NOTE_SLOT_HEIGHT_FRACTION, slotWidth * NOTE_SLOT_WIDTH_FRACTION),
+        )
     val noteLine = with(density) { slotHeight.toSp() }
     val target = digit - 1
     Column(Modifier.fillMaxSize()) {
@@ -232,7 +258,7 @@ private fun NoteSlot(digit: Int, label: String, size: BoardSize, contentColor: C
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .weight(1f)
+                    .weight(1f),
             ) {
                 for (col in 0 until size.boxCols) {
                     Box(

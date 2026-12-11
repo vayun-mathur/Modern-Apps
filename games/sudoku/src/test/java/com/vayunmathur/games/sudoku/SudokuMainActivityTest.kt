@@ -9,7 +9,6 @@ import kotlin.test.Test
 
 @RunWith(RobolectricTestRunner::class)
 class SudokuMainActivityTest {
-
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
 
     @Test

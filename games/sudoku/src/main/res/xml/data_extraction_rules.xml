@@ -3,13 +3,13 @@
   Sudoku. Audited state: the "sudoku_stats" SharedPreferences file
   (AppBackupAgent.prefNames) holding per size-and-difficulty played/won counts,
   win streaks and best times, plus filesDir/datastore/settings.preferences_pb
-  holding the answer-mode and highlight-mistakes settings, plus
+  holding the answer-mode and highlight-mistakes settings as well as per-variant
+  in-progress games (in_progress_<variant>), plus
   filesDir/datastore_default.preferences_pb,
   the shared DataStoreUtils file holding the AchievementsManager unlocks. No
-  Room database, no in-progress board (the puzzle lives only in the ViewModel),
-  nothing written to external storage - achievements.json is a read-only APK
-  asset and every puzzle is generated on device. Back everything up; it is a
-  few KB of pure user progress.
+  Room database, nothing written to external storage - achievements.json is a
+  read-only APK asset and every puzzle is generated on device. Back everything
+  up; it is a few KB of pure user progress.
   SCOPE: sudoku declares android:backupAgent=".platform.AppBackupAgent" and does
   NOT set android:fullBackupOnly, so Android uses key/value backup and the
   <cloud-backup> section below is NOT consulted. Cloud content is exactly

@@ -14,7 +14,6 @@ import kotlin.random.Random
  * the solver is bitmasked and MRV-ordered and why callers run this off the main thread.
  */
 object SudokuGenerator {
-
     /**
      * A puzzle of [size] whose clue count approaches [Difficulty.targetClues].
      *
@@ -24,10 +23,15 @@ object SudokuGenerator {
      * of slack long before EXPERT's target, so the returned puzzle can hold more clues than asked
      * for. It never holds fewer.
      */
-    fun generate(size: BoardSize, difficulty: Difficulty, rng: Random): Puzzle {
+    fun generate(
+        size: BoardSize,
+        difficulty: Difficulty,
+        rng: Random,
+    ): Puzzle {
         val solver = SudokuSolver(size)
-        val solution = solver.solve(List(size.cellCount) { 0 }, rng)
-            ?: error("every empty ${size.side}x${size.side} grid has a completion")
+        val solution =
+            solver.solve(List(size.cellCount) { 0 }, rng)
+                ?: error("every empty ${size.side}x${size.side} grid has a completion")
 
         val working = solution.toMutableList()
         var clues = size.cellCount

@@ -48,7 +48,10 @@ class SudokuGameOverStateTest {
         vm.selectCell(blank)
         repeat(3) { vm.enterDigit(wrongDigit) }
 
-        assertTrue(vm.uiState.value.game!!.isGameOver)
+        assertTrue(
+            vm.uiState.value.game!!
+                .isGameOver,
+        )
         assertFalse(vm.hasActiveGame(), "a lost answer-mode game must not report as active")
 
         val stats = SudokuStatsRepository(app)

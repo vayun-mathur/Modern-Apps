@@ -12,7 +12,6 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 class AnswerModeTest {
-
     private val puzzle = SudokuGenerator.generate(BoardSize.SIX, Difficulty.EASY, Random(1))
     private val fresh = SudokuGameState.from(puzzle, answerMode = true)
     private val classic = SudokuGameState.from(puzzle)
@@ -57,11 +56,12 @@ class AnswerModeTest {
     fun notesOnAFilledCellAreIgnoredRatherThanErasingTheEntry() {
         // Pencilling must never delete work: a note tap on a cell that already holds a digit
         // is ignored, in both modes, whatever digit was tapped.
-        val filled = classic.copy(
-            selected = blank,
-            notesMode = true,
-            entries = classic.entries.toMutableList().also { it[blank] = rightDigit },
-        )
+        val filled =
+            classic.copy(
+                selected = blank,
+                notesMode = true,
+                entries = classic.entries.toMutableList().also { it[blank] = rightDigit },
+            )
         assertIs<DigitAttempt.Ignore>(AnswerMode.decide(filled, wrongDigit))
         assertIs<DigitAttempt.Ignore>(AnswerMode.decide(filled, rightDigit))
         assertIs<DigitAttempt.Ignore>(
@@ -71,10 +71,11 @@ class AnswerModeTest {
 
     @Test
     fun retappingTheShownDigitErasesEvenInAnswerMode() {
-        val game = fresh.copy(
-            selected = blank,
-            entries = fresh.entries.toMutableList().also { it[blank] = rightDigit },
-        )
+        val game =
+            fresh.copy(
+                selected = blank,
+                entries = fresh.entries.toMutableList().also { it[blank] = rightDigit },
+            )
         assertIs<DigitAttempt.Erase>(AnswerMode.decide(game, rightDigit))
     }
 
@@ -119,12 +120,14 @@ class AnswerModeTest {
 
     @Test
     fun aSolvedBoardIsNeverGameOver() {
-        val solved = fresh.copy(
-            entries = List(puzzle.size.cellCount) {
-                if (fresh.isGiven(it)) 0 else puzzle.solution[it]
-            },
-            livesRemaining = 0,
-        )
+        val solved =
+            fresh.copy(
+                entries =
+                    List(puzzle.size.cellCount) {
+                        if (fresh.isGiven(it)) 0 else puzzle.solution[it]
+                    },
+                livesRemaining = 0,
+            )
         assertTrue(solved.isComplete)
         assertFalse(solved.isGameOver, "the winning tap lands before the life hits zero")
     }
@@ -147,11 +150,12 @@ class AnswerModeTest {
     fun aFullyCluedDigitIsCompleteFromTheFirstFrame() {
         // A digit that needs no entry is complete with nothing placed: the pad must grey it out
         // without waiting for the player to do anything.
-        val clued = (1..puzzle.size.side).firstOrNull { digit ->
-            (0 until puzzle.size.cellCount).count {
-                puzzle.givens[it] == digit
-            } >= puzzle.size.side
-        }
+        val clued =
+            (1..puzzle.size.side).firstOrNull { digit ->
+                (0 until puzzle.size.cellCount).count {
+                    puzzle.givens[it] == digit
+                } >= puzzle.size.side
+            }
         if (clued == null) return // This seed leaves every digit short; nothing to assert.
         assertTrue(fresh.isDigitComplete(clued))
     }

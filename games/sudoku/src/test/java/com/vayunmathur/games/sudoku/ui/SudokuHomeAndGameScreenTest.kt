@@ -35,22 +35,29 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class SudokuHomeAndGameScreenTest {
-
     @get:Rule val rule = createComposeRule()
     private val app: Application get() = ApplicationProvider.getApplicationContext()
     private val ctx: Context get() = app
+
     private fun str(id: Int) = ctx.getString(id)
 
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(Dispatchers.Unconfined)
-        app.getSharedPreferences("sudoku_stats", Context.MODE_PRIVATE).edit().clear().commit()
+        app
+            .getSharedPreferences("sudoku_stats", Context.MODE_PRIVATE)
+            .edit()
+            .clear()
+            .commit()
     }
 
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun await(desc: String, cond: () -> Boolean) {
+    private fun await(
+        desc: String,
+        cond: () -> Boolean,
+    ) {
         val deadline = System.currentTimeMillis() + 20_000
         while (System.currentTimeMillis() < deadline) {
             if (cond()) return
@@ -75,8 +82,10 @@ class SudokuHomeAndGameScreenTest {
 
         rule.onAllNodesWithText(str(R.string.size_six))[0].performClick()
         rule.onNodeWithText(str(R.string.difficulty_expert)).performClick()
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.new_game))
-            .performScrollTo().performClick()
+        rule
+            .onNodeWithText(str(com.vayunmathur.library.ui.R.string.new_game))
+            .performScrollTo()
+            .performClick()
 
         assertEquals(2, stack.backStack.size)
         val route = assertIs<Route.Game>(stack.backStack.last())
@@ -91,8 +100,10 @@ class SudokuHomeAndGameScreenTest {
         await("game dealt") { vm.uiState.value.game != null }
         val stack = backStack()
         rule.setContent { HomeScreen(stack, vm) }
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.continue_label))
-            .assertExists().performClick()
+        rule
+            .onNodeWithText(str(com.vayunmathur.library.ui.R.string.continue_label))
+            .assertExists()
+            .performClick()
         val route = assertIs<Route.Game>(stack.backStack.last())
         assertEquals(BoardSize.SIX, route.config.size)
         assertEquals(Difficulty.EASY, route.config.difficulty)
@@ -111,7 +122,10 @@ class SudokuHomeAndGameScreenTest {
             vm.selectCell(next)
             vm.enterDigit(game.solution[next])
         }
-        assertTrue(vm.uiState.value.game!!.isWon)
+        assertTrue(
+            vm.uiState.value.game!!
+                .isWon,
+        )
         rule.setContent { HomeScreen(backStack(), vm) }
         rule.onAllNodesWithText("1/1").assertCountEquals(1)
         rule.onAllNodesWithText(str(R.string.won)).assertCountEquals(3)
@@ -149,8 +163,10 @@ class SudokuHomeAndGameScreenTest {
     fun navigationNewGameOpensBoard() {
         val vm = SudokuViewModel(app)
         rule.setContent { Navigation(vm) }
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.new_game))
-            .performScrollTo().performClick()
+        rule
+            .onNodeWithText(str(com.vayunmathur.library.ui.R.string.new_game))
+            .performScrollTo()
+            .performClick()
         await("game dealt via navigation") { vm.uiState.value.game != null }
         rule.onNodeWithText(str(R.string.hint)).assertExists()
         rule.onNodeWithText(str(R.string.erase)).assertExists()
@@ -159,6 +175,7 @@ class SudokuHomeAndGameScreenTest {
     @Test
     fun navigationGameCenterOpensAndBackReturnsHome() {
         val vm = SudokuViewModel(app)
+        await("achievements loaded") { vm.achievementsManager.value != null }
         rule.setContent { Navigation(vm) }
         // The app-bar trophy carries the Badges icon description.
         rule.onNodeWithContentDescription("Badges").performClick()

@@ -48,16 +48,20 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w360dp-h800dp-port")
 class SudokuPortraitBoardTest {
-
     @get:Rule val rule = createComposeRule()
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()
     private val app: Application get() = ApplicationProvider.getApplicationContext()
+
     private fun str(id: Int) = ctx.getString(id)
 
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(Dispatchers.Unconfined)
-        app.getSharedPreferences("sudoku_stats", Context.MODE_PRIVATE).edit().clear().commit()
+        app
+            .getSharedPreferences("sudoku_stats", Context.MODE_PRIVATE)
+            .edit()
+            .clear()
+            .commit()
     }
 
     @AfterTest
@@ -73,22 +77,48 @@ class SudokuPortraitBoardTest {
         var restarts = 0
         var playAgains = 0
         var giveUps = 0
-        override fun selectCell(index: Int) { cells += index }
-        override fun enterDigit(digit: Int) { digits += digit }
-        override fun clearCell() { clears++ }
-        override fun toggleNotesMode() { notesToggles++ }
-        override fun hint() { hints++ }
-        override fun undo() { undos++ }
-        override fun restart() { restarts++ }
-        override fun playAgain() { playAgains++ }
-        override fun giveUp() { giveUps++ }
+
+        override fun selectCell(index: Int) {
+            cells += index
+        }
+
+        override fun enterDigit(digit: Int) {
+            digits += digit
+        }
+
+        override fun clearCell() {
+            clears++
+        }
+
+        override fun toggleNotesMode() {
+            notesToggles++
+        }
+
+        override fun hint() {
+            hints++
+        }
+
+        override fun undo() {
+            undos++
+        }
+
+        override fun restart() {
+            restarts++
+        }
+
+        override fun playAgain() {
+            playAgains++
+        }
+
+        override fun giveUp() {
+            giveUps++
+        }
     }
 
     private fun game(
         size: BoardSize = BoardSize.SIX,
         answerMode: Boolean = false,
-    ): SudokuGameState =
-        SudokuGameState.from(SudokuGenerator.generate(size, Difficulty.EASY, Random(1)), answerMode)
+    ): SudokuGameState = SudokuGameState.from(SudokuGenerator.generate(size, Difficulty.EASY, Random(1)), answerMode)
 
     @Test
     fun portraitBoardStacksAndEveryControlReachesActions() {
@@ -157,11 +187,12 @@ class SudokuPortraitBoardTest {
         val actions = RecordingActions()
         val base = game(BoardSize.TWELVE)
         val blank = base.givens.indices.first { base.givens[it] == 0 }
-        val styled = base.copy(
-            notes = base.notes.toMutableList().also { it[blank] = (1 shl 9) or (1 shl 11) },
-            selected = blank,
-            notesMode = true,
-        )
+        val styled =
+            base.copy(
+                notes = base.notes.toMutableList().also { it[blank] = (1 shl 9) or (1 shl 11) },
+                selected = blank,
+                notesMode = true,
+            )
         rule.setContent {
             GameBoardScreen(state = SudokuUiState(game = styled), actions = actions, onExit = {})
         }
@@ -186,7 +217,10 @@ class SudokuPortraitBoardTest {
         assertEquals(listOf(2), tapped)
     }
 
-    private fun awaitValue(desc: String, cond: () -> Boolean) {
+    private fun awaitValue(
+        desc: String,
+        cond: () -> Boolean,
+    ) {
         val deadline = System.currentTimeMillis() + 20_000
         while (System.currentTimeMillis() < deadline) {
             if (cond()) return

@@ -23,7 +23,6 @@ import kotlin.test.assertEquals
 /** Board glyphs follow the font scale only until they fill their fixed-size box. */
 @RunWith(RobolectricTestRunner::class)
 class TextFitTest {
-
     @get:Rule val rule = createComposeRule()
 
     @Test

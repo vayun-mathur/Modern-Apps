@@ -9,14 +9,14 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class SudokuSolverTest {
-
     @Test
     fun emptyGridIsFilledLegally() {
         for (size in BoardSize.entries) {
-            val solved = assertNotNull(
-                SudokuSolver(size).solve(blank(size)),
-                "${size.name} should be solvable from empty",
-            )
+            val solved =
+                assertNotNull(
+                    SudokuSolver(size).solve(blank(size)),
+                    "${size.name} should be solvable from empty",
+                )
             assertLegal(size, solved)
         }
     }
@@ -41,10 +41,11 @@ class SudokuSolverTest {
     fun contradictoryGridHasNoSolution() {
         val size = BoardSize.SIX
         // Two 1s in the same row cannot both be right.
-        val grid = blank(size).toMutableList().also {
-            it[0] = 1
-            it[1] = 1
-        }
+        val grid =
+            blank(size).toMutableList().also {
+                it[0] = 1
+                it[1] = 1
+            }
         assertNull(SudokuSolver(size).solve(grid))
         assertEquals(0, SudokuSolver(size).countSolutions(grid))
     }
@@ -90,7 +91,10 @@ class SudokuSolverTest {
 internal fun blank(size: BoardSize) = List(size.cellCount) { 0 }
 
 /** Fails unless every row, column and box of [grid] holds each digit exactly once. */
-internal fun assertLegal(size: BoardSize, grid: List<Int>) {
+internal fun assertLegal(
+    size: BoardSize,
+    grid: List<Int>,
+) {
     val side = size.side
     val expected = (1..side).toSet()
     for (i in 0 until side) {
@@ -106,7 +110,10 @@ internal fun assertLegal(size: BoardSize, grid: List<Int>) {
         )
         assertEquals(
             expected,
-            grid.indices.filter { size.boxOf(it) == i }.map { grid[it] }.toSet(),
+            grid.indices
+                .filter { size.boxOf(it) == i }
+                .map { grid[it] }
+                .toSet(),
             "box $i of ${size.name}",
         )
     }

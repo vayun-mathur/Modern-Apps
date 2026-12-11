@@ -19,8 +19,12 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -36,7 +40,6 @@ import com.vayunmathur.games.sudoku.data.SudokuGameState
 import com.vayunmathur.games.sudoku.data.sudokuSymbol
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
-import androidx.compose.ui.res.stringResource
 
 /**
  * The playing grid.
@@ -80,15 +83,17 @@ fun SudokuGrid(
                             // Shared row, column or box: the lines the player is reasoning along.
                             isPeer = selected >= 0 && index != selected && arePeers(size, index, selected),
                             // Every copy of the digit under the cursor, wherever it sits.
-                            isSameValue = selectedValue != 0 &&
-                                index != selected &&
-                                game.valueAt(index) == selectedValue,
+                            isSameValue =
+                                selectedValue != 0 &&
+                                    index != selected &&
+                                    game.valueAt(index) == selectedValue,
                             isConflict = index in conflicts,
                             highlightMistakes = highlightMistakes,
                             cell = cell,
-                            modifier = Modifier
-                                .size(cell)
-                                .clickable { onSelect(index) },
+                            modifier =
+                                Modifier
+                                    .size(cell)
+                                    .clickable(role = Role.Button) { onSelect(index) },
                         )
                     }
                 }
@@ -97,13 +102,17 @@ fun SudokuGrid(
         Box(
             Modifier
                 .fillMaxSize()
-                .drawGridLines(size, scheme.outlineVariant, scheme.onSurface)
+                .drawGridLines(size, scheme.outlineVariant, scheme.onSurface),
         )
     }
 }
 
 /** True when [a] and [b] share a row, a column or a box. */
-private fun arePeers(size: BoardSize, a: Int, b: Int): Boolean {
+private fun arePeers(
+    size: BoardSize,
+    a: Int,
+    b: Int,
+): Boolean {
     val side = size.side
     return a / side == b / side || a % side == b % side || size.boxOf(a) == size.boxOf(b)
 }
@@ -125,15 +134,16 @@ private fun SudokuCell(
     val value = game.valueAt(index)
     val given = game.isGiven(index)
 
-    val background = when {
-        isSelected -> scheme.primary.copy(alpha = 0.40f)
-        // A duplicated digit, visible from the board alone: marked in the error palette
-        // without saying which copy is wrong, let alone what belongs there instead.
-        isConflict -> scheme.errorContainer.copy(alpha = 0.55f)
-        isSameValue -> scheme.tertiary.copy(alpha = 0.30f)
-        isPeer -> scheme.primary.copy(alpha = 0.13f)
-        else -> Color.Transparent
-    }
+    val background =
+        when {
+            isSelected -> scheme.primary.copy(alpha = 0.40f)
+            // A duplicated digit, visible from the board alone: marked in the error palette
+            // without saying which copy is wrong, let alone what belongs there instead.
+            isConflict -> scheme.errorContainer.copy(alpha = 0.55f)
+            isSameValue -> scheme.tertiary.copy(alpha = 0.30f)
+            isPeer -> scheme.primary.copy(alpha = 0.13f)
+            else -> Color.Transparent
+        }
 
     // Givens are the puzzle, entries are the player's work, so they read differently. A
     // conflicting entry turns error-coloured — duplicates are derivable from the board alone,
@@ -143,24 +153,26 @@ private fun SudokuCell(
     // refused rather than written.
     val shownWrong = !given && highlightMistakes && game.isWrong(index)
     val flagged = (isConflict && !given) || shownWrong
-    val digitColor = when {
-        flagged -> scheme.error
-        given -> scheme.onSurface
-        else -> scheme.primary
-    }
+    val digitColor =
+        when {
+            flagged -> scheme.error
+            given -> scheme.onSurface
+            else -> scheme.primary
+        }
 
     val spoken = if (value == 0) stringResource(R.string.cd_empty) else sudokuSymbol(value)
     val side = game.size.side
     val description =
         stringResource(R.string.cd_cell, index / side + 1, index % side + 1, spoken)
-    val state = cellStateDescription(
-        given = given,
-        hasValue = value != 0,
-        shownWrong = shownWrong,
-        isConflict = isConflict,
-        notes = if (value == 0) game.notes[index] else 0,
-        size = game.size,
-    )
+    val state =
+        cellStateDescription(
+            given = given,
+            hasValue = value != 0,
+            shownWrong = shownWrong,
+            isConflict = isConflict,
+            notes = if (value == 0) game.notes[index] else 0,
+            size = game.size,
+        )
     Box(
         modifier
             .background(background)
@@ -170,23 +182,27 @@ private fun SudokuCell(
                 // cursor, given vs entered, the mistake markers, and the pencil marks.
                 selected = isSelected
                 if (state.isNotEmpty()) stateDescription = state
+                if (isSelected && (shownWrong || isConflict)) {
+                    liveRegion = LiveRegionMode.Polite
+                }
             },
         contentAlignment = Alignment.Center,
     ) {
         when {
-            value != 0 -> Text(
-                text = sudokuSymbol(value),
-                color = digitColor,
-                // Scaled per board so a 6x6 does not render tiny digits in large squares, and
-                // capped by the cell so a large font scale cannot push it past the cell edges.
-                fontSize = density.fitSp((game.size.digitScale * 22).sp, cell * DIGIT_CELL_FRACTION),
-                lineHeight = LINE_HEIGHT_EM.em,
-                fontWeight = if (given) FontWeight.Bold else FontWeight.Medium,
-                // A shape cue as well as the error colour, so a wrong or duplicated entry is
-                // visible to colour-blind players and in greyscale, not by hue alone.
-                textDecoration = if (flagged) TextDecoration.Underline else null,
-                textAlign = TextAlign.Center,
-            )
+            value != 0 ->
+                Text(
+                    text = sudokuSymbol(value),
+                    color = digitColor,
+                    // Scaled per board so a 6x6 does not render tiny digits in large squares, and
+                    // capped by the cell so a large font scale cannot push it past the cell edges.
+                    fontSize = density.fitSp((game.size.digitScale * 22).sp, cell * DIGIT_CELL_FRACTION),
+                    lineHeight = LINE_HEIGHT_EM.em,
+                    fontWeight = if (given) FontWeight.Bold else FontWeight.Medium,
+                    // A shape cue as well as the error colour, so a wrong or duplicated entry is
+                    // visible to colour-blind players and in greyscale, not by hue alone.
+                    textDecoration = if (flagged) TextDecoration.Underline else null,
+                    textAlign = TextAlign.Center,
+                )
 
             game.notes[index] != 0 -> NoteMarks(game.size, game.notes[index], cell)
         }
@@ -209,16 +225,19 @@ private fun cellStateDescription(
     notes: Int,
     size: BoardSize,
 ): String {
-    val parts = buildList {
-        if (hasValue) add(stringResource(if (given) R.string.cd_given else R.string.cd_entered))
-        if (shownWrong) add(stringResource(R.string.cd_wrong))
-        if (isConflict) add(stringResource(R.string.cd_conflict))
-        if (notes != 0) {
-            val marks = (1..size.side).filter { notes and (1 shl (it - 1)) != 0 }
-                .joinToString(" ") { sudokuSymbol(it) }
-            add(stringResource(R.string.cd_notes, marks))
+    val parts =
+        buildList {
+            if (hasValue) add(stringResource(if (given) R.string.cd_given else R.string.cd_entered))
+            if (shownWrong) add(stringResource(R.string.cd_wrong))
+            if (isConflict) add(stringResource(R.string.cd_conflict))
+            if (notes != 0) {
+                val marks =
+                    (1..size.side)
+                        .filter { notes and (1 shl (it - 1)) != 0 }
+                        .joinToString(" ") { sudokuSymbol(it) }
+                add(stringResource(R.string.cd_notes, marks))
+            }
         }
-    }
     return parts.joinToString(", ")
 }
 
@@ -230,16 +249,21 @@ private fun cellStateDescription(
  * rows of three for 6x6, 2x2 for 4x4.
  */
 @Composable
-private fun NoteMarks(size: BoardSize, mask: Int, cell: Dp) {
+private fun NoteMarks(
+    size: BoardSize,
+    mask: Int,
+    cell: Dp,
+) {
     // Each mark's slot is a fixed fraction of the cell, so the cap is too: the narrower of
     // the slot's height (one line) and its width (one glyph, 12x12 slots are tall and thin).
     val slotHeight = cell / size.boxRows
     val slotWidth = cell / size.boxCols
     val density = LocalDensity.current
-    val markSize = density.fitSp(
-        (size.digitScale * 8).sp,
-        minOf(slotHeight * MARK_SLOT_HEIGHT_FRACTION, slotWidth * MARK_SLOT_WIDTH_FRACTION),
-    )
+    val markSize =
+        density.fitSp(
+            (size.digitScale * 8).sp,
+            minOf(slotHeight * MARK_SLOT_HEIGHT_FRACTION, slotWidth * MARK_SLOT_WIDTH_FRACTION),
+        )
     // The slot height in non-scaling sp: an sp line height grows with the font setting and
     // overflowed the slot at 200%, clipping the bottom row of marks.
     val markLine = with(density) { slotHeight.toSp() }
@@ -250,7 +274,7 @@ private fun NoteMarks(size: BoardSize, mask: Int, cell: Dp) {
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .weight(1f)
+                    .weight(1f),
             ) {
                 for (col in 0 until size.boxCols) {
                     val digit = row * size.boxCols + col + 1
@@ -323,8 +347,9 @@ private const val MARK_SLOT_WIDTH_FRACTION = 1.1f
 
 /** Scales type with the board: a 6x6 cell is twice the width of a 12x12 cell. */
 private val BoardSize.digitScale: Float
-    get() = when (this) {
-        BoardSize.SIX -> 1.25f
-        BoardSize.NINE -> 1f
-        BoardSize.TWELVE -> 0.78f
-    }
+    get() =
+        when (this) {
+            BoardSize.SIX -> 1.25f
+            BoardSize.NINE -> 1f
+            BoardSize.TWELVE -> 0.78f
+        }

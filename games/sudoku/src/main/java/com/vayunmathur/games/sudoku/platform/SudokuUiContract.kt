@@ -14,20 +14,29 @@ import com.vayunmathur.games.sudoku.data.SudokuGameState
  */
 interface SudokuActions {
     fun selectCell(index: Int) {}
+
     fun enterDigit(digit: Int) {}
+
     fun clearCell() {}
+
     fun toggleNotesMode() {}
+
     fun hint() {}
+
     fun undo() {}
+
     /** Same puzzle again, work cleared: the out-of-lives "Try again". */
     fun restart() {}
 
     /** A fresh puzzle with the finished game's size, difficulty and answer mode. */
     fun playAgain() {}
+
     fun giveUp() {}
 
     /** Holds the no-op [SudokuActions] used by previews. */
-    companion object { val Noop: SudokuActions = object : SudokuActions {} }
+    companion object {
+        val Noop: SudokuActions = object : SudokuActions {}
+    }
 }
 
 /**
@@ -56,4 +65,7 @@ data class SudokuUiState(
  * state that still says "7" would not recompose. Each rejection bumps [attempt], so every one is a
  * new value even for the same [digit].
  */
-data class RejectedDigit(val digit: Int, val attempt: Long)
+data class RejectedDigit(
+    val digit: Int,
+    val attempt: Long,
+)

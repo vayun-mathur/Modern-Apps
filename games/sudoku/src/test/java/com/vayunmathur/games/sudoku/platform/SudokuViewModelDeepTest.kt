@@ -33,14 +33,17 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class SudokuViewModelDeepTest {
-
     private val app: Application get() = ApplicationProvider.getApplicationContext()
     private val stats: SudokuStatsRepository get() = SudokuStatsRepository(app)
 
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(Dispatchers.Unconfined)
-        app.getSharedPreferences("sudoku_stats", Context.MODE_PRIVATE).edit().clear().commit()
+        app
+            .getSharedPreferences("sudoku_stats", Context.MODE_PRIVATE)
+            .edit()
+            .clear()
+            .commit()
         runBlocking { SudokuDataStore(app).setAnswerMode(false) }
         runBlocking { SudokuDataStore(app).setHighlightMistakes(true) }
     }
@@ -48,7 +51,10 @@ class SudokuViewModelDeepTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun await(desc: String, cond: () -> Boolean) {
+    private fun await(
+        desc: String,
+        cond: () -> Boolean,
+    ) {
         val deadline = System.currentTimeMillis() + 20_000
         while (System.currentTimeMillis() < deadline) {
             if (cond()) return
@@ -57,9 +63,7 @@ class SudokuViewModelDeepTest {
         assertTrue(cond(), "timed out: $desc")
     }
 
-    private fun startedVm(
-        config: GameConfig = GameConfig(BoardSize.SIX, Difficulty.EASY),
-    ): SudokuViewModel {
+    private fun startedVm(config: GameConfig = GameConfig(BoardSize.SIX, Difficulty.EASY)): SudokuViewModel {
         val vm = SudokuViewModel(app)
         vm.newGame(config)
         await("game dealt") { vm.uiState.value.game != null }
@@ -74,7 +78,11 @@ class SudokuViewModelDeepTest {
             vm.selectCell(next)
             vm.enterDigit(game.solution[next])
         }
-        assertTrue(vm.uiState.value.game!!.isWon, "solving loop must win the game")
+        assertTrue(
+            vm.uiState.value.game!!
+                .isWon,
+            "solving loop must win the game",
+        )
     }
 
     @Test
@@ -117,9 +125,16 @@ class SudokuViewModelDeepTest {
     fun winningWithHintsStillWinsButCountsThem() {
         val vm = startedVm(GameConfig(BoardSize.NINE, Difficulty.HARD))
         vm.hint()
-        assertEquals(1, vm.uiState.value.game!!.hintsUsed)
+        assertEquals(
+            1,
+            vm.uiState.value.game!!
+                .hintsUsed,
+        )
         solve(vm)
-        assertTrue(vm.uiState.value.game!!.hintsUsed >= 1)
+        assertTrue(
+            vm.uiState.value.game!!
+                .hintsUsed >= 1,
+        )
         assertEquals(1, stats.getStats(BoardSize.NINE, Difficulty.HARD).gamesWon)
     }
 
@@ -144,8 +159,16 @@ class SudokuViewModelDeepTest {
         val game = vm.uiState.value.game!!
         assertEquals(-1, game.selected)
         vm.enterDigit(1)
-        assertEquals(0, vm.uiState.value.game!!.moveCount)
-        assertEquals(3, vm.uiState.value.game!!.livesRemaining)
+        assertEquals(
+            0,
+            vm.uiState.value.game!!
+                .moveCount,
+        )
+        assertEquals(
+            3,
+            vm.uiState.value.game!!
+                .livesRemaining,
+        )
 
         val given = game.givens.indices.first { game.givens[it] != 0 }
         vm.selectCell(given)
@@ -156,7 +179,11 @@ class SudokuViewModelDeepTest {
         assertNull(vm.uiState.value.rejectedDigit)
         assertEquals(0, after.moveCount)
         vm.clearCell()
-        assertEquals(game.entries, vm.uiState.value.game!!.entries)
+        assertEquals(
+            game.entries,
+            vm.uiState.value.game!!
+                .entries,
+        )
     }
 
     @Test
@@ -164,14 +191,26 @@ class SudokuViewModelDeepTest {
         val vm = startedVm()
         val before = vm.uiState.value.game!!
         vm.undo()
-        assertEquals(before.entries, vm.uiState.value.game!!.entries)
-        assertFalse(vm.uiState.value.game!!.usedUndo)
+        assertEquals(
+            before.entries,
+            vm.uiState.value.game!!
+                .entries,
+        )
+        assertFalse(
+            vm.uiState.value.game!!
+                .usedUndo,
+        )
         assertFalse(vm.uiState.value.canUndo)
 
         solve(vm)
         val won = vm.uiState.value.game!!
         vm.clearCell()
-        assertEquals(won.entries, vm.uiState.value.game!!.entries, "clearing a won board does nothing")
+        assertEquals(
+            won.entries,
+            vm.uiState.value.game!!
+                .entries,
+            "clearing a won board does nothing",
+        )
     }
 
     @Test
@@ -198,8 +237,13 @@ class SudokuViewModelDeepTest {
     @Test
     fun undoHistoryIsCappedAndExhaustsCleanly() {
         val vm = startedVm()
-        val cell = vm.uiState.value.game!!.blankIndices().first()
-        val digit = vm.uiState.value.game!!.solution[cell]
+        val cell =
+            vm.uiState.value.game!!
+                .blankIndices()
+                .first()
+        val digit =
+            vm.uiState.value.game!!
+                .solution[cell]
         vm.selectCell(cell)
         // Toggling one cell is a real move every time (place, erase, place, ...).
         repeat(205) { vm.enterDigit(digit) }
@@ -211,10 +255,17 @@ class SudokuViewModelDeepTest {
         }
         assertEquals(200, undos, "history is capped, so only the newest moves can be undone")
         assertFalse(vm.uiState.value.canUndo)
-        assertTrue(vm.uiState.value.game!!.usedUndo)
+        assertTrue(
+            vm.uiState.value.game!!
+                .usedUndo,
+        )
         val settled = vm.uiState.value.game!!
         vm.undo()
-        assertEquals(settled.entries, vm.uiState.value.game!!.entries)
+        assertEquals(
+            settled.entries,
+            vm.uiState.value.game!!
+                .entries,
+        )
     }
 
     @Test
@@ -225,7 +276,10 @@ class SudokuViewModelDeepTest {
         val wrong = (1..game.size.side).first { it != game.solution[cell] }
         vm.selectCell(cell)
         repeat(3) { vm.enterDigit(wrong) }
-        assertTrue(vm.uiState.value.game!!.isGameOver)
+        assertTrue(
+            vm.uiState.value.game!!
+                .isGameOver,
+        )
         assertNotNull(vm.uiState.value.rejectedDigit)
 
         vm.restart()
@@ -259,11 +313,23 @@ class SudokuViewModelDeepTest {
         vm.selectCell(cell)
         vm.toggleNotesMode()
         vm.enterDigit(digit)
-        assertTrue(vm.uiState.value.game!!.notes[cell] != 0)
+        assertTrue(
+            vm.uiState.value.game!!
+                .notes[cell] != 0,
+        )
         vm.toggleNotesMode()
         vm.enterDigit(digit)
-        assertEquals(digit, vm.uiState.value.game!!.valueAt(cell))
-        assertEquals(0, vm.uiState.value.game!!.notes[cell], "placing a digit clears its own marks")
+        assertEquals(
+            digit,
+            vm.uiState.value.game!!
+                .valueAt(cell),
+        )
+        assertEquals(
+            0,
+            vm.uiState.value.game!!
+                .notes[cell],
+            "placing a digit clears its own marks",
+        )
         vm.enterDigit(digit)
         val after = vm.uiState.value.game!!
         assertEquals(0, after.valueAt(cell))

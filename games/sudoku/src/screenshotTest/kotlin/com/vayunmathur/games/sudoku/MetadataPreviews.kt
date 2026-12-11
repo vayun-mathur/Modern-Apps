@@ -29,7 +29,6 @@ private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
  * clock lives in the stateful `GameScreen` — so a preview settles on the first frame.
  */
 class MetadataPreviews {
-
     @PreviewTest
     @Preview(name = "1-puzzle", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
@@ -50,13 +49,14 @@ class MetadataPreviews {
     @Preview(name = "2-notes", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview2Notes() {
-        val base = game(
-            size = BoardSize.NINE,
-            difficulty = Difficulty.HARD,
-            seed = 4711,
-            filled = 6,
-            selected = 30,
-        )
+        val base =
+            game(
+                size = BoardSize.NINE,
+                difficulty = Difficulty.HARD,
+                seed = 4711,
+                filled = 6,
+                selected = 30,
+            )
         Board(base.copy(notesMode = true, notes = pencilMarks(base)), elapsed = 96)
     }
 
@@ -102,7 +102,10 @@ class MetadataPreviews {
     }
 
     @Composable
-    private fun Board(game: SudokuGameState, elapsed: Int) {
+    private fun Board(
+        game: SudokuGameState,
+        elapsed: Int,
+    ) {
         // Layoutlib has no wallpaper to sample, so Material You falls back to the default palette.
         DynamicTheme(darkTheme = true) {
             GameBoardScreen(
@@ -128,7 +131,10 @@ class MetadataPreviews {
     ): SudokuGameState {
         val puzzle = SudokuGenerator.generate(size, difficulty, Random(seed))
         val state = SudokuGameState.from(puzzle)
-        val blanks = puzzle.givens.indices.filter { puzzle.givens[it] == 0 }.take(filled)
+        val blanks =
+            puzzle.givens.indices
+                .filter { puzzle.givens[it] == 0 }
+                .take(filled)
         val entries = state.entries.toMutableList()
         blanks.forEach { entries[it] = puzzle.solution[it] }
         return state.copy(

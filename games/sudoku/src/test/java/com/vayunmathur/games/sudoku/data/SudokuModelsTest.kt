@@ -6,7 +6,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class SudokuModelsTest {
-
     @Test
     fun boardSizeGeometryAndBoxOf() {
         assertEquals(36, BoardSize.SIX.cellCount)
@@ -42,8 +41,10 @@ class SudokuModelsTest {
         assertEquals(37, Difficulty.MEDIUM.targetClues(BoardSize.NINE))
         assertEquals(29, Difficulty.HARD.targetClues(BoardSize.NINE))
         assertEquals(22, Difficulty.EXPERT.targetClues(BoardSize.NINE))
-        for (size in BoardSize.entries) for (difficulty in Difficulty.entries) {
-            assertTrue(difficulty.targetClues(size) >= size.side + 1)
+        for (size in BoardSize.entries) {
+            for (difficulty in Difficulty.entries) {
+                assertTrue(difficulty.targetClues(size) >= size.side + 1)
+            }
         }
         assertEquals(0.60, Difficulty.EASY.clueFraction)
         assertEquals(0.28, Difficulty.EXPERT.clueFraction)
@@ -64,12 +65,13 @@ class SudokuModelsTest {
 
     @Test
     fun fromPuzzleCreatesFreshState() {
-        val puzzle = Puzzle(
-            size = BoardSize.SIX,
-            difficulty = Difficulty.HARD,
-            givens = List(36) { if (it % 7 == 0) 3 else 0 },
-            solution = List(36) { (it % 6) + 1 },
-        )
+        val puzzle =
+            Puzzle(
+                size = BoardSize.SIX,
+                difficulty = Difficulty.HARD,
+                givens = List(36) { if (it % 7 == 0) 3 else 0 },
+                solution = List(36) { (it % 6) + 1 },
+            )
         val state = SudokuGameState.from(puzzle, answerMode = true)
         assertEquals(BoardSize.SIX, state.size)
         assertEquals(Difficulty.HARD, state.difficulty)
@@ -92,19 +94,30 @@ class SudokuModelsTest {
 
     @Test
     fun valueAtPrefersGivensAndDigitCompleteCountsAllCopies() {
-        val givens = MutableList(36) { 0 }.also { it[0] = 5; it[1] = 5 }
-        val state = SudokuGameState(
-            size = BoardSize.SIX, difficulty = Difficulty.EASY,
-            givens = givens, solution = List(36) { 1 },
-            entries = List(36) { 0 }, notes = List(36) { 0 },
-        )
+        val givens =
+            MutableList(36) { 0 }.also {
+                it[0] = 5
+                it[1] = 5
+            }
+        val state =
+            SudokuGameState(
+                size = BoardSize.SIX,
+                difficulty = Difficulty.EASY,
+                givens = givens,
+                solution = List(36) { 1 },
+                entries = List(36) { 0 },
+                notes = List(36) { 0 },
+            )
         assertEquals(5, state.valueAt(0))
         assertEquals(0, state.valueAt(2))
         assertTrue(state.isGiven(0))
         assertFalse(state.isGiven(2))
         assertFalse(state.isDigitComplete(5))
         val entries = MutableList(36) { 0 }
-        entries[2] = 5; entries[3] = 5; entries[4] = 5; entries[5] = 5
+        entries[2] = 5
+        entries[3] = 5
+        entries[4] = 5
+        entries[5] = 5
         assertTrue(state.copy(entries = entries).isDigitComplete(5))
     }
 

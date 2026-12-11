@@ -16,7 +16,9 @@ import kotlin.random.Random
  * An instance owns mutable scratch state, so it is not safe to share across threads and not
  * reentrant. Create one per generation pass and keep it on a background dispatcher.
  */
-class SudokuSolver(private val size: BoardSize) {
+class SudokuSolver(
+    private val size: BoardSize,
+) {
     private val side = size.side
     private val cells = size.cellCount
     private val full = (1 shl side) - 1
@@ -35,7 +37,10 @@ class SudokuSolver(private val size: BoardSize) {
      * one" and never the true total, which for a heavily dug grid can run to millions. The default
      * [limit] of 2 is exactly that question — a return of 1 means unique.
      */
-    fun countSolutions(initial: List<Int>, limit: Int = 2): Int {
+    fun countSolutions(
+        initial: List<Int>,
+        limit: Int = 2,
+    ): Int {
         if (!load(initial)) return 0
         return count(limit)
     }
@@ -46,7 +51,10 @@ class SudokuSolver(private val size: BoardSize) {
      * Passing an [rng] shuffles the digit order at every branch, which is what turns a blank grid
      * into an arbitrary filled board instead of the same canonical one every time.
      */
-    fun solve(initial: List<Int>, rng: Random? = null): List<Int>? {
+    fun solve(
+        initial: List<Int>,
+        rng: Random? = null,
+    ): List<Int>? {
         if (!load(initial)) return null
         return if (search(rng)) grid.toList() else null
     }
@@ -117,7 +125,10 @@ class SudokuSolver(private val size: BoardSize) {
         full and (rowMask[index / side] or colMask[index % side] or boxMask[boxOf[index]]).inv()
 
     /** Assumes [digit] is a candidate at [index]; the search only ever offers candidates. */
-    private fun place(index: Int, digit: Int): Boolean {
+    private fun place(
+        index: Int,
+        digit: Int,
+    ): Boolean {
         val bit = 1 shl (digit - 1)
         val row = index / side
         val col = index % side

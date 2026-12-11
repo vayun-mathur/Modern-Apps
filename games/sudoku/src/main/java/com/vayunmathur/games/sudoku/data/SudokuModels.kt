@@ -11,10 +11,15 @@ import kotlinx.serialization.Serializable
  * dimensions are stored rather than derived from a square root.
  */
 @Serializable
-enum class BoardSize(val side: Int, val boxRows: Int, val boxCols: Int) {
+enum class BoardSize(
+    val side: Int,
+    val boxRows: Int,
+    val boxCols: Int,
+) {
     SIX(side = 6, boxRows = 2, boxCols = 3),
     NINE(side = 9, boxRows = 3, boxCols = 3),
-    TWELVE(side = 12, boxRows = 3, boxCols = 4);
+    TWELVE(side = 12, boxRows = 3, boxCols = 4),
+    ;
 
     val cellCount: Int get() = side * side
 
@@ -34,8 +39,11 @@ enum class BoardSize(val side: Int, val boxRows: Int, val boxCols: Int) {
  * entered digit and the marks readable. The solver and generator only ever deal in the numbers.
  */
 fun sudokuSymbol(digit: Int): String =
-    if (digit <= MAX_NUMERIC_DIGIT) digit.toString()
-    else ('A' + digit - LETTER_BASE_DIGIT).toString()
+    if (digit <= MAX_NUMERIC_DIGIT) {
+        digit.toString()
+    } else {
+        ('A' + digit - LETTER_BASE_DIGIT).toString()
+    }
 
 private const val MAX_NUMERIC_DIGIT = 9
 private const val LETTER_BASE_DIGIT = 10
@@ -58,15 +66,17 @@ const val ANSWER_MODE_LIVES = 3
  * removable cells.
  */
 @Serializable
-enum class Difficulty(val clueFraction: Double) {
+enum class Difficulty(
+    val clueFraction: Double,
+) {
     EASY(clueFraction = 0.60),
     MEDIUM(clueFraction = 0.46),
     HARD(clueFraction = 0.36),
-    EXPERT(clueFraction = 0.28);
+    EXPERT(clueFraction = 0.28),
+    ;
 
     /** Target number of givens for [size]. Never below the point where digging is pointless. */
-    fun targetClues(size: BoardSize): Int =
-        maxOf((size.cellCount * clueFraction).toInt(), size.side + 1)
+    fun targetClues(size: BoardSize): Int = maxOf((size.cellCount * clueFraction).toInt(), size.side + 1)
 }
 
 /** The options chosen on the home screen, carried into puzzle generation. */
@@ -175,9 +185,10 @@ data class SudokuGameState(
             if (value == 0) continue
             for (other in 0 until size.cellCount) {
                 if (other == index || valueAt(other) != value) continue
-                val peer = other / size.side == index / size.side ||
-                    other % size.side == index % size.side ||
-                    size.boxOf(other) == size.boxOf(index)
+                val peer =
+                    other / size.side == index / size.side ||
+                        other % size.side == index % size.side ||
+                        size.boxOf(other) == size.boxOf(index)
                 if (peer) {
                     conflicts.add(index)
                     conflicts.add(other)
@@ -201,16 +212,20 @@ data class SudokuGameState(
     /** Factories for creating fresh [SudokuGameState] instances. */
     companion object {
         /** A fresh game from [puzzle], with every non-given cell blank and a full set of lives. */
-        fun from(puzzle: Puzzle, answerMode: Boolean = false): SudokuGameState = SudokuGameState(
-            size = puzzle.size,
-            difficulty = puzzle.difficulty,
-            givens = puzzle.givens,
-            solution = puzzle.solution,
-            entries = List(puzzle.size.cellCount) { 0 },
-            notes = List(puzzle.size.cellCount) { 0 },
-            answerMode = answerMode,
-            livesRemaining = ANSWER_MODE_LIVES,
-        )
+        fun from(
+            puzzle: Puzzle,
+            answerMode: Boolean = false,
+        ): SudokuGameState =
+            SudokuGameState(
+                size = puzzle.size,
+                difficulty = puzzle.difficulty,
+                givens = puzzle.givens,
+                solution = puzzle.solution,
+                entries = List(puzzle.size.cellCount) { 0 },
+                notes = List(puzzle.size.cellCount) { 0 },
+                answerMode = answerMode,
+                livesRemaining = ANSWER_MODE_LIVES,
+            )
     }
 
     /**
@@ -219,8 +234,7 @@ data class SudokuGameState(
      * Counts the digit itself rather than cells, so a digit that appears nine times as givens (a
      * fully-clued digit on a lucky 6x6) is complete from the first frame with nothing entered.
      */
-    fun isDigitComplete(digit: Int): Boolean =
-        (0 until size.cellCount).count { valueAt(it) == digit } >= size.side
+    fun isDigitComplete(digit: Int): Boolean = (0 until size.cellCount).count { valueAt(it) == digit } >= size.side
 }
 
 /** The one snapshot the undo stack stores per move. */

@@ -4,8 +4,8 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
@@ -30,7 +30,6 @@ import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 class SudokuComponentsTest {
-
     @get:Rule val rule = createComposeRule()
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()
 
@@ -43,10 +42,18 @@ class SudokuComponentsTest {
         return SudokuGameState.from(puzzle, answerMode = answerMode).copy(notesMode = notesMode)
     }
 
-    private fun cellDesc(game: SudokuGameState, index: Int): String {
+    private fun cellDesc(
+        game: SudokuGameState,
+        index: Int,
+    ): String {
         val side = game.size.side
-        val spoken = if (game.valueAt(index) == 0) ctx.getString(R.string.cd_empty)
-        else com.vayunmathur.games.sudoku.data.sudokuSymbol(game.valueAt(index))
+        val spoken =
+            if (game.valueAt(index) == 0) {
+                ctx.getString(R.string.cd_empty)
+            } else {
+                com.vayunmathur.games.sudoku.data
+                    .sudokuSymbol(game.valueAt(index))
+            }
         return ctx.getString(R.string.cd_cell, index / side + 1, index % side + 1, spoken)
     }
 
@@ -88,9 +95,13 @@ class SudokuComponentsTest {
         for (size in BoardSize.entries) {
             tapped.clear()
             current = game(size)
-            val label = com.vayunmathur.games.sudoku.data.sudokuSymbol(size.side)
-            rule.onNodeWithContentDescription(ctx.getString(R.string.cd_digit_key, label))
-                .assertExists().performClick()
+            val label =
+                com.vayunmathur.games.sudoku.data
+                    .sudokuSymbol(size.side)
+            rule
+                .onNodeWithContentDescription(ctx.getString(R.string.cd_digit_key, label))
+                .assertExists()
+                .performClick()
             rule.onNodeWithContentDescription(ctx.getString(R.string.cd_digit_key, "1")).performClick()
             assertEquals(listOf(size.side, 1), tapped, "size $size")
         }
@@ -100,8 +111,10 @@ class SudokuComponentsTest {
     fun numberPadNotesModeUsesNoteKeys() {
         val tapped = mutableListOf<Int>()
         rule.setContent { NumberPad(game = game(notesMode = true), onDigit = { tapped += it }) }
-        rule.onNodeWithContentDescription(ctx.getString(R.string.cd_note_key, "3"))
-            .assertExists().performClick()
+        rule
+            .onNodeWithContentDescription(ctx.getString(R.string.cd_note_key, "3"))
+            .assertExists()
+            .performClick()
         assertEquals(listOf(3), tapped)
     }
 
@@ -119,10 +132,13 @@ class SudokuComponentsTest {
         rule.setContent {
             NumberPad(game = completed, onDigit = { tapped += it }, rejected = RejectedDigit(2, 1L))
         }
-        rule.onNodeWithContentDescription(ctx.getString(R.string.cd_digit_key, "1"))
+        rule
+            .onNodeWithContentDescription(ctx.getString(R.string.cd_digit_key, "1"))
             .assertIsNotEnabled()
-        rule.onNodeWithContentDescription(ctx.getString(R.string.cd_digit_key, "2"))
-            .assertExists().performClick()
+        rule
+            .onNodeWithContentDescription(ctx.getString(R.string.cd_digit_key, "2"))
+            .assertExists()
+            .performClick()
         assertEquals(listOf(2), tapped, "only the enabled key reports a tap")
 
         // Same completed digit stays enabled in classic mode.
@@ -142,8 +158,7 @@ class SudokuComponentsTest {
         val game = base.copy(entries = entries)
         rule.setContent { NumberPad(game = game, onDigit = {}) }
 
-        fun remaining(digit: Int) =
-            side - (0 until game.size.cellCount).count { game.valueAt(it) == digit }
+        fun remaining(digit: Int) = side - (0 until game.size.cellCount).count { game.valueAt(it) == digit }
         assertEquals(0, remaining(1))
         // A "0" badge is unambiguous: no digit label is ever "0" (1-9, then letters).
         val full = (1..side).count { remaining(it) == 0 }
@@ -157,9 +172,11 @@ class SudokuComponentsTest {
         if (missing != null) {
             val want = remaining(missing).toString()
             val badges = (1..side).count { remaining(it).toString() == want }
-            val labels = (1..side).count {
-                com.vayunmathur.games.sudoku.data.sudokuSymbol(it) == want
-            }
+            val labels =
+                (1..side).count {
+                    com.vayunmathur.games.sudoku.data
+                        .sudokuSymbol(it) == want
+                }
             rule.onAllNodesWithText(want, useUnmergedTree = true).assertCountEquals(badges + labels)
         }
     }
@@ -189,26 +206,36 @@ class SudokuComponentsTest {
         val blanks = base.givens.indices.filter { base.givens[it] == 0 }
         val givenCell = base.givens.indices.first { base.givens[it] != 0 }
         // A wrong entry that duplicates nothing in its row, column or box.
-        val (wrongCell, wrongDigit) = blanks.firstNotNullOf { cell ->
-            (1..side).firstOrNull { d ->
-                d != base.solution[cell] && base.copy(
-                    entries = base.entries.toMutableList().also { it[cell] = d }
-                ).conflictingIndices().isEmpty()
-            }?.let { cell to it }
-        }
+        val (wrongCell, wrongDigit) =
+            blanks.firstNotNullOf { cell ->
+                (1..side)
+                    .firstOrNull { d ->
+                        d != base.solution[cell] &&
+                            base
+                                .copy(
+                                    entries = base.entries.toMutableList().also { it[cell] = d },
+                                ).conflictingIndices()
+                                .isEmpty()
+                    }?.let { cell to it }
+            }
         val correctCell = blanks.first { it != wrongCell }
         val notesCell = blanks.first { it != wrongCell && it != correctCell }
-        val entries = base.entries.toMutableList().also {
-            it[wrongCell] = wrongDigit
-            it[correctCell] = base.solution[correctCell]
-        }
+        val entries =
+            base.entries.toMutableList().also {
+                it[wrongCell] = wrongDigit
+                it[correctCell] = base.solution[correctCell]
+            }
         val notes = base.notes.toMutableList().also { it[notesCell] = 0b101 }
         val game = base.copy(entries = entries, notes = notes, selected = correctCell)
         var highlight by mutableStateOf(true)
         rule.setContent { SudokuGrid(game = game, onSelect = {}, highlightMistakes = highlight) }
 
-        fun state(index: Int) = rule.onNodeWithContentDescription(cellDesc(game, index))
-            .fetchSemanticsNode().config.getOrElse(SemanticsProperties.StateDescription) { "" }
+        fun state(index: Int) =
+            rule
+                .onNodeWithContentDescription(cellDesc(game, index))
+                .fetchSemanticsNode()
+                .config
+                .getOrElse(SemanticsProperties.StateDescription) { "" }
 
         assertEquals(ctx.getString(R.string.cd_given), state(givenCell))
         rule.onNodeWithContentDescription(cellDesc(game, correctCell)).assertIsSelected()
@@ -230,17 +257,23 @@ class SudokuComponentsTest {
         val base = game()
         val side = base.size.side
         // Copy a given into a blank of the same row: a duplicate visible from the board alone.
-        val (blank, given) = base.givens.indices.firstNotNullOf { cell ->
-            if (base.givens[cell] != 0) return@firstNotNullOf null
-            val row = cell / side
-            (row * side until row * side + side).firstOrNull { base.givens[it] != 0 }
-                ?.let { cell to it }
-        }
+        val (blank, given) =
+            base.givens.indices.firstNotNullOf { cell ->
+                if (base.givens[cell] != 0) return@firstNotNullOf null
+                val row = cell / side
+                (row * side until row * side + side)
+                    .firstOrNull { base.givens[it] != 0 }
+                    ?.let { cell to it }
+            }
         val entries = base.entries.toMutableList().also { it[blank] = base.givens[given] }
         val game = base.copy(entries = entries)
         rule.setContent { SudokuGrid(game = game, onSelect = {}) }
-        val state = rule.onNodeWithContentDescription(cellDesc(game, blank))
-            .fetchSemanticsNode().config.getOrElse(SemanticsProperties.StateDescription) { "" }
+        val state =
+            rule
+                .onNodeWithContentDescription(cellDesc(game, blank))
+                .fetchSemanticsNode()
+                .config
+                .getOrElse(SemanticsProperties.StateDescription) { "" }
         assertTrue(ctx.getString(R.string.cd_conflict) in state, state)
     }
 

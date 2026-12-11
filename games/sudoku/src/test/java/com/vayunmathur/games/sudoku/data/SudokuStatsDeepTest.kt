@@ -24,32 +24,36 @@ import kotlin.test.assertTrue
  */
 @RunWith(RobolectricTestRunner::class)
 class SudokuStatsDeepTest {
-
     private val context: Context get() = ApplicationProvider.getApplicationContext()
     private lateinit var repo: SudokuStatsRepository
 
     @BeforeTest
     fun setUp() {
-        context.getSharedPreferences("sudoku_stats", Context.MODE_PRIVATE).edit().clear().commit()
+        context
+            .getSharedPreferences("sudoku_stats", Context.MODE_PRIVATE)
+            .edit()
+            .clear()
+            .commit()
         repo = SudokuStatsRepository(context)
     }
 
     @Test
-    fun dataStoreFlowsEmitEveryChangeWhileCollected() = runBlocking {
-        val store = SudokuDataStore(context)
-        // Whatever a previous test left stored, toggling away and back is two real changes.
-        val answerStart = store.answerMode.first()
-        val answerSeen = async { store.answerMode.take(3).toList() }
-        store.setAnswerMode(!answerStart)
-        store.setAnswerMode(answerStart)
-        assertEquals(listOf(answerStart, !answerStart, answerStart), answerSeen.await())
+    fun dataStoreFlowsEmitEveryChangeWhileCollected() =
+        runBlocking {
+            val store = SudokuDataStore(context)
+            // Whatever a previous test left stored, toggling away and back is two real changes.
+            val answerStart = store.answerMode.first()
+            val answerSeen = async { store.answerMode.take(3).toList() }
+            store.setAnswerMode(!answerStart)
+            store.setAnswerMode(answerStart)
+            assertEquals(listOf(answerStart, !answerStart, answerStart), answerSeen.await())
 
-        val highlightStart = store.highlightMistakes.first()
-        val highlightSeen = async { store.highlightMistakes.take(3).toList() }
-        store.setHighlightMistakes(!highlightStart)
-        store.setHighlightMistakes(highlightStart)
-        assertEquals(listOf(highlightStart, !highlightStart, highlightStart), highlightSeen.await())
-    }
+            val highlightStart = store.highlightMistakes.first()
+            val highlightSeen = async { store.highlightMistakes.take(3).toList() }
+            store.setHighlightMistakes(!highlightStart)
+            store.setHighlightMistakes(highlightStart)
+            assertEquals(listOf(highlightStart, !highlightStart, highlightStart), highlightSeen.await())
+        }
 
     @Test
     fun bestTimeIsTheFastestWinForThatDifficultyAcrossSizes() {
@@ -94,7 +98,8 @@ class SudokuStatsDeepTest {
 
     @Test
     fun gameStatsSerializesAndDefaultsRoundTrip() {
-        val stats = GameStats(gamesPlayed = 4, gamesWon = 3, currentWinStreak = 2, bestWinStreak = 2, bestTimeSeconds = 77)
+        val stats =
+            GameStats(gamesPlayed = 4, gamesWon = 3, currentWinStreak = 2, bestWinStreak = 2, bestTimeSeconds = 77)
         // The repository's own Json configuration, which tolerates unknown keys.
         val json = Json { ignoreUnknownKeys = true }
         val decoded = json.decodeFromString<GameStats>(json.encodeToString(GameStats.serializer(), stats))
@@ -108,12 +113,20 @@ class SudokuStatsDeepTest {
     @Test
     fun valueAtPrefersTheGivenOverAnyStoredEntry() {
         val givens = MutableList(36) { 0 }.also { it[10] = 5 }
-        val entries = MutableList(36) { 0 }.also { it[10] = 2; it[11] = 3 }
-        val state = SudokuGameState(
-            size = BoardSize.SIX, difficulty = Difficulty.EASY,
-            givens = givens, solution = List(36) { 1 },
-            entries = entries, notes = List(36) { 0 },
-        )
+        val entries =
+            MutableList(36) { 0 }.also {
+                it[10] = 2
+                it[11] = 3
+            }
+        val state =
+            SudokuGameState(
+                size = BoardSize.SIX,
+                difficulty = Difficulty.EASY,
+                givens = givens,
+                solution = List(36) { 1 },
+                entries = entries,
+                notes = List(36) { 0 },
+            )
         assertEquals(5, state.valueAt(10), "the printed clue always wins over a stored entry")
         assertEquals(3, state.valueAt(11))
         assertTrue(state.isGiven(10))
@@ -126,9 +139,12 @@ class SudokuStatsDeepTest {
             val entries = MutableList(36) { 0 }
             placements.forEach { (index, digit) -> entries[index] = digit }
             return SudokuGameState(
-                size = BoardSize.SIX, difficulty = Difficulty.EASY,
-                givens = List(36) { 0 }, solution = List(36) { 1 },
-                entries = entries, notes = List(36) { 0 },
+                size = BoardSize.SIX,
+                difficulty = Difficulty.EASY,
+                givens = List(36) { 0 },
+                solution = List(36) { 1 },
+                entries = entries,
+                notes = List(36) { 0 },
             )
         }
         // Same column (0 and 12 are two rows apart in column 0), different rows and boxes.
@@ -146,11 +162,15 @@ class SudokuStatsDeepTest {
         val entries = MutableList(36) { 0 }
         // Seven copies of 5 on a 6x6 (one too many): complete, and never negative-counted.
         for (index in 0..6) entries[index] = 5
-        val state = SudokuGameState(
-            size = BoardSize.SIX, difficulty = Difficulty.EASY,
-            givens = List(36) { 0 }, solution = List(36) { 1 },
-            entries = entries, notes = List(36) { 0 },
-        )
+        val state =
+            SudokuGameState(
+                size = BoardSize.SIX,
+                difficulty = Difficulty.EASY,
+                givens = List(36) { 0 },
+                solution = List(36) { 1 },
+                entries = entries,
+                notes = List(36) { 0 },
+            )
         assertTrue(state.isDigitComplete(5))
         assertFalse(state.isDigitComplete(4))
         assertEquals(36 - 7, state.blankIndices().size)
@@ -159,12 +179,19 @@ class SudokuStatsDeepTest {
     @Test
     fun everyClueOfACompleteBoardMatchesAndWrongListIsSorted() {
         val solution = (0 until 36).map { (it % 6) + 1 }
-        val state = SudokuGameState(
-            size = BoardSize.SIX, difficulty = Difficulty.EASY,
-            givens = List(36) { 0 }, solution = solution,
-            entries = solution.toMutableList().also { it[20] = 1; it[3] = 2 },
-            notes = List(36) { 0 },
-        )
+        val state =
+            SudokuGameState(
+                size = BoardSize.SIX,
+                difficulty = Difficulty.EASY,
+                givens = List(36) { 0 },
+                solution = solution,
+                entries =
+                    solution.toMutableList().also {
+                        it[20] = 1
+                        it[3] = 2
+                    },
+                notes = List(36) { 0 },
+            )
         // Entries were copied from the solution, so indices 3 and 20 are wrong only
         // if the replacement differs there; compute the expectation from the data.
         val expectedWrong = state.entries.indices.filter { state.entries[it] != solution[it] }

@@ -11,20 +11,25 @@ import kotlin.test.assertNull
 
 @RunWith(RobolectricTestRunner::class)
 class SudokuStatsRepositoryTest {
-
     private val context: Context get() = ApplicationProvider.getApplicationContext()
     private lateinit var repo: SudokuStatsRepository
 
     @BeforeTest
     fun setUp() {
-        context.getSharedPreferences("sudoku_stats", Context.MODE_PRIVATE).edit().clear().commit()
+        context
+            .getSharedPreferences("sudoku_stats", Context.MODE_PRIVATE)
+            .edit()
+            .clear()
+            .commit()
         repo = SudokuStatsRepository(context)
     }
 
     @Test
     fun defaultsAreEmptyForEveryVariant() {
-        for (size in BoardSize.entries) for (difficulty in Difficulty.entries) {
-            assertEquals(GameStats(), repo.getStats(size, difficulty))
+        for (size in BoardSize.entries) {
+            for (difficulty in Difficulty.entries) {
+                assertEquals(GameStats(), repo.getStats(size, difficulty))
+            }
         }
         assertEquals(GameStats(), repo.getSizeStats(BoardSize.NINE))
         assertEquals(0, repo.getTotalGamesWon())

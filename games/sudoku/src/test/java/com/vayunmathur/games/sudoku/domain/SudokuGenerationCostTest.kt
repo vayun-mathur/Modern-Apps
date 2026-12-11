@@ -16,12 +16,12 @@ import kotlin.test.assertTrue
  * fraction, not to let players stare at a spinner.
  */
 class SudokuGenerationCostTest {
-
     @Test
     fun theWorstCaseBoardGeneratesQuickly() {
-        val elapsed = measureTimeMillis {
-            SudokuGenerator.generate(BoardSize.TWELVE, Difficulty.EXPERT, Random(1))
-        }
+        val elapsed =
+            measureTimeMillis {
+                SudokuGenerator.generate(BoardSize.TWELVE, Difficulty.EXPERT, Random(1))
+            }
         assertTrue(elapsed < BUDGET_MILLIS, "12x12 Expert took ${elapsed}ms, budget ${BUDGET_MILLIS}ms")
     }
 
@@ -29,9 +29,10 @@ class SudokuGenerationCostTest {
     fun everySizeAndDifficultyStaysWithinBudget() {
         for (size in BoardSize.entries) {
             for (difficulty in Difficulty.entries) {
-                val elapsed = measureTimeMillis {
-                    SudokuGenerator.generate(size, difficulty, Random(7))
-                }
+                val elapsed =
+                    measureTimeMillis {
+                        SudokuGenerator.generate(size, difficulty, Random(7))
+                    }
                 assertTrue(
                     elapsed < BUDGET_MILLIS,
                     "${size.name}/${difficulty.name} took ${elapsed}ms, budget ${BUDGET_MILLIS}ms",

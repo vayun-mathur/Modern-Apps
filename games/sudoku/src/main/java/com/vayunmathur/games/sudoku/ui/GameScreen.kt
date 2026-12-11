@@ -5,7 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -40,7 +40,7 @@ fun GameScreen(
 
     // A confirmation dialog or the result overlay covers the board, so the clock stops for them
     // too: time spent deciding whether to give up is not time spent solving.
-    var dialogShown by remember { mutableStateOf(false) }
+    var dialogShown by rememberSaveable { mutableStateOf(false) }
     val game = uiState.game
     val running = game != null && !game.isWon && !game.isGameOver && !dialogShown
     GameClock(running = running, onTick = viewModel::incrementTimer)

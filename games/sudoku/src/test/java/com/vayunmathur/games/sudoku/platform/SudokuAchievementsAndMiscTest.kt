@@ -19,18 +19,25 @@ import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 class SudokuAchievementsAndMiscTest {
-
     private val context: Context get() = ApplicationProvider.getApplicationContext()
     private lateinit var stats: SudokuStatsRepository
 
     @BeforeTest
     fun setUp() {
-        context.getSharedPreferences("sudoku_stats", Context.MODE_PRIVATE).edit().clear().commit()
+        context
+            .getSharedPreferences("sudoku_stats", Context.MODE_PRIVATE)
+            .edit()
+            .clear()
+            .commit()
         stats = SudokuStatsRepository(context)
     }
 
     private fun manager(): SudokuAchievementsManager {
-        val json = context.assets.open("achievements.json").bufferedReader().readText()
+        val json =
+            context.assets
+                .open("achievements.json")
+                .bufferedReader()
+                .readText()
         return SudokuAchievementsManager(context, json, stats)
     }
 
@@ -84,8 +91,15 @@ class SudokuAchievementsAndMiscTest {
     @Test
     fun noopActionsDoNothing() {
         val actions = SudokuActions.Noop
-        actions.selectCell(1); actions.enterDigit(1); actions.clearCell()
-        actions.toggleNotesMode(); actions.hint(); actions.undo(); actions.restart(); actions.playAgain(); actions.giveUp()
+        actions.selectCell(1)
+        actions.enterDigit(1)
+        actions.clearCell()
+        actions.toggleNotesMode()
+        actions.hint()
+        actions.undo()
+        actions.restart()
+        actions.playAgain()
+        actions.giveUp()
         // Reaching here without effect or crash is the contract; state is the caller's.
         assertTrue(actions === SudokuActions.Noop)
     }

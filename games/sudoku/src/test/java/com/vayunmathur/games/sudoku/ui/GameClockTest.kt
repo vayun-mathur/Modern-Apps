@@ -31,7 +31,6 @@ import kotlin.test.assertEquals
 /** The 1 Hz clock only ticks while the screen is resumed, running, and not covered by a dialog. */
 @RunWith(RobolectricTestRunner::class)
 class GameClockTest {
-
     @get:Rule val rule = createComposeRule()
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()
 
@@ -96,7 +95,9 @@ class GameClockTest {
         rule.onNodeWithText(ctx.getString(com.vayunmathur.library.ui.R.string.cancel)).performClick()
         rule.waitForIdle()
         assertEquals(false, reports.last(), "dismissing it resumes the clock")
-        rule.onAllNodesWithText(ctx.getString(R.string.confirm_give_up_title)).fetchSemanticsNodes()
+        rule
+            .onAllNodesWithText(ctx.getString(R.string.confirm_give_up_title))
+            .fetchSemanticsNodes()
             .let { assertEquals(0, it.size) }
     }
 }

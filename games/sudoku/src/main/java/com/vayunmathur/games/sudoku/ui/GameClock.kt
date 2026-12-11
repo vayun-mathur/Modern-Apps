@@ -20,7 +20,10 @@ import kotlinx.coroutines.delay
  * favour.
  */
 @Composable
-internal fun GameClock(running: Boolean, onTick: () -> Unit) {
+internal fun GameClock(
+    running: Boolean,
+    onTick: () -> Unit,
+) {
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val ticking = running && lifecycleState.isAtLeast(Lifecycle.State.RESUMED)
     val tick by rememberUpdatedState(onTick)
