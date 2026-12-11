@@ -14,14 +14,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import com.vayunmathur.education.R
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 import kotlin.math.hypot
@@ -47,6 +50,7 @@ fun TracingCanvas(
     var tracedLength by remember(glyph) { mutableFloatStateOf(0f) }
     var fired by remember(glyph) { mutableStateOf(false) }
     val inkColor = MaterialTheme.colorScheme.primary
+    val canvasDesc = stringResource(R.string.trace_glyph, glyph)
 
     Box(modifier, contentAlignment = Alignment.Center) {
         Text(
@@ -57,6 +61,7 @@ fun TracingCanvas(
         Canvas(
             Modifier
                 .fillMaxSize()
+                .semantics { contentDescription = canvasDesc }
                 .pointerInput(glyph, enabled) {
                     if (!enabled) return@pointerInput
                     detectDragGestures(

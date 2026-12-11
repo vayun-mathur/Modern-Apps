@@ -6,7 +6,7 @@ import com.vayunmathur.education.domain.ModuleType
 import com.vayunmathur.education.domain.Question
 import com.vayunmathur.education.domain.Subject
 
-/**
+/*
  * The UI contract between [EducationViewModel] plus the back stack and the handful of
  * screens the store listing is captured from.
  *
@@ -19,15 +19,22 @@ import com.vayunmathur.education.domain.Subject
  * screen still takes the ViewModel directly; splitting all eighteen of them would be a
  * large change for no benefit.
  *
- * It lives in `util` rather than `ui` so the dependency runs one way: `ui` depends on
- * `util`, and the ViewModel never depends on the screens.
+ * It lives in `platform` rather than `ui` so the dependency runs one way: `ui` depends on
+ * `platform`, and the ViewModel never depends on the screens.
  */
 
 /** A course as the catalog lists it — the card shows nothing but these three fields. */
-data class HomeCourse(val id: String, val title: String, val unitCount: Int)
+data class HomeCourse(
+    val id: String,
+    val title: String,
+    val unitCount: Int,
+)
 
 /** One subject's slice of the catalog. */
-data class HomeSection(val subject: Subject, val courses: List<HomeCourse>)
+data class HomeSection(
+    val subject: Subject,
+    val courses: List<HomeCourse>,
+)
 
 /** A parent-set deadline, already resolved to the title of the module it points at. */
 data class HomeDeadline(
@@ -54,8 +61,11 @@ data class HomeUiState(
  */
 interface HomeActions {
     fun openBadges() {}
+
     fun openParentArea() {}
+
     fun openCourse(courseId: String) {}
+
     fun openDeadline(deadline: HomeDeadline) {}
 
     /** Provides the no-op [HomeActions] implementation used by previews. */
@@ -91,7 +101,9 @@ data class CourseUiState(
 /** Course callbacks. Same no-op-default arrangement as [HomeActions]. */
 interface CourseActions {
     fun navigateUp() {}
+
     fun openUnit(unitId: String) {}
+
     fun openExercise(exerciseId: String) {}
 
     /** Provides the no-op [CourseActions] implementation used by previews. */
@@ -116,7 +128,11 @@ data class QuizUiState(
  */
 interface QuizActions {
     fun navigateUp() {}
-    fun finish(questions: List<Question>, answers: Map<String, Answer?>) {}
+
+    fun finish(
+        questions: List<Question>,
+        answers: Map<String, Answer?>,
+    ) {}
 
     /** Provides the no-op [QuizActions] implementation used by previews. */
     companion object {

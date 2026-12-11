@@ -155,42 +155,79 @@ data class TracingQuestion(
     override val difficulty: Int = 1,
 ) : Question
 
-// --- Answers (UI-side, not serialized) -------------------------------------
+// --- Answers (UI-side, serialized for SavedState survival) ------------------
 
 /** A learner's answer to a [Question], produced by the quiz UI. */
+@Serializable
 sealed interface Answer
 
 /** Answer selecting the single choice at [index]. */
-data class ChoiceAnswer(val index: Int) : Answer
+@Serializable
+@SerialName("choice")
+data class ChoiceAnswer(
+    val index: Int,
+) : Answer
+
 /** Answer selecting the set of choices at [indices]. */
-data class MultiChoiceAnswer(val indices: Set<Int>) : Answer
+@Serializable
+@SerialName("multi_choice")
+data class MultiChoiceAnswer(
+    val indices: Set<Int>,
+) : Answer
+
 /** Answer supplying the numeric [value]. */
-data class NumericAnswer(val value: Double) : Answer
+@Serializable
+@SerialName("numeric")
+data class NumericAnswer(
+    val value: Double,
+) : Answer
+
 /** Answer supplying the free-text [text]. */
-data class TextAnswer(val text: String) : Answer
+@Serializable
+@SerialName("text")
+data class TextAnswer(
+    val text: String,
+) : Answer
 
 /** [order] holds the original item indices in the sequence the learner placed them. */
-data class OrderingAnswer(val order: List<Int>) : Answer
+@Serializable
+@SerialName("ordering")
+data class OrderingAnswer(
+    val order: List<Int>,
+) : Answer
 
 /** [rightForLeft][i] is the chosen right index for left item i. */
-data class MatchingAnswer(val rightForLeft: List<Int>) : Answer
+@Serializable
+@SerialName("matching")
+data class MatchingAnswer(
+    val rightForLeft: List<Int>,
+) : Answer
 
 /** The child completed a tracing gesture (no-penalty). */
+@Serializable
+@SerialName("trace")
 data object TraceAnswer : Answer
 
 /** True if [answer] correctly satisfies this question. */
-fun Question.isCorrect(answer: Answer?): Boolean = when (this) {
-    is MultipleChoiceQuestion -> answer is ChoiceAnswer && answer.index == correctIndex
-    is MultipleSelectQuestion -> answer is MultiChoiceAnswer && answer.indices == correctIndices.toSet()
-    is NumericQuestion -> answer is NumericAnswer &&
-        answer.value.isFinite() &&
-        this.answer.isFinite() &&
-        tolerance >= 0.0 &&
-        abs(answer.value - this.answer) <= tolerance
-    is ShortTextQuestion -> answer is TextAnswer && acceptedAnswers.any {
-        it.trim().equals(answer.text.trim(), ignoreCase = !caseSensitive)
+fun Question.isCorrect(answer: Answer?): Boolean =
+    when (this) {
+        is MultipleChoiceQuestion -> answer is ChoiceAnswer && answer.index == correctIndex
+        is MultipleSelectQuestion -> answer is MultiChoiceAnswer && answer.indices == correctIndices.toSet()
+        is NumericQuestion -> matchesAnswer(answer)
+        is ShortTextQuestion -> matchesAnswer(answer)
+        is OrderingQuestion -> answer is OrderingAnswer && answer.order == items.indices.toList()
+        is MatchingQuestion -> answer is MatchingAnswer && answer.rightForLeft == correctRightForLeft
+        is TracingQuestion -> answer is TraceAnswer
     }
-    is OrderingQuestion -> answer is OrderingAnswer && answer.order == items.indices.toList()
-    is MatchingQuestion -> answer is MatchingAnswer && answer.rightForLeft == correctRightForLeft
-    is TracingQuestion -> answer is TraceAnswer
+
+private fun NumericQuestion.matchesAnswer(answer: Answer?): Boolean {
+    if (answer !is NumericAnswer) return false
+    if (!answer.value.isFinite() || !this.answer.isFinite() || tolerance < 0.0) return false
+    return abs(answer.value - this.answer) <= tolerance
+}
+
+private fun ShortTextQuestion.matchesAnswer(answer: Answer?): Boolean {
+    if (answer !is TextAnswer) return false
+    val candidate = answer.text.trim()
+    return acceptedAnswers.any { it.trim().equals(candidate, ignoreCase = !caseSensitive) }
 }

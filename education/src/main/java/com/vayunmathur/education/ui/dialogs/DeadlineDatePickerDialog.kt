@@ -2,12 +2,21 @@ package com.vayunmathur.education.ui.dialogs
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
+import com.vayunmathur.education.Route
+import com.vayunmathur.education.domain.ModuleType
+import com.vayunmathur.education.platform.EducationViewModel
 import com.vayunmathur.library.ui.DatePicker
 import com.vayunmathur.library.ui.DatePickerDialog
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.rememberDatePickerState
+import com.vayunmathur.library.util.NavBackStack
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Instant
 import com.vayunmathur.library.ui.R as UiR
 
 /**
@@ -26,6 +35,41 @@ fun DeadlineDatePickerDialog(
         initialDateMillis = initialDateMillis,
         onConfirm = onConfirm,
         onDismiss = onDismiss,
+    )
+}
+
+/** Route entry binding [EducationViewModel] and [backStack] to [DeadlineDatePickerDialog]. */
+@Composable
+internal fun UnitDeadlineDatePickerDialog(
+    backStack: NavBackStack<Route>,
+    viewModel: EducationViewModel,
+    unitId: String,
+) {
+    val existingMillis =
+        viewModel
+            .deadlineFor(ModuleType.UNIT, unitId)
+            ?.dueEpochDay
+            ?.let { day ->
+                runCatching {
+                    LocalDate
+                        .fromEpochDays(day)
+                        .atStartOfDayIn(TimeZone.UTC)
+                        .toEpochMilliseconds()
+                }.getOrNull()
+            }
+    DeadlineDatePickerDialog(
+        initialDateMillis = existingMillis,
+        onConfirm = { ms ->
+            val day =
+                Instant
+                    .fromEpochMilliseconds(ms)
+                    .toLocalDateTime(TimeZone.UTC)
+                    .date
+                    .toEpochDays()
+            viewModel.setDeadline(ModuleType.UNIT, unitId, day)
+            backStack.pop()
+        },
+        onDismiss = { backStack.pop() },
     )
 }
 

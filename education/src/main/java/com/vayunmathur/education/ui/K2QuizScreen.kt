@@ -16,13 +16,18 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -38,6 +43,7 @@ import com.vayunmathur.education.platform.LocalNarrator
 import com.vayunmathur.education.platform.QuizActions
 import com.vayunmathur.education.platform.QuizUiState
 import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.FadeVisibility
 import com.vayunmathur.library.ui.IconButton
@@ -57,14 +63,18 @@ import kotlinx.coroutines.delay
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun K2QuizScreen(state: QuizUiState, actions: QuizActions) {
+fun K2QuizScreen(
+    state: QuizUiState,
+    actions: QuizActions,
+) {
     val narrator = LocalNarrator.current
     val questions = state.questions
+    val questionKeys = remember(questions) { questions.map { it.id } }
 
-    val answers = remember(questions) { mutableStateMapOf<String, Answer?>() }
-    var index by remember(questions) { mutableIntStateOf(0) }
-    var celebrating by remember(questions) { mutableStateOf(false) }
-    var wrongIndex by remember(questions) { mutableIntStateOf(-1) }
+    val answers = rememberSaveable(questionKeys, saver = answerMapSaver()) { mutableStateMapOfAnswers() }
+    var index by rememberSaveable(questionKeys) { mutableIntStateOf(0) }
+    var celebrating by remember(questionKeys) { mutableStateOf(false) }
+    var wrongIndex by remember(questionKeys) { mutableIntStateOf(-1) }
 
     AppScaffold(
         title = "",
@@ -75,7 +85,8 @@ fun K2QuizScreen(state: QuizUiState, actions: QuizActions) {
             return@AppScaffold
         }
 
-        val question = questions[index]
+        val safeIndex = index.coerceIn(0, questions.lastIndex)
+        val question = questions[safeIndex]
 
         LaunchedEffect(question.id) {
             wrongIndex = -1
@@ -86,8 +97,8 @@ fun K2QuizScreen(state: QuizUiState, actions: QuizActions) {
             if (celebrating) {
                 delay(1400)
                 celebrating = false
-                if (index < questions.lastIndex) {
-                    index++
+                if (safeIndex < questions.lastIndex) {
+                    index = safeIndex + 1
                 } else {
                     actions.finish(questions, answers)
                 }
@@ -100,60 +111,79 @@ fun K2QuizScreen(state: QuizUiState, actions: QuizActions) {
             celebrating = true
         }
 
+        val readAloudDesc = stringResource(R.string.read_aloud)
         Box(
             Modifier
                 .fillMaxSize()
                 .padding(padding),
         ) {
-            val scrollable = question is MultipleChoiceQuestion
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .then(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier)
-                    .padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(24.dp),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        question.prompt.text,
-                        style = MaterialTheme.typography.headlineSmall,
-                        modifier = Modifier.weight(1f),
-                    )
-                    IconButton(onClick = { narrator?.narrate(question.prompt.text, question.prompt.audioRef) }) {
-                        Text("🔊", fontSize = 28.sp)
+            DesktopMaxWidthContainer {
+                val scrollable = question is MultipleChoiceQuestion
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .then(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                        .padding(24.dp),
+                    verticalArrangement = Arrangement.spacedBy(24.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            question.prompt.text,
+                            style = MaterialTheme.typography.headlineSmall,
+                            modifier = Modifier.weight(1f),
+                        )
+                        IconButton(
+                            onClick = { narrator?.narrate(question.prompt.text, question.prompt.audioRef) },
+                            modifier = Modifier.semantics { contentDescription = readAloudDesc },
+                        ) {
+                            Text("🔊", fontSize = 28.sp, modifier = Modifier.clearAndSetSemantics {})
+                        }
                     }
-                }
 
-                // Per-question identity (as in the Scholar QuizScreen): the
-                // input composables keep interaction state that must not leak
-                // into the next question, or it can neither render fresh nor
-                // ever complete.
-                key(question.id) {
-                when (question) {
-                    is MultipleChoiceQuestion -> K2Choices(
-                        question = question,
-                        wrongIndex = wrongIndex,
-                        enabled = !celebrating,
-                        onChoose = { i ->
-                            narrator?.speak(question.choices[i].text)
-                            if (i == question.correctIndex) complete(ChoiceAnswer(i)) else wrongIndex = i
-                        },
-                    )
-                    is TracingQuestion -> TracingCanvas(
-                        glyph = question.glyph,
-                        enabled = !celebrating,
-                        onTraced = { complete(TraceAnswer) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(320.dp),
-                    )
-                    is MatchingQuestion -> K2DragMatch(
-                        question = question,
-                        enabled = !celebrating,
-                        onSolved = { complete(MatchingAnswer(question.correctRightForLeft)) },
-                    )
-                    else -> {}
-                }
+                    // Per-question identity (as in the Scholar QuizScreen): the
+                    // input composables keep interaction state that must not leak
+                    // into the next question, or it can neither render fresh nor
+                    // ever complete.
+                    key(question.id) {
+                        when (question) {
+                            is MultipleChoiceQuestion ->
+                                K2Choices(
+                                    question = question,
+                                    wrongIndex = wrongIndex,
+                                    enabled = !celebrating,
+                                    onChoose = { i ->
+                                        narrator?.speak(
+                                            question.choices
+                                                .getOrNull(i)
+                                                ?.text
+                                                .orEmpty(),
+                                        )
+                                        if (i == question.correctIndex) {
+                                            complete(ChoiceAnswer(i))
+                                        } else {
+                                            wrongIndex = i
+                                        }
+                                    },
+                                )
+                            is TracingQuestion ->
+                                TracingCanvas(
+                                    glyph = question.glyph,
+                                    enabled = !celebrating,
+                                    onTraced = { complete(TraceAnswer) },
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .height(320.dp),
+                                )
+                            is MatchingQuestion ->
+                                K2DragMatch(
+                                    question = question,
+                                    enabled = !celebrating,
+                                    onSolved = { complete(MatchingAnswer(question.correctRightForLeft)) },
+                                )
+                            else -> {}
+                        }
+                    }
                 }
             }
 
@@ -161,11 +191,12 @@ fun K2QuizScreen(state: QuizUiState, actions: QuizActions) {
                 Box(
                     Modifier
                         .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.92f)),
+                        .background(MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.92f))
+                        .semantics { liveRegion = LiveRegionMode.Polite },
                     contentAlignment = Alignment.Center,
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("🎉", fontSize = 96.sp)
+                        Text("🎉", fontSize = 96.sp, modifier = Modifier.clearAndSetSemantics {})
                         Text(
                             stringResource(R.string.great_job),
                             style = MaterialTheme.typography.headlineMedium,

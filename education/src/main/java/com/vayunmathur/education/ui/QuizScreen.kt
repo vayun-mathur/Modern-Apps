@@ -7,6 +7,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -44,11 +45,15 @@ fun QuizScreen(
     initialAnswers: Map<String, Answer?> = emptyMap(),
 ) {
     val questions = state.questions
+    val questionKeys = remember(questions) { questions.map { it.id } }
 
-    val answers = remember(questions) { mutableStateMapOfAnswers().apply { putAll(initialAnswers) } }
-    var index by remember(questions) { mutableIntStateOf(initialIndex) }
-    var checked by remember(questions) { mutableStateOf(initialChecked) }
-    var hintsShown by remember(questions) { mutableIntStateOf(0) }
+    val answers =
+        rememberSaveable(questionKeys, saver = answerMapSaver()) {
+            mutableStateMapOfAnswers().apply { putAll(initialAnswers) }
+        }
+    var index by rememberSaveable(questionKeys) { mutableIntStateOf(initialIndex) }
+    var checked by rememberSaveable(questionKeys) { mutableStateOf(initialChecked) }
+    var hintsShown by rememberSaveable(questionKeys) { mutableIntStateOf(0) }
 
     if (questions.isEmpty()) {
         AppScaffold(
@@ -60,7 +65,8 @@ fun QuizScreen(
         return
     }
 
-    val question = questions[index]
+    val safeIndex = index.coerceIn(0, questions.lastIndex)
+    val question = questions[safeIndex]
     val currentAnswer = answers[question.id]
 
     DetailScaffold(
@@ -68,11 +74,11 @@ fun QuizScreen(
         onNavigateBack = { actions.navigateUp() },
     ) {
         LinearProgressIndicator(
-            progress = { (index + 1f) / questions.size },
+            progress = { (safeIndex + 1f) / questions.size },
             modifier = Modifier.fillMaxWidth(),
         )
         Text(
-            stringResource(R.string.question_of, index + 1, questions.size),
+            stringResource(R.string.question_of, safeIndex + 1, questions.size),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -110,10 +116,10 @@ fun QuizScreen(
                 enabled = currentAnswer != null,
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(stringResource(R.string.check)) }
-        } else if (index < questions.lastIndex) {
+        } else if (safeIndex < questions.lastIndex) {
             Button(
                 onClick = {
-                    index++
+                    index = safeIndex + 1
                     checked = false
                     hintsShown = 0
                 },

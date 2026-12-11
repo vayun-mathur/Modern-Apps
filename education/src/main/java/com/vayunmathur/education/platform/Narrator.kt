@@ -3,12 +3,12 @@ package com.vayunmathur.education.platform
 import android.content.Context
 import android.media.MediaPlayer
 import android.speech.tts.TextToSpeech
-import com.vayunmathur.library.log.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
+import com.vayunmathur.library.log.Log
 import java.util.Locale
 
 /**
@@ -20,28 +20,45 @@ import java.util.Locale
  * one is provided and present, falling back to TTS of the text otherwise — so
  * content authors can drop in recorded audio without any code change.
  */
-class Narrator(context: Context) {
+class Narrator(
+    context: Context,
+) {
     private val appContext = context.applicationContext
+    private val playerLock = Any()
+
+    @Volatile
     private var ready = false
+
+    @Volatile
+    private var shutDown = false
+
     private var player: MediaPlayer? = null
-    private val tts: TextToSpeech = TextToSpeech(appContext) { status ->
-        if (status == TextToSpeech.SUCCESS) {
-            tts.language = Locale.getDefault()
-            ready = true
+    private val tts: TextToSpeech =
+        TextToSpeech(appContext) { status ->
+            if (shutDown) return@TextToSpeech
+            if (status == TextToSpeech.SUCCESS) {
+                runCatching { tts.language = Locale.getDefault() }
+                    .onSuccess { ready = true }
+                    .onFailure { Log.status(TAG, "could not set TTS language", it) }
+            }
         }
-    }
 
     /** Narrate [text], preferring a bundled clip at `assets/audio/<audioRef>`. */
-    fun narrate(text: String, audioRef: String? = null) {
+    fun narrate(
+        text: String,
+        audioRef: String? = null,
+    ) {
+        if (shutDown) return
         stop()
         if (audioRef != null && playAsset("audio/$audioRef")) return
         speak(text)
     }
 
     fun speak(text: String) {
-        if (ready && text.isNotBlank()) {
+        if (shutDown || !ready || text.isBlank()) return
+        runCatching {
             tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, text.hashCode().toString())
-        }
+        }.onFailure { Log.status(TAG, "TTS speak failed", it) }
     }
 
     // Broad catch is deliberate: asset reads and MediaPlayer setup throw undocumented
@@ -54,31 +71,57 @@ class Narrator(context: Context) {
                 val created = MediaPlayer()
                 mp = created
                 created.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
-                created.setOnCompletionListener {
-                    if (player === it) player = null
-                    it.release()
+                created.setOnCompletionListener { finished ->
+                    synchronized(playerLock) {
+                        if (player === finished) player = null
+                    }
+                    runCatching { finished.release() }
                 }
                 created.prepare()
                 created.start()
-                player?.release()
-                player = created
+                val previous =
+                    synchronized(playerLock) {
+                        val prev = player
+                        player = created
+                        prev
+                    }
+                if (previous != null) {
+                    runCatching { previous.stop() }
+                    runCatching { previous.release() }
+                }
             }
             true
         } catch (e: Exception) {
-            if (mp != null && player !== mp) runCatching { mp.release() }
+            val active = synchronized(playerLock) { player }
+            if (mp != null && active !== mp) runCatching { mp.release() }
             Log.status(TAG, "could not play bundled clip $path", e)
             false
         }
     }
 
     fun stop() {
-        if (ready) tts.stop()
-        player?.let { runCatching { it.stop() }; it.release() }
-        player = null
+        if (ready && !shutDown) {
+            runCatching { tts.stop() }
+                .onFailure { Log.status(TAG, "TTS stop failed", it) }
+        }
+        val current =
+            synchronized(playerLock) {
+                val prev = player
+                player = null
+                prev
+            }
+        if (current != null) {
+            runCatching { current.stop() }
+            runCatching { current.release() }
+        }
     }
+
     fun shutdown() {
+        shutDown = true
+        ready = false
         stop()
-        tts.shutdown()
+        runCatching { tts.shutdown() }
+            .onFailure { Log.status(TAG, "TTS shutdown failed", it) }
     }
 
     private companion object {

@@ -25,6 +25,7 @@ import com.vayunmathur.education.domain.ModuleType
 import com.vayunmathur.education.platform.EducationViewModel
 import com.vayunmathur.education.platform.pushChain
 import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.ElevatedCard
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.FilledTonalButton
@@ -35,7 +36,11 @@ import com.vayunmathur.library.util.sharedText
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun UnitPage(backStack: NavBackStack<Route>, viewModel: EducationViewModel, unitId: String) {
+fun UnitPage(
+    backStack: NavBackStack<Route>,
+    viewModel: EducationViewModel,
+    unitId: String,
+) {
     val progress by viewModel.progress.collectAsStateWithLifecycle()
     val content = viewModel.content
     val unit = content.unit(unitId)
@@ -51,16 +56,17 @@ fun UnitPage(backStack: NavBackStack<Route>, viewModel: EducationViewModel, unit
         title = unit.title,
         titleModifier = Modifier.sharedText("education-unit-title-${unit.id}"),
         deadlineEpochDay = viewModel.deadlineFor(ModuleType.UNIT, unit.id)?.dueEpochDay,
-        lessons = unit.lessons.map { lesson ->
-            val skills = lesson.exercise?.let { content.skillIdsOf(it) } ?: emptyList()
-            UnitLessonUi(
-                id = lesson.id,
-                title = lesson.title,
-                videoCount = lesson.videos.size,
-                hasExercise = lesson.exercise != null,
-                stars = averageStars(skills, progress),
-            )
-        },
+        lessons =
+            unit.lessons.map { lesson ->
+                val skills = lesson.exercise?.let { content.skillIdsOf(it) } ?: emptyList()
+                UnitLessonUi(
+                    id = lesson.id,
+                    title = lesson.title,
+                    videoCount = lesson.videos.size,
+                    hasExercise = lesson.exercise != null,
+                    stars = averageStars(skills, progress),
+                )
+            },
         quizTitle = unit.quiz?.title,
         onNavigateBack = { backStack.pop() },
         onLessonClick = { lessonId -> backStack.pushChain(Route.LessonScreen(lessonId)) },
@@ -101,68 +107,75 @@ internal fun UnitScreenContent(
         },
         onNavigateBack = onNavigateBack,
     ) { padding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-            contentPadding = PaddingValues(vertical = 8.dp),
-        ) {
-            deadlineEpochDay?.let { day ->
-                item {
-                    Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                        DeadlineChip(day)
+        DesktopMaxWidthContainer(Modifier.padding(padding)) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(vertical = 8.dp),
+            ) {
+                deadlineEpochDay?.let { day ->
+                    item {
+                        Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                            DeadlineChip(day)
+                        }
                     }
                 }
-            }
-            items(lessons, key = { it.id }) { lesson ->
-                ElevatedCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 4.dp)
-                        .clickable { onLessonClick(lesson.id) },
-                ) {
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                items(lessons, key = { it.id }) { lesson ->
+                    ElevatedCard(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 4.dp)
+                                .clickable { onLessonClick(lesson.id) },
                     ) {
-                        Column(Modifier.weight(1f)) {
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    lesson.title,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.sharedText("education-lesson-title-${lesson.id}"),
+                                )
+                                val videoText =
+                                    pluralStringResource(
+                                        R.plurals.video_count,
+                                        lesson.videoCount,
+                                        lesson.videoCount,
+                                    )
+                                val exerciseSuffix = if (lesson.hasExercise) stringResource(R.string.exercise) else ""
+                                Text(
+                                    videoText + exerciseSuffix,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            StarRow(lesson.stars)
+                        }
+                    }
+                }
+                quizTitle?.let { quizLabel ->
+                    item {
+                        FilledTonalButton(
+                            onClick = onQuizClick,
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(16.dp),
+                        ) {
                             Text(
-                                lesson.title,
-                                style = MaterialTheme.typography.titleMedium,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.sharedText("education-lesson-title-${lesson.id}"),
-                            )
-                            val videoText = pluralStringResource(R.plurals.video_count, lesson.videoCount, lesson.videoCount)
-                            val exerciseSuffix = if (lesson.hasExercise) stringResource(R.string.exercise) else ""
-                            Text(
-                                videoText + exerciseSuffix,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                quizLabel.ifBlank { stringResource(R.string.unit_quiz) },
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
-                        StarRow(lesson.stars)
-                    }
-                }
-            }
-            quizTitle?.let { quizLabel ->
-                item {
-                    FilledTonalButton(
-                        onClick = onQuizClick,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                    ) {
-                        Text(
-                            quizLabel.ifBlank { stringResource(R.string.unit_quiz) },
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
                     }
                 }
             }

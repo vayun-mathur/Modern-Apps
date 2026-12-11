@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -34,6 +35,7 @@ import com.vayunmathur.education.platform.pushChain
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.CardDefaults
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.FilledTonalButton
 import com.vayunmathur.library.ui.MaterialTheme
@@ -43,12 +45,17 @@ import com.vayunmathur.library.util.sharedText
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ExplorerCoursePage(backStack: NavBackStack<Route>, viewModel: EducationViewModel, courseId: String) {
+fun ExplorerCoursePage(
+    backStack: NavBackStack<Route>,
+    viewModel: EducationViewModel,
+    courseId: String,
+) {
     val progress by viewModel.progress.collectAsStateWithLifecycle()
     val content = viewModel.content
     val course = content.course(courseId)
-    val accent = course?.let { subjectColors(it.subject) }
-        ?: SubjectColors(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
+    val accent =
+        course?.let { subjectColors(it.subject) }
+            ?: SubjectColors(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
 
     AppScaffold(
         title = {
@@ -56,9 +63,10 @@ fun ExplorerCoursePage(backStack: NavBackStack<Route>, viewModel: EducationViewM
                 course?.title ?: stringResource(R.string.topic),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = course
-                    ?.let { Modifier.sharedText("education-course-title-${it.id}") }
-                    ?: Modifier,
+                modifier =
+                    course
+                        ?.let { Modifier.sharedText("education-course-title-${it.id}") }
+                        ?: Modifier,
             )
         },
         onNavigateBack = { backStack.pop() },
@@ -69,42 +77,45 @@ fun ExplorerCoursePage(backStack: NavBackStack<Route>, viewModel: EducationViewM
         }
 
         // The first not-yet-mastered unit is the recommended next step.
-        val nextUnitId = course.units.firstOrNull { u ->
-            averageStars(content.skillIdsOfUnit(u), progress) < 3
-        }?.id
+        val nextUnitId =
+            course.units
+                .firstOrNull { u ->
+                    averageStars(content.skillIdsOfUnit(u), progress) < EducationViewModel.MAX_STARS
+                }?.id
 
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-            contentPadding = PaddingValues(vertical = 12.dp),
-        ) {
-            itemsIndexed(course.units) { index, unit ->
-                val stars = averageStars(content.skillIdsOfUnit(unit), progress)
-                val deadline = viewModel.deadlineFor(ModuleType.UNIT, unit.id)
-                PathNode(
-                    number = index + 1,
-                    unit = unit,
-                    stars = stars,
-                    accent = accent,
-                    isNext = unit.id == nextUnitId,
-                    dueEpochDay = deadline?.dueEpochDay,
-                    onClick = { backStack.pushChain(Route.UnitScreen(unit.id)) },
-                )
-            }
-            course.challenge?.let { challenge ->
-                item {
-                    FilledTonalButton(
-                        onClick = { backStack.add(Route.Quiz(challenge.id)) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                    ) {
-                        Text(
-                            challenge.title.ifBlank { stringResource(R.string.big_challenge) },
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+        DesktopMaxWidthContainer(Modifier.padding(padding)) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(vertical = 12.dp),
+            ) {
+                itemsIndexed(course.units, key = { _, unit -> unit.id }) { index, unit ->
+                    val stars = averageStars(content.skillIdsOfUnit(unit), progress)
+                    val deadline = viewModel.deadlineFor(ModuleType.UNIT, unit.id)
+                    PathNode(
+                        number = index + 1,
+                        unit = unit,
+                        stars = stars,
+                        accent = accent,
+                        isNext = unit.id == nextUnitId,
+                        dueEpochDay = deadline?.dueEpochDay,
+                        onClick = { backStack.pushChain(Route.UnitScreen(unit.id)) },
+                    )
+                }
+                course.challenge?.let { challenge ->
+                    item {
+                        FilledTonalButton(
+                            onClick = { backStack.add(Route.Quiz(challenge.id)) },
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(16.dp),
+                        ) {
+                            Text(
+                                challenge.title.ifBlank { stringResource(R.string.big_challenge) },
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                 }
             }
@@ -122,7 +133,7 @@ private fun PathNode(
     dueEpochDay: Long?,
     onClick: () -> Unit,
 ) {
-    val mastered = stars >= 3
+    val mastered = stars >= EducationViewModel.MAX_STARS
     Row(
         Modifier
             .fillMaxWidth()
@@ -134,7 +145,8 @@ private fun PathNode(
             Modifier
                 .size(44.dp)
                 .clip(CircleShape)
-                .background(if (mastered) accent.container else MaterialTheme.colorScheme.surfaceVariant),
+                .background(if (mastered) accent.container else MaterialTheme.colorScheme.surfaceVariant)
+                .clearAndSetSemantics {},
             contentAlignment = Alignment.Center,
         ) {
             Text(
@@ -145,15 +157,17 @@ private fun PathNode(
             )
         }
         Card(
-            modifier = Modifier
-                .weight(1f)
-                .clickable(onClick = onClick),
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .clickable(onClick = onClick),
             shape = RoundedCornerShape(16.dp),
-            colors = if (isNext) {
-                CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-            } else {
-                CardDefaults.cardColors()
-            },
+            colors =
+                if (isNext) {
+                    CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+                } else {
+                    CardDefaults.cardColors()
+                },
         ) {
             Column(Modifier.padding(16.dp)) {
                 if (isNext) {

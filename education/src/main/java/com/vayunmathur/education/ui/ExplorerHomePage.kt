@@ -4,8 +4,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -16,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,6 +26,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -40,128 +44,170 @@ import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconEmojiEvents
 import com.vayunmathur.library.ui.IconSettings
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.ScaffoldSearch
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.NavBackStack
+import com.vayunmathur.library.ui.R as UiR
+
+private val EXPLORER_WIDE_BREAKPOINT = 600.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ExplorerHomePage(backStack: NavBackStack<Route>, viewModel: EducationViewModel) {
+fun ExplorerHomePage(
+    backStack: NavBackStack<Route>,
+    viewModel: EducationViewModel,
+) {
     val learner by viewModel.learner.collectAsStateWithLifecycle()
     val progress by viewModel.progress.collectAsStateWithLifecycle()
     val content = viewModel.content
     val l = learner ?: return
     val band = viewModel.bandOf(l)
 
-    var query by remember { mutableStateOf("") }
+    var query by rememberSaveable { mutableStateOf("") }
 
     // Band-appropriate courses, falling back to everything if none match.
-    val bandCourses = remember(band) {
-        content.coursesForBand(band).ifEmpty { content.courses }
-    }
-    val visibleCourses = remember(bandCourses, query) {
-        val trimmed = query.trim()
-        if (trimmed.isEmpty()) bandCourses
-        else bandCourses.filter { it.title.contains(trimmed, ignoreCase = true) }
-    }
+    val bandCourses =
+        remember(band) {
+            content.coursesForBand(band).ifEmpty { content.courses }
+        }
+    val visibleCourses =
+        remember(bandCourses, query) {
+            val trimmed = query.trim()
+            if (trimmed.isEmpty()) {
+                bandCourses
+            } else {
+                bandCourses.filter { it.title.contains(trimmed, ignoreCase = true) }
+            }
+        }
 
     // Recommended "continue": first unit not yet fully mastered.
-    val continueUnit = remember(bandCourses, progress) {
-        bandCourses.firstNotNullOfOrNull { course ->
-            course.units.firstOrNull { u ->
-                averageStars(content.skillIdsOfUnit(u), progress) < 3
-            }
-        }
-    }
-
-    DetailLazyColumn(
-        title = if (l.name.isBlank()) stringResource(R.string.explore) else stringResource(R.string.hi, l.name),
-        search = ScaffoldSearch(
-            query = query,
-            onQueryChange = { query = it },
-            placeholder = stringResource(UiR.string.search),
-        ),
-        actions = {
-            IconButton(onClick = { backStack.add(Route.Badges) }) {
-                IconEmojiEvents()
-            }
-            IconButton(onClick = { openParentArea(backStack, viewModel) }) { IconSettings() }
-        },
-    ) {
-        item {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                StreakChip(viewModel.currentStreak(l))
-                StarsChip(l.totalStars)
+    val continueUnit =
+        remember(bandCourses, progress) {
+            bandCourses.firstNotNullOfOrNull { course ->
+                course.units.firstOrNull { u ->
+                    averageStars(content.skillIdsOfUnit(u), progress) < EducationViewModel.MAX_STARS
+                }
             }
         }
 
-        continueUnit?.let { unit ->
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val twoColumns = maxWidth >= EXPLORER_WIDE_BREAKPOINT
+        DetailLazyColumn(
+            title = if (l.name.isBlank()) stringResource(R.string.explore) else stringResource(R.string.hi, l.name),
+            search =
+                ScaffoldSearch(
+                    query = query,
+                    onQueryChange = { query = it },
+                    placeholder = stringResource(UiR.string.search),
+                ),
+            actions = {
+                IconButton(onClick = { backStack.add(Route.Badges) }) {
+                    IconEmojiEvents()
+                }
+                IconButton(onClick = { openParentArea(backStack, viewModel) }) { IconSettings() }
+            },
+        ) {
             item {
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { backStack.add(Route.UnitScreen(unit.id)) },
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text(
-                            stringResource(R.string.jump_back_in),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            unit.title,
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                    StreakChip(viewModel.currentStreak(l))
+                    StarsChip(l.totalStars)
+                }
+            }
+
+            continueUnit?.let { unit ->
+                item {
+                    Card(
+                        colors =
+                            CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            ),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable { backStack.add(Route.UnitScreen(unit.id)) },
+                    ) {
+                        Column(Modifier.padding(16.dp)) {
+                            Text(
+                                stringResource(R.string.jump_back_in),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                unit.title,
+                                style = MaterialTheme.typography.titleLarge,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                 }
             }
-        }
 
-        content.subjects.forEach { subject ->
-            val subjectCourses = visibleCourses.filter { it.subject == subject }
-            if (subjectCourses.isNotEmpty()) {
-                item { SectionHeader(stringResource(subject.displayNameRes)) }
-                items(subjectCourses, key = { it.id }) { course ->
-                    ExplorerCourseCard(course) { backStack.pushChain(Route.Course(course.id)) }
+            content.subjects.forEach { subject ->
+                val subjectCourses = visibleCourses.filter { it.subject == subject }
+                if (subjectCourses.isNotEmpty()) {
+                    item { SectionHeader(stringResource(subject.displayNameRes)) }
+                    if (twoColumns) {
+                        val rows = subjectCourses.chunked(2)
+                        items(rows, key = { row -> "explorer-row-${row.first().id}" }) { row ->
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                row.forEach { course ->
+                                    ExplorerCourseCard(
+                                        course = course,
+                                        onClick = { backStack.pushChain(Route.Course(course.id)) },
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                                if (row.size == 1) Box(Modifier.weight(1f))
+                            }
+                        }
+                    } else {
+                        items(subjectCourses, key = { it.id }) { course ->
+                            ExplorerCourseCard(
+                                course = course,
+                                onClick = { backStack.pushChain(Route.Course(course.id)) },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
                 }
             }
-        }
 
-        if (visibleCourses.isEmpty()) {
-            item {
-                Text(
-                    if (query.isNotBlank()) {
-                        stringResource(R.string.no_matching_topics)
-                    } else {
-                        stringResource(R.string.nothing_here_yet_ask_a_grown_up_to_add_l)
-                    },
-                    modifier = Modifier.padding(16.dp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            if (visibleCourses.isEmpty()) {
+                item {
+                    Text(
+                        if (query.isNotBlank()) {
+                            stringResource(R.string.no_matching_topics)
+                        } else {
+                            stringResource(R.string.nothing_here_yet_ask_a_grown_up_to_add_l)
+                        },
+                        modifier = Modifier.padding(16.dp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun ExplorerCourseCard(course: Course, onClick: () -> Unit) {
+private fun ExplorerCourseCard(
+    course: Course,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val colors = subjectColors(course.subject)
     Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
+        modifier = modifier.clickable(onClick = onClick),
         shape = RoundedCornerShape(20.dp),
     ) {
         Row(
@@ -175,7 +221,8 @@ private fun ExplorerCourseCard(course: Course, onClick: () -> Unit) {
                 Modifier
                     .size(48.dp)
                     .clip(CircleShape)
-                    .background(colors.container),
+                    .background(colors.container)
+                    .clearAndSetSemantics {},
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -205,5 +252,7 @@ private fun ExplorerCourseCard(course: Course, onClick: () -> Unit) {
 }
 
 /** Accent pair per subject for the Explorer shell, drawn from the active theme. */
-data class SubjectColors(val container: Color, val onContainer: Color)
-
+data class SubjectColors(
+    val container: Color,
+    val onContainer: Color,
+)

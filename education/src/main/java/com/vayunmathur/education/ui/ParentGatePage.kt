@@ -17,6 +17,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -27,18 +30,21 @@ import com.vayunmathur.education.platform.EducationViewModel
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedTextField
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.util.NavBackStack
+import com.vayunmathur.library.ui.R as UiR
 
 /**
  * PIN gate shown as a dialog. Deliberately trivial for an adult, hard for a
  * young child. On success it replaces itself with the parent page.
  */
 @Composable
-fun ParentGatePage(backStack: NavBackStack<Route>, viewModel: EducationViewModel) {
+fun ParentGatePage(
+    backStack: NavBackStack<Route>,
+    viewModel: EducationViewModel,
+) {
     ParentGateContent(
         onVerify = { pin -> viewModel.verifyPin(pin) },
         onCancel = { backStack.pop() },
@@ -56,6 +62,7 @@ internal fun ParentGateContent(
     onCancel: () -> Unit,
     onSuccess: () -> Unit,
 ) {
+    // Keep PIN in ephemeral memory only — never persist to SavedState.
     var pin by remember { mutableStateOf("") }
     var error by remember { mutableStateOf(false) }
     val submit = {
@@ -86,15 +93,21 @@ internal fun ParentGateContent(
             )
             OutlinedTextField(
                 value = pin,
-                onValueChange = { if (it.length <= 6 && it.all(Char::isDigit)) { pin = it; error = false } },
+                onValueChange = {
+                    if (it.length <= 6 && it.all(Char::isDigit)) {
+                        pin = it
+                        error = false
+                    }
+                },
                 label = { Text(stringResource(R.string.pin)) },
                 singleLine = true,
                 isError = error,
                 visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.NumberPassword,
-                    imeAction = ImeAction.Done,
-                ),
+                keyboardOptions =
+                    KeyboardOptions(
+                        keyboardType = KeyboardType.NumberPassword,
+                        imeAction = ImeAction.Done,
+                    ),
                 keyboardActions = KeyboardActions(onDone = { submit() }),
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -103,6 +116,7 @@ internal fun ParentGateContent(
                     stringResource(R.string.incorrect_pin),
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
             Row(

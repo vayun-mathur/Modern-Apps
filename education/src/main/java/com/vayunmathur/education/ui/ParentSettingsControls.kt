@@ -17,6 +17,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -28,34 +32,39 @@ import com.vayunmathur.education.domain.Grades
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.DropdownMenu
 import com.vayunmathur.library.ui.IconArrowDropDown
-import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconCheck
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.OutlinedTextField
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.SelectableDropdownMenuItem
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.R as UiR
 
 @Composable
-private fun gradeLabel(grade: Int): String = when {
-    grade <= 0 -> stringResource(R.string.grade_kindergarten)
-    else -> stringResource(R.string.grade_number, grade)
-}
+private fun gradeLabel(grade: Int): String =
+    when {
+        grade <= 0 -> stringResource(R.string.grade_kindergarten)
+        else -> stringResource(R.string.grade_number, grade)
+    }
 
 @Composable
-internal fun GradeDropdown(current: Int, onSelect: (Int) -> Unit) {
+internal fun GradeDropdown(
+    current: Int,
+    onSelect: (Int) -> Unit,
+) {
     var expanded by remember { mutableStateOf(false) }
+    val fieldLabel = stringResource(R.string.grade)
+    val selectedText = gradeLabel(current)
     Box(Modifier.fillMaxWidth()) {
         OutlinedTextField(
-            value = gradeLabel(current),
+            value = selectedText,
             onValueChange = {},
             readOnly = true,
-            label = { Text(stringResource(R.string.grade)) },
+            label = { Text(fieldLabel) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
             trailingIcon = {
-                IconButton(onClick = { expanded = true }) {
+                Box(Modifier.clearAndSetSemantics {}) {
                     IconArrowDropDown()
                 }
             },
@@ -64,31 +73,45 @@ internal fun GradeDropdown(current: Int, onSelect: (Int) -> Unit) {
             Grades.all.forEach { g ->
                 SelectableDropdownMenuItem(
                     selected = g == current,
-                    onClick = { onSelect(g); expanded = false },
+                    onClick = {
+                        onSelect(g)
+                        expanded = false
+                    },
                     text = { Text(gradeLabel(g)) },
                     selectedLeadingIcon = { IconCheck() },
                 )
             }
         }
-        Box(Modifier.matchParentSize().clickable { expanded = true })
+        Box(
+            Modifier
+                .matchParentSize()
+                .semantics { contentDescription = "$fieldLabel: $selectedText" }
+                .clickable(role = Role.DropdownList) { expanded = true },
+        )
     }
 }
 
 @Composable
-internal fun BandOverrideDropdown(current: String?, onSelect: (Band?) -> Unit) {
+internal fun BandOverrideDropdown(
+    current: String?,
+    onSelect: (Band?) -> Unit,
+) {
     var expanded by remember { mutableStateOf(false) }
-    val currentLabel = current?.let { runCatching { Band.valueOf(it) }.getOrNull() }
-        ?.let { bandLabel(it) } ?: stringResource(R.string.automatic_by_grade)
+    val fieldLabel = stringResource(R.string.band_override)
+    val currentLabel =
+        current
+            ?.let { runCatching { Band.valueOf(it) }.getOrNull() }
+            ?.let { bandLabel(it) } ?: stringResource(R.string.automatic_by_grade)
     Box(Modifier.fillMaxWidth()) {
         OutlinedTextField(
             value = currentLabel,
             onValueChange = {},
             readOnly = true,
-            label = { Text(stringResource(R.string.band_override)) },
+            label = { Text(fieldLabel) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
             trailingIcon = {
-                IconButton(onClick = { expanded = true }) {
+                Box(Modifier.clearAndSetSemantics {}) {
                     IconArrowDropDown()
                 }
             },
@@ -96,25 +119,41 @@ internal fun BandOverrideDropdown(current: String?, onSelect: (Band?) -> Unit) {
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             SelectableDropdownMenuItem(
                 selected = current == null,
-                onClick = { onSelect(null); expanded = false },
+                onClick = {
+                    onSelect(null)
+                    expanded = false
+                },
                 text = { Text(stringResource(R.string.automatic_by_grade)) },
                 selectedLeadingIcon = { IconCheck() },
             )
             Band.entries.forEach { band ->
                 SelectableDropdownMenuItem(
                     selected = current == band.name,
-                    onClick = { onSelect(band); expanded = false },
+                    onClick = {
+                        onSelect(band)
+                        expanded = false
+                    },
                     text = { Text(bandLabel(band)) },
                     selectedLeadingIcon = { IconCheck() },
                 )
             }
         }
-        Box(Modifier.matchParentSize().clickable { expanded = true })
+        Box(
+            Modifier
+                .matchParentSize()
+                .semantics { contentDescription = "$fieldLabel: $currentLabel" }
+                .clickable(role = Role.DropdownList) { expanded = true },
+        )
     }
 }
 
 @Composable
-internal fun DailyGoalRow(goal: Int, onChange: (Int) -> Unit) {
+internal fun DailyGoalRow(
+    goal: Int,
+    onChange: (Int) -> Unit,
+) {
+    val decreaseDesc = stringResource(R.string.decrease_daily_goal)
+    val increaseDesc = stringResource(R.string.increase_daily_goal)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -128,14 +167,19 @@ internal fun DailyGoalRow(goal: Int, onChange: (Int) -> Unit) {
         OutlinedButton(
             onClick = { onChange((goal - 1).coerceAtLeast(1)) },
             enabled = goal > 1,
+            modifier = Modifier.semantics { contentDescription = decreaseDesc },
         ) { Text("-") }
         Text(goal.toString(), style = MaterialTheme.typography.titleMedium)
-        OutlinedButton(onClick = { onChange(goal + 1) }) { Text("+") }
+        OutlinedButton(
+            onClick = { onChange(goal + 1) },
+            modifier = Modifier.semantics { contentDescription = increaseDesc },
+        ) { Text("+") }
     }
 }
 
 @Composable
 internal fun ChangePinRow(onSetPin: (String) -> Unit) {
+    // Keep PIN in ephemeral memory only — never persist to SavedState.
     var pin by remember { mutableStateOf("") }
     var saved by remember { mutableStateOf(false) }
     val savePin = {
@@ -148,14 +192,20 @@ internal fun ChangePinRow(onSetPin: (String) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         OutlinedTextField(
             value = pin,
-            onValueChange = { if (it.length <= 6 && it.all(Char::isDigit)) { pin = it; saved = false } },
+            onValueChange = {
+                if (it.length <= 6 && it.all(Char::isDigit)) {
+                    pin = it
+                    saved = false
+                }
+            },
             label = { Text(stringResource(R.string.new_pin)) },
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.NumberPassword,
-                imeAction = ImeAction.Done,
-            ),
+            keyboardOptions =
+                KeyboardOptions(
+                    keyboardType = KeyboardType.NumberPassword,
+                    imeAction = ImeAction.Done,
+                ),
             keyboardActions = KeyboardActions(onDone = { savePin() }),
             modifier = Modifier.weight(1f),
         )

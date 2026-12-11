@@ -221,4 +221,33 @@
     <!-- Grade label: Grade with number. %1$d = grade number e.g. 3 -->
     <string name="grade_number">Grade <xliff:g id="number" example="3">%1$d</xliff:g></string>
     <string name="play">Play</string>
+
+    <!-- StarRow: TalkBack description for star mastery row. %1$d = earned, %2$d = max -->
+    <plurals name="stars_of_max">
+        <item quantity="one"><xliff:g id="earned" example="1">%1$d</xliff:g> of <xliff:g id="max" example="1">%2$d</xliff:g> star</item>
+        <item quantity="other"><xliff:g id="earned" example="2">%1$d</xliff:g> of <xliff:g id="max" example="3">%2$d</xliff:g> stars</item>
+    </plurals>
+    <!-- StarsChip / K2 StarJar / K2RewardPage: plural for star count. %1$d = stars -->
+    <plurals name="stars_count">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> star</item>
+        <item quantity="other"><xliff:g id="count" example="12">%1$d</xliff:g> stars</item>
+    </plurals>
+    <!-- K2QuizScreen: Content description for speaker narration button -->
+    <string name="read_aloud">Read aloud</string>
+    <!-- ParentSettingsControls: Content descriptions for daily goal stepper buttons -->
+    <string name="decrease_daily_goal">Decrease daily goal</string>
+    <string name="increase_daily_goal">Increase daily goal</string>
+    <!-- QuizQuestionInputs: Content descriptions for ordering reorder buttons. %1$s = item text -->
+    <string name="move_up_item">Move <xliff:g id="item" example="1">%1$s</xliff:g> up</string>
+    <string name="move_down_item">Move <xliff:g id="item" example="1">%1$s</xliff:g> down</string>
+    <!-- TracingCanvas: Content description for finger-tracing area. %1$s = glyph -->
+    <string name="trace_glyph">Trace <xliff:g id="glyph" example="A">%1$s</xliff:g></string>
+    <!-- BadgesPage: TalkBack state descriptions for badges -->
+    <string name="badge_unlocked">Unlocked</string>
+    <string name="badge_locked">Locked</string>
+    <!-- VideoPlayerPage: Content description for playback seek slider -->
+    <string name="video_seek_bar">Video progress</string>
+    <!-- EducationViewModel: User-facing error messages when Room I/O fails -->
+    <string name="failed_to_save_changes">Could not save changes</string>
+    <string name="failed_to_load_data">Could not load progress</string>
 </resources>

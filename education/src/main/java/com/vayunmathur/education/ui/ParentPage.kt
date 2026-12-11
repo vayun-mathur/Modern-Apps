@@ -12,7 +12,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,6 +30,7 @@ import com.vayunmathur.education.domain.Band
 import com.vayunmathur.education.domain.ModuleType
 import com.vayunmathur.education.platform.EducationViewModel
 import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.IconButton
@@ -42,7 +43,10 @@ import com.vayunmathur.library.util.NavBackStack
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ParentPage(backStack: NavBackStack<Route>, viewModel: EducationViewModel) {
+fun ParentPage(
+    backStack: NavBackStack<Route>,
+    viewModel: EducationViewModel,
+) {
     val learner by viewModel.learner.collectAsStateWithLifecycle()
     val progress by viewModel.progress.collectAsStateWithLifecycle()
     // Must be collected, not just read via deadlineFor(): the deadlines
@@ -64,29 +68,33 @@ fun ParentPage(backStack: NavBackStack<Route>, viewModel: EducationViewModel) {
         streak = viewModel.currentStreak(l),
         totalStars = l.totalStars,
         practiced = progress.values.count { it.stars > 0 },
-        courses = content.courses.map { course ->
-            ParentCourseUi(
-                title = course.title,
-                units = course.units.map { unit ->
-                    val deadline = deadlines.firstOrNull {
-                        it.moduleType == ModuleType.UNIT.name && it.moduleId == unit.id
-                    }
-                    ParentUnitUi(
-                        id = unit.id,
-                        title = unit.title,
-                        deadlineLabel = deadline?.let { formatEpochDay(context, it.dueEpochDay) },
-                    )
-                },
-            )
-        },
+        courses =
+            content.courses.map { course ->
+                ParentCourseUi(
+                    title = course.title,
+                    units =
+                        course.units.map { unit ->
+                            val deadline =
+                                deadlines.firstOrNull {
+                                    it.moduleType == ModuleType.UNIT.name && it.moduleId == unit.id
+                                }
+                            ParentUnitUi(
+                                id = unit.id,
+                                title = unit.title,
+                                deadlineLabel = deadline?.let { formatEpochDay(context, it.dueEpochDay) },
+                            )
+                        },
+                )
+            },
         onNameChange = viewModel::setName,
         onGradeChange = viewModel::setGrade,
         onBandChange = viewModel::setBandOverride,
         onDailyGoalChange = viewModel::setDailyGoal,
         onRemoveDeadline = { unitId ->
-            deadlines.firstOrNull {
-                it.moduleType == ModuleType.UNIT.name && it.moduleId == unitId
-            }?.let { viewModel.removeDeadline(it) }
+            deadlines
+                .firstOrNull {
+                    it.moduleType == ModuleType.UNIT.name && it.moduleId == unitId
+                }?.let { viewModel.removeDeadline(it) }
         },
         onPickDeadline = { unitId -> backStack.add(Route.DeadlineDatePickerDialog(unitId)) },
         onSetPin = viewModel::setPin,
@@ -94,10 +102,17 @@ fun ParentPage(backStack: NavBackStack<Route>, viewModel: EducationViewModel) {
 }
 
 /** One course row-group on the parent screen: a title plus its unit rows. */
-internal data class ParentCourseUi(val title: String, val units: List<ParentUnitUi>)
+internal data class ParentCourseUi(
+    val title: String,
+    val units: List<ParentUnitUi>,
+)
 
 /** One unit row on the parent screen, with its formatted deadline label when set. */
-internal data class ParentUnitUi(val id: String, val title: String, val deadlineLabel: String?)
+internal data class ParentUnitUi(
+    val id: String,
+    val title: String,
+    val deadlineLabel: String?,
+)
 
 /**
  * Stateless parent-screen content: the route entry supplies the learner values,
@@ -128,108 +143,113 @@ internal fun ParentContent(
         title = stringResource(R.string.parent_settings),
         backStack = backStack,
     ) { padding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            // --- Learner ---
-            SectionHeader(stringResource(R.string.learner))
-            var name by remember { mutableStateOf(initialName) }
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it; onNameChange(it) },
-                label = { Text(stringResource(R.string.name)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.PersonName,
-                    imeAction = ImeAction.Done,
-                ),
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            GradeDropdown(current = gradeLevel, onSelect = onGradeChange)
-            BandOverrideDropdown(current = bandOverride, onSelect = onBandChange)
-            Text(
-                stringResource(R.string.active_band, activeBandLabel),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.primary,
-            )
-
-            DailyGoalRow(goal = dailyGoal, onChange = onDailyGoalChange)
-
-            HorizontalDivider()
-
-            // --- Progress ---
-            SectionHeader(stringResource(R.string.progress))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StreakChip(streak)
-                StarsChip(totalStars)
-            }
-            Text(
-                pluralStringResource(R.plurals.skill_stars_earned, practiced, practiced),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-
-            HorizontalDivider()
-
-            // --- Deadlines ---
-            SectionHeader(stringResource(R.string.module_deadlines))
-            courses.forEach { course ->
-                Text(
-                    course.title,
-                    style = MaterialTheme.typography.titleSmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 8.dp),
+        DesktopMaxWidthContainer(Modifier.padding(padding)) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                // --- Learner ---
+                SectionHeader(stringResource(R.string.learner))
+                var name by rememberSaveable { mutableStateOf(initialName) }
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = {
+                        name = it
+                        onNameChange(it)
+                    },
+                    label = { Text(stringResource(R.string.name)) },
+                    singleLine = true,
+                    keyboardOptions =
+                        KeyboardOptions(
+                            keyboardType = KeyboardType.PersonName,
+                            imeAction = ImeAction.Done,
+                        ),
+                    modifier = Modifier.fillMaxWidth(),
                 )
-                course.units.forEach { unit ->
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                unit.title,
-                                style = MaterialTheme.typography.bodyLarge,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            unit.deadlineLabel?.let {
+
+                GradeDropdown(current = gradeLevel, onSelect = onGradeChange)
+                BandOverrideDropdown(current = bandOverride, onSelect = onBandChange)
+                Text(
+                    stringResource(R.string.active_band, activeBandLabel),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+
+                DailyGoalRow(goal = dailyGoal, onChange = onDailyGoalChange)
+
+                HorizontalDivider()
+
+                // --- Progress ---
+                SectionHeader(stringResource(R.string.progress))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    StreakChip(streak)
+                    StarsChip(totalStars)
+                }
+                Text(
+                    pluralStringResource(R.plurals.skill_stars_earned, practiced, practiced),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+
+                HorizontalDivider()
+
+                // --- Deadlines ---
+                SectionHeader(stringResource(R.string.module_deadlines))
+                courses.forEach { course ->
+                    Text(
+                        course.title,
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                    course.units.forEach { unit ->
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Column(Modifier.weight(1f)) {
                                 Text(
-                                    stringResource(R.string.due, it),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    maxLines = 1,
+                                    unit.title,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
+                                )
+                                unit.deadlineLabel?.let {
+                                    Text(
+                                        stringResource(R.string.due, it),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                            if (unit.deadlineLabel != null) {
+                                IconButton(onClick = { onRemoveDeadline(unit.id) }) { IconDelete() }
+                            }
+                            OutlinedButton(onClick = { onPickDeadline(unit.id) }) {
+                                Text(
+                                    if (unit.deadlineLabel == null) {
+                                        stringResource(R.string.set_date)
+                                    } else {
+                                        stringResource(R.string.change)
+                                    },
                                 )
                             }
                         }
-                        if (unit.deadlineLabel != null) {
-                            IconButton(onClick = { onRemoveDeadline(unit.id) }) { IconDelete() }
-                        }
-                        OutlinedButton(onClick = { onPickDeadline(unit.id) }) {
-                            Text(
-                                if (unit.deadlineLabel == null) {
-                                    stringResource(R.string.set_date)
-                                } else {
-                                    stringResource(R.string.change)
-                                },
-                            )
-                        }
                     }
                 }
+
+                HorizontalDivider()
+
+                // --- Security ---
+                SectionHeader(stringResource(R.string.security))
+                ChangePinRow(onSetPin = onSetPin)
             }
-
-            HorizontalDivider()
-
-            // --- Security ---
-            SectionHeader(stringResource(R.string.security))
-            ChangePinRow(onSetPin = onSetPin)
         }
     }
 }

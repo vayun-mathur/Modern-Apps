@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -19,12 +20,19 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 
 @Composable
-fun K2BigTile(emoji: String, label: String, color: Color, contentColor: Color, onClick: () -> Unit) {
+fun K2BigTile(
+    emoji: String,
+    label: String,
+    color: Color,
+    contentColor: Color,
+    onClick: () -> Unit,
+) {
     Card(
         colors = CardDefaults.cardColors(containerColor = color, contentColor = contentColor),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick),
     ) {
         Column(
             Modifier
@@ -33,7 +41,7 @@ fun K2BigTile(emoji: String, label: String, color: Color, contentColor: Color, o
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(emoji, fontSize = 72.sp)
+            Text(emoji, fontSize = 72.sp, modifier = Modifier.clearAndSetSemantics {})
             Text(
                 label,
                 style = MaterialTheme.typography.headlineMedium,

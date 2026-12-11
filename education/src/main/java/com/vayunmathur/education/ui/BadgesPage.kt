@@ -8,14 +8,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -33,13 +36,17 @@ import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.LinearProgressIndicator
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.adaptiveGridCells
 import com.vayunmathur.library.util.AchievementStatus
 import com.vayunmathur.library.util.NavBackStack
 
 /** Badges (Explorer/Scholar) / stickers (K-2) gallery. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BadgesPage(backStack: NavBackStack<Route>, viewModel: EducationViewModel) {
+fun BadgesPage(
+    backStack: NavBackStack<Route>,
+    viewModel: EducationViewModel,
+) {
     val learner by viewModel.learner.collectAsStateWithLifecycle()
     val band = viewModel.bandOf(learner)
     val statuses by remember { viewModel.badgeStatuses() }
@@ -64,11 +71,15 @@ internal fun BadgesContent(
         title = if (isK2) stringResource(R.string.my_stickers) else stringResource(R.string.badges),
         backStack = backStack,
     ) { padding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-            contentPadding = PaddingValues(vertical = 8.dp),
+        LazyVerticalGrid(
+            columns = adaptiveGridCells(minCellSize = 280.dp),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(statuses, key = { it.achievement.id }) { status ->
                 BadgeRow(status)
@@ -81,15 +92,25 @@ internal fun BadgesContent(
 private fun BadgeRow(status: AchievementStatus) {
     val sticker = EducationAchievements.STICKERS[status.achievement.id] ?: "🏅"
     val unlocked = status.isUnlocked
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
-        colors = if (unlocked) {
-            CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+    val badgeState =
+        if (unlocked) {
+            stringResource(R.string.badge_unlocked)
         } else {
-            CardDefaults.cardColors()
-        },
+            stringResource(R.string.badge_locked)
+        }
+    Card(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .semantics(mergeDescendants = true) {
+                    stateDescription = badgeState
+                },
+        colors =
+            if (unlocked) {
+                CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+            } else {
+                CardDefaults.cardColors()
+            },
     ) {
         Row(
             Modifier
@@ -101,7 +122,10 @@ private fun BadgeRow(status: AchievementStatus) {
             Text(
                 if (unlocked) sticker else "🔒",
                 fontSize = 40.sp,
-                modifier = Modifier.size(48.dp),
+                modifier =
+                    Modifier
+                        .size(48.dp)
+                        .clearAndSetSemantics {},
                 textAlign = TextAlign.Center,
             )
             Column(Modifier.weight(1f)) {
@@ -116,19 +140,21 @@ private fun BadgeRow(status: AchievementStatus) {
                     style = MaterialTheme.typography.bodySmall,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    color = if (unlocked) {
-                        MaterialTheme.colorScheme.onPrimaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
+                    color =
+                        if (unlocked) {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
                 )
                 val target = status.achievement.targetProgress
                 if (!unlocked && target > 1) {
                     LinearProgressIndicator(
                         progress = { (status.progress.toFloat() / target).coerceIn(0f, 1f) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 6.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(top = 6.dp),
                     )
                     Text(
                         "${status.progress.coerceAtMost(target)} / $target",

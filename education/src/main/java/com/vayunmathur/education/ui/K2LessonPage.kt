@@ -17,6 +17,7 @@ import com.vayunmathur.education.Route
 import com.vayunmathur.education.platform.EducationViewModel
 import com.vayunmathur.education.platform.LocalNarrator
 import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.util.NavBackStack
@@ -24,7 +25,11 @@ import com.vayunmathur.library.util.NavBackStack
 /** K-2 lesson: two big, narrated tiles — Watch a video, then Play the questions. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun K2LessonPage(backStack: NavBackStack<Route>, viewModel: EducationViewModel, lessonId: String) {
+fun K2LessonPage(
+    backStack: NavBackStack<Route>,
+    viewModel: EducationViewModel,
+    lessonId: String,
+) {
     val content = viewModel.content
     val lesson = content.lesson(lessonId)
     val narrator = LocalNarrator.current
@@ -73,34 +78,36 @@ internal fun K2LessonContent(
         title = title,
         backStack = backStack,
     ) { padding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
+        DesktopMaxWidthContainer(
+            modifier = Modifier.padding(padding),
+            contentAlignment = Alignment.Center,
         ) {
-            if (hasVideo) {
-                K2BigTile(
-                    emoji = "📺",
-                    label = stringResource(R.string.watch),
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    onClick = onWatch,
-                )
-            }
-            if (hasExercise) {
-                K2BigTile(
-                    emoji = "🎮",
-                    label = stringResource(R.string.play),
-                    color = MaterialTheme.colorScheme.tertiaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                    onClick = onPlay,
-                )
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
+            ) {
+                if (hasVideo) {
+                    K2BigTile(
+                        emoji = "📺",
+                        label = stringResource(R.string.watch),
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        onClick = onWatch,
+                    )
+                }
+                if (hasExercise) {
+                    K2BigTile(
+                        emoji = "🎮",
+                        label = stringResource(R.string.play),
+                        color = MaterialTheme.colorScheme.tertiaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                        onClick = onPlay,
+                    )
+                }
             }
         }
     }
-
 }
-

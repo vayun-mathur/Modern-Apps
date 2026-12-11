@@ -6,17 +6,19 @@ _Install: ./install education (dev by default)._
 - Gradle: :education / dir: education/
 - Package roots present: ui, data, domain, platform, intents
 - Entry files: MainActivity.kt + Route.kt + Navigation.kt (catalog → course/unit/lesson/quiz flow; dialogs are routes)
-- Deps: :library:room, :youpipe:extractor, :library:network, :library:xr
+- Deps: :library:room, :library:xr, androidx.media3 (ExoPlayer)
 - Metadata: metadata_data/education.md (present)
 - Rust: no / screenshotTest: yes
 
 ## Overview
-**Purpose:** Kids' learning app — age-banded K2 + explorer curriculum (lessons, quizzes, tracing, drag-match) with badges/streaks, parent gate, offline progress; video lessons stream via `:youpipe:extractor`.
-**Key features:** Bundled curriculum (`domain/` model + validator, `data/ContentRepository.kt`) → course/unit/lesson/quiz pages; learner progress + deadlines in Room; video player pages stream videos; narrator + achievement helpers.
+**Purpose:** Kids' learning app — age-banded K2 + explorer + scholar curriculum (lessons, quizzes, tracing, drag-match) with badges/streaks, parent gate, offline progress; video lessons stream direct MP4s from self-hosted R2 via Media3 ExoPlayer.
+**Key features:** Bundled curriculum (`domain/` model + validator, `data/ContentRepository.kt`) → course/unit/lesson/quiz pages; learner progress + deadlines in Room; video player pages stream HTTP/HTTPS MP4s; narrator + achievement helpers.
 **Entry points:** `MainActivity.kt` → `Navigation.kt` (`rememberLoadingNavBackStack` starting on `Route.Loading` with `LoadingPage()` metadata until `EducationViewModel.hasLoaded` flips true after installed content packs, learner, progress, and deadlines load, resolving to `Route.Home`; plus `DeadlineDatePickerDialog` as a `DialogPage()`) → `ui/EducationLoadingScreen.kt` / `ui/HomePage.kt` → `platform/EducationViewModel.kt` → `data/EducationRepository.kt`. Screens push dialog routes instead of holding pending-target state (`ParentPage` pushes `Route.DeadlineDatePickerDialog(unitId)`); each page has a stateless `…Content`/`…ScreenContent` slice that `src/screenshotTest` `MetadataPreviews` captures per route (`<n>-<route-kebab>`), except `VideoPlayer` (streaming ExoPlayer surface, exempted in `Route.kt`).
 **Gotchas:**
 - Curriculum content is validated (`ContentValidator`) — content edits must pass validation, not just compile
 - Video is the only network use — everything else must work fully offline (classroom mode)
+- Quiz progress/answers survive rotation and process death via `answerMapSaver()` (`@Serializable` `Answer`); parent PIN inputs stay ephemeral in `remember` and are never persisted to SavedState.
+- Wide screens pair list and detail panes via `MainNavigation` (`ListPage`/`ListDetailPage`), expand catalog/course/badge lists into multi-column grids when pane width reaches 600dp+, and constrain detail/form/K-2/video content with `DesktopMaxWidthContainer`.
 
 ## Android XR (same APK on headsets)
 The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the education UI renders in a spatial panel; everywhere else it renders directly, unchanged.
@@ -60,6 +62,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/education/ui/QuizPage.kt
 - com/vayunmathur/education/ui/QuizScreen.kt
 - com/vayunmathur/education/ui/QuizQuestionInputs.kt
+- com/vayunmathur/education/ui/QuizSequenceInputs.kt
 - com/vayunmathur/education/ui/ResultsPage.kt
 - com/vayunmathur/education/ui/ExplorerHomePage.kt
 - com/vayunmathur/education/ui/ExplorerCoursePage.kt
