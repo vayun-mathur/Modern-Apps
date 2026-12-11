@@ -14,40 +14,19 @@ import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.ForegroundInfo
+import androidx.work.OneTimeWorkRequest
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.ListenableWorker.Result as WorkResult
-import com.vayunmathur.library.ocr.OcrEngine
 import com.vayunmathur.photos.data.PhotosPrefs
-import com.vayunmathur.photos.data.ClipResult
-import com.vayunmathur.photos.data.FaceRepository
-import com.vayunmathur.photos.data.OcrResult
-import com.vayunmathur.photos.data.Person
 import com.vayunmathur.photos.data.Photo
-import com.vayunmathur.photos.data.PhotoFace
 import com.vayunmathur.photos.data.PhotoScanRepository
-import com.vayunmathur.photos.data.PhotoScanTarget
 import com.vayunmathur.photos.data.PhotosRepository
 import com.vayunmathur.photos.data.VideoData
-import com.vayunmathur.photos.data.toJson
-import com.vayunmathur.photos.domain.MIN_OCR_DIM
-import com.vayunmathur.photos.domain.decodeForOcr
-import com.vayunmathur.photos.domain.toLayout
-import android.graphics.Bitmap
-import android.graphics.ImageDecoder
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import android.database.CursorIndexOutOfBoundsException
-import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 /** Sync Worker: a context implementation for sync worker. */
@@ -73,6 +52,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
                 applicationContext, repository, lastGeneration, needsMimeBackfill,
                 DataStoreOneTimeFlag(dataStore, FAVORITES_RESCAN_DONE_KEY),
                 DataStoreOneTimeFlag(dataStore, GENERATION_RECOVERY_DONE_KEY),
+                DataStoreOneTimeFlag(dataStore, ORIENTATION_DIMS_RESCAN_DONE_KEY),
             )
         }
 
@@ -106,9 +86,12 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             }
         }
 
-        // Enqueue next observation
-        enqueue(applicationContext)
-        
+        // Re-arm the MediaStore content-URI observer using APPEND_OR_REPLACE:
+        // KEEP while this worker is still RUNNING under WORK_NAME silently drops
+        // the next observer registration, leaving background MediaStore changes
+        // unwatched until the app is reopened.
+        rearmObserver(applicationContext)
+
         WorkResult.success()
     }
 
@@ -124,7 +107,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
     companion object {
         const val WORK_NAME = "SyncWorker"
 
-        fun enqueue(context: Context) {
+        private fun observerRequest(): OneTimeWorkRequest {
             val constraints = Constraints.Builder()
                 .addContentUriTrigger(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, true)
                 .addContentUriTrigger(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, true)
@@ -132,14 +115,25 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
                 .setTriggerContentMaxDelay(2, TimeUnit.SECONDS)
                 .build()
 
-            val request = OneTimeWorkRequestBuilder<SyncWorker>()
+            return OneTimeWorkRequestBuilder<SyncWorker>()
                 .setConstraints(constraints)
                 .build()
+        }
 
+        fun enqueue(context: Context) {
             WorkManager.getInstance(context).enqueueUniqueWork(
                 WORK_NAME,
                 ExistingWorkPolicy.KEEP,
-                request
+                observerRequest(),
+            )
+        }
+
+        /** Chains the next content-URI observer behind a currently running [SyncWorker]. */
+        fun rearmObserver(context: Context) {
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                WORK_NAME,
+                ExistingWorkPolicy.APPEND_OR_REPLACE,
+                observerRequest(),
             )
         }
 
@@ -148,43 +142,6 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             WorkManager.getInstance(context).enqueueUniqueWork(
                 WORK_NAME,
                 ExistingWorkPolicy.REPLACE,
-                request
-            )
-        }
-    }
-}
-
-/** OCR Worker: a context implementation for ocr worker. */
-class OCRWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
-
-    override suspend fun doWork(): WorkResult = withContext(Dispatchers.IO) {
-        ocrMutex.withLock {
-            trySetForeground(createForegroundInfo(), "OCRWorker")
-            val scanRepository = PhotoScanRepository.get(applicationContext)
-            runOCR(scanRepository, applicationContext)
-            WorkResult.success()
-        }
-    }
-
-    private fun createForegroundInfo(): ForegroundInfo = applicationContext.syncForegroundInfo(
-        notificationId = 102,
-        channelId = "ocr_worker",
-        channelName = "Photo Indexing",
-        title = "Indexing text",
-        text = "Reading text in photos…",
-    )
-
-    /** Shared constants and helpers for OCRWorker. */
-    companion object {
-        private const val WORK_NAME = "OCRWorker"
-        private val ocrMutex = Mutex() // Shared across all instances of OCRWorker
-
-
-        fun enqueue(context: Context) {
-            val request = OneTimeWorkRequestBuilder<OCRWorker>().build()
-            WorkManager.getInstance(context).enqueueUniqueWork(
-                WORK_NAME,
-                ExistingWorkPolicy.KEEP,
                 request
             )
         }
@@ -229,6 +186,13 @@ internal const val FAVORITES_RESCAN_DONE_KEY = "favorites_rescan_done"
  * which incremental sync is trustworthy again.
  */
 internal const val GENERATION_RECOVERY_DONE_KEY = "generation_recovery_done"
+internal const val ORIENTATION_DIMS_RESCAN_DONE_KEY = "orientation_dims_rescan_done"
+
+/** Normalizes raw MediaStore pixel dimensions to upright display orientation using EXIF/muxer [orientationDegrees]. */
+internal fun displayDimensions(width: Int, height: Int, orientationDegrees: Int): Pair<Int, Int> {
+    val normalized = ((orientationDegrees % 360) + 360) % 360
+    return if (normalized == 90 || normalized == 270) height to width else width to height
+}
 
 /** A flag that reads as already set; the default for callers that owe no recovery scan. */
 private object AlreadySetFlag : OneTimeFlag {
@@ -308,14 +272,17 @@ internal suspend fun syncLibrary(
     needsMimeBackfill: Boolean,
     favoritesRescan: OneTimeFlag,
     generationRecovery: OneTimeFlag = AlreadySetFlag,
+    orientationRescan: OneTimeFlag = AlreadySetFlag,
 ): Boolean {
     val needsFavoritesRescan = !favoritesRescan.isSet()
     val needsGenerationRecovery = !generationRecovery.isSet()
-    val fullScan = needsMimeBackfill || needsFavoritesRescan || needsGenerationRecovery
+    val needsOrientationRescan = !orientationRescan.isSet()
+    val fullScan = needsMimeBackfill || needsFavoritesRescan || needsGenerationRecovery || needsOrientationRescan
     val ok = syncPhotos(context, repository, null, if (fullScan) 0L else lastGeneration)
     if (ok) {
         if (needsFavoritesRescan) favoritesRescan.set()
         if (needsGenerationRecovery) generationRecovery.set()
+        if (needsOrientationRescan) orientationRescan.set()
     }
     return ok
 }
@@ -467,6 +434,7 @@ private class CursorColumns(cursor: android.database.Cursor, isVideo: Boolean) {
     val dateModified: Int = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_MODIFIED)
     val width: Int = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.WIDTH)
     val height: Int = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.HEIGHT)
+    val orientation: Int = cursor.getColumnIndex(MediaStore.MediaColumns.ORIENTATION)
     val isTrashed: Int = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.IS_TRASHED)
     val mimeType: Int = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.MIME_TYPE)
     val album: Int = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.BUCKET_DISPLAY_NAME)
@@ -524,6 +492,11 @@ private fun readCursorRow(
     val dateModified = cursor.getLong(cols.dateModified)
     var width = cursor.getInt(cols.width)
     var height = cursor.getInt(cols.height)
+    val orientation = if (cols.orientation >= 0 && !cursor.isNull(cols.orientation)) {
+        cursor.getInt(cols.orientation)
+    } else {
+        0
+    }
     // MediaStore can carry 0x0 for a still whose file metadata is fine (row
     // scanned before dimensions landed, or an unsizable container): derive
     // the size from the file header rather than persisting/displaying 0x0.
@@ -539,6 +512,13 @@ private fun readCursorRow(
             width = derived.width
             height = derived.height
         }
+    }
+    // Normalize to display orientation so sensor-landscape JPEGs with EXIF
+    // orientation=90/270 report the same width x height order as upright AVIFs.
+    if (width > 0 && height > 0 && orientation != 0) {
+        val (displayW, displayH) = displayDimensions(width, height, orientation)
+        width = displayW
+        height = displayH
     }
     val isTrashed = cursor.getInt(cols.isTrashed) == 1
     val mimeType = cursor.getString(cols.mimeType)
@@ -660,6 +640,7 @@ private val IMAGE_PROJECTION = arrayOf(
     MediaStore.Images.Media.DATE_ADDED,
     MediaStore.Images.Media.WIDTH,
     MediaStore.Images.Media.HEIGHT,
+    MediaStore.Images.Media.ORIENTATION,
     MediaStore.Images.Media.DATE_MODIFIED,
     MediaStore.Images.Media.IS_TRASHED,
     MediaStore.Images.Media.MIME_TYPE,
@@ -674,6 +655,7 @@ private val VIDEO_PROJECTION = arrayOf(
     MediaStore.Video.Media.DATE_ADDED,
     MediaStore.Video.Media.WIDTH,
     MediaStore.Video.Media.HEIGHT,
+    MediaStore.Video.Media.ORIENTATION,
     MediaStore.Video.Media.DURATION,
     MediaStore.Video.Media.DATE_MODIFIED,
     MediaStore.Video.Media.IS_TRASHED,
@@ -681,104 +663,3 @@ private val VIDEO_PROJECTION = arrayOf(
     MediaStore.Video.Media.BUCKET_DISPLAY_NAME,
     MediaStore.Video.Media.IS_FAVORITE,
 )
-
-suspend fun runOCR(scanRepository: PhotoScanRepository, context: Context) = coroutineScope {
-    val photos = scanRepository.getUnscannedForOCR()
-    if (photos.isEmpty()) return@coroutineScope
-
-    val ocrEngine = OcrEngine(context)
-    // Inert (but no crash) if the OCR model assets can't be loaded.
-    if (!ocrEngine.isAvailable()) {
-        Log.status("OCRWorker", "OCR models unavailable; skipping OCR")
-        return@coroutineScope
-    }
-
-    // Accumulated so a scan invalidates the Photo table once per flush rather
-    // than once per photo. Flushed in a `finally` so cancellation and errors
-    // still persist the work already done.
-    val pendingResults = mutableListOf<OcrResult>()
-    val pendingSkipped = mutableListOf<Long>()
-    suspend fun flush() {
-        if (pendingResults.isNotEmpty()) {
-            scanRepository.setOcrResults(pendingResults.toList())
-            pendingResults.clear()
-        }
-        if (pendingSkipped.isNotEmpty()) {
-            scanRepository.setOcrScanned(pendingSkipped.toList())
-            pendingSkipped.clear()
-        }
-    }
-
-    var processed = 0
-    try {
-        for (photo in photos) {
-            ensureActive()
-
-            // Skip tiny images (icons/thumbnails); mark scanned so we don't retry.
-            val largestDim = maxOf(photo.width, photo.height)
-            if (largestDim in 1 until MIN_OCR_DIM) {
-                pendingSkipped += photo.id
-                if (pendingSkipped.size >= INDEX_FLUSH_EVERY) flush()
-                continue
-            }
-
-            val result = try {
-                val bitmap = decodeForOcr(context, photo.uri.toUri())
-                if (bitmap != null) {
-                    // Boxes are stored relative to this bitmap, so read its size
-                    // before recycling it.
-                    val width = bitmap.width
-                    val height = bitmap.height
-                    try {
-                        ocrEngine.recognizeDetailed(bitmap).toLayout(width, height)
-                    } finally {
-                        bitmap.recycle()
-                    }
-                } else {
-                    null
-                }
-            } catch (e: IOException) {
-                Log.error("OCRWorker", "Error running OCR for photo ${photo.id}", e)
-                null
-            } catch (e: SecurityException) {
-                Log.error("OCRWorker", "Error running OCR for photo ${photo.id}", e)
-                null
-            } catch (e: IllegalStateException) {
-                Log.error("OCRWorker", "Error running OCR for photo ${photo.id}", e)
-                null
-            }
-
-            // Store result and mark scanned regardless of outcome (mirrors faces).
-            val text = result?.text
-            pendingResults += OcrResult(
-                id = photo.id,
-                text = text,
-                boxes = result?.takeIf { it.boxes.isNotEmpty() }?.toJson(),
-            )
-            if (pendingResults.size >= INDEX_FLUSH_EVERY) flush()
-            Log.status("OCRWorker", "OCR for ${photo.id}: ${if (text.isNullOrEmpty()) "no text" else "text found"}")
-
-            // Short pause between images keeps sustained CPU/battery use low.
-            delay(OCR_INTER_ITEM_DELAY_MS)
-            // Longer cooling break every batch so the device can shed heat.
-            processed++
-            coolDownBetweenBatches(processed, "OCRWorker")
-        }
-    } finally {
-        ocrEngine.close()
-        // runCatching so a failed flush cannot replace the exception that unwound us
-        // (a CancellationException in particular). Unflushed photos simply stay
-        // unscanned and are picked up by the next run.
-        withContext(NonCancellable) { runCatching { flush() } }
-    }
-}
-
-/**
- * How many indexed photos accumulate before their rows are written. Each flush
- * is one transaction and therefore one Photo-table invalidation, which every
- * gallery flow reacts to — at one write per photo the UI spent a scan
- * recomputing rather than drawing.
- */
-internal const val INDEX_FLUSH_EVERY = 25
-
-private const val OCR_INTER_ITEM_DELAY_MS = 250L

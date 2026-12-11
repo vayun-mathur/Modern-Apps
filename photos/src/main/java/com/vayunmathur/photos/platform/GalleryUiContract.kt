@@ -120,3 +120,67 @@ interface GalleryActions {
         val Noop: GalleryActions = object : GalleryActions {}
     }
 }
+
+/** A person-cluster and the library photos they appear in. */
+data class PersonCluster(
+    val id: Long,
+    /** The name the user picked from their contacts, or null while unnamed. */
+    val name: String?,
+    val coverPhoto: Photo,
+    val faceLeft: Float,
+    val faceTop: Float,
+    val faceRight: Float,
+    val faceBottom: Float,
+    val photos: List<Photo>,
+)
+
+/**
+ * A MediaStore bucket (album) and the library photos in it, newest first.
+ *
+ * [name] is the BUCKET_DISPLAY_NAME, or [UNKNOWN_NAME] when the row has no
+ * bucket (see [GalleryViewModel.albums]); the screen resolves that sentinel
+ * to R.string.albums_unknown.
+ */
+data class Album(
+    val name: String,
+    val coverPhoto: Photo,
+    val photos: List<Photo>,
+) {
+    /** Photo count shown under the album tile. */
+    val count: Int get() = photos.size
+
+    /** Shared constants and helpers for Album. */
+    companion object {
+        const val UNKNOWN_NAME = "__unknown__"
+    }
+}
+
+/**
+ * The faces detected in one photo, plus the dimensions their boxes are
+ * normalised against — the display-orientation dimensions of the detection
+ * bitmap, which is what the overlay needs to rebuild the letterbox rect.
+ */
+data class PhotoFaceBoxes(
+    val srcWidth: Int,
+    val srcHeight: Int,
+    val faces: List<FaceBox>,
+)
+
+/** One face box (normalised 0..1) and the person it was grouped into, if any. */
+data class FaceBox(
+    val clusterId: Long?,
+    val name: String?,
+    val left: Float,
+    val top: Float,
+    val right: Float,
+    val bottom: Float,
+)
+
+/** Availability of on-device semantic search, for the search UI. */
+enum class SearchAiState {
+    /** The bundled TinyCLIP model loaded and is serving embeddings. */
+    READY,
+
+    /** The bundled model could not be loaded, so only OCR/filename search works. */
+    UNAVAILABLE,
+}

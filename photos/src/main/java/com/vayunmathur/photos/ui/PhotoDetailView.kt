@@ -28,12 +28,14 @@ import com.vayunmathur.library.ui.ZoomState
 import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.library.ui.zoomGestures
 import com.vayunmathur.photos.R
+import com.vayunmathur.photos.data.ExifResult
 import com.vayunmathur.photos.data.OcrLayout
 import com.vayunmathur.photos.data.Photo
 import com.vayunmathur.photos.domain.OcrBoxStore
 import com.vayunmathur.photos.platform.MotionPhotoVideo
 import com.vayunmathur.photos.platform.PhotoFaceBoxes
 import com.vayunmathur.photos.platform.PhotoMapViewModel
+import com.vayunmathur.photos.platform.readAndPersistPhotoExif
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
@@ -149,17 +151,42 @@ fun PhotoDetailView(
         }
     }
 
-    LaunchedEffect(photo.id) {
-        if (photo.lat != null && photo.long != null) {
-            photoMapViewModel.requestCountryName(photo.id, photo.lat, photo.long)
+    // When opening a newly-captured photo whose background ExifWorker pass hasn't
+    // landed yet, read its EXIF immediately off the UI thread (and persist to
+    // Room) so GPS location and panorama metadata appear right away.
+    var immediateExif by remember(photo.id) { mutableStateOf<ExifResult?>(null) }
+    LaunchedEffect(photo.id, photo.exifSet) {
+        if (!photo.exifSet && immediateExif == null) {
+            immediateExif = withContext(Dispatchers.IO) {
+                loadPhotoExifFor(context, photo)
+            }
+        }
+    }
+    val displayPhoto = remember(photo, immediateExif) {
+        val exif = immediateExif
+        if (!photo.exifSet && exif != null) {
+            photo.copy(
+                exifSet = true,
+                lat = exif.lat,
+                long = exif.long,
+                panoData = exif.pano,
+            )
+        } else {
+            photo
+        }
+    }
+
+    LaunchedEffect(displayPhoto.id, displayPhoto.lat, displayPhoto.long) {
+        if (displayPhoto.lat != null && displayPhoto.long != null) {
+            photoMapViewModel.requestCountryName(displayPhoto.id, displayPhoto.lat, displayPhoto.long)
         }
     }
 
     // Panorama photos show as a flat image by default; a button opens an
     // immersive viewer — a drag-to-look sphere for 360s, or a wide
     // horizontally-scrolling rectangle for flat (cylindrical) panoramas.
-    val isPanorama = photo.videoData == null && photo.panoData != null
-    val isSphere = photo.panoData?.isSphere == true
+    val isPanorama = displayPhoto.videoData == null && displayPhoto.panoData != null
+    val isSphere = displayPhoto.panoData?.isSphere == true
     var showImmersive by remember(photo.id) { mutableStateOf(false) }
 
     // Motion photos (still JPEG with an embedded MicroVideo clip) play like
@@ -216,7 +243,7 @@ fun PhotoDetailView(
         )
 
         PhotoDetailSection(
-            photo = photo,
+            photo = displayPhoto,
             context = context,
             countryName = countryName,
             fileSize = fileSize,
@@ -282,4 +309,17 @@ private suspend fun ocrLayoutFor(context: android.content.Context, photo: Photo)
     val hook = ocrLayoutOverride
     return if (hook != null) hook.invoke(context, photo)
     else OcrBoxStore.layoutFor(context, photo)
+}
+
+/**
+ * On-demand EXIF lookup seam for tests, mirroring [ocrLayoutOverride]: unit
+ * tests can intercept single-photo EXIF reads while production leaves it null
+ * to read and persist via [readAndPersistPhotoExif].
+ */
+internal var photoExifOverride: (suspend (Context, Photo) -> ExifResult?)? = null
+
+private suspend fun loadPhotoExifFor(context: Context, photo: Photo): ExifResult? {
+    val hook = photoExifOverride
+    return if (hook != null) hook.invoke(context, photo)
+    else readAndPersistPhotoExif(context, photo)
 }

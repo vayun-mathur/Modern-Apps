@@ -15,10 +15,16 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.ListenableWorker.Result as WorkResult
+import com.vayunmathur.library.ocr.OcrEngine
 import com.vayunmathur.photos.data.PhotosPrefs
 import com.vayunmathur.photos.data.ClipResult
+import com.vayunmathur.photos.data.OcrResult
 import com.vayunmathur.photos.data.PhotoScanRepository
 import com.vayunmathur.photos.data.PhotoScanTarget
+import com.vayunmathur.photos.data.toJson
+import com.vayunmathur.photos.domain.MIN_OCR_DIM
+import com.vayunmathur.photos.domain.decodeForOcr
+import com.vayunmathur.photos.domain.toLayout
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -256,3 +262,140 @@ internal suspend fun coolDownBetweenBatches(processed: Int, tag: String) {
 
 private const val BATCH_COOLDOWN_EVERY = 20
 private const val BATCH_COOLDOWN_MS = 5_000L
+
+/** OCR Worker: a context implementation for ocr worker. */
+class OCRWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+
+    override suspend fun doWork(): WorkResult = withContext(Dispatchers.IO) {
+        ocrMutex.withLock {
+            trySetForeground(createForegroundInfo(), "OCRWorker")
+            val scanRepository = PhotoScanRepository.get(applicationContext)
+            runOCR(scanRepository, applicationContext)
+            WorkResult.success()
+        }
+    }
+
+    private fun createForegroundInfo(): ForegroundInfo = applicationContext.syncForegroundInfo(
+        notificationId = 102,
+        channelId = "ocr_worker",
+        channelName = "Photo Indexing",
+        title = "Indexing text",
+        text = "Reading text in photos…",
+    )
+
+    /** Shared constants and helpers for OCRWorker. */
+    companion object {
+        private const val WORK_NAME = "OCRWorker"
+        private val ocrMutex = Mutex() // Shared across all instances of OCRWorker
+
+        fun enqueue(context: Context) {
+            val request = OneTimeWorkRequestBuilder<OCRWorker>().build()
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                WORK_NAME,
+                ExistingWorkPolicy.KEEP,
+                request,
+            )
+        }
+    }
+}
+
+suspend fun runOCR(scanRepository: PhotoScanRepository, context: Context) = coroutineScope {
+    val photos = scanRepository.getUnscannedForOCR()
+    if (photos.isEmpty()) return@coroutineScope
+
+    val ocrEngine = OcrEngine(context)
+    // Inert (but no crash) if the OCR model assets can't be loaded.
+    if (!ocrEngine.isAvailable()) {
+        Log.status("OCRWorker", "OCR models unavailable; skipping OCR")
+        return@coroutineScope
+    }
+
+    // Accumulated so a scan invalidates the Photo table once per flush rather
+    // than once per photo. Flushed in a `finally` so cancellation and errors
+    // still persist the work already done.
+    val pendingResults = mutableListOf<OcrResult>()
+    val pendingSkipped = mutableListOf<Long>()
+    suspend fun flush() {
+        if (pendingResults.isNotEmpty()) {
+            scanRepository.setOcrResults(pendingResults.toList())
+            pendingResults.clear()
+        }
+        if (pendingSkipped.isNotEmpty()) {
+            scanRepository.setOcrScanned(pendingSkipped.toList())
+            pendingSkipped.clear()
+        }
+    }
+
+    var processed = 0
+    try {
+        for (photo in photos) {
+            ensureActive()
+
+            // Skip tiny images (icons/thumbnails); mark scanned so we don't retry.
+            val largestDim = maxOf(photo.width, photo.height)
+            if (largestDim in 1 until MIN_OCR_DIM) {
+                pendingSkipped += photo.id
+                if (pendingSkipped.size >= INDEX_FLUSH_EVERY) flush()
+                continue
+            }
+
+            val result = try {
+                val bitmap = decodeForOcr(context, photo.uri.toUri())
+                if (bitmap != null) {
+                    // Boxes are stored relative to this bitmap, so read its size
+                    // before recycling it.
+                    val width = bitmap.width
+                    val height = bitmap.height
+                    try {
+                        ocrEngine.recognizeDetailed(bitmap).toLayout(width, height)
+                    } finally {
+                        bitmap.recycle()
+                    }
+                } else {
+                    null
+                }
+            } catch (e: IOException) {
+                Log.error("OCRWorker", "Error running OCR for photo ${photo.id}", e)
+                null
+            } catch (e: SecurityException) {
+                Log.error("OCRWorker", "Error running OCR for photo ${photo.id}", e)
+                null
+            } catch (e: IllegalStateException) {
+                Log.error("OCRWorker", "Error running OCR for photo ${photo.id}", e)
+                null
+            }
+
+            // Store result and mark scanned regardless of outcome (mirrors faces).
+            val text = result?.text
+            pendingResults += OcrResult(
+                id = photo.id,
+                text = text,
+                boxes = result?.takeIf { it.boxes.isNotEmpty() }?.toJson(),
+            )
+            if (pendingResults.size >= INDEX_FLUSH_EVERY) flush()
+            Log.status("OCRWorker", "OCR for ${photo.id}: ${if (text.isNullOrEmpty()) "no text" else "text found"}")
+
+            // Short pause between images keeps sustained CPU/battery use low.
+            delay(OCR_INTER_ITEM_DELAY_MS)
+            // Longer cooling break every batch so the device can shed heat.
+            processed++
+            coolDownBetweenBatches(processed, "OCRWorker")
+        }
+    } finally {
+        ocrEngine.close()
+        // runCatching so a failed flush cannot replace the exception that unwound us
+        // (a CancellationException in particular). Unflushed photos simply stay
+        // unscanned and are picked up by the next run.
+        withContext(NonCancellable) { runCatching { flush() } }
+    }
+}
+
+/**
+ * How many indexed photos accumulate before their rows are written. Each flush
+ * is one transaction and therefore one Photo-table invalidation, which every
+ * gallery flow reacts to — at one write per photo the UI spent a scan
+ * recomputing rather than drawing.
+ */
+internal const val INDEX_FLUSH_EVERY = 25
+
+private const val OCR_INTER_ITEM_DELAY_MS = 250L

@@ -226,9 +226,13 @@ class PhotosPagesRealRepoTest {
         assertEquals(2, vm.generatedClusters.value.size)
         vm.requestCountryName(a.id, 37.0, -122.0)
         kotlinx.coroutines.delay(300)
-        // Robolectric's geocoder has no backend: the request resolves to a
-        // cached "Unknown" (or stays pending), never a crash.
-        assertTrue(vm.countryNames.value[a.id] == null || vm.countryNames.value[a.id] == "Unknown")
+        // Robolectric's geocoder has no backend: valid coordinates resolve to
+        // formatted coordinates (or stay pending until the timeout), never a crash.
+        val resolved = vm.countryNames.value[a.id]
+        assertTrue(
+            resolved == null || resolved == PhotoMapViewModel.formatCoordinates(37.0, -122.0),
+            "Unexpected location label: $resolved",
+        )
         Unit
     }
 

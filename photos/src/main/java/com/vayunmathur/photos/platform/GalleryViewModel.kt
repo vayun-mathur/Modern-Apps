@@ -474,11 +474,44 @@ class GalleryViewModel(
         onTriggered = { uris -> importTriggeredPhotos(uris) },
     )
 
-    /** Start the foreground MediaStore observer (idempotent). */
-    fun startForegroundObserving() = foregroundObserver.start()
+    /** Start the foreground MediaStore observer (idempotent) and catch up any background changes. */
+    fun startForegroundObserving() {
+        foregroundObserver.start()
+        catchUpOnForeground()
+    }
 
     /** Stop the foreground MediaStore observer (idempotent, no leak). */
     fun stopForegroundObserving() = foregroundObserver.stop()
+
+    /**
+     * Fast incremental catch-up when returning to the foreground: if MediaStore's
+     * generation advanced while Photos was backgrounded (e.g. a shot taken in
+     * Camera), import only rows modified since the stored watermark right away
+     * instead of waiting on WorkManager's background scheduler.
+     */
+    private fun catchUpOnForeground() {
+        if (foregroundImportHook != null || runSyncHook != null) return
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                val app = getApplication<Application>()
+                val prefs = PhotosPrefs.get(app)
+                val lastGen = prefs.getLong("last_photos_generation") ?: return@launch
+                if (lastGen <= 0L) return@launch
+                val currentGen = android.provider.MediaStore.getGeneration(
+                    app,
+                    android.provider.MediaStore.VOLUME_EXTERNAL,
+                )
+                if (currentGen <= lastGen) return@launch
+                val ok = syncPhotos(app, resolveRepository(), null, lastGen)
+                if (ok) {
+                    enqueueTrailingEnrichment()
+                }
+            }.onFailure { e ->
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                Log.status("GalleryViewModel", "Foreground MediaStore catch-up failed", e)
+            }
+        }
+    }
 
     /**
      * Test seam: unit tests have no WorkManager initializer, so they set
@@ -716,67 +749,3 @@ fun GalleryViewModelFactory(
 private fun GalleryViewModel.resolveRepository(): PhotosRepository =
     (repository as? PhotoStoreRepository)?.delegate
         ?: PhotosRepository.get(getApplication())
-
-/** A person-cluster and the library photos they appear in. */
-data class PersonCluster(
-    val id: Long,
-    /** The name the user picked from their contacts, or null while unnamed. */
-    val name: String?,
-    val coverPhoto: Photo,
-    val faceLeft: Float,
-    val faceTop: Float,
-    val faceRight: Float,
-    val faceBottom: Float,
-    val photos: List<Photo>,
-)
-
-/**
- * A MediaStore bucket (album) and the library photos in it, newest first.
- *
- * [name] is the BUCKET_DISPLAY_NAME, or [UNKNOWN_NAME] when the row has no
- * bucket (see [GalleryViewModel.albums]); the screen resolves that sentinel
- * to R.string.albums_unknown.
- */
-data class Album(
-    val name: String,
-    val coverPhoto: Photo,
-    val photos: List<Photo>,
-) {
-    /** Photo count shown under the album tile. */
-    val count: Int get() = photos.size
-
-    /** Shared constants and helpers for Album. */
-    companion object {
-        const val UNKNOWN_NAME = "__unknown__"
-    }
-}
-
-/**
- * The faces detected in one photo, plus the dimensions their boxes are
- * normalised against — the display-orientation dimensions of the detection
- * bitmap, which is what the overlay needs to rebuild the letterbox rect.
- */
-data class PhotoFaceBoxes(
-    val srcWidth: Int,
-    val srcHeight: Int,
-    val faces: List<FaceBox>,
-)
-
-/** One face box (normalised 0..1) and the person it was grouped into, if any. */
-data class FaceBox(
-    val clusterId: Long?,
-    val name: String?,
-    val left: Float,
-    val top: Float,
-    val right: Float,
-    val bottom: Float,
-)
-
-/** Availability of on-device semantic search, for the search UI. */
-enum class SearchAiState {
-    /** The bundled TinyCLIP model loaded and is serving embeddings. */
-    READY,
-
-    /** The bundled model could not be loaded, so only OCR/filename search works. */
-    UNAVAILABLE,
-}

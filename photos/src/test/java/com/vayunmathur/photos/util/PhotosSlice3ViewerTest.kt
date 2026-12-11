@@ -58,7 +58,14 @@ class PhotosSlice3ViewerTest {
 
     private var nextId = 1L
 
-    private fun photo(name: String, date: Long, video: Boolean = false) = Photo(
+    private fun photo(
+        name: String,
+        date: Long,
+        video: Boolean = false,
+        exifSet: Boolean = true,
+        lat: Double? = null,
+        long: Double? = null,
+    ) = Photo(
         id = nextId++,
         name = name,
         uri = "content://media/$name",
@@ -66,9 +73,9 @@ class PhotosSlice3ViewerTest {
         width = 4000,
         height = 3000,
         dateModified = date,
-        exifSet = true,
-        lat = null,
-        long = null,
+        exifSet = exifSet,
+        lat = lat,
+        long = long,
         videoData = if (video) com.vayunmathur.photos.data.VideoData(duration = 1000L) else null,
         panoData = null,
     )
@@ -107,7 +114,7 @@ class PhotosSlice3ViewerTest {
 
     @Test
     fun metadataShowsNameDateLocationAndResolution() {
-        val p = photo("card.jpg", 1_700_000_000_000L)
+        val p = photo("card.jpg", 1_700_000_000_000L, lat = 48.8566, long = 2.3522)
         setMetadata(p)
         composeRule.onNodeWithText("card.jpg").assertIsDisplayed()
         composeRule.onNodeWithText(str(R.string.resolution, 4000, 3000)).assertIsDisplayed()
@@ -116,9 +123,19 @@ class PhotosSlice3ViewerTest {
 
     @Test
     fun metadataDetectingWhileCountryResolves() {
-        setMetadata(photo("loc.jpg", 100L), countryName = null)
+        setMetadata(photo("loc.jpg", 100L, lat = 37.4220, long = -122.0841), countryName = null)
         composeRule.onNodeWithText(str(R.string.location, str(R.string.detecting)))
             .assertIsDisplayed()
+    }
+
+    @Test
+    fun metadataHidesLocationWhenExifHasNoGps() {
+        setMetadata(photo("nogps.jpg", 100L, exifSet = true, lat = null, long = null), countryName = null)
+        composeRule.onNodeWithText("nogps.jpg").assertIsDisplayed()
+        composeRule.onAllNodesWithText(str(R.string.location, str(R.string.detecting)))
+            .assertCountEquals(0)
+        composeRule.onAllNodesWithText(str(R.string.detecting), substring = true)
+            .assertCountEquals(0)
     }
 
     @Test

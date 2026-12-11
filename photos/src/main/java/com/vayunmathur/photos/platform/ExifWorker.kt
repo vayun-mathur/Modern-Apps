@@ -13,6 +13,7 @@ import androidx.work.WorkerParameters
 import androidx.work.ListenableWorker.Result as WorkResult
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.photos.data.ExifResult
+import com.vayunmathur.photos.data.Photo
 import com.vayunmathur.photos.data.PhotoScanRepository
 import com.vayunmathur.photos.domain.PanoXmpParser
 import java.io.IOException
@@ -76,51 +77,86 @@ class ExifWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
  * projection and upserting it would write NULL over every clipEmbedding.
  */
 suspend fun setExifData(scanRepository: PhotoScanRepository, context: Context) = coroutineScope {
-    val targets = scanRepository.getUnscannedForExif()
-    targets.chunked(EXIF_CHUNK).forEach { chunk ->
-        val results = chunk.map { target ->
-            async(Dispatchers.IO) {
-                try {
-                    val targetUri = target.uri.toUri()
-                    val stream = try {
-                        context.contentResolver.openInputStream(MediaStore.setRequireOriginal(targetUri))
-                    } catch (_: SecurityException) {
-                        context.contentResolver.openInputStream(targetUri)
-                    } catch (_: UnsupportedOperationException) {
-                        context.contentResolver.openInputStream(targetUri)
-                    }
-                    val (latLong, panoData) = stream?.use { inputStream ->
-                        val exif = ExifInterface(inputStream)
-                        val ll = exif.latLong
-                        val pano = PanoXmpParser.parse(exif.getAttribute(ExifInterface.TAG_XMP))
-                        Pair(ll, pano)
-                    } ?: Pair(null, null)
-                    ExifResult(
-                        id = target.id,
-                        lat = latLong?.getOrNull(0),
-                        long = latLong?.getOrNull(1),
-                        pano = panoData,
-                    )
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: IOException) {
-                    // Mark as set even on error to avoid retry every time.
-                    Log.status("ExifWorker", "Failed to read EXIF for photo ${target.id}", e)
-                    ExifResult(id = target.id, lat = null, long = null, pano = null)
-                } catch (e: SecurityException) {
-                    Log.status("ExifWorker", "Denied EXIF read for photo ${target.id}", e)
-                    ExifResult(id = target.id, lat = null, long = null, pano = null)
-                } catch (e: IllegalArgumentException) {
-                    Log.status("ExifWorker", "Invalid EXIF URI for photo ${target.id}", e)
-                    ExifResult(id = target.id, lat = null, long = null, pano = null)
-                } catch (e: IllegalStateException) {
-                    Log.status("ExifWorker", "EXIF parse error for photo ${target.id}", e)
-                    ExifResult(id = target.id, lat = null, long = null, pano = null)
+    // Re-check for rows inserted while an earlier chunk was running (since
+    // ExifWorker uses KEEP unique work) while tracking attempted IDs so a
+    // row can never loop forever.
+    val seenIds = mutableSetOf<Long>()
+    while (true) {
+        val targets = scanRepository.getUnscannedForExif().filter { seenIds.add(it.id) }
+        if (targets.isEmpty()) break
+        targets.chunked(EXIF_CHUNK).forEach { chunk ->
+            val results = chunk.map { target ->
+                async(Dispatchers.IO) {
+                    readExifResult(context, target.id, target.uri)
                 }
-            }
-        }.awaitAll()
-        scanRepository.setExifResults(results)
+            }.awaitAll()
+            scanRepository.setExifResults(results)
+        }
     }
+}
+
+/**
+ * Parse EXIF GPS and GPano XMP for one photo URI. Errors are caught and
+ * collapsed to null fields so callers can mark the photo scanned instead of
+ * retrying an unreadable item forever.
+ */
+internal fun readExifResult(context: Context, photoId: Long, uri: String): ExifResult = try {
+    val targetUri = uri.toUri()
+    val stream = try {
+        context.contentResolver.openInputStream(MediaStore.setRequireOriginal(targetUri))
+    } catch (_: SecurityException) {
+        context.contentResolver.openInputStream(targetUri)
+    } catch (_: UnsupportedOperationException) {
+        context.contentResolver.openInputStream(targetUri)
+    }
+    val (latLong, panoData) = stream?.use { inputStream ->
+        val exif = ExifInterface(inputStream)
+        val ll = exif.latLong
+        val pano = PanoXmpParser.parse(exif.getAttribute(ExifInterface.TAG_XMP))
+        Pair(ll, pano)
+    } ?: Pair(null, null)
+    ExifResult(
+        id = photoId,
+        lat = latLong?.getOrNull(0),
+        long = latLong?.getOrNull(1),
+        pano = panoData,
+    )
+} catch (e: CancellationException) {
+    throw e
+} catch (e: IOException) {
+    // Mark as set even on error to avoid retry every time.
+    Log.status("ExifWorker", "Failed to read EXIF for photo $photoId", e)
+    ExifResult(id = photoId, lat = null, long = null, pano = null)
+} catch (e: SecurityException) {
+    Log.status("ExifWorker", "Denied EXIF read for photo $photoId", e)
+    ExifResult(id = photoId, lat = null, long = null, pano = null)
+} catch (e: IllegalArgumentException) {
+    Log.status("ExifWorker", "Invalid EXIF URI for photo $photoId", e)
+    ExifResult(id = photoId, lat = null, long = null, pano = null)
+} catch (e: IllegalStateException) {
+    Log.status("ExifWorker", "EXIF parse error for photo $photoId", e)
+    ExifResult(id = photoId, lat = null, long = null, pano = null)
+}
+
+/**
+ * Immediately read EXIF/XMP for a single unscanned [photo] and persist the
+ * result into [PhotoScanRepository] so the detail viewer shows GPS/panorama
+ * metadata without waiting for [ExifWorker].
+ */
+internal suspend fun readAndPersistPhotoExif(
+    context: Context,
+    photo: Photo,
+    scanRepository: PhotoScanRepository? = null,
+): ExifResult {
+    val result = readExifResult(context, photo.id, photo.uri)
+    runCatching {
+        val repo = scanRepository ?: PhotoScanRepository.get(context.applicationContext)
+        repo.setExifResults(listOf(result))
+    }.onFailure { e ->
+        if (e is CancellationException) throw e
+        Log.status("ExifWorker", "Failed to persist immediate EXIF for photo ${photo.id}", e)
+    }
+    return result
 }
 
 private const val EXIF_CHUNK = 50

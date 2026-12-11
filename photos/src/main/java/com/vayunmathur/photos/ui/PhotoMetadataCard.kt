@@ -86,7 +86,7 @@ internal fun PhotoMetadataCard(
             text = stringResource(R.string.taken_on, dateFormatted),
             color = Color.LightGray
         )
-        if (photo.exifSet) {
+        if (photo.lat != null && photo.long != null) {
             Text(
                 text =
                     stringResource(

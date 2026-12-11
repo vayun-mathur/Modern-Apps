@@ -1,7 +1,9 @@
 package com.vayunmathur.photos.platform
 
 import android.app.Application
+import android.location.Address
 import android.location.Geocoder
+import android.os.Build
 import com.vayunmathur.library.log.Log
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
@@ -15,6 +17,7 @@ import com.vayunmathur.library.map.GeoPoint
 import com.vayunmathur.photos.data.Photo
 import com.vayunmathur.photos.ui.MapCluster
 import java.io.IOException
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,7 +25,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.coroutines.resume
 import kotlin.math.pow
 import kotlin.math.sqrt
 
@@ -48,11 +54,11 @@ class PhotoMapViewModel(application: Application) : AndroidViewModel(application
     private val pendingCountryRequests = mutableSetOf<Long>()
     private var clusterJob: Job? = null
 
-    // Bounded LRU cache for resolved country names keyed by lat/long bucket so
+    // Bounded LRU cache for resolved location labels keyed by lat/long bucket so
     // that nearby photos share a cached result.
-    private val countryCache = object : LinkedHashMap<String, String>(32, 0.75f, true) {
+    private val countryCache = object : LinkedHashMap<String, String>(128, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>): Boolean =
-            size > 32
+            size > 128
     }
 
     private val geocoder by lazy { Geocoder(application) }
@@ -77,11 +83,16 @@ class PhotoMapViewModel(application: Application) : AndroidViewModel(application
 
     /**
      * Request reverse-geocoding for a photo. Results are deduplicated and cached
-     * across photos using a coarse lat/long key.
+     * across photos using a coarse lat/long key, bounded by [GEOCODER_TIMEOUT_MS]
+     * so offline / non-GMS devices fall back promptly to formatted coordinates
+     * instead of staying stuck on "Detecting…".
      */
-    @Suppress("DEPRECATION")
     fun requestCountryName(photoId: Long, lat: Double, long: Double) {
         if (_countryNames.value.containsKey(photoId)) return
+        if (!isValidCoordinates(lat, long)) {
+            _countryNames.update { it + (photoId to UNKNOWN_LOCATION) }
+            return
+        }
         val key = bucketKey(lat, long)
         synchronized(countryCache) {
             countryCache[key]?.let { cached ->
@@ -92,29 +103,71 @@ class PhotoMapViewModel(application: Application) : AndroidViewModel(application
         }
         viewModelScope.launch {
             try {
-                val resolved = withContext(Dispatchers.IO) {
-                    try {
-                        geocoder.getFromLocation(lat, long, 1)?.firstOrNull()?.countryName ?: "Unknown"
-                    } catch (e: IOException) {
-                        Log.error(TAG, "geocoder failed", e)
-                        null
-                    } catch (e: IllegalArgumentException) {
-                        Log.error(TAG, "geocoder failed", e)
-                        "Unknown"
-                    }
-                }
-                if (resolved != null) {
+                val (resolved, cacheable) = resolveLocationLabel(lat, long)
+                if (cacheable) {
                     synchronized(countryCache) {
                         countryCache[key] = resolved
                     }
-                    _countryNames.update { it + (photoId to resolved) }
                 }
+                _countryNames.update { it + (photoId to resolved) }
             } finally {
                 synchronized(countryCache) {
                     pendingCountryRequests.remove(photoId)
                 }
             }
         }
+    }
+
+    @Suppress("DEPRECATION")
+    private suspend fun resolveLocationLabel(lat: Double, long: Double): Pair<String, Boolean> {
+        if (!isValidCoordinates(lat, long)) return UNKNOWN_LOCATION to false
+        val fallback = formatCoordinates(lat, long)
+        if (!Geocoder.isPresent()) return fallback to false
+        val address = withTimeoutOrNull(GEOCODER_TIMEOUT_MS) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                suspendCancellableCoroutine<Address?> { cont ->
+                    try {
+                        geocoder.getFromLocation(
+                            lat,
+                            long,
+                            1,
+                            object : Geocoder.GeocodeListener {
+                                override fun onGeocode(addresses: MutableList<Address>) {
+                                    if (cont.isActive) cont.resume(addresses.firstOrNull())
+                                }
+
+                                override fun onError(errorMessage: String?) {
+                                    if (cont.isActive) cont.resume(null)
+                                }
+                            },
+                        )
+                    } catch (e: IllegalArgumentException) {
+                        Log.status(TAG, "geocoder listener failed", e)
+                        if (cont.isActive) cont.resume(null)
+                    } catch (e: SecurityException) {
+                        Log.status(TAG, "geocoder listener failed", e)
+                        if (cont.isActive) cont.resume(null)
+                    } catch (e: IllegalStateException) {
+                        Log.status(TAG, "geocoder listener failed", e)
+                        if (cont.isActive) cont.resume(null)
+                    }
+                }
+            } else {
+                withContext(Dispatchers.IO) {
+                    try {
+                        geocoder.getFromLocation(lat, long, 1)?.firstOrNull()
+                    } catch (e: IOException) {
+                        Log.status(TAG, "geocoder failed", e)
+                        null
+                    } catch (e: IllegalArgumentException) {
+                        Log.status(TAG, "geocoder failed", e)
+                        null
+                    }
+                }
+            }
+        }
+        val label = formatAddressLabel(address)
+        return if (label != null) label to true else fallback to false
     }
 
     private fun bucketKey(lat: Double, long: Double): String {
@@ -127,6 +180,27 @@ class PhotoMapViewModel(application: Application) : AndroidViewModel(application
     /** Shared constants and helpers for PhotoMapViewModel. */
     companion object {
         private const val TAG = "PhotoMapViewModel"
+        private const val GEOCODER_TIMEOUT_MS = 2_500L
+        internal const val UNKNOWN_LOCATION = "Unknown"
+
+        internal fun isValidCoordinates(lat: Double, long: Double): Boolean =
+            lat.isFinite() && long.isFinite() && lat in -90.0..90.0 && long in -180.0..180.0
+
+        internal fun formatAddressLabel(address: Address?): String? {
+            if (address == null) return null
+            val parts = listOfNotNull(
+                address.locality?.takeIf { it.isNotBlank() },
+                address.adminArea?.takeIf { it.isNotBlank() },
+                address.countryName?.takeIf { it.isNotBlank() },
+            ).distinct()
+            return parts.takeIf { it.isNotEmpty() }?.joinToString(", ")
+        }
+
+        internal fun formatCoordinates(lat: Double, long: Double): String {
+            val ns = if (lat >= 0.0) "N" else "S"
+            val ew = if (long >= 0.0) "E" else "W"
+            return String.format(Locale.US, "%.4f° %s, %.4f° %s", kotlin.math.abs(lat), ns, kotlin.math.abs(long), ew)
+        }
 
         /**
          * Greedy clustering: each photo is absorbed into the first existing
