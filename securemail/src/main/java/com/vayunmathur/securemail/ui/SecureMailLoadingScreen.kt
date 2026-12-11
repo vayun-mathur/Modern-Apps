@@ -5,9 +5,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.FloatingActionButton
 import com.vayunmathur.library.ui.IconAdd
+import com.vayunmathur.securemail.R
 
 /**
  * Startup loading screen for `Route.Loading`: mirrors the Inbox home chrome
@@ -20,10 +25,16 @@ import com.vayunmathur.library.ui.IconAdd
 fun SecureMailLoadingScreen(
     onCompose: () -> Unit,
 ) {
+    val composeLabel = stringResource(R.string.a11y_compose_message)
     AppScaffold(
         topBar = {},
         floatingActionButton = {
-            FloatingActionButton(onClick = onCompose) { IconAdd() }
+            FloatingActionButton(
+                onClick = onCompose,
+                modifier = Modifier.semantics { contentDescription = composeLabel },
+            ) {
+                IconAdd(modifier = Modifier.clearAndSetSemantics {})
+            }
         },
         isRefreshing = true,
         refreshEnabled = false,

@@ -78,4 +78,43 @@ class MainActivityIntentTest {
             IntentState.navigationRoute,
         )
     }
+
+    @Test fun `intent contract strips header injection and rejects private file uris`() {
+        val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val injected = Intent(
+            Intent.ACTION_SENDTO,
+            Uri.parse("mailto:ada@example.org?subject=Hi%0d%0aBcc:evil@x.org&body=ok%00body"),
+        ).apply {
+            putExtra(Intent.EXTRA_EMAIL, arrayOf("carol@example.org\r\nX-Evil: 1"))
+        }
+        val parsed = com.vayunmathur.securemail.intents.SecureMailIntentContract.parseMainIntent(injected)
+        val composer = parsed as Route.Composer
+        assertEquals("ada@example.org, carol@example.org  X-Evil: 1", composer.to)
+        assertEquals("Hi  Bcc:evil@x.org", composer.subject)
+        assertEquals("okbody", composer.body)
+
+        val badScheme = Intent(Intent.ACTION_SENDTO, Uri.parse("file:///etc/passwd"))
+        assertNull(com.vayunmathur.securemail.intents.SecureMailIntentContract.parseMainIntent(badScheme))
+
+        val badWear = Intent(Intent.ACTION_MAIN).apply {
+            putExtra(com.vayunmathur.library.wearlink.conduit.OpenOnPhoneContract.EXTRA_ENTITY_ID, "id\nwith\rctrl")
+        }
+        assertNull(com.vayunmathur.securemail.intents.SecureMailIntentContract.parseMainIntent(badWear))
+
+        val privateFile = Uri.fromFile(java.io.File(ctx.filesDir, "secret.bin"))
+        val ownProvider = Uri.parse("content://${ctx.packageName}.fileprovider/attachments/a.txt")
+        val externalContent = Uri.parse("content://com.example.provider/doc/1")
+        assertEquals(
+            false,
+            com.vayunmathur.securemail.intents.SecureMailIntentContract.isSafeExternalUri(ctx, privateFile),
+        )
+        assertEquals(
+            false,
+            com.vayunmathur.securemail.intents.SecureMailIntentContract.isSafeExternalUri(ctx, ownProvider),
+        )
+        assertEquals(
+            true,
+            com.vayunmathur.securemail.intents.SecureMailIntentContract.isSafeExternalUri(ctx, externalContent),
+        )
+    }
 }

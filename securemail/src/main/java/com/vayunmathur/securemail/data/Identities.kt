@@ -1,6 +1,7 @@
 package com.vayunmathur.securemail.data
 
 import android.content.Context
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.securemail.domain.pgp.PgpCrypto
 import com.vayunmathur.securemail.platform.crypto.KeyManager
 import kotlinx.coroutines.flow.first
@@ -9,7 +10,7 @@ import kotlinx.coroutines.sync.withLock
 
 /** Own-address lookups shared by the service, sync worker, inbound path and ViewModel. */
 object Identities {
-
+    private const val TAG = "Identities"
     private val migrateLock = Mutex()
 
     /**
@@ -24,7 +25,10 @@ object Identities {
             if (dao.count() > 0) return
             val settings = MailConfig(app).settings.first()
             if (!settings.isConfigured) return
-            val secret = runCatching { KeyManager(app).getSecretArmor() }.getOrNull() ?: return
+            val secret = runCatching { KeyManager(app).getSecretArmor() }
+                .onFailure { e -> runCatching { Log.status(TAG, "identity migration failed reading secret key", e) } }
+                .getOrNull()
+                ?: return
             upsertPrimary(dao, settings, secret)
         }
     }
@@ -35,7 +39,10 @@ object Identities {
         migrateLock.withLock {
             if (dao.count() > 0) return
             if (!settings.isConfigured) return
-            val secret = runCatching { secretProvider() }.getOrNull() ?: return
+            val secret = runCatching { secretProvider() }
+                .onFailure { e -> runCatching { Log.status(TAG, "identity migration secret provider failed", e) } }
+                .getOrNull()
+                ?: return
             upsertPrimary(dao, settings, secret)
         }
     }
@@ -81,6 +88,8 @@ object Identities {
     /** Testable core of [sign]: detached signature, null on missing key/passphrase or crypto failure. */
     internal fun sign(identity: MailIdentity?, passphrase: String?, payload: ByteArray): ByteArray? {
         if (identity == null || passphrase == null) return null
-        return runCatching { PgpCrypto.signDetached(identity.secretArmor, passphrase, payload) }.getOrNull()
+        return runCatching { PgpCrypto.signDetached(identity.secretArmor, passphrase, payload) }
+            .onFailure { e -> runCatching { Log.status(TAG, "challenge signing failed", e) } }
+            .getOrNull()
     }
 }

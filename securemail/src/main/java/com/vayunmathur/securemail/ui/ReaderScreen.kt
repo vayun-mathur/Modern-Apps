@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -17,8 +16,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
@@ -34,6 +38,7 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.securemail.R
 import com.vayunmathur.securemail.data.MailFolder
 import com.vayunmathur.securemail.data.StoredMessage
@@ -54,19 +59,41 @@ fun ReaderScreen(
     onBack: () -> Unit,
     message: StoredMessage? = null,
     onShowDetails: (StoredMessage) -> Unit = {},
+    onConsumeMessage: () -> Unit = {},
 ) {
     val msg = message
+    val messenger = rememberMessenger()
+    ConsumeMessage(state.message, messenger, onConsumeMessage)
+    val replyLabel = stringResource(R.string.reader_reply)
     AppScaffold(
-        title = msg?.decryptedSubject?.ifBlank { stringResource(R.string.no_subject) } ?: stringResource(R.string.message_label),
+        title = msg?.decryptedSubject?.ifBlank { stringResource(R.string.no_subject) }
+            ?: stringResource(R.string.message_label),
         onNavigateBack = onBack,
         actions = {
             if (msg != null) {
-                IconButton(onClick = { onReply(msg) }) { IconUndo() }
+                IconButton(
+                    onClick = { onReply(msg) },
+                    modifier = Modifier.semantics { contentDescription = replyLabel },
+                ) {
+                    IconUndo(modifier = Modifier.clearAndSetSemantics {})
+                }
             }
         },
     ) { padding ->
         DesktopMaxWidthContainer(Modifier.padding(padding)) {
             Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+                state.error?.let { err ->
+                    Text(
+                        err,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                            .semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                    HorizontalDivider()
+                }
                 if (msg == null) {
                     Text(
                         stringResource(R.string.reader_not_found),
@@ -89,14 +116,23 @@ private fun MessageBody(
     onShowDetails: () -> Unit = {},
 ) {
     val sent = msg.folder == MailFolder.SENT
-    val counterpart = if (sent) msg.toJson.ifBlank { stringResource(R.string.unknown_parenthesized) } else msg.from.ifBlank { stringResource(R.string.encrypted_sender_parenthesized) }
+    val counterpart = if (sent) {
+        msg.toJson.ifBlank { stringResource(R.string.unknown_parenthesized) }
+    } else {
+        msg.from.ifBlank { stringResource(R.string.encrypted_sender_parenthesized) }
+    }
     val date = remember(msg.dateMillis) {
         DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(msg.dateMillis))
     }
     val avatarColor = MaterialTheme.colorScheme.primaryContainer
+    val showDetailsLabel = stringResource(R.string.a11y_show_message_details)
 
     Row(
-        modifier = Modifier.fillMaxWidth().clickable { onShowDetails() }.padding(16.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {}
+            .clickable(onClickLabel = showDetailsLabel) { onShowDetails() }
+            .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Avatar(counterpart, avatarColor, MaterialTheme.colorScheme.onPrimaryContainer, 40)
@@ -130,13 +166,12 @@ private fun MessageBody(
 
     Row(modifier = Modifier.padding(16.dp)) {
         OutlinedButton(onClick = onReply, modifier = Modifier.weight(1f)) {
-            IconUndo(modifier = Modifier.size(18.dp))
+            IconUndo(modifier = Modifier.size(18.dp).clearAndSetSemantics {})
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.reader_reply), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
     HorizontalDivider()
-
 }
 
 @Composable
@@ -152,7 +187,7 @@ private fun TrustLine(msg: StoredMessage) {
         else -> stringResource(R.string.reader_locked_decrypting) to colors.onSurfaceVariant
     }
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
-        val iconModifier = Modifier.size(14.dp)
+        val iconModifier = Modifier.size(14.dp).clearAndSetSemantics {}
         when {
             msg.unencrypted -> IconWarning(modifier = iconModifier, tint = color)
             msg.verifiedSigner != null -> IconShield(modifier = iconModifier, tint = color)
@@ -172,7 +207,11 @@ private fun TrustLine(msg: StoredMessage) {
 @Composable
 private fun Avatar(address: String, color: Color, contentColor: Color, sizeDp: Int) {
     val initial = address.firstOrNull { it.isLetterOrDigit() }?.uppercaseChar()?.toString() ?: "?"
-    Surface(shape = CircleShape, color = color, modifier = Modifier.size(sizeDp.dp)) {
+    Surface(
+        shape = CircleShape,
+        color = color,
+        modifier = Modifier.size(sizeDp.dp).clearAndSetSemantics {},
+    ) {
         Box(contentAlignment = Alignment.Center) {
             Text(initial, color = contentColor, style = MaterialTheme.typography.titleMedium)
         }

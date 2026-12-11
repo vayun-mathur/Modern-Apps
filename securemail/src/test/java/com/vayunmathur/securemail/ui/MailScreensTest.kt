@@ -75,6 +75,23 @@ class MailScreensTest {
         rule.onNodeWithText("Message").assertExists()
     }
 
+    @Test fun `reader shows error banner when decryption fails and detail placeholder renders`() {
+        rule.setContent {
+            ReaderScreen(
+                state = MailUiState(error = "Could not decrypt this message."),
+                onReply = {},
+                onBack = {},
+                message = msg("1", "Encrypted").copy(decryptedBody = null),
+            )
+        }
+        rule.onNodeWithText("Could not decrypt this message.").assertExists()
+    }
+
+    @Test fun `detail placeholder prompts to select a message`() {
+        rule.setContent { MailDetailPlaceholder() }
+        rule.onNodeWithText("Select a message to read").assertExists()
+    }
+
     @Test fun `message body view renders decrypted body`() {
         rule.setContent { MessageBodyView(msg("1", "S", body = "Plain body text here")) }
         rule.onNodeWithText("Plain body text here", substring = true).assertExists()

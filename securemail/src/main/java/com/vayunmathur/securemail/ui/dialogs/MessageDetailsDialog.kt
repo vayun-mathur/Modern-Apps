@@ -17,6 +17,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
@@ -88,6 +91,7 @@ fun MessageDetailsDialog(
                     stringResource(R.string.reader_signer_fingerprint),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.semantics { heading() },
                 )
                 Text(
                     message.verifiedSigner.chunked(4).joinToString(" "),
@@ -104,12 +108,21 @@ fun MessageDetailsDialog(
 private fun MessageDetailRow(label: String, address: String, avatarColor: Color) {
     val initial = address.firstOrNull { it.isLetterOrDigit() }?.uppercaseChar()?.toString() ?: "?"
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        Text(
+            label,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.semantics { heading() },
+        )
         Row(
             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Surface(shape = CircleShape, color = avatarColor, modifier = Modifier.size(32.dp)) {
+            Surface(
+                shape = CircleShape,
+                color = avatarColor,
+                modifier = Modifier.size(32.dp).clearAndSetSemantics {},
+            ) {
                 Box(contentAlignment = Alignment.Center) {
                     Text(
                         initial,

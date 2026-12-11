@@ -203,4 +203,44 @@
     <string name="settings_key_format">Key: %1$s…</string>
     <!-- SettingsScreen: suffix on the key line for a disabled identity. Sentence fragment. -->
     <string name="settings_disabled_suffix"> · disabled, mail held</string>
+    <!-- ComposeScreen: snackbar when no contacts app is installed to pick recipients. Sentence. -->
+    <string name="compose_no_contacts_app">No contacts app available.</string>
+    <!-- MailDetailPlaceholder: two-pane detail prompt on tablets/foldables before selecting a message. Sentence. -->
+    <string name="detail_select_message">Select a message to read</string>
+    <!-- Accessibility: Compose FAB content description. Verb phrase. -->
+    <string name="a11y_compose_message">Compose message</string>
+    <!-- Accessibility: SelectionBar close button description. Verb phrase. -->
+    <string name="a11y_clear_selection">Clear selection</string>
+    <!-- Accessibility: SelectionBar mark read button description. Verb phrase. -->
+    <string name="a11y_mark_selected_read">Mark selected as read</string>
+    <!-- Accessibility: SelectionBar mark unread button description. Verb phrase. -->
+    <string name="a11y_mark_selected_unread">Mark selected as unread</string>
+    <!-- Accessibility: SelectionBar restore from trash button description. Verb phrase. -->
+    <string name="a11y_restore_selected">Restore selected from Trash</string>
+    <!-- Accessibility: SelectionBar delete button description. Verb phrase. -->
+    <string name="a11y_trash_selected">Move selected to Trash</string>
+    <!-- Accessibility: SelectionBar delete forever button description. Verb phrase. -->
+    <string name="a11y_delete_selected_forever">Delete selected forever</string>
+    <!-- Accessibility: MessageRow click label. Verb phrase. -->
+    <string name="a11y_open_message">Open message</string>
+    <!-- Accessibility: MessageRow long-click label. Verb phrase. -->
+    <string name="a11y_select_message">Select message</string>
+    <!-- Accessibility: MessageRow unread state description. Adjective. -->
+    <string name="a11y_unread">Unread</string>
+    <!-- Accessibility: MessageRow selected state description. Adjective. -->
+    <string name="a11y_selected">Selected</string>
+    <!-- Accessibility: OutScreen DraftRow click label. Verb phrase. -->
+    <string name="a11y_open_draft">Open draft</string>
+    <!-- Accessibility: ReaderScreen sender header click label. Verb phrase. -->
+    <string name="a11y_show_message_details">Show message details</string>
+    <!-- Accessibility: RecipientChipField contact picker button. %1$s is To/Cc/Bcc. -->
+    <string name="a11y_pick_contact_for">Pick contact for %1$s</string>
+    <!-- Accessibility: RecipientChipField remove recipient chip click label. %1$s is the address. -->
+    <string name="a11y_remove_recipient">Remove %1$s</string>
+    <!-- Accessibility: SettingsScreen copy address button. %1$s is the address. -->
+    <string name="a11y_copy_address">Copy %1$s</string>
+    <!-- Accessibility: SettingsScreen copy public key button. Verb phrase. -->
+    <string name="a11y_copy_public_key">Copy public key</string>
+    <!-- Accessibility: SettingsScreen alias enable switch description. %1$s is the alias address. -->
+    <string name="a11y_enable_alias">Enable alias %1$s</string>
 </resources>

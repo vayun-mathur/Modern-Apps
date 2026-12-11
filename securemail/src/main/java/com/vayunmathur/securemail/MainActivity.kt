@@ -1,22 +1,22 @@
 package com.vayunmathur.securemail
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Bundle
-import com.vayunmathur.securemail.platform.FormFactor
-import com.vayunmathur.securemail.platform.IntentState
-import com.vayunmathur.securemail.sync.WearSecureMailSync
-import com.vayunmathur.securemail.ui.WearMainActivity
-
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.MaFragmentActivity
-import com.vayunmathur.library.wearlink.conduit.OpenOnPhoneContract
 import com.vayunmathur.library.xr.ui.SpatialAppHost
-import com.vayunmathur.securemail.domain.mail.AddressValidator
+import com.vayunmathur.securemail.intents.SecureMailIntentContract
+import com.vayunmathur.securemail.platform.FormFactor
+import com.vayunmathur.securemail.platform.IntentState
 import com.vayunmathur.securemail.platform.MailViewModel
 import com.vayunmathur.securemail.service.MailSocketService
+import com.vayunmathur.securemail.sync.WearSecureMailSync
+import com.vayunmathur.securemail.ui.WearMainActivity
 
 /**
  * SecureMail entry point. A [MaFragmentActivity] (not plain MaActivity) because
@@ -24,7 +24,6 @@ import com.vayunmathur.securemail.service.MailSocketService
  * Composition is deferred until the key gate succeeds.
  */
 class MainActivity : MaFragmentActivity() {
-
     override val autoSetContent: Boolean = false
 
     /** True on a watch, where this activity only forwards to [WearMainActivity] (no key unlock). */
@@ -34,7 +33,11 @@ class MainActivity : MaFragmentActivity() {
         routedToWear = FormFactor.isWatch(this)
         super.onCreate(savedInstanceState)
         if (routedToWear) {
-            startActivity(Intent(this, WearMainActivity::class.java))
+            try {
+                startActivity(Intent(this, WearMainActivity::class.java))
+            } catch (e: ActivityNotFoundException) {
+                Log.status(TAG, "WearMainActivity unavailable", e)
+            }
             finish()
         }
     }
@@ -76,48 +79,18 @@ class MainActivity : MaFragmentActivity() {
         }
     }
 
-    override fun onNewIntent(intent: android.content.Intent) {
+    override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleIntent(intent)
     }
 
-    private fun handleIntent(intent: android.content.Intent?) {
-        if (intent == null) return
-        val wearOpenId = intent.getStringExtra(OpenOnPhoneContract.EXTRA_ENTITY_ID)
-        if (!wearOpenId.isNullOrBlank()) {
-            IntentState.navigationRoute = Route.Reader(wearOpenId)
-            return
+    private fun handleIntent(intent: Intent?) {
+        SecureMailIntentContract.parseMainIntent(intent)?.let { route ->
+            IntentState.navigationRoute = route
         }
-        if (intent.action == android.content.Intent.ACTION_SEND ||
-            intent.action == android.content.Intent.ACTION_SENDTO
-        ) {
-            val mailto = if (intent.action == android.content.Intent.ACTION_SENDTO &&
-                intent.data?.scheme.equals("mailto", ignoreCase = true)
-            ) {
-                AddressValidator.parseMailto(intent.data.toString())
-            } else {
-                AddressValidator.MailtoParts()
-            }
-            val extraTo = intent.getStringArrayExtra(android.content.Intent.EXTRA_EMAIL)
-                ?.joinToString(", ").orEmpty()
-            val extraCc = intent.getStringArrayExtra(android.content.Intent.EXTRA_CC)
-                ?.joinToString(", ").orEmpty()
-            val extraBcc = intent.getStringArrayExtra(android.content.Intent.EXTRA_BCC)
-                ?.joinToString(", ").orEmpty()
-            val to = listOf(mailto.to, extraTo).filter { it.isNotBlank() }.joinToString(", ")
-            val cc = listOf(mailto.cc, extraCc).filter { it.isNotBlank() }.joinToString(", ")
-            val bcc = listOf(mailto.bcc, extraBcc).filter { it.isNotBlank() }.joinToString(", ")
-            val subject = intent.getStringExtra(android.content.Intent.EXTRA_SUBJECT)
-                ?.takeIf { it.isNotBlank() } ?: mailto.subject
-            val body = intent.getStringExtra(android.content.Intent.EXTRA_TEXT)
-                ?.takeIf { it.isNotBlank() } ?: mailto.body
-            IntentState.navigationRoute = Route.Composer(
-                to = to,
-                cc = cc,
-                bcc = bcc,
-                subject = subject,
-                body = body,
-            )
-        }
+    }
+
+    private companion object {
+        const val TAG = "MainActivity"
     }
 }

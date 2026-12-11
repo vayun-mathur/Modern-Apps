@@ -66,36 +66,49 @@ object MimeCodec {
      * federates); older SecureMail blobs carried bare base64 instead, which is
      * still accepted. Returns null when the input is not such an envelope.
      */
+    // Malformed MIME envelopes return null so callers treat the frame as raw PGP or undecryptable.
+    @Suppress("TooGenericExceptionCaught")
     fun extractPgpPayloadB64(envelope: ByteArray): String? {
         return try {
-            val (headers, body) = splitEntity(envelope.toString(Charsets.UTF_8))
-            val contentType = headers["content-type"].orEmpty()
-            val mediaType = contentType.substringBefore(';').trim().lowercase()
-            if (mediaType != "multipart/encrypted") return null
-            val protocol = param(contentType, "protocol")?.lowercase()
-            if (protocol != "application/pgp-encrypted") return null
-            val boundary = param(contentType, "boundary")?.takeIf { it.isNotEmpty() } ?: return null
-            val parts = multipartParts(body, boundary)
-            // RFC 3156 §4: exactly two parts — control (application/pgp-encrypted)
-            // followed by data (application/octet-stream). Rejecting outer wrappers
-            // prevents unsigned MIME parts from wrapping an encrypted payload.
-            if (parts.size != 2) return null
-            val (controlHeaders, _) = splitEntity(parts[0])
-            val controlType = controlHeaders["content-type"].orEmpty().substringBefore(';').trim().lowercase()
-            if (controlType != "application/pgp-encrypted") return null
-            val (dataHeaders, dataBody) = splitEntity(parts[1])
-            val dataType = dataHeaders["content-type"].orEmpty().substringBefore(';').trim().lowercase()
-            if (dataType != "application/octet-stream") return null
+            val dataBody = extractEncryptedDataPart(envelope.toString(Charsets.UTF_8)) ?: return null
             val armorStart = dataBody.indexOf(ARMOR_BEGIN)
-            if (armorStart >= 0) return dearmorBody(dataBody.substring(armorStart))
-            // Legacy bare-base64 part from older SecureMail blobs.
-            val b64 = dataBody.lineSequence()
-                .map { it.trim() }
-                .dropWhile { it.isEmpty() }
-                .takeWhile { it.isNotEmpty() && !it.startsWith("--") }
-                .joinToString("")
-            b64.ifEmpty { null }
+            if (armorStart >= 0) {
+                dearmorBody(dataBody.substring(armorStart))
+            } else {
+                // Legacy bare-base64 part from older SecureMail blobs.
+                dataBody.lineSequence()
+                    .map { it.trim() }
+                    .dropWhile { it.isEmpty() }
+                    .takeWhile { it.isNotEmpty() && !it.startsWith("--") }
+                    .joinToString("")
+                    .ifEmpty { null }
+            }
         } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun extractEncryptedDataPart(rawEnvelope: String): String? {
+        val (headers, body) = splitEntity(rawEnvelope)
+        val contentType = headers["content-type"].orEmpty()
+        val mediaType = contentType.substringBefore(';').trim().lowercase()
+        val protocol = param(contentType, "protocol")?.lowercase()
+        val boundary = param(contentType, "boundary")?.takeIf { it.isNotEmpty() }
+        if (mediaType != "multipart/encrypted" || protocol != "application/pgp-encrypted" || boundary == null) {
+            return null
+        }
+        val parts = multipartParts(body, boundary)
+        // RFC 3156 §4: exactly two parts — control (application/pgp-encrypted)
+        // followed by data (application/octet-stream). Rejecting outer wrappers
+        // prevents unsigned MIME parts from wrapping an encrypted payload.
+        if (parts.size != 2) return null
+        val (controlHeaders, _) = splitEntity(parts[0])
+        val controlType = controlHeaders["content-type"].orEmpty().substringBefore(';').trim().lowercase()
+        val (dataHeaders, dataBody) = splitEntity(parts[1])
+        val dataType = dataHeaders["content-type"].orEmpty().substringBefore(';').trim().lowercase()
+        return if (controlType == "application/pgp-encrypted" && dataType == "application/octet-stream") {
+            dataBody
+        } else {
             null
         }
     }

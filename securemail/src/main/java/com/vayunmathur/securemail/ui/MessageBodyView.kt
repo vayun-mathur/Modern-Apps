@@ -1,5 +1,6 @@
 package com.vayunmathur.securemail.ui
 
+import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,9 +10,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
@@ -19,8 +24,8 @@ import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.ui.HtmlText
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
@@ -42,8 +47,8 @@ fun MessageBodyView(msg: StoredMessage) {
 
 @Composable
 private fun HtmlBody(id: String, html: String) {
-    var loadRemote by remember(id) { mutableStateOf(false) }
-    var showQuotes by remember(id) { mutableStateOf(false) }
+    var loadRemote by rememberSaveable(id) { mutableStateOf(false) }
+    var showQuotes by rememberSaveable(id) { mutableStateOf(false) }
     val hasRemote = remember(html) { REMOTE_REF.containsMatchIn(html) }
     val hasQuotes = remember(html) { QUOTE_MARKERS.any { html.contains(it, ignoreCase = true) } }
     Column {
@@ -74,7 +79,13 @@ private fun HtmlBody(id: String, html: String) {
         )
         if (hasQuotes) {
             TextButton(onClick = { showQuotes = !showQuotes }, modifier = Modifier.padding(horizontal = 8.dp)) {
-                Text(if (showQuotes) stringResource(R.string.body_hide_quoted) else stringResource(R.string.body_show_quoted))
+                Text(
+                    if (showQuotes) {
+                        stringResource(R.string.body_hide_quoted)
+                    } else {
+                        stringResource(R.string.body_show_quoted)
+                    },
+                )
             }
         }
     }
@@ -82,12 +93,13 @@ private fun HtmlBody(id: String, html: String) {
 
 @Composable
 private fun PlainBody(msg: StoredMessage) {
+    val context = LocalContext.current
     val body = msg.decryptedBody ?: stringResource(R.string.body_decrypting)
-    var showQuotes by remember(msg.id) { mutableStateOf(false) }
+    var showQuotes by rememberSaveable(msg.id) { mutableStateOf(false) }
     val (main, quoted) = remember(body) { splitQuotedText(body) }
     val linkColor = MaterialTheme.colorScheme.primary
     val shown = if (showQuotes || quoted.isEmpty()) body else main
-    val annotated = remember(shown, linkColor) { linkify(shown, linkColor) }
+    val annotated = remember(shown, linkColor, context) { linkify(shown, linkColor, context) }
     Text(
         annotated,
         style = MaterialTheme.typography.bodyMedium,
@@ -95,19 +107,33 @@ private fun PlainBody(msg: StoredMessage) {
     )
     if (quoted.isNotEmpty()) {
         TextButton(onClick = { showQuotes = !showQuotes }, modifier = Modifier.padding(horizontal = 8.dp)) {
-            Text(if (showQuotes) stringResource(R.string.body_hide_quoted) else stringResource(R.string.body_show_quoted))
+            Text(
+                if (showQuotes) {
+                    stringResource(R.string.body_hide_quoted)
+                } else {
+                    stringResource(R.string.body_show_quoted)
+                },
+            )
         }
     }
 }
 
-/** Plain text with http(s) URLs and email addresses turned into tappable links. */
-private fun linkify(text: String, color: androidx.compose.ui.graphics.Color): AnnotatedString = buildAnnotatedString {
+/** Plain text with http(s) URLs and email addresses turned into safely guarded tappable links. */
+private fun linkify(text: String, color: Color, context: Context): AnnotatedString = buildAnnotatedString {
     append(text)
     val style = TextLinkStyles(SpanStyle(color = color, textDecoration = TextDecoration.Underline))
     URL.findAll(text).forEach { m ->
         val raw = m.value.trimEnd('.', ',', ')', ']', ';', ':', '!', '?')
         val target = if (raw.contains('@') && !raw.startsWith("http", ignoreCase = true)) "mailto:$raw" else raw
-        addLink(LinkAnnotation.Url(target, style), m.range.first, m.range.first + raw.length)
+        addLink(
+            LinkAnnotation.Url(
+                url = target,
+                styles = style,
+                linkInteractionListener = { ExternalIntents.openUrl(context, target) },
+            ),
+            m.range.first,
+            m.range.first + raw.length,
+        )
     }
 }
 

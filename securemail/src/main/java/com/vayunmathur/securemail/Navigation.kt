@@ -22,6 +22,8 @@ import com.vayunmathur.securemail.ui.composerEntry
 import com.vayunmathur.securemail.ui.currentTab
 import com.vayunmathur.securemail.ui.mainEntries
 import com.vayunmathur.securemail.ui.outEntry
+import com.vayunmathur.securemail.ui.resolvedGateTarget
+import com.vayunmathur.securemail.ui.resolvedRoot
 import com.vayunmathur.securemail.ui.selectTab
 
 @Composable
@@ -35,37 +37,21 @@ fun Navigation(
     val context = LocalContext.current
     val outbox by viewModel.outboxCount.collectAsState(0)
 
-    // The stack follows the account flag once initial state has hydrated: once
-    // an address is claimed there is no going back to onboarding, and a locked
-    // key gates everything. reset() rather than add() for the same reason as
-    // backup/.
-    fun resolvedRoot(): Route = when {
-        !state.onboarded -> Route.Onboarding
-        state.locked -> Route.Lock
-        else -> Route.Inbox(MailFolder.INBOX)
-    }
-
     val backStack = rememberLoadingNavBackStack<Route>(
         loading = Route.Loading,
         ready = hasLoaded,
-        target = ::resolvedRoot,
+        target = { resolvedRoot(state) },
     )
 
     LaunchedEffect(hasLoaded, state.onboarded, state.locked) {
         if (!hasLoaded) return@LaunchedEffect
-        val target = when {
-            !state.onboarded -> Route.Onboarding
-            state.locked -> Route.Lock
-            backStack.last() == Route.Onboarding ||
-                backStack.last() == Route.Lock ||
-                backStack.last() == Route.Loading -> Route.Inbox(MailFolder.INBOX)
-            else -> return@LaunchedEffect
-        }
+        val target = resolvedGateTarget(state, backStack.last()) ?: return@LaunchedEffect
         if (backStack.last() != target) backStack.reset(target)
     }
 
     LaunchedEffect(hasLoaded, initialRoute, state.locked, backStack) {
-        if (hasLoaded && initialRoute != null && !state.locked && backStack.last() != Route.Loading) {
+        val readyForDeepLink = hasLoaded && !state.locked && backStack.last() != Route.Loading
+        if (readyForDeepLink && initialRoute != null) {
             backStack.add(initialRoute)
             onConsumeInitialRoute()
         }
@@ -73,7 +59,7 @@ fun Navigation(
 
     val folderActions = remember(viewModel, backStack) {
         FolderActions(
-            onOpen = { backStack.add(Route.Reader(it)) },
+            onOpen = { backStack.pushOrReplace(Route.Reader(it)) },
             onCompose = { backStack.add(Route.Composer()) },
             onSetRead = viewModel::setRead,
             onTrash = viewModel::moveToTrash,

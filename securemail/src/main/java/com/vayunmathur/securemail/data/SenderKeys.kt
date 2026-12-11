@@ -1,6 +1,7 @@
 package com.vayunmathur.securemail.data
 
 import android.content.Context
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.securemail.domain.mail.AddressValidator
 import com.vayunmathur.securemail.domain.mail.KeyLookupPolicy
 import com.vayunmathur.securemail.domain.pgp.PgpCrypto
@@ -16,6 +17,7 @@ import kotlinx.coroutines.CancellationException
  * vault for signature verification and future sends.
  */
 object SenderKeys {
+    private const val TAG = "SenderKeys"
 
     /**
      * Returns the armored public key for [address], or null when no WKD key
@@ -28,6 +30,8 @@ object SenderKeys {
      * Testable core of [resolve] over an injected [MailStore]; the directory
      * and WKD lookups default to the live socket/HTTPS implementations.
      */
+    // Own-directory lookup failure falls through to WKD or plaintext fallback.
+    @Suppress("TooGenericExceptionCaught")
     internal suspend fun resolve(
         address: String,
         repo: MailStore,
@@ -42,7 +46,8 @@ object SenderKeys {
                 ownDirectory(clean)
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                Log.status(TAG, "own-directory key lookup failed", e)
                 null
             }
             if (hit?.armoredPublic != null) {
@@ -59,7 +64,10 @@ object SenderKeys {
     }
 
     private suspend fun cacheKey(repo: MailStore, address: String, armor: String, source: String) {
-        val fingerprint = runCatching { PgpCrypto.fingerprintHex(armor) }.getOrNull() ?: return
+        val fingerprint = runCatching { PgpCrypto.fingerprintHex(armor) }
+            .onFailure { e -> Log.status(TAG, "fingerprint extraction failed for cached key", e) }
+            .getOrNull()
+            ?: return
         repo.keyDao().upsert(
             CachedKey(
                 address = address,

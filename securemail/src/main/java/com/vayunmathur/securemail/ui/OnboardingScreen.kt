@@ -5,20 +5,25 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
@@ -49,10 +54,19 @@ fun OnboardingScreen(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                state.error?.let {
+                    Text(
+                        it,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
                 ClaimCard(
                     busy = state.busy,
-                    onClaim = { local, pass -> onDismissMessages(); onClaim(local, pass) },
+                    onClaim = { local, pass ->
+                        onDismissMessages()
+                        onClaim(local, pass)
+                    },
                 )
             }
         }
@@ -61,7 +75,8 @@ fun OnboardingScreen(
 
 @Composable
 private fun ClaimCard(busy: Boolean, onClaim: (String, String) -> Unit) {
-    var local by remember { mutableStateOf("") }
+    var local by rememberSaveable { mutableStateOf("") }
+    // Security: never persist the key passphrase into SavedState/Bundle.
     var passphrase by remember { mutableStateOf("") }
     val canClaim = !busy && local.isNotBlank() && passphrase.isNotBlank()
     Card(modifier = Modifier.fillMaxWidth()) {
@@ -69,7 +84,11 @@ private fun ClaimCard(busy: Boolean, onClaim: (String, String) -> Unit) {
             modifier = Modifier.padding(16.dp).fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(stringResource(R.string.onboarding_your_address), style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(R.string.onboarding_your_address),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.semantics { heading() },
+            )
             OutlinedTextField(
                 value = local,
                 onValueChange = { local = it },

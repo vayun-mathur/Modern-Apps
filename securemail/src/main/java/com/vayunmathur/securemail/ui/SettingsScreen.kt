@@ -12,12 +12,18 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -30,10 +36,10 @@ import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconCopy
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedTextField
+import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Switch
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.rememberMessenger
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.securemail.R
 import com.vayunmathur.securemail.data.MailIdentity
 import com.vayunmathur.securemail.platform.MailUiState
@@ -51,8 +57,9 @@ fun SettingsScreen(
 ) {
     val messenger = rememberMessenger()
     val context = LocalContext.current
+    val copyPublicKeyDesc = stringResource(R.string.a11y_copy_public_key)
     ConsumeMessage(state.message, messenger, onDismissMessages)
-    var newLabel by remember { mutableStateOf("") }
+    var newLabel by rememberSaveable { mutableStateOf("") }
     AppScaffold(title = stringResource(UiR.string.settings)) { padding ->
         DesktopMaxWidthContainer(Modifier.padding(padding)) {
             Column(
@@ -62,13 +69,23 @@ fun SettingsScreen(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                state.error?.let {
+                    Text(
+                        it,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.padding(16.dp).fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Text(stringResource(R.string.settings_addresses), style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            stringResource(R.string.settings_addresses),
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.semantics { heading() },
+                        )
                         identities.forEach { identity ->
                             AddressRow(
                                 identity = identity,
@@ -107,7 +124,14 @@ fun SettingsScreen(
                             )
                         }
                         Text(
-                            stringResource(R.string.settings_relay_format, if (state.socketConnected) stringResource(R.string.settings_relay_connected) else stringResource(R.string.settings_relay_offline_word)),
+                            stringResource(
+                                R.string.settings_relay_format,
+                                if (state.socketConnected) {
+                                    stringResource(R.string.settings_relay_connected)
+                                } else {
+                                    stringResource(R.string.settings_relay_offline_word)
+                                },
+                            ),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.secondary,
                             maxLines = 1,
@@ -125,7 +149,9 @@ fun SettingsScreen(
                 state.exportArmor?.let { armor ->
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, top = 8.dp, end = 4.dp, bottom = 12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 12.dp, top = 8.dp, end = 4.dp, bottom = 12.dp),
                             verticalAlignment = Alignment.Top,
                         ) {
                             Text(
@@ -135,7 +161,8 @@ fun SettingsScreen(
                             )
                             IconButton(
                                 onClick = { ExternalIntents.copyToClipboard(context, armor, "public key") },
-                            ) { IconCopy() }
+                                modifier = Modifier.semantics { contentDescription = copyPublicKeyDesc },
+                            ) { IconCopy(modifier = Modifier.clearAndSetSemantics {}) }
                         }
                     }
                 }
@@ -157,6 +184,8 @@ private fun AddressRow(
     onCopy: () -> Unit,
     onSetDisabled: (Boolean) -> Unit,
 ) {
+    val copyDesc = stringResource(R.string.a11y_copy_address, identity.address)
+    val aliasSwitchDesc = stringResource(R.string.a11y_enable_alias, identity.address)
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -189,9 +218,16 @@ private fun AddressRow(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        IconButton(onClick = onCopy) { IconCopy() }
+        IconButton(
+            onClick = onCopy,
+            modifier = Modifier.semantics { contentDescription = copyDesc },
+        ) { IconCopy(modifier = Modifier.clearAndSetSemantics {}) }
         if (!identity.isPrimary) {
-            Switch(checked = !identity.disabled, onCheckedChange = { onSetDisabled(!it) })
+            Switch(
+                checked = !identity.disabled,
+                onCheckedChange = { onSetDisabled(!it) },
+                modifier = Modifier.semantics { contentDescription = aliasSwitchDesc },
+            )
         }
     }
 }

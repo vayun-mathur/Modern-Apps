@@ -1,7 +1,6 @@
 package com.vayunmathur.securemail.platform
 
 import android.app.Application
-import android.util.Base64
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -9,27 +8,17 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.vayunmathur.library.biometric.unlockDatabaseWithBiometrics
-import com.vayunmathur.library.ui.friendlyError
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.securemail.data.CachedKey
 import com.vayunmathur.securemail.data.Identities
 import com.vayunmathur.securemail.data.MailConfig
 import com.vayunmathur.securemail.data.MailFolder
-import com.vayunmathur.securemail.data.MailIdentity
 import com.vayunmathur.securemail.data.MailRepository
-import com.vayunmathur.securemail.data.OutboxMessage
-import com.vayunmathur.securemail.data.SenderKeys
-import com.vayunmathur.securemail.data.StoredMessage
 import com.vayunmathur.securemail.data.StoredMessagePreview
 import com.vayunmathur.securemail.domain.mail.AddressValidator
 import com.vayunmathur.securemail.domain.mail.KeyLookupPolicy
-import com.vayunmathur.securemail.domain.mail.MimeCodec
-import com.vayunmathur.securemail.domain.pgp.PgpCrypto
-import com.vayunmathur.securemail.network.KeyLookupHttp
 import com.vayunmathur.securemail.network.MailSocket
 import com.vayunmathur.securemail.platform.crypto.KeyManager
 import com.vayunmathur.securemail.service.MailSocketService
-import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -66,7 +55,6 @@ class MailViewModel(
     app: Application,
     internal val repo: com.vayunmathur.securemail.data.MailStore,
 ) : AndroidViewModel(app) {
-
     /** Production constructor used by `by viewModels()` (reflective lookup). */
     constructor(app: Application) : this(app, MailRepository.get(app))
 
@@ -91,6 +79,7 @@ class MailViewModel(
     fun messageFlow(id: String) = repo.messageDao().observeById(id)
     val outboxCount = repo.outboxDao().observeCount()
     val outboxMessages = repo.outboxDao().observeAll()
+
     /** Own addresses: primary first, then aliases by creation time. */
     val identities = repo.identityDao().observeAll()
     val drafts = DraftsController(repo, viewModelScope) { draftFrom ?: state.address }
@@ -227,12 +216,9 @@ class MailViewModel(
      * and loaded here on first need — the user enters it once at setup (and
      * keeps it for account recovery) and is never asked again.
      */
+    @Volatile
     private var passphraseCache: String? = null
 
-    /**
-     * Returns the S2K passphrase, loading it from Keystore-wrapped storage
-     * on first use. Must be called on Dispatchers.IO (Keystore I/O).
-     */
     fun emptyTrash() {
         viewModelScope.launch {
             withContext(Dispatchers.IO) { repo.messageDao().emptyTrash() }
@@ -245,21 +231,7 @@ class MailViewModel(
 
     private fun requirePassphrase(): String =
         passphraseCache ?: passphraseLoader()?.also { passphraseCache = it }
-        ?: error("No key passphrase stored.")
-
-    /**
-     * Maps a failed operation to the text stored in [MailUiState.error].
-     *
-     * This module raises its own known domain conditions with `error(...)`
-     * (relay offline, address taken, disabled sender, key changed, no stored
-     * passphrase, ... in this class and [AliasController]): those messages
-     * are user-authored and actionable, so keep them verbatim. Every other
-     * throwable is a genuine caught exception — never surface its raw text,
-     * map it through [friendlyError] instead.
-     */
-    private fun Throwable.toStateError(): String =
-        (this as? IllegalStateException)?.message?.takeIf { it.isNotBlank() }
-            ?: getApplication<Application>().friendlyError(this)
+            ?: error("No key passphrase stored.")
 
     init {
         config.settings
@@ -337,13 +309,15 @@ class MailViewModel(
                     // Unlock button runs the biometric gate immediately — the
                     // user enrolls protection at setup, not next launch.
                     state.copy(
-                        busy = false, locked = true, onboarded = true,
+                        busy = false,
+                        locked = true,
+                        onboarded = true,
                         message = "Address $it claimed.",
                     ).also { onClaimed() }
                 },
                 onFailure = {
                     Log.status(TAG, "claim failed", it)
-                    state.copy(busy = false, error = it.toStateError())
+                    state.copy(busy = false, error = it.toMailStateError(getApplication()))
                 },
             )
         }
@@ -364,7 +338,7 @@ class MailViewModel(
                 onSuccess = { state.copy(busy = false, message = "Alias $it created.") },
                 onFailure = {
                     Log.status(TAG, "createAlias failed", it)
-                    state.copy(busy = false, error = it.toStateError())
+                    state.copy(busy = false, error = it.toMailStateError(getApplication()))
                 },
             )
         }
@@ -378,35 +352,40 @@ class MailViewModel(
         io { repo.identityDao().setDisabled(address, disabled) }
 
     /**
-     * First unlock attempt from MainActivity: if no identity exists there is
-     * nothing to gate; otherwise prompt biometrics before composition starts.
+     * First unlock attempt from MainActivity: checks Keystore identity off the
+     * main thread; if no identity exists there is nothing to gate, otherwise
+     * prompt biometrics before composition starts.
      */
     fun unlockIfReady(
         activity: FragmentActivity,
         onUnlocked: () -> Unit,
         onLocked: () -> Unit,
     ) {
-        if (!keyManager.hasIdentity()) {
-            state = state.copy(locked = false, onboarded = false)
-            onUnlocked()
-            return
-        }
-        unlockDatabaseWithBiometrics(
-            activity,
-            onSuccess = {
-                state = state.copy(locked = false)
-                if (state.onboarded) ensureInboxLoaded()
+        viewModelScope.launch {
+            val hasIdentity = withContext(Dispatchers.IO) { keyManager.hasIdentity() }
+            if (activity.isFinishing || activity.isDestroyed) return@launch
+            if (!hasIdentity) {
+                state = state.copy(locked = false, onboarded = false)
                 onUnlocked()
-            },
-            onFailure = { message ->
-                state = state.copy(
-                    locked = true,
-                    error = message ?: "Unlock to read your mail.",
-                )
-                synchronized(loadedLock) { updateHasLoadedLocked() }
-                onLocked()
-            },
-        )
+                return@launch
+            }
+            unlockDatabaseWithBiometrics(
+                activity,
+                onSuccess = {
+                    state = state.copy(locked = false)
+                    if (state.onboarded) ensureInboxLoaded()
+                    onUnlocked()
+                },
+                onFailure = { message ->
+                    state = state.copy(
+                        locked = true,
+                        error = message ?: "Unlock to read your mail.",
+                    )
+                    synchronized(loadedLock) { updateHasLoadedLocked() }
+                    onLocked()
+                },
+            )
+        }
     }
 
     /** Manual unlock from the Lock screen. */
@@ -430,7 +409,10 @@ class MailViewModel(
             val armor = withContext(Dispatchers.IO) {
                 runCatching {
                     config.settings.first().publicArmor.ifBlank { null }
-                }.onFailure { if (it is CancellationException) throw it }.getOrNull()
+                }.onFailure { e ->
+                    if (e is CancellationException) throw e
+                    Log.status(TAG, "exportPublicKey read failed", e)
+                }.getOrNull()
             }
             state = state.copy(exportArmor = armor, error = if (armor != null) null else "Unlock first.")
         }
@@ -442,6 +424,7 @@ class MailViewModel(
             clearDraft()
             MailSocket.stop()
             runCatching { MailSocketService.stop(getApplication()) }
+                .onFailure { e -> Log.status(TAG, "stopping relay service failed", e) }
             withContext(Dispatchers.IO) {
                 keyManager.clear()
                 config.clear()
@@ -463,51 +446,7 @@ class MailViewModel(
         viewModelScope.launch {
             val failure = withContext(Dispatchers.IO) {
                 runCatching {
-                    val stored = repo.messageDao().get(id) ?: return@runCatching
-                    if (stored.decryptedBody != null || stored.unencrypted) return@runCatching
-                    // S2K passphrase loads transparently from Keystore-wrapped
-                    // storage (sealed at claim time) — never asked for again.
-                    val passphrase = requirePassphrase()
-                    val ownSecret = Identities.forDelivery(repo.identityDao(), stored.deliveredTo)
-                        ?.secretArmor ?: return@runCatching
-                    val raw = Base64.decode(stored.blobBase64, Base64.NO_WRAP)
-                    val pgpBytes = extractPgpPayload(raw) ?: raw
-                    val provisional = PgpCrypto.decrypt(
-                        pgpBytes, ownSecret, passphrase,
-                    ).toString(Charsets.UTF_8)
-                    val (_, _, from) = MimeCodec.parseMime(provisional)
-                    val senderAddr = AddressValidator.extractAddress(from)
-                    // Same two-step as arrival: resolve sender key post-decrypt,
-                    // re-verify for the badge. A mismatched/rotated signature stays
-                    // unverified (verified = null) rather than hiding the plaintext.
-                    val (mime, verified) = if (senderAddr.isNotEmpty()) {
-                        val senderKey = SenderKeys.resolve(senderAddr, repo)
-                        if (senderKey != null) {
-                            runCatching {
-                                val checked = PgpCrypto.decryptVerify(
-                                    pgpBytes,
-                                    ownSecret,
-                                    passphrase,
-                                    senderKey,
-                                )
-                                checked.payload.toString(Charsets.UTF_8) to
-                                    checked.signerFingerprintHex.ifBlank { null }
-                            }.getOrDefault(provisional to null)
-                        } else {
-                            provisional to null
-                        }
-                    } else {
-                        provisional to null
-                    }
-                    val (subject, body, resolvedFrom, html) = MimeCodec.parseMime(mime)
-                    repo.messageDao().storeDecrypted(
-                        id, body, subject,
-                        verified = verified,
-                        html = html,
-                    )
-                    if (resolvedFrom.isNotBlank()) {
-                        repo.messageDao().updateFrom(id, resolvedFrom)
-                    }
+                    decryptStoredMessage(repo, id, ::requirePassphrase)
                 }.onFailure { if (it is CancellationException) throw it }.exceptionOrNull()
             }
             if (failure != null) {
@@ -516,7 +455,6 @@ class MailViewModel(
             }
         }
     }
-
 
     // ------------------------------------------------------------------
     // Outbound: trust gate + publish
@@ -528,78 +466,12 @@ class MailViewModel(
      */
     suspend fun resolveTrust(addresses: List<String>): List<KeyLookupPolicy.RecipientTrust> =
         withContext(Dispatchers.IO) {
-            addresses.map { address ->
-                val clean = address.trim().lowercase()
-                val cached = repo.keyDao().get(clean)
-                if (cached != null) {
-                    return@map KeyLookupPolicy.RecipientTrust(
-                        address = clean,
-                        hasKey = true,
-                        source = KeyLookupPolicy.KeySource.Cached,
-                        fingerprintHex = cached.fingerprintHex,
-                    )
-                }
-                // Own-domain directory over the live socket (the server also
-                // serves this same key over WKD, so external clients agree).
-                if (AddressValidator.isOwnDomain(clean)) {
-                    val socketHit = runCatching { MailSocket.getKey(clean) }
-                        .onFailure { if (it is CancellationException) throw it }.getOrNull()
-                    val armor = socketHit?.armoredPublic
-                    val fp = armor?.let { runCatching { PgpCrypto.fingerprintHex(it) }.getOrNull() }
-                    if (armor != null && fp != null) {
-                        cacheKey(clean, armor, fp, KeyLookupPolicy.KeySource.OwnDirectory)
-                        return@map KeyLookupPolicy.RecipientTrust(
-                            address = clean,
-                            hasKey = true,
-                            source = KeyLookupPolicy.KeySource.OwnDirectory,
-                            fingerprintHex = fp,
-                        )
-                    }
-                }
-                // External: WKD advanced then direct, over HTTPS with system trust.
-                for (url in KeyLookupPolicy.wkdUrls(clean)) {
-                    val wkd = KeyLookupHttp.fetchWkdKey(url)
-                    val fp = wkd?.let { runCatching { PgpCrypto.fingerprintHex(it) }.getOrNull() }
-                    if (wkd != null && fp != null) {
-                        cacheKey(clean, wkd, fp, KeyLookupPolicy.KeySource.Wkd)
-                        return@map KeyLookupPolicy.RecipientTrust(
-                            address = clean,
-                            hasKey = true,
-                            source = KeyLookupPolicy.KeySource.Wkd,
-                            fingerprintHex = fp,
-                        )
-                    }
-                }
-                KeyLookupPolicy.RecipientTrust(clean, hasKey = false, source = KeyLookupPolicy.KeySource.None)
-            }
+            addresses.map { resolveSingleRecipientTrust(repo, it) }
         }
-
-    private suspend fun cacheKey(
-        address: String,
-        armor: String,
-        fingerprint: String,
-        source: KeyLookupPolicy.KeySource,
-    ) {
-        repo.keyDao().upsert(
-            CachedKey(
-                address = address,
-                armoredPublic = armor,
-                fingerprintHex = fingerprint,
-                source = source.toString(),
-                updatedMillis = System.currentTimeMillis(),
-            ),
-        )
-    }
 
     /**
      * Sends a message: encrypts per-recipient on device to every WKD key found,
      * publishes over the live socket when up, else queues to the outbox worker.
-     * Recipients without a key receive the message unencrypted (badged `plain`
-     * on receipt) - there is no opt-in; no WKD key simply means no encryption.
-     * Changed/lost keys still abort the send for explicit acknowledgement.
-     * Cc/Bcc are merged into the recipient set (Bcc is best-effort on the
-     * relay: each recipient gets an individually-encrypted blob, so no
-     * recipient sees the others' addresses beyond their own envelope).
      */
     fun send(
         to: List<String>,
@@ -611,140 +483,33 @@ class MailViewModel(
         from: String? = null,
         onDone: (sent: Boolean) -> Unit = {},
     ) {
-        val allTo = (to + cc + bcc).map { it.trim().lowercase() }.filter { it.isNotEmpty() }.distinct()
+        val request = OutboundSendRequest(
+            recipients = (to + cc + bcc).map { it.trim().lowercase() }.filter { it.isNotEmpty() }.distinct(),
+            subject = subject,
+            body = body,
+            inReplyTo = inReplyTo,
+            from = from,
+        )
         state = state.copy(busy = true, error = null)
         viewModelScope.launch {
             val outcome = withContext(Dispatchers.IO) {
                 runCatching {
-                    val sender = senderIdentity(from)
-                    val trust = resolveTrust(allTo)
-                    when (val decision = KeyLookupPolicy.decide(trust)) {
-                        is KeyLookupPolicy.SendDecision.NeedsKeyChangeAck ->
-                            error("Key changed for ${decision.changed.first().address}.")
-                        is KeyLookupPolicy.SendDecision.UnencryptedFallback ->
-                            Unit // no key: send unencrypted, badged plain on receipt
-                        KeyLookupPolicy.SendDecision.Encrypted -> Unit
-                    }
-                    val encryptedTo = trust.filter { it.hasKey }
-                    val plainTo = trust.filter { !it.hasKey }.map { it.address }
-                    val mime = buildMimeBody(sender.address, subject, body)
-                    // Sign with the sending identity: recipients verify against
-                    // that address's public key (directory/WKD).
-                    val ownSecret = sender.secretArmor
-                    val ownPassphrase = requirePassphrase()
-                    var queued = 0
-                    // Per-recipient encryption: each key-known recipient gets a blob.
-                    for (t in encryptedTo) {
-                        val cached = repo.keyDao().get(t.address) ?: continue
-                        val raw = PgpCrypto.encryptSigned(
-                            mime, cached.armoredPublic, ownSecret, ownPassphrase,
-                        )
-                        val blob = buildEncryptedBody(raw)
-                        val ok = MailSocket.publish(sender.address, t.address, blob)
-                        if (!ok) {
-                            queueOutbox(sender.address, listOf(t.address), subject, body, inReplyTo)
-                            queued++
-                        }
-                    }
-                    // Keyless recipients go out as plaintext frames for the
-                    // server to federate (own-domain) or relay onward —
-                    // badged `plain` wherever they land.
-                    for (address in plainTo) {
-                        val ok = MailSocket.publish(sender.address, address, mime, unencrypted = true)
-                        if (!ok) {
-                            queueOutbox(sender.address, listOf(address), subject, body, inReplyTo)
-                            queued++
-                        }
-                    }
-                    // Sent-folder copy: plaintext (it is our own composition).
-                    // Any keyless recipient got plaintext, so the copy is flagged unencrypted.
-                    storeSent(sender.address, allTo, subject, body, unencrypted = plainTo.isNotEmpty())
-                    when {
-                        queued == 1 -> "Queued 1 message in Outbox."
-                        queued > 1 -> "Queued $queued messages in Outbox."
-                        else -> "Sent."
-                    }
+                    executeSend(repo, request, ::requirePassphrase, ::resolveTrust)
                 }.onFailure { if (it is CancellationException) throw it }
             }
             state = outcome.fold(
                 onSuccess = { msg ->
-                    state.copy(busy = false, message = msg)
-                        .also { onDone(true) }
+                    state.copy(busy = false, message = msg).also { onDone(true) }
                 },
                 onFailure = {
                     Log.status(TAG, "send failed", it)
-                    state.copy(busy = false, error = it.toStateError())
-                        .also { onDone(false) }
+                    state.copy(busy = false, error = it.toMailStateError(getApplication())).also { onDone(false) }
                 },
             )
         }
     }
 
-    /** The own identity to send from ([from] or the primary); rejects disabled aliases. */
-    private suspend fun senderIdentity(from: String?): MailIdentity {
-        val identity = Identities.forDelivery(repo.identityDao(), from)
-            ?: error("Set up your address first.")
-        if (identity.disabled) error("${identity.address} is disabled.")
-        return identity
-    }
-
-    /**
-     * Records our own composition in the Sent folder (plaintext — it is ours).
-     * Runs inside send()'s IO context; failures are swallowed (send succeeded).
-     */
-    private suspend fun storeSent(
-        from: String,
-        to: List<String>,
-        subject: String,
-        body: String,
-        unencrypted: Boolean,
-    ) {
-        runCatching {
-            repo.messageDao().upsert(
-                StoredMessage(
-                    id = "sent-${UUID.randomUUID()}",
-                    from = from,
-                    toJson = to.joinToString(","),
-                    dateMillis = System.currentTimeMillis(),
-                    messageId = MimeCodec.newMessageId(),
-                    blobBase64 = "",
-                    decryptedBody = body,
-                    decryptedSubject = subject.ifBlank { "(no subject)" },
-                    unencrypted = unencrypted,
-                    folder = MailFolder.SENT,
-                ),
-            )
-        }
-    }
-
-    private suspend fun queueOutbox(
-        from: String,
-        to: List<String>,
-        subject: String,
-        body: String,
-        inReplyTo: String?,
-    ) {
-        repo.outboxDao().insert(
-            OutboxMessage(
-                toJson = to.joinToString(","),
-                subject = subject,
-                body = body,
-                inReplyTo = inReplyTo,
-                createdMillis = System.currentTimeMillis(),
-                fromAddress = from,
-            ),
-        )
-    }
-
-    /**
-     * Drains the local outbox straight to the server over the live socket —
-     * no trust re-resolution (that already happened at send time).
-     *
-     * Key-known recipients re-encrypt to the cached key; keyless recipients
-     * publish as plaintext frames for the server to federate. Entries stay
-     * queued while offline; anything still failing after publish records an
-     * attempt for the next retry.
-     */
+    /** Drains the local outbox straight to the server over the live socket. */
     fun retryOutbox() {
         viewModelScope.launch {
             if (!MailSocket.connected) {
@@ -753,7 +518,7 @@ class MailViewModel(
             }
             val outcome = withContext(Dispatchers.IO) {
                 runCatching {
-                    OutboxRetry(repo, ::requirePassphrase) { senderIdentity(it) }.retryAll()
+                    OutboxRetry(repo, ::requirePassphrase) { resolveSenderIdentity(repo, it) }.retryAll()
                 }.onFailure { if (it is CancellationException) throw it }
             }
             state = outcome.fold(
@@ -768,7 +533,7 @@ class MailViewModel(
                 },
                 onFailure = {
                     Log.status(TAG, "retryOutbox failed", it)
-                    state.copy(error = it.toStateError())
+                    state.copy(error = it.toMailStateError(getApplication()))
                 },
             )
         }
@@ -784,9 +549,7 @@ class MailViewModel(
         }
     }
 
-
     fun dismissMessages() {
         state = state.copy(message = null, error = null, exportArmor = null)
     }
 }
-

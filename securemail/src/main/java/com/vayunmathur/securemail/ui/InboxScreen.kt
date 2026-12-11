@@ -12,24 +12,32 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.DisposableEffect
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.ErrorState
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.FloatingActionButton
 import com.vayunmathur.library.ui.HorizontalDivider
@@ -42,12 +50,11 @@ import com.vayunmathur.library.ui.IconMarkRead
 import com.vayunmathur.library.ui.IconMarkUnread
 import com.vayunmathur.library.ui.IconRestore
 import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.ErrorState
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.TopAppBar
 import com.vayunmathur.library.ui.rememberMessenger
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.securemail.R
 import com.vayunmathur.securemail.data.MailFolder
 import com.vayunmathur.securemail.data.StoredMessagePreview
@@ -74,6 +81,11 @@ class FolderActions(
     val onRequestDeleteForever: (ids: List<String>, emptyTrash: Boolean) -> Unit = { _, _ -> },
 )
 
+private val stringSetSaver = listSaver<Set<String>, String>(
+    save = { it.toList() },
+    restore = { it.toSet() },
+)
+
 /**
  * A vault folder (Inbox/Sent/Spam/Trash), laid out like the email app's list:
  * no app bar, unread stripe + bold subject, swipe right to toggle read, swipe
@@ -87,12 +99,14 @@ fun InboxScreen(
     folder: MailFolder,
     actions: FolderActions,
     messages: List<StoredMessagePreview> = emptyList(),
+    activeMessageId: String? = null,
 ) {
     val messenger = rememberMessenger()
     val context = LocalContext.current
     val undoLabel = stringResource(UiR.string.undo)
+    val composeLabel = stringResource(R.string.a11y_compose_message)
     ConsumeMessage(state.message, messenger, actions.onConsumeMessage)
-    var selected by remember(folder) { mutableStateOf(emptySet<String>()) }
+    var selected by rememberSaveable(folder, stateSaver = stringSetSaver) { mutableStateOf(emptySet()) }
     // Bumped when a delete is cancelled so the swiped-away row snaps back.
     // Cancelling now happens in the DeleteForeverDialog route, so the reset
     // runs when this destination resumes (the dialog pops back to it); a
@@ -130,14 +144,27 @@ fun InboxScreen(
                     count = selected.size,
                     inTrash = inTrash,
                     onClose = { selected = emptySet() },
-                    onSetRead = { read -> actions.onSetRead(selected.toList(), read); selected = emptySet() },
-                    onRestore = { actions.onRestore(selected.toList()); selected = emptySet() },
+                    onSetRead = { read ->
+                        actions.onSetRead(selected.toList(), read)
+                        selected = emptySet()
+                    },
+                    onRestore = {
+                        actions.onRestore(selected.toList())
+                        selected = emptySet()
+                    },
                     onDelete = { trashOrDelete(selected.toList()) },
                 )
             }
         },
         floatingActionButton = {
-            if (selected.isEmpty()) FloatingActionButton(onClick = actions.onCompose) { IconAdd() }
+            if (selected.isEmpty()) {
+                FloatingActionButton(
+                    onClick = actions.onCompose,
+                    modifier = Modifier.semantics { contentDescription = composeLabel },
+                ) {
+                    IconAdd(modifier = Modifier.clearAndSetSemantics {})
+                }
+            }
         },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
@@ -166,7 +193,10 @@ fun InboxScreen(
             } else {
                 state.error?.let { err ->
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 4.dp)
+                            .semantics { liveRegion = LiveRegionMode.Polite },
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -198,8 +228,13 @@ fun InboxScreen(
                                 msg = msg,
                                 showRecipient = folder == MailFolder.SENT,
                                 isSelected = msg.id in selected,
+                                isActive = msg.id == activeMessageId,
                                 onClick = {
-                                    if (selected.isNotEmpty()) selected = selected.toggle(msg.id) else actions.onOpen(msg.id)
+                                    if (selected.isNotEmpty()) {
+                                        selected = selected.toggle(msg.id)
+                                    } else {
+                                        actions.onOpen(msg.id)
+                                    }
                                 },
                                 onLongClick = { selected = selected.toggle(msg.id) },
                                 onToggleRead = { actions.onSetRead(listOf(msg.id), !msg.isRead) },
@@ -213,7 +248,6 @@ fun InboxScreen(
             }
         }
     }
-
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -226,6 +260,13 @@ private fun SelectionBar(
     onRestore: () -> Unit,
     onDelete: () -> Unit,
 ) {
+    val clearLabel = stringResource(R.string.a11y_clear_selection)
+    val markReadLabel = stringResource(R.string.a11y_mark_selected_read)
+    val markUnreadLabel = stringResource(R.string.a11y_mark_selected_unread)
+    val restoreLabel = stringResource(R.string.a11y_restore_selected)
+    val deleteLabel = stringResource(
+        if (inTrash) R.string.a11y_delete_selected_forever else R.string.a11y_trash_selected,
+    )
     TopAppBar(
         title = {
             Text(
@@ -234,15 +275,35 @@ private fun SelectionBar(
                 overflow = TextOverflow.Ellipsis,
             )
         },
-        navigationIcon = { IconButton(onClick = onClose) { IconClose() } },
+        navigationIcon = {
+            IconButton(
+                onClick = onClose,
+                modifier = Modifier.semantics { contentDescription = clearLabel },
+            ) { IconClose(modifier = Modifier.clearAndSetSemantics {}) }
+        },
         actions = {
-            IconButton(onClick = { onSetRead(true) }) { IconMarkRead() }
-            IconButton(onClick = { onSetRead(false) }) { IconMarkUnread() }
+            IconButton(
+                onClick = { onSetRead(true) },
+                modifier = Modifier.semantics { contentDescription = markReadLabel },
+            ) { IconMarkRead(modifier = Modifier.clearAndSetSemantics {}) }
+            IconButton(
+                onClick = { onSetRead(false) },
+                modifier = Modifier.semantics { contentDescription = markUnreadLabel },
+            ) { IconMarkUnread(modifier = Modifier.clearAndSetSemantics {}) }
             if (inTrash) {
-                IconButton(onClick = onRestore) { IconRestore() }
-                IconButton(onClick = onDelete) { IconDeleteForever() }
+                IconButton(
+                    onClick = onRestore,
+                    modifier = Modifier.semantics { contentDescription = restoreLabel },
+                ) { IconRestore(modifier = Modifier.clearAndSetSemantics {}) }
+                IconButton(
+                    onClick = onDelete,
+                    modifier = Modifier.semantics { contentDescription = deleteLabel },
+                ) { IconDeleteForever(modifier = Modifier.clearAndSetSemantics {}) }
             } else {
-                IconButton(onClick = onDelete) { IconDelete() }
+                IconButton(
+                    onClick = onDelete,
+                    modifier = Modifier.semantics { contentDescription = deleteLabel },
+                ) { IconDelete(modifier = Modifier.clearAndSetSemantics {}) }
             }
         },
     )

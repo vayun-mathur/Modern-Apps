@@ -62,6 +62,7 @@ internal fun StoredMessagePreview.toWearSecureMessage(): WearSecureMessage =
 class WearSecureMailSync private constructor(
     context: Context,
 ) {
+    /** Shared singleton accessor and debounce constants for [WearSecureMailSync]. */
     companion object {
         private const val TAG = "WearSecureMailSync"
         private const val INBOX_PUSH_DEBOUNCE_MS = 1_500L
@@ -92,7 +93,7 @@ class WearSecureMailSync private constructor(
                     WearSecureMailProtocol.json.decodeFromString<WearSecureMailWatchState>(
                         body.decodeToString(),
                     )
-                }
+                }.onFailure { e -> Log.status(TAG, "ignoring malformed watch state", e) }
             }
 
             override fun onMessage(
@@ -115,6 +116,8 @@ class WearSecureMailSync private constructor(
                                 WearSecureMailProtocol.json.decodeFromString<WearSecureMailOp>(
                                     body.decodeToString(),
                                 )
+                            }.onFailure { e ->
+                                Log.status(TAG, "ignoring malformed wear op", e)
                             }.getOrNull()
                                 ?: return
                         scope.launch {
@@ -164,6 +167,8 @@ class WearSecureMailSync private constructor(
 
     suspend fun publishSnapshot(): Boolean = syncMutex.withLock { publishSnapshotLocked() }
 
+    // SQLCipher/Room can fail with various database or keystore exceptions when locked; return false so sync retries.
+    @Suppress("TooGenericExceptionCaught")
     private suspend fun publishSnapshotLocked(): Boolean {
         val previews =
             try {
@@ -174,8 +179,8 @@ class WearSecureMailSync private constructor(
                     .first()
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (t: Throwable) {
-                Log.status(TAG, "inbox query failed: ${t.message}")
+            } catch (e: Exception) {
+                Log.status(TAG, "inbox query failed", e)
                 return false
             }
         val rows = previews.map { it.toWearSecureMessage() }
@@ -189,6 +194,8 @@ class WearSecureMailSync private constructor(
         return sent
     }
 
+    // Room/SQLCipher may be unavailable before unlock; log and skip observer until reconnect.
+    @Suppress("TooGenericExceptionCaught")
     private fun startInboxObserver() {
         stopInboxObserver()
         inboxObserverJob =
@@ -201,8 +208,8 @@ class WearSecureMailSync private constructor(
                             .observeFolder(MailFolder.INBOX)
                     } catch (cancelled: CancellationException) {
                         throw cancelled
-                    } catch (t: Throwable) {
-                        Log.status(TAG, "inbox observer unavailable: ${t.message}")
+                    } catch (e: Exception) {
+                        Log.status(TAG, "inbox observer unavailable", e)
                         return@launch
                     }
                 flow
@@ -211,7 +218,7 @@ class WearSecureMailSync private constructor(
                     .debounce(INBOX_PUSH_DEBOUNCE_MS)
                     .catch { failure ->
                         if (failure is CancellationException) throw failure
-                        Log.status(TAG, "inbox observer failed: ${failure.message}")
+                        Log.status(TAG, "inbox observer failed", failure)
                     }.collect {
                         if (node.isConnected) publishSnapshot()
                     }
@@ -223,14 +230,16 @@ class WearSecureMailSync private constructor(
         inboxObserverJob = null
     }
 
+    // Room/SQLCipher failures keep the watch op pending for retry on next sync.
+    @Suppress("TooGenericExceptionCaught")
     internal suspend fun applyWearOp(op: WearSecureMailOp): Boolean =
         try {
             MailRepository.get(appContext).messageDao().setRead(listOf(op.messageId), op.read)
             true
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (t: Throwable) {
-            Log.status(TAG, "mark-read failed: ${t.message}")
+        } catch (e: Exception) {
+            Log.status(TAG, "mark-read failed", e)
             false
         }
 }

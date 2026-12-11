@@ -1,5 +1,6 @@
 package com.vayunmathur.securemail.platform
 
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.securemail.data.MailFolder
 import com.vayunmathur.securemail.data.MailStore
 import com.vayunmathur.securemail.data.StoredMessage
@@ -74,11 +75,20 @@ class DraftsController(
 
     /** Shared constants and helpers for DraftsController. */
     companion object {
+        private const val TAG = "DraftsController"
         private val json = Json { ignoreUnknownKeys = true }
 
         /** Reads a [MailFolder.DRAFTS] row back into a [Draft]. */
         fun decode(row: StoredMessage): Draft {
-            val env = runCatching { json.decodeFromString<Envelope>(row.toJson) }.getOrDefault(Envelope())
+            val env = if (row.toJson.isBlank()) {
+                Envelope()
+            } else {
+                runCatching { json.decodeFromString<Envelope>(row.toJson) }
+                    .onFailure { e ->
+                        runCatching { Log.status(TAG, "malformed draft envelope; using empty recipients", e) }
+                    }
+                    .getOrDefault(Envelope())
+            }
             return Draft(
                 id = row.id,
                 to = env.to,

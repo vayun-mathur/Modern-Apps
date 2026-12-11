@@ -100,6 +100,8 @@ internal class OutboxRetry(
                 PgpCrypto.encryptSigned(
                     mime, cached.armoredPublic, ownSecret, ownPassphrase,
                 )
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 setReason(
                     "encrypt failed: " +

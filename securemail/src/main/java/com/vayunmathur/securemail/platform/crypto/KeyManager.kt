@@ -1,9 +1,12 @@
 package com.vayunmathur.securemail.platform.crypto
 
 import android.content.Context
-import androidx.core.content.edit
 import android.util.Base64
+import androidx.core.content.edit
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.DatabaseHelper
+import java.io.IOException
+import java.security.GeneralSecurityException
 
 /**
  * Custody for the SecureMail identity: the passphrase-wrapped PGP secret ring
@@ -19,10 +22,11 @@ import com.vayunmathur.library.util.DatabaseHelper
  * secret is read.
  */
 class KeyManager(context: Context) : DatabaseHelper(context) {
-
     private companion object {
+        const val TAG = "KeyManager"
         const val GCM_TAG_BITS = 128
     }
+
     override val keyStoreAlias = "securemail_master_key"
     override val sharedPrefsName = "securemail_secure_prefs"
     override val passphraseKey = "encrypted_pgp_secret"
@@ -54,7 +58,11 @@ class KeyManager(context: Context) : DatabaseHelper(context) {
         val keyStore = java.security.KeyStore.getInstance("AndroidKeyStore")
         keyStore.load(null)
         keyStore.containsAlias(keyStoreAlias)
-    } catch (_: Exception) {
+    } catch (e: GeneralSecurityException) {
+        Log.status(TAG, "KeyStore alias lookup failed", e)
+        false
+    } catch (e: IOException) {
+        Log.status(TAG, "KeyStore alias lookup I/O failed", e)
         false
     }
 
@@ -63,8 +71,10 @@ class KeyManager(context: Context) : DatabaseHelper(context) {
             val keyStore = java.security.KeyStore.getInstance("AndroidKeyStore")
             keyStore.load(null)
             keyStore.deleteEntry(keyStoreAlias)
-        } catch (_: Exception) {
-            // Best-effort orphan cleanup.
+        } catch (e: GeneralSecurityException) {
+            Log.status(TAG, "KeyStore orphan cleanup failed", e)
+        } catch (e: IOException) {
+            Log.status(TAG, "KeyStore orphan cleanup I/O failed", e)
         }
     }
 
@@ -100,7 +110,9 @@ class KeyManager(context: Context) : DatabaseHelper(context) {
         }
     }
 
-    /** Returns the sealed S2K passphrase, or null when never stored. */
+    /** Returns the sealed S2K passphrase, or null when never stored or unreadable. */
+    // Broad catch avoids leaking secrets while recovering cleanly if Keystore/GCM state is invalidated.
+    @Suppress("TooGenericExceptionCaught")
     fun getKeyPassphrase(): String? {
         val prefs = context.getSharedPreferences(sharedPrefsName, Context.MODE_PRIVATE)
         val enc = prefs.getString(s2kPassphraseKey, null) ?: return null
@@ -113,7 +125,8 @@ class KeyManager(context: Context) : DatabaseHelper(context) {
                 javax.crypto.spec.GCMParameterSpec(GCM_TAG_BITS, Base64.decode(iv, Base64.NO_WRAP)),
             )
             String(cipher.doFinal(Base64.decode(enc, Base64.NO_WRAP)), Charsets.UTF_8)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.status(TAG, "Failed to unwrap sealed key passphrase", e)
             null
         }
     }

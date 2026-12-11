@@ -58,6 +58,7 @@ object MailSocket {
     private const val SHIFT_16 = 16
     private const val SHIFT_24 = 24
     private const val LAST_BYTE = 3
+    private const val MAX_U16 = 0xFFFF
 
     const val WS_URL = "wss://mail.maemail.org/mail/ws"
 
@@ -145,6 +146,8 @@ object MailSocket {
      * onboarding can [claim]. [onMessage] receives each inbound MSG frame;
      * [onBump] fires on any inbound frame to refresh UI/sync state.
      */
+    // Broad catch keeps the reconnect loop alive across arbitrary transport/codec errors.
+    @Suppress("TooGenericExceptionCaught")
     @Synchronized
     fun start(
         scope: CoroutineScope,
@@ -160,7 +163,7 @@ object MailSocket {
             val myJob = currentCoroutineContext()[Job]
             var backoff = BACKOFF_INITIAL_MS
             while (isActive) {
-                val conn = CoroutineScope(Dispatchers.IO + Job())
+                val conn = CoroutineScope(Dispatchers.IO + Job(myJob))
                 try {
                     // mail.maemail.org is a pinned first-party host → platform trust is
                     // wrong here; the app inits NetworkClient with FIRST_PARTY.
@@ -337,6 +340,31 @@ object MailSocket {
         val lastInbound = AtomicLong(System.currentTimeMillis())
         val challenge = CompletableDeferred<ByteArray>()
         val readerClosed = CompletableDeferred<Unit>()
+        launchReader(conn, lastInbound, challenge, readerClosed, onMessage, onBump)
+        try {
+            val n = awaitChallenge(outer, challenge)
+            if (n == null) {
+                Log.status(TAG, "no CHALLENGE from relay, reconnecting")
+                return
+            }
+            onChallenge(n)
+            keepAliveLoop(conn, outer, readerClosed, lastInbound)
+        } finally {
+            safeAbortSession(TAG)
+            conn.cancel()
+        }
+    }
+
+    // Reader closes on any socket/frame error and signals the supervisor to reconnect.
+    @Suppress("TooGenericExceptionCaught")
+    private fun WsSession.launchReader(
+        conn: CoroutineScope,
+        lastInbound: AtomicLong,
+        challenge: CompletableDeferred<ByteArray>,
+        readerClosed: CompletableDeferred<Unit>,
+        onMessage: suspend (InboundMsg) -> Unit,
+        onBump: () -> Unit,
+    ) {
         conn.launch {
             try {
                 incoming.collect { frame ->
@@ -349,7 +377,10 @@ object MailSocket {
                             dispatch(bytes, onMessage)
                         }
                     }
-                    runCatching { onBump() }
+                    runCatching { onBump() }.onFailure { e ->
+                        if (e is CancellationException) throw e
+                        Log.status(TAG, "onBump callback failed", e)
+                    }
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -360,31 +391,31 @@ object MailSocket {
                 if (!challenge.isCompleted) challenge.cancel()
             }
         }
-        try {
-            val n = try {
-                withTimeoutOrNull(CHALLENGE_TIMEOUT_MS) { challenge.await() }
-            } catch (_: CancellationException) {
-                if (!outer.isActive) throw CancellationException("relay stopped")
-                null
-            }
-            if (n == null) {
-                Log.status(TAG, "no CHALLENGE from relay, reconnecting")
-                return
-            }
-            onChallenge(n)
-            while (outer.isActive && !readerClosed.isCompleted) {
-                conn.launch { runCatching { ping() } }
-                if (withTimeoutOrNull(PING_INTERVAL_MS) { readerClosed.await() } != null) {
-                    break
-                }
-                if (System.currentTimeMillis() - lastInbound.get() > LIVENESS_TIMEOUT_MS) {
-                    Log.status(TAG, "socket half-open, reconnecting")
-                    break
-                }
-            }
-        } finally {
-            runCatching { abort() }
-            conn.cancel()
+    }
+
+    private suspend fun awaitChallenge(
+        outer: CoroutineScope,
+        challenge: CompletableDeferred<ByteArray>,
+    ): ByteArray? = try {
+        withTimeoutOrNull(CHALLENGE_TIMEOUT_MS) { challenge.await() }
+    } catch (_: CancellationException) {
+        if (!outer.isActive) throw CancellationException("relay stopped")
+        null
+    }
+
+    private suspend fun WsSession.keepAliveLoop(
+        conn: CoroutineScope,
+        outer: CoroutineScope,
+        readerClosed: CompletableDeferred<Unit>,
+        lastInbound: AtomicLong,
+    ) {
+        var alive = true
+        while (alive && outer.isActive && !readerClosed.isCompleted) {
+            conn.launch { safePingSession(TAG) }
+            val closed = withTimeoutOrNull(PING_INTERVAL_MS) { readerClosed.await() } != null
+            val stale = !closed && System.currentTimeMillis() - lastInbound.get() > LIVENESS_TIMEOUT_MS
+            if (stale) Log.status(TAG, "socket half-open, reconnecting")
+            alive = !closed && !stale
         }
     }
 
@@ -520,7 +551,7 @@ object MailSocket {
     }
 
     internal fun putU16(dst: ByteArray, off: Int, v: Int) {
-        require(v in 0..0xFFFF) { "u16 out of range: $v" }
+        require(v in 0..MAX_U16) { "u16 out of range: $v" }
         dst[off] = (v shr SHIFT_8).toByte()
         dst[off + 1] = v.toByte()
     }
@@ -537,6 +568,12 @@ object MailSocket {
 
 /** Minimal REST surface: WKD runs over plain HTTPS, not the relay socket. */
 object KeyLookupHttp {
+    private const val TAG = "KeyLookupHttp"
+    private const val WKD_CONNECT_TIMEOUT_MS = 10_000L
+    private const val WKD_READ_TIMEOUT_MS = 15_000L
+
+    // Any HTTP/TLS lookup failure treats the key as unavailable (caller falls through cleanly).
+    @Suppress("TooGenericExceptionCaught")
     suspend fun fetchText(url: String, useSystemTrust: Boolean): String? {
         return try {
             val r = NetworkClient.performRequest(
@@ -546,7 +583,8 @@ object KeyLookupHttp {
             if (r.isSuccess) r.body else null
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.status(TAG, "key lookup fetch failed", e)
             null
         }
     }
@@ -560,19 +598,24 @@ object KeyLookupHttp {
      * a hanging lookup must not stall the send path (which falls through to
      * the explicit unencrypted opt-in).
      */
+    // Any HTTP/TLS/key-parse failure treats the domain as having no WKD key.
+    @Suppress("TooGenericExceptionCaught")
     suspend fun fetchWkdKey(url: String): String? {
         return try {
             val r = NetworkClient.execute(
                 url = url,
                 useSystemTrust = true,
-                connectTimeoutMs = 10_000L,
-                readTimeoutMs = 15_000L,
+                connectTimeoutMs = WKD_CONNECT_TIMEOUT_MS,
+                readTimeoutMs = WKD_READ_TIMEOUT_MS,
             )
             if (!r.isSuccess || r.bytes.isEmpty()) return null
-            runCatching { com.vayunmathur.e2ee.Pgp.normalizeKey(r.bytes) }.getOrNull()
+            runCatching { com.vayunmathur.e2ee.Pgp.normalizeKey(r.bytes) }
+                .onFailure { e -> Log.status(TAG, "WKD key normalization failed", e) }
+                .getOrNull()
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.status(TAG, "WKD key fetch failed", e)
             null
         }
     }
@@ -587,3 +630,27 @@ data class FederatedSendRequest(
     val armoredBodies: List<String?>,
     val subject: String,
 )
+
+// Ping failure is non-fatal; liveness timeout handles dead sockets.
+@Suppress("TooGenericExceptionCaught")
+private suspend fun WsSession.safePingSession(tag: String) {
+    try {
+        ping()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.status(tag, "relay ping failed", e)
+    }
+}
+
+// Best-effort socket teardown during reconnect/close.
+@Suppress("TooGenericExceptionCaught")
+private suspend fun WsSession.safeAbortSession(tag: String) {
+    try {
+        abort()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.status(tag, "relay abort failed", e)
+    }
+}

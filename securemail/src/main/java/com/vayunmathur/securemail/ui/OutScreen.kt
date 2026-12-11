@@ -18,6 +18,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
@@ -27,12 +33,12 @@ import com.vayunmathur.library.ui.IconAdd
 import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.SwipeActionSide
 import com.vayunmathur.library.ui.SwipeActionsBox
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.rememberMessenger
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.securemail.R
 import com.vayunmathur.securemail.data.OutboxMessage
 import com.vayunmathur.securemail.data.StoredMessage
@@ -66,10 +72,12 @@ fun OutScreen(
     message: String? = null,
     error: String? = null,
     onConsumeMessage: () -> Unit = {},
+    activeMessageId: String? = null,
 ) {
     val messenger = rememberMessenger()
     ConsumeMessage(message, messenger, onConsumeMessage)
     val undoLabel = stringResource(UiR.string.undo)
+    val composeLabel = stringResource(R.string.a11y_compose_message)
     val draftDeleted = stringResource(R.string.out_draft_deleted)
     val movedToTrash = pluralStringResource(R.plurals.moved_to_trash, 1, 1)
     val draftsTitle = stringResource(R.string.out_drafts)
@@ -80,7 +88,14 @@ fun OutScreen(
     val nothingSent = stringResource(R.string.empty_nothing_sent)
     AppScaffold(
         topBar = {},
-        floatingActionButton = { FloatingActionButton(onClick = actions.onCompose) { IconAdd() } },
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = actions.onCompose,
+                modifier = Modifier.semantics { contentDescription = composeLabel },
+            ) {
+                IconAdd(modifier = Modifier.clearAndSetSemantics {})
+            }
+        },
     ) { padding ->
         LazyColumn(
             modifier = Modifier.padding(padding).fillMaxSize(),
@@ -92,7 +107,9 @@ fun OutScreen(
                         err,
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        modifier = Modifier
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                            .semantics { liveRegion = LiveRegionMode.Polite },
                     )
                 }
             }
@@ -129,6 +146,7 @@ fun OutScreen(
                     msg = msg,
                     showRecipient = true,
                     isSelected = false,
+                    isActive = msg.id == activeMessageId,
                     onClick = { actions.onOpenSent(msg.id) },
                     onLongClick = {},
                     onToggleRead = { actions.onSetRead(listOf(msg.id), !msg.isRead) },
@@ -150,7 +168,9 @@ private fun LazyListScope.section(title: String, empty: Boolean, emptyText: Stri
             title,
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
+            modifier = Modifier
+                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp)
+                .semantics { heading() },
         )
     }
     if (empty) {
@@ -173,11 +193,15 @@ private fun SectionDivider() {
 @Composable
 private fun DraftRow(draft: Draft, onOpen: () -> Unit, onDelete: () -> Unit) {
     val deleteLabel = stringResource(R.string.action_delete_draft)
+    val openDraftLabel = stringResource(R.string.a11y_open_draft)
     SwipeActionsBox(
         enableStartToEnd = false,
         onEndToStart = onDelete,
         accessibilityActions = listOf(
-            CustomAccessibilityAction(deleteLabel) { onDelete(); true },
+            CustomAccessibilityAction(deleteLabel) {
+                onDelete()
+                true
+            },
         ),
         background = { side ->
             if (side == SwipeActionSide.EndToStart) {
@@ -188,12 +212,20 @@ private fun DraftRow(draft: Draft, onOpen: () -> Unit, onDelete: () -> Unit) {
         },
     ) {
         ListItem(
-            modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(start = 4.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics(mergeDescendants = true) {}
+                .clickable(onClickLabel = openDraftLabel, onClick = onOpen)
+                .padding(start = 4.dp),
             supportingContent = {
                 Column {
                     val recipients = (draft.to + draft.cc + draft.bcc).joinToString(", ")
                     Text(
-                        if (recipients.isEmpty()) stringResource(R.string.out_no_recipients) else stringResource(R.string.message_to_format, recipients),
+                        if (recipients.isEmpty()) {
+                            stringResource(R.string.out_no_recipients)
+                        } else {
+                            stringResource(R.string.message_to_format, recipients)
+                        },
                         style = MaterialTheme.typography.titleSmall,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

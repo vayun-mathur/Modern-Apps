@@ -10,6 +10,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -81,7 +84,10 @@ internal fun WearMessageContent(
                     textAlign = TextAlign.Center,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp)
+                        .semantics { heading() },
                 )
             }
             item {
@@ -113,7 +119,12 @@ internal fun WearMessageContent(
                     onClick = { onToggleRead(message, !message.isRead) },
                     icon = {
                         val tint = LocalContentColor.current
-                        if (message.isRead) IconMail(tint = tint) else IconCheck(tint = tint)
+                        val decorative = Modifier.clearAndSetSemantics {}
+                        if (message.isRead) {
+                            IconMail(modifier = decorative, tint = tint)
+                        } else {
+                            IconCheck(modifier = decorative, tint = tint)
+                        }
                     },
                 )
             }
@@ -123,14 +134,11 @@ internal fun WearMessageContent(
                 scope.launch {
                     WearLinkBridge.get(context).sendMessage(
                         "/securemail/open-on-phone",
-                        (
-                            message?.id
-                                ?: ""
-                        ).encodeToByteArray(),
+                        (message?.id ?: "").encodeToByteArray(),
                     )
                 }
             },
-            icon = { IconMobileArrowRight(tint = LocalContentColor.current) },
+            icon = { IconMobileArrowRight(modifier = Modifier.clearAndSetSemantics {}, tint = LocalContentColor.current) },
         )
     }
 }

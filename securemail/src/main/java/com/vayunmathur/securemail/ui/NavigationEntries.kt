@@ -4,19 +4,18 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.fragment.app.FragmentActivity
 import com.vayunmathur.library.util.AppMessages
-import com.vayunmathur.library.util.EntryProviderScope
-import com.vayunmathur.library.util.MainNavigation
-import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.DialogPage
+import com.vayunmathur.library.util.EntryProviderScope
 import com.vayunmathur.library.util.ListDetailPage
 import com.vayunmathur.library.util.ListPage
 import com.vayunmathur.library.util.LoadingPage
+import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.SiblingPage
-import com.vayunmathur.library.util.rememberNavBackStack
 import com.vayunmathur.securemail.data.MailFolder
 import com.vayunmathur.securemail.platform.MailUiState
 import com.vayunmathur.securemail.domain.mail.AddressValidator
@@ -72,7 +71,7 @@ internal fun EntryProviderScope<Route>.mainEntries(
             onDismissMessages = viewModel::dismissMessages,
         )
     }
-    entry<Route.Inbox>(metadata = ListPage() + SiblingPage()) { route ->
+    entry<Route.Inbox>(metadata = ListPage(detailPlaceholder = { MailDetailPlaceholder() }) + SiblingPage()) { route ->
         val folderMessages = if (route.folder == MailFolder.INBOX) {
             LaunchedEffect(viewModel) { viewModel.ensureInboxLoaded() }
             viewModel.inboxMessages.collectAsState().value
@@ -80,11 +79,13 @@ internal fun EntryProviderScope<Route>.mainEntries(
             val folderFlow = remember(route.folder) { viewModel.folderMessages(route.folder) }
             folderFlow.collectAsState(emptyList()).value
         }
+        val activeMessageId = (backStack.last() as? Route.Reader)?.messageId
         InboxScreen(
             state = state,
             folder = route.folder,
             actions = folderActions,
             messages = folderMessages,
+            activeMessageId = activeMessageId,
         )
     }
     readerEntry(viewModel, backStack, state)
@@ -165,6 +166,7 @@ entry<Route.Reader>(metadata = ListDetailPage()) { route ->
         onBack = { backStack.pop() },
         message = msg,
         onShowDetails = { backStack.add(Route.MessageDetailsDialog(it.id)) },
+        onConsumeMessage = viewModel::dismissMessages,
     )
 }
 }
@@ -174,8 +176,8 @@ entry<Route.Reader>(metadata = ListDetailPage()) { route ->
  */
 internal fun EntryProviderScope<Route>.composerEntry(viewModel: MailViewModel, backStack: NavBackStack<Route>) {
     entry<Route.Composer> { route ->
-        // Stable for this composition so repeated saves update one draft row.
-        val draftId = remember(route) { route.draftId ?: Draft().id }
+        // Stable across recomposition and process death so repeated saves update one draft row.
+        val draftId = rememberSaveable(route.draftId) { route.draftId ?: Draft().id }
         LaunchedEffect(route) {
             viewModel.seedDraft(
                 to = AddressValidator.parseRecipients(route.to),
@@ -265,10 +267,11 @@ internal fun saveOrDropDraft(
 
 /** The Out tab: Drafts, Outbox and Sent on one page. */
 internal fun EntryProviderScope<Route>.outEntry(viewModel: MailViewModel, backStack: NavBackStack<Route>) {
-    entry<Route.Out>(metadata = SiblingPage()) {
+    entry<Route.Out>(metadata = ListPage(detailPlaceholder = { MailDetailPlaceholder() }) + SiblingPage()) {
         val drafts by viewModel.drafts.drafts.collectAsState(emptyList())
         val sent by viewModel.drafts.sent.collectAsState(emptyList())
         val outbox by viewModel.outboxMessages.collectAsState(emptyList())
+        val activeMessageId = (backStack.last() as? Route.Reader)?.messageId
         val actions = remember(viewModel, backStack) {
             OutActions(
                 onCompose = { backStack.add(Route.Composer()) },
@@ -289,7 +292,7 @@ internal fun EntryProviderScope<Route>.outEntry(viewModel: MailViewModel, backSt
                 onDeleteDraft = viewModel.drafts::delete,
                 onRestoreDraft = viewModel.drafts::save,
                 onRetryOutbox = viewModel::retryOutbox,
-                onOpenSent = { backStack.add(Route.Reader(it)) },
+                onOpenSent = { backStack.pushOrReplace(Route.Reader(it)) },
                 onTrashSent = viewModel::moveToTrash,
                 onUntrashSent = { viewModel.moveTo(it, MailFolder.SENT) },
                 onSetRead = viewModel::setRead,
@@ -303,6 +306,7 @@ internal fun EntryProviderScope<Route>.outEntry(viewModel: MailViewModel, backSt
             message = viewModel.state.message,
             error = viewModel.state.error,
             onConsumeMessage = viewModel::dismissMessages,
+            activeMessageId = activeMessageId,
         )
     }
 }
@@ -326,4 +330,20 @@ internal fun selectTab(tab: MailTab, backStack: NavBackStack<Route>) {
         MailTab.TRASH -> Route.Inbox(MailFolder.TRASH)
     }
     if (backStack.last() != target) backStack.reset(target)
+}
+
+/** Initial root destination once [MailViewModel.hasLoaded] resolves. */
+internal fun resolvedRoot(state: MailUiState): Route = when {
+    !state.onboarded -> Route.Onboarding
+    state.locked -> Route.Lock
+    else -> Route.Inbox(MailFolder.INBOX)
+}
+
+/** Gate transition target when onboarding or lock state changes, or null to stay put. */
+internal fun resolvedGateTarget(state: MailUiState, current: Route): Route? = when {
+    !state.onboarded -> Route.Onboarding
+    state.locked -> Route.Lock
+    current == Route.Onboarding || current == Route.Lock || current == Route.Loading ->
+        Route.Inbox(MailFolder.INBOX)
+    else -> null
 }

@@ -31,6 +31,7 @@ class WearSecureMailStore internal constructor(
     private val onSnapshotApplied: () -> Unit = {},
     private val onPendingChanged: () -> Unit = {},
 ) {
+    /** Shared singleton accessor and TTL constants for [WearSecureMailStore]. */
     companion object {
         private const val TAG = "WearSecureMailStore"
 
@@ -158,15 +159,23 @@ class WearSecureMailStore internal constructor(
         return snapshot.messages.map { m -> byId[m.id]?.let { m.copy(isRead = it.read) } ?: m }
     }
 
-    private fun loadSnapshot(): WearSecureMailSnapshot =
-        runCatching {
+    private fun loadSnapshot(): WearSecureMailSnapshot {
+        if (!snapshotFile.exists()) return WearSecureMailSnapshot()
+        return runCatching {
             WearSecureMailProtocol.json.decodeFromString<WearSecureMailSnapshot>(snapshotFile.readText())
+        }.onFailure { e ->
+            Log.status(TAG, "corrupted wear snapshot file; falling back to empty", e)
         }.getOrDefault(WearSecureMailSnapshot())
+    }
 
-    private fun loadPending(): List<WearSecureMailOp> =
-        runCatching {
+    private fun loadPending(): List<WearSecureMailOp> {
+        if (!pendingFile.exists()) return emptyList()
+        return runCatching {
             WearSecureMailProtocol.json.decodeFromString<List<WearSecureMailOp>>(pendingFile.readText())
+        }.onFailure { e ->
+            Log.status(TAG, "corrupted wear pending-ops file; falling back to empty", e)
         }.getOrDefault(emptyList())
+    }
 
     private fun enqueuePersist(
         file: File,

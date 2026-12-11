@@ -9,6 +9,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
@@ -39,7 +43,13 @@ fun LockScreen(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                state.error?.let {
+                    Text(
+                        it,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.padding(16.dp).fillMaxWidth(),
@@ -48,9 +58,13 @@ fun LockScreen(
                         Text(
                             stringResource(R.string.lock_unlock_to_read),
                             style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.semantics { heading() },
                         )
                         Button(
-                            onClick = { onDismissMessages(); onUnlock() },
+                            onClick = {
+                                onDismissMessages()
+                                onUnlock()
+                            },
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Text(

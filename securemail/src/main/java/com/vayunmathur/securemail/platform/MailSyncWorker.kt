@@ -44,7 +44,7 @@ class MailSyncWorker(context: Context, params: WorkerParameters) : CoroutineWork
             // if the service is alive it keeps the session; if not, the loop
             // persists for the worker's lifetime and idles.
             MailSocket.start(
-                scope = CoroutineScope(Dispatchers.IO + SupervisorJob()),
+                scope = workerSocketScope,
                 identities = {
                     Identities.active(applicationContext)
                         .map { MailSocket.IdentitySnapshot(it.address, it.publicArmor) }
@@ -69,6 +69,7 @@ class MailSyncWorker(context: Context, params: WorkerParameters) : CoroutineWork
         private const val TAG = "MailSyncWorker"
         private const val WORK_NAME = "securemail_sync"
         private const val SYNC_DRAIN_MS = 20_000L
+        private val workerSocketScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
         fun schedule(context: Context) {
             startRepeatedTask<MailSyncWorker>(context, WORK_NAME, 15.minutes)

@@ -23,6 +23,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -60,15 +64,35 @@ fun MessageRow(
     onToggleRead: () -> Unit,
     onSwipeDelete: () -> Unit,
     inTrash: Boolean,
+    isActive: Boolean = false,
 ) {
     val markLabel = stringResource(if (msg.isRead) R.string.action_mark_as_unread else R.string.action_mark_as_read)
     val deleteLabel = stringResource(if (inTrash) R.string.action_delete_forever else R.string.action_move_to_trash)
+    val openLabel = stringResource(R.string.a11y_open_message)
+    val selectLabel = stringResource(R.string.a11y_select_message)
+    val unreadText = stringResource(R.string.a11y_unread)
+    val selectedText = stringResource(R.string.a11y_selected)
+    val rowStateDesc = buildList {
+        if (isSelected) add(selectedText)
+        if (!msg.isRead) add(unreadText)
+    }.joinToString(", ")
+    val bgColor = when {
+        isSelected -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
+        isActive -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f)
+        else -> MaterialTheme.colorScheme.surface
+    }
     SwipeActionsBox(
         onStartToEnd = onToggleRead,
         onEndToStart = onSwipeDelete,
         accessibilityActions = listOf(
-            CustomAccessibilityAction(markLabel) { onToggleRead(); true },
-            CustomAccessibilityAction(deleteLabel) { onSwipeDelete(); true },
+            CustomAccessibilityAction(markLabel) {
+                onToggleRead()
+                true
+            },
+            CustomAccessibilityAction(deleteLabel) {
+                onSwipeDelete()
+                true
+            },
         ),
         background = { side ->
             when (side) {
@@ -86,11 +110,17 @@ fun MessageRow(
     ) {
         Row(
             Modifier
-                .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-                .background(
-                    if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
-                    else MaterialTheme.colorScheme.surface,
+                .semantics(mergeDescendants = true) {
+                    if (rowStateDesc.isNotEmpty()) stateDescription = rowStateDesc
+                    if (isSelected) selected = true
+                }
+                .combinedClickable(
+                    onClick = onClick,
+                    onClickLabel = openLabel,
+                    onLongClick = onLongClick,
+                    onLongClickLabel = selectLabel,
                 )
+                .background(bgColor)
                 .height(IntrinsicSize.Min),
         ) {
             Surface(
@@ -103,7 +133,8 @@ fun MessageRow(
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             ) {
                 Text(
-                    msg.decryptedSubject?.ifBlank { stringResource(R.string.no_subject) } ?: stringResource(R.string.message_encrypted),
+                    msg.decryptedSubject?.ifBlank { stringResource(R.string.no_subject) }
+                        ?: stringResource(R.string.message_encrypted),
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = if (msg.isRead) FontWeight.Normal else FontWeight.Bold,
                     maxLines = 1,
@@ -119,7 +150,11 @@ fun MessageRow(
 private fun RowSupport(msg: StoredMessagePreview, showRecipient: Boolean) {
     Column {
         Text(
-            if (showRecipient) stringResource(R.string.message_to_format, msg.toJson.ifBlank { stringResource(R.string.unknown_parenthesized) }) else msg.from.ifBlank { stringResource(R.string.encrypted_sender_parenthesized) },
+            if (showRecipient) {
+                stringResource(R.string.message_to_format, msg.toJson.ifBlank { stringResource(R.string.unknown_parenthesized) })
+            } else {
+                msg.from.ifBlank { stringResource(R.string.encrypted_sender_parenthesized) }
+            },
             style = MaterialTheme.typography.titleSmall,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -140,6 +175,8 @@ private fun RowSupport(msg: StoredMessagePreview, showRecipient: Boolean) {
 @Composable
 private fun RowTrailing(msg: StoredMessagePreview) {
     val context = LocalContext.current
+    val notEncryptedDesc = stringResource(R.string.reader_not_encrypted)
+    val encryptedDesc = stringResource(R.string.message_encrypted)
     val date = remember(msg.dateMillis) {
         if (DateUtils.isToday(msg.dateMillis)) {
             DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(msg.dateMillis))
@@ -166,8 +203,14 @@ private fun RowTrailing(msg: StoredMessagePreview) {
         Text(date, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Box(Modifier.size(16.dp)) {
             when {
-                msg.unencrypted -> IconWarning(Modifier.size(16.dp), tint = MaterialTheme.colorScheme.error)
-                !msg.hasDecryptedBody -> IconLock(Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                msg.unencrypted -> IconWarning(
+                    Modifier.size(16.dp).semantics { contentDescription = notEncryptedDesc },
+                    tint = MaterialTheme.colorScheme.error,
+                )
+                !msg.hasDecryptedBody -> IconLock(
+                    Modifier.size(16.dp).semantics { contentDescription = encryptedDesc },
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }

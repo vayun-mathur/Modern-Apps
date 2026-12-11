@@ -58,7 +58,7 @@ object AddressValidator {
         val body: String = "",
     )
 
-    /** Parses an RFC 6068 `mailto:` URI into decoded recipient/subject/body fields. */
+    /** Parses an RFC 6068 `mailto:` URI into sanitized recipient/subject/body fields. */
     fun parseMailto(uri: String): MailtoParts {
         val rest = uri.removePrefix("mailto:").removePrefix("MAILTO:")
         val qIdx = rest.indexOf('?')
@@ -67,35 +67,50 @@ object AddressValidator {
         val toList = mutableListOf<String>()
         val ccList = mutableListOf<String>()
         val bccList = mutableListOf<String>()
-        var subject = ""
-        var body = ""
-        fun decode(s: String): String = runCatching {
-            java.net.URLDecoder.decode(s.replace("+", "%2B"), "UTF-8")
-        }.getOrDefault(s)
-        decode(pathPart).let { p -> toList += parseRecipients(p) }
-        if (queryPart.isNotEmpty()) {
-            for (pair in queryPart.split('&')) {
-                if (pair.isEmpty()) continue
-                val eq = pair.indexOf('=')
-                val k = decode(if (eq >= 0) pair.substring(0, eq) else pair).lowercase()
-                val v = if (eq >= 0) decode(pair.substring(eq + 1)) else ""
-                when (k) {
-                    "to" -> toList += parseRecipients(v)
-                    "cc" -> ccList += parseRecipients(v)
-                    "bcc" -> bccList += parseRecipients(v)
-                    "subject" -> subject = v
-                    "body" -> body = v
-                }
-            }
-        }
+        toList += parseMailtoRecipients(decodeMailtoComponent(pathPart))
+        val (subject, body) = applyMailtoQuery(queryPart, toList, ccList, bccList)
         return MailtoParts(
             to = toList.distinct().joinToString(", "),
             cc = ccList.distinct().joinToString(", "),
             bcc = bccList.distinct().joinToString(", "),
-            subject = subject,
-            body = body,
+            subject = stripHeaderControls(subject),
+            body = body.replace("\u0000", ""),
         )
     }
+
+    private fun applyMailtoQuery(
+        queryPart: String,
+        toList: MutableList<String>,
+        ccList: MutableList<String>,
+        bccList: MutableList<String>,
+    ): Pair<String, String> {
+        var subject = ""
+        var body = ""
+        if (queryPart.isEmpty()) return subject to body
+        for (pair in queryPart.split('&')) {
+            if (pair.isEmpty()) continue
+            val eq = pair.indexOf('=')
+            val key = decodeMailtoComponent(if (eq >= 0) pair.substring(0, eq) else pair).lowercase()
+            val value = if (eq >= 0) decodeMailtoComponent(pair.substring(eq + 1)) else ""
+            when (key) {
+                "to" -> toList += parseMailtoRecipients(value)
+                "cc" -> ccList += parseMailtoRecipients(value)
+                "bcc" -> bccList += parseMailtoRecipients(value)
+                "subject" -> subject = value
+                "body" -> body = value
+            }
+        }
+        return subject to body
+    }
+
+    private fun decodeMailtoComponent(raw: String): String =
+        runCatching { java.net.URLDecoder.decode(raw.replace("+", "%2B"), "UTF-8") }.getOrDefault(raw)
+
+    private fun stripHeaderControls(raw: String): String =
+        raw.replace(Regex("[\\r\\n\\u0000]"), " ").trim()
+
+    private fun parseMailtoRecipients(raw: String): List<String> =
+        stripHeaderControls(raw).split(',', ';').map { it.trim() }.filter { it.isNotEmpty() }
 }
 
 /**
