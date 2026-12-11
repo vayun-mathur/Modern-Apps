@@ -16,10 +16,10 @@ import android.os.VibratorManager
 import androidx.core.app.NotificationCompat
 import androidx.core.net.toUri
 import com.vayunmathur.clock.R
+import com.vayunmathur.clock.data.ClockRepository
 import com.vayunmathur.clock.platform.ALARM_CHANNEL_ID
 import com.vayunmathur.clock.platform.ALARM_RING_NOTIFICATION_ID
 import com.vayunmathur.clock.platform.createAlarmChannel
-import com.vayunmathur.clock.data.ClockRepository
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.RINGTONE_SILENT
 import kotlinx.coroutines.CancellationException
@@ -70,7 +70,8 @@ class AlarmSoundService : Service() {
     }
 
     private fun ongoingNotification(): Notification =
-        NotificationCompat.Builder(this, ALARM_CHANNEL_ID)
+        NotificationCompat
+            .Builder(this, ALARM_CHANNEL_ID)
             .setSmallIcon(R.drawable.baseline_access_alarm_24)
             .setContentTitle(getString(R.string.alarm_ringing_notification_title))
             .setPriority(NotificationCompat.PRIORITY_MAX)
@@ -78,9 +79,11 @@ class AlarmSoundService : Service() {
             .setOngoing(true)
             .build()
 
-    // Broad catch is deliberate: Room throws undocumented RuntimeExceptions.
-    @Suppress("TooGenericExceptionCaught")
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    override fun onStartCommand(
+        intent: Intent?,
+        flags: Int,
+        startId: Int,
+    ): Int {
         val alarmId = intent?.getLongExtra("ALARM_ID", -1L) ?: -1L
 
         if (alarmId == -1L) {
@@ -95,66 +98,17 @@ class AlarmSoundService : Service() {
         // Always retire any prior ring (including a duplicate start for the same
         // alarmId) and cancel its coroutines so old ramp/prepare jobs cannot leak
         // a MediaPlayer or adjust the new ring's volume.
-        val token = synchronized(ringLock) {
-            ringJob?.cancel()
-            ringJob = null
-            rampJob?.cancel()
-            rampJob = null
-            stopRingLocked()
-            ++ringGeneration
-        }
-
-        ringJob = scope.launch {
-            val alarm = try {
-                ClockRepository.get(applicationContext).getAlarmOrNull(alarmId)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Throwable) {
-                null
-            }
-            if (destroyed || ringGeneration != token) return@launch
-
-            val ringtoneUri = alarm?.ringtoneUri
-            val vibrate = alarm?.vibrate ?: true
-            val gradualSeconds = alarm?.gradualVolumeSeconds ?: 0
-
-            // Loading and preparing the player are blocking work, so they run
-            // on the IO dispatcher (this coroutine) instead of the main thread.
-            //
-            // Vibration comes first: a stored ringtone can be a content:// URI owned by
-            // another app, and one that no longer resolves used to throw out of playAlarm
-            // and take the vibration down with it.
-            if (vibrate) {
-                withContext(Dispatchers.Main) { startVibration(token) }
-            }
-            if (destroyed || ringGeneration != token) return@launch
-
-            val silent = ringtoneUri == RINGTONE_SILENT
-            val didSound = !silent && (
-                tryPlay(resolveRingtone(ringtoneUri), gradualSeconds, alarmId, token) ||
-                    tryPlay(resolveRingtone(null), gradualSeconds, alarmId, token)
-                )
-            if (destroyed || ringGeneration != token) return@launch
-            sounding = didSound
-
-            // Only now hand the ring over. Cancelling on entry to onStartCommand instead would
-            // drop the safety net during the database read and prepare() above - the slow part,
-            // on exactly the hardware this is meant to fix - and drop it permanently if neither
-            // ringtone plays, which is the one case it exists for.
-            if (didSound) {
-                cancelRingNotification()
-            } else if (!silent) {
-                Log.error(TAG, "Alarm $alarmId: no ringtone played; leaving the ring notification up")
+        val token =
+            synchronized(ringLock) {
+                ringJob?.cancel()
+                ringJob = null
+                rampJob?.cancel()
+                rampJob = null
+                stopRingLocked()
+                ++ringGeneration
             }
 
-            // Always bound the service lifetime (including silent/vibrate-only and
-            // fallback rings) so vibration and the foreground service never run forever.
-            delay(RING_TIMEOUT_MS)
-            if (!destroyed && ringGeneration == token) {
-                Log.status(TAG, "Alarm $alarmId: ringing timed out; stopping")
-                stopSelf()
-            }
-        }
+        ringJob = scope.launch { runRing(alarmId, token) }
 
         // NOT_STICKY: a service killed mid-ring must stay dead. The insistent ring
         // notification is system-side and keeps sounding without us; a sticky restart
@@ -162,56 +116,128 @@ class AlarmSoundService : Service() {
         return START_NOT_STICKY
     }
 
-    private fun tryPlay(uri: Uri?, gradualSeconds: Int, alarmId: Long, token: Long): Boolean {
+    private suspend fun runRing(
+        alarmId: Long,
+        token: Long,
+    ) {
+        val alarm = loadAlarmOrNull(alarmId)
+        if (destroyed || ringGeneration != token) return
+
+        val ringtoneUri = alarm?.ringtoneUri
+        val vibrate = alarm?.vibrate ?: true
+        val gradualSeconds = alarm?.gradualVolumeSeconds ?: 0
+
+        if (vibrate) {
+            withContext(Dispatchers.Main) { startVibration(token) }
+        }
+        if (destroyed || ringGeneration != token) return
+
+        val silent = ringtoneUri == RINGTONE_SILENT
+        val didSound = startAudioIfNotSilent(silent, ringtoneUri, gradualSeconds, alarmId, token)
+        if (destroyed || ringGeneration != token) return
+        sounding = didSound
+
+        if (didSound) {
+            cancelRingNotification()
+        } else if (!silent) {
+            Log.error(TAG, "Alarm $alarmId: no ringtone played; leaving the ring notification up")
+        }
+
+        delay(RING_TIMEOUT_MS)
+        if (!destroyed && ringGeneration == token) {
+            Log.status(TAG, "Alarm $alarmId: ringing timed out; stopping")
+            stopSelf()
+        }
+    }
+
+    // Broad catch is deliberate: Room and SQLCipher throw undocumented RuntimeExceptions/Errors.
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun loadAlarmOrNull(alarmId: Long) =
+        try {
+            ClockRepository.get(applicationContext).getAlarmOrNull(alarmId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            Log.error(TAG, "Alarm $alarmId: could not load alarm row; using defaults", e)
+            null
+        }
+
+    private fun startAudioIfNotSilent(
+        silent: Boolean,
+        ringtoneUri: String?,
+        gradualSeconds: Int,
+        alarmId: Long,
+        token: Long,
+    ): Boolean {
+        if (silent) return false
+        return tryPlay(resolveRingtone(ringtoneUri), gradualSeconds, alarmId, token) ||
+            tryPlay(resolveRingtone(null), gradualSeconds, alarmId, token)
+    }
+
+    private fun tryPlay(
+        uri: Uri?,
+        gradualSeconds: Int,
+        alarmId: Long,
+        token: Long,
+    ): Boolean {
         if (destroyed || ringGeneration != token) return false
         return runCatching { playAlarm(uri, gradualSeconds, token) }
             .onFailure {
                 Log.error(TAG, "Alarm $alarmId: ringtone $uri failed to play", it)
-            }
-            .getOrDefault(false)
+            }.getOrDefault(false)
     }
 
     private fun cancelRingNotification() {
-        getSystemService(NotificationManager::class.java).cancel(ALARM_RING_NOTIFICATION_ID)
+        getSystemService(NotificationManager::class.java)?.cancel(ALARM_RING_NOTIFICATION_ID)
     }
 
-    private fun resolveRingtone(uriString: String?): Uri? = when (uriString) {
-        null -> RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
-        RINGTONE_SILENT -> null
-        else -> runCatching { uriString.toUri() }.getOrNull()
-    }
+    private fun resolveRingtone(uriString: String?): Uri? =
+        when (uriString) {
+            null ->
+                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+                    ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+            RINGTONE_SILENT -> null
+            else -> runCatching { uriString.toUri() }.getOrNull()
+        }
 
-    private fun playAlarm(alarmUri: Uri?, gradualSeconds: Int, token: Long): Boolean {
+    private fun playAlarm(
+        alarmUri: Uri?,
+        gradualSeconds: Int,
+        token: Long,
+    ): Boolean {
         alarmUri ?: return false
-        val attributes = AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_ALARM)
-            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-            .build()
+        val attributes =
+            AudioAttributes
+                .Builder()
+                .setUsage(AudioAttributes.USAGE_ALARM)
+                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                .build()
         val player = MediaPlayer()
+        var prepared = false
         try {
             player.setDataSource(applicationContext, alarmUri)
             player.setAudioAttributes(attributes)
             player.isLooping = true
             player.prepare()
             if (gradualSeconds > 0) player.setVolume(0f, 0f)
-        } catch (e: Exception) {
-            runCatching { player.release() }
-            throw e
+            prepared = true
+        } finally {
+            if (!prepared) runCatching { player.release() }
         }
         // prepare() blocks and is not cancellable, so onDestroy or a newer alarm
         // can have landed while we were inside it: verify generation under lock
         // before adopting or starting the player.
-        val adopted = synchronized(ringLock) {
-            if (destroyed || ringGeneration != token) {
-                false
-            } else {
-                requestAlarmAudioFocus(attributes)
-                mediaPlayer = player
-                player.start()
-                true
+        val adopted =
+            synchronized(ringLock) {
+                if (destroyed || ringGeneration != token) {
+                    false
+                } else {
+                    requestAlarmAudioFocus(attributes)
+                    mediaPlayer = player
+                    player.start()
+                    true
+                }
             }
-        }
         if (!adopted) {
             runCatching { player.release() }
             return false
@@ -223,9 +249,11 @@ class AlarmSoundService : Service() {
     private fun requestAlarmAudioFocus(attributes: AudioAttributes) {
         runCatching {
             val am = getSystemService(AudioManager::class.java) ?: return
-            val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
-                .setAudioAttributes(attributes)
-                .build()
+            val req =
+                AudioFocusRequest
+                    .Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                    .setAudioAttributes(attributes)
+                    .build()
             audioFocusRequest = req
             am.requestAudioFocus(req)
         }
@@ -238,24 +266,29 @@ class AlarmSoundService : Service() {
     }
 
     /** Fade the alarm in from silent to full over [seconds]. */
-    private fun rampVolume(seconds: Int, token: Long, targetPlayer: MediaPlayer) {
+    private fun rampVolume(
+        seconds: Int,
+        token: Long,
+        targetPlayer: MediaPlayer,
+    ) {
         rampJob?.cancel()
-        rampJob = scope.launch {
-            val steps = 20
-            val stepDelay = (seconds * 1000L) / steps
-            for (i in 1..steps) {
-                if (destroyed || ringGeneration != token) return@launch
-                val volume = i / steps.toFloat()
-                withContext(Dispatchers.Main) {
-                    synchronized(ringLock) {
-                        if (!destroyed && ringGeneration == token && mediaPlayer === targetPlayer) {
-                            runCatching { targetPlayer.setVolume(volume, volume) }
+        rampJob =
+            scope.launch {
+                val steps = 20
+                val stepDelay = (seconds * 1000L) / steps
+                for (i in 1..steps) {
+                    if (destroyed || ringGeneration != token) return@launch
+                    val volume = i / steps.toFloat()
+                    withContext(Dispatchers.Main) {
+                        synchronized(ringLock) {
+                            if (!destroyed && ringGeneration == token && mediaPlayer === targetPlayer) {
+                                runCatching { targetPlayer.setVolume(volume, volume) }
+                            }
                         }
                     }
+                    delay(stepDelay)
                 }
-                delay(stepDelay)
             }
-        }
     }
 
     private fun startVibration(token: Long) {
@@ -297,7 +330,7 @@ class AlarmSoundService : Service() {
 
     override fun onBind(intent: Intent?) = null
 
-        /** Notification id and ring timeout shared with the alarm receiver. */
+    /** Notification id and ring timeout shared with the alarm receiver. */
     companion object {
         const val NOTIFICATION_ID = 1001
 

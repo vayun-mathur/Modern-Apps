@@ -18,13 +18,17 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 
 /**
  * Receives a fired alarm, posts the insistent ring notification, starts the sound service,
  * and re-arms repeating alarms.
  */
 class AlarmReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) {
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
         createNotificationChannels(context)
         val alarmId = intent.getLongExtra("ALARM_ID", -1L)
         if (alarmId == -1L) {
@@ -35,18 +39,20 @@ class AlarmReceiver : BroadcastReceiver() {
         Log.status(TAG, "Alarm $alarmId fired (snooze=$isSnooze)")
 
         // 1. Create the Intent for your "Ringing" Activity
-        val ringIntent = Intent(context, AlarmActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            putExtra("ALARM_ID", alarmId)
-        }
+        val ringIntent =
+            Intent(context, AlarmActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra("ALARM_ID", alarmId)
+            }
 
         // 2. Wrap it in a PendingIntent
-        val pendingIntent = PendingIntent.getActivity(
-            context,
-            alarmId.toInt(),
-            ringIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+        val pendingIntent =
+            PendingIntent.getActivity(
+                context,
+                alarmId.toInt(),
+                ringIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
 
         // Only one alarm can ring at a time: retire whatever the previous ring left
         // behind (stale notification, second service start) before posting our own.
@@ -84,23 +90,24 @@ class AlarmReceiver : BroadcastReceiver() {
         // The label rides in the broadcast (like gradual seconds) so the ring shows it
         // without a database read on the latency-sensitive fire path.
         val label = intent.getStringExtra(AlarmScheduler.EXTRA_LABEL).orEmpty()
-        val builder = NotificationCompat.Builder(
-            context,
-            if (silent || (gradual && canStartService)) ALARM_CHANNEL_ID else ALARM_RING_CHANNEL_ID,
-        )
-            .setSmallIcon(R.drawable.baseline_access_alarm_24)
-            .setContentTitle(context.getString(R.string.label_alarm))
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setCategory(NotificationCompat.CATEGORY_ALARM)
-            // This is the key: it launches the activity automatically if the phone is locked
-            .setFullScreenIntent(pendingIntent, true)
-            // Without a content intent, tapping the notification does nothing and autoCancel
-            // never fires, so the shade offers no way to stop the ring but a swipe.
-            .setContentIntent(pendingIntent)
-            .setAutoCancel(true)
-            // Backstop: an insistent notification rings forever, so bound it in case every
-            // dismiss path is missed (process killed before the UI ever appeared, say).
-            .setTimeoutAfter(RING_TIMEOUT_MS)
+        val builder =
+            NotificationCompat
+                .Builder(
+                    context,
+                    if (silent || (gradual && canStartService)) ALARM_CHANNEL_ID else ALARM_RING_CHANNEL_ID,
+                ).setSmallIcon(R.drawable.baseline_access_alarm_24)
+                .setContentTitle(context.getString(R.string.label_alarm))
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                // This is the key: it launches the activity automatically if the phone is locked
+                .setFullScreenIntent(pendingIntent, true)
+                // Without a content intent, tapping the notification does nothing and autoCancel
+                // never fires, so the shade offers no way to stop the ring but a swipe.
+                .setContentIntent(pendingIntent)
+                .setAutoCancel(true)
+                // Backstop: an insistent notification rings forever, so bound it in case every
+                // dismiss path is missed (process killed before the UI ever appeared, say).
+                .setTimeoutAfter(RING_TIMEOUT_MS)
 
         // Without the full-screen permission the ringing screen can only appear if the
         // background activity start below happens to be allowed, which off-screen it is
@@ -108,7 +115,7 @@ class AlarmReceiver : BroadcastReceiver() {
         // sleeping through the alarm they thought they set.
         if (!canUseFullScreenIntent(context)) {
             builder.setContentText(
-                label.ifBlank { context.getString(R.string.alarm_missing_fullscreen_text) }
+                label.ifBlank { context.getString(R.string.alarm_missing_fullscreen_text) },
             )
         } else if (label.isNotBlank()) {
             // Show the alarm's own label; omit the line entirely when it is empty.
@@ -116,7 +123,7 @@ class AlarmReceiver : BroadcastReceiver() {
         }
 
         val notificationManager =
-            context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            context.getSystemService(NotificationManager::class.java) ?: return
         notificationManager.notify(
             ALARM_RING_NOTIFICATION_ID,
             builder.build().apply {
@@ -131,38 +138,44 @@ class AlarmReceiver : BroadcastReceiver() {
         // The service owns the sound once it is up; a second fire while it is still
         // playing used to leave both alarms ringing on top of each other.
         context.stopService(Intent(context, AlarmSoundService::class.java))
-        (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
-            .cancel(ALARM_RING_NOTIFICATION_ID)
+        context
+            .getSystemService(NotificationManager::class.java)
+            ?.cancel(ALARM_RING_NOTIFICATION_ID)
     }
 
     private fun canUseFullScreenIntent(context: Context): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return true
         val notificationManager =
-            context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            context.getSystemService(NotificationManager::class.java) ?: return false
         return notificationManager.canUseFullScreenIntent()
     }
 
     private fun canStartForegroundService(context: Context): Boolean =
-        (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
-            .areNotificationsEnabled()
+        context
+            .getSystemService(NotificationManager::class.java)
+            ?.areNotificationsEnabled() == true
 
     // Broad catch is deliberate: onReceive must not throw, and Room plus the
     // scheduler throw undocumented RuntimeExceptions (not just SQLiteException).
     @Suppress("TooGenericExceptionCaught")
-    private fun rescheduleAlarm(context: Context, alarmId: Long, isSnooze: Boolean) {
+    private fun rescheduleAlarm(
+        context: Context,
+        alarmId: Long,
+        isSnooze: Boolean,
+    ) {
         val repository = ClockRepository.get(context)
         val pendingResult = goAsync()
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+        receiverScope.launch {
             try {
-                val alarm = repository.getAlarmOrNull(alarmId) ?: return@launch
-                if (isSnooze) {
-                    // The snooze that just fired is spent; the alarm's own schedule was
-                    // never touched (it lives on its own request code), so just clear it.
-                    if (alarm.snoozedUntil != null) {
-                        repository.updateAlarmSnoozedUntil(alarmId, null)
-                    }
-                } else {
-                    if (alarm.days == 0) {
+                withTimeout(BROADCAST_TIMEOUT_MS) {
+                    val alarm = repository.getAlarmOrNull(alarmId) ?: return@withTimeout
+                    if (isSnooze) {
+                        // The snooze that just fired is spent; the alarm's own schedule was
+                        // never touched (it lives on its own request code), so just clear it.
+                        if (alarm.snoozedUntil != null) {
+                            repository.updateAlarmSnoozedUntil(alarmId, null)
+                        }
+                    } else if (alarm.days == 0) {
                         repository.upsertAlarm(alarm.copy(enabled = false))
                     } else {
                         AlarmScheduler.schedule(context, alarm)
@@ -178,11 +191,15 @@ class AlarmReceiver : BroadcastReceiver() {
         }
     }
 
-    private fun startSoundService(context: Context, alarmId: Long) {
+    private fun startSoundService(
+        context: Context,
+        alarmId: Long,
+    ) {
         // 4. Start the Sound Service immediately so we hear it even if Activity doesn't launch
-        val serviceIntent = Intent(context, AlarmSoundService::class.java).apply {
-            putExtra("ALARM_ID", alarmId)
-        }
+        val serviceIntent =
+            Intent(context, AlarmSoundService::class.java).apply {
+                putExtra("ALARM_ID", alarmId)
+            }
         try {
             context.startForegroundService(serviceIntent)
         } catch (e: SecurityException) {
@@ -194,7 +211,11 @@ class AlarmReceiver : BroadcastReceiver() {
         }
     }
 
-    private fun startRingActivity(context: Context, alarmId: Long, ringIntent: Intent) {
+    private fun startRingActivity(
+        context: Context,
+        alarmId: Long,
+        ringIntent: Intent,
+    ) {
         // 5. Try to start the activity explicitly (useful if screen is already on)
         try {
             context.startActivity(ringIntent)
@@ -215,8 +236,11 @@ class AlarmReceiver : BroadcastReceiver() {
 
     private companion object {
         const val TAG = "AlarmReceiver"
+        const val BROADCAST_TIMEOUT_MS = 9_000L
 
         /** How long the insistent notification may ring unattended before the system drops it. */
         const val RING_TIMEOUT_MS = 10 * 60 * 1000L
+
+        val receiverScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     }
 }

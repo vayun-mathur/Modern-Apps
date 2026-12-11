@@ -7,17 +7,23 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
+import com.vayunmathur.clock.R
 import com.vayunmathur.clock.Route
 import com.vayunmathur.clock.platform.ClockUiState
 import com.vayunmathur.clock.platform.ClockViewModel
 import com.vayunmathur.clock.platform.WorldClock
 import com.vayunmathur.clock.platform.WorldClockCities
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.rememberClock
+import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.library.util.DataStoreUtils
 import com.vayunmathur.library.util.NavBackStack
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlin.time.Instant
+
+private const val TAG = "WorldClockPage"
 
 /** Binds [ClockViewModel] to the stateless [WorldClockScreen]. */
 @Composable
@@ -49,6 +55,18 @@ fun WorldClockPage(
                         }
                     },
             ),
-        onReorder = { reordered -> scope.launch { WorldClockCities.set(ds, reordered) } },
+        onReorder = { reordered ->
+            scope.launch {
+                @Suppress("TooGenericExceptionCaught")
+                try {
+                    WorldClockCities.set(ds, reordered)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.error(TAG, "Failed to persist world clock order", e)
+                    AppMessages.show(context.getString(R.string.error_save_failed))
+                }
+            }
+        },
     )
 }

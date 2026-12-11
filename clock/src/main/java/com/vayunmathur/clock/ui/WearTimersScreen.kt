@@ -15,6 +15,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -51,14 +55,13 @@ internal val WEAR_DETAIL_LIST_CONTENT_PADDING =
  * Watch-native timers, a detail route pushed over the pager from the
  * main clock page: presets start a real countdown on this watch, armed
  * with its AlarmManager — it rings here even with the phone absent. A
- * timer is only shown running after the scheduler accepted it. Back
- * (system back in the shell, or [onBack]) pops back to the pager;
- * timers keep running from the persisted store either way.
+ * timer is only shown running after the scheduler accepted it. System
+ * back in the shell pops back to the pager; timers keep running from
+ * the persisted store either way.
  */
 @Composable
 fun WearTimersScreen(
     store: WearClockStore,
-    onBack: () -> Unit,
     contentPadding: PaddingValues = WEAR_DETAIL_LIST_CONTENT_PADDING,
 ) {
     val persisted by store.state.collectAsState()
@@ -90,7 +93,11 @@ fun WearTimersScreen(
                 stringResource(R.string.wear_timers),
                 style = MaterialTheme.typography.title3,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp)
+                        .semantics { heading() },
             )
         }
         note?.let { text ->
@@ -99,7 +106,11 @@ fun WearTimersScreen(
                     text,
                     style = MaterialTheme.typography.body2,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp)
+                            .semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
         }
@@ -125,11 +136,12 @@ fun WearTimersScreen(
                         )
                     },
                     onResumeOrRestart = {
-                        val started = resumeOrRestartWatchTimer(
-                            timer,
-                            System.currentTimeMillis(),
-                            SystemClock.elapsedRealtime(),
-                        )
+                        val started =
+                            resumeOrRestartWatchTimer(
+                                timer,
+                                System.currentTimeMillis(),
+                                SystemClock.elapsedRealtime(),
+                            )
                         if (WatchTimerScheduler.schedule(context, started)) {
                             store.upsertTimer(started)
                             note = null
@@ -155,13 +167,19 @@ fun WearTimersScreen(
                 stringResource(R.string.wear_timer_presets),
                 style = MaterialTheme.typography.caption1,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 4.dp)
+                        .semantics { heading() },
             )
         }
         items(WATCH_TIMER_PRESETS_MILLIS, key = { "preset-$it" }) { preset ->
             Chip(
                 onClick = {
-                    val maxExistingId = store.state.value.timers.maxOfOrNull { it.id } ?: 0L
+                    val maxExistingId =
+                        store.state.value.timers
+                            .maxOfOrNull { it.id } ?: 0L
                     val id = maxOf(System.nanoTime() / 1_000_000L, maxExistingId + 1L)
                     val timer =
                         startWatchTimer(

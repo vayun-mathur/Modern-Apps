@@ -35,7 +35,6 @@ import kotlin.test.assertTrue
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class WearClockUiRegressionTest {
-
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()
 
     @get:Rule
@@ -54,19 +53,20 @@ class WearClockUiRegressionTest {
     @Test
     fun wearTimersScreenRendersBothStatusAndDeleteAndRestartsFinishedTimer() {
         val store = WearClockStore.get(ctx)
-        val finishedTimer = WatchTimer(
-            id = 60_000L, // Deliberately matches the 1-min preset ms to verify prefixed keys never collide!
-            label = "01:00",
-            totalMillis = 60_000L,
-            remainingMillis = 0L,
-            running = false,
-            finished = true,
-        )
+        val finishedTimer =
+            WatchTimer(
+                id = 60_000L, // Deliberately matches the 1-min preset ms to verify prefixed keys never collide!
+                label = "01:00",
+                totalMillis = 60_000L,
+                remainingMillis = 0L,
+                running = false,
+                finished = true,
+            )
         store.upsertTimer(finishedTimer)
 
         rule.setContent {
             MaterialTheme {
-                WearTimersScreen(store = store, onBack = {})
+                WearTimersScreen(store = store)
             }
         }
 
@@ -79,7 +79,9 @@ class WearClockUiRegressionTest {
         rule.onNodeWithText(ctx.getString(R.string.wear_restart)).performClick()
         rule.waitForIdle()
 
-        val restarted = store.state.value.timers.first { it.id == 60_000L }
+        val restarted =
+            store.state.value.timers
+                .first { it.id == 60_000L }
         assertTrue(restarted.running)
         assertFalse(restarted.finished)
         assertEquals(60_000L, restarted.remainingMillis)
@@ -91,10 +93,11 @@ class WearClockUiRegressionTest {
         store.setSnapshot(
             WearClockSnapshot(
                 generatedAtMillis = 1_000L,
-                worldClocks = listOf(
-                    WearWorldClock("Portland", "America/Los_Angeles"),
-                    WearWorldClock("Portland", "America/New_York"),
-                ),
+                worldClocks =
+                    listOf(
+                        WearWorldClock("Portland", "America/Los_Angeles"),
+                        WearWorldClock("Portland", "America/New_York"),
+                    ),
             ),
         )
         rule.setContent {
@@ -113,17 +116,18 @@ class WearClockUiRegressionTest {
         store.setSnapshot(
             WearClockSnapshot(
                 generatedAtMillis = 1_000L,
-                alarms = listOf(
-                    WearClockAlarm(
-                        alarmId = 88L,
-                        label = "Quiet Alarm",
-                        hour = 7,
-                        minute = 0,
-                        enabled = true,
-                        vibrate = false,
-                        snoozeMinutes = 5,
+                alarms =
+                    listOf(
+                        WearClockAlarm(
+                            alarmId = 88L,
+                            label = "Quiet Alarm",
+                            hour = 7,
+                            minute = 0,
+                            enabled = true,
+                            vibrate = false,
+                            snoozeMinutes = 5,
+                        ),
                     ),
-                ),
             ),
         )
         // Post a ring notification first so we can verify onDestroy cancels it.
@@ -131,22 +135,24 @@ class WearClockUiRegressionTest {
         val nm = shadowOf(ctx.getSystemService(NotificationManager::class.java))
         assertTrue(nm.getNotification(WatchRingNotifier.RING_NOTIFICATION_ID) != null)
 
-        val intent = Intent(ctx, WearRingActivity::class.java).apply {
-            putExtra(WatchRingNotifier.EXTRA_KIND, RingKind.ALARM.name)
-            putExtra(WatchRingNotifier.EXTRA_ID, 88L)
-            putExtra(WatchRingNotifier.EXTRA_LABEL, "Quiet Alarm")
-        }
+        val intent =
+            Intent(ctx, WearRingActivity::class.java).apply {
+                putExtra(WatchRingNotifier.EXTRA_KIND, RingKind.ALARM.name)
+                putExtra(WatchRingNotifier.EXTRA_ID, 88L)
+                putExtra(WatchRingNotifier.EXTRA_LABEL, "Quiet Alarm")
+            }
         val scenario = ActivityScenario.launch<WearRingActivity>(intent)
         rule.onNodeWithText("Quiet Alarm").assertIsDisplayed()
         rule.onNodeWithText(ctx.getString(R.string.wear_dismiss)).assertExists()
 
         // Deliver an overlapping timer alert via onNewIntent.
         scenario.onActivity { activity ->
-            val timerIntent = Intent(ctx, WearRingActivity::class.java).apply {
-                putExtra(WatchRingNotifier.EXTRA_KIND, RingKind.TIMER.name)
-                putExtra(WatchRingNotifier.EXTRA_ID, 99L)
-                putExtra(WatchRingNotifier.EXTRA_LABEL, "Pasta")
-            }
+            val timerIntent =
+                Intent(ctx, WearRingActivity::class.java).apply {
+                    putExtra(WatchRingNotifier.EXTRA_KIND, RingKind.TIMER.name)
+                    putExtra(WatchRingNotifier.EXTRA_ID, 99L)
+                    putExtra(WatchRingNotifier.EXTRA_LABEL, "Pasta")
+                }
             activity.deliverNewIntentForTest(timerIntent)
             assertEquals(RingKind.TIMER, activity.currentAlert.kind)
             assertEquals(99L, activity.currentAlert.id)

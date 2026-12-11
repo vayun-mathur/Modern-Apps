@@ -16,6 +16,7 @@ enum class WearClockPage {
     ALARMS,
     ;
 
+    /** Index helpers mapping between pager positions and [WearClockPage] entries. */
     companion object {
         /** Page at pager [index]; indices wrap the enum order, never out of bounds. */
         fun fromIndex(index: Int): WearClockPage = entries[Math.floorMod(index, entries.size)]

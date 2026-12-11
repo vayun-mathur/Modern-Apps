@@ -4,13 +4,16 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.vayunmathur.clock.platform.FormFactor
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.wearlink.clock.WearClockProtocol
 import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
 import com.vayunmathur.library.wearlink.conduit.ConduitSync
-import com.vayunmathur.library.wearlink.clock.WearClockProtocol
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 
 /**
  * Decides whether an incoming intent is this app's sync trigger and,
@@ -47,33 +50,41 @@ object ConduitSyncTriggerHandler {
  * republishes as soon as the conduit bind reports the link up.
  */
 class ConduitSyncTriggerReceiver : BroadcastReceiver() {
+    // Broad catch is deliberate: onReceive must never crash the process on conduit/DB errors.
+    @Suppress("TooGenericExceptionCaught")
     override fun onReceive(
         context: Context,
         intent: Intent,
     ) {
         if (FormFactor.isWatch(context)) return
-        val handled =
-            ConduitSyncTriggerHandler.handle(
-                intent.action,
-                intent.getStringExtra(ConduitSync.EXTRA_APP_ID),
-            ) {
-                val pending = goAsync()
-                val appContext = context.applicationContext
-                val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-                scope.launch {
-                    try {
+        ConduitSyncTriggerHandler.handle(
+            intent.action,
+            intent.getStringExtra(ConduitSync.EXTRA_APP_ID),
+        ) {
+            val pending = goAsync()
+            val appContext = context.applicationContext
+            receiverScope.launch {
+                try {
+                    withTimeout(BROADCAST_TIMEOUT_MS) {
                         val sync = WearClockSync.get(appContext)
                         sync.start()
                         sync.awaitBoundAndPublish(timeoutMs = SYNC_TIMEOUT_MS)
-                    } finally {
-                        pending?.finish()
                     }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.error(TAG, "conduit sync trigger failed", e)
+                } finally {
+                    pending?.finish()
                 }
             }
-        if (!handled) return
+        }
     }
 
     private companion object {
+        const val TAG = "ConduitSyncTriggerRcvr"
         const val SYNC_TIMEOUT_MS = 7_000L
+        const val BROADCAST_TIMEOUT_MS = 9_000L
+        val receiverScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     }
 }

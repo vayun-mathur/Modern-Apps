@@ -60,9 +60,10 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/clock/MainActivity.kt
 - com/vayunmathur/clock/Navigation.kt — `rememberLoadingNavBackStack` startup `Route.Loading` gated on `ClockViewModel.hasLoaded` for Alarm/WorldClock/Timer launches while preserving tab and dialog/settings deep links
 - com/vayunmathur/clock/Route.kt — `Loading` startup route, five tab routes, settings, and dialog destinations
-### data/ — Room store
+### data/ — Room store & preferences
 - com/vayunmathur/clock/data/ClockDatabase.kt
 - com/vayunmathur/clock/data/ClockRepository.kt
+- com/vayunmathur/clock/data/ClockPrefs.kt — single preferences owner over `DataStoreUtils` (`datastore_default.preferences_pb`, with corruption recovery and value bounds/defaults for alarm defaults, stopwatch state, and world-clock city ordering)
 ### platform/ — ViewModel, schedulers, receivers
 - com/vayunmathur/clock/platform/ClockViewModel.kt
 - com/vayunmathur/clock/platform/ClockUiContract.kt
@@ -112,13 +113,14 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/clock/sync/WearLinkBridge.kt — watch conduit client node; snapshot receive + watch arming reconcile, watch-state publish
 ### Watch experience (ui/ + platform/ + data/ + domain/)
 - com/vayunmathur/clock/ui/WearMainActivity.kt — watch entry (WearShellActivity)
-- com/vayunmathur/clock/ui/WearRoute.kt, WearClockPage.kt, WearPagerScreen.kt, WearHomeScreen.kt, WearWorldClockScreen.kt, WearAlarmsScreen.kt, WearAlarmDetailScreen.kt, WearTimersScreen.kt, WearStopwatchScreen.kt, WearRingActivity.kt
+- com/vayunmathur/clock/ui/WearRoute.kt, WearClockPage.kt, WearPagerScreen.kt, WearHomeScreen.kt, WearWorldClockScreen.kt, WearAlarmsScreen.kt, WearAlarmDetailScreen.kt, WearTimersScreen.kt, WearStopwatchScreen.kt, WearRingActivity.kt, WearRingScreen.kt
 - com/vayunmathur/clock/platform/FormFactor.kt — watch detection (`FEATURE_WATCH`)
 - com/vayunmathur/clock/platform/WearBootReceiver.kt — watch boot/package-replaced/timezone restore (gated to watches)
 - com/vayunmathur/clock/platform/WatchAlarmScheduler.kt, WatchAlarmReceiver.kt, WatchTimerScheduler.kt, WatchTimerReceiver.kt, WatchRingNotifier.kt
 - com/vayunmathur/clock/data/WearClockStore.kt
 - com/vayunmathur/clock/domain/WearAlarmState.kt, WatchTimerState.kt
-### intents/ + widget/ — assistant hooks and widgets
+### intents/ + widget/ — exported intent contract, assistant hooks, and widgets
+- com/vayunmathur/clock/intents/ClockIntentContract.kt — validated contract for exported `MainActivity` (`SET_ALARM`/`SET_TIMER`/`SHOW_ALARMS`), assistant intents, and boot/system receiver action allowlists
 - com/vayunmathur/clock/intents/SetAlarmIntent.kt
 - com/vayunmathur/clock/intents/SetTimerIntent.kt
 - com/vayunmathur/clock/widget/AnalogClockGlanceWidget.kt — widget + `AnalogClockWidgetProvider` receiver

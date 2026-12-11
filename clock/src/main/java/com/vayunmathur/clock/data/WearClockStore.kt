@@ -49,8 +49,10 @@ data class WearClockPersisted(
  * atomically in device-protected storage so every screen and Direct Boot alarm
  * restore works offline (phone absent, pre-unlock, process cold-started).
  */
-class WearClockStore private constructor(private val context: Context) {
-
+class WearClockStore private constructor(
+    private val context: Context,
+) {
+    /** Singleton holder and file constants for [WearClockStore]. */
     companion object {
         private const val TAG = "WearClockStore"
         private const val FILE_NAME = "wear-clock.json"
@@ -156,8 +158,9 @@ class WearClockStore private constructor(private val context: Context) {
     fun upsertSnooze(snooze: ArmedSnoozeRecord) {
         update { persisted ->
             persisted.copy(
-                armedSnoozes = (persisted.armedSnoozes.filterNot { it.alarmId == snooze.alarmId } + snooze)
-                    .sortedBy { it.triggerMillis },
+                armedSnoozes =
+                    (persisted.armedSnoozes.filterNot { it.alarmId == snooze.alarmId } + snooze)
+                        .sortedBy { it.triggerMillis },
             )
         }
         requestTileUpdate()
@@ -178,8 +181,9 @@ class WearClockStore private constructor(private val context: Context) {
     fun upsertTimer(timer: WatchTimer) {
         update { persisted ->
             persisted.copy(
-                timers = (persisted.timers.filterNot { it.id == timer.id } + timer)
-                    .sortedBy { it.id },
+                timers =
+                    (persisted.timers.filterNot { it.id == timer.id } + timer)
+                        .sortedBy { it.id },
             )
         }
     }
@@ -235,8 +239,11 @@ class WearClockStore private constructor(private val context: Context) {
             .getOrDefault(false)
     }
 
-    private fun load(): WearClockPersisted = runCatching {
-        if (!file.exists()) return WearClockPersisted()
-        WearClockProtocol.json.decodeFromString<WearClockPersisted>(file.readText())
-    }.getOrDefault(WearClockPersisted())
+    private fun load(): WearClockPersisted =
+        runCatching {
+            if (!file.exists()) return WearClockPersisted()
+            WearClockProtocol.json.decodeFromString<WearClockPersisted>(file.readText())
+        }.onFailure { error ->
+            Log.error(TAG, "Failed to decode ${file.name}; resetting to defaults", error)
+        }.getOrDefault(WearClockPersisted())
 }

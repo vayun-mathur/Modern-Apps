@@ -9,6 +9,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -17,11 +19,23 @@ import com.vayunmathur.library.ui.Text
 import kotlin.time.Duration
 
 @Composable
-fun LapRow(number: Int, color: Color, split: Duration, total: Duration) {
+fun LapRow(
+    number: Int,
+    color: Color,
+    split: Duration,
+    total: Duration,
+) {
     val context = LocalContext.current
+    val splitText = formatDuration(context, split)
+    val totalText = formatDuration(context, total)
+    val rowDescription = stringResource(R.string.cd_lap_row, number, splitText, totalText)
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.SpaceBetween
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 10.dp)
+                .semantics(mergeDescendants = true) { contentDescription = rowDescription },
+        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(
             stringResource(R.string.lap_number_format, number),
@@ -32,7 +46,7 @@ fun LapRow(number: Int, color: Color, split: Duration, total: Duration) {
             overflow = TextOverflow.Ellipsis,
         )
         Text(
-            formatDuration(context, split),
+            splitText,
             color = color,
             modifier = Modifier.weight(1f),
             textAlign = TextAlign.Center,
@@ -40,7 +54,7 @@ fun LapRow(number: Int, color: Color, split: Duration, total: Duration) {
             overflow = TextOverflow.Ellipsis,
         )
         Text(
-            formatDuration(context, total),
+            totalText,
             color = color,
             modifier = Modifier.weight(1f),
             textAlign = TextAlign.Center,
@@ -50,7 +64,10 @@ fun LapRow(number: Int, color: Color, split: Duration, total: Duration) {
     }
 }
 
-fun formatDuration(context: android.content.Context, d: Duration): String =
+fun formatDuration(
+    context: android.content.Context,
+    d: Duration,
+): String =
     // Hours component included so a lap past one hour rolls over to
     // H:MM:SS.cs instead of accumulating total minutes, matching the
     // timer card's formatTimerDuration shape.

@@ -2,18 +2,21 @@ package com.vayunmathur.clock.platform
 
 import android.app.Application
 import android.content.Intent
-import android.provider.AlarmClock
-import com.vayunmathur.library.log.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.vayunmathur.clock.R
 import com.vayunmathur.clock.Route
 import com.vayunmathur.clock.data.Alarm
+import com.vayunmathur.clock.data.ClockPrefs
 import com.vayunmathur.clock.data.ClockRepository
 import com.vayunmathur.clock.data.Timer
+import com.vayunmathur.clock.intents.ClockIntentContract
+import com.vayunmathur.clock.intents.ValidatedClockIntent
 import com.vayunmathur.clock.ui.components.sendTimerNotification
-import com.vayunmathur.library.util.DataStoreUtils
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.util.AppMessages
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -51,35 +54,46 @@ import kotlin.time.Instant
 class ClockViewModel(
     application: Application,
     private val repository: ClockRepository,
-) : AndroidViewModel(application), StopwatchActions {
-
-    private val ds = DataStoreUtils.getInstance(application)
+) : AndroidViewModel(application),
+    StopwatchActions {
+    private val prefs = ClockPrefs.get(application)
+    private val ds = prefs.dataStore
 
     /**
      * Build a new [Alarm] pre-filled with the user's default ringtone, vibrate,
      * snooze and gradual-volume preferences (set on the alarm settings page).
      */
-    fun buildDefaultAlarm(time: LocalTime, name: String, days: Int): Alarm = Alarm(
-        time = time,
-        name = name,
-        enabled = true,
-        days = days,
-        ringtoneUri = ds.getString(KEY_DEFAULT_RINGTONE),
-        vibrate = ds.getBoolean(KEY_DEFAULT_VIBRATE, true),
-        snoozeMinutes = (ds.getLong(KEY_DEFAULT_SNOOZE) ?: 5L).toInt(),
-        gradualVolumeSeconds = (ds.getLong(KEY_DEFAULT_GRADUAL) ?: 0L).toInt(),
-    )
+    fun buildDefaultAlarm(
+        time: LocalTime,
+        name: String,
+        days: Int,
+    ): Alarm =
+        Alarm(
+            time = time,
+            name = name,
+            enabled = true,
+            days = days,
+            ringtoneUri = prefs.defaultRingtone(),
+            vibrate = prefs.defaultVibrate(),
+            snoozeMinutes = prefs.defaultSnoozeMinutes(),
+            gradualVolumeSeconds = prefs.defaultGradualVolumeSeconds(),
+        )
 
-    private suspend fun buildDefaultAlarmAwait(time: LocalTime, name: String, days: Int): Alarm = Alarm(
-        time = time,
-        name = name,
-        enabled = true,
-        days = days,
-        ringtoneUri = ds.getStringAwait(KEY_DEFAULT_RINGTONE),
-        vibrate = ds.getBooleanAwait(KEY_DEFAULT_VIBRATE, true),
-        snoozeMinutes = (ds.getLongAwait(KEY_DEFAULT_SNOOZE) ?: 5L).toInt(),
-        gradualVolumeSeconds = (ds.getLongAwait(KEY_DEFAULT_GRADUAL) ?: 0L).toInt(),
-    )
+    private suspend fun buildDefaultAlarmAwait(
+        time: LocalTime,
+        name: String,
+        days: Int,
+    ): Alarm =
+        Alarm(
+            time = time,
+            name = name,
+            enabled = true,
+            days = days,
+            ringtoneUri = prefs.defaultRingtoneAwait(),
+            vibrate = prefs.defaultVibrateAwait(),
+            snoozeMinutes = prefs.defaultSnoozeMinutesAwait(),
+            gradualVolumeSeconds = prefs.defaultGradualVolumeSecondsAwait(),
+        )
 
     // --- Database-backed lists -----------------------------------------------
 
@@ -97,75 +111,106 @@ class ClockViewModel(
      */
     val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
 
+    private fun allInitialSourcesLoaded(): Boolean {
+        val dbLoaded = hasLoadedAlarms && hasLoadedTimers
+        val worldLoaded = hasLoadedCities && hasLoadedWorldClockCities
+        return dbLoaded && worldLoaded
+    }
+
     private fun updateHasLoadedLocked() {
-        if (hasLoadedAlarms && hasLoadedTimers && hasLoadedCities && hasLoadedWorldClockCities) {
+        if (allInitialSourcesLoaded()) {
             _hasLoaded.value = true
         }
     }
 
-    val timers: StateFlow<List<Timer>> = flow { emitAll(repository.timers) }
-        .onEach {
-            synchronized(loadedLock) {
-                hasLoadedTimers = true
-                updateHasLoadedLocked()
-            }
-        }
-        .flowOn(Dispatchers.IO)
-        .stateIn(
-            viewModelScope,
-            SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
-            emptyList(),
-        )
+    val timers: StateFlow<List<Timer>> =
+        flow { emitAll(repository.timers) }
+            .onEach {
+                synchronized(loadedLock) {
+                    hasLoadedTimers = true
+                    updateHasLoadedLocked()
+                }
+            }.flowOn(Dispatchers.IO)
+            .stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+                emptyList(),
+            )
 
-    val alarms: StateFlow<List<Alarm>> = flow { emitAll(repository.alarms) }
-        .onEach {
-            synchronized(loadedLock) {
-                hasLoadedAlarms = true
-                updateHasLoadedLocked()
-            }
-        }
-        .flowOn(Dispatchers.IO)
-        .stateIn(
-            viewModelScope,
-            SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
-            emptyList(),
-        )
+    val alarms: StateFlow<List<Alarm>> =
+        flow { emitAll(repository.alarms) }
+            .onEach {
+                synchronized(loadedLock) {
+                    hasLoadedAlarms = true
+                    updateHasLoadedLocked()
+                }
+            }.flowOn(Dispatchers.IO)
+            .stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+                emptyList(),
+            )
 
-    val worldClockCities: StateFlow<List<String>> = WorldClockCities.flow(ds)
-        .onEach {
-            synchronized(loadedLock) {
-                hasLoadedWorldClockCities = true
-                updateHasLoadedLocked()
-            }
-        }
-        .stateIn(
-            viewModelScope,
-            SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
-            emptyList(),
-        )
+    val worldClockCities: StateFlow<List<String>> =
+        WorldClockCities
+            .flow(ds)
+            .onEach {
+                synchronized(loadedLock) {
+                    hasLoadedWorldClockCities = true
+                    updateHasLoadedLocked()
+                }
+            }.stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+                emptyList(),
+            )
 
-    fun upsert(timer: Timer, andThen: (Long) -> Unit = {}) {
+    // Room throws undocumented RuntimeExceptions on IO/SQLite failures.
+    @Suppress("TooGenericExceptionCaught")
+    private fun launchDbWrite(
+        actionName: String,
+        block: suspend () -> Unit,
+    ) {
         viewModelScope.launch(Dispatchers.IO) {
+            try {
+                block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.error(TAG, "Clock DB $actionName failed", e)
+                AppMessages.show(getApplication<Application>().getString(R.string.error_save_failed))
+            }
+        }
+    }
+
+    fun upsert(
+        timer: Timer,
+        andThen: (Long) -> Unit = {},
+    ) {
+        launchDbWrite("upsert timer") {
             val id = repository.upsertTimer(timer)
             andThen(id)
         }
     }
 
-    fun upsert(alarm: Alarm, andThen: (Long) -> Unit = {}) {
-        viewModelScope.launch(Dispatchers.IO) {
+    fun upsert(
+        alarm: Alarm,
+        andThen: (Long) -> Unit = {},
+    ) {
+        launchDbWrite("upsert alarm") {
             val id = repository.upsertAlarm(alarm)
             andThen(id)
         }
     }
 
     fun delete(timer: Timer) {
-        viewModelScope.launch(Dispatchers.IO) {
+        launchDbWrite("delete timer") {
             repository.deleteTimer(timer)
         }
     }
 
     fun delete(alarm: Alarm) {
-        viewModelScope.launch(Dispatchers.IO) {
+        launchDbWrite("delete alarm") {
             repository.deleteAlarm(alarm)
         }
     }
@@ -173,17 +218,19 @@ class ClockViewModel(
     // --- City → timezone map ---------------------------------------------------
 
     private val _cities = MutableStateFlow<Map<String, String>?>(null)
+
     /** Lazily-loaded mapping of city name → IANA timezone ID. Null until loaded. */
     val cities: StateFlow<Map<String, String>?> = _cities.asStateFlow()
 
     // --- Shared wall-clock tick -----------------------------------------------
 
-    private val tick = flow {
-        while (true) {
-            emit(Clock.System.now())
-            delay(TICK_MS)
+    private val tick =
+        flow {
+            while (true) {
+                emit(Clock.System.now())
+                delay(TICK_MS)
+            }
         }
-    }
 
     /**
      * Wall-clock time at [TICK_MS], for the stopwatch only. Pauses when nothing collects.
@@ -195,28 +242,28 @@ class ClockViewModel(
      * pick their own period and hands back a getter so the tick reaches only the labels that show
      * it.
      */
-    private val now: StateFlow<Instant> = tick.stateIn(
-        viewModelScope,
-        SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
-        Clock.System.now(),
-    )
+    private val now: StateFlow<Instant> =
+        tick.stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+            Clock.System.now(),
+        )
 
     // --- Stopwatch state ------------------------------------------------------
 
     private val _stopwatchRunning = MutableStateFlow(false)
     val stopwatchRunning: StateFlow<Boolean> = _stopwatchRunning.asStateFlow()
 
-    private val _stopwatchTotal = MutableStateFlow(Duration.ZERO)
-    private val _stopwatchStart = MutableStateFlow(Clock.System.now())
-    /** Monotonic anchor paired with [_stopwatchStart]; null = none stored / unusable. */
-    private val _stopwatchStartMono = MutableStateFlow<Long?>(null)
+    private val stopwatchTotal = MutableStateFlow(Duration.ZERO)
+    private val stopwatchStart = MutableStateFlow(Clock.System.now())
+
+    /** Monotonic anchor paired with [stopwatchStart]; null = none stored / unusable. */
+    private val stopwatchStartMono = MutableStateFlow<Long?>(null)
 
     private val _lapTimes = MutableStateFlow<List<Duration>>(emptyList())
     val lapTimes: StateFlow<List<Duration>> = _lapTimes.asStateFlow()
-    
+
     private fun loadStopwatchState() {
-        val ctx = getApplication<Application>()
-        val ds = DataStoreUtils.getInstance(ctx)
         // Observe, don't just read once: the notification actions are the
         // stopwatch's control plane (see clock/AGENTS.md) and write these
         // same keys. A one-shot load left a living ViewModel showing — and
@@ -234,7 +281,8 @@ class ClockViewModel(
                 ds.stringFlow(StopwatchActionReceiver.KEY_STOPWATCH_LAPS).onStart {
                     emit(ds.getStringAwait(StopwatchActionReceiver.KEY_STOPWATCH_LAPS).orEmpty())
                 },
-            ) { isRunning, totalMs, startMs, startMonoMs, lapsStr ->
+            ) { isRunning, rawTotalMs, startMs, startMonoMs, lapsStr ->
+                val totalMs = ClockPrefs.sanitizeNonNegativeMillis(rawTotalMs)
                 val storedMono = startMonoMs.takeIf { it > 0L }
                 val wallNowMs = Clock.System.now().toEpochMilliseconds()
                 val monoNowMs = DualTimeBase.elapsedRealtimeMs()
@@ -244,30 +292,36 @@ class ClockViewModel(
                 // re-anchor both bases at now; counting then stays monotonic
                 // instead of falling back to the jumpable wall clock until
                 // uptime happens to pass the pre-reboot anchor.
-                val rebased = isRunning && startMs > 0L &&
-                    storedMono != null && !DualTimeBase.isMonotonicUsable(storedMono, monoNowMs)
+                val rebased =
+                    isRunning &&
+                        startMs > 0L &&
+                        storedMono != null &&
+                        !DualTimeBase.isMonotonicUsable(storedMono, monoNowMs)
                 if (rebased) {
-                    _stopwatchTotal.value = DualTimeBase.stopwatchElapsedMs(
-                        totalMs, startMs, storedMono, wallNowMs, monoNowMs,
-                    ).milliseconds
-                    _stopwatchStart.value = Instant.fromEpochMilliseconds(wallNowMs)
-                    _stopwatchStartMono.value = monoNowMs
+                    stopwatchTotal.value =
+                        DualTimeBase
+                            .stopwatchElapsedMs(
+                                totalMs,
+                                startMs,
+                                storedMono,
+                                wallNowMs,
+                                monoNowMs,
+                            ).milliseconds
+                    stopwatchStart.value = Instant.fromEpochMilliseconds(wallNowMs)
+                    stopwatchStartMono.value = monoNowMs
                 } else {
-                    _stopwatchTotal.value = totalMs.milliseconds
-                    _stopwatchStart.value =
+                    stopwatchTotal.value = totalMs.milliseconds
+                    stopwatchStart.value =
                         if (startMs > 0) Instant.fromEpochMilliseconds(startMs) else Clock.System.now()
-                    _stopwatchStartMono.value = storedMono
+                    stopwatchStartMono.value = storedMono
                 }
                 _stopwatchRunning.value = isRunning
-                _lapTimes.value = lapsStr
-                    .takeIf { it.isNotEmpty() }
-                    ?.split(",")?.mapNotNull { it.toLongOrNull()?.milliseconds }
-                    .orEmpty()
+                _lapTimes.value = ClockPrefs.parseStopwatchLapsMs(lapsStr).map { it.milliseconds }
                 if (rebased) persistStopwatchState()
             }.collect {}
         }
     }
-    
+
     /**
      * Writes stopwatch state on a single-threaded dispatcher, in call
      * order, from a snapshot taken at call time. Persisting straight on
@@ -281,11 +335,10 @@ class ClockViewModel(
 
     private fun persistStopwatchState(updateNotification: Boolean = true) {
         val ctx = getApplication<Application>()
-        val ds = DataStoreUtils.getInstance(ctx)
         val running = _stopwatchRunning.value
-        val totalMs = _stopwatchTotal.value.inWholeMilliseconds
-        val startMs = _stopwatchStart.value.toEpochMilliseconds()
-        val startMonoMs = _stopwatchStartMono.value ?: 0L
+        val totalMs = stopwatchTotal.value.inWholeMilliseconds
+        val startMs = stopwatchStart.value.toEpochMilliseconds()
+        val startMonoMs = stopwatchStartMono.value ?: 0L
         val lapsStr = _lapTimes.value.joinToString(",") { it.inWholeMilliseconds.toString() }
         viewModelScope.launch(persistDispatcher) {
             if (!running && totalMs == 0L) {
@@ -315,49 +368,53 @@ class ClockViewModel(
      * live delta since the last start. Re-emits on every tick while a screen is
      * subscribed and pauses otherwise.
      */
-    val stopwatchCountingTime: StateFlow<Duration> = combine(
-        _stopwatchRunning,
-        _stopwatchTotal,
-        _stopwatchStart,
-        _stopwatchStartMono,
-        now,
-    ) { running, total, start, startMono, instant ->
-        if (running) {
-            DualTimeBase.stopwatchElapsedMs(
-                total.inWholeMilliseconds,
-                start.toEpochMilliseconds(),
-                startMono,
-                instant.toEpochMilliseconds(),
-                DualTimeBase.elapsedRealtimeMs(),
-            ).milliseconds
-        } else {
-            total
-        }
-    }.stateIn(
-        viewModelScope,
-        SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
-        Duration.ZERO,
-    )
+    val stopwatchCountingTime: StateFlow<Duration> =
+        combine(
+            _stopwatchRunning,
+            stopwatchTotal,
+            stopwatchStart,
+            stopwatchStartMono,
+            now,
+        ) { running, total, start, startMono, instant ->
+            if (running) {
+                DualTimeBase
+                    .stopwatchElapsedMs(
+                        total.inWholeMilliseconds,
+                        start.toEpochMilliseconds(),
+                        startMono,
+                        instant.toEpochMilliseconds(),
+                        DualTimeBase.elapsedRealtimeMs(),
+                    ).milliseconds
+            } else {
+                total
+            }
+        }.stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+            Duration.ZERO,
+        )
 
     override fun toggleStopwatch() {
         val wallNow = Clock.System.now()
         val monoNow = DualTimeBase.elapsedRealtimeMs()
         if (_stopwatchRunning.value) {
-            _stopwatchTotal.value = DualTimeBase.stopwatchElapsedMs(
-                _stopwatchTotal.value.inWholeMilliseconds,
-                _stopwatchStart.value.toEpochMilliseconds(),
-                _stopwatchStartMono.value,
-                wallNow.toEpochMilliseconds(),
-                monoNow,
-            ).milliseconds
+            stopwatchTotal.value =
+                DualTimeBase
+                    .stopwatchElapsedMs(
+                        stopwatchTotal.value.inWholeMilliseconds,
+                        stopwatchStart.value.toEpochMilliseconds(),
+                        stopwatchStartMono.value,
+                        wallNow.toEpochMilliseconds(),
+                        monoNow,
+                    ).milliseconds
             // Re-anchor start to now alongside banking total so intermediate combine
             // emits before running=false lands add 0 instead of double-counting.
-            _stopwatchStart.value = wallNow
-            _stopwatchStartMono.value = monoNow
+            stopwatchStart.value = wallNow
+            stopwatchStartMono.value = monoNow
             _stopwatchRunning.value = false
         } else {
-            _stopwatchStart.value = wallNow
-            _stopwatchStartMono.value = monoNow
+            stopwatchStart.value = wallNow
+            stopwatchStartMono.value = monoNow
             _stopwatchRunning.value = true
         }
         persistStopwatchState()
@@ -365,24 +422,26 @@ class ClockViewModel(
 
     override fun resetStopwatch() {
         _stopwatchRunning.value = false
-        _stopwatchTotal.value = Duration.ZERO
-        _stopwatchStartMono.value = null
+        stopwatchTotal.value = Duration.ZERO
+        stopwatchStartMono.value = null
         _lapTimes.value = emptyList()
         persistStopwatchState()
     }
 
     override fun addLap() {
-        val currentElapsed = if (_stopwatchRunning.value) {
-            DualTimeBase.stopwatchElapsedMs(
-                _stopwatchTotal.value.inWholeMilliseconds,
-                _stopwatchStart.value.toEpochMilliseconds(),
-                _stopwatchStartMono.value,
-                Clock.System.now().toEpochMilliseconds(),
-                DualTimeBase.elapsedRealtimeMs(),
-            ).milliseconds
-        } else {
-            _stopwatchTotal.value
-        }
+        val currentElapsed =
+            if (_stopwatchRunning.value) {
+                DualTimeBase
+                    .stopwatchElapsedMs(
+                        stopwatchTotal.value.inWholeMilliseconds,
+                        stopwatchStart.value.toEpochMilliseconds(),
+                        stopwatchStartMono.value,
+                        Clock.System.now().toEpochMilliseconds(),
+                        DualTimeBase.elapsedRealtimeMs(),
+                    ).milliseconds
+            } else {
+                stopwatchTotal.value
+            }
         _lapTimes.update { it + currentElapsed }
         persistStopwatchState()
     }
@@ -390,67 +449,59 @@ class ClockViewModel(
     // --- Inbound AlarmClock intent dispatch ----------------------------------
 
     /**
-     * Handle an inbound [AlarmClock] action intent. Returns the initial Route the
-     * UI should navigate to, or null if the intent was either unrelated or
+     * Handle an inbound [android.provider.AlarmClock] action intent. Returns the initial
+     * Route the UI should navigate to, or null if the intent was either unrelated or
      * fully handled in the background (skipUi).
      */
-    fun handleIncomingIntent(intent: Intent?): Route? {
-        intent ?: return null
-        return when (intent.action) {
-            AlarmClock.ACTION_SET_ALARM -> {
-                // Extras come from an exported intent, so a sender can put
-                // any Int in them: LocalTime / the time picker throw on
-                // out-of-range values, so treat those as absent instead.
-                val hour = intent.getIntExtra(AlarmClock.EXTRA_HOUR, -1).takeIf { it in 0..23 }
-                val minutes = intent.getIntExtra(AlarmClock.EXTRA_MINUTES, -1).takeIf { it in 0..59 }
-                val message = intent.getStringExtra(AlarmClock.EXTRA_MESSAGE)
-                val days = intent.getIntegerArrayListExtra(AlarmClock.EXTRA_DAYS)
-                val skipUi = intent.getBooleanExtra(AlarmClock.EXTRA_SKIP_UI, false)
-
-                if (skipUi && hour != null && minutes != null) {
-                    val time = LocalTime(hour, minutes)
-                    var daysMask = 0
-                    // Calendar.SUNDAY..SATURDAY are 1..7; anything else from
-                    // the sender is not a weekday and must not set a bit.
-                    days?.forEach { day -> if (day in 1..7) daysMask = daysMask or (1 shl (day - 1)) }
-                    val ctx = getApplication<Application>()
-                    viewModelScope.launch(Dispatchers.IO) {
-                        val alarm = buildDefaultAlarmAwait(time, message ?: "", daysMask)
-                        val id = repository.upsertAlarm(alarm)
-                        AlarmScheduler.schedule(ctx, alarm.copy(id = id))
-                    }
-                    null
-                } else {
-                    Route.NewAlarmDialog(hour, minutes, message, days, skipUi)
-                }
-            }
-            AlarmClock.ACTION_SET_TIMER -> {
-                val length = intent.getIntExtra(AlarmClock.EXTRA_LENGTH, -1).takeIf { it > 0 }
-                val message = intent.getStringExtra(AlarmClock.EXTRA_MESSAGE)
-                val skipUi = intent.getBooleanExtra(AlarmClock.EXTRA_SKIP_UI, false)
-
-                if (skipUi && length != null) {
-                    val timer = Timer(
-                        true,
-                        message ?: "",
-                        Clock.System.now(),
-                        length.seconds,
-                        length.seconds,
-                        remainingStartElapsedRealtime = DualTimeBase.elapsedRealtimeMs(),
-                    )
-                    val ctx = getApplication<Application>()
-                    viewModelScope.launch(Dispatchers.IO) {
-                        val id = repository.upsertTimer(timer)
-                        sendTimerNotification(ctx, timer.copy(id = id), true)
-                    }
-                    null
-                } else {
-                    Route.NewTimerDialog(length, message)
-                }
-            }
-            AlarmClock.ACTION_SHOW_ALARMS -> Route.Alarm
-            else -> null
+    fun handleIncomingIntent(intent: Intent?): Route? =
+        when (val validated = ClockIntentContract.parseMainIntent(intent)) {
+            is ValidatedClockIntent.SetAlarm -> handleSetAlarmIntent(validated)
+            is ValidatedClockIntent.SetTimer -> handleSetTimerIntent(validated)
+            ValidatedClockIntent.ShowAlarms -> Route.Alarm
+            null -> null
         }
+
+    private fun handleSetAlarmIntent(request: ValidatedClockIntent.SetAlarm): Route? {
+        if (request.skipUi && request.hour != null && request.minutes != null) {
+            val time = LocalTime(request.hour, request.minutes)
+            val daysMask = ClockIntentContract.daysToBitmask(request.days)
+            val ctx = getApplication<Application>()
+            launchDbWrite("schedule intent alarm") {
+                val alarm = buildDefaultAlarmAwait(time, request.message.orEmpty(), daysMask)
+                val id = repository.upsertAlarm(alarm)
+                AlarmScheduler.schedule(ctx, alarm.copy(id = id))
+            }
+            return null
+        }
+        return Route.NewAlarmDialog(
+            hour = request.hour,
+            minutes = request.minutes,
+            message = request.message,
+            days = request.days,
+            skipUi = request.skipUi,
+        )
+    }
+
+    private fun handleSetTimerIntent(request: ValidatedClockIntent.SetTimer): Route? {
+        if (request.skipUi && request.lengthSeconds != null) {
+            val duration = request.lengthSeconds.seconds
+            val timer =
+                Timer(
+                    isRunning = true,
+                    name = request.message.orEmpty(),
+                    remainingStartTime = Clock.System.now(),
+                    remainingLength = duration,
+                    totalLength = duration,
+                    remainingStartElapsedRealtime = DualTimeBase.elapsedRealtimeMs(),
+                )
+            val ctx = getApplication<Application>()
+            launchDbWrite("schedule intent timer") {
+                val id = repository.upsertTimer(timer)
+                sendTimerNotification(ctx, timer.copy(id = id), true)
+            }
+            return null
+        }
+        return Route.NewTimerDialog(request.lengthSeconds, request.message)
     }
 
     // --- Init -----------------------------------------------------------------
@@ -467,14 +518,15 @@ class ClockViewModel(
             // Broad catch is deliberate: a corrupt asset throws undocumented
             // RuntimeExceptions from the parser, not just IOException.
             @Suppress("TooGenericExceptionCaught")
-            val map = try {
-                ctx.assets.open("cities.bin").use { parseCitiesBin(it) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.error(TAG, "Failed to load cities.bin", e)
-                emptyMap()
-            }
+            val map =
+                try {
+                    ctx.assets.open("cities.bin").use { parseCitiesBin(it) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.error(TAG, "Failed to load cities.bin", e)
+                    emptyMap()
+                }
             _cities.value = map
             synchronized(loadedLock) {
                 hasLoadedCities = true
@@ -499,11 +551,12 @@ class ClockViewModel(
         require(String(magic, Charsets.US_ASCII) == "CTB1") { "bad cities.bin magic" }
 
         val tzCount = data.readInt()
-        val timezones = Array(tzCount) {
-            val bytes = ByteArray(data.readUnsignedByte())
-            data.readFully(bytes)
-            String(bytes, Charsets.UTF_8)
-        }
+        val timezones =
+            Array(tzCount) {
+                val bytes = ByteArray(data.readUnsignedByte())
+                data.readFully(bytes)
+                String(bytes, Charsets.UTF_8)
+            }
 
         val cityCount = data.readInt()
         val map = LinkedHashMap<String, String>(cityCount)
@@ -516,16 +569,16 @@ class ClockViewModel(
         return map
     }
 
-        /** Tick timings and DataStore keys for alarm defaults. */
+    /** Tick timings and DataStore keys for alarm defaults. */
     companion object {
         private const val TAG = "ClockViewModel"
         private const val TICK_MS = 100L
         private const val STOP_TIMEOUT_MS = 5_000L
 
-        const val KEY_DEFAULT_RINGTONE = "alarm_default_ringtone"
-        const val KEY_DEFAULT_VIBRATE = "alarm_default_vibrate"
-        const val KEY_DEFAULT_SNOOZE = "alarm_default_snooze"
-        const val KEY_DEFAULT_GRADUAL = "alarm_default_gradual"
+        const val KEY_DEFAULT_RINGTONE = ClockPrefs.KEY_DEFAULT_RINGTONE
+        const val KEY_DEFAULT_VIBRATE = ClockPrefs.KEY_DEFAULT_VIBRATE
+        const val KEY_DEFAULT_SNOOZE = ClockPrefs.KEY_DEFAULT_SNOOZE
+        const val KEY_DEFAULT_GRADUAL = ClockPrefs.KEY_DEFAULT_GRADUAL
     }
 }
 

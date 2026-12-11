@@ -23,13 +23,14 @@ import android.os.SystemClock
  * touches Android.
  */
 object DualTimeBase {
-
     /** Current monotonic time: millis since boot, including deep sleep. */
     fun elapsedRealtimeMs(): Long = SystemClock.elapsedRealtime()
 
     /** Whether a stored monotonic anchor can still measure against [nowMonoMs]. */
-    fun isMonotonicUsable(storedMonoMs: Long?, nowMonoMs: Long?): Boolean =
-        storedMonoMs != null && nowMonoMs != null && nowMonoMs >= storedMonoMs
+    fun isMonotonicUsable(
+        storedMonoMs: Long?,
+        nowMonoMs: Long?,
+    ): Boolean = storedMonoMs != null && nowMonoMs != null && nowMonoMs >= storedMonoMs
 
     /**
      * Elapsed millis between the dual anchors and now. Monotonic when
@@ -41,11 +42,12 @@ object DualTimeBase {
         monoStartMs: Long?,
         wallNowMs: Long,
         monoNowMs: Long?,
-    ): Long = if (isMonotonicUsable(monoStartMs, monoNowMs)) {
-        monoNowMs!! - monoStartMs!!
-    } else {
-        (wallNowMs - wallStartMs).coerceAtLeast(0L)
-    }
+    ): Long =
+        if (monoStartMs != null && monoNowMs != null && monoNowMs >= monoStartMs) {
+            monoNowMs - monoStartMs
+        } else {
+            (wallNowMs - wallStartMs).coerceAtLeast(0L)
+        }
 
     /** Total stopwatch elapsed: banked [totalMs] plus the live dual-base delta. */
     fun stopwatchElapsedMs(
@@ -63,8 +65,9 @@ object DualTimeBase {
         monoStartMs: Long?,
         wallNowMs: Long,
         monoNowMs: Long?,
-    ): Long = (remainingMs - elapsedMs(wallStartMs, monoStartMs, wallNowMs, monoNowMs))
-        .coerceAtLeast(0L)
+    ): Long =
+        (remainingMs - elapsedMs(wallStartMs, monoStartMs, wallNowMs, monoNowMs))
+            .coerceAtLeast(0L)
 
     /**
      * Monotonic trigger instant (on the `elapsedRealtime` base, for
@@ -72,6 +75,8 @@ object DualTimeBase {
      * [remainingMs] left, or null when the monotonic base is unusable and
      * the caller must fall back to a wall-clock (`RTC_WAKEUP`) trigger.
      */
-    fun timerTriggerElapsedMs(nowMonoMs: Long?, remainingMs: Long): Long? =
-        nowMonoMs?.let { it + remainingMs.coerceAtLeast(0L) }
+    fun timerTriggerElapsedMs(
+        nowMonoMs: Long?,
+        remainingMs: Long,
+    ): Long? = nowMonoMs?.let { it + remainingMs.coerceAtLeast(0L) }
 }

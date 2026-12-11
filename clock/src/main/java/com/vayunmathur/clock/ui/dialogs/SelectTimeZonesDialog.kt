@@ -1,7 +1,6 @@
 package com.vayunmathur.clock.ui.dialogs
 
 // SCAFFOLD SEARCH EXCEPTION: dialog-local city filter inside a DialogPage with no scaffold host
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -11,8 +10,37 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import com.vayunmathur.clock.R
+import com.vayunmathur.clock.Route
+import com.vayunmathur.clock.platform.ClockViewModel
+import com.vayunmathur.clock.platform.WorldClockCities
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.Checkbox
 import com.vayunmathur.library.ui.IconButton
@@ -21,72 +49,80 @@ import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.ListItemDefaults
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedTextField
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import com.vayunmathur.library.util.NavBackStack
-import com.vayunmathur.clock.R
-import com.vayunmathur.clock.Route
-import com.vayunmathur.clock.platform.ClockViewModel
-import com.vayunmathur.clock.platform.WorldClockCities
+import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.library.util.DataStoreUtils
+import com.vayunmathur.library.util.NavBackStack
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.vayunmathur.library.ui.R as UiR
+
+private const val TAG = "SelectTimeZonesDialog"
 
 @Composable
-fun SelectTimeZonesDialog(backStack: NavBackStack<Route>, ds: DataStoreUtils, clockViewModel: ClockViewModel) {
+fun SelectTimeZonesDialog(
+    backStack: NavBackStack<Route>,
+    ds: DataStoreUtils,
+    clockViewModel: ClockViewModel,
+) {
+    val context = LocalContext.current
     val selectedCities by WorldClockCities.flow(ds).collectAsState(initial = null)
     val cities by clockViewModel.cities.collectAsState()
-    var searchQuery by remember { mutableStateOf("") }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
     val scope = rememberCoroutineScope()
 
     // Map all available IDs to a pair of (Clean City Name, Original ID)
-    val allOptions = remember(cities) {
-        cities?.entries?.map { Triple(it.key, it.value, "${it.key} ${it.value}".lowercase()) }
-    } ?: listOf()
+    val allOptions =
+        remember(cities) {
+            cities?.entries?.map { Triple(it.key, it.value, "${it.key} ${it.value}".lowercase()) }
+        } ?: listOf()
 
     // Keyed on the arrival of the stored selection rather than on the selection itself, so the
     // pinned block is recomputed per search but a row never jumps out from under a tapping finger.
     val selectionLoaded = selectedCities != null
-    val filteredOptions by produceState(initialValue = allOptions, allOptions, searchQuery, selectionLoaded) {
+    val filteredOptions by produceState(
+        initialValue = allOptions,
+        allOptions,
+        searchQuery,
+        selectionLoaded,
+    ) {
         val selected = selectedCities.orEmpty().toSet()
         val query = searchQuery.trim().lowercase()
-        value = withContext(Dispatchers.Default) {
-            val matches = if (query.isEmpty()) {
-                allOptions
-            } else {
-                allOptions.filter { (_, _, searchable) ->
-                    searchable.contains(query)
-                }
+        value =
+            withContext(Dispatchers.Default) {
+                val matches =
+                    if (query.isEmpty()) {
+                        allOptions
+                    } else {
+                        allOptions.filter { (_, _, searchable) ->
+                            searchable.contains(query)
+                        }
+                    }
+                val (pinned, rest) = matches.partition { (city, _, _) -> city in selected }
+                pinned + rest
             }
-            val (pinned, rest) = matches.partition { (city, _, _) -> city in selected }
-            pinned + rest
-        }
     }
     SelectTimeZonesDialogContent(
         options = filteredOptions.map { (city, id, _) -> city to id },
         selectedCities = selectedCities.orEmpty().toSet(),
         searchQuery = searchQuery,
         onSearchChange = { searchQuery = it },
-        onToggle = { city -> scope.launch { WorldClockCities.toggle(ds, city) } },
+        onToggle = { city ->
+            scope.launch {
+                @Suppress("TooGenericExceptionCaught")
+                try {
+                    WorldClockCities.toggle(ds, city)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.error(TAG, "Failed to toggle world clock city", e)
+                    AppMessages.show(context.getString(R.string.error_save_failed))
+                }
+            }
+        },
         onDismiss = { backStack.pop() },
     )
 }
@@ -111,11 +147,14 @@ internal fun SelectTimeZonesDialogContent(
     onDismiss: () -> Unit,
 ) {
     val focusManager = LocalFocusManager.current
+    val clearSearchDesc = stringResource(R.string.cd_clear_search)
     Dialog(onDismiss) {
         Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(0.8f) // Limit height so it doesn't take the whole screen
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .fillMaxHeight(0.8f),
+            // Limit height so it doesn't take the whole screen
         ) {
             Column(Modifier.padding(16.dp)) {
                 Text(
@@ -123,6 +162,7 @@ internal fun SelectTimeZonesDialogContent(
                     style = MaterialTheme.typography.titleLarge,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { heading() },
                 )
                 Spacer(Modifier.height(8.dp))
 
@@ -130,19 +170,23 @@ internal fun SelectTimeZonesDialogContent(
                     value = searchQuery,
                     onValueChange = onSearchChange,
                     label = { Text(stringResource(UiR.string.search)) },
-                    trailingIcon = if (searchQuery.isNotEmpty()) {
-                        {
-                            IconButton(onClick = { onSearchChange("") }) {
-                                IconClose()
+                    trailingIcon =
+                        if (searchQuery.isNotEmpty()) {
+                            {
+                                IconButton(
+                                    onClick = { onSearchChange("") },
+                                    modifier = Modifier.semantics { contentDescription = clearSearchDesc },
+                                ) {
+                                    IconClose()
+                                }
                             }
-                        }
-                    } else {
-                        null
-                    },
+                        } else {
+                            null
+                        },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
                 )
 
                 Spacer(Modifier.height(8.dp))
@@ -181,10 +225,15 @@ internal fun SelectTimeZonesDialogContent(
                                     )
                                 },
                                 trailingContent = {
-                                    Checkbox(checked = isSelected, onCheckedChange = { onToggle(city) })
+                                    Checkbox(checked = isSelected, onCheckedChange = null)
                                 },
-                                modifier = Modifier.clickable { onToggle(city) },
-                                colors = ListItemDefaults.colors(Color.Transparent)
+                                modifier =
+                                    Modifier.toggleable(
+                                        value = isSelected,
+                                        role = Role.Checkbox,
+                                        onValueChange = { onToggle(city) },
+                                    ),
+                                colors = ListItemDefaults.colors(Color.Transparent),
                             )
                         }
                     }

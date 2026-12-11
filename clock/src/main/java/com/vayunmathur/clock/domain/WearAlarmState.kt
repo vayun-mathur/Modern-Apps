@@ -1,6 +1,5 @@
 package com.vayunmathur.clock.domain
 import com.vayunmathur.library.wearlink.clock.WearClockAlarm
-
 import kotlinx.serialization.Serializable
 
 /** Why an enabled alarm is only displayed, never claimed as armed. */
@@ -30,7 +29,9 @@ sealed interface WearAlarmDisplayState {
     ) : WearAlarmDisplayState
 
     /** Shown from the snapshot only; nothing will ring for this alarm. */
-    data class DisplayOnly(val reason: DisplayOnlyReason) : WearAlarmDisplayState
+    data class DisplayOnly(
+        val reason: DisplayOnlyReason,
+    ) : WearAlarmDisplayState
 }
 
 /** Proof of one successful watch-local arming, persisted by the store. */
@@ -67,8 +68,15 @@ data class ArmedSnoozeRecord(
 
 /** Outcome of one attempt to arm an alarm with the watch's AlarmManager. */
 sealed interface ArmAttempt {
-    data class Armed(val record: ArmedAlarmRecord) : ArmAttempt
-    data class Failed(val reason: DisplayOnlyReason) : ArmAttempt
+    /** AlarmManager accepted the schedule and produced [record]. */
+    data class Armed(
+        val record: ArmedAlarmRecord,
+    ) : ArmAttempt
+
+    /** AlarmManager could not arm the alarm for [reason]. */
+    data class Failed(
+        val reason: DisplayOnlyReason,
+    ) : ArmAttempt
 }
 
 /**
@@ -103,12 +111,14 @@ fun armedAndDisplayOnlyCounts(
     var displayOnlyCount = 0
     for (alarm in alarms) {
         if (!alarm.enabled) continue
-        when (resolveWearAlarmDisplay(
-            alarm,
-            armedRecords.firstOrNull { it.alarmId == alarm.alarmId },
-            failures.firstOrNull { it.alarmId == alarm.alarmId },
-            nowMillis,
-        )) {
+        when (
+            resolveWearAlarmDisplay(
+                alarm,
+                armedRecords.firstOrNull { it.alarmId == alarm.alarmId },
+                failures.firstOrNull { it.alarmId == alarm.alarmId },
+                nowMillis,
+            )
+        ) {
             is WearAlarmDisplayState.Armed -> armedCount++
             is WearAlarmDisplayState.DisplayOnly -> displayOnlyCount++
         }

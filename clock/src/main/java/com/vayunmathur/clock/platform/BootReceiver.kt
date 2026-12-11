@@ -1,19 +1,20 @@
 package com.vayunmathur.clock.platform
 
-import android.app.AlarmManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.UserManager
+import com.vayunmathur.clock.data.ClockPrefs
 import com.vayunmathur.clock.data.ClockRepository
+import com.vayunmathur.clock.intents.ClockIntentContract
 import com.vayunmathur.clock.ui.components.sendTimerNotification
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.util.DataStoreUtils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 import kotlin.time.Clock
 import kotlin.time.Duration
 
@@ -36,46 +37,44 @@ class BootReceiver : BroadcastReceiver() {
     // Broad catch is deliberate: onReceive must not throw, and Room throws
     // undocumented RuntimeExceptions (not just SQLiteException).
     @Suppress("TooGenericExceptionCaught")
-    override fun onReceive(context: Context, intent: Intent) {
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
         // Phone experience only: on a watch WearBootReceiver owns boot restore.
         if (FormFactor.isWatch(context)) return
-        when (intent.action) {
-            Intent.ACTION_BOOT_COMPLETED,
-            Intent.ACTION_LOCKED_BOOT_COMPLETED,
-            Intent.ACTION_MY_PACKAGE_REPLACED,
-            Intent.ACTION_TIMEZONE_CHANGED,
-            Intent.ACTION_TIME_CHANGED,
-            AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED,
-            "android.intent.action.QUICKBOOT_POWERON" -> {
-                val isReboot = intent.action in REBOOT_ACTIONS
-                val repository = ClockRepository.get(context)
-                val pendingResult = goAsync()
-                CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-                    try {
-                        val now = Clock.System.now()
-                        val (rings, snoozes) = rescheduleAlarms(context, repository, now)
-                        val (timersRearmed, timersCompleted) =
-                            restoreTimers(context, repository, now, intent.action, isReboot)
-                        if (isReboot) {
-                            rebaseStopwatchAfterBoot(context, now)
-                        }
-                        Log.status(
-                            TAG,
-                            "${intent.action}: rescheduled $rings alarm(s) and $snoozes snooze(s); " +
-                                "rearmed $timersRearmed timer(s), completed $timersCompleted",
-                        )
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        // Not expected at either action: ClockRepository is built with
-                        // useDeviceProtectedStorage = true precisely so the alarm database is
-                        // readable while the device is still locked. A failure here means no
-                        // alarm survives the reboot.
-                        Log.error(TAG, "${intent.action}: could not reschedule alarms", e)
-                    } finally {
-                        pendingResult?.finish()
+        val action = intent.action ?: return
+        if (action !in ClockIntentContract.BOOT_RESTORE_ACTIONS) return
+
+        val isReboot = action in ClockIntentContract.REBOOT_ACTIONS
+        val repository = ClockRepository.get(context)
+        val pendingResult = goAsync()
+        receiverScope.launch {
+            try {
+                withTimeout(BROADCAST_TIMEOUT_MS) {
+                    val now = Clock.System.now()
+                    val (rings, snoozes) = rescheduleAlarms(context, repository, now)
+                    val (timersRearmed, timersCompleted) =
+                        restoreTimers(context, repository, now, action, isReboot)
+                    if (isReboot) {
+                        rebaseStopwatchAfterBoot(context, now)
                     }
+                    Log.status(
+                        TAG,
+                        "$action: rescheduled $rings alarm(s) and $snoozes snooze(s); " +
+                            "rearmed $timersRearmed timer(s), completed $timersCompleted",
+                    )
                 }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Not expected at either action: ClockRepository is built with
+                // useDeviceProtectedStorage = true precisely so the alarm database is
+                // readable while the device is still locked. A failure here means no
+                // alarm survives the reboot.
+                Log.error(TAG, "$action: could not reschedule alarms", e)
+            } finally {
+                pendingResult?.finish()
             }
         }
     }
@@ -146,11 +145,12 @@ class BootReceiver : BroadcastReceiver() {
                     // Re-anchor both bases at the restore moment with the
                     // banked remaining, so a stale pre-reboot monotonic anchor
                     // does not leave every future read on the wall base.
-                    val rebased = timer.copy(
-                        remainingLength = remaining,
-                        remainingStartTime = now,
-                        remainingStartElapsedRealtime = monoNowMs,
-                    )
+                    val rebased =
+                        timer.copy(
+                            remainingLength = remaining,
+                            remainingStartTime = now,
+                            remainingStartElapsedRealtime = monoNowMs,
+                        )
                     repository.upsertTimer(rebased)
                     sendTimerNotification(context, rebased, true)
                     timersRearmed++
@@ -161,7 +161,7 @@ class BootReceiver : BroadcastReceiver() {
                             remainingLength = Duration.ZERO,
                             remainingStartTime = now,
                             remainingStartElapsedRealtime = null,
-                        )
+                        ),
                     )
                     // TimerReceiver posts the "time's up" notification and re-writes
                     // the completed row. It is not direct-boot aware, so at
@@ -171,7 +171,7 @@ class BootReceiver : BroadcastReceiver() {
                         Intent(context, TimerReceiver::class.java).apply {
                             putExtra("timer_id", timer.id)
                             putExtra("timer_name", timer.name)
-                        }
+                        },
                     )
                     timersCompleted++
                 }
@@ -190,14 +190,20 @@ class BootReceiver : BroadcastReceiver() {
      * pre-boot monotonic anchor can never be misinterpreted as same-boot elapsed.
      */
     @Suppress("TooGenericExceptionCaught")
-    private suspend fun rebaseStopwatchAfterBoot(context: Context, now: kotlin.time.Instant) {
+    private suspend fun rebaseStopwatchAfterBoot(
+        context: Context,
+        now: kotlin.time.Instant,
+    ) {
         val userManager = context.getSystemService(UserManager::class.java)
         if (userManager != null && !userManager.isUserUnlocked) return
         try {
-            val ds = DataStoreUtils.getInstance(context)
+            val ds = ClockPrefs.get(context).dataStore
             val isRunning = ds.getBooleanAwait(StopwatchActionReceiver.KEY_STOPWATCH_RUNNING, false)
             if (!isRunning) return
-            val totalMs = ds.getLongAwait(StopwatchActionReceiver.KEY_STOPWATCH_TOTAL) ?: 0L
+            val totalMs =
+                ClockPrefs.sanitizeNonNegativeMillis(
+                    ds.getLongAwait(StopwatchActionReceiver.KEY_STOPWATCH_TOTAL),
+                )
             val startMs = ds.getLongAwait(StopwatchActionReceiver.KEY_STOPWATCH_START) ?: 0L
             if (startMs <= 0L) return
             val wallNowMs = now.toEpochMilliseconds()
@@ -215,10 +221,7 @@ class BootReceiver : BroadcastReceiver() {
 
     private companion object {
         const val TAG = "ClockBootReceiver"
-        val REBOOT_ACTIONS = setOf(
-            Intent.ACTION_BOOT_COMPLETED,
-            Intent.ACTION_LOCKED_BOOT_COMPLETED,
-            "android.intent.action.QUICKBOOT_POWERON",
-        )
+        const val BROADCAST_TIMEOUT_MS = 9_000L
+        val receiverScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     }
 }

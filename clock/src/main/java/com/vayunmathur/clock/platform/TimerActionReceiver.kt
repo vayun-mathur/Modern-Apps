@@ -6,16 +6,15 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import com.vayunmathur.library.log.Log
-import androidx.core.app.NotificationCompat
-import com.vayunmathur.clock.R
 import com.vayunmathur.clock.data.ClockRepository
 import com.vayunmathur.clock.data.Timer
+import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 import kotlin.time.Clock
 import kotlin.time.Duration
 
@@ -24,14 +23,19 @@ class TimerActionReceiver : BroadcastReceiver() {
     // Broad catch is deliberate: onReceive must not throw, and Room throws
     // undocumented RuntimeExceptions (not just SQLiteException).
     @Suppress("TooGenericExceptionCaught")
-    override fun onReceive(context: Context, intent: Intent) {
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
         val action = intent.action ?: return
         val timerId = intent.getLongExtra("timer_id", 0L)
         val pendingResult = goAsync()
 
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+        receiverScope.launch {
             try {
-                handleAction(context, action, timerId)
+                withTimeout(BROADCAST_TIMEOUT_MS) {
+                    handleAction(context, action, timerId)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -42,7 +46,11 @@ class TimerActionReceiver : BroadcastReceiver() {
         }
     }
 
-    private suspend fun handleAction(context: Context, action: String, timerId: Long) {
+    private suspend fun handleAction(
+        context: Context,
+        action: String,
+        timerId: Long,
+    ) {
         val repository = ClockRepository.get(context)
         val timer = repository.getTimerOrNull(timerId) ?: return
         when (action) {
@@ -58,13 +66,13 @@ class TimerActionReceiver : BroadcastReceiver() {
         repository: ClockRepository,
         timer: Timer,
     ) {
-        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        // Pause the timer: bank dual-base remaining, update DB, cancel alarm and notification
-        val pausedTimer = if (timer.isRunning) timer.stopped() else timer.copy(remainingStartElapsedRealtime = null)
+        val nm = context.getSystemService(NotificationManager::class.java)
+        val am = context.getSystemService(AlarmManager::class.java)
+        val pausedTimer =
+            if (timer.isRunning) timer.stopped() else timer.copy(remainingStartElapsedRealtime = null)
         repository.upsertTimer(pausedTimer)
-        cancelAlarm(context, am, timer)
-        nm.cancel(timer.id.hashCode())
+        if (am != null) cancelAlarm(context, am, timer)
+        nm?.cancel(timer.id.hashCode())
     }
 
     private suspend fun resumeTimer(
@@ -75,11 +83,12 @@ class TimerActionReceiver : BroadcastReceiver() {
         // Ignore duplicate resume on an already-running timer: calling started()
         // again would reset the start anchor without deducting elapsed time.
         if (timer.isRunning) return
-        val base = if (timer.remainingLength <= Duration.ZERO) {
-            timer.copy(remainingLength = timer.totalLength)
-        } else {
-            timer
-        }
+        val base =
+            if (timer.remainingLength <= Duration.ZERO) {
+                timer.copy(remainingLength = timer.totalLength)
+            } else {
+                timer
+            }
         val resumedTimer = base.started()
         repository.upsertTimer(resumedTimer)
         com.vayunmathur.clock.ui.components.sendTimerNotification(
@@ -94,12 +103,11 @@ class TimerActionReceiver : BroadcastReceiver() {
         repository: ClockRepository,
         timer: Timer,
     ) {
-        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        // Delete timer, cancel alarm and notification
+        val nm = context.getSystemService(NotificationManager::class.java)
+        val am = context.getSystemService(AlarmManager::class.java)
         repository.deleteTimer(timer)
-        cancelAlarm(context, am, timer)
-        nm.cancel(timer.id.hashCode())
+        if (am != null) cancelAlarm(context, am, timer)
+        nm?.cancel(timer.id.hashCode())
     }
 
     private suspend fun resetTimer(
@@ -107,43 +115,51 @@ class TimerActionReceiver : BroadcastReceiver() {
         repository: ClockRepository,
         timer: Timer,
     ) {
-        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        // Reset timer to original total length, pause it
-        val resetTimer = timer.copy(
-            isRunning = false,
-            remainingLength = timer.totalLength,
-            remainingStartTime = Clock.System.now(),
-            remainingStartElapsedRealtime = null,
-        )
+        val nm = context.getSystemService(NotificationManager::class.java)
+        val am = context.getSystemService(AlarmManager::class.java)
+        val resetTimer =
+            timer.copy(
+                isRunning = false,
+                remainingLength = timer.totalLength,
+                remainingStartTime = Clock.System.now(),
+                remainingStartElapsedRealtime = null,
+            )
         repository.upsertTimer(resetTimer)
-        cancelAlarm(context, am, timer)
-        nm.cancel(timer.id.hashCode())
+        if (am != null) cancelAlarm(context, am, timer)
+        nm?.cancel(timer.id.hashCode())
     }
 
-    private fun cancelAlarm(context: Context, am: AlarmManager, timer: Timer) {
-        val alarmIntent = Intent(context, TimerReceiver::class.java).apply {
-            putExtra("timer_id", timer.id)
-            putExtra("timer_name", timer.name)
-        }
-        val pendingAlarm = PendingIntent.getBroadcast(
-            context,
-            timer.id.hashCode(),
-            alarmIntent,
-            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
-        )
+    private fun cancelAlarm(
+        context: Context,
+        am: AlarmManager,
+        timer: Timer,
+    ) {
+        val alarmIntent =
+            Intent(context, TimerReceiver::class.java).apply {
+                putExtra("timer_id", timer.id)
+                putExtra("timer_name", timer.name)
+            }
+        val pendingAlarm =
+            PendingIntent.getBroadcast(
+                context,
+                timer.id.hashCode(),
+                alarmIntent,
+                PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
+            )
         pendingAlarm?.let {
             am.cancel(it)
             it.cancel()
         }
     }
 
-        /** Notification action names broadcast to this receiver. */
+    /** Notification action names broadcast to this receiver. */
     companion object {
         const val ACTION_PAUSE = "com.vayunmathur.clock.TIMER_PAUSE"
         const val ACTION_RESUME = "com.vayunmathur.clock.TIMER_RESUME"
         const val ACTION_CANCEL = "com.vayunmathur.clock.TIMER_CANCEL"
         const val ACTION_RESET = "com.vayunmathur.clock.TIMER_RESET"
         private const val TAG = "TimerActionReceiver"
+        private const val BROADCAST_TIMEOUT_MS = 9_000L
+        private val receiverScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     }
 }

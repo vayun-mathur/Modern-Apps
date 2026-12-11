@@ -48,45 +48,48 @@ const val ALARM_RING_NOTIFICATION_ID = 100_002
 private const val LEGACY_ALARM_CHANNEL_ID = "ALARM_CHANNEL_ID"
 
 fun createNotificationChannels(context: Context) {
-    val nm = context.getSystemService(NotificationManager::class.java)
+    val nm = context.getSystemService(NotificationManager::class.java) ?: return
 
     nm.deleteNotificationChannel(LEGACY_ALARM_CHANNEL_ID)
 
-    nm.createNotificationChannels(listOf(
-        // 1. Quiet channel for ongoing countdowns
-        NotificationChannel(
-            "active_timers_channel",
-            context.getString(R.string.channel_ongoing_timers_name),
-            NotificationManager.IMPORTANCE_LOW,
-        ).apply {
-            description = context.getString(R.string.channel_ongoing_timers_description)
-            setShowBadge(false)
-        },
-        // 2. Loud channel for the "Time's Up" alert
-        NotificationChannel(
-            "finished_timers_channel",
-            context.getString(R.string.channel_completed_timers_name),
-            NotificationManager.IMPORTANCE_HIGH,
-        ).apply {
-            description = context.getString(R.string.channel_completed_timers_description)
-            enableVibration(true)
-            setSound(
-                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
-                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
-        },
-        alarmChannel(context),
-        alarmRingChannel(context),
-        // 3. Stopwatch channel
-        NotificationChannel(
-            "stopwatch_channel",
-            context.getString(R.string.channel_stopwatch_name),
-            NotificationManager.IMPORTANCE_LOW,
-        ).apply {
-            description = context.getString(R.string.channel_stopwatch_description)
-            setShowBadge(false)
-            setSound(null, null)
-        }
-    ))
+    nm.createNotificationChannels(
+        listOf(
+            // 1. Quiet channel for ongoing countdowns
+            NotificationChannel(
+                "active_timers_channel",
+                context.getString(R.string.channel_ongoing_timers_name),
+                NotificationManager.IMPORTANCE_LOW,
+            ).apply {
+                description = context.getString(R.string.channel_ongoing_timers_description)
+                setShowBadge(false)
+            },
+            // 2. Loud channel for the "Time's Up" alert
+            NotificationChannel(
+                "finished_timers_channel",
+                context.getString(R.string.channel_completed_timers_name),
+                NotificationManager.IMPORTANCE_HIGH,
+            ).apply {
+                description = context.getString(R.string.channel_completed_timers_description)
+                enableVibration(true)
+                setSound(
+                    RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
+                    AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build(),
+                )
+            },
+            alarmChannel(context),
+            alarmRingChannel(context),
+            // 3. Stopwatch channel
+            NotificationChannel(
+                "stopwatch_channel",
+                context.getString(R.string.channel_stopwatch_name),
+                NotificationManager.IMPORTANCE_LOW,
+            ).apply {
+                description = context.getString(R.string.channel_stopwatch_description)
+                setShowBadge(false)
+                setSound(null, null)
+            },
+        ),
+    )
 }
 
 /**
@@ -95,33 +98,36 @@ fun createNotificationChannels(context: Context) {
  * for the delete plus the batched create that [createNotificationChannels] does.
  */
 fun createAlarmChannel(context: Context) {
-    context.getSystemService(NotificationManager::class.java)
-        .createNotificationChannel(alarmChannel(context))
+    context
+        .getSystemService(NotificationManager::class.java)
+        ?.createNotificationChannel(alarmChannel(context))
 }
 
-private fun alarmChannel(context: Context) = NotificationChannel(
-    ALARM_CHANNEL_ID,
-    context.getString(R.string.channel_alarm_playing_name),
-    NotificationManager.IMPORTANCE_HIGH,
-).apply {
-    description = context.getString(R.string.channel_alarm_playing_description)
-    setBypassDnd(true)
-    setSound(null, null) // The ring channel and the MediaPlayer own the sound.
-    enableVibration(false) // AlarmSoundService.startVibration honours the per-alarm setting.
-    lockscreenVisibility = Notification.VISIBILITY_PUBLIC
-}
+private fun alarmChannel(context: Context) =
+    NotificationChannel(
+        ALARM_CHANNEL_ID,
+        context.getString(R.string.channel_alarm_playing_name),
+        NotificationManager.IMPORTANCE_HIGH,
+    ).apply {
+        description = context.getString(R.string.channel_alarm_playing_description)
+        setBypassDnd(true)
+        setSound(null, null) // The ring channel and the MediaPlayer own the sound.
+        enableVibration(false) // AlarmSoundService.startVibration honours the per-alarm setting.
+        lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+    }
 
-private fun alarmRingChannel(context: Context) = NotificationChannel(
-    ALARM_RING_CHANNEL_ID,
-    context.getString(R.string.channel_alarms_name),
-    NotificationManager.IMPORTANCE_HIGH,
-).apply {
-    description = context.getString(R.string.channel_alarms_description)
-    setBypassDnd(true)
-    setSound(
-        RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
-        AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build(),
-    )
-    enableVibration(true)
-    lockscreenVisibility = Notification.VISIBILITY_PUBLIC
-}
+private fun alarmRingChannel(context: Context) =
+    NotificationChannel(
+        ALARM_RING_CHANNEL_ID,
+        context.getString(R.string.channel_alarms_name),
+        NotificationManager.IMPORTANCE_HIGH,
+    ).apply {
+        description = context.getString(R.string.channel_alarms_description)
+        setBypassDnd(true)
+        setSound(
+            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
+            AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build(),
+        )
+        enableVibration(true)
+        lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+    }

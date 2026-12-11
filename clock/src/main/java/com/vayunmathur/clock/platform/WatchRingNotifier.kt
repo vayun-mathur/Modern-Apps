@@ -47,12 +47,15 @@ object WatchRingNotifier {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         runCatching { manager.deleteNotificationChannel(LEGACY_CHANNEL_ID) }
 
-        val alarmSound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-        val alarmAttributes = AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_ALARM)
-            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-            .build()
+        val alarmSound =
+            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+        val alarmAttributes =
+            AudioAttributes
+                .Builder()
+                .setUsage(AudioAttributes.USAGE_ALARM)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
 
         if (manager.getNotificationChannel(CHANNEL_ID) == null) {
             manager.createNotificationChannel(
@@ -106,38 +109,64 @@ object WatchRingNotifier {
         vibrate: Boolean = true,
     ) {
         ensureChannel(context)
-        val intent = Intent(context, WearRingActivity::class.java).apply {
+        val ringIntent = buildRingActivityIntent(context, kind, id, label)
+        val notification = buildFallbackNotification(context, kind, label, vibrate, ringIntent)
+        val manager = context.getSystemService(NotificationManager::class.java)
+        runCatching { manager?.notify(RING_NOTIFICATION_ID, notification) }
+            .onFailure { Log.status(TAG, "fallback notification failed ($kind/$id): ${it.message}") }
+        startRingService(context, kind, id, label, vibrate)
+        runCatching { context.startActivity(ringIntent) }
+            .onFailure { Log.status(TAG, "direct WearRingActivity launch failed ($kind/$id): ${it.message}") }
+    }
+
+    private fun buildRingActivityIntent(
+        context: Context,
+        kind: RingKind,
+        id: Long,
+        label: String,
+    ): Intent =
+        Intent(context, WearRingActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             putExtra(EXTRA_KIND, kind.name)
             putExtra(EXTRA_ID, id)
             putExtra(EXTRA_LABEL, label)
         }
-        val fullScreen = PendingIntent.getActivity(
-            context,
-            RING_NOTIFICATION_ID,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-        val dismissPending = PendingIntent.getService(
-            context,
-            DISMISS_REQUEST_CODE,
-            WearRingService.stopIntent(context),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
+
+    private fun buildFallbackNotification(
+        context: Context,
+        kind: RingKind,
+        label: String,
+        vibrate: Boolean,
+        ringIntent: Intent,
+    ): Notification {
+        val fullScreen =
+            PendingIntent.getActivity(
+                context,
+                RING_NOTIFICATION_ID,
+                ringIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+        val dismissPending =
+            PendingIntent.getService(
+                context,
+                DISMISS_REQUEST_CODE,
+                WearRingService.stopIntent(context),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
         val channelId = if (vibrate) CHANNEL_ID else CHANNEL_NO_VIBRATE_ID
-        val title = context.getString(
-            if (kind == RingKind.ALARM) R.string.wear_ringing_alarm else R.string.wear_ringing_timer,
-        )
-        val notification = NotificationCompat.Builder(context, channelId)
+        val title =
+            context.getString(
+                if (kind == RingKind.ALARM) R.string.wear_ringing_alarm else R.string.wear_ringing_timer,
+            )
+        val fallbackLabel =
+            context.getString(
+                if (kind == RingKind.ALARM) R.string.label_alarm else R.string.label_timer,
+            )
+        return NotificationCompat
+            .Builder(context, channelId)
             .setSmallIcon(R.drawable.baseline_access_alarm_24)
             .setContentTitle(title)
-            .setContentText(
-                label.ifBlank {
-                    context.getString(
-                        if (kind == RingKind.ALARM) R.string.label_alarm else R.string.label_timer,
-                    )
-                },
-            )
+            .setContentText(label.ifBlank { fallbackLabel })
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setFullScreenIntent(fullScreen, true)
@@ -146,19 +175,23 @@ object WatchRingNotifier {
             .setTimeoutAfter(RING_TIMEOUT_MS)
             .addAction(0, context.getString(R.string.wear_dismiss), dismissPending)
             .build()
-            .apply {
-                flags = flags or Notification.FLAG_INSISTENT
+            .apply { flags = flags or Notification.FLAG_INSISTENT }
+    }
+
+    private fun startRingService(
+        context: Context,
+        kind: RingKind,
+        id: Long,
+        label: String,
+        vibrate: Boolean,
+    ) {
+        val serviceIntent =
+            Intent(context, WearRingService::class.java).apply {
+                putExtra(EXTRA_KIND, kind.name)
+                putExtra(EXTRA_ID, id)
+                putExtra(EXTRA_LABEL, label)
+                putExtra(EXTRA_VIBRATE, vibrate)
             }
-
-        val manager = context.getSystemService(NotificationManager::class.java)
-        runCatching { manager?.notify(RING_NOTIFICATION_ID, notification) }
-
-        val serviceIntent = Intent(context, WearRingService::class.java).apply {
-            putExtra(EXTRA_KIND, kind.name)
-            putExtra(EXTRA_ID, id)
-            putExtra(EXTRA_LABEL, label)
-            putExtra(EXTRA_VIBRATE, vibrate)
-        }
         try {
             context.startForegroundService(serviceIntent)
         } catch (e: SecurityException) {
@@ -166,8 +199,6 @@ object WatchRingNotifier {
         } catch (e: IllegalStateException) {
             Log.status(TAG, "WearRingService disallowed ($kind/$id), relying on insistent notification: ${e.message}")
         }
-
-        runCatching { context.startActivity(intent) }
     }
 
     /** Cancel only the fallback insistent notification (used once [WearRingService] takes over). */
@@ -177,7 +208,10 @@ object WatchRingNotifier {
     }
 
     /** Dismiss both the fallback notification and any active [WearRingService]. */
-    fun dismiss(context: Context, id: Long = -1L) {
+    fun dismiss(
+        context: Context,
+        id: Long = -1L,
+    ) {
         val manager = context.getSystemService(NotificationManager::class.java)
         runCatching { manager?.cancel(RING_NOTIFICATION_ID) }
         if (id >= 0L) {

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardActions
@@ -17,6 +18,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,6 +26,9 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -62,21 +67,33 @@ fun AlarmCard(
     actions: AlarmActions,
     initialExpanded: Boolean = false,
 ) {
-    var expanded by remember { mutableStateOf(initialExpanded) }
+    var expanded by rememberSaveable(alarm.id, initialExpanded) { mutableStateOf(initialExpanded) }
     val focusManager = LocalFocusManager.current
+    val formattedTime = formatAlarmTime(is24Hour, alarm.time)
+    val alarmTargetLabel = if (alarm.name.isNotBlank()) "${alarm.name}, $formattedTime" else formattedTime
+    val toggleDesc = stringResource(R.string.cd_toggle_alarm, alarmTargetLabel)
+    val expandDesc = stringResource(if (expanded) R.string.cd_collapse_alarm else R.string.cd_expand_alarm)
+    val editTimeLabel = stringResource(R.string.cd_edit_alarm_time)
     ResultEffect<LocalTime>("alarm_set_time_${alarm.id}") { actions.setTime(alarm, it) }
     Card(
         onClick = { backStack.add(Route.AlarmSetTimeDialog(alarm.id, alarm.time)) },
+        modifier = Modifier.semantics { onClick(label = editTimeLabel, action = null) },
         shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(
-            containerColor = if (alarm.enabled) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surfaceContainerLow
-        )
+        colors =
+            CardDefaults.cardColors(
+                containerColor =
+                    if (alarm.enabled) {
+                        MaterialTheme.colorScheme.surfaceVariant
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerLow
+                    },
+            ),
     ) {
         Column(Modifier.padding(20.dp)) {
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f).padding(end = 8.dp)) {
                     if (alarm.name.isNotEmpty()) {
@@ -89,20 +106,32 @@ fun AlarmCard(
                         )
                     }
                     Text(
-                        formatAlarmTime(is24Hour, alarm.time),
+                        formattedTime,
                         style = MaterialTheme.typography.displayMedium,
-                        color = if (alarm.enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color =
+                            if (alarm.enabled) {
+                                MaterialTheme.colorScheme.onSurface
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Switch(checked = alarm.enabled, onCheckedChange = { actions.setEnabled(alarm, it) })
+                    Switch(
+                        checked = alarm.enabled,
+                        onCheckedChange = { actions.setEnabled(alarm, it) },
+                        modifier = Modifier.semantics { contentDescription = toggleDesc },
+                    )
                     Spacer(Modifier.width(8.dp))
                     IconButton({ actions.delete(alarm) }) {
                         IconDelete()
                     }
-                    IconButton({ expanded = !expanded }) {
+                    IconButton(
+                        onClick = { expanded = !expanded },
+                        modifier = Modifier.semantics { contentDescription = expandDesc },
+                    ) {
                         IconChevronRight(modifier = Modifier.rotate(if (expanded) 90f else 0f))
                     }
                 }
@@ -110,15 +139,22 @@ fun AlarmCard(
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 val dayNames = localizedDayOfWeekNames(DateNameStyle.NARROW)
+                val fullDayNames = localizedDayOfWeekNames(DateNameStyle.FULL)
                 localeWeekDayNumbers().forEach { isoDay ->
                     val bit = isoDay % 7
                     val isSelected = alarm.days and (1 shl bit) != 0
+                    val fullDay = fullDayNames[isoDay - 1]
                     ToggleButton(
                         checked = isSelected,
                         onCheckedChange = {
-                            val newDays = if (isSelected) alarm.days and (1 shl bit).inv() else alarm.days or (1 shl bit)
+                            val newDays =
+                                if (isSelected) alarm.days and (1 shl bit).inv() else alarm.days or (1 shl bit)
                             actions.setDays(alarm, newDays)
-                        }
+                        },
+                        modifier =
+                            Modifier
+                                .heightIn(min = 48.dp)
+                                .semantics { contentDescription = fullDay },
                     ) {
                         Text(dayNames[isoDay - 1])
                     }
@@ -126,12 +162,11 @@ fun AlarmCard(
             }
             if (expanded) {
                 Spacer(Modifier.height(12.dp))
-                // Local editing state keyed on the alarm: the field used to bind
-                // straight to the Room-backed alarm.name, so every keystroke
-                // round-tripped through the DB and the recomposed field reset
-                // the cursor. Editing locally preserves cursor/selection; the
-                // DB is still updated on each change.
-                var labelState by remember(alarm.id) { mutableStateOf(TextFieldValue(alarm.name)) }
+                // Local editing state keyed on the alarm preserves cursor/selection across
+                // Room updates and survives configuration changes via rememberSaveable.
+                var labelState by rememberSaveable(alarm.id, stateSaver = TextFieldValue.Saver) {
+                    mutableStateOf(TextFieldValue(alarm.name))
+                }
                 var labelFocused by remember(alarm.id) { mutableStateOf(false) }
                 // Adopt external changes (e.g. assistant intent) when not editing.
                 LaunchedEffect(alarm.name, labelFocused) {
@@ -149,10 +184,11 @@ fun AlarmCard(
                     label = { Text(stringResource(R.string.field_label)) },
                     placeholder = { Text(stringResource(R.string.alarm_label_hint)) },
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(
-                        capitalization = KeyboardCapitalization.Sentences,
-                        imeAction = ImeAction.Done,
-                    ),
+                    keyboardOptions =
+                        KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Sentences,
+                            imeAction = ImeAction.Done,
+                        ),
                     keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
                 )
                 Spacer(Modifier.height(12.dp))
@@ -171,8 +207,12 @@ fun AlarmCard(
     }
 }
 
-fun formatAlarmTime(context: Context, time: LocalTime): String =
-    formatAlarmTime(DateFormat.is24HourFormat(context), time)
+fun formatAlarmTime(
+    context: Context,
+    time: LocalTime,
+): String = formatAlarmTime(DateFormat.is24HourFormat(context), time)
 
-fun formatAlarmTime(is24Hour: Boolean, time: LocalTime): String =
-    DateString.time(time, is24Hour)
+fun formatAlarmTime(
+    is24Hour: Boolean,
+    time: LocalTime,
+): String = DateString.time(time, is24Hour)

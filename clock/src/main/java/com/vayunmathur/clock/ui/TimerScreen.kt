@@ -5,18 +5,25 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.vayunmathur.clock.ui.components.TimerCard
-import com.vayunmathur.clock.ui.components.TimerKeypadContent
+import com.vayunmathur.clock.R
 import com.vayunmathur.clock.platform.TimerActions
 import com.vayunmathur.clock.platform.TimerUiState
+import com.vayunmathur.clock.ui.components.TimerCard
+import com.vayunmathur.clock.ui.components.TimerKeypadContent
+import com.vayunmathur.library.ui.DesktopContentMaxWidth
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.FloatingActionButton
 import com.vayunmathur.library.ui.IconAdd
@@ -38,13 +45,17 @@ fun TimerScreen(
     initialKeypadInput: String = "",
 ) {
     val timers = state.timers
-    var isAddingTimer by remember { mutableStateOf(initialAddingTimer) }
+    var isAddingTimer by rememberSaveable(initialAddingTimer) { mutableStateOf(initialAddingTimer) }
     val showKeypad = timers.isEmpty() || isAddingTimer
     val expanded = isExpandedWidth()
+    val newTimerLabel = stringResource(R.string.label_new_timer)
     LazyListScaffold(
         floatingActionButton = {
             PopVisibility(visible = !showKeypad) {
-                FloatingActionButton({ isAddingTimer = true }) { IconAdd() }
+                FloatingActionButton(
+                    onClick = { isAddingTimer = true },
+                    modifier = Modifier.semantics { onClick(label = newTimerLabel, action = null) },
+                ) { IconAdd() }
             }
         },
         horizontalPadding = if (showKeypad) 0.dp else 16.dp,
@@ -55,10 +66,13 @@ fun TimerScreen(
                 Box(Modifier.fillParentMaxSize()) {
                     TimerKeypadContent(
                         paddingValues = PaddingValues(0.dp),
-                        onStart = { duration, name -> actions.start(duration, name); isAddingTimer = false },
+                        onStart = { duration, name ->
+                            actions.start(duration, name)
+                            isAddingTimer = false
+                        },
                         onCancel = { if (timers.isNotEmpty()) isAddingTimer = false },
                         showCancel = timers.isNotEmpty(),
-                        initialInput = initialKeypadInput
+                        initialInput = initialKeypadInput,
                     )
                 }
             }
@@ -85,7 +99,19 @@ fun TimerScreen(
                     }
                 }
             } else {
-                items(timers, key = { it.id }) { timer -> TimerCard(timer, state.now(), actions) }
+                items(timers, key = { it.id }) { timer ->
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        val cardModifier =
+                            if (expanded) {
+                                Modifier.widthIn(max = DesktopContentMaxWidth).fillMaxWidth()
+                            } else {
+                                Modifier.fillMaxWidth()
+                            }
+                        Box(cardModifier) {
+                            TimerCard(timer, state.now(), actions)
+                        }
+                    }
+                }
             }
         }
     }

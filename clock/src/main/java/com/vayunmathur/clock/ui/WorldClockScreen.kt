@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -22,6 +23,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.clock.R
@@ -30,6 +34,7 @@ import com.vayunmathur.clock.platform.ClockUiState
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.DateString
+import com.vayunmathur.library.ui.DesktopContentMaxWidth
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.FloatingActionButton
 import com.vayunmathur.library.ui.IconAdd
@@ -42,6 +47,7 @@ import com.vayunmathur.library.ui.ReorderableItem
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.animatedDp
 import com.vayunmathur.library.ui.draggableHandle
+import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.library.ui.rememberReorderableLazyListState
 import com.vayunmathur.library.util.NavBackStack
 import kotlinx.datetime.toLocalDateTime
@@ -61,6 +67,8 @@ fun WorldClockScreen(
     val listState = rememberLazyListState()
     var localClocks by remember { mutableStateOf(state.worldClocks) }
     var hasDragged by remember { mutableStateOf(false) }
+    val expanded = isExpandedWidth()
+    val addCityLabel = stringResource(R.string.add_city)
 
     val reorderState =
         rememberReorderableLazyListState(listState) { from, to ->
@@ -81,20 +89,25 @@ fun WorldClockScreen(
         }
     }
 
-    LazyListScaffold(floatingActionButton = {
-        if (localClocks.isNotEmpty()) {
-            FloatingActionButton({
-                backStack.add(Route.SelectTimeZonesDialog)
-            }) { IconAdd() }
-        }
-    }, state = listState, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    LazyListScaffold(
+        floatingActionButton = {
+            if (localClocks.isNotEmpty()) {
+                FloatingActionButton(
+                    onClick = { backStack.add(Route.SelectTimeZonesDialog) },
+                    modifier = Modifier.semantics { onClick(label = addCityLabel, action = null) },
+                ) { IconAdd() }
+            }
+        },
+        state = listState,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
         if (localClocks.isEmpty()) {
             item {
                 Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
                     Button(onClick = { backStack.add(Route.SelectTimeZonesDialog) }) {
                         IconAdd()
                         Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.add_city))
+                        Text(addCityLabel)
                     }
                 }
             }
@@ -105,59 +118,73 @@ fun WorldClockScreen(
                 val amPm =
                     if (is24h) {
                         ""
-                    } else if (timeHere.time.hour >=
-                        12
-                    ) {
+                    } else if (timeHere.time.hour >= 12) {
                         stringResource(R.string.time_pm)
                     } else {
                         stringResource(R.string.time_am)
                     }
+                val reorderDescription = stringResource(R.string.cd_reorder_city, worldClock.city)
                 ReorderableItem(
                     reorderState,
                     key = worldClock.city,
                     modifier = Modifier.fillParentMaxWidth().animateItem(),
                 ) { isDragging ->
                     val elevation = animatedDp(if (isDragging) 6.dp else 0.dp)
-                    Card(Modifier.fillMaxWidth().shadow(elevation, MaterialTheme.shapes.medium)) {
-                        ListItem(
-                            {
-                                Text(
-                                    worldClock.city,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            },
-                            trailingContent = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        val cardModifier =
+                            if (expanded) {
+                                Modifier.widthIn(max = DesktopContentMaxWidth).fillMaxWidth()
+                            } else {
+                                Modifier.fillMaxWidth()
+                            }
+                        Card(cardModifier.shadow(elevation, MaterialTheme.shapes.medium)) {
+                            ListItem(
+                                headlineContent = {
                                     Text(
-                                        DateString.timeNumeric(timeHere.time, is24h) + amPm,
+                                        worldClock.city,
                                         maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
-                                    if (localClocks.size > 1) {
-                                        // Drag handle demoted from IconButton: not a
-                                        // button — draggableHandle owns the gesture.
-                                        Box(
-                                            modifier =
-                                                Modifier.size(48.dp).draggableHandle(
-                                                    reorderState,
-                                                    key = worldClock.city,
-                                                    index = index,
-                                                    onDragStarted = {
-                                                        haptics.performHapticFeedback(
-                                                            HapticFeedbackType.GestureThresholdActivate,
-                                                        )
-                                                    },
-                                                    onDragStopped = {
-                                                        haptics.performHapticFeedback(HapticFeedbackType.GestureEnd)
-                                                    },
-                                                ),
-                                            contentAlignment = Alignment.Center,
-                                        ) { IconDragHandle(tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+                                },
+                                trailingContent = {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            DateString.timeNumeric(timeHere.time, is24h) + amPm,
+                                            maxLines = 1,
+                                        )
+                                        if (localClocks.size > 1) {
+                                            // Drag handle demoted from IconButton: not a
+                                            // button — draggableHandle owns the gesture.
+                                            Box(
+                                                modifier =
+                                                    Modifier
+                                                        .size(48.dp)
+                                                        .semantics { contentDescription = reorderDescription }
+                                                        .draggableHandle(
+                                                            reorderState,
+                                                            key = worldClock.city,
+                                                            index = index,
+                                                            onDragStarted = {
+                                                                haptics.performHapticFeedback(
+                                                                    HapticFeedbackType.GestureThresholdActivate,
+                                                                )
+                                                            },
+                                                            onDragStopped = {
+                                                                haptics.performHapticFeedback(
+                                                                    HapticFeedbackType.GestureEnd,
+                                                                )
+                                                            },
+                                                        ),
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                IconDragHandle(tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            }
+                                        }
                                     }
-                                }
-                            },
-                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                        )
+                                },
+                                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                            )
+                        }
                     }
                 }
             }

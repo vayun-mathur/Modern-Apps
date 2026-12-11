@@ -15,19 +15,25 @@ import kotlinx.serialization.serializer
  * exactly like the Clock UI does when the user adds an alarm.
  */
 @OptIn(InternalSerializationApi::class)
-class SetAlarmIntent : AssistantIntent<SetAlarmData, Unit>(
-    serializer<SetAlarmData>(),
-    serializer<Unit>(),
-) {
+class SetAlarmIntent :
+    AssistantIntent<SetAlarmData, Unit>(
+        serializer<SetAlarmData>(),
+        serializer<Unit>(),
+    ) {
     override suspend fun performCalculation(input: SetAlarmData) {
-        require(input.hour in 0..23) { "hour out of range: ${input.hour}" }
-        require(input.minute in 0..59) { "minute out of range: ${input.minute}" }
-        val alarm = Alarm(
-            time = LocalTime(input.hour, input.minute),
-            name = input.label,
-            enabled = true,
-            days = 0, // no repeat: rings once at the next occurrence
-        )
+        require(input.hour in ClockIntentContract.MIN_HOUR..ClockIntentContract.MAX_HOUR) {
+            "hour out of range: ${input.hour}"
+        }
+        require(input.minute in ClockIntentContract.MIN_MINUTE..ClockIntentContract.MAX_MINUTE) {
+            "minute out of range: ${input.minute}"
+        }
+        val alarm =
+            Alarm(
+                time = LocalTime(input.hour, input.minute),
+                name = ClockIntentContract.sanitizeLabel(input.label).orEmpty(),
+                enabled = true,
+                days = 0, // no repeat: rings once at the next occurrence
+            )
         val repository = ClockRepository.get(this)
         val id = repository.upsertAlarm(alarm)
         AlarmScheduler.schedule(this, alarm.copy(id = id))

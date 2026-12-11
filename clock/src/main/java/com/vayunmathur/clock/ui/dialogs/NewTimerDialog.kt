@@ -7,16 +7,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import com.vayunmathur.library.ui.AlertDialog
-import com.vayunmathur.library.ui.Button
-import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.OutlinedTextField
-import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -30,24 +24,30 @@ import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.clock.R
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.clock.Route
 import com.vayunmathur.clock.data.Timer
-import com.vayunmathur.clock.ui.components.sendTimerNotification
 import com.vayunmathur.clock.platform.ClockViewModel
+import com.vayunmathur.clock.ui.components.sendTimerNotification
+import com.vayunmathur.library.ui.AlertDialog
+import com.vayunmathur.library.ui.Button
+import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.OutlinedTextField
+import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.TextButton
+import com.vayunmathur.library.util.NavBackStack
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import com.vayunmathur.library.ui.R as UiR
 
 @Composable
 fun NewTimerDialog(
     backStack: NavBackStack<Route>,
     clockViewModel: ClockViewModel,
     initialLengthSeconds: Int? = null,
-    initialMessage: String? = null
+    initialMessage: String? = null,
 ) {
     val context = LocalContext.current
     NewTimerDialogContent(
@@ -56,7 +56,17 @@ fun NewTimerDialog(
         onDismiss = { backStack.pop() },
         onConfirm = { name, h, m, s ->
             val duration = h.hours + m.minutes + s.seconds
-            val timer = Timer(true, name, Clock.System.now(), duration, duration, remainingStartElapsedRealtime = com.vayunmathur.clock.platform.DualTimeBase.elapsedRealtimeMs())
+            val timer =
+                Timer(
+                    true,
+                    name,
+                    Clock.System.now(),
+                    duration,
+                    duration,
+                    remainingStartElapsedRealtime =
+                        com.vayunmathur.clock.platform.DualTimeBase
+                            .elapsedRealtimeMs(),
+                )
             clockViewModel.upsert(timer) {
                 sendTimerNotification(context, timer.copy(id = it), true)
             }
@@ -81,10 +91,10 @@ internal fun NewTimerDialogContent(
     onDismiss: () -> Unit,
     onConfirm: (name: String, hours: Int, minutes: Int, seconds: Int) -> Unit,
 ) {
-    var name by remember(initialName) { mutableStateOf(initialName) }
+    var name by rememberSaveable(initialName) { mutableStateOf(initialName) }
 
     // Internal state is just the raw digits (up to 6)
-    var timeInput by remember(initialLengthSeconds) {
+    var timeInput by rememberSaveable(initialLengthSeconds) {
         mutableStateOf(
             initialLengthSeconds?.takeIf { it > 0 }?.let { raw ->
                 val clamped = raw.coerceAtMost(99 * 3600 + 59 * 60 + 59)
@@ -92,7 +102,7 @@ internal fun NewTimerDialogContent(
                 val m = (clamped % 3600) / 60
                 val s = clamped % 60
                 "%02d%02d%02d".format(h, m, s).trimStart('0')
-            } ?: ""
+            } ?: "",
         )
     }
     val canSubmit = timeInput.isNotEmpty() && timeInput.any { it != '0' }
@@ -119,7 +129,7 @@ internal fun NewTimerDialogContent(
                         text = stringResource(R.string.field_label),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
                     )
                     OutlinedTextField(
                         value = name,
@@ -127,19 +137,20 @@ internal fun NewTimerDialogContent(
                         modifier = Modifier.fillMaxWidth(),
                         placeholder = { Text(stringResource(R.string.timer_name_optional)) },
                         singleLine = true,
-                        keyboardOptions = KeyboardOptions(
-                            capitalization = KeyboardCapitalization.Sentences,
-                            imeAction = ImeAction.Next,
-                        ),
+                        keyboardOptions =
+                            KeyboardOptions(
+                                capitalization = KeyboardCapitalization.Sentences,
+                                imeAction = ImeAction.Next,
+                            ),
                     )
                 }
-                
+
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         text = stringResource(R.string.label_timer),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
                     )
                     OutlinedTextField(
                         value = timeInput,
@@ -150,13 +161,14 @@ internal fun NewTimerDialogContent(
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Number,
-                            imeAction = ImeAction.Done,
-                        ),
+                        keyboardOptions =
+                            KeyboardOptions(
+                                keyboardType = KeyboardType.Number,
+                                imeAction = ImeAction.Done,
+                            ),
                         keyboardActions = KeyboardActions(onDone = { if (canSubmit) submit() }),
                         visualTransformation = TimeVisualTransformation(),
-                        singleLine = true
+                        singleLine = true,
                     )
                 }
             }
@@ -173,7 +185,7 @@ internal fun NewTimerDialogContent(
             TextButton(onClick = onDismiss) {
                 Text(stringResource(UiR.string.cancel))
             }
-        }
+        },
     )
 }
 
@@ -183,10 +195,12 @@ class TimeVisualTransformation : VisualTransformation {
         val raw = text.text.padStart(6, '0')
         val out = "${raw.substring(0, 2)}:${raw.substring(2, 4)}:${raw.substring(4, 6)}"
 
-        val offsetMapping = object : OffsetMapping {
-            override fun originalToTransformed(offset: Int): Int = 8
-            override fun transformedToOriginal(offset: Int): Int = text.text.length
-        }
+        val offsetMapping =
+            object : OffsetMapping {
+                override fun originalToTransformed(offset: Int): Int = 8
+
+                override fun transformedToOriginal(offset: Int): Int = text.text.length
+            }
 
         return TransformedText(AnnotatedString(out), offsetMapping)
     }

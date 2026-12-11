@@ -46,6 +46,7 @@ class ClockTileService : MaTileService() {
     override fun previewSnapshot(): TileSnapshot =
         TileSnapshot(appName = "Clock", primary = "7:30 AM", secondary = "Next alarm")
 
+    /** Launch activity constant for the Wear tile tap target. */
     companion object {
         const val LAUNCH_ACTIVITY_NAME: String = "com.vayunmathur.clock.MainActivity"
     }
@@ -59,21 +60,26 @@ fun clockTileSnapshot(
     is24Hour: Boolean = false,
     armedSnoozes: List<ArmedSnoozeRecord> = emptyList(),
 ): TileSnapshot {
-    val alarmCandidates = alarms.filter { it.enabled }
-        .mapNotNull { alarm ->
-            nextTriggerMillis(alarm, nowMillis, zone)?.let { it to alarm.label.ifEmpty { "Alarm" } }
-        }
-    val snoozeCandidates = armedSnoozes
-        .filter { it.triggerMillis > nowMillis }
-        .map { it.triggerMillis to it.label.ifEmpty { "Alarm" } }
-    val next = (alarmCandidates + snoozeCandidates).minByOrNull { it.first }
-        ?: return TileSnapshot(appName = "Clock", primary = "No alarms")
+    val alarmCandidates =
+        alarms
+            .filter { it.enabled }
+            .mapNotNull { alarm ->
+                nextTriggerMillis(alarm, nowMillis, zone)?.let { it to alarm.label.ifEmpty { "Alarm" } }
+            }
+    val snoozeCandidates =
+        armedSnoozes
+            .filter { it.triggerMillis > nowMillis }
+            .map { it.triggerMillis to it.label.ifEmpty { "Alarm" } }
+    val next =
+        (alarmCandidates + snoozeCandidates).minByOrNull { it.first }
+            ?: return TileSnapshot(appName = "Clock", primary = "No alarms")
     val at = LocalDateTime.ofInstant(Instant.ofEpochMilli(next.first), zone)
     val label = next.second
-    val freshnessMillis = (next.first - nowMillis).coerceIn(
-        MIN_FRESHNESS_MILLIS,
-        TileSnapshot.DEFAULT_FRESHNESS_MILLIS,
-    )
+    val freshnessMillis =
+        (next.first - nowMillis).coerceIn(
+            MIN_FRESHNESS_MILLIS,
+            TileSnapshot.DEFAULT_FRESHNESS_MILLIS,
+        )
     return TileSnapshot(
         appName = "Clock",
         primary = formatWearAlarmTime(at.hour, at.minute, is24Hour),
@@ -83,7 +89,11 @@ fun clockTileSnapshot(
 }
 
 /** Next fire time for [alarm] after [nowMillis]; weekday bit 0 = Sunday, 0 mask = one-shot. */
-fun nextTriggerMillis(alarm: WearClockAlarm, nowMillis: Long, zone: ZoneId): Long? =
+fun nextTriggerMillis(
+    alarm: WearClockAlarm,
+    nowMillis: Long,
+    zone: ZoneId,
+): Long? =
     nextWearAlarmTriggerMillis(
         hour = alarm.hour,
         minute = alarm.minute,

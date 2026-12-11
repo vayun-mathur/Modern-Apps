@@ -11,9 +11,9 @@ import androidx.lifecycle.lifecycleScope
 import com.vayunmathur.clock.R
 import com.vayunmathur.clock.data.Alarm
 import com.vayunmathur.clock.data.ClockRepository
+import com.vayunmathur.clock.service.AlarmSoundService
 import com.vayunmathur.clock.ui.components.AlarmRingingScreen
 import com.vayunmathur.clock.ui.components.formatAlarmTime
-import com.vayunmathur.clock.service.AlarmSoundService
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.DynamicTheme
 import kotlinx.coroutines.CancellationException
@@ -32,7 +32,9 @@ class AlarmActivity : ComponentActivity() {
     private var actionHandled: Boolean = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        setShowWhenLocked(true); setTurnScreenOn(true); super.onCreate(savedInstanceState)
+        setShowWhenLocked(true)
+        setTurnScreenOn(true)
+        super.onCreate(savedInstanceState)
         alarmId = intent.getLongExtra("ALARM_ID", -1L)
         loadAlarm(intent)
         setContent {
@@ -46,7 +48,7 @@ class AlarmActivity : ComponentActivity() {
                     snoozeMinutes = alarm?.snoozeMinutes ?: 5,
                     snoozeEnabled = alarm != null,
                     onDismiss = { dismissAlarm() },
-                    onSnooze = { snoozeAlarm() }
+                    onSnooze = { snoozeAlarm() },
                 )
             }
         }
@@ -77,21 +79,22 @@ class AlarmActivity : ComponentActivity() {
         }
         alarm = null
         val appCtx = applicationContext
-        loadJob = lifecycleScope.launch(Dispatchers.IO) {
-            try {
-                val loaded = ClockRepository.get(appCtx).getAlarm(id)
-                withContext(Dispatchers.Main) {
-                    if (alarmId == id) alarm = loaded
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Throwable) {
-                Log.error(TAG, "Alarm $id: could not load ringing alarm", e)
-                withContext(Dispatchers.Main) {
-                    if (alarmId == id) finish()
+        loadJob =
+            lifecycleScope.launch(Dispatchers.IO) {
+                try {
+                    val loaded = ClockRepository.get(appCtx).getAlarm(id)
+                    withContext(Dispatchers.Main) {
+                        if (alarmId == id) alarm = loaded
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Throwable) {
+                    Log.error(TAG, "Alarm $id: could not load ringing alarm", e)
+                    withContext(Dispatchers.Main) {
+                        if (alarmId == id) finish()
+                    }
                 }
             }
-        }
     }
 
     // Broad catch is deliberate: Room and SQLCipher can throw RuntimeExceptions or linkage Errors.
@@ -103,8 +106,7 @@ class AlarmActivity : ComponentActivity() {
         val id = ringing?.id ?: alarmId
         val appCtx = applicationContext
         stopService(Intent(appCtx, AlarmSoundService::class.java))
-        val nm = getSystemService(NotificationManager::class.java)
-        nm.cancel(ALARM_RING_NOTIFICATION_ID)
+        getSystemService(NotificationManager::class.java)?.cancel(ALARM_RING_NOTIFICATION_ID)
         if (id != -1L) {
             // Cancel the armed snooze synchronously before finishing, and persist
             // snoozedUntil=null on an independent IO scope so finish() destroying
@@ -138,7 +140,7 @@ class AlarmActivity : ComponentActivity() {
         // clear the insistent notification the receiver posted: it keeps sounding
         // on the system side after the service dies.
         stopService(Intent(appCtx, AlarmSoundService::class.java))
-        getSystemService(NotificationManager::class.java).cancel(ALARM_RING_NOTIFICATION_ID)
+        getSystemService(NotificationManager::class.java)?.cancel(ALARM_RING_NOTIFICATION_ID)
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 AlarmScheduler.scheduleSnooze(

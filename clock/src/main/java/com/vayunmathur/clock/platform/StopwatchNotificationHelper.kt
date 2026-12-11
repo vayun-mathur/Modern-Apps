@@ -7,31 +7,39 @@ import android.content.Intent
 import androidx.core.app.NotificationCompat
 import com.vayunmathur.clock.MainActivity
 import com.vayunmathur.clock.R
-import com.vayunmathur.library.ui.R as UiR
-import com.vayunmathur.library.util.DataStoreUtils
+import com.vayunmathur.clock.data.ClockPrefs
 import java.util.Locale
 import kotlin.time.Clock
+import com.vayunmathur.library.ui.R as UiR
 
 /** Builds and updates the ongoing stopwatch notification with pause, lap, and stop actions. */
 object StopwatchNotificationHelper {
     fun updateNotification(context: Context) {
-        val ds = DataStoreUtils.getInstance(context)
+        val ds = ClockPrefs.get(context).dataStore
         val isRunning = ds.getBoolean(StopwatchActionReceiver.KEY_STOPWATCH_RUNNING, false)
-        val totalMs = ds.getLong(StopwatchActionReceiver.KEY_STOPWATCH_TOTAL) ?: 0L
+        val totalMs =
+            ClockPrefs.sanitizeNonNegativeMillis(
+                ds.getLong(StopwatchActionReceiver.KEY_STOPWATCH_TOTAL),
+            )
         val startMs = ds.getLong(StopwatchActionReceiver.KEY_STOPWATCH_START) ?: 0L
-        val startMonoMs = (ds.getLong(StopwatchActionReceiver.KEY_STOPWATCH_START_MONO) ?: 0L)
-            .takeIf { it > 0L }
+        val startMonoMs =
+            (ds.getLong(StopwatchActionReceiver.KEY_STOPWATCH_START_MONO) ?: 0L)
+                .takeIf { it > 0L }
         postOrCancel(context, isRunning, totalMs, startMs, startMonoMs)
     }
 
     /** Suspend variant awaiting DataStore hydration (safe on cold-started receiver actions). */
     suspend fun updateNotificationAwait(context: Context) {
-        val ds = DataStoreUtils.getInstance(context)
+        val ds = ClockPrefs.get(context).dataStore
         val isRunning = ds.getBooleanAwait(StopwatchActionReceiver.KEY_STOPWATCH_RUNNING, false)
-        val totalMs = ds.getLongAwait(StopwatchActionReceiver.KEY_STOPWATCH_TOTAL) ?: 0L
+        val totalMs =
+            ClockPrefs.sanitizeNonNegativeMillis(
+                ds.getLongAwait(StopwatchActionReceiver.KEY_STOPWATCH_TOTAL),
+            )
         val startMs = ds.getLongAwait(StopwatchActionReceiver.KEY_STOPWATCH_START) ?: 0L
-        val startMonoMs = (ds.getLongAwait(StopwatchActionReceiver.KEY_STOPWATCH_START_MONO) ?: 0L)
-            .takeIf { it > 0L }
+        val startMonoMs =
+            (ds.getLongAwait(StopwatchActionReceiver.KEY_STOPWATCH_START_MONO) ?: 0L)
+                .takeIf { it > 0L }
         postOrCancel(context, isRunning, totalMs, startMs, startMonoMs)
     }
 
@@ -42,7 +50,7 @@ object StopwatchNotificationHelper {
         startMs: Long,
         startMonoMs: Long?,
     ) {
-        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val nm = context.getSystemService(NotificationManager::class.java) ?: return
 
         if (!isRunning && totalMs == 0L) {
             // Stopwatch is reset, cancel notification
@@ -57,16 +65,24 @@ object StopwatchNotificationHelper {
         nm.notify(StopwatchActionReceiver.STOPWATCH_NOTIFICATION_ID, builder.build())
     }
 
-    private fun formatElapsed(isRunning: Boolean, totalMs: Long, startMs: Long, startMonoMs: Long?): String {
-        val elapsedMs = if (isRunning) {
-            DualTimeBase.stopwatchElapsedMs(
-                totalMs, startMs, startMonoMs,
-                Clock.System.now().toEpochMilliseconds(),
-                DualTimeBase.elapsedRealtimeMs(),
-            )
-        } else {
-            totalMs
-        }
+    private fun formatElapsed(
+        isRunning: Boolean,
+        totalMs: Long,
+        startMs: Long,
+        startMonoMs: Long?,
+    ): String {
+        val elapsedMs =
+            if (isRunning) {
+                DualTimeBase.stopwatchElapsedMs(
+                    totalMs,
+                    startMs,
+                    startMonoMs,
+                    Clock.System.now().toEpochMilliseconds(),
+                    DualTimeBase.elapsedRealtimeMs(),
+                )
+            } else {
+                totalMs
+            }
         // Past one hour, roll over to H:MM:SS (the timer card's shape)
         // instead of letting minutes accumulate without bound ("125:34").
         val hours = elapsedMs / MILLIS_PER_HOUR
@@ -84,14 +100,17 @@ object StopwatchNotificationHelper {
         contentText: String,
     ): NotificationCompat.Builder {
         // Content intent to open app
-        val contentIntent = PendingIntent.getActivity(
-            context, 0,
-            Intent(context, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        return NotificationCompat.Builder(context, "stopwatch_channel")
+        val contentIntent =
+            PendingIntent.getActivity(
+                context,
+                0,
+                Intent(context, MainActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                },
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+        return NotificationCompat
+            .Builder(context, "stopwatch_channel")
             .setSmallIcon(R.drawable.outline_timer_24)
             .setContentTitle(context.getString(R.string.channel_stopwatch_name))
             .setContentText(contentText)
@@ -107,31 +126,37 @@ object StopwatchNotificationHelper {
         isRunning: Boolean,
     ) {
         // Pause/Resume action
-        val toggleIntent = PendingIntent.getBroadcast(
-            context, 1,
-            Intent(context, StopwatchActionReceiver::class.java).apply {
-                action = StopwatchActionReceiver.ACTION_TOGGLE
-            },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+        val toggleIntent =
+            PendingIntent.getBroadcast(
+                context,
+                1,
+                Intent(context, StopwatchActionReceiver::class.java).apply {
+                    action = StopwatchActionReceiver.ACTION_TOGGLE
+                },
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
 
         // Lap action
-        val lapIntent = PendingIntent.getBroadcast(
-            context, 2,
-            Intent(context, StopwatchActionReceiver::class.java).apply {
-                action = StopwatchActionReceiver.ACTION_LAP
-            },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+        val lapIntent =
+            PendingIntent.getBroadcast(
+                context,
+                2,
+                Intent(context, StopwatchActionReceiver::class.java).apply {
+                    action = StopwatchActionReceiver.ACTION_LAP
+                },
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
 
         // Stop action
-        val stopIntent = PendingIntent.getBroadcast(
-            context, 3,
-            Intent(context, StopwatchActionReceiver::class.java).apply {
-                action = StopwatchActionReceiver.ACTION_STOP
-            },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+        val stopIntent =
+            PendingIntent.getBroadcast(
+                context,
+                3,
+                Intent(context, StopwatchActionReceiver::class.java).apply {
+                    action = StopwatchActionReceiver.ACTION_STOP
+                },
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
 
         if (isRunning) {
             builder.addAction(

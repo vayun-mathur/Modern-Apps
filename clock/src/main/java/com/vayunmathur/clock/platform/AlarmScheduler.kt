@@ -1,8 +1,11 @@
 package com.vayunmathur.clock.platform
+
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.provider.AlarmClock
+import com.vayunmathur.clock.MainActivity
 import com.vayunmathur.clock.data.Alarm
 import com.vayunmathur.clock.data.ClockRepository
 import com.vayunmathur.library.log.Log
@@ -43,43 +46,38 @@ object AlarmScheduler {
     internal const val REQUEST_RING = 0
     internal const val REQUEST_SNOOZE = 1
 
-    fun schedule(context: Context, alarm: Alarm) {
-        val alarmManager = context.getSystemService(AlarmManager::class.java)
+    fun schedule(
+        context: Context,
+        alarm: Alarm,
+    ) {
+        val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
 
-        val intent = Intent(context, AlarmReceiver::class.java).apply {
-            putExtra("ALARM_ID", alarm.id)
-            putExtra(EXTRA_GRADUAL_SECONDS, alarm.gradualVolumeSeconds)
-            putExtra(EXTRA_LABEL, alarm.name)
-            putExtra(EXTRA_RINGTONE_URI, alarm.ringtoneUri)
-            putExtra(EXTRA_VIBRATE, alarm.vibrate)
-        }
+        val intent =
+            Intent(context, AlarmReceiver::class.java).apply {
+                putExtra("ALARM_ID", alarm.id)
+                putExtra(EXTRA_GRADUAL_SECONDS, alarm.gradualVolumeSeconds)
+                putExtra(EXTRA_LABEL, alarm.name)
+                putExtra(EXTRA_RINGTONE_URI, alarm.ringtoneUri)
+                putExtra(EXTRA_VIBRATE, alarm.vibrate)
+            }
 
-        val pendingIntent = PendingIntent.getBroadcast(
-            context,
-            ringRequestCode(alarm.id),
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+        val pendingIntent =
+            PendingIntent.getBroadcast(
+                context,
+                ringRequestCode(alarm.id),
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
 
         // Convert LocalTime to actual milliseconds for today or tomorrow
         val triggerTime = calculateNextTriggerMillis(alarm)
 
-        // A snooze PendingIntent armed earlier carries the ring settings from
-        // when it was created and is independent of this ring schedule (it
-        // lives on its own request code, and cancel() is the only other place
-        // that drops it). Callers that edit an alarm clear snoozedUntil on the
-        // copy they pass in precisely so the pending snooze dies with the old
-        // schedule, so enforce that here: an alarm that says it has no snooze
-        // pending must not have one armed in AlarmManager either. Callers
-        // that keep snoozedUntil set (BootReceiver's restore, which re-arms
-        // the snooze right after this, and AlarmReceiver's repeat re-arm)
-        // retain their pending snooze untouched.
         if (alarm.snoozedUntil == null) {
             cancelSnooze(context, alarmManager, alarm.id)
         }
 
         // Use setAlarmClock so the user sees the alarm icon in their status bar
-        setAlarmClockOrFallback(alarmManager, triggerTime, pendingIntent, alarm.id)
+        setAlarmClockOrFallback(context, alarmManager, triggerTime, pendingIntent, alarm.id)
     }
 
     /**
@@ -91,15 +89,26 @@ object AlarmScheduler {
      * degrade instead of failing.
      */
     private fun setAlarmClockOrFallback(
+        context: Context,
         alarmManager: AlarmManager,
         triggerMillis: Long,
         pendingIntent: PendingIntent,
         alarmId: Long,
     ) {
+        val showIntent =
+            PendingIntent.getActivity(
+                context,
+                alarmId.toInt(),
+                Intent(context, MainActivity::class.java).apply {
+                    action = AlarmClock.ACTION_SHOW_ALARMS
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                },
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
         try {
             alarmManager.setAlarmClock(
-                AlarmManager.AlarmClockInfo(triggerMillis, pendingIntent),
-                pendingIntent
+                AlarmManager.AlarmClockInfo(triggerMillis, showIntent),
+                pendingIntent,
             )
         } catch (e: SecurityException) {
             Log.error(TAG, "Alarm $alarmId: exact alarm denied; falling back to inexact", e)
@@ -107,8 +116,11 @@ object AlarmScheduler {
         }
     }
 
-    fun cancel(context: Context, alarm: Alarm) {
-        val alarmManager = context.getSystemService(AlarmManager::class.java)
+    fun cancel(
+        context: Context,
+        alarm: Alarm,
+    ) {
+        val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
         cancelRing(context, alarmManager, alarm.id)
         cancelSnooze(context, alarmManager, alarm.id)
     }
@@ -120,8 +132,11 @@ object AlarmScheduler {
      * edited has no ring to re-arm, so [schedule]'s matching guard cannot
      * cover it.
      */
-    fun cancelPendingSnooze(context: Context, alarmId: Long) {
-        val alarmManager = context.getSystemService(AlarmManager::class.java)
+    fun cancelPendingSnooze(
+        context: Context,
+        alarmId: Long,
+    ) {
+        val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
         cancelSnooze(context, alarmManager, alarmId)
     }
 
@@ -136,9 +151,12 @@ object AlarmScheduler {
         alarm: Alarm,
         snoozeMinutes: Int,
     ): Long {
-        val triggerMillis = Clock.System.now().plus(
-            snoozeMinutes.coerceAtLeast(1).minutes
-        ).toEpochMilliseconds()
+        val triggerMillis =
+            Clock.System
+                .now()
+                .plus(
+                    snoozeMinutes.coerceAtLeast(1).minutes,
+                ).toEpochMilliseconds()
         scheduleSnoozeAt(context, repository, alarm, triggerMillis)
         return triggerMillis
     }
@@ -155,24 +173,26 @@ object AlarmScheduler {
         alarm: Alarm,
         triggerMillis: Long,
     ) {
-        val alarmManager = context.getSystemService(AlarmManager::class.java)
-        val intent = Intent(context, AlarmReceiver::class.java).apply {
-            putExtra("ALARM_ID", alarm.id)
-            putExtra(EXTRA_IS_SNOOZE, true)
-            // Snooze builds its own intent rather than going through schedule(), so it has
-            // to carry these itself or the snoozed alarm would ring with the wrong settings.
-            putExtra(EXTRA_GRADUAL_SECONDS, alarm.gradualVolumeSeconds)
-            putExtra(EXTRA_LABEL, alarm.name)
-            putExtra(EXTRA_RINGTONE_URI, alarm.ringtoneUri)
-            putExtra(EXTRA_VIBRATE, alarm.vibrate)
-        }
-        val pendingIntent = PendingIntent.getBroadcast(
-            context,
-            snoozeRequestCode(alarm.id),
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-        setAlarmClockOrFallback(alarmManager, triggerMillis, pendingIntent, alarm.id)
+        val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
+        val intent =
+            Intent(context, AlarmReceiver::class.java).apply {
+                putExtra("ALARM_ID", alarm.id)
+                putExtra(EXTRA_IS_SNOOZE, true)
+                // Snooze builds its own intent rather than going through schedule(), so it has
+                // to carry these itself or the snoozed alarm would ring with the wrong settings.
+                putExtra(EXTRA_GRADUAL_SECONDS, alarm.gradualVolumeSeconds)
+                putExtra(EXTRA_LABEL, alarm.name)
+                putExtra(EXTRA_RINGTONE_URI, alarm.ringtoneUri)
+                putExtra(EXTRA_VIBRATE, alarm.vibrate)
+            }
+        val pendingIntent =
+            PendingIntent.getBroadcast(
+                context,
+                snoozeRequestCode(alarm.id),
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+        setAlarmClockOrFallback(context, alarmManager, triggerMillis, pendingIntent, alarm.id)
         // Update only snoozedUntil rather than upserting a potentially stale Alarm
         // copy: AlarmReceiver disables a fired one-shot alarm concurrently with
         // AlarmActivity loading it, so a full upsert can clobber enabled=false.
@@ -188,8 +208,9 @@ object AlarmScheduler {
         repository: ClockRepository,
         alarm: Alarm,
     ) {
-        val alarmManager = context.getSystemService(AlarmManager::class.java)
-        cancelSnooze(context, alarmManager, alarm.id)
+        context.getSystemService(AlarmManager::class.java)?.let {
+            cancelSnooze(context, it, alarm.id)
+        }
         if (alarm.snoozedUntil != null) {
             repository.updateAlarmSnoozedUntil(alarm.id, null)
         }
@@ -201,8 +222,9 @@ object AlarmScheduler {
         repository: ClockRepository,
         alarmId: Long,
     ) {
-        val alarmManager = context.getSystemService(AlarmManager::class.java)
-        cancelSnooze(context, alarmManager, alarmId)
+        context.getSystemService(AlarmManager::class.java)?.let {
+            cancelSnooze(context, it, alarmId)
+        }
         repository.updateAlarmSnoozedUntil(alarmId, null)
     }
 
@@ -210,28 +232,38 @@ object AlarmScheduler {
 
     internal fun snoozeRequestCode(alarmId: Long): Int = alarmId.toInt() * 2 + REQUEST_SNOOZE
 
-    private fun cancelRing(context: Context, alarmManager: AlarmManager, alarmId: Long) {
+    private fun cancelRing(
+        context: Context,
+        alarmManager: AlarmManager,
+        alarmId: Long,
+    ) {
         val intent = Intent(context, AlarmReceiver::class.java)
-        val pendingIntent = PendingIntent.getBroadcast(
-            context,
-            ringRequestCode(alarmId),
-            intent,
-            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
-        )
+        val pendingIntent =
+            PendingIntent.getBroadcast(
+                context,
+                ringRequestCode(alarmId),
+                intent,
+                PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
+            )
         pendingIntent?.let {
             alarmManager.cancel(it)
             it.cancel()
         }
     }
 
-    private fun cancelSnooze(context: Context, alarmManager: AlarmManager, alarmId: Long) {
+    private fun cancelSnooze(
+        context: Context,
+        alarmManager: AlarmManager,
+        alarmId: Long,
+    ) {
         val intent = Intent(context, AlarmReceiver::class.java)
-        val pendingIntent = PendingIntent.getBroadcast(
-            context,
-            snoozeRequestCode(alarmId),
-            intent,
-            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
-        )
+        val pendingIntent =
+            PendingIntent.getBroadcast(
+                context,
+                snoozeRequestCode(alarmId),
+                intent,
+                PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
+            )
         pendingIntent?.let {
             alarmManager.cancel(it)
             it.cancel()
@@ -257,7 +289,11 @@ object AlarmScheduler {
      * still ahead) the alarm fires at that second occurrence today, not
      * tomorrow or on its next repeat day.
      */
-    internal fun calculateNextTriggerMillis(alarm: Alarm, now: Instant, timeZone: TimeZone): Long {
+    internal fun calculateNextTriggerMillis(
+        alarm: Alarm,
+        now: Instant,
+        timeZone: TimeZone,
+    ): Long {
         val today = now.toLocalDateTime(timeZone).date
 
         // Scan today through a week out (8 dates: a weekday-only alarm whose
@@ -279,7 +315,8 @@ object AlarmScheduler {
 
         // Fallback (unreachable for masks with any of bits 0..6 set)
         return LocalDateTime(today.plus(DAYS_IN_WEEK + 1, DateTimeUnit.DAY), alarm.time)
-            .toInstant(timeZone).toEpochMilliseconds()
+            .toInstant(timeZone)
+            .toEpochMilliseconds()
     }
 
     /**

@@ -23,15 +23,19 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.clock.R
-import com.vayunmathur.clock.ui.components.LapRow
 import com.vayunmathur.clock.platform.StopwatchActions
 import com.vayunmathur.clock.platform.StopwatchUiState
+import com.vayunmathur.clock.ui.components.LapRow
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.FloatingActionButton
 import com.vayunmathur.library.ui.HorizontalDivider
@@ -45,6 +49,7 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.VerticalFloatingToolbar
+import com.vayunmathur.library.ui.isCompactHeight
 import com.vayunmathur.library.ui.isExpandedWidth
 import kotlin.time.Duration.Companion.seconds
 
@@ -72,44 +77,52 @@ fun StopwatchScreen(
         }
     }
     val expanded = isExpandedWidth()
+    val sideBySide = expanded || isCompactHeight()
+    val playPauseActionLabel =
+        stringResource(
+            if (isRunning) R.string.cd_pause_stopwatch else R.string.cd_start_stopwatch,
+        )
+    val lapActionLabel = stringResource(R.string.cd_record_lap)
+    val resetActionLabel = stringResource(R.string.cd_reset_stopwatch)
 
-    LazyListScaffold(floatingActionButton = {
-        // Lap and reset are peers of start/stop, not separate decisions, so they share the
-        // stopwatch's one control surface rather than stacking as three loose FABs. A toolbar
-        // rather than a FAB menu because lap is timed to whatever the user is measuring and
-        // cannot afford an expand tap first.
-        //
-        // The toolbar card is only composed when it has an action to hold. Before the
-        // stopwatch has started there is neither a lap nor a reset to offer, and an
-        // always-composed toolbar renders as an empty card floating above the play
-        // button. The play/pause FAB stands alone in that state: the scaffold anchors
-        // both shapes at the same bottom-end corner and the toolbar grows upward from
-        // the FAB, so the play button does not move when the card appears.
-        val hasToolbarActions = isRunning || countingTime > 0.seconds
-        val playPauseButton: @Composable () -> Unit = {
-            FloatingActionButton({ actions.toggleStopwatch() }) {
-                if (isRunning) IconPause() else IconPlay()
-            }
-        }
-        if (hasToolbarActions) {
-            VerticalFloatingToolbar(
-                modifier = Modifier.testTag(STOPWATCH_TOOLBAR_TAG),
-                floatingActionButton = playPauseButton,
-            ) {
-                if (isRunning) {
-                    IconButton({ actions.addLap() }) { IconTimer() }
-                }
-                if (countingTime > 0.seconds) {
-                    IconButton({ actions.resetStopwatch() }) { IconRestartAlt() }
+    LazyListScaffold(
+        floatingActionButton = {
+            val hasToolbarActions = isRunning || countingTime > 0.seconds
+            val playPauseButton: @Composable () -> Unit = {
+                FloatingActionButton(
+                    onClick = { actions.toggleStopwatch() },
+                    modifier = Modifier.semantics { onClick(label = playPauseActionLabel, action = null) },
+                ) {
+                    if (isRunning) IconPause() else IconPlay()
                 }
             }
-        } else {
-            playPauseButton()
-        }
-    }, horizontalPadding = 16.dp) {
-        // On expanded widths the dial and the laps sit side by side in fractional
-        // columns so neither stretches awkwardly wide; compact stays stacked.
-        if (expanded) {
+            if (hasToolbarActions) {
+                VerticalFloatingToolbar(
+                    modifier = Modifier.testTag(STOPWATCH_TOOLBAR_TAG),
+                    floatingActionButton = playPauseButton,
+                ) {
+                    if (isRunning) {
+                        IconButton(
+                            onClick = { actions.addLap() },
+                            modifier = Modifier.semantics { onClick(label = lapActionLabel, action = null) },
+                        ) { IconTimer() }
+                    }
+                    if (countingTime > 0.seconds) {
+                        IconButton(
+                            onClick = { actions.resetStopwatch() },
+                            modifier = Modifier.semantics { onClick(label = resetActionLabel, action = null) },
+                        ) { IconRestartAlt() }
+                    }
+                }
+            } else {
+                playPauseButton()
+            }
+        },
+        horizontalPadding = 16.dp,
+    ) {
+        // On expanded widths or compact-height landscape windows the dial and laps
+        // sit side by side in fractional columns; portrait phone stays stacked.
+        if (sideBySide) {
             item {
                 Row(
                     modifier = Modifier.fillParentMaxWidth(),
@@ -125,6 +138,7 @@ fun StopwatchScreen(
                     LapsCard(
                         lapTimes = lapTimes,
                         lapSplits = lapSplits,
+                        expanded = expanded,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -137,7 +151,7 @@ fun StopwatchScreen(
             }
 
             item {
-                LapsCard(lapTimes = lapTimes, lapSplits = lapSplits)
+                LapsCard(lapTimes = lapTimes, lapSplits = lapSplits, expanded = false)
             }
         }
     }
@@ -147,9 +161,28 @@ fun StopwatchScreen(
 private fun StopwatchDial(countingTime: kotlin.time.Duration) {
     val trackColor = MaterialTheme.colorScheme.surfaceVariant
     val progressColor = MaterialTheme.colorScheme.primary
+    val (mainText, csText) =
+        countingTime.toComponents { hours, minutes, seconds, nanoseconds ->
+            val centiseconds = nanoseconds / 10_000_000
+            val main =
+                if (hours > 0) {
+                    stringResource(R.string.stopwatch_time_format_hms, hours, minutes, seconds)
+                } else {
+                    stringResource(R.string.stopwatch_time_format, minutes, seconds)
+                }
+            val cs = stringResource(R.string.duration_ms_format, 0, centiseconds)
+            main to cs
+        }
+    val dialDescription = stringResource(R.string.cd_stopwatch_time, "$mainText $csText")
     Box(
-        modifier = Modifier.padding(vertical = 32.dp).widthIn(max = 320.dp).fillMaxWidth().aspectRatio(1f),
-        contentAlignment = Alignment.Center
+        modifier =
+            Modifier
+                .padding(vertical = 32.dp)
+                .widthIn(max = 320.dp)
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .semantics(mergeDescendants = true) { contentDescription = dialDescription },
+        contentAlignment = Alignment.Center,
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             drawCircle(color = trackColor, style = Stroke(width = 8f))
@@ -161,30 +194,28 @@ private fun StopwatchDial(countingTime: kotlin.time.Duration) {
                 startAngle = -90f,
                 sweepAngle = sweepAngle,
                 useCenter = false,
-                style = Stroke(width = 12f, cap = StrokeCap.Round)
+                style = Stroke(width = 12f, cap = StrokeCap.Round),
             )
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            // Hours component included: the minutes-only decomposition let
-            // the dial run past the hour as total minutes ("125:34"). Past
-            // one hour it rolls over to H:MM:SS, the timer card's shape.
-            countingTime.toComponents { hours, minutes, seconds, nanoseconds ->
-                val centiseconds = nanoseconds / 10_000_000
-                Text(
-                    text = if (hours > 0) {
-                        stringResource(R.string.stopwatch_time_format_hms, hours, minutes, seconds)
-                    } else {
-                        stringResource(R.string.stopwatch_time_format, minutes, seconds)
-                    },
-                    maxLines = 1,
-                    style = MaterialTheme.typography.displayLarge.copy(fontSize = 84.sp, fontWeight = FontWeight.Normal)
-                )
-                Text(
-                    text = stringResource(R.string.duration_ms_format, 0, centiseconds),
-                    maxLines = 1,
-                    style = MaterialTheme.typography.headlineMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Light)
-                )
-            }
+            Text(
+                text = mainText,
+                maxLines = 1,
+                style =
+                    MaterialTheme.typography.displayLarge.copy(
+                        fontSize = 84.sp,
+                        fontWeight = FontWeight.Normal,
+                    ),
+            )
+            Text(
+                text = csText,
+                maxLines = 1,
+                style =
+                    MaterialTheme.typography.headlineMedium.copy(
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.Light,
+                    ),
+            )
         }
     }
 }
@@ -193,6 +224,7 @@ private fun StopwatchDial(countingTime: kotlin.time.Duration) {
 private fun LapsCard(
     lapTimes: List<kotlin.time.Duration>,
     lapSplits: List<kotlin.time.Duration>,
+    expanded: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val maxLength = remember(lapSplits) { lapSplits.maxOrNull() }
@@ -200,10 +232,16 @@ private fun LapsCard(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainer
+        color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Column {
-            Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(
+                modifier =
+                    Modifier
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .semantics { heading() },
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
                 Text(
                     stringResource(R.string.header_laps),
                     Modifier.weight(1f),
@@ -230,16 +268,22 @@ private fun LapsCard(
                 )
             }
             HorizontalDivider(Modifier.padding(horizontal = 8.dp))
-            LazyColumn(modifier = Modifier.heightIn(max = 240.dp)) {
+            LazyColumn(modifier = Modifier.heightIn(max = if (expanded) 480.dp else 240.dp)) {
                 itemsIndexed(lapTimes.reversed()) { index, currentTotal ->
                     val lapNumber = lapTimes.size - index
                     val prevTotal = if (lapNumber > 1) lapTimes[lapNumber - 2] else 0.seconds
                     val split = currentTotal - prevTotal
-                    LapRow(lapNumber, when (split) {
-                        minLength -> MaterialTheme.colorScheme.tertiary
-                        maxLength -> MaterialTheme.colorScheme.error
-                        else -> MaterialTheme.colorScheme.onSurface
-                    }, split, currentTotal)
+                    LapRow(
+                        number = lapNumber,
+                        color =
+                            when (split) {
+                                minLength -> MaterialTheme.colorScheme.tertiary
+                                maxLength -> MaterialTheme.colorScheme.error
+                                else -> MaterialTheme.colorScheme.onSurface
+                            },
+                        split = split,
+                        total = currentTotal,
+                    )
                 }
             }
         }

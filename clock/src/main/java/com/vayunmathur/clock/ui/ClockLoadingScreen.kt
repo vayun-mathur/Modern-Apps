@@ -1,6 +1,11 @@
 package com.vayunmathur.clock.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
+import com.vayunmathur.clock.R
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.FloatingActionButton
 import com.vayunmathur.library.ui.IconAdd
@@ -21,12 +26,20 @@ fun ClockLoadingScreen(
     onOpenSettings: () -> Unit,
     onAddAlarm: () -> Unit,
 ) {
+    val settingsLabel = stringResource(R.string.alarm_settings)
+    val setAlarmLabel = stringResource(R.string.set_an_alarm)
     LazyListScaffold(
         actions = {
-            IconButton(onClick = onOpenSettings) { IconSettings() }
+            IconButton(
+                onClick = onOpenSettings,
+                modifier = Modifier.semantics { onClick(label = settingsLabel, action = null) },
+            ) { IconSettings() }
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = onAddAlarm) { IconAdd() }
+            FloatingActionButton(
+                onClick = onAddAlarm,
+                modifier = Modifier.semantics { onClick(label = setAlarmLabel, action = null) },
+            ) { IconAdd() }
         },
         isRefreshing = true,
         refreshEnabled = false,

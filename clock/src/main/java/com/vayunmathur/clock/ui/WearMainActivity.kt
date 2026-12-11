@@ -20,7 +20,6 @@ import com.vayunmathur.library.wearlink.WearShellActivity
  * persisted store so it works with the phone absent.
  */
 class WearMainActivity : WearShellActivity<WearRoute, WearClockStore>(WearRoute.Home) {
-
     private val notificationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
@@ -67,17 +66,14 @@ class WearMainActivity : WearShellActivity<WearRoute, WearClockStore>(WearRoute.
                 WearAlarmDetailScreen(
                     store = store,
                     alarmId = current.alarmId,
-                    onBack = { navigate(WearRoute.Home) },
                 )
             WearRoute.Timers ->
                 WearTimersScreen(
                     store = store,
-                    onBack = { navigate(WearRoute.Home) },
                 )
             WearRoute.Stopwatch ->
                 WearStopwatchScreen(
                     store = store,
-                    onBack = { navigate(WearRoute.Home) },
                 )
         }
     }

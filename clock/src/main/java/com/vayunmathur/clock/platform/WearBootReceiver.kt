@@ -1,6 +1,5 @@
 package com.vayunmathur.clock.platform
 
-import android.app.AlarmManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -9,6 +8,7 @@ import com.vayunmathur.clock.data.WearClockStore
 import com.vayunmathur.clock.domain.rebaseWatchStopwatchAfterBoot
 import com.vayunmathur.clock.domain.rebaseWatchTimerAfterBoot
 import com.vayunmathur.clock.domain.watchTimerRemainingMillis
+import com.vayunmathur.clock.intents.ClockIntentContract
 import com.vayunmathur.clock.sync.WearLinkBridge
 
 /**
@@ -33,29 +33,29 @@ import com.vayunmathur.clock.sync.WearLinkBridge
  * preserving active snoozes and skipping fired one-shot alarms.
  */
 class WearBootReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) {
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
         // Watch experience only: on a phone BootReceiver owns boot restore.
         if (!FormFactor.isWatch(context)) return
         val store = WearClockStore.get(context)
         store.ensureMigratedIfUnlocked()
 
-        when (intent.action) {
-            Intent.ACTION_TIMEZONE_CHANGED,
-            Intent.ACTION_TIME_CHANGED -> {
+        val action = intent.action ?: return
+        when (action) {
+            in ClockIntentContract.TIME_CHANGE_ACTIONS -> {
                 rearmAlarms(context, store, rearmSnoozes = false)
                 WearLinkBridge.publishWatchState(context)
             }
-            Intent.ACTION_MY_PACKAGE_REPLACED,
-            AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED -> {
+            in ClockIntentContract.PACKAGE_OR_EXACT_ALARM_ACTIONS -> {
                 val now = System.currentTimeMillis()
                 val elapsed = SystemClock.elapsedRealtime()
                 rearmAlarms(context, store, rearmSnoozes = true, nowMillis = now)
                 rearmTimersInPlace(context, store, now, elapsed)
                 WearLinkBridge.publishWatchState(context)
             }
-            Intent.ACTION_LOCKED_BOOT_COMPLETED,
-            Intent.ACTION_BOOT_COMPLETED,
-            ACTION_QUICKBOOT_POWERON -> {
+            in ClockIntentContract.REBOOT_ACTIONS -> {
                 val now = System.currentTimeMillis()
                 val postBootElapsed = SystemClock.elapsedRealtime()
                 rearmAlarms(context, store, rearmSnoozes = true, nowMillis = now)
@@ -74,15 +74,16 @@ class WearBootReceiver : BroadcastReceiver() {
     ) {
         val persisted = store.state.value
         val firedOneShotIds = persisted.firedOneShotIdsFor(persisted.snapshot.generatedAtMillis)
-        val result = WatchAlarmScheduler.reconcile(
-            context = context,
-            snapshot = persisted.snapshot,
-            previouslyArmedIds = persisted.armedRecords.map { it.alarmId },
-            nowMillis = nowMillis,
-            activeSnoozes = persisted.armedSnoozes,
-            firedOneShotIds = firedOneShotIds,
-            rearmSnoozes = rearmSnoozes,
-        )
+        val result =
+            WatchAlarmScheduler.reconcile(
+                context = context,
+                snapshot = persisted.snapshot,
+                previouslyArmedIds = persisted.armedRecords.map { it.alarmId },
+                nowMillis = nowMillis,
+                activeSnoozes = persisted.armedSnoozes,
+                firedOneShotIds = firedOneShotIds,
+                rearmSnoozes = rearmSnoozes,
+            )
         store.setArming(result.armed, result.failures, result.armedSnoozes)
     }
 
@@ -97,12 +98,13 @@ class WearBootReceiver : BroadcastReceiver() {
             if (!timer.running || timer.finished) continue
             val remaining = watchTimerRemainingMillis(timer, wallNowMillis, elapsedNowMillis)
             if (remaining <= 0L) {
-                val done = timer.copy(
-                    running = false,
-                    finished = true,
-                    remainingMillis = 0L,
-                    startElapsedMillis = null,
-                )
+                val done =
+                    timer.copy(
+                        running = false,
+                        finished = true,
+                        remainingMillis = 0L,
+                        startElapsedMillis = null,
+                    )
                 store.upsertTimer(done)
                 WatchRingNotifier.show(context, RingKind.TIMER, done.id, done.label, vibrate = true)
             } else {
@@ -137,9 +139,5 @@ class WearBootReceiver : BroadcastReceiver() {
                 ),
             )
         }
-    }
-
-    private companion object {
-        const val ACTION_QUICKBOOT_POWERON = "android.intent.action.QUICKBOOT_POWERON"
     }
 }

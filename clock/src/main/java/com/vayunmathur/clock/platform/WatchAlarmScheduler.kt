@@ -31,6 +31,7 @@ data class WatchAlarmReconcileResult(
  */
 object WatchAlarmScheduler {
     private const val TAG = "WatchAlarmScheduler"
+    private const val MILLIS_PER_MINUTE = 60_000L
     const val EXTRA_ALARM_ID = "alarm_id"
     const val EXTRA_LABEL = "alarm_label"
     const val EXTRA_IS_SNOOZE = "is_snooze"
@@ -43,10 +44,19 @@ object WatchAlarmScheduler {
     }
 
     /** Arm [alarm]'s next occurrence from [nowMillis]; never throws. */
-    fun schedule(context: Context, alarm: WearClockAlarm, nowMillis: Long): ArmAttempt {
-        val trigger = nextWearAlarmTriggerMillis(
-            alarm.hour, alarm.minute, alarm.daysMask, nowMillis, TimeZone.currentSystemDefault(),
-        ) ?: return ArmAttempt.Failed(DisplayOnlyReason.SCHEDULING_FAILED)
+    fun schedule(
+        context: Context,
+        alarm: WearClockAlarm,
+        nowMillis: Long,
+    ): ArmAttempt {
+        val trigger =
+            nextWearAlarmTriggerMillis(
+                alarm.hour,
+                alarm.minute,
+                alarm.daysMask,
+                nowMillis,
+                TimeZone.currentSystemDefault(),
+            ) ?: return ArmAttempt.Failed(DisplayOnlyReason.SCHEDULING_FAILED)
         return scheduleAt(context, alarm.alarmId, alarm.label, trigger, isSnooze = false)
     }
 
@@ -59,8 +69,11 @@ object WatchAlarmScheduler {
         nowMillis: Long,
     ): ArmAttempt =
         scheduleAt(
-            context, alarmId, label,
-            nowMillis + snoozeMinutes.coerceAtLeast(1) * 60_000L, isSnooze = true,
+            context,
+            alarmId,
+            label,
+            nowMillis + snoozeMinutes.coerceAtLeast(1) * MILLIS_PER_MINUTE,
+            isSnooze = true,
         )
 
     /** Arm one explicit trigger; exact first, inexact while-idle fallback, failure last. */
@@ -71,16 +84,21 @@ object WatchAlarmScheduler {
         triggerMillis: Long,
         isSnooze: Boolean,
     ): ArmAttempt {
-        val manager = context.getSystemService(AlarmManager::class.java)
-            ?: return ArmAttempt.Failed(DisplayOnlyReason.SCHEDULING_FAILED)
-        val pending = ringPendingIntent(context, alarmId, label, isSnooze, create = true)!!
+        val manager =
+            context.getSystemService(AlarmManager::class.java)
+                ?: return ArmAttempt.Failed(DisplayOnlyReason.SCHEDULING_FAILED)
+        val pending =
+            ringPendingIntent(context, alarmId, label, isSnooze, create = true)
+                ?: return ArmAttempt.Failed(DisplayOnlyReason.SCHEDULING_FAILED)
         if (canScheduleExact(context)) {
             try {
-                val show = PendingIntent.getActivity(
-                    context, alarmId.toInt(),
-                    Intent(context, WearMainActivity::class.java),
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-                )
+                val show =
+                    PendingIntent.getActivity(
+                        context,
+                        alarmId.toInt(),
+                        Intent(context, WearMainActivity::class.java),
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                    )
                 manager.setAlarmClock(AlarmManager.AlarmClockInfo(triggerMillis, show), pending)
                 return ArmAttempt.Armed(ArmedAlarmRecord(alarmId, triggerMillis, exact = true))
             } catch (e: SecurityException) {
@@ -97,7 +115,10 @@ object WatchAlarmScheduler {
     }
 
     /** Cancel only the regular (non-snooze) schedule for [alarmId]. */
-    fun cancelRegular(context: Context, alarmId: Long) {
+    fun cancelRegular(
+        context: Context,
+        alarmId: Long,
+    ) {
         val manager = context.getSystemService(AlarmManager::class.java) ?: return
         ringPendingIntent(context, alarmId, "", isSnooze = false, create = false)?.let {
             manager.cancel(it)
@@ -106,7 +127,10 @@ object WatchAlarmScheduler {
     }
 
     /** Cancel only the snooze schedule for [alarmId]. */
-    fun cancelSnooze(context: Context, alarmId: Long) {
+    fun cancelSnooze(
+        context: Context,
+        alarmId: Long,
+    ) {
         val manager = context.getSystemService(AlarmManager::class.java) ?: return
         ringPendingIntent(context, alarmId, "", isSnooze = true, create = false)?.let {
             manager.cancel(it)
@@ -115,7 +139,10 @@ object WatchAlarmScheduler {
     }
 
     /** Cancel ring + snooze schedules for [alarmId]. */
-    fun cancel(context: Context, alarmId: Long) {
+    fun cancel(
+        context: Context,
+        alarmId: Long,
+    ) {
         cancelRegular(context, alarmId)
         cancelSnooze(context, alarmId)
     }
@@ -141,12 +168,35 @@ object WatchAlarmScheduler {
         rearmSnoozes: Boolean = false,
     ): WatchAlarmReconcileResult {
         val alarmById = snapshot.alarms.associateBy { it.alarmId }
-        val presentIds = alarmById.keys
-        for (removedId in previouslyArmedIds - presentIds) {
+        for (removedId in previouslyArmedIds - alarmById.keys) {
             cancel(context, removedId)
         }
+        val survivingSnoozes =
+            reconcileSnoozes(
+                context = context,
+                alarmById = alarmById,
+                activeSnoozes = activeSnoozes,
+                nowMillis = nowMillis,
+                rearmSnoozes = rearmSnoozes,
+            )
+        val (armed, failures) =
+            reconcileAlarms(
+                context = context,
+                snapshot = snapshot,
+                firedOneShotIds = firedOneShotIds,
+                nowMillis = nowMillis,
+            )
+        return WatchAlarmReconcileResult(armed, failures, survivingSnoozes)
+    }
 
-        val survivingSnoozes = mutableListOf<ArmedSnoozeRecord>()
+    private fun reconcileSnoozes(
+        context: Context,
+        alarmById: Map<Long, WearClockAlarm>,
+        activeSnoozes: List<ArmedSnoozeRecord>,
+        nowMillis: Long,
+        rearmSnoozes: Boolean,
+    ): List<ArmedSnoozeRecord> {
+        val surviving = mutableListOf<ArmedSnoozeRecord>()
         for (snooze in activeSnoozes) {
             val alarm = alarmById[snooze.alarmId]
             val scheduleChanged =
@@ -156,39 +206,49 @@ object WatchAlarmScheduler {
                     alarm.daysMask != snooze.daysMask
             if (scheduleChanged || snooze.triggerMillis <= nowMillis) {
                 cancelSnooze(context, snooze.alarmId)
-                continue
-            }
-            if (rearmSnoozes) {
-                when (val attempt = scheduleAt(
-                    context, snooze.alarmId, snooze.label, snooze.triggerMillis, isSnooze = true,
-                )) {
-                    is ArmAttempt.Armed -> survivingSnoozes += snooze.copy(exact = attempt.record.exact)
-                    is ArmAttempt.Failed -> Unit
+            } else if (rearmSnoozes) {
+                val attempt =
+                    scheduleAt(
+                        context,
+                        snooze.alarmId,
+                        snooze.label,
+                        snooze.triggerMillis,
+                        isSnooze = true,
+                    )
+                if (attempt is ArmAttempt.Armed) {
+                    surviving += snooze.copy(exact = attempt.record.exact)
                 }
             } else {
-                survivingSnoozes += snooze
+                surviving += snooze
             }
         }
+        return surviving
+    }
 
+    private fun reconcileAlarms(
+        context: Context,
+        snapshot: WearClockSnapshot,
+        firedOneShotIds: Set<Long>,
+        nowMillis: Long,
+    ): Pair<List<ArmedAlarmRecord>, List<ArmFailureRecord>> {
         val armed = mutableListOf<ArmedAlarmRecord>()
         val failures = mutableListOf<ArmFailureRecord>()
         for (alarm in snapshot.alarms) {
-            if (!alarm.enabled) {
-                cancelRegular(context, alarm.alarmId)
-                continue
-            }
-            if (alarm.daysMask == 0 && alarm.alarmId in firedOneShotIds) {
+            val skip = !alarm.enabled || (alarm.daysMask == 0 && alarm.alarmId in firedOneShotIds)
+            if (skip) {
                 cancelRegular(context, alarm.alarmId)
                 continue
             }
             when (val attempt = schedule(context, alarm, nowMillis)) {
-                is ArmAttempt.Armed -> armed += attempt.record.copy(
-                    snapshotGeneration = snapshot.generatedAtMillis,
-                )
+                is ArmAttempt.Armed ->
+                    armed +=
+                        attempt.record.copy(
+                            snapshotGeneration = snapshot.generatedAtMillis,
+                        )
                 is ArmAttempt.Failed -> failures += ArmFailureRecord(alarm.alarmId, attempt.reason)
             }
         }
-        return WatchAlarmReconcileResult(armed, failures, survivingSnoozes)
+        return armed to failures
     }
 
     private fun ringPendingIntent(
@@ -198,14 +258,17 @@ object WatchAlarmScheduler {
         isSnooze: Boolean,
         create: Boolean,
     ): PendingIntent? {
-        val intent = Intent(context, WatchAlarmReceiver::class.java).apply {
-            putExtra(EXTRA_ALARM_ID, alarmId)
-            putExtra(EXTRA_LABEL, label)
-            putExtra(EXTRA_IS_SNOOZE, isSnooze)
-        }
+        val intent =
+            Intent(context, WatchAlarmReceiver::class.java).apply {
+                putExtra(EXTRA_ALARM_ID, alarmId)
+                putExtra(EXTRA_LABEL, label)
+                putExtra(EXTRA_IS_SNOOZE, isSnooze)
+            }
         val code = alarmId.toInt() * 2 + if (isSnooze) 1 else 0
         return PendingIntent.getBroadcast(
-            context, code, intent,
+            context,
+            code,
+            intent,
             if (create) {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             } else {

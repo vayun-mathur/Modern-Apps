@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import com.vayunmathur.clock.data.ClockPrefs
 import com.vayunmathur.clock.data.ClockRepository
 import com.vayunmathur.clock.platform.ClockViewModel
 import com.vayunmathur.clock.platform.ClockViewModelFactory
@@ -17,6 +18,7 @@ import com.vayunmathur.clock.ui.FullscreenRevokedBanner
 import com.vayunmathur.clock.ui.WearMainActivity
 import com.vayunmathur.library.ui.AppPermissionsGate
 import com.vayunmathur.library.ui.AppPermissionsSpec
+import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.ui.PermissionRequirement
 import com.vayunmathur.library.util.DataStoreUtils
@@ -31,7 +33,6 @@ import com.vayunmathur.library.xr.ui.SpatialAppHost
  * notification and alarm permissions.
  */
 class MainActivity : MaActivity() {
-
     /** True on a watch, where this activity only forwards to [WearMainActivity]. */
     private var routedToWear = false
 
@@ -39,7 +40,7 @@ class MainActivity : MaActivity() {
         routedToWear = FormFactor.isWatch(this)
         super.onCreate(savedInstanceState)
         if (routedToWear) {
-            startActivity(Intent(this, WearMainActivity::class.java))
+            ExternalIntents.launch(this, Intent(this, WearMainActivity::class.java))
             finish()
         }
     }
@@ -53,14 +54,16 @@ class MainActivity : MaActivity() {
     override fun onCreateBeforeContent() {
         if (routedToWear) return
         createNotificationChannels(this)
-        ds = DataStoreUtils.getInstance(this)
+        ds = ClockPrefs.get(this).dataStore
         initialRoute = clockViewModel.handleIncomingIntent(intent)
         // Wear OS companion sync over the Watch conduit client (no Play
         // services, no Bluetooth prompt here — prompting is the Watch
         // app's job). Delivery is app-lifecycle-bound: starting here
         // (re)publishes the alarm / world-clock snapshot whenever the
         // conduit reports the watch link connected.
-        com.vayunmathur.clock.sync.WearClockSync.get(this).start()
+        com.vayunmathur.clock.sync.WearClockSync
+            .get(this)
+            .start()
     }
 
     @Composable
@@ -69,14 +72,16 @@ class MainActivity : MaActivity() {
         // compose nothing (and touch no phone state) in the meantime.
         if (routedToWear) return
         AppPermissionsGate(
-            spec = AppPermissionsSpec(
-                title = stringResource(R.string.grant_notifications_permission),
-                requirements = listOf(
-                    PermissionRequirement.notifications(),
-                    PermissionRequirement.ExactAlarms,
-                    PermissionRequirement.FullScreenIntent,
-                )
-            )
+            spec =
+                AppPermissionsSpec(
+                    title = stringResource(R.string.grant_notifications_permission),
+                    requirements =
+                        listOf(
+                            PermissionRequirement.notifications(),
+                            PermissionRequirement.ExactAlarms,
+                            PermissionRequirement.FullScreenIntent,
+                        ),
+                ),
         ) {
             // XR: spatial panel on headsets, direct render everywhere else.
             SpatialAppHost {

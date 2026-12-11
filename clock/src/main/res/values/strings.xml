@@ -139,4 +139,29 @@
     <string name="timer_state_completed">Completed</string>
     <string name="timer_state_running">Running</string>
     <string name="timer_state_paused">Paused</string>
+
+    <!-- Accessibility descriptions and error feedback -->
+    <string name="cd_toggle_alarm">Toggle alarm %1$s</string>
+    <string name="cd_expand_alarm">Expand alarm options</string>
+    <string name="cd_collapse_alarm">Collapse alarm options</string>
+    <string name="cd_edit_alarm_time">Edit alarm time</string>
+    <string name="cd_backspace">Backspace</string>
+    <string name="cd_start_timer">Start timer</string>
+    <string name="cd_cancel_new_timer">Cancel new timer</string>
+    <string name="cd_add_one_minute">Add 1 minute</string>
+    <string name="cd_clear_search">Clear search</string>
+    <string name="cd_reorder_city">Reorder %1$s</string>
+    <string name="cd_timer_countdown">%1$s, %2$s remaining, %3$s</string>
+    <string name="cd_stopwatch_time">Stopwatch %1$s</string>
+    <string name="cd_lap_row">Lap %1$d, split %2$s, total %3$s</string>
+    <string name="cd_record_lap">Record lap</string>
+    <string name="cd_reset_stopwatch">Reset stopwatch</string>
+    <string name="cd_start_stopwatch">Start stopwatch</string>
+    <string name="cd_pause_stopwatch">Pause stopwatch</string>
+    <string name="cd_timer_keypad_display">%1$s hours, %2$s minutes, %3$s seconds</string>
+    <string name="cd_option_value">%1$s: %2$s</string>
+    <string name="cd_wear_lap_row">Lap %1$d, %2$s</string>
+    <string name="no_ringtone_picker_found">No ringtone picker available on this device</string>
+    <string name="cannot_open_exact_alarm_settings">Cannot open exact alarm settings</string>
+    <string name="error_save_failed">Could not save changes</string>
 </resources>

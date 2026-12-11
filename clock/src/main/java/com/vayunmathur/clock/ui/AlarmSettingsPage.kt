@@ -1,51 +1,79 @@
 package com.vayunmathur.clock.ui
+
+import android.content.ActivityNotFoundException
 import android.media.RingtoneManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.clock.R
 import com.vayunmathur.clock.Route
-import com.vayunmathur.clock.platform.ClockViewModel
+import com.vayunmathur.clock.data.ClockPrefs
 import com.vayunmathur.clock.ui.components.GRADUAL_OPTIONS
 import com.vayunmathur.clock.ui.components.SNOOZE_OPTIONS
 import com.vayunmathur.clock.ui.components.gradualLabel
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.SettingsPage
 import com.vayunmathur.library.ui.ringtonePickerIntent
 import com.vayunmathur.library.ui.ringtonePickerResult
 import com.vayunmathur.library.ui.ringtoneTitle
+import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.library.util.DataStoreUtils
 import com.vayunmathur.library.util.NavBackStack
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+
+private const val TAG = "AlarmSettingsPage"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AlarmSettingsPage(backStack: NavBackStack<Route>, ds: DataStoreUtils) {
+fun AlarmSettingsPage(
+    backStack: NavBackStack<Route>,
+    ds: DataStoreUtils,
+) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val prefs = remember(ds) { ClockPrefs.from(ds) }
 
-    var ringtone by remember { mutableStateOf(ds.getString(ClockViewModel.KEY_DEFAULT_RINGTONE)) }
-    var vibrate by remember { mutableStateOf(ds.getBoolean(ClockViewModel.KEY_DEFAULT_VIBRATE, true)) }
-    var snooze by remember { mutableIntStateOf((ds.getLong(ClockViewModel.KEY_DEFAULT_SNOOZE) ?: 5L).toInt()) }
-    var gradual by remember { mutableIntStateOf((ds.getLong(ClockViewModel.KEY_DEFAULT_GRADUAL) ?: 0L).toInt()) }
+    val ringtone by remember(prefs) { prefs.defaultRingtoneFlow() }
+        .collectAsState(initial = prefs.defaultRingtone())
+    val vibrate by remember(prefs) { prefs.defaultVibrateFlow() }
+        .collectAsState(initial = prefs.defaultVibrate())
+    val snooze by remember(prefs) { prefs.defaultSnoozeMinutesFlow() }
+        .collectAsState(initial = prefs.defaultSnoozeMinutes())
+    val gradual by remember(prefs) { prefs.defaultGradualVolumeSecondsFlow() }
+        .collectAsState(initial = prefs.defaultGradualVolumeSeconds())
     val soundTitle = stringResource(R.string.sound)
 
-    val ringtoneLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == android.app.Activity.RESULT_OK) {
-            val picked = ringtonePickerResult(result.data)
-            ringtone = picked
-            scope.launch { ds.setString(ClockViewModel.KEY_DEFAULT_RINGTONE, picked) }
+    val persist: (String, suspend () -> Unit) -> Unit = { label, block ->
+        scope.launch {
+            @Suppress("TooGenericExceptionCaught")
+            try {
+                block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.error(TAG, "Failed to persist alarm setting: $label", e)
+                AppMessages.show(context.getString(R.string.error_save_failed))
+            }
         }
     }
+
+    val ringtoneLauncher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.StartActivityForResult(),
+        ) { result ->
+            if (result.resultCode == android.app.Activity.RESULT_OK) {
+                val picked = ringtonePickerResult(result.data)
+                persist("ringtone") { prefs.setDefaultRingtone(picked) }
+            }
+        }
 
     AlarmSettingsContent(
         ringtoneUri = ringtone,
@@ -54,26 +82,22 @@ fun AlarmSettingsPage(backStack: NavBackStack<Route>, ds: DataStoreUtils) {
         gradualVolumeSeconds = gradual,
         onNavigateBack = { backStack.pop() },
         onRingtoneClick = {
-            ringtoneLauncher.launch(
-                ringtonePickerIntent(
-                    ringtone,
-                    RingtoneManager.TYPE_ALARM,
-                    soundTitle,
+            try {
+                ringtoneLauncher.launch(
+                    ringtonePickerIntent(
+                        ringtone,
+                        RingtoneManager.TYPE_ALARM,
+                        soundTitle,
+                    ),
                 )
-            )
+            } catch (e: ActivityNotFoundException) {
+                Log.status(TAG, "No ringtone picker activity available", e)
+                AppMessages.show(context.getString(R.string.no_ringtone_picker_found))
+            }
         },
-        onVibrateChange = {
-            vibrate = it
-            scope.launch { ds.setBoolean(ClockViewModel.KEY_DEFAULT_VIBRATE, it) }
-        },
-        onSnoozeChange = {
-            snooze = it
-            scope.launch { ds.setLong(ClockViewModel.KEY_DEFAULT_SNOOZE, it.toLong()) }
-        },
-        onGradualChange = {
-            gradual = it
-            scope.launch { ds.setLong(ClockViewModel.KEY_DEFAULT_GRADUAL, it.toLong()) }
-        },
+        onVibrateChange = { persist("vibrate") { prefs.setDefaultVibrate(it) } },
+        onSnoozeChange = { persist("snooze") { prefs.setDefaultSnoozeMinutes(it) } },
+        onGradualChange = { persist("gradual") { prefs.setDefaultGradualVolumeSeconds(it) } },
     )
 }
 
