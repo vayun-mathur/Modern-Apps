@@ -310,6 +310,10 @@ object CastPlayback {
                 FileOutputStream(cached).use { sink ->
                     OpusTranscoder.transcodeTo(source, sink, isStopped = { !isActive })
                 }
+            }.onFailure { error ->
+                if (error !is CancellationException) {
+                    Log.status(TAG, "transcode failed for '${song.title}'", error)
+                }
             }.getOrNull()
 
             // NonCancellable because this is what a cancelled transcode owes its reader: the
@@ -324,6 +328,7 @@ object CastPlayback {
                     // a cached track on the next cast.
                     offered.remove(id)
                     runCatching { cached.delete() }
+                        .onFailure { Log.status(TAG, "failed to delete partial cast file", it) }
                     Log.status(TAG, "could not encode '${song.title}' for casting")
                 }
                 active.resourceComplete(id, length ?: PRODUCER_FAILED)
@@ -411,7 +416,8 @@ object CastPlayback {
 
             val artwork = runCatching {
                 artworkBytes(context, song.uri.toUri(), albumArtUri(song.albumId))
-            }.getOrNull() ?: return@withContext null
+            }.onFailure { Log.status(TAG, "could not extract artwork for '${song.title}'", it) }
+                .getOrNull() ?: return@withContext null
             val extension = ARTWORK_TYPES.entries.firstOrNull { it.value == artwork.contentType }?.key
                 ?: return@withContext null
             val file = artworkFile(context, song.id, extension)
@@ -419,7 +425,8 @@ object CastPlayback {
                 file.parentFile?.mkdirs()
                 file.writeBytes(artwork.bytes)
                 true
-            }.getOrDefault(false)
+            }.onFailure { Log.status(TAG, "could not cache artwork for '${song.title}'", it) }
+                .getOrDefault(false)
             if (!written) return@withContext null
             offered[id] = Prepared(Source.Cached(file), artwork.contentType)
             id
@@ -508,7 +515,7 @@ object CastPlayback {
         // Truncating, so a file left behind by a transcode that died is not read as a head start.
         FileOutputStream(cached).close()
         source
-    }.getOrNull()
+    }.onFailure { Log.status(TAG, "could not read track bytes for casting", it) }.getOrNull()
 
     /**
      * Answers Cast's request for a track's bytes.
@@ -593,7 +600,9 @@ object CastPlayback {
      */
     fun clearCache(context: Context) {
         runCatching { File(context.cacheDir, CACHE_DIR).deleteRecursively() }
+            .onFailure { Log.status(TAG, "could not clear cast audio cache", it) }
         runCatching { File(context.cacheDir, ARTWORK_CACHE_DIR).deleteRecursively() }
+            .onFailure { Log.status(TAG, "could not clear cast artwork cache", it) }
     }
 
     /**

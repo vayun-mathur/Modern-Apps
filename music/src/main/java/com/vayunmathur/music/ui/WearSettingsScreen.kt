@@ -17,7 +17,7 @@ import kotlinx.coroutines.launch
 
 /** Library info page: the phone app has no settings page, so this shows sync/cache truth only. */
 @Composable
-fun WearSettingsScreen(store: WearMusicStore, onRoute: (WearRoute) -> Unit) {
+fun WearSettingsScreen(store: WearMusicStore) {
     val context = LocalContext.current
     val pages by store.pages.collectAsState()
     val pending by store.pendingOps.collectAsState()
@@ -25,7 +25,6 @@ fun WearSettingsScreen(store: WearMusicStore, onRoute: (WearRoute) -> Unit) {
     WearSettingsContent(
         cachedPages = pages.keys.count { it.key != WearPageKey.SEARCH },
         pendingCount = pending.size,
-        onRoute = onRoute,
         linkState = linkState,
     )
 }
@@ -35,7 +34,6 @@ fun WearSettingsScreen(store: WearMusicStore, onRoute: (WearRoute) -> Unit) {
 internal fun WearSettingsContent(
     cachedPages: Int,
     pendingCount: Int,
-    onRoute: (WearRoute) -> Unit,
     linkState: WearLinkState = WearLinkState.Connected(""),
 ) {
     val context = LocalContext.current
@@ -45,7 +43,7 @@ internal fun WearSettingsContent(
         item { WearNote(stringResource(R.string.wear_cached_pages, cachedPages)) }
         item { WearNote(stringResource(R.string.wear_pending_ops, pendingCount)) }
         if (linkState !is WearLinkState.Connected) {
-            item { WearNote(wearWaitingNote(linkState)) }
+            item { WearNote(wearWaitingNote(linkState), isLiveStatus = true) }
         }
         wearBackItem {
             scope.launch { WearLinkBridge.get(context).sendMessage("/music/open-on-phone", ByteArray(0)) }

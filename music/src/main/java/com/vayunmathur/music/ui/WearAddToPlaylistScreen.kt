@@ -49,7 +49,6 @@ fun WearAddToPlaylistScreen(store: WearMusicStore, musicId: Long, onRoute: (Wear
             )
             onRoute(WearRoute.NowPlaying)
         },
-        onRoute = onRoute,
         linkState = linkState,
         onLoadMore = { cursor -> WearLinkBridge.requestPage(context, WearPageRequest(page, cursor)) },
     )
@@ -60,7 +59,6 @@ fun WearAddToPlaylistScreen(store: WearMusicStore, musicId: Long, onRoute: (Wear
 internal fun WearAddToPlaylistContent(
     snapshot: WearPageSnapshot?,
     onAdd: (Long) -> Unit,
-    onRoute: (WearRoute) -> Unit,
     linkState: WearLinkState = WearLinkState.Connected(""),
     onLoadMore: (String) -> Unit = {},
 ) {
@@ -69,7 +67,7 @@ internal fun WearAddToPlaylistContent(
     ScalingLazyColumn(state = rememberScalingLazyListState()) {
         item { WearTitle(stringResource(R.string.wear_add_to_playlist)) }
         if (snapshot == null) {
-            item { WearNote(wearWaitingNote(linkState)) }
+            item { WearNote(wearWaitingNote(linkState), isLiveStatus = true) }
         } else if (snapshot.playlists.isEmpty()) {
             item { WearNote(stringResource(R.string.wear_empty)) }
         } else {

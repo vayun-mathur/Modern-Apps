@@ -1,11 +1,13 @@
 package com.vayunmathur.music
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.AppPermissionsGate
 import com.vayunmathur.library.ui.AppPermissionsSpec
 import com.vayunmathur.library.ui.MaActivity
@@ -38,9 +40,17 @@ class MainActivity : MaActivity() {
         routedToWear = FormFactor.isWatch(this)
         super.onCreate(savedInstanceState)
         if (routedToWear) {
-            startActivity(Intent(this, WearMainActivity::class.java))
+            try {
+                startActivity(Intent(this, WearMainActivity::class.java))
+            } catch (e: ActivityNotFoundException) {
+                Log.error(TAG, "WearMainActivity unavailable", e)
+            }
             finish()
         }
+    }
+
+    private companion object {
+        const val TAG = "MusicMainActivity"
     }
 
     private val musicViewModel: MusicViewModel by viewModels {

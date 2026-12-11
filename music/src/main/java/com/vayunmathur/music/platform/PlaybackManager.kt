@@ -10,13 +10,16 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import com.google.common.util.concurrent.ListenableFuture
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.music.data.Music
 import com.vayunmathur.music.data.MusicRepository
 import com.vayunmathur.music.service.PlaybackService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -76,7 +79,10 @@ fun nextRepeatMode(mode: Int): Int = when (mode) {
 /** Playback Manager: a context implementation for playback manager. */
 class PlaybackManager private constructor(context: Context) {
 
+    private val appContext = context.applicationContext
     private var controller: MediaController? = null
+    private var controllerFuture: ListenableFuture<MediaController>? = null
+    private var progressJob: Job? = null
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
 
     // Observables for the UI
@@ -120,14 +126,93 @@ class PlaybackManager private constructor(context: Context) {
 
     private data class PendingPlay(val songs: List<Music>, val startWithIndex: Int, val shuffle: Boolean)
 
-    init {
-        val appContext = context.applicationContext
-        val sessionToken = SessionToken(appContext, ComponentName(appContext, PlaybackService::class.java))
-        val controllerFuture = MediaController.Builder(appContext, sessionToken).buildAsync()
+    private val playerListener = object : Player.Listener {
+        override fun onIsPlayingChanged(playing: Boolean) {
+            _isPlaying.value = playing
+        }
 
-        controllerFuture.addListener({
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            controller?.let {
+                _duration.value = it.duration.coerceAtLeast(0L)
+                _currentPosition.value = it.currentPosition.coerceAtLeast(0L)
+            }
+            _playbackRevision.value++
+        }
+
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            _currentMediaItem.value = mediaItem
+            controller?.let {
+                _currentPosition.value = it.currentPosition.coerceAtLeast(0L)
+                _duration.value = it.duration.coerceAtLeast(0L)
+            }
+            _playbackRevision.value++
+        }
+
+        override fun onPositionDiscontinuity(
+            oldPosition: Player.PositionInfo,
+            newPosition: Player.PositionInfo,
+            reason: Int,
+        ) {
+            controller?.let {
+                _currentPosition.value = it.currentPosition.coerceAtLeast(0L)
+                _duration.value = it.duration.coerceAtLeast(0L)
+            }
+            _playbackRevision.value++
+        }
+
+        override fun onTimelineChanged(
+            timeline: androidx.media3.common.Timeline,
+            reason: Int,
+        ) {
+            controller?.let {
+                _duration.value = it.duration.coerceAtLeast(0L)
+            }
+            _playbackRevision.value++
+        }
+
+        override fun onShuffleModeEnabledChanged(enabled: Boolean) {
+            _shuffleMode.value = enabled
+        }
+
+        override fun onRepeatModeChanged(mode: Int) {
+            _repeatMode.value = mode
+        }
+    }
+
+    init {
+        connectController()
+
+        scope.launch {
+            MusicRepository.get(appContext).albums.collect { albums ->
+                albumArt = albums.associate { it.id to it.uri }
+            }
+        }
+    }
+
+    private fun connectController() {
+        if (controller != null || controllerFuture != null) return
+        val sessionToken = SessionToken(appContext, ComponentName(appContext, PlaybackService::class.java))
+        val future = MediaController.Builder(appContext, sessionToken)
+            .setListener(object : MediaController.Listener {
+                override fun onDisconnected(disconnected: MediaController) {
+                    if (controller === disconnected) {
+                        disconnected.removeListener(playerListener)
+                        controller = null
+                        controllerFuture = null
+                        _player.value = null
+                        _isPlaying.value = false
+                        progressJob?.cancel()
+                        progressJob = null
+                    }
+                }
+            })
+            .buildAsync()
+        controllerFuture = future
+
+        future.addListener({
+            if (controllerFuture !== future) return@addListener
             try {
-                controller = controllerFuture.get().apply {
+                controller = future.get().apply {
                     // Seed from the player's current state: the listener
                     // below only fires on changes, so connecting while the
                     // service was already playing (app restart, process
@@ -141,58 +226,7 @@ class PlaybackManager private constructor(context: Context) {
                     _repeatMode.value = repeatMode
                     _currentPosition.value = currentPosition.coerceAtLeast(0L)
                     _duration.value = duration.coerceAtLeast(0L)
-                    addListener(object : Player.Listener {
-                        override fun onIsPlayingChanged(playing: Boolean) {
-                            _isPlaying.value = playing
-                        }
-
-                        override fun onPlaybackStateChanged(playbackState: Int) {
-                            controller?.let {
-                                _duration.value = it.duration.coerceAtLeast(0L)
-                                _currentPosition.value = it.currentPosition.coerceAtLeast(0L)
-                            }
-                            _playbackRevision.value++
-                        }
-
-                        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-                            _currentMediaItem.value = mediaItem
-                            controller?.let {
-                                _currentPosition.value = it.currentPosition.coerceAtLeast(0L)
-                                _duration.value = it.duration.coerceAtLeast(0L)
-                            }
-                            _playbackRevision.value++
-                        }
-
-                        override fun onPositionDiscontinuity(
-                            oldPosition: Player.PositionInfo,
-                            newPosition: Player.PositionInfo,
-                            reason: Int,
-                        ) {
-                            controller?.let {
-                                _currentPosition.value = it.currentPosition.coerceAtLeast(0L)
-                                _duration.value = it.duration.coerceAtLeast(0L)
-                            }
-                            _playbackRevision.value++
-                        }
-
-                        override fun onTimelineChanged(
-                            timeline: androidx.media3.common.Timeline,
-                            reason: Int,
-                        ) {
-                            controller?.let {
-                                _duration.value = it.duration.coerceAtLeast(0L)
-                            }
-                            _playbackRevision.value++
-                        }
-
-                        override fun onShuffleModeEnabledChanged(enabled: Boolean) {
-                            _shuffleMode.value = enabled
-                        }
-
-                        override fun onRepeatModeChanged(mode: Int) {
-                            _repeatMode.value = mode
-                        }
-                    })
+                    addListener(playerListener)
                 }
                 _player.value = controller
                 pendingPlay?.let { pending ->
@@ -201,34 +235,46 @@ class PlaybackManager private constructor(context: Context) {
                 }
                 startProgressUpdateLoop()
             } catch (e: IllegalStateException) {
+                controllerFuture = null
                 Log.error("PlaybackManager", "Error initializing MediaController", e)
             } catch (e: SecurityException) {
+                controllerFuture = null
                 Log.error("PlaybackManager", "Error initializing MediaController", e)
             } catch (e: java.util.concurrent.CancellationException) {
+                controllerFuture = null
                 Log.error("PlaybackManager", "MediaController connection cancelled", e)
             } catch (e: java.util.concurrent.ExecutionException) {
                 // A refused session connection surfaces here, not as one of
                 // the types above: without this catch the failure escaped
                 // the listener as an uncaught exception on the main thread.
+                controllerFuture = null
                 Log.error("PlaybackManager", "Error initializing MediaController", e)
             } catch (e: InterruptedException) {
+                controllerFuture = null
                 Thread.currentThread().interrupt()
                 Log.error("PlaybackManager", "Error initializing MediaController", e)
             }
         }, ContextCompat.getMainExecutor(appContext))
+    }
 
-        scope.launch {
-            MusicRepository.get(appContext).albums.collect { albums ->
-                albumArt = albums.associate { it.id to it.uri }
-            }
-        }
+    /** Releases the MediaController binding and cancels internal coroutines. */
+    fun release() {
+        progressJob?.cancel()
+        progressJob = null
+        controller?.removeListener(playerListener)
+        controller = null
+        _player.value = null
+        controllerFuture?.let { MediaController.releaseFuture(it) }
+        controllerFuture = null
+        scope.cancel()
     }
 
     private fun artworkFor(song: Music): Uri =
         (albumArt[song.albumId]?.takeIf { it.isNotBlank() } ?: song.uri).toUri()
 
     private fun startProgressUpdateLoop() {
-        scope.launch {
+        progressJob?.cancel()
+        progressJob = scope.launch {
             _isPlaying.collectLatest { playing ->
                 if (!playing) return@collectLatest
                 while (true) {
@@ -271,6 +317,7 @@ class PlaybackManager private constructor(context: Context) {
         val player = controller
         if (player == null) {
             pendingPlay = PendingPlay(songs, startWithIndex, shuffle)
+            connectController()
             return
         }
         pendingPlay = null

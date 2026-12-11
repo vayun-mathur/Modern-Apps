@@ -13,8 +13,8 @@ _Install: ./install music (dev by default)._
 ## Overview
 **Purpose:** Offline M3Y music player — local library by song/album/artist/playlist, synced lyrics from file tags, Cast to TV, Android Auto. No network permission at all.
 **Key features:**
-- Library scan into Room (`Music`/`Album`/`Artist`/`Playlist`) with `SyncWorker`; now-playing + queue + shuffle, wide-layout player
-- Embedded + synced lyrics views; playlist CRUD as dialog routes (`CreatePlaylistDialog`, `DeletePlaylistDialog`, `RenamePlaylistDialog`, `AddToPlaylistDialog` with `DialogPage()` metadata and stateless contents under `ui/dialogs/`); audio-preview + play/search assistant intents + capped assistant reads (now-playing summary, playlist names/counts ≤10, playlist track titles ≤10, search capped at 20 hits)
+- Library scan into Room (`Music`/`Album`/`Artist`/`Playlist`) with `SyncWorker`; adaptive multi-column grids (`MediaGridScaffold`) on Medium/Expanded windows for Albums/Artists/Playlists; now-playing + queue + shuffle, wide-layout player (player beside Queue/Lyrics switcher on Expanded; side-by-side artwork/controls on compact-height landscape)
+- Embedded + synced lyrics views; playlist CRUD as dialog routes (`CreatePlaylistDialog`, `DeletePlaylistDialog`, `RenamePlaylistDialog`, `AddToPlaylistDialog` with `DialogPage()` metadata and stateless contents under `ui/dialogs/`); validated audio-preview (`AudioPreviewUriValidator` rejects app-private `file://` URIs and unsupported schemes, resolves titles off-main) + play/search assistant intents + capped assistant reads (now-playing summary, playlist names/counts ≤10, playlist track titles ≤10, search capped at 20 hits)
 - Playback in `service/PlaybackService` (local) / `CastingPlayer` (remote via `:sdk:cast`); `MusicLibraryTree` exposes the Auto tree
 **Architecture / data-flow:** `ui/` tabs + now-playing → `platform/MusicViewModel` (+ `MusicUiContract`) + `platform/PlaybackManager` → `data/MusicRepository` over Room + `service/PlaybackService`; `platform/CastPlayback` + `service/CastQueue` take over when casting.
 **Entry points + reading order:** `Route` (`Loading` resolves in place to `Home` once `MusicViewModel.hasLoaded` emits) → `MainActivity.kt` → `Navigation.kt` → `ui/MusicTabsScreen.kt` (renders `ui/MusicLoadingScreen.kt` on `Route.Loading` with the bottom tabs and mini-player slot intact) → `platform/PlaybackManager.kt` → `service/PlaybackService.kt` → `data/MusicRepository.kt`.
@@ -88,6 +88,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/music/service/CastQueue.kt
 ### sync/ — wear companion sync (both sides, one APK)
 - com/vayunmathur/music/sync/WearMusicSync.kt — phone conduit client node; page publish, playback stream, op execution
+- com/vayunmathur/music/sync/WearMusicSyncPages.kt — bounded Wear page builders and playback op dispatch helpers
 - com/vayunmathur/music/sync/WearLinkBridge.kt — watch conduit client node; page/playback receive, op send, watch-state publish
 ### Watch experience (ui/ + data/)
 - com/vayunmathur/music/ui/WearMainActivity.kt — watch entry
@@ -100,6 +101,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/music/intents/GetPlaylistsIntent.kt — `music_get_playlists` (names/counts, cap 10)
 - com/vayunmathur/music/intents/GetPlaylistTracksIntent.kt — `music_get_playlist_tracks` (titles, cap 10)
 - com/vayunmathur/music/intents/AudioPreviewActivity.kt
+- com/vayunmathur/music/intents/AudioPreviewUriValidator.kt — validates external `content://` and non-private `file://` URIs for audio preview and external Media3 controllers
 ### ui/ + ui/components/ + ui/dialogs/ — library, player, playlists
 - com/vayunmathur/music/ui/MusicTabsScreen.kt
 - com/vayunmathur/music/ui/MusicLoadingScreen.kt — stateless `Route.Loading` tab content (search bar + scaffold refresh indicator, no empty state)
@@ -113,11 +115,14 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/music/ui/ArtistDetailScreen.kt
 - com/vayunmathur/music/ui/PlaylistScreen.kt
 - com/vayunmathur/music/ui/PlaylistDetailScreen.kt
+- com/vayunmathur/music/ui/MusicNavEntries.kt — tab, detail, and dialog entry registrations for `Navigation`
 - com/vayunmathur/music/ui/NowPlayingScreen.kt
 - com/vayunmathur/music/ui/NowPlayingColumn.kt
+- com/vayunmathur/music/ui/NowPlayingControls.kt — seek slider and transport buttons with TalkBack state semantics
 - com/vayunmathur/music/ui/NowPlayingQueue.kt
 - com/vayunmathur/music/ui/NowPlayingWideLayout.kt
 - com/vayunmathur/music/ui/LyricsView.kt
+- com/vayunmathur/music/ui/components/CastButton.kt — Cast picker launcher and session status button with error surfacing
 - com/vayunmathur/music/ui/components/NowPlayingBar.kt
 - com/vayunmathur/music/ui/components/PlayingBottomBar.kt
 - com/vayunmathur/music/ui/components/PlayShuffleRow.kt
@@ -129,6 +134,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/music/ui/AlbumsContent.kt
 - com/vayunmathur/music/ui/ArtistsContent.kt
 - com/vayunmathur/music/ui/PlaylistsContent.kt
+- com/vayunmathur/music/ui/MediaGridScaffold.kt — adaptive searchable `LazyVerticalGrid` host for Medium/Expanded Albums/Artists/Playlists tabs
 - com/vayunmathur/music/ui/AlbumDetailContent.kt
 - com/vayunmathur/music/ui/ArtistDetailContent.kt
 - com/vayunmathur/music/ui/PlaylistDetailContent.kt

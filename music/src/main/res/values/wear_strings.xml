@@ -34,4 +34,5 @@
     <string name="wear_loading">Loading…</string>
     <string name="wear_seek_back">Seek −30s</string>
     <string name="wear_seek_forward">Seek +30s</string>
+    <string name="wear_playing">Playing</string>
 </resources>

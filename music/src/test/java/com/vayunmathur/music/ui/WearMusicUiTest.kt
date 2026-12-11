@@ -94,7 +94,7 @@ class WearMusicUiTest {
         )
         val playback = WearPlaybackState(queue = duplicated, queueIndex = 0)
         composeRule.setContent {
-            WearQueueContent(playback = playback, onOp = {}, onRoute = {})
+            WearQueueContent(playback = playback, onOp = {})
         }
         composeRule.onNodeWithText("Unknown Artist").assertIsDisplayed()
     }

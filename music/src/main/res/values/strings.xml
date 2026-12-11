@@ -80,4 +80,36 @@
     <!-- Android Auto: Shown when a browse list has no items -->
     <string name="car_empty">No items</string>
 
+    <!-- NowPlaying / wide layout pane tabs -->
+    <string name="label_queue">Queue</string>
+    <string name="label_lyrics">Lyrics</string>
+
+    <!-- Cast status messages -->
+    <string name="cast_connect_failed">Could not start casting</string>
+    <string name="cast_picker_unavailable">Cast picker unavailable</string>
+
+    <!-- Audio preview popup fallback title and error -->
+    <string name="audio_preview_default_title">Audio</string>
+    <string name="audio_preview_error">Unable to play audio</string>
+
+    <!-- Accessibility descriptions and action labels -->
+    <string name="a11y_show_lyrics">Show lyrics</string>
+    <string name="a11y_show_album_art">Show album art</string>
+    <string name="a11y_seek_bar">Playback position</string>
+    <string name="a11y_seek_position"><xliff:g id="position" example="1:00">%1$s</xliff:g> of <xliff:g id="duration" example="4:00">%2$s</xliff:g></string>
+    <string name="a11y_repeat_off">Repeat off</string>
+    <string name="a11y_repeat_all">Repeat all</string>
+    <string name="a11y_repeat_one">Repeat one</string>
+    <string name="a11y_shuffle_on">Shuffle on</string>
+    <string name="a11y_shuffle_off">Shuffle off</string>
+    <string name="a11y_open_now_playing">Open now playing</string>
+    <string name="a11y_open_artist">Open artist</string>
+    <string name="a11y_open_album">Open album</string>
+    <string name="a11y_shuffle_all">Shuffle all songs</string>
+    <string name="a11y_remove_from_playlist">Remove from playlist</string>
+    <string name="a11y_cast_connecting">Connecting to cast device</string>
+    <string name="a11y_cast_preparing">Preparing track for <xliff:g id="receiver" example="Living Room TV">%1$s</xliff:g>, tap to disconnect</string>
+    <string name="a11y_cast_connected_to">Casting to <xliff:g id="receiver" example="Living Room TV">%1$s</xliff:g>, tap to disconnect</string>
+    <string name="a11y_dismiss">Dismiss</string>
+
 </resources>

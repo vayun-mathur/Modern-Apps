@@ -1,5 +1,6 @@
 package com.vayunmathur.music.intents
 
+import android.content.Context
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Bundle
@@ -22,18 +23,27 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.DynamicTheme
 import com.vayunmathur.library.ui.IconButton
@@ -44,28 +54,34 @@ import com.vayunmathur.library.ui.IconPlay
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Slider
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.music.R
 import com.vayunmathur.music.platform.formatDuration
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 /**
  * Lightweight popup player for a single audio file, mirroring AOSP Music's `.AudioPreview`:
- * it handles ACTION_VIEW for an audio uri (file/content/http) and plays just that one track
- * in a small dialog over whatever app launched it — it does NOT open the full Music app.
+ * it handles `ACTION_VIEW` for a validated `file://` or `content://` audio URI and plays just
+ * that one track in a small dialog over whatever app launched it — it does NOT open the full
+ * Music app.
  *
  * Self-contained (its own ExoPlayer, no library/database dependency) so it stays fast and
  * works before the library has been scanned.
  */
+private const val TAG = "AudioPreviewActivity"
 private const val POSITION_POLL_MS = 250L
 
-/** Audio Preview Activity: a component activity implementation for audio preview activity. */
+/** Popup preview activity for external `ACTION_VIEW` audio intents. */
 class AudioPreviewActivity : ComponentActivity() {
-
     private var player: ExoPlayer? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val uri = intent?.data
+        val uri = AudioPreviewUriValidator.validate(this, intent?.action, intent?.data)
         if (uri == null) {
+            Log.status(TAG, "Rejected invalid audio preview intent")
             finish()
             return
         }
@@ -73,43 +89,52 @@ class AudioPreviewActivity : ComponentActivity() {
         // Mirror PlaybackService: request audio focus (second arg true) so
         // other apps duck/pause, and pause on audio-becoming-noisy
         // (headphones unplugged) instead of blasting through the speaker.
-        val audioAttributes = AudioAttributes.Builder()
-            .setUsage(C.USAGE_MEDIA)
-            .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
-            .build()
-        val exo = ExoPlayer.Builder(this)
-            .setAudioAttributes(audioAttributes, true)
-            .setHandleAudioBecomingNoisy(true)
-            .build().apply {
-                setMediaItem(MediaItem.fromUri(uri))
-                prepare()
-                playWhenReady = true
-            }
+        val audioAttributes =
+            AudioAttributes
+                .Builder()
+                .setUsage(C.USAGE_MEDIA)
+                .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+                .build()
+        val exo =
+            ExoPlayer
+                .Builder(this)
+                .setAudioAttributes(audioAttributes, true)
+                .setHandleAudioBecomingNoisy(true)
+                .build()
+                .apply {
+                    setMediaItem(MediaItem.fromUri(uri))
+                    prepare()
+                    playWhenReady = true
+                }
         player = exo
 
-        val title = resolveTitle(uri)
+        val initialTitle = fallbackTitle(uri, getString(R.string.audio_preview_default_title))
 
         setContent {
             DynamicTheme {
+                val dismissLabel = stringResource(R.string.a11y_dismiss)
                 // Full-screen scrim; tapping outside the card dismisses (the activity window
                 // is translucent, so the launching app shows through).
                 Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                        ) { finish() },
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClickLabel = dismissLabel,
+                            ) { finish() },
                     contentAlignment = Alignment.Center,
                 ) {
                     // Swallow taps on the card so they don't dismiss.
                     Box(
-                        modifier = Modifier.clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                        ) {}
+                        modifier =
+                            Modifier.clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                            ) {},
                     ) {
-                        PreviewCard(exo, title) { finish() }
+                        PreviewCard(exo, uri, initialTitle) { finish() }
                     }
                 }
             }
@@ -121,46 +146,86 @@ class AudioPreviewActivity : ComponentActivity() {
         player?.release()
         player = null
     }
+}
 
-    /** Best-effort display title: metadata TITLE, else content DISPLAY_NAME, else file name. */
-    private fun resolveTitle(uri: Uri): String {
+private fun fallbackTitle(
+    uri: Uri,
+    defaultTitle: String,
+): String = uri.lastPathSegment?.substringAfterLast('/')?.takeIf { it.isNotBlank() } ?: defaultTitle
+
+/** Best-effort display title resolved off the main thread: metadata TITLE, else content DISPLAY_NAME, else fallback. */
+private fun resolveTitleOffMain(
+    context: Context,
+    uri: Uri,
+    fallback: String,
+): String {
+    val fromMetadata =
         runCatching {
             MediaMetadataRetriever().use { mmr ->
-                mmr.setDataSource(this, uri)
-                mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE)
-                    ?.takeIf { it.isNotBlank() }
-                    ?.let { return it }
+                mmr.setDataSource(context, uri)
+                mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE)?.takeIf { it.isNotBlank() }
             }
-        }
-        if (uri.scheme == "content") {
+        }.onFailure { error ->
+            if (error is CancellationException) throw error
+            Log.status(TAG, "Metadata title lookup failed", error)
+        }.getOrNull()
+    if (fromMetadata != null) return fromMetadata
+
+    if (uri.scheme.equals("content", ignoreCase = true)) {
+        val fromProvider =
             runCatching {
-                contentResolver.query(uri, null, null, null, null)?.use { c ->
+                context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
                     val idx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
                     if (idx != -1 && c.moveToFirst()) {
-                        c.getString(idx)?.takeIf { it.isNotBlank() }?.let { return it }
+                        c.getString(idx)?.takeIf { it.isNotBlank() }
+                    } else {
+                        null
                     }
                 }
-            }
-        }
-        return uri.lastPathSegment?.substringAfterLast('/') ?: "Audio"
+            }.onFailure { error ->
+                if (error is CancellationException) throw error
+                Log.status(TAG, "Content display name lookup failed", error)
+            }.getOrNull()
+        if (fromProvider != null) return fromProvider
     }
+    return fallback
 }
 
 @Composable
-private fun PreviewCard(player: ExoPlayer, title: String, onClose: () -> Unit) {
+private fun PreviewCard(
+    player: ExoPlayer,
+    uri: Uri,
+    initialTitle: String,
+    onClose: () -> Unit,
+) {
+    val context = LocalContext.current
+    val title by produceState(initialValue = initialTitle, uri) {
+        value = withContext(Dispatchers.IO) { resolveTitleOffMain(context, uri, initialTitle) }
+    }
     var isPlaying by remember { mutableStateOf(player.playWhenReady) }
     var duration by remember { mutableLongStateOf(0L) }
     var position by remember { mutableFloatStateOf(0f) }
     var scrubbing by remember { mutableStateOf(false) }
+    var playbackFailed by remember { mutableStateOf(false) }
 
     DisposableEffect(player) {
-        val listener = object : Player.Listener {
-            override fun onIsPlayingChanged(playing: Boolean) { isPlaying = playing }
-            override fun onPlaybackStateChanged(state: Int) {
-                val d = player.duration
-                if (d > 0) duration = d
+        val listener =
+            object : Player.Listener {
+                override fun onIsPlayingChanged(playing: Boolean) {
+                    isPlaying = playing
+                }
+
+                override fun onPlaybackStateChanged(state: Int) {
+                    val d = player.duration
+                    if (d > 0) duration = d
+                }
+
+                override fun onPlayerError(error: PlaybackException) {
+                    Log.error(TAG, "Audio preview playback failed", error)
+                    playbackFailed = true
+                    isPlaying = false
+                }
             }
-        }
         player.addListener(listener)
         onDispose { player.removeListener(listener) }
     }
@@ -178,39 +243,90 @@ private fun PreviewCard(player: ExoPlayer, title: String, onClose: () -> Unit) {
 
     Card(modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth().padding(24.dp)) {
         Column(Modifier.padding(20.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconLibraryMusic()
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f).padding(start = 12.dp),
-                )
-                IconButton(onClick = onClose) { IconClose() }
-            }
-
-            val total = duration.coerceAtLeast(0L)
-            Slider(
-                value = if (total > 0) position.coerceIn(0f, total.toFloat()) else 0f,
-                onValueChange = { scrubbing = true; position = it },
-                onValueChangeFinished = {
+            PreviewHeaderRow(title = title, playbackFailed = playbackFailed, onClose = onClose)
+            PreviewSliderAndControls(
+                player = player,
+                isPlaying = isPlaying,
+                duration = duration,
+                position = position,
+                onScrub = {
+                    scrubbing = true
+                    position = it
+                },
+                onScrubFinished = {
                     player.seekTo(position.toLong())
                     scrubbing = false
                 },
-                valueRange = 0f..(if (total > 0) total.toFloat() else 1f),
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
             )
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(formatDuration(position.toLong()), style = MaterialTheme.typography.bodySmall)
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    IconButton(onClick = { togglePreviewPlayback(player) }) {
-                        if (isPlaying) IconPause() else IconPlay()
-                    }
-                }
-                Text(formatDuration(total), style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+@Composable
+private fun PreviewHeaderRow(
+    title: String,
+    playbackFailed: Boolean,
+    onClose: () -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        IconLibraryMusic()
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).padding(start = 12.dp),
+        )
+        IconButton(onClick = onClose) { IconClose() }
+    }
+    if (playbackFailed) {
+        Text(
+            text = stringResource(R.string.audio_preview_error),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+            modifier =
+                Modifier
+                    .padding(top = 8.dp)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+        )
+    }
+}
+
+@Composable
+private fun PreviewSliderAndControls(
+    player: ExoPlayer,
+    isPlaying: Boolean,
+    duration: Long,
+    position: Float,
+    onScrub: (Float) -> Unit,
+    onScrubFinished: () -> Unit,
+) {
+    val resources = LocalResources.current
+    val seekBarDescription = stringResource(R.string.a11y_seek_bar)
+    val total = duration.coerceAtLeast(0L)
+    val totalFormatted = formatDuration(total)
+    Slider(
+        value = if (total > 0) position.coerceIn(0f, total.toFloat()) else 0f,
+        onValueChange = onScrub,
+        onValueChangeFinished = onScrubFinished,
+        valueRange = 0f..(if (total > 0) total.toFloat() else 1f),
+        valueFormatter = { current ->
+            resources.getString(R.string.a11y_seek_position, formatDuration(current.toLong()), totalFormatted)
+        },
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(top = 12.dp)
+                .semantics { contentDescription = seekBarDescription },
+    )
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(formatDuration(position.toLong()), style = MaterialTheme.typography.bodySmall)
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            IconButton(onClick = { togglePreviewPlayback(player) }) {
+                if (isPlaying) IconPause() else IconPlay()
             }
         }
+        Text(totalFormatted, style = MaterialTheme.typography.bodySmall)
     }
 }
 

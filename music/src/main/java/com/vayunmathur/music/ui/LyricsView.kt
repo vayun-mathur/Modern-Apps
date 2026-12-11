@@ -25,9 +25,13 @@ import com.vayunmathur.music.R
 import com.vayunmathur.music.platform.LyricLine
 import com.vayunmathur.music.platform.Lyrics
 @Composable
-fun LyricsView(lyrics: Lyrics, currentIndex: Int) {
+fun LyricsView(
+    lyrics: Lyrics,
+    currentIndex: Int,
+    modifier: Modifier = Modifier,
+) {
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .padding(16.dp)

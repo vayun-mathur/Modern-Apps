@@ -18,6 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -90,7 +92,7 @@ fun ArtistDetailContent(
                         style = MaterialTheme.typography.titleLarge,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.sharedText("music-artist-name-${artist.id}"),
+                        modifier = Modifier.semantics { heading() }.sharedText("music-artist-name-${artist.id}"),
                     )
                 }, Modifier, { Text(stringResource(R.string.label_artist)) }, {
                     Text(
@@ -112,7 +114,12 @@ fun ArtistDetailContent(
 
         if (albums.isNotEmpty()) {
             item {
-                Text(stringResource(R.string.label_albums), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                Text(
+                    stringResource(R.string.label_albums),
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.semantics { heading() },
+                )
             }
         }
 
@@ -151,7 +158,12 @@ fun ArtistDetailContent(
 
         if (tracks.isNotEmpty()) {
             item {
-                Text(stringResource(R.string.label_songs), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                Text(
+                    stringResource(R.string.label_songs),
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.semantics { heading() },
+                )
             }
         }
 

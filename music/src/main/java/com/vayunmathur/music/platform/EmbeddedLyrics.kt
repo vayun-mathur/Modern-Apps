@@ -190,20 +190,22 @@ object EmbeddedLyrics {
         val flags = header[0].toInt() and BYTE_MASK
         val isLast = flags and FLAG_LAST_MASK != 0
         val blockType = flags and BLOCK_TYPE_MASK
-        val length = ((header[1].toInt() and BYTE_MASK) shl SHIFT_SHORT_HIGH) or
-            ((header[SHORT_HIGH_BYTE].toInt() and BYTE_MASK) shl SHIFT_BYTE_MID) or
-            (header[SHORT_LOW_BYTE].toInt() and BYTE_MASK)
+        val length =
+            ((header[1].toInt() and BYTE_MASK) shl SHIFT_SHORT_HIGH) or
+                ((header[SHORT_HIGH_BYTE].toInt() and BYTE_MASK) shl SHIFT_BYTE_MID) or
+                (header[SHORT_LOW_BYTE].toInt() and BYTE_MASK)
         if (length < 0) return null
-        if (blockType == FLAC_BLOCK_HEADER) {
-            if (length > OGG_SCAN_BYTES) return null
-            val block = input.readNBytesCompat(length)
-            if (block.size < length) return null
-            return FlacBlock(isLast, true, block)
+        return when {
+            blockType == FLAC_BLOCK_HEADER && length <= OGG_SCAN_BYTES -> {
+                val block = input.readNBytesCompat(length)
+                if (block.size == length) FlacBlock(isLast, true, block) else null
+            }
+            blockType == FLAC_BLOCK_HEADER -> null
+            // Non-comment blocks (e.g. multi-MB embedded cover art PICTURE blocks) are skipped
+            // without allocating their payload so comments placed after them remain readable.
+            length <= MAX_MOOV_BYTES && input.skipExactCompat(length) -> FlacBlock(isLast, false, ByteArray(0))
+            else -> null
         }
-        // Non-comment blocks (e.g. multi-MB embedded cover art PICTURE blocks) are skipped
-        // without allocating their payload so comments placed after them remain readable.
-        if (length > MAX_MOOV_BYTES || !input.skipExactCompat(length)) return null
-        return FlacBlock(isLast, false, ByteArray(0))
     }
 
     private fun lyricsFromVorbisComments(buf: ByteArray, start: Int): String? {

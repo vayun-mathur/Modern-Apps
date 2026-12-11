@@ -9,8 +9,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.itemsIndexed
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
@@ -27,9 +29,9 @@ import kotlinx.coroutines.launch
 
 /** Up-next queue from the streamed playback state; tapping jumps via a phone op. */
 @Composable
-fun WearQueueScreen(store: WearMusicStore, onRoute: (WearRoute) -> Unit) {
+fun WearQueueScreen(store: WearMusicStore) {
     val playback by store.playback.collectAsState()
-    WearQueueContent(playback = playback, onOp = store::enqueueOp, onRoute = onRoute)
+    WearQueueContent(playback = playback, onOp = store::enqueueOp)
 }
 
 /** Stateless queue body behind [WearQueueScreen]: playback is a parameter for previews. */
@@ -37,21 +39,22 @@ fun WearQueueScreen(store: WearMusicStore, onRoute: (WearRoute) -> Unit) {
 internal fun WearQueueContent(
     playback: WearPlaybackState,
     onOp: (WearMusicOp) -> Unit,
-    onRoute: (WearRoute) -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val unknownArtist = stringResource(R.string.unknown_artist)
+    val playingLabel = stringResource(R.string.wear_playing)
     ScalingLazyColumn(state = rememberScalingLazyListState()) {
         item { WearTitle(stringResource(R.string.wear_queue)) }
         if (playback.queue.isEmpty()) {
             item { WearNote(stringResource(R.string.wear_nothing_queued)) }
         } else {
             itemsIndexed(playback.queue, key = { index, track -> "$index:${track.id}" }) { index, track ->
+                val isCurrent = index == playback.queueIndex
                 Chip(
                     label = {
                         Text(
-                            (if (index == playback.queueIndex) "▶ " else "") + track.title,
+                            (if (isCurrent) "▶ " else "") + track.title,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -74,7 +77,17 @@ internal fun WearQueueContent(
                         )
                     },
                     colors = ChipDefaults.secondaryChipColors(),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp)
+                            .then(
+                                if (isCurrent) {
+                                    Modifier.semantics { stateDescription = playingLabel }
+                                } else {
+                                    Modifier
+                                },
+                            ),
                 )
             }
         }

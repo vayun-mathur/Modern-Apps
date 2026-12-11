@@ -137,7 +137,7 @@ class WearMetadataPreviews {
     @Composable
     fun Preview07QueueRound() {
         RoundPreview {
-            WearQueueContent(playback = fixturePlayback.copy(queue = fixtureTracks, queueIndex = 0), onOp = {}, onRoute = {})
+            WearQueueContent(playback = fixturePlayback.copy(queue = fixtureTracks, queueIndex = 0), onOp = {})
         }
     }
 
@@ -152,7 +152,6 @@ class WearMetadataPreviews {
                     WearPlaylist(id = 2, name = "Focus", trackCount = 8),
                 )),
                 onAdd = {},
-                onRoute = {},
             )
         }
     }
@@ -177,7 +176,7 @@ class WearMetadataPreviews {
     @Preview(name = "10-settings-round", device = ROUND, group = "wear")
     @Composable
     fun Preview10SettingsRound() {
-        RoundPreview { WearSettingsContent(cachedPages = 4, pendingCount = 0, onRoute = {}) }
+        RoundPreview { WearSettingsContent(cachedPages = 4, pendingCount = 0) }
     }
 }
 

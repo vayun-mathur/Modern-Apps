@@ -3,6 +3,7 @@ package com.vayunmathur.music.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -14,13 +15,16 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -78,7 +82,7 @@ internal fun WearSearchContent(
     linkState: WearLinkState = WearLinkState.Connected(""),
     onLoadMore: (String, String) -> Unit = { _, _ -> },
 ) {
-    var query by remember { mutableStateOf(initialQuery) }
+    var query by rememberSaveable(initialQuery) { mutableStateOf(initialQuery) }
     val trimmedQuery = query.trim()
     val isConnected = linkState is WearLinkState.Connected
     val page = WearPageId(WearPageKey.SEARCH, query = trimmedQuery)
@@ -114,6 +118,7 @@ internal fun WearSearchContent(
                 cursorBrush = SolidColor(MaterialTheme.colors.primary),
                 modifier = Modifier
                     .fillMaxWidth()
+                    .defaultMinSize(minHeight = 48.dp)
                     .padding(horizontal = 8.dp, vertical = 4.dp)
                     .background(MaterialTheme.colors.surface, fieldShape)
                     .border(
@@ -121,9 +126,10 @@ internal fun WearSearchContent(
                         color = MaterialTheme.colors.onSurfaceVariant.copy(alpha = 0.5f),
                         shape = fieldShape,
                     )
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                    .padding(horizontal = 12.dp, vertical = 10.dp)
+                    .semantics { contentDescription = hintText },
                 decorationBox = { innerTextField ->
-                    Box(modifier = Modifier.fillMaxWidth()) {
+                    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
                         if (query.isEmpty()) {
                             Text(
                                 text = hintText,
@@ -139,7 +145,7 @@ internal fun WearSearchContent(
             )
         }
         if (!isConnected && snapshots[page] == null) {
-            item { WearNote(wearWaitingNote(linkState)) }
+            item { WearNote(wearWaitingNote(linkState), isLiveStatus = true) }
         } else if (trimmedQuery.length >= MIN_SEARCH_CHARS) {
             wearTrackItems(
                 onEnqueueOp = onEnqueueOp,

@@ -1,42 +1,39 @@
 package com.vayunmathur.music.ui
 
-import com.vayunmathur.library.ui.Text
-import androidx.compose.runtime.collectAsState
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.runtime.rememberCoroutineScope
-import com.vayunmathur.library.ui.IconCast
-import com.vayunmathur.library.ui.IconCastConnected
-import com.vayunmathur.music.platform.CastPlayback
-import com.vayunmathur.sdk.cast.CastClient
-import com.vayunmathur.sdk.cast.CastPickerContract
-import kotlinx.coroutines.launch
-import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.vayunmathur.library.ui.ExperimentalMaterial3Api
-import com.vayunmathur.library.ui.IconButton
-import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
+import com.vayunmathur.library.ui.ExperimentalMaterial3Api
+import com.vayunmathur.library.ui.IconNavigation
+import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.SegmentedButton
+import com.vayunmathur.library.ui.SegmentedButtonDefaults
+import com.vayunmathur.library.ui.SingleChoiceSegmentedButtonRow
+import com.vayunmathur.library.ui.Spacing
+import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.TopAppBar
 import com.vayunmathur.library.ui.TopAppBarDefaults
-import com.vayunmathur.library.ui.IconNavigation
+import com.vayunmathur.library.ui.isCompactHeight
 import com.vayunmathur.library.ui.isExpandedWidth
+import com.vayunmathur.library.ui.isMediumWidth
+import com.vayunmathur.library.ui.paneContentMargin
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.isNavLeaving
-import com.vayunmathur.library.util.sharedContainer
-import com.vayunmathur.library.util.sharedText
 import com.vayunmathur.music.R
 import com.vayunmathur.music.Route
 import com.vayunmathur.music.platform.Lyrics
@@ -45,6 +42,9 @@ import com.vayunmathur.music.platform.NowPlayingUiState
 import com.vayunmathur.music.platform.PlaybackSource
 import com.vayunmathur.music.platform.classifyLyrics
 import com.vayunmathur.music.platform.currentLyricIndex
+import com.vayunmathur.music.ui.components.CastButton
+
+private val COMPACT_PLAYER_MAX_WIDTH = 560.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -55,8 +55,8 @@ fun NowPlayingScreen(
     /** Expanded queue panel. SongScreen fills it; previews leave it empty. */
     queue: @Composable (Modifier) -> Unit = {},
 ) {
-    // UI States
-    var showLyrics by remember { mutableStateOf(false) }
+    // Survives rotation and process death.
+    var showLyrics by rememberSaveable { mutableStateOf(false) }
 
     AppScaffold(
         topBar = {
@@ -68,15 +68,13 @@ fun NowPlayingScreen(
                     val sourceName = state.sourceName
                     if (state.sourceId != null && sourceName != null) {
                         TextButton(onClick = {
-                            // setLast, not reset: replacing the top of the stack keeps this an
-                            // ordinary transition that the shared elements can animate across,
-                            // where rebuilding the stack wholesale gave them no pair of endpoints.
-                            // Popping instead when the source is already the entry underneath
-                            // avoids stacking a second copy of a screen the user came from.
                             fun goTo(route: Route) {
                                 val stack = backStack.backStack
-                                if (stack.getOrNull(stack.lastIndex - 1) == route) backStack.pop()
-                                else backStack.setLast(route)
+                                if (stack.getOrNull(stack.lastIndex - 1) == route) {
+                                    backStack.pop()
+                                } else {
+                                    backStack.setLast(route)
+                                }
                             }
                             when (val src = PlaybackSource.parse(state.sourceId)) {
                                 PlaybackSource.AllSongs -> goTo(Route.Home)
@@ -96,20 +94,19 @@ fun NowPlayingScreen(
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent
-                )
+                colors =
+                    TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent,
+                    ),
             )
-        }
+        },
     ) { padding ->
-        // Expanded windows keep the same player column but beside a queue panel.
-        // SongScreen supplies the queue; previews leave it empty.
         PlayerBody(
             state = state,
             actions = actions,
             backStack = backStack,
             showLyrics = showLyrics,
-            onToggleLyrics = { showLyrics = !showLyrics },
+            onShowLyricsChange = { showLyrics = it },
             modifier = Modifier.fillMaxSize().padding(padding),
             queue = queue,
         )
@@ -117,8 +114,8 @@ fun NowPlayingScreen(
 }
 
 /**
- * The phone player column: artwork/lyrics, song info, progress, controls.
- * Shared by the single-pane body and the Expanded player slot.
+ * The player body: dispatches between Expanded (player beside Queue/Lyrics),
+ * landscape phone (`isMediumWidth() && isCompactHeight()`), and portrait column.
  */
 @Composable
 private fun PlayerBody(
@@ -126,18 +123,19 @@ private fun PlayerBody(
     actions: MusicActions,
     backStack: NavBackStack<Route>,
     showLyrics: Boolean,
-    onToggleLyrics: () -> Unit,
+    onShowLyricsChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     queue: @Composable (Modifier) -> Unit = {},
 ) {
-    // UI States
     val songId = state.songId
     val leaving = isNavLeaving()
     val lyrics = remember(state.lyrics) { classifyLyrics(state.lyrics) }
-    val currentIndex = remember(lyrics, state.positionMs) {
-        (lyrics as? Lyrics.Timed)?.let { currentLyricIndex(it.lines, state.positionMs) } ?: -1
-    }
-    // Expanded shows the player beside the queue; compact keeps the phone column.
+    val currentIndex =
+        remember(lyrics, state.positionMs) {
+            (lyrics as? Lyrics.Timed)?.let { currentLyricIndex(it.lines, state.positionMs) } ?: -1
+        }
+    val onToggleLyrics = { onShowLyricsChange(!showLyrics) }
+
     if (isExpandedWidth()) {
         NowPlayingWideLayout(
             player = { playerModifier ->
@@ -149,82 +147,96 @@ private fun PlayerBody(
                     leaving = leaving,
                     lyrics = lyrics,
                     currentIndex = currentIndex,
-                    showLyrics = showLyrics,
+                    showLyrics = false,
                     onToggleLyrics = onToggleLyrics,
-                    modifier = playerModifier,
+                    modifier = playerModifier.padding(horizontal = 28.dp),
                 )
             },
-            queue = queue,
+            queue = { sideModifier ->
+                ExpandedSidePane(
+                    showLyrics = showLyrics,
+                    onShowLyricsChange = onShowLyricsChange,
+                    lyrics = lyrics,
+                    currentIndex = currentIndex,
+                    queue = queue,
+                    modifier = sideModifier,
+                )
+            },
             modifier = modifier,
         )
         return
     }
-    PlayerColumn(
-        state = state,
-        actions = actions,
-        backStack = backStack,
-        songId = songId,
-        leaving = leaving,
-        lyrics = lyrics,
-        currentIndex = currentIndex,
-        showLyrics = showLyrics,
-        onToggleLyrics = onToggleLyrics,
-        modifier = modifier.padding(horizontal = 28.dp),
-    )
+    if (isMediumWidth() && isCompactHeight()) {
+        CompactHeightPlayerRow(
+            state = state,
+            actions = actions,
+            backStack = backStack,
+            songId = songId,
+            leaving = leaving,
+            lyrics = lyrics,
+            currentIndex = currentIndex,
+            showLyrics = showLyrics,
+            onToggleLyrics = onToggleLyrics,
+            modifier = modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+        )
+        return
+    }
+    DesktopMaxWidthContainer(
+        modifier = modifier,
+        maxWidth = COMPACT_PLAYER_MAX_WIDTH,
+    ) {
+        PlayerColumn(
+            state = state,
+            actions = actions,
+            backStack = backStack,
+            songId = songId,
+            leaving = leaving,
+            lyrics = lyrics,
+            currentIndex = currentIndex,
+            showLyrics = showLyrics,
+            onToggleLyrics = onToggleLyrics,
+            modifier = Modifier.fillMaxSize().padding(horizontal = 28.dp),
+        )
+    }
 }
 
-/**
- * Puts this track on a television, or stops doing so.
- *
- * Talks to [CastPlayback] directly rather than through [MusicActions], the way YouPipe's player
- * does: the picker is an `ActivityResultContract`, so the launcher has to live in a composable, and
- * routing the session through the ViewModel would buy nothing but a second copy of its state.
- *
- * **All this does is open and close the session.** What plays, and where it starts from, is
- * `CastQueue`'s - it hands the current item over as the cast begins and follows the queue from then
- * on. Issuing a `PLAY_MEDIA` from here as well would make two writers of it and restart the track
- * every time this screen was composed.
- *
- * Absent entirely when Cast is not installed. An icon that only ever opened a store listing would be
- * an advertisement in the middle of a transport bar.
- */
 @Composable
-private fun CastButton(state: NowPlayingUiState) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val castState by CastPlayback.state.collectAsState()
-    val growing by CastPlayback.growing.collectAsState()
-
-    val supported = remember { CastPlayback.support(context) == CastClient.Support.READY }
-    if (!supported) return
-
-    val song = state.song
-
-    val picker = rememberLauncherForActivityResult(CastPickerContract()) { connected ->
-        if (!connected) return@rememberLauncherForActivityResult
-        scope.launch { CastPlayback.open(context) }
-    }
-
-    when (castState) {
-        is CastPlayback.State.Casting -> IconButton(onClick = { CastPlayback.close() }) {
-            // A track still being encoded is the window in which seeking does not work and in which a
-            // failure can still appear, so it is worth showing even though playback has started.
-            if (growing != null) {
-                Text("\u2026")
-            } else {
-                IconCastConnected(tint = MaterialTheme.colorScheme.primary)
-            }
-        }
-        CastPlayback.State.Connecting -> IconButton(onClick = {}, enabled = false) {
-            Text("\u2026")
-        }
-        CastPlayback.State.Idle -> IconButton(
-            onClick = { picker.launch(Unit) },
-            // Nothing loaded means nothing to send, and a button that silently did nothing would be
-            // worse than one that is plainly unavailable.
-            enabled = song != null,
+private fun ExpandedSidePane(
+    showLyrics: Boolean,
+    onShowLyricsChange: (Boolean) -> Unit,
+    lyrics: Lyrics,
+    currentIndex: Int,
+    queue: @Composable (Modifier) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.fillMaxSize()) {
+        SingleChoiceSegmentedButtonRow(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = paneContentMargin(), vertical = Spacing.sm),
         ) {
-            IconCast()
+            SegmentedButton(
+                selected = !showLyrics,
+                onClick = { onShowLyricsChange(false) },
+                shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                label = { Text(stringResource(R.string.label_queue)) },
+            )
+            SegmentedButton(
+                selected = showLyrics,
+                onClick = { onShowLyricsChange(true) },
+                shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                label = { Text(stringResource(R.string.label_lyrics)) },
+            )
+        }
+        if (showLyrics) {
+            LyricsView(
+                lyrics = lyrics,
+                currentIndex = currentIndex,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            )
+        } else {
+            queue(Modifier.weight(1f).fillMaxWidth())
         }
     }
 }

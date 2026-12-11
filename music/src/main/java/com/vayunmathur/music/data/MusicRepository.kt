@@ -10,9 +10,12 @@ import com.vayunmathur.music.platform.getAudioYear
 import com.vayunmathur.music.platform.getRealAudioDuration
 import com.vayunmathur.music.platform.getSongs
 import androidx.core.net.toUri
+import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -61,7 +64,17 @@ class MusicRepository private constructor(context: Context) :
         // away - but playlists live here, and the first read pays a SQLCipher key derivation. Left
         // to itself that bill landed on whoever opened the playlists tab. Starting it here overlaps
         // it with the MediaStore scan the caller is about to run.
-        warmScope.launch { runCatching { playlistDao.getAll() } }
+        warmScope.launch {
+            try {
+                runCatching { playlistDao.getAll() }
+                    .onFailure { error ->
+                        if (error is CancellationException) throw error
+                        Log.status(TAG, "Database warm-up failed: ${error.message}")
+                    }
+            } finally {
+                warmScope.cancel()
+            }
+        }
     }
 
     // ------------------------------------------------------------------
@@ -310,6 +323,7 @@ class MusicRepository private constructor(context: Context) :
 
     /** Shared constants and helpers for MusicRepository. */
     companion object {
+        private const val TAG = "MusicRepository"
         private const val STALE_DELETE_BATCH = 900
         private const val TAG_CACHE_UPSERT_BATCH = 200
         @Volatile private var instance: MusicRepository? = null

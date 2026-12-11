@@ -37,6 +37,7 @@ class WearMusicStore internal constructor(
     private val persistExecutor: Executor = defaultPersistExecutor,
 ) {
 
+    /** Process-wide store access and persistence executor. */
     companion object {
         private const val TAG = "WearMusicStore"
 
@@ -169,19 +170,38 @@ class WearMusicStore internal constructor(
         }
     }
 
-    private fun loadPages(): Map<WearPageId, WearPageSnapshot> = runCatching {
-        WearMusicProtocol.json.decodeFromString<List<WearPageSnapshot>>(pagesFile.readText())
-            .filter { it.page.key != WearPageKey.SEARCH }
-            .associateBy { it.page }
-    }.getOrDefault(emptyMap())
+    private fun loadPages(): Map<WearPageId, WearPageSnapshot> {
+        if (!pagesFile.exists()) return emptyMap()
+        return runCatching {
+            WearMusicProtocol.json
+                .decodeFromString<List<WearPageSnapshot>>(pagesFile.readText())
+                .filter { it.page.key != WearPageKey.SEARCH }
+                .associateBy { it.page }
+        }.onFailure { error ->
+            Log.error(TAG, "Corrupt ${pagesFile.name}; recovering with empty cache", error)
+            runCatching { pagesFile.delete() }
+        }.getOrDefault(emptyMap())
+    }
 
-    private fun loadPlayback(): WearPlaybackState = runCatching {
-        WearMusicProtocol.json.decodeFromString<WearPlaybackState>(playbackFile.readText())
-    }.getOrDefault(WearPlaybackState())
+    private fun loadPlayback(): WearPlaybackState {
+        if (!playbackFile.exists()) return WearPlaybackState()
+        return runCatching {
+            WearMusicProtocol.json.decodeFromString<WearPlaybackState>(playbackFile.readText())
+        }.onFailure { error ->
+            Log.error(TAG, "Corrupt ${playbackFile.name}; recovering with default state", error)
+            runCatching { playbackFile.delete() }
+        }.getOrDefault(WearPlaybackState())
+    }
 
-    private fun loadOps(): List<WearMusicOp> = runCatching {
-        WearMusicProtocol.json.decodeFromString<List<WearMusicOp>>(opsFile.readText())
-    }.getOrDefault(emptyList())
+    private fun loadOps(): List<WearMusicOp> {
+        if (!opsFile.exists()) return emptyList()
+        return runCatching {
+            WearMusicProtocol.json.decodeFromString<List<WearMusicOp>>(opsFile.readText())
+        }.onFailure { error ->
+            Log.error(TAG, "Corrupt ${opsFile.name}; recovering with empty pending ops", error)
+            runCatching { opsFile.delete() }
+        }.getOrDefault(emptyList())
+    }
 }
 
 /**

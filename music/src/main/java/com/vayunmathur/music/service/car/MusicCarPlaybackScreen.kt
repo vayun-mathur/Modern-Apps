@@ -14,6 +14,7 @@ import androidx.car.app.model.Template
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.media3.common.Player
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.music.platform.togglePlayerPlayback
 
 /**
@@ -89,7 +90,7 @@ class MusicCarPlaybackScreen(
                         androidx.car.app.media.model.MediaPlaybackStyle.Builder()
                             .build()
                     )
-                }
+                }.onFailure { Log.status("MusicCarPlaybackScreen", "MediaPlaybackStyle unavailable", it) }
             }
             return builder.build()
         }

@@ -18,6 +18,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
@@ -56,11 +60,18 @@ fun PlaylistDetailContent(
     bottomBar: @Composable () -> Unit,
     onNavigateBack: () -> Unit,
 ) {
+    val deletePlaylistDesc = stringResource(R.string.dialog_delete_playlist)
+    val renamePlaylistLabel = stringResource(R.string.dialog_rename_playlist)
+    val removeTrackDesc = stringResource(R.string.a11y_remove_from_playlist)
+
     DetailLazyColumn(
         title = {},
         onNavigateBack = onNavigateBack,
         actions = {
-            IconButton(onClick = onDeleteRequest) {
+            IconButton(
+                onClick = onDeleteRequest,
+                modifier = Modifier.semantics { contentDescription = deletePlaylistDesc },
+            ) {
                 IconDelete()
             }
         },
@@ -94,7 +105,9 @@ fun PlaylistDetailContent(
                         style = MaterialTheme.typography.titleLarge,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.clickable { onRenameRequest() }
+                        modifier = Modifier
+                            .semantics { heading() }
+                            .clickable(role = Role.Button, onClickLabel = renamePlaylistLabel) { onRenameRequest() }
                             .sharedText("music-playlist-name-${playlist.id}"),
                     )
                 }, Modifier, { Text(stringResource(R.string.label_playlist)) }, {
@@ -123,7 +136,10 @@ fun PlaylistDetailContent(
                     }
                 } else null,
                 trailing = {
-                    IconButton({ onRemoveTrack(music) }) {
+                    IconButton(
+                        onClick = { onRemoveTrack(music) },
+                        modifier = Modifier.semantics { contentDescription = removeTrackDesc },
+                    ) {
                         IconClose()
                     }
                 },

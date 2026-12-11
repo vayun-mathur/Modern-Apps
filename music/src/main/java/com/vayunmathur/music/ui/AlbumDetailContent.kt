@@ -19,6 +19,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -82,12 +85,13 @@ fun AlbumDetailContent(
                             style = MaterialTheme.typography.titleLarge,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.sharedText("music-album-title-${state.albumId}"),
+                            modifier = Modifier.semantics { heading() }.sharedText("music-album-title-${state.albumId}"),
                         )
                     }, Modifier, { Text(stringResource(R.string.label_album)) }, {
                         Column {
                             if (state.artistName.isNotEmpty()) {
                                 val artistId = state.artistId
+                                val openArtistLabel = stringResource(R.string.a11y_open_artist)
                                 Text(
                                     state.artistName,
                                     color = if (artistId != null) MaterialTheme.colorScheme.primary
@@ -99,7 +103,9 @@ fun AlbumDetailContent(
                                     // the way out to the artist page it is the artist's name. It
                                     // cannot carry both keys at once.
                                     modifier = (if (artistId != null) {
-                                        Modifier.clickable { backStack.add(Route.ArtistDetail(artistId)) }
+                                        Modifier.clickable(role = Role.Button, onClickLabel = openArtistLabel) {
+                                            backStack.add(Route.ArtistDetail(artistId))
+                                        }
                                     } else {
                                         Modifier
                                     }).then(
@@ -142,7 +148,8 @@ fun AlbumDetailContent(
                         text = stringResource(R.string.label_songs),
                         color = MaterialTheme.colorScheme.onSurface,
                         fontSize = 18.sp,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.semantics { heading() },
                     )
                 }
             }

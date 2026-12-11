@@ -2,14 +2,13 @@ package com.vayunmathur.music.sync
 
 import android.content.Context
 import androidx.media3.common.Player
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.ManyManyMatching
 import com.vayunmathur.library.wearlink.WearLinkListener
 import com.vayunmathur.library.wearlink.WearLinkState
 import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
 import com.vayunmathur.library.wearlink.conduit.OpenOnPhoneLauncher
 import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
-import com.vayunmathur.library.wearlink.music.WearAlbum
-import com.vayunmathur.library.wearlink.music.WearArtist
 import com.vayunmathur.library.wearlink.music.WearMusicOp
 import com.vayunmathur.library.wearlink.music.WearMusicProtocol
 import com.vayunmathur.library.wearlink.music.WearOpKind
@@ -18,12 +17,9 @@ import com.vayunmathur.library.wearlink.music.WearPageKey
 import com.vayunmathur.library.wearlink.music.WearPageRequest
 import com.vayunmathur.library.wearlink.music.WearPageSnapshot
 import com.vayunmathur.library.wearlink.music.WearPlaybackState
-import com.vayunmathur.library.wearlink.music.WearPlaylist
 import com.vayunmathur.library.wearlink.music.WearSearchRequest
 import com.vayunmathur.library.wearlink.music.WearTrack
 import com.vayunmathur.library.wearlink.music.capWearTrack
-import com.vayunmathur.library.wearlink.music.effectiveWearPageCursor
-import com.vayunmathur.library.wearlink.music.paginateWearPage
 import com.vayunmathur.music.MainActivity
 import com.vayunmathur.music.data.Music
 import com.vayunmathur.music.data.MusicRepository
@@ -31,7 +27,6 @@ import com.vayunmathur.music.data.Playlist
 import com.vayunmathur.music.data.TYPE_MUSIC_PLAYLIST
 import com.vayunmathur.music.platform.FormFactor
 import com.vayunmathur.music.platform.PlaybackManager
-import com.vayunmathur.music.platform.PlaybackSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -58,6 +53,7 @@ import java.util.concurrent.atomic.AtomicLong
  * state republishes on conduit `Connected`.
  */
 object WearMusicSync {
+    private const val TAG = "WearMusicSync"
     private const val PLAYER_READY_TIMEOUT_MS = 5_000L
     private const val SYNC_TRIGGER_TIMEOUT_MS = 6_000L
     private const val QUEUE_WINDOW_LEAD = 5
@@ -98,6 +94,7 @@ object WearMusicSync {
                         WearMusicProtocol.PAGE_REQUEST_PATH -> runCatching {
                             WearMusicProtocol.json.decodeFromString<WearPageRequest>(text)
                         }.onSuccess { scope.launch { publishPage(appContext, it) } }
+                            .onFailure { Log.status(TAG, "ignoring malformed page request: ${it.message}") }
                         WearMusicProtocol.SEARCH_REQUEST_PATH -> runCatching {
                             WearMusicProtocol.json.decodeFromString<WearSearchRequest>(text)
                         }.onSuccess { req ->
@@ -107,10 +104,11 @@ object WearMusicSync {
                                     WearPageRequest(WearPageId(WearPageKey.SEARCH, query = req.query), req.cursor),
                                 )
                             }
-                        }
+                        }.onFailure { Log.status(TAG, "ignoring malformed search request: ${it.message}") }
                         WearMusicProtocol.OP_PATH -> runCatching {
                             WearMusicProtocol.json.decodeFromString<WearMusicOp>(text)
                         }.onSuccess { op -> scope.launch { executeOp(appContext, op) } }
+                            .onFailure { Log.status(TAG, "ignoring malformed wear op: ${it.message}") }
                     }
                 }
             }
@@ -175,13 +173,12 @@ object WearMusicSync {
         }
         val trackId = base.trackId
         if (base.album.isNotEmpty() || trackId == null) return base
-        val lookedUpAlbum = try {
+        val lookedUpAlbum = runCatching {
             MusicRepository.get(context).getAllMusic().firstOrNull { it.id == trackId }?.album.orEmpty()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: RuntimeException) {
-            ""
-        }
+        }.onFailure { error ->
+            if (error is CancellationException) throw error
+            Log.status(TAG, "album lookup failed for track $trackId: ${error.message}")
+        }.getOrDefault("")
         return if (lookedUpAlbum.isNotEmpty()) {
             base.copy(album = lookedUpAlbum.take(WearMusicProtocol.MAX_NAME_CHARS))
         } else {
@@ -250,106 +247,8 @@ object WearMusicSync {
     }
 
     /** Builds one bounded page from the phone library; ordering matches the phone tabs. */
-    suspend fun buildPage(context: Context, request: WearPageRequest): WearPageSnapshot {
-        val repo = MusicRepository.get(context)
-        val allTracks = repo.getAllMusic()
-        val gen = nextGeneration()
-        fun tracksPage(tracks: List<Music>): WearPageSnapshot {
-            val (slice, next) = paginateWearPage(tracks.map { it.toWear() }, request.cursor)
-            return WearPageSnapshot(
-                page = request.page,
-                generation = gen,
-                tracks = slice.map(::capWearTrack),
-                nextCursor = next,
-                totalCount = tracks.size,
-                cursor = effectiveWearPageCursor(tracks.size, request.cursor),
-            )
-        }
-        return when (request.page.key) {
-            WearPageKey.HOME, WearPageKey.TRACKS -> tracksPage(allTracks)
-            WearPageKey.ALBUMS -> {
-                val albums = repo.getAllAlbums()
-                val tracksByAlbum = allTracks.groupBy { it.albumId }
-                val wearAlbums = albums.map { album ->
-                    val albumTracks = tracksByAlbum[album.id].orEmpty()
-                    WearAlbum(
-                        id = album.id,
-                        name = album.name.take(WearMusicProtocol.MAX_NAME_CHARS),
-                        artistName = wearAlbumArtistName(albumTracks).take(WearMusicProtocol.MAX_NAME_CHARS),
-                        trackCount = albumTracks.size,
-                    )
-                }
-                val (slice, next) = paginateWearPage(wearAlbums, request.cursor)
-                WearPageSnapshot(
-                    page = request.page,
-                    generation = gen,
-                    albums = slice,
-                    nextCursor = next,
-                    totalCount = wearAlbums.size,
-                    cursor = effectiveWearPageCursor(wearAlbums.size, request.cursor),
-                )
-            }
-            WearPageKey.ARTISTS -> {
-                val artists = repo.getAllArtists()
-                val albumCountsByArtist = allTracks.groupBy { it.artistId }
-                    .mapValues { (_, songs) -> songs.map { it.albumId }.distinct().size }
-                val wearArtists = artists.map { artist ->
-                    WearArtist(
-                        id = artist.id,
-                        name = artist.name.take(WearMusicProtocol.MAX_NAME_CHARS),
-                        albumCount = albumCountsByArtist[artist.id] ?: 0,
-                    )
-                }
-                val (slice, next) = paginateWearPage(wearArtists, request.cursor)
-                WearPageSnapshot(
-                    page = request.page,
-                    generation = gen,
-                    artists = slice,
-                    nextCursor = next,
-                    totalCount = wearArtists.size,
-                    cursor = effectiveWearPageCursor(wearArtists.size, request.cursor),
-                )
-            }
-            WearPageKey.PLAYLISTS -> {
-                val playlists = repo.getAllPlaylists()
-                val liveTrackIds = allTracks.mapTo(HashSet()) { it.id }
-                val wearPlaylists = playlists.map { playlist ->
-                    WearPlaylist(
-                        id = playlist.id,
-                        name = playlist.name.take(WearMusicProtocol.MAX_NAME_CHARS),
-                        trackCount = repo.getFromRight(playlist.id, TYPE_MUSIC_PLAYLIST).count { it in liveTrackIds },
-                    )
-                }
-                val (slice, next) = paginateWearPage(wearPlaylists, request.cursor)
-                WearPageSnapshot(
-                    page = request.page,
-                    generation = gen,
-                    playlists = slice,
-                    nextCursor = next,
-                    totalCount = wearPlaylists.size,
-                    cursor = effectiveWearPageCursor(wearPlaylists.size, request.cursor),
-                )
-            }
-            WearPageKey.ALBUM_DETAIL -> tracksPage(wearAlbumTracks(allTracks, request.page.entityId))
-            WearPageKey.ARTIST_DETAIL -> tracksPage(allTracks.filter { it.artistId == request.page.entityId })
-            WearPageKey.PLAYLIST_DETAIL -> {
-                val ids = repo.getFromRight(request.page.entityId, TYPE_MUSIC_PLAYLIST)
-                val byId = allTracks.associateBy { it.id }
-                tracksPage(ids.mapNotNull { byId[it] })
-            }
-            WearPageKey.SEARCH -> {
-                val q = request.page.query.lowercase()
-                tracksPage(
-                    allTracks.filter {
-                        q.isEmpty() || it.title.lowercase().contains(q) ||
-                            it.artist.lowercase().contains(q) || it.album.lowercase().contains(q)
-                    },
-                )
-            }
-            WearPageKey.QUEUE, WearPageKey.NOW_PLAYING, WearPageKey.SETTINGS ->
-                WearPageSnapshot(request.page, gen, totalCount = 0)
-        }
-    }
+    suspend fun buildPage(context: Context, request: WearPageRequest): WearPageSnapshot =
+        buildWearLibraryPage(MusicRepository.get(context), request, nextGeneration())
 
     /** Executes one watch op in the phone playback service / library. */
     suspend fun executeOp(
@@ -492,16 +391,18 @@ object WearMusicSync {
             emptyList<Music>() to ""
         }
 
-        dispatchPlaybackOp(
-            op = op,
-            player = readyPlayer,
-            controller = controller,
-            allTracks = allTracks,
-            byId = byId,
-            albumName = albumName,
-            artistName = artistName,
-            playlistTracks = playlistTracksAndName.first,
-            playlistName = playlistTracksAndName.second,
+        dispatchWearPlaybackOp(
+            PlaybackOpPayload(
+                op = op,
+                player = readyPlayer,
+                controller = controller,
+                allTracks = allTracks,
+                byId = byId,
+                albumName = albumName,
+                artistName = artistName,
+                playlistTracks = playlistTracksAndName.first,
+                playlistName = playlistTracksAndName.second,
+            ),
             mainDispatcher = mainDispatcher,
         )
         return true
@@ -514,89 +415,6 @@ object WearMusicSync {
         WearOpKind.PLAY_ARTIST,
         WearOpKind.PLAY_PLAYLIST,
     )
-
-    private suspend fun dispatchPlaybackOp(
-        op: WearMusicOp,
-        player: Player,
-        controller: WearPlaybackController,
-        allTracks: List<Music>,
-        byId: Map<Long, Music>,
-        albumName: String,
-        artistName: String,
-        playlistTracks: List<Music>,
-        playlistName: String,
-        mainDispatcher: CoroutineDispatcher,
-    ) = withContext(mainDispatcher) {
-        when (op.kind) {
-            WearOpKind.PLAY_TRACKS -> {
-                val (tracks, startIndex) = resolvePlayTracks(op.trackIds, op.startIndex, byId)
-                if (tracks.isNotEmpty()) {
-                    controller.playSong(
-                        tracks,
-                        startIndex,
-                        sourceId = op.sourceId.ifBlank { null },
-                        sourceName = op.sourceName.ifBlank { null },
-                    )
-                }
-            }
-            WearOpKind.PLAY_SHUFFLED -> {
-                val tracks = op.trackIds.mapNotNull { byId[it] }
-                if (tracks.isNotEmpty()) {
-                    controller.playShuffled(
-                        tracks,
-                        sourceId = op.sourceId.ifBlank { null },
-                        sourceName = op.sourceName.ifBlank { null },
-                    )
-                }
-            }
-            WearOpKind.TOGGLE_PLAY_PAUSE -> controller.togglePlayPause()
-            WearOpKind.SEEK -> {
-                val duration = player.duration
-                val target = op.positionMs.coerceAtLeast(0L)
-                    .let { pos -> if (duration > 0L) pos.coerceAtMost(duration) else pos }
-                controller.seekTo(target)
-            }
-            WearOpKind.SKIP_NEXT -> controller.skipNext()
-            WearOpKind.SKIP_PREVIOUS -> controller.skipPrevious()
-            WearOpKind.TOGGLE_SHUFFLE -> controller.toggleShuffle()
-            WearOpKind.CYCLE_REPEAT -> controller.toggleRepeat()
-            WearOpKind.PLAY_ALBUM -> {
-                val tracks = wearAlbumTracks(allTracks, op.entityId)
-                if (tracks.isNotEmpty()) {
-                    controller.playSong(
-                        tracks,
-                        0,
-                        sourceId = PlaybackSource.Album(op.entityId).id,
-                        sourceName = albumName.ifBlank { null },
-                    )
-                }
-            }
-            WearOpKind.PLAY_ARTIST -> {
-                val tracks = allTracks.filter { it.artistId == op.entityId }
-                if (tracks.isNotEmpty()) {
-                    controller.playSong(
-                        tracks,
-                        0,
-                        sourceId = PlaybackSource.Artist(op.entityId).id,
-                        sourceName = artistName.ifBlank { null },
-                    )
-                }
-            }
-            WearOpKind.PLAY_PLAYLIST -> {
-                if (playlistTracks.isNotEmpty()) {
-                    controller.playSong(
-                        playlistTracks,
-                        0,
-                        sourceId = PlaybackSource.Playlist(op.entityId).id,
-                        sourceName = playlistName.ifBlank { null },
-                    )
-                }
-            }
-            WearOpKind.ADD_TO_QUEUE,
-            WearOpKind.ADD_TO_PLAYLIST,
-            WearOpKind.CREATE_PLAYLIST -> Unit
-        }
-    }
 
     /**
      * Resolves a watch `PLAY_TRACKS` op against the current phone library while
@@ -711,9 +529,6 @@ object WearMusicSync {
         val relativeIndex = if (currentIndex in windowStart until windowEnd) currentIndex - windowStart else -1
         return tracks to relativeIndex
     }
-
-    private fun Music.toWear(): WearTrack =
-        WearTrack(id = id, title = title, artist = artist, album = album, durationMs = duration)
 }
 
 /** Thin transport seam over [PlaybackManager] so op execution is unit-testable off Android. */

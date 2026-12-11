@@ -3,12 +3,15 @@ package com.vayunmathur.music.sync
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
 import com.vayunmathur.library.wearlink.conduit.ConduitSync
 import com.vayunmathur.library.wearlink.music.WearMusicProtocol
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 /**
@@ -60,9 +63,14 @@ class ConduitSyncTriggerReceiver : BroadcastReceiver() {
                 val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
                 scope.launch {
                     try {
-                        WearMusicSync.triggerPushAndWait(appContext)
+                        runCatching { WearMusicSync.triggerPushAndWait(appContext) }
+                            .onFailure { error ->
+                                if (error is CancellationException) throw error
+                                Log.error("ConduitSyncTriggerReceiver", "Triggered music sync push failed", error)
+                            }
                     } finally {
                         pending.finish()
+                        scope.cancel()
                     }
                 }
             }

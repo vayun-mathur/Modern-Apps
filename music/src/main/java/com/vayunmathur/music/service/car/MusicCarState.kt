@@ -1,6 +1,7 @@
 package com.vayunmathur.music.service.car
 
 import androidx.media3.session.MediaController
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.music.service.MusicLibraryTree
 
 /**
@@ -35,6 +36,7 @@ class MusicCarState(
         val current = observers.toList()
         for (observer in current) {
             runCatching { observer() }
+                .onFailure { Log.status("MusicCarState", "Car state observer failed", it) }
         }
     }
 }

@@ -23,6 +23,7 @@ import androidx.core.graphics.drawable.IconCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.media3.common.MediaItem
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.music.R
 import com.vayunmathur.music.service.MusicLibraryTree
 
@@ -50,6 +51,7 @@ class MusicCarBrowseScreen(
 ) : Screen(carContext) {
 
     private companion object {
+        const val TAG = "MusicCarBrowseScreen"
         const val MIN_API_TABS = 6
         const val MIN_API_SECTIONED = 8
         const val MIN_API_CHIPS = 9
@@ -71,10 +73,12 @@ class MusicCarBrowseScreen(
         // list when the host is too old for tabs.
         if (nodeId == MusicLibraryTree.ROOT && carContext.getCarAppApiLevel() >= MIN_API_TABS) {
             runCatching { return tabTemplate() }
+                .onFailure { Log.status(TAG, "TabTemplate unavailable; falling back", it) }
         }
         // API 8+: sectioned content with a real section header per grouping.
         if (carContext.getCarAppApiLevel() >= MIN_API_SECTIONED) {
             runCatching { return sectionedTemplate() }
+                .onFailure { Log.status(TAG, "SectionedItemTemplate unavailable; falling back", it) }
         }
         return legacyListTemplate()
     }
@@ -147,6 +151,7 @@ class MusicCarBrowseScreen(
         // Chips are for exactly this: compact filter/trigger actions.
         if (carContext.getCarAppApiLevel() >= MIN_API_CHIPS) {
             runCatching { builder.addSection(quickActionChips()) }
+                .onFailure { Log.status(TAG, "ChipSection unavailable; skipping quick actions", it) }
         }
         return builder
             .addSection(contentSection(nodeId, title, tree.children(nodeId)))
@@ -240,7 +245,9 @@ class MusicCarBrowseScreen(
     /** A [CarIcon] for the item's cover art, falling back to the app icon. */
     private fun artIcon(item: MediaItem): CarIcon {
         val fromArt = item.mediaMetadata.artworkUri?.let { uri ->
-            runCatching { IconCompat.createWithContentUri(uri) }.getOrNull()
+            runCatching { IconCompat.createWithContentUri(uri) }
+                .onFailure { Log.status(TAG, "Album art content URI icon failed", it) }
+                .getOrNull()
         }
         return CarIcon.Builder(
             fromArt ?: IconCompat.createWithResource(carContext, R.drawable.car_sample_album_art),

@@ -57,7 +57,7 @@ internal fun WearArtistListContent(
     ScalingLazyColumn(state = rememberScalingLazyListState()) {
         item { WearTitle(stringResource(R.string.wear_artists)) }
         if (snapshot == null) {
-            item { WearNote(wearWaitingNote(linkState)) }
+            item { WearNote(wearWaitingNote(linkState), isLiveStatus = true) }
         } else if (snapshot.artists.isEmpty()) {
             item { WearNote(stringResource(R.string.wear_empty)) }
         } else {

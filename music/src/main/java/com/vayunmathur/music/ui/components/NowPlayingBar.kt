@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.IconButton
@@ -24,6 +25,7 @@ import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.sharedContainer
 import com.vayunmathur.library.util.sharedText
+import com.vayunmathur.music.R
 import com.vayunmathur.music.platform.AlbumArt
 
 /**
@@ -55,8 +57,9 @@ fun NowPlayingBar(
     fun keyed(slot: String): Modifier =
         if (!owsSharedKeys || songId == null) Modifier else Modifier.sharedText("music-song-$slot-$songId")
 
+    val openNowPlayingLabel = stringResource(R.string.a11y_open_now_playing)
     Surface(
-        modifier = modifier.fillMaxWidth().clickable(onClick = onOpen),
+        modifier = modifier.fillMaxWidth().clickable(onClickLabel = openNowPlayingLabel, onClick = onOpen),
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Row(

@@ -9,6 +9,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaConstants
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.ManyManyMatching
 import com.vayunmathur.music.data.Album
 import com.vayunmathur.music.data.Artist
@@ -68,7 +69,9 @@ class MusicLibraryTree(context: Context) {
                 // JVM) must leave the tree empty, not escape as an
                 // uncaught exception on Dispatchers.Default that then
                 // poisons unrelated coroutines/tests sharing the process.
-                .catch { }
+                .catch { error ->
+                    Log.error("MusicLibraryTree", "Library snapshot observation failed", error)
+                }
                 .collect { snap ->
                     songs = snap.songs
                     albums = snap.albums

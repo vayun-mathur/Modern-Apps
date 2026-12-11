@@ -319,82 +319,50 @@ class WearMusicSyncTest {
         val playlists = mutableListOf<Playlist>()
         val published = mutableListOf<WearPageRequest>()
         val dedupe = WearOpDeduplicator()
-
-        // Blank playlist rejected cleanly.
-        assertFalse(
+        suspend fun runCreate(op: WearMusicOp): Boolean =
             WearMusicSync.executeLibraryOp(
-                op = WearMusicOp(WearOpKind.CREATE_PLAYLIST, text = "   ", opId = "blank"),
+                op = op,
                 deduplicator = dedupe,
                 getPlaylists = { playlists.toList() },
                 createPlaylist = { playlists += Playlist(id = playlists.size + 1L, name = it) },
                 addTrackToPlaylist = { _, _ -> },
                 publishPageRequest = { published += it },
-            ),
-        )
+            )
+
+        // Blank playlist rejected cleanly.
+        assertFalse(runCreate(WearMusicOp(WearOpKind.CREATE_PLAYLIST, text = "   ", opId = "blank")))
         assertTrue(playlists.isEmpty())
         assertTrue(published.isEmpty())
 
-        // First CREATE_PLAYLIST creates once and publishes PLAYLISTS.
+        // First CREATE_PLAYLIST creates once and publishes PLAYLISTS; replays do not duplicate.
         val createOp = WearMusicOp(WearOpKind.CREATE_PLAYLIST, text = "Evening Run", opId = "create-1")
-        assertTrue(
-            WearMusicSync.executeLibraryOp(
-                op = createOp,
-                deduplicator = dedupe,
-                getPlaylists = { playlists.toList() },
-                createPlaylist = { playlists += Playlist(id = playlists.size + 1L, name = it) },
-                addTrackToPlaylist = { _, _ -> },
-                publishPageRequest = { published += it },
-            ),
-        )
-        // Reconnect replay with same opId does not duplicate playlist, still republishes snapshot.
-        assertTrue(
-            WearMusicSync.executeLibraryOp(
-                op = createOp,
-                deduplicator = dedupe,
-                getPlaylists = { playlists.toList() },
-                createPlaylist = { playlists += Playlist(id = playlists.size + 1L, name = it) },
-                addTrackToPlaylist = { _, _ -> },
-                publishPageRequest = { published += it },
-            ),
-        )
-        // Legacy watch replay without opId also does not duplicate same name.
-        assertTrue(
-            WearMusicSync.executeLibraryOp(
-                op = WearMusicOp(WearOpKind.CREATE_PLAYLIST, text = "Evening Run"),
-                deduplicator = dedupe,
-                getPlaylists = { playlists.toList() },
-                createPlaylist = { playlists += Playlist(id = playlists.size + 1L, name = it) },
-                addTrackToPlaylist = { _, _ -> },
-                publishPageRequest = { published += it },
-            ),
-        )
+        assertTrue(runCreate(createOp))
+        assertTrue(runCreate(createOp))
+        assertTrue(runCreate(WearMusicOp(WearOpKind.CREATE_PLAYLIST, text = "Evening Run")))
         assertEquals(listOf("Evening Run"), playlists.map { it.name })
         assertEquals(3, published.size)
         assertTrue(published.all { it.page == WearPageId(WearPageKey.PLAYLISTS) })
+    }
 
-        // ADD_TO_PLAYLIST deduplicates by opId and publishes PLAYLIST_DETAIL.
+    @Test
+    fun executeLibraryOpDeduplicatesAddToPlaylistAndPublishesDetail() = runBlocking {
+        val published = mutableListOf<WearPageRequest>()
         val added = mutableListOf<Pair<Long, Long>>()
+        val dedupe = WearOpDeduplicator()
         val addOp = WearMusicOp(WearOpKind.ADD_TO_PLAYLIST, trackIds = listOf(7L), entityId = 1L, opId = "add-1")
-        assertTrue(
+
+        suspend fun runAdd(): Boolean =
             WearMusicSync.executeLibraryOp(
                 op = addOp,
                 deduplicator = dedupe,
-                getPlaylists = { playlists.toList() },
+                getPlaylists = { emptyList() },
                 createPlaylist = {},
                 addTrackToPlaylist = { t, p -> added += t to p },
                 publishPageRequest = { published += it },
-            ),
-        )
-        assertTrue(
-            WearMusicSync.executeLibraryOp(
-                op = addOp,
-                deduplicator = dedupe,
-                getPlaylists = { playlists.toList() },
-                createPlaylist = {},
-                addTrackToPlaylist = { t, p -> added += t to p },
-                publishPageRequest = { published += it },
-            ),
-        )
+            )
+
+        assertTrue(runAdd())
+        assertTrue(runAdd())
         assertEquals(listOf(7L to 1L), added)
         assertEquals(WearPageId(WearPageKey.PLAYLIST_DETAIL, entityId = 1L), published.last().page)
     }

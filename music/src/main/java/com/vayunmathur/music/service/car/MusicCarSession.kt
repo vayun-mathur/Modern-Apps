@@ -9,6 +9,7 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.music.service.MusicLibraryTree
 import com.vayunmathur.music.service.PlaybackService
 
@@ -38,7 +39,9 @@ class MusicCarSession : Session() {
         future.addListener(
             {
                 if (destroyed) return@addListener
-                state.controller = runCatching { future.get() }.getOrNull()
+                state.controller = runCatching { future.get() }
+                    .onFailure { Log.error("MusicCarSession", "MediaController connection failed", it) }
+                    .getOrNull()
                 state.notifyChanged()
             },
             ContextCompat.getMainExecutor(carContext),
@@ -68,7 +71,7 @@ class MusicCarSession : Session() {
                 carContext.getCarService(
                     androidx.car.app.ScreenManager::class.java
                 ).push(MusicCarPlaybackScreen(carContext, state))
-            }
+            }.onFailure { Log.status("MusicCarSession", "Failed to open car playback screen", it) }
         }
     }
 }

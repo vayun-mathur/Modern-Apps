@@ -21,7 +21,9 @@ import androidx.media3.session.SessionResult
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.music.MainActivity
+import com.vayunmathur.music.intents.AudioPreviewUriValidator
 import com.vayunmathur.music.platform.FormFactor
 import com.vayunmathur.music.platform.nextRepeatMode
 
@@ -199,18 +201,20 @@ class PlaybackService : MediaLibraryService() {
             customCommand: SessionCommand,
             args: Bundle
         ): ListenableFuture<SessionResult> {
-
-            when (customCommand.customAction) {
+            val result = when (customCommand.customAction) {
                 ACTION_SHUFFLE -> {
                     session.player.shuffleModeEnabled = !session.player.shuffleModeEnabled
                     updateNotificationButtons() // Redraw notification with new icon
+                    SessionResult(SessionResult.RESULT_SUCCESS)
                 }
                 ACTION_REPEAT -> {
                     session.player.repeatMode = nextRepeatMode(session.player.repeatMode)
                     updateNotificationButtons() // Redraw notification with new icon
+                    SessionResult(SessionResult.RESULT_SUCCESS)
                 }
+                else -> SessionResult(SessionError.ERROR_NOT_SUPPORTED)
             }
-            return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+            return Futures.immediateFuture(result)
         }
 
         // ── Android Auto browse tree ──────────────────────────────────────────
@@ -280,12 +284,26 @@ class PlaybackService : MediaLibraryService() {
             controller: MediaSession.ControllerInfo,
             mediaItems: MutableList<MediaItem>
         ): ListenableFuture<MutableList<MediaItem>> {
+            val samePackage = controller.packageName == packageName
             val resolved = mutableListOf<MediaItem>()
             for (item in mediaItems) {
                 val query = item.requestMetadata.searchQuery
+                val localUri = item.localConfiguration?.uri
                 when {
                     !query.isNullOrBlank() -> resolved.addAll(libraryTree.searchPlayableSongs(query))
-                    item.localConfiguration != null -> resolved.add(item) // already playable
+                    localUri != null -> {
+                        val allowed =
+                            samePackage ||
+                                AudioPreviewUriValidator.isSafeExternalMediaUri(this@PlaybackService, localUri)
+                        if (allowed) {
+                            resolved.add(item)
+                        } else {
+                            Log.status(
+                                "PlaybackService",
+                                "Rejected unsafe external media URI from ${controller.packageName}",
+                            )
+                        }
+                    }
                     else -> libraryTree.resolveForPlayback(item.mediaId)?.let { resolved.add(it) }
                 }
             }

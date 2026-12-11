@@ -6,6 +6,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextOverflow
@@ -59,9 +64,9 @@ fun WearMusicRoot(store: WearMusicStore, route: WearRoute, onRoute: (WearRoute) 
             onRoute,
         )
         is WearRoute.AddToPlaylist -> WearAddToPlaylistScreen(store, current.musicId, onRoute)
-        WearRoute.Queue -> WearQueueScreen(store, onRoute)
+        WearRoute.Queue -> WearQueueScreen(store)
         WearRoute.Search -> WearSearchScreen(store, onRoute)
-        WearRoute.Settings -> WearSettingsScreen(store, onRoute)
+        WearRoute.Settings -> WearSettingsScreen(store)
     }
 }
 
@@ -74,18 +79,28 @@ internal fun WearTitle(text: String) {
         textAlign = TextAlign.Center,
         maxLines = 2,
         overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).semantics { heading() },
     )
 }
 
 /** Centred body note (loading / empty / offline honesty). */
 @Composable
-internal fun WearNote(text: String) {
+internal fun WearNote(text: String, isLiveStatus: Boolean = false) {
     Text(
         text,
         style = MaterialTheme.typography.body2,
         textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 4.dp)
+                .then(
+                    if (isLiveStatus) {
+                        Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                    } else {
+                        Modifier
+                    },
+                ),
     )
 }
 
@@ -171,7 +186,7 @@ internal fun ScalingLazyListScope.wearTrackItems(
     onLoadMore: ((String) -> Unit)? = null,
 ) {
     if (snapshot == null) {
-        item { WearNote(wearWaitingNote(linkState)) }
+        item { WearNote(wearWaitingNote(linkState), isLiveStatus = true) }
         return
     }
     if (snapshot.tracks.isEmpty()) {
@@ -181,10 +196,12 @@ internal fun ScalingLazyListScope.wearTrackItems(
     val sourceId = wearPageSourceId(page)
     itemsIndexed(snapshot.tracks, key = { index, track -> "$index:${track.id}" }) { index, track ->
         val unknownArtist = stringResource(R.string.unknown_artist)
+        val playingLabel = stringResource(R.string.wear_playing)
+        val isCurrent = track.id == playback.trackId
         Chip(
             label = {
                 Text(
-                    (if (track.id == playback.trackId) "▶ " else "") + track.title,
+                    (if (isCurrent) "▶ " else "") + track.title,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -210,7 +227,17 @@ internal fun ScalingLazyListScope.wearTrackItems(
                 onRoute(WearRoute.NowPlaying)
             },
             colors = ChipDefaults.secondaryChipColors(),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp)
+                    .then(
+                        if (isCurrent) {
+                            Modifier.semantics { stateDescription = playingLabel }
+                        } else {
+                            Modifier
+                        },
+                    ),
         )
     }
     if (snapshot.nextCursor.isNotEmpty()) {
