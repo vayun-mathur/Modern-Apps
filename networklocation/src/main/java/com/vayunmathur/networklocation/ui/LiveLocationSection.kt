@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -21,10 +20,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Spacing
@@ -45,10 +50,19 @@ private const val TICK_MS = 1_000L
 
 private sealed interface GeocodeState {
     data object WaitingForGps : GeocodeState
+
     data object Looking : GeocodeState
-    data class Found(val address: Address, val from: Location) : GeocodeState
+
+    data class Found(
+        val address: Address,
+        val from: Location,
+    ) : GeocodeState
+
     data object NoMatch : GeocodeState
-    data class Failed(val message: String) : GeocodeState
+
+    data class Failed(
+        val message: String,
+    ) : GeocodeState
 }
 
 /**
@@ -66,14 +80,15 @@ fun LiveLocationSection(
 ) {
     val context = LocalContext.current
     var hasPermission by remember(context) { mutableStateOf(hasFineLocation(context)) }
+    val lifecycleOwner = LocalLifecycleOwner.current
     if (!LocalInspectionMode.current) {
-        val lifecycleOwner = LocalLifecycleOwner.current
         DisposableEffect(lifecycleOwner, context) {
-            val observer = LifecycleEventObserver { _, event ->
-                if (event == Lifecycle.Event.ON_RESUME) {
-                    hasPermission = hasFineLocation(context)
+            val observer =
+                LifecycleEventObserver { _, event ->
+                    if (event == Lifecycle.Event.ON_RESUME) {
+                        hasPermission = hasFineLocation(context)
+                    }
                 }
-            }
             lifecycleOwner.lifecycle.addObserver(observer)
             onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
         }
@@ -84,7 +99,10 @@ fun LiveLocationSection(
             LiveCheckHeading()
             Text(
                 stringResource(R.string.location_permission_needed),
-                modifier = Modifier.padding(top = Spacing.xs),
+                modifier =
+                    Modifier
+                        .padding(top = Spacing.xs)
+                        .semantics { liveRegion = LiveRegionMode.Polite },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -94,15 +112,18 @@ fun LiveLocationSection(
 
     val gpsFlow = remember(context) { locationUpdates(context, LocationManager.GPS_PROVIDER) }
     val networkFlow = remember(context) { locationUpdates(context, LocationManager.NETWORK_PROVIDER) }
-    val gps by gpsFlow.collectAsState(initial = null)
-    val network by networkFlow.collectAsState(initial = null)
+    val gps by gpsFlow.collectAsStateWithLifecycle(initialValue = null)
+    val network by networkFlow.collectAsStateWithLifecycle(initialValue = null)
 
-    // Fix ages are shown live, so recompose once a second.
+    // Fix ages are shown live while started; pause ticking when backgrounded.
     var now by remember { mutableLongStateOf(SystemClock.elapsedRealtimeNanos()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(TICK_MS)
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             now = SystemClock.elapsedRealtimeNanos()
+            while (true) {
+                delay(TICK_MS)
+                now = SystemClock.elapsedRealtimeNanos()
+            }
         }
     }
 
@@ -115,13 +136,14 @@ fun LiveLocationSection(
     LaunchedEffect(anchor) {
         val fix = anchor ?: return@LaunchedEffect
         geocode = GeocodeState.Looking
-        geocode = geocodeLookup(context, fix.latitude, fix.longitude).fold(
-            onSuccess = { a -> a?.let { GeocodeState.Found(it, fix) } ?: GeocodeState.NoMatch },
-            onFailure = { error ->
-                val reason = error.message?.takeIf { it.isNotBlank() } ?: error.javaClass.simpleName
-                GeocodeState.Failed(reason)
-            },
-        )
+        geocode =
+            geocodeLookup(context, fix.latitude, fix.longitude).fold(
+                onSuccess = { a -> a?.let { GeocodeState.Found(it, fix) } ?: GeocodeState.NoMatch },
+                onFailure = { error ->
+                    val reason = error.message?.takeIf { it.isNotBlank() } ?: error.javaClass.simpleName
+                    GeocodeState.Failed(reason)
+                },
+            )
     }
 
     Column(modifier) {
@@ -147,6 +169,7 @@ fun LiveLocationSection(
 private fun LiveCheckHeading() {
     Text(
         stringResource(R.string.live_check_title),
+        modifier = Modifier.semantics { heading() },
         style = MaterialTheme.typography.titleMedium,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
@@ -164,7 +187,8 @@ private fun FixCard(
     Card(
         Modifier
             .fillMaxWidth()
-            .padding(top = Spacing.md),
+            .padding(top = Spacing.md)
+            .semantics(mergeDescendants = true) {},
     ) {
         Column(Modifier.padding(Spacing.lg)) {
             Text(
@@ -190,11 +214,12 @@ private fun FixCard(
                 overflow = TextOverflow.Ellipsis,
             )
             val ageSeconds = (now - fix.elapsedRealtimeNanos).coerceAtLeast(0) / NANOS_PER_SECOND
-            val details = buildList {
-                if (fix.hasAccuracy()) add(stringResource(R.string.fix_accuracy, fix.accuracy))
-                add(formatAge(ageSeconds))
-                comparedTo?.let { add(stringResource(R.string.distance_from_gps, it.distanceTo(fix))) }
-            }
+            val details =
+                buildList {
+                    if (fix.hasAccuracy()) add(stringResource(R.string.fix_accuracy, fix.accuracy))
+                    add(formatAge(ageSeconds))
+                    comparedTo?.let { add(stringResource(R.string.distance_from_gps, it.distanceTo(fix))) }
+                }
             Text(
                 details.joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
@@ -207,18 +232,20 @@ private fun FixCard(
 }
 
 @Composable
-private fun formatAge(seconds: Long): String = when {
-    seconds < SECONDS_PER_MINUTE -> stringResource(R.string.fix_age_seconds, seconds)
-    seconds < SECONDS_PER_HOUR -> stringResource(R.string.fix_age_minutes, seconds / SECONDS_PER_MINUTE)
-    else -> stringResource(R.string.fix_age_hours, seconds / SECONDS_PER_HOUR)
-}
+private fun formatAge(seconds: Long): String =
+    when {
+        seconds < SECONDS_PER_MINUTE -> stringResource(R.string.fix_age_seconds, seconds)
+        seconds < SECONDS_PER_HOUR -> stringResource(R.string.fix_age_minutes, seconds / SECONDS_PER_MINUTE)
+        else -> stringResource(R.string.fix_age_hours, seconds / SECONDS_PER_HOUR)
+    }
 
 @Composable
 private fun GeocodeCard(state: GeocodeState) {
     Card(
         Modifier
             .fillMaxWidth()
-            .padding(top = Spacing.md),
+            .padding(top = Spacing.md)
+            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
     ) {
         Column(Modifier.padding(Spacing.lg)) {
             Text(
@@ -229,32 +256,36 @@ private fun GeocodeCard(state: GeocodeState) {
             )
             val body = Modifier.padding(top = Spacing.xs)
             when (state) {
-                GeocodeState.WaitingForGps -> Text(
-                    stringResource(R.string.geocoder_waiting),
-                    body,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                GeocodeState.Looking -> Text(
-                    stringResource(R.string.geocoder_looking),
-                    body,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                GeocodeState.NoMatch -> Text(
-                    stringResource(R.string.geocoder_no_match),
-                    body,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                is GeocodeState.Failed -> Text(
-                    stringResource(R.string.geocoder_failed, state.message),
-                    body,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                GeocodeState.WaitingForGps ->
+                    Text(
+                        stringResource(R.string.geocoder_waiting),
+                        body,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                GeocodeState.Looking ->
+                    Text(
+                        stringResource(R.string.geocoder_looking),
+                        body,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                GeocodeState.NoMatch ->
+                    Text(
+                        stringResource(R.string.geocoder_no_match),
+                        body,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                is GeocodeState.Failed ->
+                    Text(
+                        stringResource(R.string.geocoder_failed, state.message),
+                        body,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 is GeocodeState.Found -> FoundAddress(state.address, state.from)
             }
         }
@@ -262,7 +293,10 @@ private fun GeocodeCard(state: GeocodeState) {
 }
 
 @Composable
-private fun FoundAddress(a: Address, from: Location) {
+private fun FoundAddress(
+    a: Address,
+    from: Location,
+) {
     Text(
         a.getAddressLine(0) ?: a.featureName ?: stringResource(R.string.unnamed_place),
         Modifier.padding(top = Spacing.xs),
@@ -293,4 +327,7 @@ private fun FoundAddress(a: Address, from: Location) {
     }
 }
 
-private fun coords(lat: Double, lon: Double) = "%.6f, %.6f".format(Locale.US, lat, lon)
+private fun coords(
+    lat: Double,
+    lon: Double,
+) = "%.6f, %.6f".format(Locale.US, lat, lon)

@@ -5,17 +5,16 @@ import android.net.wifi.ScanResult
 import android.net.wifi.WifiManager
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.networklocation.domain.BeaconId
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
+import com.vayunmathur.networklocation.platform.NearbyWifi
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
-import com.vayunmathur.networklocation.platform.NearbyWifi
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 class NearbyWifiTest {
-
     private val context: Context get() = ApplicationProvider.getApplicationContext()
 
     private fun scanResult(bssid: String?): ScanResult {

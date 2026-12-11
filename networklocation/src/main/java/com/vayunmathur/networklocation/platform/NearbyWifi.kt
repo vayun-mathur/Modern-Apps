@@ -11,19 +11,22 @@ import com.vayunmathur.networklocation.domain.BeaconKeys
  * system app we can rely on the framework's ongoing scan results rather than
  * kicking (deprecated, rate-limited) scans ourselves.
  */
-class NearbyWifi(context: Context) {
+class NearbyWifi(
+    context: Context,
+) {
     private val wifiManager =
         context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
 
     fun scan(): List<BeaconId.Wifi> {
         // scanResults needs ACCESS_FINE_LOCATION; without it the platform throws
         // SecurityException, which here simply means "no WiFi beacons this scan".
-        val results = try {
-            wifiManager?.scanResults
-        } catch (e: SecurityException) {
-            Log.status(TAG, "WiFi scan results unavailable without location grant", e)
-            null
-        } ?: return emptyList()
+        val results =
+            try {
+                wifiManager?.scanResults
+            } catch (e: SecurityException) {
+                Log.status(TAG, "WiFi scan results unavailable without location grant", e)
+                null
+            } ?: return emptyList()
         return results
             .mapNotNull { it.BSSID }
             .filter { it.isNotBlank() && it != NULL_BSSID && isFixedAp(it) }
@@ -43,6 +46,7 @@ class NearbyWifi(context: Context) {
 
     private companion object {
         const val TAG = "NearbyWifi"
+
         // Some drivers report this placeholder for hidden/!associated entries.
         const val NULL_BSSID = "00:00:00:00:00:00"
     }

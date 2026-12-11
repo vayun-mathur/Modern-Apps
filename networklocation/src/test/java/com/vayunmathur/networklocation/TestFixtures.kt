@@ -9,7 +9,10 @@ internal class BitWriter {
     var bits: Long = 0
         private set
 
-    fun push(v: Long, nbits: Int) {
+    fun push(
+        v: Long,
+        nbits: Int,
+    ) {
         for (k in 0 until nbits) {
             while (backing.size <= (bits / 8).toInt()) backing.add(0)
             if (((v ushr k) and 1L) == 1L) {
@@ -34,21 +37,38 @@ internal data class WpsRec(
     val altMeters: Long?,
 )
 
-private fun wpsKeyOf(r: WpsRec) = java.math.BigInteger.valueOf(r.keyHi).shiftLeft(64)
-    .add(
-        java.math.BigInteger.valueOf(r.keyLo)
-            .and(java.math.BigInteger.ONE.shiftLeft(64).subtract(java.math.BigInteger.ONE)),
-    )
+private fun wpsKeyOf(r: WpsRec) =
+    java.math.BigInteger
+        .valueOf(r.keyHi)
+        .shiftLeft(64)
+        .add(
+            java.math.BigInteger
+                .valueOf(r.keyLo)
+                .and(
+                    java.math.BigInteger.ONE
+                        .shiftLeft(64)
+                        .subtract(java.math.BigInteger.ONE),
+                ),
+        )
 
-private fun wpsChooseL(universeBits: Int, n: Int): Int {
+private fun wpsChooseL(
+    universeBits: Int,
+    n: Int,
+): Int {
     if (n == 0) return minOf(universeBits, 64)
     var cand = 0
-    val u = java.math.BigInteger.ONE.shiftLeft(universeBits)
+    val u =
+        java.math.BigInteger.ONE
+            .shiftLeft(universeBits)
     while (cand < 64 && u.shiftRight(cand + 1) >= java.math.BigInteger.valueOf(n.toLong())) cand++
     return cand
 }
 
-private fun wpsHigh(sorted: List<WpsRec>, l: Int, universeBits: Int): BitWriter {
+private fun wpsHigh(
+    sorted: List<WpsRec>,
+    l: Int,
+    universeBits: Int,
+): BitWriter {
     val high = BitWriter()
     var prevBucket = java.math.BigInteger.ZERO
     for (r in sorted) {
@@ -61,7 +81,9 @@ private fun wpsHigh(sorted: List<WpsRec>, l: Int, universeBits: Int): BitWriter 
         high.pushBit(true)
         prevBucket = bucket
     }
-    val buckets = java.math.BigInteger.ONE.shiftLeft(universeBits - l)
+    val buckets =
+        java.math.BigInteger.ONE
+            .shiftLeft(universeBits - l)
     var b = prevBucket
     while (b < buckets) {
         high.pushBit(false)
@@ -70,7 +92,11 @@ private fun wpsHigh(sorted: List<WpsRec>, l: Int, universeBits: Int): BitWriter 
     return high
 }
 
-private fun wpsZeros(highBytes: ByteArray, highLenBits: Long, sampleLog2: Int): ByteArray {
+private fun wpsZeros(
+    highBytes: ByteArray,
+    highLenBits: Long,
+    sampleLog2: Int,
+): ByteArray {
     val zeros = mutableListOf(0L)
     var count = 0L
     for (p in 0 until highLenBits) {
@@ -83,10 +109,16 @@ private fun wpsZeros(highBytes: ByteArray, highLenBits: Long, sampleLog2: Int): 
     return out.toByteArray()
 }
 
-private fun wpsLow(sorted: List<WpsRec>, l: Int): ByteArray {
+private fun wpsLow(
+    sorted: List<WpsRec>,
+    l: Int,
+): ByteArray {
     val low = BitWriter()
     if (l > 0) {
-        val mask = java.math.BigInteger.ONE.shiftLeft(l).subtract(java.math.BigInteger.ONE)
+        val mask =
+            java.math.BigInteger.ONE
+                .shiftLeft(l)
+                .subtract(java.math.BigInteger.ONE)
         for (r in sorted) low.push(wpsKeyOf(r).and(mask).toLong(), l)
     }
     return low.bytes()
@@ -108,9 +140,15 @@ private fun ByteArrayOutputStream.u64le(v: Long) {
 }
 
 /** Writes a valid WPSDB2 store (payload kind 2) holding [records], mirroring wpsdb_part2.rs. */
-internal fun writeWpsStore(file: File, universeBits: Int, records: List<WpsRec>) {
-    val sorted = records.sortedWith(compareBy({ it.keyHi.toULong() }, { it.keyLo.toULong() }))
-        .distinctBy { it.keyHi to it.keyLo }
+internal fun writeWpsStore(
+    file: File,
+    universeBits: Int,
+    records: List<WpsRec>,
+) {
+    val sorted =
+        records
+            .sortedWith(compareBy({ it.keyHi.toULong() }, { it.keyLo.toULong() }))
+            .distinctBy { it.keyHi to it.keyLo }
     val sampleLog2 = 6
     val l = wpsChooseL(universeBits, sorted.size)
     val high = wpsHigh(sorted, l, universeBits)
@@ -162,17 +200,26 @@ internal fun zstdRaw(data: ByteArray): ByteArray {
     return out.toByteArray()
 }
 
-private fun be32(out: ByteArrayOutputStream, v: Int) {
+private fun be32(
+    out: ByteArrayOutputStream,
+    v: Int,
+) {
     for (i in 3 downTo 0) out.write((v ushr (8 * i)) and 0xFF)
 }
 
-private fun be64(out: ByteArrayOutputStream, v: Long) {
+private fun be64(
+    out: ByteArrayOutputStream,
+    v: Long,
+) {
     for (i in 7 downTo 0) out.write(((v ushr (8 * i)) and 0xFF).toInt())
 }
 
 private fun zigzag(v: Int): Long = (((v shl 1) xor (v shr 31)).toLong()) and 0xFFFFFFFFL
 
-private fun varint(out: ByteArrayOutputStream, value: Long) {
+private fun varint(
+    out: ByteArrayOutputStream,
+    value: Long,
+) {
     var v = value
     while (true) {
         val b = (v and 0x7F).toInt()
@@ -185,7 +232,10 @@ private fun varint(out: ByteArrayOutputStream, value: Long) {
     }
 }
 
-private fun geocoderColumn(values: IntArray, delta: Boolean): ByteArray {
+private fun geocoderColumn(
+    values: IntArray,
+    delta: Boolean,
+): ByteArray {
     val raw = ByteArrayOutputStream()
     var prev = 0
     for ((i, v) in values.withIndex()) {
@@ -257,20 +307,22 @@ internal data class GeoRec(
 )
 
 /** Dictionary contents shared by [writeGeocoderDb] records, in dict order. */
-internal val GEO_DICTS: List<List<String>> = listOf(
-    listOf("", "Test Cafe"), // name
-    listOf("123", "124"), // house
-    listOf("Main St"), // street
-    listOf("Springfield"), // city
-    listOf("CA"), // state
-    listOf("US"), // country
-    listOf("12345"), // postcode
-)
+internal val GEO_DICTS: List<List<String>> =
+    listOf(
+        listOf("", "Test Cafe"), // name
+        listOf("123", "124"), // house
+        listOf("Main St"), // street
+        listOf("Springfield"), // city
+        listOf("CA"), // state
+        listOf("US"), // country
+        listOf("12345"), // postcode
+    )
 
-internal val GEO_RECORDS: List<GeoRec> = listOf(
-    GeoRec(3_742_150, -12_208_400, 1, 0, 0, 0, 0, 0, 0, 1),
-    GeoRec(3_742_250, -12_208_300, -1, 1, 0, 0, 0, 0, 0, 1),
-)
+internal val GEO_RECORDS: List<GeoRec> =
+    listOf(
+        GeoRec(3_742_150, -12_208_400, 1, 0, 0, 0, 0, 0, 0, 1),
+        GeoRec(3_742_250, -12_208_300, -1, 1, 0, 0, 0, 0, 0, 1),
+    )
 
 /** Writes a minimal but valid v5 geocoder.db holding [GEO_RECORDS]. */
 internal fun writeGeocoderDb(file: File) {
@@ -288,18 +340,19 @@ internal fun writeGeocoderDb(file: File) {
     grid.sortBy { it.first }
 
     val dictSections = GEO_DICTS.map { geocoderDict(it) }
-    val colValues: List<IntArray> = listOf(
-        ordered.map { it.latE5 }.toIntArray(),
-        ordered.map { it.lonE5 }.toIntArray(),
-        ordered.map { it.nameId }.toIntArray(),
-        ordered.map { it.houseId }.toIntArray(),
-        ordered.map { it.streetId }.toIntArray(),
-        ordered.map { it.cityId }.toIntArray(),
-        ordered.map { it.stateId }.toIntArray(),
-        ordered.map { it.countryId }.toIntArray(),
-        ordered.map { it.postcodeId }.toIntArray(),
-        ordered.map { it.kind }.toIntArray(),
-    )
+    val colValues: List<IntArray> =
+        listOf(
+            ordered.map { it.latE5 }.toIntArray(),
+            ordered.map { it.lonE5 }.toIntArray(),
+            ordered.map { it.nameId }.toIntArray(),
+            ordered.map { it.houseId }.toIntArray(),
+            ordered.map { it.streetId }.toIntArray(),
+            ordered.map { it.cityId }.toIntArray(),
+            ordered.map { it.stateId }.toIntArray(),
+            ordered.map { it.countryId }.toIntArray(),
+            ordered.map { it.postcodeId }.toIntArray(),
+            ordered.map { it.kind }.toIntArray(),
+        )
     val deltaCols = booleanArrayOf(true, true, false, false, false, false, false, false, false, false)
     val colSections = colValues.mapIndexed { i, v -> geocoderColumn(v, deltaCols[i]) }
 
@@ -312,10 +365,11 @@ internal fun writeGeocoderDb(file: File) {
 
     val fwdRecs = ordered.indices.filter { ordered[it].streetId >= 0 }
     val fwd = geocoderColumn(fwdRecs.toIntArray(), delta = true)
-    val nmPairs = ordered.indices
-        .filter { ordered[it].nameId >= 0 }
-        .map { ordered[it].nameId to it }
-        .sortedBy { it.first }
+    val nmPairs =
+        ordered.indices
+            .filter { ordered[it].nameId >= 0 }
+            .map { ordered[it].nameId to it }
+            .sortedBy { it.first }
     val nmName = geocoderColumn(nmPairs.map { it.first }.toIntArray(), delta = true)
     val nmRec = geocoderColumn(nmPairs.map { it.second }.toIntArray(), delta = false)
 

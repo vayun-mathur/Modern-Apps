@@ -2,11 +2,11 @@ package com.vayunmathur.networklocation.provider
 
 import android.content.Context
 import android.os.ParcelFileDescriptor
+import com.vayunmathur.networklocation.WpsStoreNative
 import com.vayunmathur.networklocation.domain.BeaconFix
 import com.vayunmathur.networklocation.domain.BeaconId
 import com.vayunmathur.networklocation.domain.BeaconKeys
 import com.vayunmathur.networklocation.platform.OfflineDatabases
-import com.vayunmathur.networklocation.WpsStoreNative
 
 /**
  * Offline beacon → coordinate resolver over the two WPSDB stores
@@ -23,7 +23,10 @@ import com.vayunmathur.networklocation.WpsStoreNative
  * Key packing lives in [BeaconKeys] and must stay identical to the builder in
  * `scripts/networklocation/wps_harvest`.
  */
-class OfflineBeaconStore(context: Context) {
+class OfflineBeaconStore(
+    context: Context,
+    openEagerly: Boolean = true,
+) {
     private val appContext = context.applicationContext
 
     private var wifiPfd: ParcelFileDescriptor? = null
@@ -36,7 +39,7 @@ class OfflineBeaconStore(context: Context) {
     private val lock = Any()
 
     init {
-        open()
+        if (openEagerly) open()
     }
 
     /**
@@ -52,7 +55,10 @@ class OfflineBeaconStore(context: Context) {
         }
     }
 
-    private fun openStore(name: String, keep: (ParcelFileDescriptor) -> Unit): Long {
+    private fun openStore(
+        name: String,
+        keep: (ParcelFileDescriptor) -> Unit,
+    ): Long {
         val fd = OfflineDatabases.openReadOnly(appContext, name) ?: return 0L
         // Standalone file: the reader's base offset is 0, unlike the old APK-asset path.
         val opened = WpsStoreNative.open(fd.fd, 0L, fd.statSize)
@@ -72,27 +78,25 @@ class OfflineBeaconStore(context: Context) {
      * provider bound at boot keeps missing until the process restarts. Costs one stat per
      * absent store on the lookup path.
      */
-    private fun reopenIfArrived() {
-        synchronized(lock) {
-            if (!WpsStoreNative.available) return
-            if (wifiHandle == 0L && OfflineDatabases.isPresent(appContext, OfflineDatabases.WIFI)) {
-                wifiPfd?.close()
-                wifiPfd = null
-                wifiHandle = openStore(OfflineDatabases.WIFI) { wifiPfd = it }
-            }
-            if (cellHandle == 0L && OfflineDatabases.isPresent(appContext, OfflineDatabases.CELL)) {
-                cellPfd?.close()
-                cellPfd = null
-                cellHandle = openStore(OfflineDatabases.CELL) { cellPfd = it }
-            }
+    private fun reopenIfArrivedLocked() {
+        if (!WpsStoreNative.available) return
+        if (wifiHandle == 0L && OfflineDatabases.isPresent(appContext, OfflineDatabases.WIFI)) {
+            wifiPfd?.close()
+            wifiPfd = null
+            wifiHandle = openStore(OfflineDatabases.WIFI) { wifiPfd = it }
+        }
+        if (cellHandle == 0L && OfflineDatabases.isPresent(appContext, OfflineDatabases.CELL)) {
+            cellPfd?.close()
+            cellPfd = null
+            cellHandle = openStore(OfflineDatabases.CELL) { cellPfd = it }
         }
     }
 
     /** Resolve WiFi APs present in the offline store. Absent MACs are simply omitted. */
     fun resolveWifi(bssids: List<BeaconId.Wifi>): Map<BeaconId.Wifi, BeaconFix> {
         if (bssids.isEmpty()) return emptyMap()
-        reopenIfArrived()
         synchronized(lock) {
+            reopenIfArrivedLocked()
             if (wifiHandle == 0L) return emptyMap()
             val out = HashMap<BeaconId.Wifi, BeaconFix>()
             for (id in bssids) {
@@ -113,16 +117,17 @@ class OfflineBeaconStore(context: Context) {
     /** Resolve cell towers present in the offline store. Absent towers are omitted. */
     fun resolveCell(cells: List<BeaconId.Cell>): Map<BeaconId.Cell, BeaconFix> {
         if (cells.isEmpty()) return emptyMap()
-        reopenIfArrived()
         synchronized(lock) {
+            reopenIfArrivedLocked()
             if (cellHandle == 0L) return emptyMap()
             val out = HashMap<BeaconId.Cell, BeaconFix>()
             for (id in cells) {
-                val r = WpsStoreNative.lookup(
-                    cellHandle,
-                    BeaconKeys.cellKeyHi(id),
-                    BeaconKeys.cellKeyLo(id),
-                ) ?: continue
+                val r =
+                    WpsStoreNative.lookup(
+                        cellHandle,
+                        BeaconKeys.cellKeyHi(id),
+                        BeaconKeys.cellKeyLo(id),
+                    ) ?: continue
                 if (r.size >= MIN_LOOKUP_FIELDS) {
                     out[id] = BeaconFix(id, r[0], r[1], accuracyOf(r[2]), altitudeOf(r[ALTITUDE_FIELD]))
                 }
@@ -132,10 +137,11 @@ class OfflineBeaconStore(context: Context) {
     }
 
     /** Which stores are open, for the fix loop's status line. */
-    fun describe(): String = synchronized(lock) {
-        "stores[wifi=${if (wifiHandle != 0L) "open" else "closed"} " +
-            "cell=${if (cellHandle != 0L) "open" else "closed"} native=${WpsStoreNative.available}]"
-    }
+    fun describe(): String =
+        synchronized(lock) {
+            "stores[wifi=${if (wifiHandle != 0L) "open" else "closed"} " +
+                "cell=${if (cellHandle != 0L) "open" else "closed"} native=${WpsStoreNative.available}]"
+        }
 
     /**
      * Release both handles and their descriptors. Idempotent. Serialized with the resolvers so
@@ -183,7 +189,6 @@ class OfflineBeaconStore(context: Context) {
             if (!stored.isFinite() || stored < 0.0) UNKNOWN_ACCURACY_METERS else stored
 
         /** The native reader reports an absent altitude as NaN; null is the Kotlin shape. */
-        fun altitudeOf(stored: Double): Double? =
-            stored.takeUnless { it.isNaN() }
+        fun altitudeOf(stored: Double): Double? = stored.takeUnless { it.isNaN() }
     }
 }

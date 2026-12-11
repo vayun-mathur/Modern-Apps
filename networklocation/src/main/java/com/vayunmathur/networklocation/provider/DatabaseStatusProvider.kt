@@ -18,7 +18,6 @@ import com.vayunmathur.networklocation.platform.OfflineDatabases
  * the intended caller explicit rather than admitting anything else that happens to hold it.
  */
 class DatabaseStatusProvider : ContentProvider() {
-
     override fun onCreate(): Boolean = true
 
     override fun query(
@@ -36,18 +35,37 @@ class DatabaseStatusProvider : ContentProvider() {
         }
     }
 
-    override fun getType(uri: Uri): String? = null
+    override fun getType(uri: Uri): String? {
+        enforceSystemCaller()
+        return null
+    }
 
-    override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+    override fun insert(
+        uri: Uri,
+        values: ContentValues?,
+    ): Uri? {
+        enforceSystemCaller()
+        return null
+    }
 
     override fun update(
         uri: Uri,
         values: ContentValues?,
         selection: String?,
         selectionArgs: Array<out String>?,
-    ): Int = 0
+    ): Int {
+        enforceSystemCaller()
+        return 0
+    }
 
-    override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int = 0
+    override fun delete(
+        uri: Uri,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+    ): Int {
+        enforceSystemCaller()
+        return 0
+    }
 
     private fun enforceSystemCaller() {
         val uid = Binder.getCallingUid()

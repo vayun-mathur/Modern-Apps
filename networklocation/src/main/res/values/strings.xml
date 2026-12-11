@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Network Location</string>
+    <string name="checking_databases">Checking offline databases…</string>
 
     <!-- Offline database download section -->
     <string name="offline_databases_title">Offline databases</string>
@@ -12,6 +13,7 @@
     <string name="download_databases">Download offline databases</string>
     <string name="downloading_over_wifi">Downloading over Wi-Fi…</string>
     <string name="download_failed">Download failed.</string>
+    <string name="download_start_failed">Could not start offline database download.</string>
     <string name="retry_download">Retry download</string>
 
     <!-- Live location check -->

@@ -12,7 +12,6 @@ import androidx.core.net.toUri
  * changing `patches/settings.patch` in the MAOS tree as well.
  */
 object DatabaseStatusContract {
-
     const val AUTHORITY = "com.vayunmathur.networklocation.status"
 
     /** Single-row table describing whether the offline databases are on disk. */

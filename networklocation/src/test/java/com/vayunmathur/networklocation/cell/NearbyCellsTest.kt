@@ -5,9 +5,7 @@ import android.telephony.TelephonyManager
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.networklocation.domain.BeaconId
 import com.vayunmathur.networklocation.domain.RadioType
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
+import com.vayunmathur.networklocation.telephony.NearbyCells
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
@@ -19,11 +17,12 @@ import org.robolectric.shadows.CellInfoGsmBuilder
 import org.robolectric.shadows.CellInfoLteBuilder
 import org.robolectric.shadows.CellInfoNrBuilder
 import org.robolectric.shadows.CellInfoWcdmaBuilder
-import com.vayunmathur.networklocation.telephony.NearbyCells
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 class NearbyCellsTest {
-
     private val context: Context get() = ApplicationProvider.getApplicationContext()
 
     private fun setCells(cells: List<android.telephony.CellInfo>) {
@@ -31,30 +30,61 @@ class NearbyCellsTest {
         shadowOf(tm).setAllCellInfo(cells)
     }
 
-    private fun lte(mcc: String? = "310", mnc: String? = "260", ci: Int = 4242, tac: Int = 1234) =
-        CellInfoLteBuilder.newBuilder()
-            .setCellIdentity(
-                CellIdentityLteBuilder.newBuilder()
-                    .setMcc(mcc).setMnc(mnc).setCi(ci).setTac(tac).build(),
-            ).build()
+    private fun lte(
+        mcc: String? = "310",
+        mnc: String? = "260",
+        ci: Int = 4242,
+        tac: Int = 1234,
+    ) = CellInfoLteBuilder
+        .newBuilder()
+        .setCellIdentity(
+            CellIdentityLteBuilder
+                .newBuilder()
+                .setMcc(mcc)
+                .setMnc(mnc)
+                .setCi(ci)
+                .setTac(tac)
+                .build(),
+        ).build()
 
     @Test
     fun `lte gsm wcdma and nr cells all map to beacon ids`() {
-        val gsm = CellInfoGsmBuilder.newBuilder()
-            .setCellIdentity(
-                CellIdentityGsmBuilder.newBuilder()
-                    .setMcc("234").setMnc("15").setCid(777).setLac(99).build(),
-            ).build()
-        val wcdma = CellInfoWcdmaBuilder.newBuilder()
-            .setCellIdentity(
-                CellIdentityWcdmaBuilder.newBuilder()
-                    .setMcc("234").setMnc("15").setCid(888).setLac(98).build(),
-            ).build()
-        val nr = CellInfoNrBuilder.newBuilder()
-            .setCellIdentity(
-                CellIdentityNrBuilder.newBuilder()
-                    .setMcc("505").setMnc("01").setNci(0xFFFFFFFFFL).setTac(0xFFFFFF).build(),
-            ).build()
+        val gsm =
+            CellInfoGsmBuilder
+                .newBuilder()
+                .setCellIdentity(
+                    CellIdentityGsmBuilder
+                        .newBuilder()
+                        .setMcc("234")
+                        .setMnc("15")
+                        .setCid(777)
+                        .setLac(99)
+                        .build(),
+                ).build()
+        val wcdma =
+            CellInfoWcdmaBuilder
+                .newBuilder()
+                .setCellIdentity(
+                    CellIdentityWcdmaBuilder
+                        .newBuilder()
+                        .setMcc("234")
+                        .setMnc("15")
+                        .setCid(888)
+                        .setLac(98)
+                        .build(),
+                ).build()
+        val nr =
+            CellInfoNrBuilder
+                .newBuilder()
+                .setCellIdentity(
+                    CellIdentityNrBuilder
+                        .newBuilder()
+                        .setMcc("505")
+                        .setMnc("01")
+                        .setNci(0xFFFFFFFFFL)
+                        .setTac(0xFFFFFF)
+                        .build(),
+                ).build()
         setCells(listOf(lte(), gsm, wcdma, nr))
         assertEquals(
             listOf(
@@ -97,33 +127,56 @@ class NearbyCellsTest {
         )
     }
 
+    private fun nrCell(nci: Long) =
+        CellInfoNrBuilder
+            .newBuilder()
+            .setCellIdentity(
+                CellIdentityNrBuilder
+                    .newBuilder()
+                    .setMcc("505")
+                    .setMnc("01")
+                    .setNci(nci)
+                    .setTac(55)
+                    .build(),
+            ).build()
+
     @Test
     fun `gsm wcdma and nr cells with sentinel or missing identity are dropped`() {
-        val gsmNoMcc = CellInfoGsmBuilder.newBuilder()
-            .setCellIdentity(
-                CellIdentityGsmBuilder.newBuilder().setCid(777).setLac(99).build(),
-            ).build()
-        val gsmBadCid = CellInfoGsmBuilder.newBuilder()
-            .setCellIdentity(
-                CellIdentityGsmBuilder.newBuilder()
-                    .setMcc("234").setMnc("15").setCid(Int.MAX_VALUE).setLac(99).build(),
-            ).build()
-        val wcdmaBadLac = CellInfoWcdmaBuilder.newBuilder()
-            .setCellIdentity(
-                CellIdentityWcdmaBuilder.newBuilder()
-                    .setMcc("234").setMnc("15").setCid(888).setLac(Int.MAX_VALUE).build(),
-            ).build()
-        val nrUnavailable = CellInfoNrBuilder.newBuilder()
-            .setCellIdentity(
-                CellIdentityNrBuilder.newBuilder()
-                    .setMcc("505").setMnc("01").setNci(Long.MAX_VALUE).setTac(55).build(),
-            ).build()
-        val nrZero = CellInfoNrBuilder.newBuilder()
-            .setCellIdentity(
-                CellIdentityNrBuilder.newBuilder()
-                    .setMcc("505").setMnc("01").setNci(0L).setTac(55).build(),
-            ).build()
-        setCells(listOf(gsmNoMcc, gsmBadCid, wcdmaBadLac, nrUnavailable, nrZero, lte()))
+        val gsmNoMcc =
+            CellInfoGsmBuilder
+                .newBuilder()
+                .setCellIdentity(
+                    CellIdentityGsmBuilder
+                        .newBuilder()
+                        .setCid(777)
+                        .setLac(99)
+                        .build(),
+                ).build()
+        val gsmBadCid =
+            CellInfoGsmBuilder
+                .newBuilder()
+                .setCellIdentity(
+                    CellIdentityGsmBuilder
+                        .newBuilder()
+                        .setMcc("234")
+                        .setMnc("15")
+                        .setCid(Int.MAX_VALUE)
+                        .setLac(99)
+                        .build(),
+                ).build()
+        val wcdmaBadLac =
+            CellInfoWcdmaBuilder
+                .newBuilder()
+                .setCellIdentity(
+                    CellIdentityWcdmaBuilder
+                        .newBuilder()
+                        .setMcc("234")
+                        .setMnc("15")
+                        .setCid(888)
+                        .setLac(Int.MAX_VALUE)
+                        .build(),
+                ).build()
+        setCells(listOf(gsmNoMcc, gsmBadCid, wcdmaBadLac, nrCell(Long.MAX_VALUE), nrCell(0L), lte()))
         assertEquals(
             listOf(BeaconId.Cell(310, 260, RadioType.LTE, 4242, 1234)),
             NearbyCells(context).scan(),

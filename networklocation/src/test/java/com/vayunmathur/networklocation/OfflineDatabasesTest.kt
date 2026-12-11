@@ -2,35 +2,49 @@ package com.vayunmathur.networklocation
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import java.io.File
+import com.vayunmathur.networklocation.platform.OfflineDatabases
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import com.vayunmathur.networklocation.platform.OfflineDatabases
 
 @RunWith(RobolectricTestRunner::class)
 class OfflineDatabasesTest {
-
     private val context: Context get() = ApplicationProvider.getApplicationContext()
 
     private fun clearAll() {
-        val names = listOf(
-            OfflineDatabases.GEOCODER, OfflineDatabases.WIFI, OfflineDatabases.CELL,
-            "geocoder.geodb", "geocoder-v3.geodb", "wifi.wpsdb", "cells.wpsdb",
-            "wifi-v2.wpsdb", "cells-v2.wpsdb", "unrelated.txt",
-        )
+        val names =
+            listOf(
+                OfflineDatabases.GEOCODER,
+                OfflineDatabases.WIFI,
+                OfflineDatabases.CELL,
+                "geocoder.geodb",
+                "geocoder-v3.geodb",
+                "wifi.wpsdb",
+                "cells.wpsdb",
+                "wifi-v2.wpsdb",
+                "cells-v2.wpsdb",
+                "unrelated.txt",
+            )
         for (n in names) OfflineDatabases.file(context, n).delete()
     }
 
-    private fun writeGeocoderHeader(magic: Int, version: Int, size: Int = 16) {
+    private fun writeGeocoderHeader(
+        magic: Int,
+        version: Int,
+        size: Int = 16,
+    ) {
         val f = OfflineDatabases.file(context, OfflineDatabases.GEOCODER)
         val bytes = ByteArray(size)
-        fun put(at: Int, v: Int) {
+
+        fun put(
+            at: Int,
+            v: Int,
+        ) {
             for (i in 0 until 4) bytes[at + i] = (v ushr (24 - 8 * i)).toByte()
         }
         put(0, magic)
@@ -111,10 +125,15 @@ class OfflineDatabasesTest {
     @Test
     fun `prune stale deletes superseded names only and is repeatable`() {
         clearAll()
-        val superseded = listOf(
-            "geocoder.geodb", "geocoder-v3.geodb", "wifi.wpsdb", "cells.wpsdb",
-            "wifi-v2.wpsdb", "cells-v2.wpsdb",
-        )
+        val superseded =
+            listOf(
+                "geocoder.geodb",
+                "geocoder-v3.geodb",
+                "wifi.wpsdb",
+                "cells.wpsdb",
+                "wifi-v2.wpsdb",
+                "cells-v2.wpsdb",
+            )
         for (n in superseded) OfflineDatabases.file(context, n).writeBytes(byteArrayOf(1))
         OfflineDatabases.file(context, OfflineDatabases.WIFI).writeBytes(byteArrayOf(1))
         OfflineDatabases.file(context, "unrelated.txt").writeBytes(byteArrayOf(1))

@@ -2,6 +2,7 @@ package com.vayunmathur.networklocation.platform
 
 import android.content.Context
 import android.os.ParcelFileDescriptor
+import com.vayunmathur.library.log.Log
 import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
@@ -32,14 +33,15 @@ object OfflineDatabases {
     const val CELL = "cells-v3.wpsdb"
 
     /** Names shipped by earlier versions of the app, deleted on sight to reclaim space. */
-    private val SUPERSEDED = listOf(
-        "geocoder.geodb",
-        "geocoder-v3.geodb",
-        "wifi.wpsdb",
-        "cells.wpsdb",
-        "wifi-v2.wpsdb",
-        "cells-v2.wpsdb",
-    )
+    private val SUPERSEDED =
+        listOf(
+            "geocoder.geodb",
+            "geocoder-v3.geodb",
+            "wifi.wpsdb",
+            "cells.wpsdb",
+            "wifi-v2.wpsdb",
+            "cells-v2.wpsdb",
+        )
 
     private const val GEOCODER_URL = "https://data.maproj.org/geocoder/$GEOCODER"
     private const val WPS_BASE_URL = "https://data.maproj.org/wps/"
@@ -59,20 +61,22 @@ object OfflineDatabases {
      * A null hash means the download is accepted unverified. Each stays null until its database
      * has been built and published.
      */
-    fun sha256For(name: String): String? = when (name) {
-        GEOCODER -> "6032d718e3553d4790c35339adaca3bc0f3087b5db59ba6838abaa8a376647b4"
-        // A device that has a store counts it as installed and never refetches it, so new
-        // content for a beacon store must ship under a new filename, not just a new hash.
-        WIFI -> "38ceeca09ee161a72444d5227318acdade364434e906e199a675311d0fe5f96a"
-        CELL -> "831a0b961e0c37ba1b65f53bd79c70bba0fdb6698cae0cf5b6857042ab253ae7"
-        else -> null
-    }
+    fun sha256For(name: String): String? =
+        when (name) {
+            GEOCODER -> "6032d718e3553d4790c35339adaca3bc0f3087b5db59ba6838abaa8a376647b4"
+            // A device that has a store counts it as installed and never refetches it, so new
+            // content for a beacon store must ship under a new filename, not just a new hash.
+            WIFI -> "38ceeca09ee161a72444d5227318acdade364434e906e199a675311d0fe5f96a"
+            CELL -> "831a0b961e0c37ba1b65f53bd79c70bba0fdb6698cae0cf5b6857042ab253ae7"
+            else -> null
+        }
 
     /** Download source for [name], matching the mirror the DBs are published to. */
-    fun urlFor(name: String): String = when (name) {
-        GEOCODER -> GEOCODER_URL
-        else -> WPS_BASE_URL + name
-    }
+    fun urlFor(name: String): String =
+        when (name) {
+            GEOCODER -> GEOCODER_URL
+            else -> WPS_BASE_URL + name
+        }
 
     /**
      * Device-protected storage, which is readable before first unlock. The provider is bound by
@@ -81,29 +85,75 @@ object OfflineDatabases {
      */
     fun dir(context: Context): File = context.createDeviceProtectedStorageContext().filesDir
 
-    fun file(context: Context, name: String): File = File(dir(context), name)
+    fun file(
+        context: Context,
+        name: String,
+    ): File = File(dir(context), name)
 
-    fun isPresent(context: Context, name: String): Boolean {
+    private const val TAG = "OfflineDatabases"
+
+    /**
+     * Prunes superseded databases and enqueues unmetered downloads for [models].
+     * Intended to be called off the main thread. Returns false when WorkManager
+     * or storage rejects the enqueue.
+     */
+    fun enqueueDownloads(
+        context: Context,
+        models: List<com.vayunmathur.library.downloadservice.ModelDownloadItem>,
+        isRetry: Boolean,
+    ): Boolean =
+        try {
+            // Databases in a superseded format are dead weight - several gigabytes no reader
+            // will open again - so reclaim the space before pulling their replacements down.
+            pruneStale(context)
+            com.vayunmathur.library.downloadservice.ModelDownloadWorker.enqueueTo(
+                context = context,
+                models = models,
+                targetDir = dir(context),
+                requireUnmetered = true,
+                replaceExisting = isRetry,
+            )
+            true
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (e: IllegalStateException) {
+            Log.error(TAG, "Failed to enqueue offline database download", e)
+            false
+        } catch (e: IOException) {
+            Log.error(TAG, "Failed to prepare offline database download", e)
+            false
+        } catch (e: SecurityException) {
+            Log.error(TAG, "Permission error preparing offline database download", e)
+            false
+        }
+
+    fun isPresent(
+        context: Context,
+        name: String,
+    ): Boolean {
         val f = file(context, name)
-        if (f.length() <= 0) return false
+        if (!f.isFile || f.length() <= 0L) return false
         return name != GEOCODER || hasCurrentGeocoderHeader(f)
     }
 
     /** Header is big-endian, which is what [RandomAccessFile.readInt] reads. */
-    private fun hasCurrentGeocoderHeader(f: File): Boolean = try {
-        RandomAccessFile(f, "r").use { it.readInt() == GEOCODER_MAGIC && it.readInt() == GEOCODER_VERSION }
-    } catch (_: IOException) {
-        false
-    }
+    private fun hasCurrentGeocoderHeader(f: File): Boolean =
+        try {
+            RandomAccessFile(f, "r").use { it.readInt() == GEOCODER_MAGIC && it.readInt() == GEOCODER_VERSION }
+        } catch (e: IOException) {
+            Log.status(TAG, "Geocoder header unreadable for ${f.name}", e)
+            false
+        }
 
-    fun allPresent(context: Context): Boolean =
-        listOf(GEOCODER, WIFI, CELL).all { isPresent(context, it) }
+    fun allPresent(context: Context): Boolean = listOf(GEOCODER, WIFI, CELL).all { isPresent(context, it) }
 
     /** Delete databases in a format no reader understands any more. Safe to call repeatedly. */
     fun pruneStale(context: Context) {
         for (name in SUPERSEDED) {
             val f = file(context, name)
-            if (f.isFile) f.delete()
+            if (f.isFile && !f.delete()) {
+                Log.status(TAG, "Could not delete superseded offline database $name")
+            }
         }
     }
 
@@ -112,12 +162,16 @@ object OfflineDatabases {
      * an offset inside the APK; a standalone file starts at 0. Returns null when the database
      * has not been downloaded yet.
      */
-    fun openReadOnly(context: Context, name: String): ParcelFileDescriptor? {
+    fun openReadOnly(
+        context: Context,
+        name: String,
+    ): ParcelFileDescriptor? {
         val f = file(context, name)
         if (!f.isFile || f.length() == 0L) return null
         return try {
             ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY)
-        } catch (_: IOException) {
+        } catch (e: IOException) {
+            Log.error(TAG, "Failed to open offline database $name", e)
             null
         }
     }

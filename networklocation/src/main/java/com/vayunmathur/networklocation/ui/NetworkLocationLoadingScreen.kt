@@ -5,7 +5,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.networklocation.R
 
 /**
  * Startup loading screen for `Route.Loading`: keeps the home top app bar visible
@@ -14,11 +20,20 @@ import com.vayunmathur.library.ui.AppScaffold
  */
 @Composable
 fun NetworkLocationLoadingScreen() {
+    val checkingLabel = stringResource(R.string.checking_databases)
     AppScaffold(
-        title = "Network Location",
+        title = stringResource(R.string.app_name),
         isRefreshing = true,
         refreshEnabled = false,
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding))
+        Box(
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .semantics {
+                    contentDescription = checkingLabel
+                    liveRegion = LiveRegionMode.Polite
+                },
+        )
     }
 }

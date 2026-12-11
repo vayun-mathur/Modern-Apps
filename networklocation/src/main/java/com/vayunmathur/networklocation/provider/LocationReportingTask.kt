@@ -5,12 +5,14 @@ import android.location.Location
 import android.location.LocationManager
 import android.os.SystemClock
 import com.vayunmathur.library.log.Log
+import com.vayunmathur.networklocation.NetworkLocationNative
 import com.vayunmathur.networklocation.domain.BeaconFix
 import com.vayunmathur.networklocation.domain.BeaconId
 import com.vayunmathur.networklocation.domain.DevicePosition
-import com.vayunmathur.networklocation.NetworkLocationNative
-import com.vayunmathur.networklocation.telephony.NearbyCells
+import com.vayunmathur.networklocation.intents.ProviderIntentContract
 import com.vayunmathur.networklocation.platform.NearbyWifi
+import com.vayunmathur.networklocation.telephony.NearbyCells
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -18,6 +20,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.io.IOException
 
 /**
  * The periodic fix loop: scan nearby radios, resolve them to coordinates against the offline
@@ -37,7 +40,9 @@ class LocationReportingTask(
     private val appContext = context.applicationContext
     private val wifi = NearbyWifi(appContext)
     private val cells = NearbyCells(appContext)
-    private val offlineStore = OfflineBeaconStore(appContext)
+
+    // Open stores lazily on the background IO loop rather than during Service.onCreate on main.
+    private val offlineStore = OfflineBeaconStore(appContext, openEagerly = false)
 
     private val lock = Any()
     private var scope: CoroutineScope? = null
@@ -52,14 +57,30 @@ class LocationReportingTask(
             if (scope != null && clamped == intervalMs) return
             scope?.cancel()
             intervalMs = clamped
-            val newScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+            val newScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
             scope = newScope
             newScope.launch {
                 while (isActive) {
-                    runCatching { reportOnce() }.onFailure { Log.error(TAG, "fix attempt failed", it) }
+                    runReportOnceSafely()
                     delay(clamped)
                 }
             }
+        }
+    }
+
+    private fun runReportOnceSafely() {
+        try {
+            reportOnce()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (e: SecurityException) {
+            Log.error(TAG, "fix attempt failed", e)
+        } catch (e: IOException) {
+            Log.error(TAG, "fix attempt failed", e)
+        } catch (e: IllegalStateException) {
+            Log.error(TAG, "fix attempt failed", e)
+        } catch (e: IllegalArgumentException) {
+            Log.error(TAG, "fix attempt failed", e)
         }
     }
 
@@ -102,13 +123,22 @@ class LocationReportingTask(
             return null
         }
         val out = NetworkLocationNative.estimatePosition(interleaved)
+        val position =
+            out
+                ?.takeIf {
+                    it.size >= COORDS_PER_FIX &&
+                        ProviderIntentContract.isValidCoordinate(it[0], it[1]) &&
+                        it[2].isFinite() &&
+                        it[2] >= 0.0
+                }?.let { DevicePosition(it[0], it[1], it[2]) }
         trace(
             "wifi=${wifiIds.size} cell=${cellIds.size} resolved=${fixes.size} " +
-                "solver=${if (out == null) "no fix" else "fix"}",
+                "solver=${if (position == null) "no fix" else "fix"}",
         )
-        return out?.let { DevicePosition(it[0], it[1], it[2]) }
+        return position
     }
 
+    @Volatile
     private var lastTrace: String? = null
 
     /**
@@ -122,8 +152,10 @@ class LocationReportingTask(
     }
 
     /** Store hits for this scan; beacons the stores do not know are left out of the solve. */
-    private fun resolveFixes(wifiIds: List<BeaconId.Wifi>, cellIds: List<BeaconId.Cell>): List<BeaconFix> =
-        offlineStore.resolveWifi(wifiIds).values + offlineStore.resolveCell(cellIds).values
+    private fun resolveFixes(
+        wifiIds: List<BeaconId.Wifi>,
+        cellIds: List<BeaconId.Cell>,
+    ): List<BeaconFix> = offlineStore.resolveWifi(wifiIds).values + offlineStore.resolveCell(cellIds).values
 
     private fun DevicePosition.toLocation(): Location =
         Location(LocationManager.NETWORK_PROVIDER).apply {

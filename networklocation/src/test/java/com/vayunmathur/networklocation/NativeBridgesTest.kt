@@ -1,16 +1,15 @@
 package com.vayunmathur.networklocation
 
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class NativeBridgesTest {
-
     @Test
     fun `geocoder field layout constants`() {
         assertEquals(10, GeocoderNative.FIELDS_PER_RESULT)
@@ -61,13 +60,20 @@ class NativeBridgesTest {
 
     @Test
     fun `agreeing beacons position between them`() {
-        val pos = NetworkLocationNative.estimatePosition(
-            doubleArrayOf(
-                37.4215, -122.084, 20.0,
-                37.4216, -122.0841, 20.0,
-                37.4214, -122.0839, 20.0,
-            ),
-        )
+        val pos =
+            NetworkLocationNative.estimatePosition(
+                doubleArrayOf(
+                    37.4215,
+                    -122.084,
+                    20.0,
+                    37.4216,
+                    -122.0841,
+                    20.0,
+                    37.4214,
+                    -122.0839,
+                    20.0,
+                ),
+            )
         assertNotNull(pos)
         assertEquals(37.4215, pos[0], 5e-4)
         assertEquals(-122.084, pos[1], 5e-4)
@@ -79,14 +85,23 @@ class NativeBridgesTest {
         // from the seam. Their raw longitude difference is 359.9998 degrees,
         // so without wrapping the solver saw two clusters a world apart and
         // returned null; the same geometry away from the seam fixes fine.
-        val pos = NetworkLocationNative.estimatePosition(
-            doubleArrayOf(
-                -17.0, 179.9999, 20.0,
-                -17.0, 179.9998, 20.0,
-                -17.0, -179.9999, 20.0,
-                -17.0, -179.9998, 20.0,
-            ),
-        )
+        val pos =
+            NetworkLocationNative.estimatePosition(
+                doubleArrayOf(
+                    -17.0,
+                    179.9999,
+                    20.0,
+                    -17.0,
+                    179.9998,
+                    20.0,
+                    -17.0,
+                    -179.9999,
+                    20.0,
+                    -17.0,
+                    -179.9998,
+                    20.0,
+                ),
+            )
         assertNotNull(pos, "beacons across the antimeridian must not lose the fix")
         assertEquals(-17.0, pos[0], 1e-3)
         assertTrue(pos[1] > 179.99 || pos[1] < -179.99, "lon ${pos[1]} must sit on the antimeridian")
@@ -107,12 +122,17 @@ class NativeBridgesTest {
 
     @Test
     fun `non-finite beacons are ignored rather than poisoning the fix`() {
-        val pos = NetworkLocationNative.estimatePosition(
-            doubleArrayOf(
-                Double.NaN, Double.NaN, Double.NaN,
-                37.4215, -122.084, 25.0,
-            ),
-        )
+        val pos =
+            NetworkLocationNative.estimatePosition(
+                doubleArrayOf(
+                    Double.NaN,
+                    Double.NaN,
+                    Double.NaN,
+                    37.4215,
+                    -122.084,
+                    25.0,
+                ),
+            )
         assertNotNull(pos)
         assertEquals(37.4215, pos[0], 1e-4)
         assertEquals(-122.084, pos[1], 1e-4)

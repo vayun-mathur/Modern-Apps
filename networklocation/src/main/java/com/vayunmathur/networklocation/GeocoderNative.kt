@@ -72,10 +72,18 @@ object GeocoderNative {
      * or 0 on failure. The native side dups [fd], so the caller may close its own descriptor
      * after this returns.
      */
-    external fun open(fd: Int, offset: Long, length: Long): Long
+    external fun open(
+        fd: Int,
+        offset: Long,
+        length: Long,
+    ): Long
 
     /** Nearest stored record to (lat, lon): [FIELDS_PER_RESULT] strings, or null. */
-    external fun reverse(handle: Long, lat: Double, lon: Double): Array<String>?
+    external fun reverse(
+        handle: Long,
+        lat: Double,
+        lon: Double,
+    ): Array<String>?
 
     /**
      * Addresses matching the components exactly. Returns a flat array of
@@ -96,7 +104,11 @@ object GeocoderNative {
      * names as OpenStreetMap spells them and a case-folded run would not be contiguous in
      * that ordering.
      */
-    external fun searchName(handle: Long, prefix: String, limit: Int): Array<String>?
+    external fun searchName(
+        handle: Long,
+        prefix: String,
+        limit: Int,
+    ): Array<String>?
 
     /** Free the handle and its underlying descriptor. Safe to call with 0. */
     external fun close(handle: Long)

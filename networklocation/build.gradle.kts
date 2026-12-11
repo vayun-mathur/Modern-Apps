@@ -37,10 +37,8 @@ rustNativeLib("networklocation")
 // and stay in the main task. Quarantine the loaders into
 // testDevUnitTestNative (forkEvery = 1); the remaining classes batch
 // 20-per-JVM in testDevUnitTest, which depends on the quarantine task so
-// the usual invocation still runs everything. No isolatedClasses: this
-// module has no ViewModel and no DataStore owner (OfflineDatabases is
-// plain files, and every test installs/clears them itself), so no
-// shared-JVM polluters exist here.
+// the usual invocation still runs everything. Isolate the DataStore
+// corruption test so it always starts with a fresh DataStoreUtils singleton.
 rustNativeTests {
     nativeClasses.addAll(
         listOf(
@@ -50,6 +48,7 @@ rustNativeTests {
             "com.vayunmathur.networklocation.provider.OfflineBeaconStoreTest",
         )
     )
+    isolatedClasses.add("com.vayunmathur.networklocation.data.NetworkLocationPrefsCorruptionTest")
 }
 
 // The offline databases (geocoder.db, wifi.wpsdb up to ~2 GB, cells.wpsdb far

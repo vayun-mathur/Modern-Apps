@@ -2,22 +2,21 @@ package com.vayunmathur.networklocation.provider
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.vayunmathur.networklocation.WpsRec
 import com.vayunmathur.networklocation.domain.BeaconId
 import com.vayunmathur.networklocation.domain.BeaconKeys
-import com.vayunmathur.networklocation.platform.OfflineDatabases
 import com.vayunmathur.networklocation.domain.RadioType
-import com.vayunmathur.networklocation.WpsRec
+import com.vayunmathur.networklocation.platform.OfflineDatabases
 import com.vayunmathur.networklocation.writeWpsStore
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class OfflineBeaconStoreTest {
-
     private val context: Context get() = ApplicationProvider.getApplicationContext()
 
     private val ap = BeaconId.Wifi("00:11:22:33:44:55")
@@ -47,8 +46,12 @@ class OfflineBeaconStoreTest {
             BeaconKeys.CELL_UNIVERSE_BITS,
             listOf(
                 WpsRec(
-                    BeaconKeys.cellKeyHi(cell), BeaconKeys.cellKeyLo(cell),
-                    5_100_000_000L, 0L, 80L, null,
+                    BeaconKeys.cellKeyHi(cell),
+                    BeaconKeys.cellKeyLo(cell),
+                    5_100_000_000L,
+                    0L,
+                    80L,
+                    null,
                 ),
             ),
         )
@@ -104,14 +107,15 @@ class OfflineBeaconStoreTest {
         clearStores()
         installWifiStore()
         val store = OfflineBeaconStore(context)
-        val out = store.resolveWifi(
-            listOf(
-                BeaconId.Wifi("not-a-mac"),
-                BeaconId.Wifi("02:11:22:33:44:55"), // locally administered
-                BeaconId.Wifi("01:11:22:33:44:55"), // multicast
-                BeaconId.Wifi(""),
-            ),
-        )
+        val out =
+            store.resolveWifi(
+                listOf(
+                    BeaconId.Wifi("not-a-mac"),
+                    BeaconId.Wifi("02:11:22:33:44:55"), // locally administered
+                    BeaconId.Wifi("01:11:22:33:44:55"), // multicast
+                    BeaconId.Wifi(""),
+                ),
+            )
         assertTrue(out.isEmpty())
         store.close()
     }

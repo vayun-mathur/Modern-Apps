@@ -16,10 +16,15 @@ import com.android.location.provider.ProviderRequestUnbundled
  * Location switch is on and a client is requesting fixes; there is no separate
  * per-provider toggle to gate on.
  */
-class LocationProviderImpl(context: Context) : LocationProviderBase(context, TAG, PROPERTIES) {
+class LocationProviderImpl(
+    context: Context,
+) : LocationProviderBase(context, TAG, PROPERTIES) {
     private val task = LocationReportingTask(context) { reportLocation(it) }
 
-    override fun onSetRequest(request: ProviderRequestUnbundled, source: WorkSource) {
+    override fun onSetRequest(
+        request: ProviderRequestUnbundled,
+        source: WorkSource,
+    ) {
         if (request.reportLocation) {
             task.start(request.interval)
         } else {
@@ -33,17 +38,27 @@ class LocationProviderImpl(context: Context) : LocationProviderBase(context, TAG
         const val TAG = "NetworkLocationProvider"
 
         // Network provider: needs the network, no cost, coarse accuracy, low power.
-        val PROPERTIES: ProviderPropertiesUnbundled = ProviderPropertiesUnbundled.create(
-            /* requiresNetwork = */ true,
-            /* requiresSatellite = */ false,
-            /* requiresCell = */ false,
-            /* hasMonetaryCost = */ false,
-            /* supportsAltitude = */ false,
-            /* supportsSpeed = */ false,
-            /* supportsBearing = */ false,
-            /* powerUsage = */ POWER_LOW,
-            /* accuracy = */ ACCURACY_COARSE,
-        )
+        val PROPERTIES: ProviderPropertiesUnbundled =
+            ProviderPropertiesUnbundled.create(
+                // requiresNetwork =
+                true,
+                // requiresSatellite =
+                false,
+                // requiresCell =
+                false,
+                // hasMonetaryCost =
+                false,
+                // supportsAltitude =
+                false,
+                // supportsSpeed =
+                false,
+                // supportsBearing =
+                false,
+                // powerUsage =
+                POWER_LOW,
+                // accuracy =
+                ACCURACY_COARSE,
+            )
 
         // Mirror android.location.Criteria constants without depending on them.
         const val POWER_LOW = 1

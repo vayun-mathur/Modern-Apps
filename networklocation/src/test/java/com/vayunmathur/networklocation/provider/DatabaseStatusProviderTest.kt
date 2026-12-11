@@ -6,17 +6,17 @@ import android.os.Process
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.networklocation.platform.OfflineDatabases
 import com.vayunmathur.networklocation.writeGeocoderDb
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import org.junit.runner.RunWith
-import org.robolectric.Robolectric
-import org.robolectric.RobolectricTestRunner
+
 @RunWith(RobolectricTestRunner::class)
 class DatabaseStatusProviderTest {
-
     private val context: Context get() = ApplicationProvider.getApplicationContext()
 
     private fun clearAll() {
@@ -45,21 +45,33 @@ class DatabaseStatusProviderTest {
     fun `query reports zero until every database is present then one`() {
         clearAll()
         val provider = Robolectric.buildContentProvider(DatabaseStatusProvider::class.java).create().get()
-        provider.query(
-            DatabaseStatusContract.DATABASES, null, null, null, null,
-        )!!.use { c ->
-            assertEquals(1, c.count)
-            assertTrue(c.moveToFirst())
-            assertEquals(0, c.getInt(0))
-            assertEquals(DatabaseStatusContract.COLUMN_ALL_PRESENT, c.getColumnName(0))
-        }
+        provider
+            .query(
+                DatabaseStatusContract.DATABASES,
+                null,
+                null,
+                null,
+                null,
+            )!!
+            .use { c ->
+                assertEquals(1, c.count)
+                assertTrue(c.moveToFirst())
+                assertEquals(0, c.getInt(0))
+                assertEquals(DatabaseStatusContract.COLUMN_ALL_PRESENT, c.getColumnName(0))
+            }
         installAll()
-        provider.query(
-            DatabaseStatusContract.DATABASES, null, null, null, null,
-        )!!.use { c ->
-            assertTrue(c.moveToFirst())
-            assertEquals(1, c.getInt(0))
-        }
+        provider
+            .query(
+                DatabaseStatusContract.DATABASES,
+                null,
+                null,
+                null,
+                null,
+            )!!
+            .use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals(1, c.getInt(0))
+            }
     }
 
     @Test
@@ -79,20 +91,38 @@ class DatabaseStatusProviderTest {
         clearAll()
         val provider = Robolectric.buildContentProvider(DatabaseStatusProvider::class.java).create().get()
         // Robolectric's Binder shadow defaults the calling uid to our own; move it elsewhere.
-        org.robolectric.shadows.ShadowBinder.setCallingUid(Process.SYSTEM_UID + 4242)
+        org.robolectric.shadows.ShadowBinder
+            .setCallingUid(Process.SYSTEM_UID + 4242)
         try {
             assertFailsWith<SecurityException> {
                 provider.query(DatabaseStatusContract.DATABASES, null, null, null, null)
             }
+            assertFailsWith<SecurityException> {
+                provider.getType(DatabaseStatusContract.DATABASES)
+            }
+            assertFailsWith<SecurityException> {
+                provider.insert(DatabaseStatusContract.DATABASES, null)
+            }
+            assertFailsWith<SecurityException> {
+                provider.update(DatabaseStatusContract.DATABASES, null, null, null)
+            }
+            assertFailsWith<SecurityException> {
+                provider.delete(DatabaseStatusContract.DATABASES, null, null)
+            }
         } finally {
-            org.robolectric.shadows.ShadowBinder.reset()
+            org.robolectric.shadows.ShadowBinder
+                .reset()
         }
         // As the system uid the same query is admitted.
-        org.robolectric.shadows.ShadowBinder.setCallingUid(Process.SYSTEM_UID)
+        org.robolectric.shadows.ShadowBinder
+            .setCallingUid(Process.SYSTEM_UID)
         try {
-            provider.query(DatabaseStatusContract.DATABASES, null, null, null, null)!!.close()
+            val cursor =
+                requireNotNull(provider.query(DatabaseStatusContract.DATABASES, null, null, null, null))
+            cursor.close()
         } finally {
-            org.robolectric.shadows.ShadowBinder.reset()
+            org.robolectric.shadows.ShadowBinder
+                .reset()
         }
     }
 }

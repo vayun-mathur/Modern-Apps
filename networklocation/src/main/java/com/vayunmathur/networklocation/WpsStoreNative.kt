@@ -30,7 +30,11 @@ object WpsStoreNative {
      * partial download otherwise parses as a valid header. The native side dups [fd], so the
      * caller may close its own descriptor after this returns.
      */
-    external fun open(fd: Int, offset: Long, length: Long): Long
+    external fun open(
+        fd: Int,
+        offset: Long,
+        length: Long,
+    ): Long
 
     /**
      * `[lat, lon, accuracyMeters, altitudeMeters]` for the 128-bit key ([keyHi], [keyLo]), or
@@ -39,7 +43,11 @@ object WpsStoreNative {
      * altitude means the store holds no altitude for that beacon — always the case for kind-1
      * stores and for cell records, since the cell response has no altitude field.
      */
-    external fun lookup(handle: Long, keyHi: Long, keyLo: Long): DoubleArray?
+    external fun lookup(
+        handle: Long,
+        keyHi: Long,
+        keyLo: Long,
+    ): DoubleArray?
 
     /** Free the handle and its underlying descriptor. Safe to call with 0. */
     external fun close(handle: Long)

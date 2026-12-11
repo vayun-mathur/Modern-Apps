@@ -7,23 +7,22 @@ import android.net.wifi.ScanResult
 import android.net.wifi.WifiManager
 import android.telephony.TelephonyManager
 import androidx.test.core.app.ApplicationProvider
+import com.vayunmathur.networklocation.WpsRec
 import com.vayunmathur.networklocation.domain.BeaconKeys
 import com.vayunmathur.networklocation.platform.OfflineDatabases
-import com.vayunmathur.networklocation.WpsRec
 import com.vayunmathur.networklocation.writeWpsStore
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 
 @RunWith(RobolectricTestRunner::class)
 class LocationReportingTaskTest {
-
     private val context: Context get() = ApplicationProvider.getApplicationContext()
 
     private fun setWifi(bssids: List<String>) {
@@ -62,10 +61,11 @@ class LocationReportingTaskTest {
 
         val latch = CountDownLatch(1)
         val fixes = mutableListOf<Location>()
-        val task = LocationReportingTask(context) { loc ->
-            fixes.add(loc)
-            latch.countDown()
-        }
+        val task =
+            LocationReportingTask(context) { loc ->
+                fixes.add(loc)
+                latch.countDown()
+            }
         task.start(60_000L)
         task.start(60_000L) // a second start while running is a no-op
         assertTrue(latch.await(10, TimeUnit.SECONDS), "expected a fix from the resolved beacon")

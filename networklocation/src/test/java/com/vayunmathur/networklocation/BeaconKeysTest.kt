@@ -1,14 +1,14 @@
 package com.vayunmathur.networklocation
 
+import com.vayunmathur.networklocation.domain.BeaconId
+import com.vayunmathur.networklocation.domain.BeaconKeys
+import com.vayunmathur.networklocation.domain.RadioType
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import com.vayunmathur.networklocation.domain.BeaconKeys
-import com.vayunmathur.networklocation.domain.BeaconId
-import com.vayunmathur.networklocation.domain.RadioType
 
 /**
  * Pins the key packing against the store builder.
@@ -19,7 +19,6 @@ import com.vayunmathur.networklocation.domain.RadioType
  * not have that beacon".
  */
 class BeaconKeysTest {
-
     @Test
     fun `mac parses big-endian with the oui in the high bits`() {
         assertEquals(0x001122334455L, BeaconKeys.parseMac("00:11:22:33:44:55"))
@@ -58,21 +57,21 @@ class BeaconKeysTest {
 
     @Test
     fun `cell key layout is mcc10 mnc10 radio4 area24 cid36`() {
-        val cell = BeaconId.Cell(
-            mcc = 310,
-            mnc = 260,
-            radio = RadioType.LTE,
-            cellId = 0xABCDEF123L,
-            tacOrLac = 12345,
-        )
+        val cell =
+            BeaconId.Cell(
+                mcc = 310,
+                mnc = 260,
+                radio = RadioType.LTE,
+                cellId = 0xABCDEF123L,
+                tacOrLac = 12345,
+            )
         assertEquals(0x4D904L, BeaconKeys.cellKeyHi(cell))
         assertEquals(0x3003039ABCDEF123L, BeaconKeys.cellKeyLo(cell))
     }
 
     @Test
     fun `radio type discriminates otherwise identical cells`() {
-        fun cell(radio: RadioType) =
-            BeaconId.Cell(mcc = 234, mnc = 15, radio = radio, cellId = 4242, tacOrLac = 999)
+        fun cell(radio: RadioType) = BeaconId.Cell(mcc = 234, mnc = 15, radio = radio, cellId = 4242, tacOrLac = 999)
 
         val keys = RadioType.entries.map { BeaconKeys.cellKeyLo(cell(it)) }
         assertEquals(keys.size, keys.distinct().size, "each radio type must produce its own key")
@@ -88,13 +87,14 @@ class BeaconKeysTest {
     @Test
     fun `full 36-bit 5G nci survives packing`() {
         val nci = 0xFFFFFFFFFL // 36 bits, all set
-        val cell = BeaconId.Cell(
-            mcc = 1,
-            mnc = 1,
-            radio = RadioType.NR,
-            cellId = nci,
-            tacOrLac = 0,
-        )
+        val cell =
+            BeaconId.Cell(
+                mcc = 1,
+                mnc = 1,
+                radio = RadioType.NR,
+                cellId = nci,
+                tacOrLac = 0,
+            )
         val lo = BeaconKeys.cellKeyLo(cell)
         assertEquals(nci, lo and 0xFFFFFFFFFL, "the NCI must round-trip, not truncate to 28 bits")
 
@@ -106,26 +106,28 @@ class BeaconKeysTest {
     @Test
     fun `24-bit 5G tac survives packing`() {
         val tac = 0xFFFFFF // 24 bits, wider than the 16-bit LTE TAC
-        val cell = BeaconId.Cell(
-            mcc = 505,
-            mnc = 1,
-            radio = RadioType.NR,
-            cellId = 1,
-            tacOrLac = tac,
-        )
+        val cell =
+            BeaconId.Cell(
+                mcc = 505,
+                mnc = 1,
+                radio = RadioType.NR,
+                cellId = 1,
+                tacOrLac = tac,
+            )
         val lo = BeaconKeys.cellKeyLo(cell)
         assertEquals(tac.toLong(), (lo ushr 36) and 0xFFFFFFL)
     }
 
     @Test
     fun `cell keys stay inside the declared 84-bit universe`() {
-        val widest = BeaconId.Cell(
-            mcc = 999,
-            mnc = 999,
-            radio = RadioType.NR,
-            cellId = 0xFFFFFFFFFL,
-            tacOrLac = 0xFFFFFF,
-        )
+        val widest =
+            BeaconId.Cell(
+                mcc = 999,
+                mnc = 999,
+                radio = RadioType.NR,
+                cellId = 0xFFFFFFFFFL,
+                tacOrLac = 0xFFFFFF,
+            )
         val hi = BeaconKeys.cellKeyHi(widest)
         val lo = BeaconKeys.cellKeyLo(widest)
         assertTrue(hi >= 0 && hi < (1L shl (BeaconKeys.CELL_UNIVERSE_BITS - 64)))

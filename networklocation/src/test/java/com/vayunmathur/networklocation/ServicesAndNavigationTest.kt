@@ -8,20 +8,19 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.vayunmathur.networklocation.platform.NetworkLocationViewModel
+import com.vayunmathur.networklocation.platform.OfflineDatabases
+import com.vayunmathur.networklocation.service.NetworkLocationService
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import org.junit.Rule
-import org.junit.runner.RunWith
-import org.robolectric.Robolectric
-import com.vayunmathur.networklocation.platform.NetworkLocationViewModel
-import com.vayunmathur.networklocation.platform.OfflineDatabases
-import com.vayunmathur.networklocation.service.NetworkLocationService
 
 @RunWith(AndroidJUnit4::class)
 class ServicesAndNavigationTest {
-
     @get:Rule
     val rule = createComposeRule()
 
@@ -40,9 +39,13 @@ class ServicesAndNavigationTest {
     }
 
     @Test
-    fun `network location service binds to nothing before create and destroys cleanly`() {
+    fun `network location service validates bind intent and destroys cleanly`() {
         val service = NetworkLocationService()
         assertNull(service.onBind(null), "no provider exists until onCreate runs")
+        assertNull(
+            service.onBind(android.content.Intent("com.example.WRONG_ACTION")),
+            "unexpected bind action must be rejected",
+        )
         service.onDestroy()
     }
 

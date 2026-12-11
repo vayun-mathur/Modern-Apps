@@ -81,7 +81,8 @@
             android:name=".provider.DatabaseStatusProvider"
             android:authorities="com.vayunmathur.networklocation.status"
             android:exported="true"
-            android:readPermission="android.permission.INSTALL_LOCATION_PROVIDER" />
+            android:readPermission="android.permission.INSTALL_LOCATION_PROVIDER"
+            android:writePermission="android.permission.INSTALL_LOCATION_PROVIDER" />
     </application>
 
 </manifest>

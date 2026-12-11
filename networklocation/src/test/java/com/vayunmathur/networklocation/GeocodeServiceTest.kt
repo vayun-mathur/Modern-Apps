@@ -4,27 +4,27 @@ import android.content.Context
 import android.location.Address
 import android.location.GeocoderParams
 import androidx.test.core.app.ApplicationProvider
+import com.vayunmathur.networklocation.platform.OfflineDatabases
+import com.vayunmathur.networklocation.service.GeocodeService
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
 import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import org.junit.runner.RunWith
-import org.robolectric.Robolectric
-import org.robolectric.RobolectricTestRunner
-import com.vayunmathur.networklocation.platform.OfflineDatabases
-import com.vayunmathur.networklocation.service.GeocodeService
 
 @RunWith(RobolectricTestRunner::class)
 class GeocodeServiceTest {
-
     private val context: Context get() = ApplicationProvider.getApplicationContext()
 
     /** The framework's GeocoderParams constructors are hidden from the SDK stub. */
     private fun params(): GeocoderParams {
-        val ctor = GeocoderParams::class.java
-            .getConstructor(Context::class.java, Locale::class.java)
+        val ctor =
+            GeocoderParams::class.java
+                .getConstructor(Context::class.java, Locale::class.java)
         return ctor.newInstance(context, Locale.US)
     }
 
@@ -93,9 +93,17 @@ class GeocodeServiceTest {
         val controller = Robolectric.buildService(GeocodeService::class.java).create()
         val service = controller.get()
         val addrs = mutableListOf<Address>()
-        val err = service.provider.onGetFromLocationName(
-            "Main St, Springfield, CA, US", 0.0, 0.0, 0.0, 0.0, 10, params(), addrs,
-        )
+        val err =
+            service.provider.onGetFromLocationName(
+                "Main St, Springfield, CA, US",
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                10,
+                params(),
+                addrs,
+            )
         assertNull(err)
         assertEquals(2, addrs.size)
         // First result is the named cafe; the second is a plain "<number> <street>" address.
@@ -105,7 +113,14 @@ class GeocodeServiceTest {
 
         val one = mutableListOf<Address>()
         service.provider.onGetFromLocationName(
-            "Main St, Springfield, CA, US", 0.0, 0.0, 0.0, 0.0, 1, params(), one,
+            "Main St, Springfield, CA, US",
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1,
+            params(),
+            one,
         )
         assertEquals(1, one.size, "maxResults caps the appended addresses")
         controller.destroy()
@@ -116,9 +131,17 @@ class GeocodeServiceTest {
         installDb()
         val controller = Robolectric.buildService(GeocodeService::class.java).create()
         val addrs = mutableListOf<Address>()
-        val err = controller.get().provider.onGetFromLocationName(
-            "124 Main St, Springfield, CA, US", 0.0, 0.0, 0.0, 0.0, 10, params(), addrs,
-        )
+        val err =
+            controller.get().provider.onGetFromLocationName(
+                "124 Main St, Springfield, CA, US",
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                10,
+                params(),
+                addrs,
+            )
         assertNull(err)
         assertEquals(2, addrs.size, "house number must not defeat the street lookup")
         assertEquals("124 Main St", addrs[1].getAddressLine(0))
@@ -131,17 +154,33 @@ class GeocodeServiceTest {
         val controller = Robolectric.buildService(GeocodeService::class.java).create()
         val service = controller.get()
         val addrs = mutableListOf<Address>()
-        val err = service.provider.onGetFromLocationName(
-            "Test Cafe", 0.0, 0.0, 0.0, 0.0, 10, params(), addrs,
-        )
+        val err =
+            service.provider.onGetFromLocationName(
+                "Test Cafe",
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                10,
+                params(),
+                addrs,
+            )
         assertNull(err)
         assertEquals(1, addrs.size)
         assertEquals("Test Cafe", addrs[0].featureName)
 
         val none = mutableListOf<Address>()
-        val err2 = service.provider.onGetFromLocationName(
-            "No Such Place", 0.0, 0.0, 0.0, 0.0, 10, params(), none,
-        )
+        val err2 =
+            service.provider.onGetFromLocationName(
+                "No Such Place",
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                10,
+                params(),
+                none,
+            )
         assertNull(err2)
         assertTrue(none.isEmpty())
         controller.destroy()
@@ -152,9 +191,17 @@ class GeocodeServiceTest {
         installDb()
         val controller = Robolectric.buildService(GeocodeService::class.java).create()
         val addrs = mutableListOf<Address>()
-        val err = controller.get().provider.onGetFromLocationName(
-            "Nowhere Road, Springfield, CA, US", 0.0, 0.0, 0.0, 0.0, 10, params(), addrs,
-        )
+        val err =
+            controller.get().provider.onGetFromLocationName(
+                "Nowhere Road, Springfield, CA, US",
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                10,
+                params(),
+                addrs,
+            )
         assertNull(err)
         assertTrue(addrs.isEmpty())
         controller.destroy()
@@ -186,9 +233,17 @@ class GeocodeServiceTest {
         installDb()
         val controller = Robolectric.buildService(GeocodeService::class.java).create()
         val addrs = mutableListOf<Address>()
-        val err = controller.get().provider.onGetFromLocationName(
-            " , , ", 0.0, 0.0, 0.0, 0.0, 10, params(), addrs,
-        )
+        val err =
+            controller.get().provider.onGetFromLocationName(
+                " , , ",
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                10,
+                params(),
+                addrs,
+            )
         assertNull(err)
         assertTrue(addrs.isEmpty())
         controller.destroy()
@@ -211,7 +266,42 @@ class GeocodeServiceTest {
         assertNull(service.provider.onGetFromLocation(37.4215, -122.084, 0, params(), addrs))
         assertNull(
             service.provider.onGetFromLocationName(
-                "Main St, Springfield, CA, US", 0.0, 0.0, 0.0, 0.0, 0, params(), addrs,
+                "Main St, Springfield, CA, US",
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0,
+                params(),
+                addrs,
+            ),
+        )
+        assertTrue(addrs.isEmpty())
+        controller.destroy()
+    }
+
+    @Test
+    fun `invalid coordinates, oversized queries, and invalid bind intents are rejected cleanly`() {
+        installDb()
+        val controller = Robolectric.buildService(GeocodeService::class.java).create()
+        val service = controller.get()
+        assertNull(service.onBind(null))
+        assertNull(service.onBind(android.content.Intent("com.example.WRONG")))
+
+        val addrs = mutableListOf<Address>()
+        assertNull(service.provider.onGetFromLocation(Double.NaN, -122.084, 1, params(), addrs))
+        assertNull(service.provider.onGetFromLocation(95.0, -122.084, 1, params(), addrs))
+        assertNull(service.provider.onGetFromLocation(37.4, 200.0, 1, params(), addrs))
+        assertNull(
+            service.provider.onGetFromLocationName(
+                "x".repeat(4096),
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                5,
+                params(),
+                addrs,
             ),
         )
         assertTrue(addrs.isEmpty())

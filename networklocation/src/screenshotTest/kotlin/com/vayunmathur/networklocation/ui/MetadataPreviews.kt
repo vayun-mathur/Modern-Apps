@@ -23,7 +23,6 @@ private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
  * from a clean checkout with no literals beyond the screens' own fixed copy.
  */
 class MetadataPreviews {
-
     @PreviewTest
     @Preview(name = "1-setup", device = PHONE, group = "phone", showSystemUi = true)
     @Composable

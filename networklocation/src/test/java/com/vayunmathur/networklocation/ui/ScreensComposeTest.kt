@@ -5,9 +5,14 @@ import android.app.Application
 import android.content.Context
 import android.location.Location
 import android.location.LocationManager
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -15,15 +20,14 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.vayunmathur.networklocation.platform.OfflineDatabases
 import com.vayunmathur.networklocation.writeGeocoderDb
-import kotlin.test.Test
-import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
+import kotlin.test.Test
+import kotlin.test.assertTrue
 
 @RunWith(AndroidJUnit4::class)
 class ScreensComposeTest {
-
     @get:Rule
     val rule = createComposeRule()
 
@@ -60,6 +64,9 @@ class ScreensComposeTest {
         installAllDbs()
         var ready = false
         rule.setContent { SetupScreen(onReady = { ready = true }) }
+        rule.waitUntil(5_000) {
+            rule.onAllNodesWithText("All databases installed.").fetchSemanticsNodes().isNotEmpty()
+        }
         rule.onNodeWithText("All databases installed.").assertIsDisplayed()
         rule.waitUntil(5_000) { ready }
         assertTrue(ready)
@@ -70,6 +77,9 @@ class ScreensComposeTest {
         clearDbs()
         OfflineDatabases.file(context, OfflineDatabases.CELL).writeBytes(byteArrayOf(1))
         rule.setContent { SetupScreen(onReady = {}) }
+        rule.waitUntil(5_000) {
+            rule.onAllNodesWithText("100.0%").fetchSemanticsNodes().isNotEmpty()
+        }
         rule.onNodeWithText("100.0%").assertExists()
     }
 
@@ -111,19 +121,22 @@ class ScreensComposeTest {
         val shadow = shadowOf(lm)
         shadow.setProviderEnabled(LocationManager.GPS_PROVIDER, true)
         shadow.setProviderEnabled(LocationManager.NETWORK_PROVIDER, true)
-        val fix = Location(LocationManager.GPS_PROVIDER).apply {
-            latitude = 37.4215
-            longitude = -122.084
-            accuracy = 5f
-            elapsedRealtimeNanos = System.nanoTime()
-        }
+        val fix =
+            Location(LocationManager.GPS_PROVIDER).apply {
+                latitude = 37.4215
+                longitude = -122.084
+                accuracy = 5f
+                elapsedRealtimeNanos = System.nanoTime()
+            }
         shadow.setLastKnownLocation(LocationManager.GPS_PROVIDER, fix)
         rule.setContent { LiveLocationSection() }
         rule.onNodeWithText("37.421500, -122.084000").assertIsDisplayed()
         // The shadow geocoder has no canned address, so the lookup settles on no-match.
         rule.waitUntil(5_000) {
-            rule.onAllNodesWithText("No nearby address.")
-                .fetchSemanticsNodes().isNotEmpty()
+            rule
+                .onAllNodesWithText("No nearby address.")
+                .fetchSemanticsNodes()
+                .isNotEmpty()
         }
         rule.onNodeWithText("No nearby address.").assertIsDisplayed()
     }
@@ -136,7 +149,12 @@ class ScreensComposeTest {
         val shadow = shadowOf(lm)
         shadow.setProviderEnabled(LocationManager.GPS_PROVIDER, true)
         shadow.setProviderEnabled(LocationManager.NETWORK_PROVIDER, true)
-        fun fix(provider: String, lat: Double, lon: Double) = Location(provider).apply {
+
+        fun fix(
+            provider: String,
+            lat: Double,
+            lon: Double,
+        ) = Location(provider).apply {
             latitude = lat
             longitude = lon
             accuracy = 8f
@@ -155,8 +173,10 @@ class ScreensComposeTest {
         rule.onNodeWithText("37.422500, -122.085000").assertExists()
         // The network card annotates its distance from the GPS fix.
         rule.waitUntil(5_000) {
-            rule.onAllNodesWithText("m from GPS", substring = true)
-                .fetchSemanticsNodes().isNotEmpty()
+            rule
+                .onAllNodesWithText("m from GPS", substring = true)
+                .fetchSemanticsNodes()
+                .isNotEmpty()
         }
     }
 
@@ -181,17 +201,18 @@ class ScreensComposeTest {
     @Test
     fun `live section shows a found geocode result`() {
         setGpsFix()
-        val address = android.location.Address(java.util.Locale.US).apply {
-            latitude = 37.4216
-            longitude = -122.0841
-            setAddressLine(0, "123 Main St")
-            featureName = "123"
-            thoroughfare = "Main St"
-            locality = "Springfield"
-            adminArea = "CA"
-            postalCode = "12345"
-            countryCode = "US"
-        }
+        val address =
+            android.location.Address(java.util.Locale.US).apply {
+                latitude = 37.4216
+                longitude = -122.0841
+                setAddressLine(0, "123 Main St")
+                featureName = "123"
+                thoroughfare = "Main St"
+                locality = "Springfield"
+                adminArea = "CA"
+                postalCode = "12345"
+                countryCode = "US"
+            }
         rule.setContent {
             LiveLocationSection(geocodeLookup = { _, _, _ -> Result.success(address) })
         }
@@ -206,10 +227,11 @@ class ScreensComposeTest {
     @Test
     fun `live section handles a found address without coordinates`() {
         setGpsFix()
-        val address = android.location.Address(java.util.Locale.US).apply {
-            setAddressLine(0, "456 Oak Ave")
-            locality = "Springfield"
-        }
+        val address =
+            android.location.Address(java.util.Locale.US).apply {
+                setAddressLine(0, "456 Oak Ave")
+                locality = "Springfield"
+            }
         rule.setContent {
             LiveLocationSection(geocodeLookup = { _, _, _ -> Result.success(address) })
         }
@@ -242,8 +264,10 @@ class ScreensComposeTest {
             LiveLocationSection(geocodeLookup = { _, _, _ -> gate.await() })
         }
         rule.waitUntil(5_000) {
-            rule.onAllNodesWithText("Looking up…")
-                .fetchSemanticsNodes().isNotEmpty()
+            rule
+                .onAllNodesWithText("Looking up…")
+                .fetchSemanticsNodes()
+                .isNotEmpty()
         }
         gate.complete(Result.success(null))
     }
@@ -252,8 +276,27 @@ class ScreensComposeTest {
     fun `loading screen shows top bar without setup or status content`() {
         rule.setContent { NetworkLocationLoadingScreen() }
         rule.onNodeWithText("Network Location").assertIsDisplayed()
+        rule
+            .onNodeWithContentDescription("Checking offline databases…")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
         assertTrue(rule.onAllNodesWithText("Offline databases").fetchSemanticsNodes().isEmpty())
         assertTrue(rule.onAllNodesWithText("Download offline databases").fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun `status screen exposes headings and polite live regions for TalkBack`() {
+        installAllDbs()
+        shadowOf(context as Application)
+            .denyPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
+        rule.setContent { StatusScreen() }
+        rule.onNodeWithText("Live check").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        rule.onNodeWithText("Offline databases").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        rule
+            .onNodeWithText("Location permission needed for live status.")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+        rule
+            .onNodeWithText("All databases installed.")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
     }
 
     @Test
@@ -262,7 +305,9 @@ class ScreensComposeTest {
         try {
             androidx.work.WorkManager.initialize(
                 context,
-                androidx.work.Configuration.Builder().build(),
+                androidx.work.Configuration
+                    .Builder()
+                    .build(),
             )
         } catch (_: Exception) {
             // Already initialised by an earlier test in this process.

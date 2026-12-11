@@ -3,6 +3,7 @@ package com.vayunmathur.networklocation.service
 import android.app.Service
 import android.content.Intent
 import android.os.IBinder
+import com.vayunmathur.networklocation.intents.ProviderIntentContract
 import com.vayunmathur.networklocation.provider.LocationProviderImpl
 
 /**
@@ -20,7 +21,10 @@ class NetworkLocationService : Service() {
         provider = LocationProviderImpl(this)
     }
 
-    override fun onBind(intent: Intent?): IBinder? = provider?.binder
+    override fun onBind(intent: Intent?): IBinder? {
+        if (!ProviderIntentContract.isValidNetworkLocationBind(intent)) return null
+        return provider?.binder
+    }
 
     override fun onDestroy() {
         provider?.shutdown()
