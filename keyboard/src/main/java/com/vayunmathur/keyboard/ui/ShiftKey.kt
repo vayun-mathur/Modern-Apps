@@ -1,10 +1,6 @@
-@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-
 package com.vayunmathur.keyboard.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
@@ -15,25 +11,25 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.vayunmathur.keyboard.R
 import com.vayunmathur.keyboard.domain.ShiftState
 import com.vayunmathur.library.ui.IconShift
-import com.vayunmathur.library.ui.LocalContentColor
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.Text
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /** Shift key: single tap toggles shift, double tap latches caps-lock. */
 @Composable
@@ -46,43 +42,62 @@ fun RowScope.ShiftKey(
     val active = shift != ShiftState.OFF
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val container = when {
-        pressed -> pressedKeyColor()
-        active -> MaterialTheme.colorScheme.primaryContainer
-        else -> specialKeyColor()
-    }
-    val content = when {
-        pressed -> MaterialTheme.colorScheme.onSurface
-        active -> MaterialTheme.colorScheme.onPrimaryContainer
-        else -> MaterialTheme.colorScheme.onSurface
-    }
+    val container =
+        when {
+            pressed -> pressedKeyColor()
+            active -> MaterialTheme.colorScheme.primaryContainer
+            else -> specialKeyColor()
+        }
+    val content =
+        when {
+            pressed -> MaterialTheme.colorScheme.onSurface
+            active -> MaterialTheme.colorScheme.onPrimaryContainer
+            else -> MaterialTheme.colorScheme.onSurface
+        }
     // Captured for the pointerInput block below, which can't read CompositionLocals itself.
-    val currentTick by androidx.compose.runtime.rememberUpdatedState(rememberKeyHapticTick())
+    val currentTick by rememberUpdatedState(rememberKeyHapticTick())
+    val currentOnShift by rememberUpdatedState(onShift)
+    val shiftStateDescription =
+        stringResource(
+            when (shift) {
+                ShiftState.OFF -> R.string.key_shift_off
+                ShiftState.SHIFTED -> R.string.key_shift_on
+                ShiftState.CAPS_LOCK -> R.string.key_caps_lock
+            },
+        )
     Box(
-        modifier = Modifier
-            .weight(weight)
-            .height(height + KeyPadding * 2)
-            .pointerInput(Unit) {
-                // Fire on press-up immediately (no double-tap wait). Caps-lock is detected
-                // from tap timing in the service, so shift responds instantly.
-                detectTapGestures(
-                    onPress = { offset ->
-                        val press = PressInteraction.Press(offset)
-                        interaction.emit(press)
-                        val released = tryAwaitRelease()
-                        interaction.emit(
-                            if (released) PressInteraction.Release(press) else PressInteraction.Cancel(press),
-                        )
-                        if (released) {
-                            currentTick()
-                            onShift()
-                        }
-                    },
-                )
-            }
-            .padding(KeyPadding)
-            .clip(KeyShape)
-            .background(container),
+        modifier =
+            Modifier
+                .weight(weight)
+                .height(height + KeyPadding * 2)
+                .semantics(mergeDescendants = true) {
+                    role = Role.Button
+                    stateDescription = shiftStateDescription
+                    onClick {
+                        currentTick()
+                        currentOnShift()
+                        true
+                    }
+                }.pointerInput(Unit) {
+                    // Fire on press-up immediately (no double-tap wait). Caps-lock is detected
+                    // from tap timing in the service, so shift responds instantly.
+                    detectTapGestures(
+                        onPress = { offset ->
+                            val press = PressInteraction.Press(offset)
+                            interaction.emit(press)
+                            val released = tryAwaitRelease()
+                            interaction.emit(
+                                if (released) PressInteraction.Release(press) else PressInteraction.Cancel(press),
+                            )
+                            if (released) {
+                                currentTick()
+                                currentOnShift()
+                            }
+                        },
+                    )
+                }.padding(KeyPadding)
+                .clip(KeyShape)
+                .background(container),
         contentAlignment = Alignment.Center,
     ) {
         IconShift(tint = content)

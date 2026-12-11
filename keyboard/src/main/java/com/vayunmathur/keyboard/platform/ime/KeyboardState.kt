@@ -80,6 +80,12 @@ class KeyboardState {
     /** True when the target field is a password field (disables suggestions/composing). */
     var passwordField by mutableStateOf(false)
 
+    /** True when the target field set [android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING]. */
+    var noPersonalizedLearning by mutableStateOf(false)
+
+    /** True when the target field set [android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS]. */
+    var noSuggestions by mutableStateOf(false)
+
     /** Field flavour that adapts the letters layout (email/url punctuation, name caps). */
     var textVariation by mutableStateOf(TextVariation.NORMAL)
 

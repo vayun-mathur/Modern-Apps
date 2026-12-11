@@ -10,11 +10,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.keyboard.R
+import com.vayunmathur.keyboard.domain.KeyboardPage
+import com.vayunmathur.keyboard.domain.Layouts
 import com.vayunmathur.keyboard.platform.ime.EnterAction
 import com.vayunmathur.keyboard.platform.ime.ImeActions
 import com.vayunmathur.keyboard.platform.ime.KeyboardState
-import com.vayunmathur.keyboard.domain.KeyboardPage
-import com.vayunmathur.keyboard.domain.Layouts
 import com.vayunmathur.library.ui.IconArrowForward
 import com.vayunmathur.library.ui.IconCheck
 import com.vayunmathur.library.ui.IconEmoji
@@ -76,7 +76,23 @@ internal fun punctuationAlternates(label: String): String =
     label.singleOrNull()?.let { Layouts.SYMBOL_ALTERNATES[it] }.orEmpty()
 
 @Composable
-internal fun RowScope.EnterKey(state: KeyboardState, actions: ImeActions, keyHeight: Dp, weight: Float) {
+internal fun RowScope.EnterKey(
+    state: KeyboardState,
+    actions: ImeActions,
+    keyHeight: Dp,
+    weight: Float,
+) {
+    val customLabel = state.enterActionLabel
+    val semanticLabel =
+        if (customLabel != null) {
+            null
+        } else {
+            when (state.enterAction) {
+                EnterAction.DONE -> stringResource(R.string.enter_action_done)
+                EnterAction.GO -> stringResource(R.string.enter_action_go)
+                else -> null
+            }
+        }
     SpecialKey(
         height = keyHeight,
         weight = weight,
@@ -89,11 +105,11 @@ internal fun RowScope.EnterKey(state: KeyboardState, actions: ImeActions, keyHei
         // every page, which is why dictation lives here (issue #678).
         onLongClick = actions::onVoiceInput,
         onLongClickLabel = stringResource(R.string.voice_input),
+        contentDescription = semanticLabel,
     ) {
         // A custom action carries an app-supplied label ("Join", "Post", ...) whose purpose
         // we can't map to an icon, so that one case stays textual; every standard action
         // gets a glyph.
-        val customLabel = state.enterActionLabel
         if (customLabel != null) {
             Text(customLabel, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         } else {
@@ -108,12 +124,13 @@ internal fun RowScope.EnterKey(state: KeyboardState, actions: ImeActions, keyHei
  * the media sense and does not mirror.
  */
 @Composable
-internal fun EnterActionIcon(action: EnterAction) = when (action) {
-    EnterAction.SEARCH -> IconSearch()
-    EnterAction.SEND -> IconSend()
-    EnterAction.DONE -> IconCheck()
-    EnterAction.GO -> IconArrowForward()
-    EnterAction.NEXT -> IconSkipNext()
-    EnterAction.PREVIOUS -> IconSkipPrevious()
-    EnterAction.RETURN -> IconReturn()
-}
+internal fun EnterActionIcon(action: EnterAction) =
+    when (action) {
+        EnterAction.SEARCH -> IconSearch()
+        EnterAction.SEND -> IconSend()
+        EnterAction.DONE -> IconCheck()
+        EnterAction.GO -> IconArrowForward()
+        EnterAction.NEXT -> IconSkipNext()
+        EnterAction.PREVIOUS -> IconSkipPrevious()
+        EnterAction.RETURN -> IconReturn()
+    }

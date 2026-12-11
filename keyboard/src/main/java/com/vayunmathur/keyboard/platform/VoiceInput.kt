@@ -70,6 +70,7 @@ class VoiceInput(private val context: Context) {
             ?: SpeechRecognizer.createSpeechRecognizer(context).also { recognizer = it }
         activeSessionId = 0L
         runCatching { sr.cancel() }
+            .onFailure { Log.debug(TAG, "cancel before startListening failed", it) }
         val thisSession = ++sessionId
         activeSessionId = thisSession
 
@@ -138,17 +139,20 @@ class VoiceInput(private val context: Context) {
     /** Stop capturing but keep the session: the recognizer still reports what it heard. */
     fun stop() {
         runCatching { recognizer?.stopListening() }
+            .onFailure { Log.debug(TAG, "stopListening failed", it) }
     }
 
     /** Abandon the session outright, with no result. */
     fun cancel() {
         activeSessionId = 0L
         runCatching { recognizer?.cancel() }
+            .onFailure { Log.debug(TAG, "cancel failed", it) }
     }
 
     fun destroy() {
         activeSessionId = 0L
         runCatching { recognizer?.destroy() }
+            .onFailure { Log.debug(TAG, "destroy failed", it) }
         recognizer = null
     }
 

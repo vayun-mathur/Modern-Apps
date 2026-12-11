@@ -8,17 +8,18 @@ import androidx.core.view.inputmethod.EditorInfoCompat
 import androidx.core.view.inputmethod.InputConnectionCompat
 import androidx.core.view.inputmethod.InputContentInfoCompat
 import com.vayunmathur.keyboard.R
-import com.vayunmathur.keyboard.data.ClipboardStore
 import com.vayunmathur.keyboard.data.ClipItem
+import com.vayunmathur.keyboard.data.ClipboardStore
 import com.vayunmathur.keyboard.data.KeyboardSettings
+import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/**
- * Clipboard history and image-paste split from KeyboardService
- * (LargeClass/TooManyFunctions). Behaviour identical.
- */
+private const val TAG = "KeyboardClipboard"
+
+// Clipboard history and image-paste split from KeyboardService
+// (LargeClass/TooManyFunctions). Behaviour identical.
 
 /** How long a freshly copied clip is offered in the strip before the chip gives up the slot. */
 private const val CLIP_CHIP_MS = 60_000L
@@ -46,10 +47,11 @@ internal suspend fun KeyboardService.migrateLegacyClips() {
 internal fun KeyboardService.showNotice(text: String) {
     noticeJob?.cancel()
     kbState.notice = text
-    noticeJob = scope.launch {
-        delay(NOTICE_MS)
-        if (kbState.notice == text) kbState.notice = null
-    }
+    noticeJob =
+        scope.launch {
+            delay(NOTICE_MS)
+            if (kbState.notice == text) kbState.notice = null
+        }
 }
 
 /**
@@ -60,9 +62,10 @@ internal fun KeyboardService.showNotice(text: String) {
  */
 internal fun KeyboardService.observeClipboard() {
     val manager = getSystemService(ClipboardManager::class.java) ?: return
-    val listener = ClipboardManager.OnPrimaryClipChangedListener {
-        captureCurrentClip(inPasswordField = kbState.passwordField)
-    }
+    val listener =
+        ClipboardManager.OnPrimaryClipChangedListener {
+            captureCurrentClip(inPasswordField = kbState.passwordField || kbState.noPersonalizedLearning)
+        }
     manager.addPrimaryClipChangedListener(listener)
     clipListener = listener
 }
@@ -71,10 +74,13 @@ internal fun KeyboardService.captureCurrentClip(inPasswordField: Boolean) {
     if (!kbState.settings.clipboardEnabled) return
     val clip = getSystemService(ClipboardManager::class.java)?.primaryClip ?: return
     scope.launch {
-        val item = clipboard.capture(this@captureCurrentClip, clip, inPasswordField)
-            ?: return@launch
+        val item =
+            clipboard.capture(this@captureCurrentClip, clip, inPasswordField)
+                ?: return@launch
         if (!kbState.settings.clipboardEnabled) {
-            if (item.isImage) runCatching { item.imageFile?.delete() }
+            if (item.isImage) {
+                scope.launch(Dispatchers.IO) { runCatching { item.imageFile?.delete() } }
+            }
             return@launch
         }
         val fresh = clipboard.add(item)
@@ -86,18 +92,23 @@ internal fun KeyboardService.captureCurrentClip(inPasswordField: Boolean) {
 
 /** Show the chip for a newly copied clip, and take it back down after a while. */
 internal fun KeyboardService.offerClip(item: ClipItem) {
+    clipChipJob?.cancel()
     chipClipId = item.id
     kbState.clipSuggestion = item
-    scope.launch {
-        delay(CLIP_CHIP_MS)
-        if (chipClipId == item.id) dismissClipSuggestion()
-    }
+    clipChipJob =
+        scope.launch {
+            delay(CLIP_CHIP_MS)
+            if (chipClipId == item.id) dismissClipSuggestion()
+        }
 }
 
 internal fun KeyboardService.persistClips() {
     // File I/O, never on the main thread; encode() already excludes sensitive clips.
     val snapshot = clipboard.items
-    scope.launch(Dispatchers.IO) { runCatching { clipboard.persistState(snapshot) } }
+    scope.launch(Dispatchers.IO) {
+        runCatching { clipboard.persistState(snapshot) }
+            .onFailure { Log.error(TAG, "Failed to persist clipboard history", it) }
+    }
 }
 
 /** Drop everything, in memory and on disk — what turning the setting off has to mean. */
@@ -129,7 +140,10 @@ internal fun KeyboardService.pasteClip(item: ClipItem) {
  * the editor's accepted MIME types are checked first; every refusal explains itself in
  * the strip rather than leaving the tap visibly dead.
  */
-internal fun KeyboardService.commitImage(ic: InputConnection, item: ClipItem) {
+internal fun KeyboardService.commitImage(
+    ic: InputConnection,
+    item: ClipItem,
+) {
     val file = item.imageFile
     val mime = item.mimeType
     val editor = currentInputEditorInfo
@@ -146,21 +160,28 @@ internal fun KeyboardService.commitImage(ic: InputConnection, item: ClipItem) {
         showNotice(getString(R.string.clipboard_image_not_supported))
         return
     }
-    val uri = runCatching {
-        FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
-    }.getOrNull()
+    val uri =
+        runCatching {
+            FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+        }.onFailure { Log.error(TAG, "Failed to create FileProvider URI for clipboard image", it) }
+            .getOrNull()
     if (uri == null) {
         showNotice(getString(R.string.clipboard_image_unavailable))
         return
     }
     val content = InputContentInfoCompat(uri, ClipDescription(item.preview, arrayOf(mime)), null)
-    InputConnectionCompat.commitContent(
-        ic,
-        editor,
-        content,
-        InputConnectionCompat.INPUT_CONTENT_GRANT_READ_URI_PERMISSION,
-        null,
-    )
+    val committed =
+        InputConnectionCompat.commitContent(
+            ic,
+            editor,
+            content,
+            InputConnectionCompat.INPUT_CONTENT_GRANT_READ_URI_PERMISSION,
+            null,
+        )
+    if (!committed) {
+        showNotice(getString(R.string.clipboard_image_not_supported))
+        return
+    }
     // How the field represents an image — if it takes it at all — is up to the app.
     before.invalidate()
 }
@@ -177,6 +198,7 @@ internal fun KeyboardService.deleteClip(item: ClipItem) {
     if (kbState.clipSuggestion?.id == item.id) dismissClipSuggestion()
     if (newest) {
         runCatching { getSystemService(ClipboardManager::class.java)?.clearPrimaryClip() }
+            .onFailure { Log.error(TAG, "Failed to clear system primary clip", it) }
     }
     persistClips()
 }
@@ -185,9 +207,12 @@ internal fun KeyboardService.clearClips() {
     feedback()
     forgetClips()
     runCatching { getSystemService(ClipboardManager::class.java)?.clearPrimaryClip() }
+        .onFailure { Log.error(TAG, "Failed to clear system primary clip", it) }
 }
 
 internal fun KeyboardService.dismissClipSuggestion() {
+    clipChipJob?.cancel()
+    clipChipJob = null
     chipClipId = 0L
     kbState.clipSuggestion = null
 }

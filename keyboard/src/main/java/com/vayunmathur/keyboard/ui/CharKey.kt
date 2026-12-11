@@ -33,6 +33,10 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -120,6 +124,14 @@ fun RowScope.CharKey(
             // there are no dead strips between keys. The gap is reinstated as padding further
             // down, but only for the visual (clip + background), never for hit-testing.
             .height(height + KeyPadding * 2)
+            .semantics(mergeDescendants = true) {
+                role = Role.Button
+                onClick(label = label) {
+                    currentTick()
+                    currentOnClick()
+                    true
+                }
+            }
             .onGloballyPositioned {
                 bounds.left = it.positionInWindow().x
                 bounds.width = it.size.width.toFloat()

@@ -4,10 +4,8 @@ import com.vayunmathur.keyboard.data.KeyboardSettings
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
-/**
- * Service boot wiring split from KeyboardService (LargeClass/TooManyFunctions).
- * Behaviour identical.
- */
+// Service boot wiring split from KeyboardService (LargeClass/TooManyFunctions).
+// Behaviour identical.
 
 /** Keep [KeyboardState.settings] in sync with DataStore so changes apply live. */
 internal fun KeyboardService.observeSettings() {
@@ -35,7 +33,7 @@ internal fun KeyboardService.observeSettings() {
     // an already-applied wipe (the marker's first write) never fires twice.
     scope.launch {
         ds.longFlow(keys.CLIPS_WIPE, 0L).collectLatest { wipe ->
-            val applied = ds.getLong(keys.CLIPS_WIPE_APPLIED)
+            val applied = ds.getLongAwait(keys.CLIPS_WIPE_APPLIED)
             if (applied == null) {
                 ds.setLong(keys.CLIPS_WIPE_APPLIED, wipe)
             } else if (wipe > applied) {
@@ -44,7 +42,11 @@ internal fun KeyboardService.observeSettings() {
             }
         }
     }
-    scope.launch { ds.doubleFlow(keys.KEY_HEIGHT).collectLatest { update { copy(keyHeightScale = it.toFloat()) } } }
+    scope.launch {
+        ds.doubleFlow(keys.KEY_HEIGHT).collectLatest {
+            update { copy(keyHeightScale = KeyboardSettings.sanitizeKeyHeightScale(it)) }
+        }
+    }
     scope.launch {
         ds.stringFlow(keys.ACTIVE_LAYOUT).collectLatest {
             update { copy(activeLayoutId = it) }
@@ -62,7 +64,10 @@ internal fun KeyboardService.updateBottomInset() {
     val decor = window?.window?.decorView ?: return
     val read = {
         decor.rootWindowInsets?.let {
-            kbState.bottomInsetPx = it.getInsets(android.view.WindowInsets.Type.navigationBars()).bottom
+            kbState.bottomInsetPx =
+                it
+                    .getInsets(android.view.WindowInsets.Type.navigationBars())
+                    .bottom
         }
     }
     read()

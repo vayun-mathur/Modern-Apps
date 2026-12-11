@@ -23,16 +23,17 @@ import androidx.savedstate.SavedStateRegistry
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
-import com.vayunmathur.keyboard.platform.VoiceInput
-import com.vayunmathur.keyboard.platform.VoicePermission
-import com.vayunmathur.keyboard.ui.KeyboardScreen
 import com.vayunmathur.keyboard.data.ClipboardStore
-import com.vayunmathur.keyboard.domain.ComposerKind
 import com.vayunmathur.keyboard.data.Dictionary
 import com.vayunmathur.keyboard.data.EmojiData
+import com.vayunmathur.keyboard.data.KeyboardPrefs
 import com.vayunmathur.keyboard.data.KeyboardSettings
 import com.vayunmathur.keyboard.data.PinyinDictionary
 import com.vayunmathur.keyboard.data.RecentEmoji
+import com.vayunmathur.keyboard.domain.ComposerKind
+import com.vayunmathur.keyboard.platform.VoiceInput
+import com.vayunmathur.keyboard.platform.VoicePermission
+import com.vayunmathur.keyboard.ui.KeyboardScreen
 import com.vayunmathur.library.ui.DynamicTheme
 import com.vayunmathur.library.util.DataStoreUtils
 import kotlinx.coroutines.CoroutineScope
@@ -76,11 +77,19 @@ class KeyboardService : InputMethodService(),
     // Credential-encrypted cache, like before: pre-unlock the files are unreadable rather
     // than readable-without-a-passcode, so clipboard I/O below tolerates failure and the
     // history is simply unavailable until first unlock (see onCreate/restoreState).
-    internal val clipboard by lazy { ClipboardStore(File(cacheDir, "clips")) }
+    // Cached image deletions are dispatched to IO so evictions/clears never block main.
+    internal val clipboard by lazy {
+        ClipboardStore(File(cacheDir, "clips")) { file ->
+            scope.launch(Dispatchers.IO) { runCatching { file.delete() } }
+        }
+    }
     internal var clipListener: ClipboardManager.OnPrimaryClipChangedListener? = null
 
     /** Clears a strip notice after a while; cancelled by the next notice. */
     internal var noticeJob: Job? = null
+
+    /** Clears the fresh-clip suggestion chip after a while; cancelled by the next clip or dismiss. */
+    internal var clipChipJob: Job? = null
 
     /** Id of the clip the chip is currently offering, so a stale timeout can't clear a newer one. */
     internal var chipClipId = 0L
@@ -156,13 +165,20 @@ class KeyboardService : InputMethodService(),
         savedStateRegistryController.performRestore(null)
         lifecycleRegistry.currentState = Lifecycle.State.CREATED
 
-        ds = DataStoreUtils.getInstance(this, deviceProtected = true)
+        ds = KeyboardPrefs.openDataStore(this)
         kbState.settings = KeyboardSettings.load(ds)
 
         // Load the dictionary off the main thread; suggestions stay empty until it is ready.
         scope.launch { dictionary = Dictionary.load(this@KeyboardService) }
         scope.launch { kbState.emojiData = EmojiData.load(this@KeyboardService) }
         kbState.recentEmoji = RecentEmoji.decode(ds.getString(KeyboardSettings.Keys.EMOJI_RECENTS))
+        scope.launch {
+            val stored = RecentEmoji.decode(ds.getStringAwait(KeyboardSettings.Keys.EMOJI_RECENTS))
+            if (stored.isNotEmpty()) {
+                val merged = (kbState.recentEmoji + stored).distinct().take(RecentEmoji.MAX)
+                if (merged != kbState.recentEmoji) kbState.recentEmoji = merged
+            }
+        }
         scope.launch {
             val restored = withContext(Dispatchers.IO) {
                 migrateLegacyClips()

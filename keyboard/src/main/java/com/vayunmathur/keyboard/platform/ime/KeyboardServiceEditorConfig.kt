@@ -16,14 +16,21 @@ internal fun KeyboardService.configureForEditor(info: EditorInfo) {
     val cls = inputType and InputType.TYPE_MASK_CLASS
     val variation = inputType and InputType.TYPE_MASK_VARIATION
     val flags = inputType and InputType.TYPE_MASK_FLAGS
-    applyFieldKind(cls, variation, flags)
+    applyFieldKind(cls, variation, flags, info.imeOptions)
     applyEnterAction(info)
     kbState.shift = ShiftState.OFF
 }
 
-/** Page, variation and password flag from the input class/variation/flags. */
-private fun KeyboardService.applyFieldKind(cls: Int, variation: Int, flags: Int) {
+/** Page, variation, privacy flags and password flag from the input class/variation/flags. */
+private fun KeyboardService.applyFieldKind(
+    cls: Int,
+    variation: Int,
+    flags: Int,
+    imeOptions: Int,
+) {
     kbState.passwordField = isPasswordField(cls, variation)
+    kbState.noPersonalizedLearning = (imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0
+    kbState.noSuggestions = cls == InputType.TYPE_CLASS_TEXT && (flags and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0
     // Phone gets its own dial-pad layout (FUTO phone.yaml); number/datetime share the
     // numeric layout (FUTO number.yaml), with the separator set per datetime variation.
     // Everything else uses letters.

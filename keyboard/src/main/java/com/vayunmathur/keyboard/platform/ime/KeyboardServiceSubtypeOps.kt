@@ -69,7 +69,13 @@ internal fun KeyboardService.registerLayoutSubtypes() {
         map[layout.id] = builder.build()
     }
     subtypeByLayoutId = map
-    imm.setAdditionalInputMethodSubtypes(id, map.values.toTypedArray())
+    try {
+        imm.setAdditionalInputMethodSubtypes(id, map.values.toTypedArray())
+    } catch (e: SecurityException) {
+        com.vayunmathur.library.log.Log.error("KeyboardSubtype", "Failed to register IME subtypes", e)
+    } catch (e: IllegalArgumentException) {
+        com.vayunmathur.library.log.Log.error("KeyboardSubtype", "Invalid IME subtype registration", e)
+    }
 }
 
 /** Pull the layout id out of a framework subtype, by extra value then language tag. */

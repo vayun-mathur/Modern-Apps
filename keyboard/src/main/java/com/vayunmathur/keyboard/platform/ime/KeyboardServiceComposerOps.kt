@@ -96,7 +96,10 @@ internal fun KeyboardService.finishComposition(ic: InputConnection) {
  */
 internal fun KeyboardService.useComposing(): Boolean =
     (kbState.settings.showSuggestions || kbState.settings.autoCorrect) &&
-        !kbState.passwordField && !kbState.forceAscii &&
+        !kbState.passwordField &&
+        !kbState.noPersonalizedLearning &&
+        !kbState.noSuggestions &&
+        !kbState.forceAscii &&
         kbState.textVariation != TextVariation.NO_SUGGESTIONS &&
         kbState.basePage == KeyboardPage.LETTERS &&
         kbState.effectiveLayout.englishDictionary

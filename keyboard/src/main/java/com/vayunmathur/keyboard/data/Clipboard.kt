@@ -7,12 +7,16 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
+import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.util.concurrent.atomic.AtomicLong
+
+private const val TAG = "ClipboardStore"
 
 /**
  * One thing the user copied. [id] is unique and monotonic (see [nextId]), which is also
@@ -38,10 +42,11 @@ data class ClipItem(
     val preview: String get() = text.replace(Regex("\\s+"), " ").trim()
 
     /** Same content, ignoring when it was captured — what de-duplication compares. */
-    fun sameContentAs(other: ClipItem): Boolean = when {
-        isImage || other.isImage -> false
-        else -> text == other.text
-    }
+    fun sameContentAs(other: ClipItem): Boolean =
+        when {
+            isImage || other.isImage -> false
+            else -> text == other.text
+        }
 }
 
 /**
@@ -56,8 +61,10 @@ data class ClipItem(
  * writes through [encode], which leaves them out, so a password never reaches disk.
  * Sensitive images are refused at capture instead, so no bytes are written either.
  */
-class ClipboardStore(private val imageDir: File) {
-
+class ClipboardStore(
+    private val imageDir: File,
+    private val onDiscardFile: (File) -> Unit = { file -> runCatching { file.delete() } },
+) {
     private val persistLock = Any()
 
     var items: List<ClipItem> = emptyList()
@@ -66,8 +73,11 @@ class ClipboardStore(private val imageDir: File) {
     fun readPersistedState(): List<ClipItem> {
         val file = stateFile()
         if (!file.exists()) return emptyList()
-        return decode(runCatching { file.readText() }.getOrNull())
-            .filter { it.imageFile?.exists() != false }
+        val raw =
+            runCatching { file.readText() }
+                .onFailure { logError("Failed to read persisted clipboard state", it) }
+                .getOrNull()
+        return decode(raw).filter { it.imageFile?.exists() != false }
     }
 
     fun restoreState() {
@@ -82,9 +92,10 @@ class ClipboardStore(private val imageDir: File) {
             items = cap(restored, ::discardImage)
             return
         }
-        val extra = restored.filter { candidate ->
-            existing.none { it.id == candidate.id || it.sameContentAs(candidate) }
-        }
+        val extra =
+            restored.filter { candidate ->
+                existing.none { it.id == candidate.id || it.sameContentAs(candidate) }
+            }
         items = cap(existing + extra, ::discardImage)
     }
 
@@ -98,12 +109,13 @@ class ClipboardStore(private val imageDir: File) {
                 imageDir.mkdirs()
                 val target = stateFile()
                 val tmp = File(imageDir, "${target.name}.tmp")
-                tmp.writeText(encode(snapshot))
+                val encoded = encode(snapshot)
+                tmp.writeText(encoded)
                 if (!tmp.renameTo(target)) {
-                    target.writeText(encode(snapshot))
+                    target.writeText(encoded)
                     tmp.delete()
                 }
-            }
+            }.onFailure { logError("Failed to persist clipboard state", it) }
         }
     }
 
@@ -129,11 +141,12 @@ class ClipboardStore(private val imageDir: File) {
             // Sensitivity only ever upgrades: the same text re-copied from a
             // password field is a credential now, whatever it was before, and
             // keeping the old entry would persist and display it as plain.
-            val kept = if (item.sensitive && !existing.sensitive) {
-                existing.copy(sensitive = true)
-            } else {
-                existing
-            }
+            val kept =
+                if (item.sensitive && !existing.sensitive) {
+                    existing.copy(sensitive = true)
+                } else {
+                    existing
+                }
             items = listOf(kept) + (items - existing)
             return null
         }
@@ -156,17 +169,29 @@ class ClipboardStore(private val imageDir: File) {
      * Turn the system's primary clip into a [ClipItem], copying image bytes into the cache
      * on the way. Returns null for a clip with nothing usable in it.
      */
-    suspend fun capture(context: Context, clip: ClipData, inPasswordField: Boolean): ClipItem? {
+    suspend fun capture(
+        context: Context,
+        clip: ClipData,
+        inPasswordField: Boolean,
+    ): ClipItem? {
         val entry = (if (clip.itemCount > 0) clip.getItemAt(0) else null) ?: return null
         val flagged = inPasswordField || clip.description.isMarkedSensitive()
 
         val uri = entry.uri
-        val mime = uri?.let { context.contentResolver.getType(it) }
+        val mime =
+            if (uri != null) {
+                withContext(Dispatchers.IO) { safeGetMimeType(context, uri) }
+            } else {
+                null
+            }
         if (uri != null && mime != null && mime.startsWith("image/")) {
             return captureImage(context, uri, mime, flagged)
         }
 
-        val text = entry.coerceToText(context).toString().trim()
+        val text =
+            withContext(Dispatchers.IO) { safeCoerceToText(context, entry) }
+                ?.trim()
+                ?: return null
         // Beyond this a copy is an accident (select-all of a document), not a clip;
         // a multi-megabyte string does not belong in DataStore-shaped persistence.
         if (text.isEmpty() || text.length > MAX_TEXT_CHARS) return null
@@ -179,23 +204,32 @@ class ClipboardStore(private val imageDir: File) {
     }
 
     /** Image branch of [capture]: copies the image, de-duplicating against history by bytes. */
-    private suspend fun captureImage(context: Context, uri: Uri, mime: String, flagged: Boolean): ClipItem? {
+    private suspend fun captureImage(
+        context: Context,
+        uri: Uri,
+        mime: String,
+        flagged: Boolean,
+    ): ClipItem? {
         // Sensitive images are not recorded at all: bytes on disk would outlive
         // the session while the history entry (excluded from serialization)
         // does not, leaving orphaned credential-adjacent files.
         if (flagged) return null
         val id = nextId()
-        val file = withContext(Dispatchers.IO) { copyImage(context, uri, id, mime) }
-            ?: return null
+        // Snapshot on the caller thread before hopping to IO so we never race with mutations.
+        val existingImages = items.filter { it.isImage }
+        val file =
+            withContext(Dispatchers.IO) { copyImage(context, uri, id, mime) }
+                ?: return null
         // The service re-sweeps the system clip on every field start, and an
         // image cannot be content-compared the way text is (sameContentAs),
         // so without this the same image is re-copied into a new file and a
         // duplicate history entry every time the keyboard opens, crowding
         // out the history up to the image cap. Same bytes = same clip:
         // drop the fresh copy and hand back the entry already kept.
-        val duplicate = withContext(Dispatchers.IO) {
-            items.firstOrNull { it.isImage && sameFileBytes(it.imageFile, file) }
-        }
+        val duplicate =
+            withContext(Dispatchers.IO) {
+                existingImages.firstOrNull { sameFileBytes(it.imageFile, file) }
+            }
         if (duplicate != null) {
             withContext(Dispatchers.IO) { runCatching { file.delete() } }
             return duplicate
@@ -208,37 +242,46 @@ class ClipboardStore(private val imageDir: File) {
         )
     }
 
-    private fun copyImage(context: Context, uri: Uri, id: Long, mime: String): File? {
-        val ext = mime.substringAfterLast('/', "png")
-            .substringBefore(';')
-            .filter { it.isLetterOrDigit() }
-            .ifEmpty { "png" }
+    private fun copyImage(
+        context: Context,
+        uri: Uri,
+        id: Long,
+        mime: String,
+    ): File? {
+        val ext =
+            mime
+                .substringAfterLast('/', "png")
+                .substringBefore(';')
+                .filter { it.isLetterOrDigit() }
+                .ifEmpty { "png" }
         val file = File(imageDir, "$id.$ext")
-        val ok = runCatching {
-            imageDir.mkdirs()
-            context.contentResolver.openInputStream(uri)?.use { input ->
-                file.outputStream().use { out ->
-                    val buf = ByteArray(DEFAULT_BUFFER_SIZE)
-                    var total = 0L
-                    while (true) {
-                        val n = input.read(buf)
-                        if (n < 0) break
-                        total += n
-                        // Refuse rather than half-keep: a truncated image pastes as
-                        // a corrupt file, which is worse than no history entry.
-                        if (total > MAX_IMAGE_BYTES) return@runCatching false
-                        out.write(buf, 0, n)
+        val ok =
+            runCatching {
+                imageDir.mkdirs()
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    file.outputStream().use { out ->
+                        val buf = ByteArray(DEFAULT_BUFFER_SIZE)
+                        var total = 0L
+                        while (true) {
+                            val n = input.read(buf)
+                            if (n < 0) break
+                            total += n
+                            // Refuse rather than half-keep: a truncated image pastes as
+                            // a corrupt file, which is worse than no history entry.
+                            if (total > MAX_IMAGE_BYTES) return@runCatching false
+                            out.write(buf, 0, n)
+                        }
+                        true
                     }
-                    true
-                }
-            } == true
-        }.getOrDefault(false)
+                } == true
+            }.onFailure { logError("Failed to copy clipboard image", it) }
+                .getOrDefault(false)
         if (!ok) runCatching { file.delete() }
         return if (ok) file else null
     }
 
     private fun discardImage(item: ClipItem) {
-        runCatching { item.imageFile?.delete() }
+        item.imageFile?.let(onDiscardFile)
     }
 
     /** Shared constants and helpers for ClipboardStore. */
@@ -290,10 +333,15 @@ class ClipboardStore(private val imageDir: File) {
         private val json = Json { ignoreUnknownKeys = true }
 
         /** True when both files exist with identical bytes; a cheap length check first. */
-        internal fun sameFileBytes(a: File?, b: File?): Boolean {
+        internal fun sameFileBytes(
+            a: File?,
+            b: File?,
+        ): Boolean {
             if (a == null || b == null) return false
             return runCatching {
-                a.exists() && b.exists() && a.length() == b.length() &&
+                a.exists() &&
+                    b.exists() &&
+                    a.length() == b.length() &&
                     a.readBytes().contentEquals(b.readBytes())
             }.getOrDefault(false)
         }
@@ -302,7 +350,10 @@ class ClipboardStore(private val imageDir: File) {
          * Trim to the caps, newest first, handing every dropped clip to [onDropped] so its
          * cached image file goes with it.
          */
-        fun cap(items: List<ClipItem>, onDropped: (ClipItem) -> Unit = {}): List<ClipItem> {
+        fun cap(
+            items: List<ClipItem>,
+            onDropped: (ClipItem) -> Unit = {},
+        ): List<ClipItem> {
             val kept = ArrayList<ClipItem>(MAX_ITEMS)
             var images = 0
             for (item in items) {
@@ -344,12 +395,12 @@ class ClipboardStore(private val imageDir: File) {
         }
 
         /** Sensitive clips are dropped here rather than at read time: they never hit disk. */
-        fun encode(items: List<ClipItem>): String =
-            json.encodeToString(items.filterNot { it.sensitive })
+        fun encode(items: List<ClipItem>): String = json.encodeToString(items.filterNot { it.sensitive })
 
         fun decode(stored: String?): List<ClipItem> {
             if (stored.isNullOrBlank()) return emptyList()
             return runCatching { json.decodeFromString<List<ClipItem>>(stored) }
+                .onFailure { logError("Failed to decode clipboard history", it) }
                 .getOrDefault(emptyList())
         }
 
@@ -360,19 +411,60 @@ class ClipboardStore(private val imageDir: File) {
          * loader in this repo, so this is [BitmapFactory]'s own two-pass bounds-then-sample
          * decode — enough for a thumbnail, and it never holds the full-size bitmap.
          */
-        fun decodeThumbnail(file: File, maxPx: Int): Bitmap? = runCatching {
-            if (maxPx <= 0) return null
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeFile(file.path, bounds)
-            val longest = maxOf(bounds.outWidth, bounds.outHeight)
-            if (longest <= 0) return null
-            var sample = 1
-            while (longest / (sample * 2) >= maxPx) sample *= 2
-            BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })
-        }.getOrNull()
+        fun decodeThumbnail(
+            file: File,
+            maxPx: Int,
+        ): Bitmap? =
+            runCatching {
+                if (maxPx <= 0) return null
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeFile(file.path, bounds)
+                val longest = maxOf(bounds.outWidth, bounds.outHeight)
+                if (longest <= 0) return null
+                var sample = 1
+                while (longest / (sample * 2) >= maxPx) sample *= 2
+                BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })
+            }.onFailure { logError("Failed to decode clipboard thumbnail", it) }
+                .getOrNull()
+
+        private fun logError(
+            message: String,
+            tr: Throwable,
+        ) {
+            // Pure JVM unit tests lack android.util.Log; never let logging itself throw there.
+            runCatching { Log.error(TAG, message, tr) }
+        }
 
         private fun ClipDescription.isMarkedSensitive(): Boolean =
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                 extras?.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE) == true
+
+        @Suppress("TooGenericExceptionCaught")
+        private fun safeGetMimeType(
+            context: Context,
+            uri: Uri,
+        ): String? =
+            try {
+                context.contentResolver.getType(uri)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logError("Failed to query clipboard URI MIME type", e)
+                null
+            }
+
+        @Suppress("TooGenericExceptionCaught")
+        private fun safeCoerceToText(
+            context: Context,
+            entry: ClipData.Item,
+        ): String? =
+            try {
+                entry.coerceToText(context)?.toString()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logError("Failed to read clipboard item text", e)
+                null
+            }
     }
 }

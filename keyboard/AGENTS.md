@@ -2,10 +2,10 @@
 
 > Scoped supplement. Global rules in root `AGENTS.md` apply. Stay inside `keyboard/` + allowed shared modules. Do not root-scan.
 
-_Install: ./install keyboard (dev by default)._
+_Install: ./install <device> keyboard (release by default)._
 - Gradle: :keyboard / dir: keyboard/
-- Package roots present: ui, platform
-- Entry files: MainActivity.kt (settings/setup UI) + ime/KeyboardService.kt (the actual IME entry)
+- Package roots present: ui, data, domain, platform
+- Entry files: MainActivity.kt (settings/setup UI) + platform/ime/KeyboardService.kt (the actual IME entry)
 - Deps: (none — zero network permission by design)
 - Metadata: metadata_data/keyboard.md (present)
 - Rust: no / screenshotTest: yes
@@ -13,49 +13,50 @@ _Install: ./install keyboard (dev by default)._
 ## Overview
 **Purpose:** Private offline keyboard (IME) with Material You — no network permission at all, so keystrokes cannot leave the device.
 **Key features:**
-- Full IME (`KeyboardService`) with letters/symbols/function rows, key popups, adjustable height, suggestion strip
-- CJK + Indic composition: Han (Pinyin), Kana, Hangul, Ethiopic composers over `TextBeforeCursor`
-- Emoji pages + search, clipboard strip/page, voice-input strip (gated by a permission activity)
-**Architecture / data-flow:** System binds `ime/KeyboardService` → `ime/KeyboardState` + `Composer` routespre-edit composition → `ui/` rows/pages render keys; `domain/` holds the layout catalogue, `data/` holds dictionaries (incl. Pinyin), prefs and the clipboard store. `MainActivity` is only the setup/settings UI, not the keyboard.
-**Entry points + reading order:** `ime/KeyboardService.kt` → `ime/KeyboardState.kt` → `ime/Composer.kt` → `ui/KeyboardScreen.kt` → `domain/KeyboardLayouts.kt` (+ the `KeyboardLayouts*.kt` data).
+- Full IME (`platform/ime/KeyboardService`) with letters/symbols/numeric/phone/function rows, key popups, adjustable height (adaptive on wide/landscape displays), and suggestion strip
+- CJK + Indic composition: Han (Pinyin/Bopomofo), Kana (Romaji/JIS), Hangul, Ethiopic composers over `TextBeforeCursor`
+- Emoji pages (adaptive grid on wide displays) + inline search, clipboard strip/page with sensitive-clip blurring and TalkBack password masking, voice-input strip (gated by `VoicePermissionActivity`)
+- Password & incognito privacy: password fields, `IME_FLAG_NO_PERSONALIZED_LEARNING`, and `TYPE_TEXT_FLAG_NO_SUGGESTIONS` disable suggestions/composing; password and incognito fields skip recording recent emoji and treat captured clipboard items as sensitive (never written to disk, images refused)
+**Architecture / data-flow:** System binds `platform/ime/KeyboardService` → `platform/ime/KeyboardState` + `Composer` routes pre-edit composition → `ui/` rows/pages render keys; `domain/` holds the layout catalogue, `data/` holds dictionaries (incl. Pinyin), `KeyboardPrefs`/`KeyboardSettings` (device-protected DataStore with corruption/range recovery), and `ClipboardStore` (cache-backed, off-main-thread I/O). `MainActivity` is only the setup/settings UI (`SetupScreen` in `DetailScaffold`), not the keyboard.
+**Entry points + reading order:** `platform/ime/KeyboardService.kt` → `platform/ime/KeyboardState.kt` → `platform/ime/Composer.kt` → `ui/KeyboardScreen.kt` → `domain/KeyboardLayouts.kt` (+ the `KeyboardLayouts*.kt` data).
 **Gotchas:**
-- `ime/` and `util/` are NOT closed package roots — don't add more files there
 - No-network is a guarantee, not an accident — never add a network dep or permission here
-- Voice input needs its own permission activity before the strip works
+- Never log typed keystrokes, clipboard text, or dictionary words
+- Voice input needs `VoicePermissionActivity` before the strip can record
 
 ## Key files
-### ime/ — service, state, composers (the real entry)
-- com/vayunmathur/keyboard/ime/KeyboardService.kt — IME entry
-- com/vayunmathur/keyboard/ime/KeyboardState.kt
-- com/vayunmathur/keyboard/ime/Composer.kt
-- com/vayunmathur/keyboard/ime/HanComposer.kt
-- com/vayunmathur/keyboard/ime/KanaComposers.kt
-- com/vayunmathur/keyboard/ime/HangulComposer.kt
-- com/vayunmathur/keyboard/ime/EthiopicComposer.kt
-- com/vayunmathur/keyboard/ime/TextBeforeCursor.kt
-### platform/ — voice input
+### platform/ — IME service, state, composers, voice input
+- com/vayunmathur/keyboard/platform/ime/KeyboardService.kt — IME entry + lifecycle/ViewTree owners
+- com/vayunmathur/keyboard/platform/ime/KeyboardState.kt — Compose-observable IME state + `ImeActions`
+- com/vayunmathur/keyboard/platform/ime/KeyboardActionHandler.kt — `ImeActions` delegate
+- com/vayunmathur/keyboard/platform/ime/KeyboardServiceEditorConfig.kt — `EditorInfo` mapping (field kind, password/incognito/no-suggestions flags, Enter action)
+- com/vayunmathur/keyboard/platform/ime/KeyboardServiceKeyOps.kt — char, backspace, enter, space, shift, suggestion commit
+- com/vayunmathur/keyboard/platform/ime/KeyboardServiceEditOps.kt — `InputConnection` mirror helpers, auto-cap, sound feedback
+- com/vayunmathur/keyboard/platform/ime/KeyboardServiceComposerOps.kt — composer sync, Chinese dictionary loading, composing rules
+- com/vayunmathur/keyboard/platform/ime/KeyboardServiceClipboardOps.kt — clipboard watcher, capture, image paste, wipe
+- com/vayunmathur/keyboard/platform/ime/KeyboardServiceEmojiOps.kt — emoji search + recents persistence
+- com/vayunmathur/keyboard/platform/ime/KeyboardServiceSetupOps.kt — live settings observation + nav-bar bottom inset
+- com/vayunmathur/keyboard/platform/ime/KeyboardServiceSubtypeOps.kt — framework subtype registration + layout switching
+- com/vayunmathur/keyboard/platform/ime/KeyboardServiceVoiceOps.kt — dictation lifecycle + strip feedback
+- com/vayunmathur/keyboard/platform/ime/Composer.kt + HanComposer.kt + KanaComposers.kt + HangulComposer.kt + EthiopicComposer.kt
+- com/vayunmathur/keyboard/platform/ime/TextBeforeCursor.kt
 - com/vayunmathur/keyboard/platform/VoiceInput.kt
 - com/vayunmathur/keyboard/platform/VoicePermissionActivity.kt
-### ui/ — rows, pages, setup
+### ui/ — rows, pages, keys, setup
 - com/vayunmathur/keyboard/MainActivity.kt — setup/settings only
 - com/vayunmathur/keyboard/ui/KeyboardScreen.kt
 - com/vayunmathur/keyboard/ui/KeyboardLetters.kt
 - com/vayunmathur/keyboard/ui/KeyboardSymbolPages.kt
 - com/vayunmathur/keyboard/ui/KeyboardBottomRow.kt
-- com/vayunmathur/keyboard/ui/FunctionKeys.kt
-- com/vayunmathur/keyboard/ui/KeyButton.kt
-- com/vayunmathur/keyboard/ui/KeyPopups.kt
-- com/vayunmathur/keyboard/ui/SuggestionStrip.kt
-- com/vayunmathur/keyboard/ui/EmojiPage.kt
-- com/vayunmathur/keyboard/ui/EmojiSearch.kt
-- com/vayunmathur/keyboard/ui/ClipboardPage.kt
-- com/vayunmathur/keyboard/ui/ClipboardStrip.kt
+- com/vayunmathur/keyboard/ui/FunctionKeys.kt + KeyButton.kt + CharKey.kt + ShiftKey.kt + SpaceKey.kt + RepeatKey.kt + KeyPopups.kt + KeyHaptics.kt + PressedKeyColor.kt + SpecialKeyColor.kt
+- com/vayunmathur/keyboard/ui/SuggestionStrip.kt + CandidateStrip.kt
+- com/vayunmathur/keyboard/ui/EmojiPage.kt + EmojiSearch.kt + EmojiSearchResults.kt
+- com/vayunmathur/keyboard/ui/ClipboardPage.kt + ClipboardStrip.kt + ClipPreview.kt
 - com/vayunmathur/keyboard/ui/VoiceStrip.kt
 - com/vayunmathur/keyboard/ui/SetupScreen.kt
-### domain/ + data/ — layouts, dictionaries, prefs
+### domain/ + data/ — layouts, dictionaries, prefs, clipboard
 - com/vayunmathur/keyboard/domain/KeyboardLayout.kt
-- com/vayunmathur/keyboard/domain/KeyboardLayouts.kt — catalogue + `parseLayouts` for the
-  one-layout-per-line data format documented there (fields, row/alternate encoding, modes)
+- com/vayunmathur/keyboard/domain/KeyboardLayouts.kt — catalogue + `parseLayouts`
 - com/vayunmathur/keyboard/domain/KeyboardLayoutsLatin.kt — layout data, Latin family
 - com/vayunmathur/keyboard/domain/KeyboardLayoutsCyrillic.kt — layout data, Cyrillic family
 - com/vayunmathur/keyboard/domain/KeyboardLayoutsOther.kt — layout data, remaining scripts
@@ -68,7 +69,6 @@ _Install: ./install keyboard (dev by default)._
 
 ## Verify (this module only)
 ```
-./gradlew :keyboard:compileDevKotlin
-./gradlew :keyboard:lint
+./gradlew :keyboard:compileDevKotlin :keyboard:lint :keyboard:lintVitalRelease :keyboard:testDevUnitTest
 ./gradlew :keyboard:checkMetadata
 ```

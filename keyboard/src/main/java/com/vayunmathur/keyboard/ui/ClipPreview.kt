@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -22,6 +23,10 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.password
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -53,40 +58,57 @@ fun ClipPreview(
         val hidden = item.sensitive && !revealed
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
             when {
-                thumbnail != null -> Image(
-                    bitmap = thumbnail,
-                    contentDescription = null,
-                    contentScale = ContentScale.Fit,
-                    alignment = Alignment.CenterStart,
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .then(if (hidden) Modifier.blur(10.dp) else Modifier),
-                )
-                item.isImage -> Text(
-                    text = stringResource(R.string.image),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = fontSize,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                else -> Text(
-                    text = item.preview,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = fontSize,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    // RenderEffect-backed blur, which needs API 31 — the module's minSdk.
-                    modifier = if (hidden) Modifier.blur(8.dp) else Modifier,
-                )
+                thumbnail != null ->
+                    Image(
+                        bitmap = thumbnail,
+                        contentDescription = stringResource(R.string.image),
+                        contentScale = ContentScale.Fit,
+                        alignment = Alignment.CenterStart,
+                        modifier =
+                            Modifier
+                                .fillMaxHeight()
+                                .then(if (hidden) Modifier.blur(10.dp) else Modifier),
+                    )
+                item.isImage ->
+                    Text(
+                        text = stringResource(R.string.image),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = fontSize,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                else ->
+                    Text(
+                        text = item.preview,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontSize = fontSize,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        // RenderEffect-backed blur (API 31+) plus password semantics so
+                        // TalkBack does not speak hidden sensitive clips aloud.
+                        modifier =
+                            if (hidden) {
+                                Modifier
+                                    .blur(8.dp)
+                                    .semantics { password() }
+                            } else {
+                                Modifier
+                            },
+                    )
             }
         }
         if (item.sensitive) {
+            val toggleDescription =
+                stringResource(if (revealed) R.string.hide_sensitive_clip else R.string.show_sensitive_clip)
             Box(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable { revealed = !revealed }
-                    .padding(horizontal = 6.dp),
+                modifier =
+                    Modifier
+                        .fillMaxHeight()
+                        .defaultMinSize(minWidth = 48.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .semantics { contentDescription = toggleDescription }
+                        .clickable(role = Role.Button) { revealed = !revealed }
+                        .padding(horizontal = 6.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 val tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -105,8 +127,9 @@ fun ClipPreview(
 private fun rememberClipThumbnail(item: ClipItem): ImageBitmap? {
     val file = item.imageFile ?: return null
     return produceState<ImageBitmap?>(initialValue = null, key1 = item.id) {
-        value = withContext(Dispatchers.IO) {
-            ClipboardStore.decodeThumbnail(file, THUMBNAIL_PX)?.asImageBitmap()
-        }
+        value =
+            withContext(Dispatchers.IO) {
+                ClipboardStore.decodeThumbnail(file, THUMBNAIL_PX)?.asImageBitmap()
+            }
     }.value
 }

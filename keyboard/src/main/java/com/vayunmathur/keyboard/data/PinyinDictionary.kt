@@ -91,6 +91,8 @@ class PinyinDictionary private constructor(
                             }
                         }
                     }
+                }.onFailure {
+                    com.vayunmathur.library.log.Log.error("PinyinDictionary", "Failed to load dict/$asset.txt", it)
                 }
                 PinyinDictionary(syllables, characters)
             }
@@ -115,6 +117,8 @@ class PinyinDictionary private constructor(
                             if (tab > 0) map[raw.substring(0, tab)] = raw.substring(tab + 1)
                         }
                     }
+                }.onFailure {
+                    com.vayunmathur.library.log.Log.error("PinyinDictionary", "Failed to load dict/bopomofo.txt", it)
                 }
                 map
             }

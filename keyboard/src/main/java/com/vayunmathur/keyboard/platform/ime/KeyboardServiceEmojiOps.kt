@@ -1,8 +1,8 @@
 package com.vayunmathur.keyboard.platform.ime
 
-import com.vayunmathur.keyboard.domain.KeyboardPage
 import com.vayunmathur.keyboard.data.KeyboardSettings
 import com.vayunmathur.keyboard.data.RecentEmoji
+import com.vayunmathur.keyboard.domain.KeyboardPage
 import com.vayunmathur.keyboard.domain.ShiftState
 import kotlinx.coroutines.launch
 
@@ -40,6 +40,8 @@ internal fun KeyboardService.commitEmoji(emoji: String) {
 
 /** Keep the recents tab up to date so common emoji stop needing a search at all. */
 internal fun KeyboardService.rememberEmoji(emoji: String) {
+    // Respect password and incognito (no-personalized-learning) fields: never record usage.
+    if (kbState.passwordField || kbState.noPersonalizedLearning) return
     val recents = RecentEmoji.add(kbState.recentEmoji, emoji)
     if (recents == kbState.recentEmoji) return
     kbState.recentEmoji = recents

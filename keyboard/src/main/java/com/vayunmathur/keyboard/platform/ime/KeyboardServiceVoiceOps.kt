@@ -1,5 +1,6 @@
 package com.vayunmathur.keyboard.platform.ime
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.SystemClock
@@ -7,13 +8,14 @@ import android.provider.Settings
 import com.vayunmathur.keyboard.platform.VoiceFailure
 import com.vayunmathur.keyboard.platform.VoicePermission
 import com.vayunmathur.keyboard.platform.VoicePermissionResult
+import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/**
- * Dictation split from KeyboardService (LargeClass/TooManyFunctions).
- * Behaviour identical.
- */
+private const val TAG = "KeyboardVoice"
+
+// Dictation split from KeyboardService (LargeClass/TooManyFunctions).
+// Behaviour identical.
 
 /** How long a dictation failure stays in the strip before it clears itself. */
 private const val VOICE_MESSAGE_MS = 6_000L
@@ -40,7 +42,9 @@ internal fun KeyboardService.onVoiceInput() {
     }
     if (!VoicePermission.isGranted(this)) {
         setVoiceState(null)
-        VoicePermission.request(this)
+        if (!VoicePermission.request(this)) {
+            showVoiceFailure(VoiceFailure.OTHER)
+        }
         return
     }
     beginListening()
@@ -59,11 +63,18 @@ internal fun KeyboardService.dismissVoice() {
 
 internal fun KeyboardService.openVoiceSettings() {
     dismissVoice()
-    val intent = Intent(
-        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-        Uri.fromParts("package", packageName, null),
-    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    runCatching { startActivity(intent) }
+    val intent =
+        Intent(
+            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.fromParts("package", packageName, null),
+        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    try {
+        startActivity(intent)
+    } catch (e: ActivityNotFoundException) {
+        Log.error(TAG, "Unable to open application settings for microphone permission", e)
+    } catch (e: SecurityException) {
+        Log.error(TAG, "Security denial opening application settings", e)
+    }
 }
 
 internal fun KeyboardService.onVoicePermissionResult(result: VoicePermissionResult) {
@@ -83,7 +94,9 @@ internal fun KeyboardService.beginListening() {
     voiceInput.start(
         // Dictate in the language the user chose to type in, which is a better guess
         // than the device locale on a keyboard whose whole point is switching scripts.
-        languageTag = kbState.settings.activeLayout.id.substringBefore('_'),
+        languageTag =
+            kbState.settings.activeLayout.id
+                .substringBefore('_'),
         onPartial = { partial ->
             if (kbState.voice is VoiceState.Listening) {
                 setVoiceState(VoiceState.Listening(partial))
@@ -111,8 +124,9 @@ internal fun KeyboardService.commitVoiceText(text: String) {
     commitCurrentWord(ic, autoCorrect = false)
     // Read before committing: the mirror drops the selection as soon as it is told.
     val replacedSelection = before.hasSelection
-    val needsSpace = !replacedSelection &&
-        textBeforeCursor().lastOrNull()?.isWhitespace() == false
+    val needsSpace =
+        !replacedSelection &&
+            textBeforeCursor().lastOrNull()?.isWhitespace() == false
     commit(ic, if (needsSpace) " $text" else text)
     // What surrounded the replaced selection is text we never saw.
     if (replacedSelection) before.invalidate()
@@ -131,8 +145,9 @@ internal fun KeyboardService.setVoiceState(state: VoiceState?) {
     // A blocked microphone is the one failure that carries an action, so it waits to be
     // read and dismissed instead of timing out from under the user's finger.
     if (state !is VoiceState.Failed || state.failure == VoiceFailure.PERMISSION_BLOCKED) return
-    voiceMessageJob = scope.launch {
-        delay(VOICE_MESSAGE_MS)
-        if (kbState.voice == state) kbState.voice = null
-    }
+    voiceMessageJob =
+        scope.launch {
+            delay(VOICE_MESSAGE_MS)
+            if (kbState.voice == state) kbState.voice = null
+        }
 }

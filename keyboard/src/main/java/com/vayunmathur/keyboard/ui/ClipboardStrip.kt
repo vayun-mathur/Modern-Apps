@@ -1,10 +1,10 @@
 package com.vayunmathur.keyboard.ui
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -12,35 +12,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.keyboard.R
 import com.vayunmathur.keyboard.data.ClipItem
-import com.vayunmathur.keyboard.data.ClipboardStore
 import com.vayunmathur.library.ui.IconClose
 import com.vayunmathur.library.ui.IconPaste
-import com.vayunmathur.library.ui.IconVisibilityOff
-import com.vayunmathur.library.ui.IconVisible
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.Text
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /** Longest side, in pixels, that a cached clipboard image is decoded down to for previews. */
 internal const val THUMBNAIL_PX = 256
@@ -62,22 +48,28 @@ fun ClipboardStrip(
     onDelete: () -> Unit,
 ) {
     val tick = rememberKeyHapticTick()
+    val openLabel = stringResource(R.string.open_clipboard)
+    val pasteLabel = stringResource(R.string.paste_clip)
+    val deleteLabel = stringResource(R.string.delete_clip)
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(height)
-            .padding(horizontal = 6.dp, vertical = 4.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .height(height)
+                .padding(horizontal = 6.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            modifier = Modifier
-                .fillMaxHeight()
-                .clip(RoundedCornerShape(8.dp))
-                .clickable {
-                    tick()
-                    onOpen()
-                }
-                .padding(horizontal = 6.dp),
+            modifier =
+                Modifier
+                    .fillMaxHeight()
+                    .defaultMinSize(minWidth = 48.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .semantics { contentDescription = openLabel }
+                    .clickable(role = Role.Button) {
+                        tick()
+                        onOpen()
+                    }.padding(horizontal = 6.dp),
             contentAlignment = Alignment.Center,
         ) {
             IconPaste(
@@ -86,29 +78,31 @@ fun ClipboardStrip(
             )
         }
         Row(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .clip(RoundedCornerShape(8.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .clickable {
-                    tick()
-                    onPaste()
-                }
-                .padding(horizontal = 10.dp),
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .clickable(role = Role.Button, onClickLabel = pasteLabel) {
+                        tick()
+                        onPaste()
+                    }.padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ClipPreview(item, Modifier.weight(1f), fontSize = 14.sp)
         }
         Box(
-            modifier = Modifier
-                .fillMaxHeight()
-                .clip(RoundedCornerShape(8.dp))
-                .clickable {
-                    tick()
-                    onDelete()
-                }
-                .padding(horizontal = 6.dp),
+            modifier =
+                Modifier
+                    .fillMaxHeight()
+                    .defaultMinSize(minWidth = 48.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .semantics { contentDescription = deleteLabel }
+                    .clickable(role = Role.Button) {
+                        tick()
+                        onDelete()
+                    }.padding(horizontal = 6.dp),
             contentAlignment = Alignment.Center,
         ) {
             IconClose(

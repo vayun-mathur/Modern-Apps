@@ -191,7 +191,10 @@ class EmojiData(
 
         /** Read the generated palette off the main thread, falling back to [BUILTIN]. */
         suspend fun load(context: Context): EmojiData = withContext(Dispatchers.IO) {
-            val entries = runCatching { readAsset(context) }.getOrNull()
+            val entries =
+                runCatching { readAsset(context) }
+                    .onFailure { com.vayunmathur.library.log.Log.error("EmojiData", "Failed to load emoji.txt", it) }
+                    .getOrNull()
             if (entries.isNullOrEmpty()) BUILTIN else build(entries)
         }
 

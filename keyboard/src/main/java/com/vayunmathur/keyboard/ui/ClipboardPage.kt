@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,6 +21,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -51,9 +55,10 @@ fun ClipboardPage(
     onBack: () -> Unit,
 ) {
     Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(keyHeight * rows),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .height(keyHeight * rows),
     ) {
         if (clips.isEmpty()) {
             EmptyClipboard()
@@ -97,37 +102,46 @@ fun ClipboardPage(
 }
 
 @Composable
-private fun ClipRow(clip: ClipItem, onPaste: () -> Unit, onDelete: () -> Unit) {
+private fun ClipRow(
+    clip: ClipItem,
+    onPaste: () -> Unit,
+    onDelete: () -> Unit,
+) {
     val tick = rememberKeyHapticTick()
+    val pasteLabel = stringResource(R.string.paste_clip)
+    val deleteLabel = stringResource(R.string.delete_clip)
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(52.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .height(52.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
-            modifier = Modifier
-                .weight(1f)
-                .height(52.dp)
-                .clickable {
-                    tick()
-                    onPaste()
-                }
-                .padding(horizontal = 12.dp, vertical = 6.dp),
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .height(52.dp)
+                    .clickable(role = Role.Button, onClickLabel = pasteLabel) {
+                        tick()
+                        onPaste()
+                    }.padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ClipPreview(clip, Modifier.weight(1f), fontSize = 15.sp)
         }
         Box(
-            modifier = Modifier
-                .height(52.dp)
-                .clickable {
-                    tick()
-                    onDelete()
-                }
-                .padding(horizontal = 12.dp),
+            modifier =
+                Modifier
+                    .height(52.dp)
+                    .defaultMinSize(minWidth = 48.dp)
+                    .semantics { contentDescription = deleteLabel }
+                    .clickable(role = Role.Button) {
+                        tick()
+                        onDelete()
+                    }.padding(horizontal = 12.dp),
             contentAlignment = Alignment.Center,
         ) {
             IconClose(

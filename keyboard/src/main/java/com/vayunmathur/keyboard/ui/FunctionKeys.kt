@@ -3,17 +3,13 @@
 package com.vayunmathur.keyboard.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -22,18 +18,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.vayunmathur.keyboard.domain.ShiftState
-import com.vayunmathur.library.ui.IconShift
 import com.vayunmathur.library.ui.LocalContentColor
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.Text
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /**
  * A functional key that only needs a tap (page toggles, comma/period, emoji, enter).
@@ -52,31 +42,44 @@ fun RowScope.SpecialKey(
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
     onLongClickLabel: String? = null,
+    contentDescription: String? = null,
     content: @Composable () -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val tick = rememberKeyHapticTick()
+    val longClickHandler =
+        onLongClick?.let { handler ->
+            {
+                tick()
+                handler()
+            }
+        }
+    val semanticsModifier =
+        if (contentDescription != null) {
+            Modifier.semantics { this.contentDescription = contentDescription }
+        } else {
+            Modifier
+        }
     Box(
-        modifier = Modifier
-            .weight(weight)
-            .height(height + KeyPadding * 2)
-            .combinedClickable(
-                interactionSource = interaction,
-                indication = null,
-                onLongClickLabel = onLongClickLabel,
-                onLongClick = {
-                    tick()
-                    onLongClick?.invoke()
-                },
-                onClick = {
-                    tick()
-                    onClick()
-                },
-            )
-            .padding(KeyPadding)
-            .clip(KeyShape)
-            .background(if (pressed) pressedContainerColor else containerColor),
+        modifier =
+            Modifier
+                .weight(weight)
+                .height(height + KeyPadding * 2)
+                .then(semanticsModifier)
+                .combinedClickable(
+                    interactionSource = interaction,
+                    indication = null,
+                    role = Role.Button,
+                    onLongClickLabel = onLongClickLabel,
+                    onLongClick = longClickHandler,
+                    onClick = {
+                        tick()
+                        onClick()
+                    },
+                ).padding(KeyPadding)
+                .clip(KeyShape)
+                .background(if (pressed) pressedContainerColor else containerColor),
         contentAlignment = Alignment.Center,
     ) {
         CompositionLocalProvider(

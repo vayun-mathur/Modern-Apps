@@ -210,6 +210,9 @@ class Dictionary private constructor(
                         }
                     }
                 }
+            }.onFailure {
+                com.vayunmathur.library.log.Log
+                    .error("Dictionary", "Failed to load words_en.txt", it)
             }
             return entries
         }
