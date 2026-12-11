@@ -89,7 +89,7 @@ fun EditEventScreen(viewModel: CalendarViewModel, editRoute: Route.EditEvent, ba
     }
     var location by rememberSaveable(event?.id) { mutableStateOf(event?.location ?: editRoute.location ?: "") }
     // default to the event's calendar if editing; otherwise the last calendar the user picked, then first editable
-    var selectedCalendar by remember(event?.id) {
+    var selectedCalendar by rememberSaveable(event?.id) {
         mutableLongStateOf(
             event?.calendarID
                 ?: viewModel.getDefaultCalendarId()?.takeIf { id -> calendars.any { it.id == id && it.canModify } }
@@ -115,18 +115,15 @@ fun EditEventScreen(viewModel: CalendarViewModel, editRoute: Route.EditEvent, ba
         editRoute.allDay,
     )
 
-    var allDay by remember(event?.id) { mutableStateOf(event?.allDay ?: editRoute.allDay ?: false) }
-    var startDate by remember(event?.id) { mutableStateOf(event?.startDateTimeDisplay?.date ?: initialBeginLdt?.date ?: today) }
-    var startTime by remember(event?.id) { mutableStateOf(event?.startDateTimeDisplay?.time ?: initialBeginLdt?.time ?: now) }
-    // A new event with no supplied end defaults to 30 minutes long (the old fallback reused
-    // startTime, producing a 0-minute event). Rolls to the next day when past midnight.
+    var allDay by rememberSaveable(event?.id) { mutableStateOf(event?.allDay ?: editRoute.allDay ?: false) }
+    var startDate by rememberSaveable(event?.id, stateSaver = LocalDateSaver) { mutableStateOf(event?.startDateTimeDisplay?.date ?: initialBeginLdt?.date ?: today) }
+    var startTime by rememberSaveable(event?.id, stateSaver = LocalTimeSaver) { mutableStateOf(event?.startDateTimeDisplay?.time ?: initialBeginLdt?.time ?: now) }
     val defaultEndLdt = remember(event?.id) {
         if (event != null || initialEndLdt != null) null
         else (startDate.atTime(startTime).toInstant(TimeZone.currentSystemDefault()) + 30.minutes)
             .toLocalDateTime(TimeZone.currentSystemDefault())
     }
-    // Stored all-day end is exclusive (midnight after the last day), so show the last covered day.
-    var endDate by remember(event?.id) {
+    var endDate by rememberSaveable(event?.id, stateSaver = LocalDateSaver) {
         mutableStateOf(
             event?.let {
                 if (it.allDay) maxOf(it.startDateTimeDisplay.date, it.endDateTimeDisplay.date.minus(DatePeriod(days = 1)))
@@ -134,35 +131,26 @@ fun EditEventScreen(viewModel: CalendarViewModel, editRoute: Route.EditEvent, ba
             } ?: initialEndLdt?.date ?: defaultEndLdt?.date ?: startDate
         )
     }
-    var endTime by remember(event?.id) { mutableStateOf(event?.endDateTimeDisplay?.time ?: initialEndLdt?.time ?: defaultEndLdt?.time ?: startTime) }
-    // All-day events are stored in UTC as a provider/RFC 5545 artifact, not a real user zone.
-    // Seed the picker with the device zone so switching to a timed event doesn't reinterpret the
-    // wall-clock time in UTC (which the day/week/month views would then shift by the local offset).
-    var timezone by remember(event?.id) {
+    var endTime by rememberSaveable(event?.id, stateSaver = LocalTimeSaver) { mutableStateOf(event?.endDateTimeDisplay?.time ?: initialEndLdt?.time ?: defaultEndLdt?.time ?: startTime) }
+    var timezone by rememberSaveable(event?.id) {
         mutableStateOf(
             if (event?.allDay == true) TimeZone.currentSystemDefault().id
             else event?.timezone ?: TimeZone.currentSystemDefault().id
         )
     }
-    var rruleObj by remember(event?.id) { mutableStateOf(event?.rrule) }
-    var rdateObj by remember(event?.id) { mutableStateOf(event?.rdate ?: emptyList()) }
-    // The event's own date counts as an occurrence alongside the picked ones.
+    var rruleObj by rememberSaveable(event?.id, stateSaver = NullableRRuleSaver) { mutableStateOf(event?.rrule) }
+    var rdateObj by rememberSaveable(event?.id, stateSaver = LocalDateListSaver) { mutableStateOf(event?.rdate ?: emptyList()) }
     val rdateSummary = pluralStringResource(R.plurals.repeat_dates_summary, rdateObj.size + 1, rdateObj.size + 1)
     val repeatSummary by remember {
-        derivedStateOf {
-            when {
-                rdateObj.isNotEmpty() -> rdateSummary
-                else -> rruleObj?.describe(context) ?: ""
-            }
-        }
+        derivedStateOf { if (rdateObj.isNotEmpty()) rdateSummary else rruleObj?.describe(context) ?: "" }
     }
-    var reminders by remember(event?.id) { mutableStateOf(event?.reminders ?: emptyList()) }
+    var reminders by rememberSaveable(event?.id, stateSaver = IntListSaver) { mutableStateOf(event?.reminders ?: emptyList()) }
+    var remindersSeededForCalendar by rememberSaveable(event?.id) { mutableLongStateOf(-1L) }
 
-    // A new event inherits the reminders configured as defaults for its calendar; switching the
-    // calendar re-applies that calendar's defaults. Editing an existing event keeps its own set.
     LaunchedEffect(selectedCalendar) {
-        if (event == null && selectedCalendar != -1L) {
+        if (event == null && selectedCalendar != -1L && remindersSeededForCalendar != selectedCalendar) {
             reminders = viewModel.getDefaultReminders(selectedCalendar)
+            remindersSeededForCalendar = selectedCalendar
         }
     }
 

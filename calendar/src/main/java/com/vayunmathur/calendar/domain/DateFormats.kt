@@ -123,30 +123,25 @@ fun parseIcalDurationMillis(raw: String): Long? {
     val trimmed = raw.trim()
     if (trimmed.isEmpty()) return null
     val match = ICAL_DURATION_REGEX.matchEntire(trimmed)
-    if (match != null) {
-        val sign = if (match.groupValues[1] == "-") -1L else 1L
-        val weeks = match.groupValues[2].toLongOrNull()
-        val bareSecs = match.groupValues[3].toLongOrNull()
-        val days = match.groupValues[4].toLongOrNull()
-        val hours = match.groupValues[5].toLongOrNull()
-        val minutes = match.groupValues[6].toLongOrNull()
-        val seconds = match.groupValues[7].toLongOrNull()
-        if (weeks == null && bareSecs == null && days == null &&
-            hours == null && minutes == null && seconds == null
-        ) {
-            return null
-        }
-        val total = (weeks ?: 0L) * MILLIS_PER_WEEK +
-            (bareSecs ?: 0L) * MILLIS_PER_SECOND +
-            (days ?: 0L) * MILLIS_PER_DAY +
-            (hours ?: 0L) * MILLIS_PER_HOUR +
-            (minutes ?: 0L) * MILLIS_PER_MINUTE +
-            (seconds ?: 0L) * MILLIS_PER_SECOND
-        return sign * total
-    }
+    if (match != null) return parseMatchedIcalDuration(match)
     val upper = trimmed.uppercase()
     if (!upper.startsWith("P") && !upper.startsWith("-P") && !upper.startsWith("+P")) return null
     return runCatching { Duration.parse(trimmed).inWholeMilliseconds }.getOrNull()
+}
+
+private fun parseMatchedIcalDuration(match: MatchResult): Long? {
+    val sign = if (match.groupValues[1] == "-") -1L else 1L
+    val units = listOf(
+        match.groupValues[2].toLongOrNull() to MILLIS_PER_WEEK,
+        match.groupValues[3].toLongOrNull() to MILLIS_PER_SECOND,
+        match.groupValues[4].toLongOrNull() to MILLIS_PER_DAY,
+        match.groupValues[5].toLongOrNull() to MILLIS_PER_HOUR,
+        match.groupValues[6].toLongOrNull() to MILLIS_PER_MINUTE,
+        match.groupValues[7].toLongOrNull() to MILLIS_PER_SECOND,
+    )
+    if (units.all { it.first == null }) return null
+    val total = units.sumOf { (count, factor) -> (count ?: 0L) * factor }
+    return sign * total
 }
 
 /**

@@ -21,6 +21,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.calendar.R
@@ -28,6 +30,7 @@ import com.vayunmathur.calendar.data.Calendar
 import com.vayunmathur.calendar.data.Event
 import com.vayunmathur.calendar.data.Instance
 import com.vayunmathur.library.ui.DateString
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.MaterialTheme
@@ -167,51 +170,78 @@ fun AgendaView(
         }
     }
 
-    LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 88.dp)) {
-        items(
-            count = AGENDA_TOTAL_DAYS,
-            key = { index -> anchorDate.plus(DatePeriod(days = index - initialIndex)).toEpochDays() },
-            contentType = { AGENDA_DAY_CONTENT_TYPE },
-        ) { index ->
-            val date = anchorDate.plus(DatePeriod(days = index - initialIndex))
-            val dayInstances = instancesByDay[date].orEmpty()
-            val isToday = date == today
+    DesktopMaxWidthContainer {
+        LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 88.dp)) {
+            items(
+                count = AGENDA_TOTAL_DAYS,
+                key = { index -> anchorDate.plus(DatePeriod(days = index - initialIndex)).toEpochDays() },
+                contentType = { AGENDA_DAY_CONTENT_TYPE },
+            ) { index ->
+                val date = anchorDate.plus(DatePeriod(days = index - initialIndex))
+                val dayInstances = instancesByDay[date].orEmpty()
+                val isToday = date == today
 
-            Column(Modifier.fillMaxWidth().then(if (isToday) Modifier.background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.2f)) else Modifier)) {
-                Text(
-                    text = DateString.dateWeekday(date),
-                    modifier = Modifier.padding(16.dp),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                )
-                dayInstances.forEach { instance ->
-                    // Skip instances whose event was just deleted (sync-adapter delete
-                    // semantics) instead of crashing.
-                    val ev = vEventsByID[instance.eventID] ?: return@forEach
-                    val titleKey = eventTitleMorphKey(instance, date)
-                    ListItem(
-                        content = {
-                            Text(
-                                ev.title.ifEmpty { context.getString(R.string.no_title) },
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = if (titleKey == null) Modifier else Modifier.sharedText(titleKey),
-                            )
-                        },
-                        supportingContent = {
-                            Text(
-                                dateRangeString(context, instance.startDateTimeDisplay.date, instance.endDateTimeDisplay.date, instance.startDateTimeDisplay.time, instance.endDateTimeDisplay.time, instance.allDay, includeDate = false),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        },
-                        leadingContent = {
-                            Box(Modifier.size(16.dp).background(Color(ev.color ?: calendars[ev.calendarID]?.color ?: 0xFF808080.toInt()), CircleShape))
-                        },
-                        modifier = Modifier.clickable { onEventClick(instance) }
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .then(
+                            if (isToday) {
+                                Modifier.background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.2f))
+                            } else {
+                                Modifier
+                            },
+                        ),
+                ) {
+                    Text(
+                        text = DateString.dateWeekday(date),
+                        modifier = Modifier.padding(16.dp).semantics { heading() },
+                        style = MaterialTheme.typography.titleMedium,
+                        color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                     )
+                    dayInstances.forEach { instance ->
+                        // Skip instances whose event was just deleted (sync-adapter delete
+                        // semantics) instead of crashing.
+                        val ev = vEventsByID[instance.eventID] ?: return@forEach
+                        val titleKey = eventTitleMorphKey(instance, date)
+                        ListItem(
+                            content = {
+                                Text(
+                                    ev.title.ifEmpty { context.getString(R.string.no_title) },
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = if (titleKey == null) Modifier else Modifier.sharedText(titleKey),
+                                )
+                            },
+                            supportingContent = {
+                                Text(
+                                    dateRangeString(
+                                        context,
+                                        instance.startDateTimeDisplay.date,
+                                        instance.endDateTimeDisplay.date,
+                                        instance.startDateTimeDisplay.time,
+                                        instance.endDateTimeDisplay.time,
+                                        instance.allDay,
+                                        includeDate = false,
+                                    ),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
+                            leadingContent = {
+                                Box(
+                                    Modifier
+                                        .size(16.dp)
+                                        .background(
+                                            Color(ev.color ?: calendars[ev.calendarID]?.color ?: 0xFF808080.toInt()),
+                                            CircleShape,
+                                        ),
+                                )
+                            },
+                            modifier = Modifier.clickable { onEventClick(instance) },
+                        )
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                 }
-                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
             }
         }
     }

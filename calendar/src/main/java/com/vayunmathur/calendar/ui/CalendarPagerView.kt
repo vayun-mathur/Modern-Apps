@@ -30,6 +30,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -274,6 +276,18 @@ internal fun HourlyGrid(
                             val xOffsetDp = columnWidth * xFraction
                             val widthDp = columnWidth * widthFraction
 
+                            val eventTitle = ev.title.ifEmpty { stringResource(R.string.no_title) }
+                            val eventTimeRange = dateRangeString(
+                                context,
+                                instance.startDateTimeDisplay.date,
+                                instance.endDateTimeDisplay.date,
+                                instance.startDateTimeDisplay.time,
+                                instance.endDateTimeDisplay.time,
+                                instance.allDay,
+                                includeDate = false,
+                            )
+                            val eventDesc = "$eventTitle, $eventTimeRange"
+
                             Box(
                                 Modifier
                                     .offset(xOffsetDp, yOffset)
@@ -283,10 +297,11 @@ internal fun HourlyGrid(
                                     .clip(RoundedCornerShape(10.dp))
                                     .background(Color(ev.color))
                                     .clickable { onEventClick(instance) }
+                                    .semantics(mergeDescendants = true) { contentDescription = eventDesc },
                             ) {
                                 val titleKey = eventTitleMorphKey(instance, d)
                                 Text(
-                                    ev.title.ifEmpty { stringResource(R.string.no_title) },
+                                    eventTitle,
                                     Modifier
                                         .padding(6.dp)
                                         .then(if (titleKey == null) Modifier else Modifier.sharedText(titleKey)),

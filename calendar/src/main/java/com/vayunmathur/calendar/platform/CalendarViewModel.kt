@@ -3,15 +3,25 @@ import android.app.Application
 import android.content.ContentValues
 import android.net.Uri
 import android.provider.CalendarContract
-import com.vayunmathur.library.log.Log
 import androidx.annotation.StringRes
 import androidx.glance.appwidget.updateAll
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.vayunmathur.calendar.R
+import com.vayunmathur.calendar.data.Calendar
+import com.vayunmathur.calendar.data.CalendarPrefs
+import com.vayunmathur.calendar.data.Event
+import com.vayunmathur.calendar.data.Instance
+import com.vayunmathur.calendar.domain.safeTimeZone
+import com.vayunmathur.calendar.domain.toIcalBasic
+import com.vayunmathur.calendar.domain.toIcalUtcDateTime
+import com.vayunmathur.calendar.domain.writeIcs
+import com.vayunmathur.calendar.ui.readSharedIcsEvents
 import com.vayunmathur.calendar.widget.CalendarGlanceWidget
 import com.vayunmathur.calendar.widget.CalendarMonthGlanceWidget
-import com.vayunmathur.calendar.ui.readSharedIcsEvents
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.util.AppMessages
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,27 +34,22 @@ import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Clock
 import kotlin.time.Instant
-import com.vayunmathur.calendar.data.Event
-import com.vayunmathur.calendar.data.Calendar
-import com.vayunmathur.calendar.data.Instance
-import com.vayunmathur.calendar.domain.safeTimeZone
-import com.vayunmathur.calendar.domain.toIcalBasic
-import com.vayunmathur.calendar.domain.writeIcs
-import com.vayunmathur.calendar.domain.toIcalUtcDateTime
-
-import com.vayunmathur.library.util.DataStoreUtils
-import com.vayunmathur.library.util.AppMessages
 
 /**
  * Implements the screens' actions interfaces (see `CalendarUiContract`) so a binder can
  * hand itself straight to a stateless screen; the navigating members keep their no-op
  * defaults and are overridden per screen, since the ViewModel has no back stack.
  */
-class CalendarViewModel(application: Application) :
-    AndroidViewModel(application), CalendarActions, EventActions, SettingsActions {
-    val dataStore = DataStoreUtils.getInstance(application)
+class CalendarViewModel(
+    application: Application,
+    private val savedStateHandle: SavedStateHandle?,
+) : AndroidViewModel(application), CalendarActions, EventActions, SettingsActions {
+
+    constructor(application: Application) : this(application, null)
+
     // Serializes provider write + reload pairs (e.g. scoped recurring edits that issue two calls
     // back-to-back) so an earlier read cannot overwrite a later write's cached events/reminders.
     private val providerMutex = Mutex()
@@ -81,8 +86,11 @@ class CalendarViewModel(application: Application) :
         FullWeekCompact(R.string.layout_short_full_week_compact, R.string.layout_full_week_compact)
     }
 
+    private val pendingLayoutWrites = AtomicInteger(0)
+    private val pendingThemeWrites = AtomicInteger(0)
+
     private val _currentLayout = MutableStateFlow(
-        dataStore.getString("default_calendar_layout")
+        CalendarPrefs.getLayoutName(application)
             ?.let { runCatching { CalendarLayout.valueOf(it) }.getOrNull() }
             ?: CalendarLayout.FullWeek
     )
@@ -90,8 +98,13 @@ class CalendarViewModel(application: Application) :
 
     override fun setLayout(layout: CalendarLayout) {
         _currentLayout.value = layout
+        pendingLayoutWrites.incrementAndGet()
         viewModelScope.launch {
-            dataStore.setString("default_calendar_layout", layout.name)
+            try {
+                CalendarPrefs.setLayoutName(getApplication(), layout.name)
+            } finally {
+                pendingLayoutWrites.decrementAndGet()
+            }
         }
     }
 
@@ -103,7 +116,7 @@ class CalendarViewModel(application: Application) :
     }
 
     private val _themeMode = MutableStateFlow(
-        dataStore.getString("theme_mode")
+        CalendarPrefs.getThemeModeName(application)
             ?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
             ?: ThemeMode.System
     )
@@ -111,27 +124,29 @@ class CalendarViewModel(application: Application) :
 
     override fun setThemeMode(mode: ThemeMode) {
         _themeMode.value = mode
+        pendingThemeWrites.incrementAndGet()
         viewModelScope.launch {
-            dataStore.setString("theme_mode", mode.name)
+            try {
+                CalendarPrefs.setThemeModeName(getApplication(), mode.name)
+            } finally {
+                pendingThemeWrites.decrementAndGet()
+            }
         }
     }
 
     // The last calendar the user actively picked in the event calendar picker.
     // Used as the default selection when creating a new event.
-    fun getDefaultCalendarId(): Long? = dataStore.getLong("last_selected_calendar_id")
+    fun getDefaultCalendarId(): Long? = CalendarPrefs.getDefaultCalendarId(getApplication())
 
     fun setDefaultCalendar(id: Long) {
         viewModelScope.launch {
-            dataStore.setLong("last_selected_calendar_id", id)
+            CalendarPrefs.setDefaultCalendarId(getApplication(), id)
         }
     }
 
     /** Default reminders (minutes before start) applied to new events in calendar [calendarId]. */
     fun getDefaultReminders(calendarId: Long): List<Int> =
-        dataStore.getString("default_reminders_$calendarId")
-            ?.split(",")
-            ?.mapNotNull { it.trim().toIntOrNull() }
-            ?: emptyList()
+        CalendarPrefs.getDefaultReminders(getApplication(), calendarId)
 
     /**
      * Persist the per-calendar default reminders. When [applyToExisting] is true the same set is
@@ -140,14 +155,15 @@ class CalendarViewModel(application: Application) :
     fun setDefaultReminders(calendarId: Long, minutes: List<Int>, applyToExisting: Boolean) {
         val normalized = minutes.distinct().sorted()
         viewModelScope.launch {
-            dataStore.setString("default_reminders_$calendarId", normalized.joinToString(","))
+            CalendarPrefs.setDefaultReminders(getApplication(), calendarId, normalized)
             if (!applyToExisting) return@launch
             withContext(Dispatchers.IO) {
                 providerMutex.withLock {
                     val app = getApplication<Application>()
                     val affected = _events.value.filter { it.calendarID == calendarId && it.id != null }
                     affected.forEach { ev ->
-                        app.contentResolver.writeReminders(ev.id!!, normalized)
+                        val evId = ev.id ?: return@forEach
+                        app.contentResolver.writeReminders(evId, normalized)
                         try {
                             app.contentResolver.update(
                                 CalendarContract.Events.CONTENT_URI,
@@ -155,7 +171,7 @@ class CalendarViewModel(application: Application) :
                                     put(CalendarContract.Events.HAS_ALARM, if (normalized.isEmpty()) 0 else 1)
                                 },
                                 "${CalendarContract.Events._ID} = ?",
-                                arrayOf(ev.id.toString()),
+                                arrayOf(evId.toString()),
                             )
                         } catch (e: CancellationException) {
                             throw e
@@ -175,17 +191,18 @@ class CalendarViewModel(application: Application) :
         _lastViewedDate.value = d
     }
 
-    // Currently selected/viewed date in the calendar UI. Always starts at today
-    // so the user sees the current week on launch. Navigation within the app
-    // updates this in-memory; persistence to DataStore is performed explicitly
-    // via [setLastViewedDate] at navigation transitions.
-    private val _selectedDate = MutableStateFlow<LocalDate>(
-        Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
+    // Currently selected/viewed date in the calendar UI. Starts at today on fresh
+    // launch and restores from SavedStateHandle across process death.
+    private val _selectedDate = MutableStateFlow(
+        savedStateHandle?.get<Long>(KEY_SELECTED_DATE)
+            ?.let { runCatching { LocalDate.fromEpochDays(it) }.getOrNull() }
+            ?: Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date,
     )
     val selectedDate: StateFlow<LocalDate> = _selectedDate.asStateFlow()
 
     override fun setSelectedDate(date: LocalDate) {
         _selectedDate.value = date
+        savedStateHandle?.set(KEY_SELECTED_DATE, date.toEpochDays())
     }
 
     // Parsed-ICS state for the import dialog. null = not yet parsed (or cleared);
@@ -237,7 +254,7 @@ class CalendarViewModel(application: Application) :
     ) {
         val app = getApplication<Application>()
         viewModelScope.launch {
-            withContext(Dispatchers.IO) {
+            val importFailed = withContext(Dispatchers.IO) {
                 providerMutex.withLock {
                     try {
                         for (event in events) {
@@ -257,12 +274,17 @@ class CalendarViewModel(application: Application) :
                         }
                         _events.value = Event.getAllEvents(app)
                         ReminderScheduler.reconcileAll(app, _events.value)
+                        false
                     } catch (e: CancellationException) {
                         throw e
                     } catch (expected: Exception) {
                         Log.error("CalendarViewModel", "Error importing events", expected)
+                        true
                     }
                 }
+            }
+            if (importFailed) {
+                AppMessages.show(app.getString(R.string.import_ics_failed))
             }
             updateWidgets()
             onDone()
@@ -331,13 +353,17 @@ class CalendarViewModel(application: Application) :
         }
         loadData()
         viewModelScope.launch {
-            dataStore.stringFlow("default_calendar_layout").collect { saved ->
-                runCatching { CalendarLayout.valueOf(saved) }.onSuccess { _currentLayout.value = it }
+            CalendarPrefs.layoutNameFlow(application).collect { saved ->
+                if (pendingLayoutWrites.get() == 0) {
+                    runCatching { CalendarLayout.valueOf(saved) }.onSuccess { _currentLayout.value = it }
+                }
             }
         }
         viewModelScope.launch {
-            dataStore.stringFlow("theme_mode").collect { saved ->
-                runCatching { ThemeMode.valueOf(saved) }.onSuccess { _themeMode.value = it }
+            CalendarPrefs.themeModeNameFlow(application).collect { saved ->
+                if (pendingThemeWrites.get() == 0) {
+                    runCatching { ThemeMode.valueOf(saved) }.onSuccess { _themeMode.value = it }
+                }
             }
         }
     }
@@ -359,9 +385,10 @@ class CalendarViewModel(application: Application) :
             val app = getApplication<Application>()
             val eventsById = _events.value.associateBy { it.id }
             val visibility = _calendarVisibility.value
-            Instance.getInstances(app, start, end)
-                .filter { it.eventID in eventsById }
-                .filter { visibility[eventsById[it.eventID]!!.calendarID] ?: true }
+            Instance.getInstances(app, start, end).filter { instance ->
+                val event = eventsById[instance.eventID] ?: return@filter false
+                visibility[event.calendarID] ?: true
+            }
         }
 
     private suspend fun refreshCalendarsAndWidgets() {
@@ -407,11 +434,14 @@ class CalendarViewModel(application: Application) :
                         "${CalendarContract.Calendars._ID} = ?",
                         arrayOf(calendarId.toString()),
                     )
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (expected: Exception) {
-                    Log.error("CalendarViewModel", "Error setting calendar visibility", expected)
-                }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (expected: Exception) {
+                        Log.error("CalendarViewModel", "Error setting calendar visibility", expected)
+                        withContext(Dispatchers.Main) {
+                            AppMessages.show(app.getString(R.string.calendar_update_failed))
+                        }
+                    }
                 refreshCalendarsAndWidgets()
             }
         }
@@ -536,6 +566,9 @@ class CalendarViewModel(application: Application) :
                     throw e
                 } catch (expected: Exception) {
                     Log.error("CalendarViewModel", "Error upserting event", expected)
+                    withContext(Dispatchers.Main) {
+                        AppMessages.show(app.getString(R.string.event_save_failed))
+                    }
                 }
             }
         }
@@ -560,6 +593,9 @@ class CalendarViewModel(application: Application) :
                     throw e
                 } catch (expected: Exception) {
                     Log.error("CalendarViewModel", "Error setting calendar color", expected)
+                    withContext(Dispatchers.Main) {
+                        AppMessages.show(app.getString(R.string.calendar_update_failed))
+                    }
                 }
                 refreshCalendarsAndWidgets()
             }
@@ -594,6 +630,9 @@ class CalendarViewModel(application: Application) :
                     throw e
                 } catch (expected: Exception) {
                     Log.error("CalendarViewModel", "Error renaming calendar", expected)
+                    withContext(Dispatchers.Main) {
+                        AppMessages.show(app.getString(R.string.calendar_update_failed))
+                    }
                 }
                 refreshCalendarsAndWidgets()
             }
@@ -612,11 +651,18 @@ class CalendarViewModel(application: Application) :
         viewModelScope.launch(Dispatchers.IO) {
             providerMutex.withLock {
                 try {
-                    app.contentResolver.delete(uri, "${CalendarContract.Calendars._ID} = ?", arrayOf(calendarId.toString()))
+                    app.contentResolver.delete(
+                        uri,
+                        "${CalendarContract.Calendars._ID} = ?",
+                        arrayOf(calendarId.toString()),
+                    )
                 } catch (e: CancellationException) {
                     throw e
                 } catch (expected: Exception) {
                     Log.error("CalendarViewModel", "Error deleting calendar", expected)
+                    withContext(Dispatchers.Main) {
+                        AppMessages.show(app.getString(R.string.calendar_update_failed))
+                    }
                 }
                 // Deleting the calendar cascades to its events in the provider, so the
                 // cached event list and the reminder alarms must be rebuilt like every
@@ -672,6 +718,9 @@ class CalendarViewModel(application: Application) :
                     throw e
                 } catch (expected: Exception) {
                     Log.error("CalendarViewModel", "Error creating local calendar", expected)
+                    withContext(Dispatchers.Main) {
+                        AppMessages.show(app.getString(R.string.calendar_create_failed))
+                    }
                 }
                 refreshCalendarsAndWidgets()
                 createdId
@@ -682,6 +731,9 @@ class CalendarViewModel(application: Application) :
         }
     }
 
+    private companion object {
+        const val KEY_SELECTED_DATE = "selected_date_epoch_days"
+    }
 }
 
 /** Replace all reminders for [eventId] with [reminders] (minutes before start). */

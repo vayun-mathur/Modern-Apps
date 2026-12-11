@@ -120,9 +120,10 @@ sealed class RRule {
                 val count = (parts["COUNT"]?.toLongOrNull() ?: 1L).coerceIn(1L, MAX_RRULE_COUNT)
                 return EndCondition.Count(count)
             }
-            if (parts.containsKey("UNTIL")) {
-                return parseIcalUntil(parts["UNTIL"]!!, timeZone)?.let { EndCondition.Until(it) }
-            }
+        if (parts.containsKey("UNTIL")) {
+            val rawUntil = parts["UNTIL"] ?: return null
+            return parseIcalUntil(rawUntil, timeZone)?.let { EndCondition.Until(it) }
+        }
             return EndCondition.Never
         }
 

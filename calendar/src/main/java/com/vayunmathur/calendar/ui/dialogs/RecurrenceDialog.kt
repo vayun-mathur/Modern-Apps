@@ -10,9 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import com.vayunmathur.library.ui.AlertDialog
@@ -20,12 +18,10 @@ import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.DropdownMenu
 import com.vayunmathur.library.ui.DropdownMenuItem
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
-import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.SegmentedButton
 import com.vayunmathur.library.ui.SegmentedButtonDefaults
 import com.vayunmathur.library.ui.SingleChoiceSegmentedButtonRow
-import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,6 +30,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,6 +39,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.vayunmathur.calendar.ui.DayOfWeekListSaver
+import com.vayunmathur.calendar.ui.EndConditionSaver
+import com.vayunmathur.calendar.ui.LocalDateListSaver
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.calendar.domain.MAX_RRULE_COUNT
 import com.vayunmathur.calendar.domain.RRule
@@ -77,8 +77,10 @@ fun RecurrenceDialog(
 
     // Two ways to repeat: a pattern (RRULE) or a hand-picked set of dates (RDATE). They are
     // mutually exclusive, so the dialog is a mode switch over one confirm button.
-    var onDates by remember(startDate, initial, initialDates) { mutableStateOf(initialDates.isNotEmpty()) }
-    var dates by remember(startDate, initial, initialDates) {
+    var onDates by rememberSaveable(startDate, initial, initialDates) {
+        mutableStateOf(initialDates.isNotEmpty())
+    }
+    var dates by rememberSaveable(startDate, initial, initialDates, stateSaver = LocalDateListSaver) {
         mutableStateOf(initialDates.filter { it != startDate }.distinct().sorted())
     }
 
@@ -86,23 +88,31 @@ fun RecurrenceDialog(
         if (selected != startDate) dates = (dates + selected).distinct().sorted()
     }
 
-    var freq by remember(startDate, initial) { mutableStateOf(initial?.freq ?: "days") }
-    var intervalStr by remember(startDate, initial) { mutableStateOf((initial?.interval ?: 1).toString()) }
-    var daysOfWeek by remember(startDate, initial) {
-        mutableStateOf(initial?.daysOfWeek?.ifEmpty { listOf(startDate.dayOfWeek) } ?: listOf(startDate.dayOfWeek))
+    var freq by rememberSaveable(startDate, initial) { mutableStateOf(initial?.freq ?: "days") }
+    var intervalStr by rememberSaveable(startDate, initial) {
+        mutableStateOf((initial?.interval ?: 1).toString())
     }
-    var endCondition by remember(startDate, initial) { mutableStateOf(initial?.endCondition ?: RRule.EndCondition.Never) }
+    var daysOfWeek by rememberSaveable(startDate, initial, stateSaver = DayOfWeekListSaver) {
+        mutableStateOf(
+            initial?.daysOfWeek?.ifEmpty { listOf(startDate.dayOfWeek) } ?: listOf(startDate.dayOfWeek),
+        )
+    }
+    var endCondition by rememberSaveable(startDate, initial, stateSaver = EndConditionSaver) {
+        mutableStateOf(initial?.endCondition ?: RRule.EndCondition.Never)
+    }
 
     // Which "On..." preset is chosen for monthly / yearly. Every preset is derived
     // entirely from the start date, so we only need to remember which one is selected.
-    var monthlyOption by remember(startDate, initial) { mutableIntStateOf(initial?.monthlyType ?: 0) }
-    var yearlyOption by remember(startDate, initial) {
+    var monthlyOption by rememberSaveable(startDate, initial) {
+        mutableIntStateOf(initial?.monthlyType ?: 0)
+    }
+    var yearlyOption by rememberSaveable(startDate, initial) {
         mutableIntStateOf(
             when {
                 !initial?.byWeekNo.isNullOrEmpty() -> 1
                 !initial?.byYearDay.isNullOrEmpty() -> 2
                 else -> 0
-            }
+            },
         )
     }
 
@@ -225,32 +235,12 @@ fun RecurrenceDialog(
 
                 if (freq == "weeks") {
                     Text(stringResource(R.string.on_days_of_week))
-                    val dayOfWeekCircle = @Composable { d: DayOfWeek ->
-                        Surface(Modifier.clickable {
-                            daysOfWeek = if (daysOfWeek.contains(d)) daysOfWeek - d else daysOfWeek + d
-                        }, color = if(d in daysOfWeek) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.secondaryContainer,
-                            shape = CircleShape) {
-                            Box(Modifier.size(42.dp), contentAlignment = Alignment.Center) {
-                                Text(
-                                    localizedDayOfWeekNames(DateNameStyle.SHORT)[d.isoDayNumber - 1],
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
-                    }
-                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            DayOfWeek.entries.take(4).forEach {
-                                dayOfWeekCircle(it)
-                            }
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            DayOfWeek.entries.drop(4).forEach {
-                                dayOfWeekCircle(it)
-                            }
-                        }
-                    }
+                    WeekdayToggleGrid(
+                        daysOfWeek = daysOfWeek,
+                        onToggle = { d, checked ->
+                            daysOfWeek = if (checked) daysOfWeek + d else daysOfWeek - d
+                        },
+                    )
                 }
 
                 if (freq == "months") {
@@ -293,7 +283,9 @@ fun RecurrenceDialog(
                     }
                 }
                 if (endCondition is RRule.EndCondition.Count) {
-                    var countStr by remember { mutableStateOf((endCondition as RRule.EndCondition.Count).count.toString()) }
+                    var countStr by rememberSaveable {
+                        mutableStateOf((endCondition as RRule.EndCondition.Count).count.toString())
+                    }
                     OutlinedTextField(
                         countStr,
                         { new ->

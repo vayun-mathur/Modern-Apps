@@ -63,6 +63,7 @@ data class SettingsUiState(
 interface CalendarActions {
     fun setLayout(layout: CalendarViewModel.CalendarLayout) {}
     fun setSelectedDate(date: LocalDate) {}
+    fun setCalendarVisibility(calendarId: Long, visible: Boolean) {}
 
     /** Instances between [start] and [end] from the visible calendars. */
     suspend fun visibleInstances(start: Instant, end: Instant): List<Instance> = emptyList()

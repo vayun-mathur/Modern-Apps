@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -18,6 +19,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.calendar.R
@@ -29,6 +33,14 @@ import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Text
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import com.vayunmathur.library.ui.Surface
+import com.vayunmathur.library.util.DateNameStyle
+import com.vayunmathur.library.util.localizedDayOfWeekNames
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.LocalDate
 import com.vayunmathur.library.ui.R as UiR
 
@@ -50,18 +62,28 @@ internal fun ChosenDates(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         dates.forEach { date ->
+            val dateText = DateString.dateWeekday(date)
+            val removeDesc = stringResource(R.string.a11y_remove_date_format, dateText)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    DateString.dateWeekday(date),
+                    dateText,
                     Modifier.weight(1f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(
-                    stringResource(UiR.string.remove),
-                    Modifier.clickable { onRemove(date) }.padding(horizontal = 8.dp, vertical = 4.dp),
-                    color = MaterialTheme.colorScheme.primary,
-                )
+                Box(
+                    Modifier
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                        .clickable(role = Role.Button) { onRemove(date) }
+                        .semantics { contentDescription = removeDesc }
+                        .padding(horizontal = 8.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        stringResource(UiR.string.remove),
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
             }
         }
     }
@@ -94,6 +116,54 @@ internal fun OnDropdown(label: String, options: List<String>, selected: Int, onS
                     open = false
                 })
             }
+        }
+    }
+}
+
+@Composable
+internal fun WeekdayToggleGrid(
+    daysOfWeek: List<DayOfWeek>,
+    onToggle: (DayOfWeek, Boolean) -> Unit,
+) {
+    val fullDayNames = localizedDayOfWeekNames(DateNameStyle.FULL)
+    val shortDayNames = localizedDayOfWeekNames(DateNameStyle.SHORT)
+    val circle = @Composable { d: DayOfWeek ->
+        val isSelected = d in daysOfWeek
+        val fullName = fullDayNames[d.isoDayNumber - 1]
+        Surface(
+            modifier = Modifier
+                .toggleable(
+                    value = isSelected,
+                    role = Role.Checkbox,
+                    onValueChange = { checked -> onToggle(d, checked) },
+                )
+                .semantics { contentDescription = fullName },
+            color = if (isSelected) {
+                MaterialTheme.colorScheme.primaryContainer
+            } else {
+                MaterialTheme.colorScheme.secondaryContainer
+            },
+            shape = CircleShape,
+        ) {
+            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                Text(
+                    shortDayNames[d.isoDayNumber - 1],
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+    Column(
+        Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            DayOfWeek.entries.take(4).forEach { circle(it) }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            DayOfWeek.entries.drop(4).forEach { circle(it) }
         }
     }
 }

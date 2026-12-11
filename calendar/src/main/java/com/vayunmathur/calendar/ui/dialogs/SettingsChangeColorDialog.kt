@@ -1,38 +1,42 @@
 package com.vayunmathur.calendar.ui.dialogs
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import com.vayunmathur.library.ui.R as UiR
-import com.vayunmathur.library.ui.AlertDialog
-import com.vayunmathur.library.ui.Button
-import com.vayunmathur.library.ui.ExperimentalMaterial3Api
-import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.vayunmathur.library.util.NavBackStack
-import com.vayunmathur.calendar.platform.CalendarViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.calendar.R
 import com.vayunmathur.calendar.Route
+import com.vayunmathur.calendar.platform.CalendarViewModel
+import com.vayunmathur.library.ui.AlertDialog
+import com.vayunmathur.library.ui.Button
+import com.vayunmathur.library.ui.ExperimentalMaterial3Api
+import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.R as UiR
+import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.util.NavBackStack
 
 val COLOR_SWATCHES = listOf(
     0xFFF44336.toInt(),
@@ -45,7 +49,7 @@ val COLOR_SWATCHES = listOf(
     0xFFFFC107.toInt(),
     0xFFFF9800.toInt(),
     0xFF795548.toInt(),
-    0xFF607D8B.toInt()
+    0xFF607D8B.toInt(),
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -57,39 +61,53 @@ fun SettingsChangeColorDialog(viewModel: CalendarViewModel, backStack: NavBackSt
         LaunchedEffect(calendarId) { backStack.pop() }
         return
     }
-    var tempColor by remember(cal.id) { mutableIntStateOf(cal.color) }
+    var tempColor by rememberSaveable(cal.id) { mutableIntStateOf(cal.color) }
 
     AlertDialog(
         onDismissRequest = { backStack.pop() },
         title = { Text(stringResource(R.string.change_color_for)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                // swatches row
+                // Swatches row
                 LazyRow {
-                    items(COLOR_SWATCHES, key = { it }) { c ->
+                    itemsIndexed(COLOR_SWATCHES, key = { _, c -> c }) { idx, c ->
                         val selected = (tempColor == c)
+                        val desc = stringResource(R.string.a11y_color_option_format, idx + 1, COLOR_SWATCHES.size)
                         Box(
                             modifier = Modifier
-                                .padding(6.dp)
-                                .size(40.dp)
+                                .size(48.dp)
                                 .clip(CircleShape)
-                                .background(Color(c))
-                                .border(
-                                    width = if (selected) 3.dp else 1.dp,
-                                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                                    shape = CircleShape
+                                .selectable(
+                                    selected = selected,
+                                    role = Role.RadioButton,
+                                    onClick = { tempColor = c },
                                 )
-                                .clickable {
-                                    tempColor = c
-                                }
-                        )
+                                .semantics { contentDescription = desc },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(c))
+                                    .border(
+                                        width = if (selected) 3.dp else 1.dp,
+                                        color = if (selected) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.outlineVariant
+                                        },
+                                        shape = CircleShape,
+                                    ),
+                            )
+                        }
                     }
                 }
             }
         },
         confirmButton = {
             Button(onClick = {
-                // persist color change via ViewModel
+                // Persist color change via ViewModel.
                 viewModel.setCalendarColor(cal.id, tempColor)
                 backStack.pop()
             }) {
@@ -100,6 +118,6 @@ fun SettingsChangeColorDialog(viewModel: CalendarViewModel, backStack: NavBackSt
             Button(onClick = { backStack.pop() }) {
                 Text(stringResource(UiR.string.cancel))
             }
-        }
+        },
     )
 }

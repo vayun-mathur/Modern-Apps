@@ -13,15 +13,6 @@ import com.vayunmathur.calendar.data.HolidayLanguage
 import com.vayunmathur.library.log.Log
 import kotlin.math.absoluteValue
 
-/**
- * Creates/removes a per-country local "holiday" calendar in the system
- * provider on demand. A calendar is only created when the user selects a
- * country (never pre-populated for every country), and removing a country
- * deletes its calendar (which cascades its events).
- *
- * Calendars are tagged via [CalendarContract.Calendars.NAME] = "holiday::<CODE>::<LANG>"
- * (or legacy "holiday::<CODE>" treated as English) so they can be found and mapped back.
- */
 /** What flipping a holiday-calendar toggle should do for one country. */
 enum class HolidayToggleAction {
     /** The calendar is on: turn it off by removing it. */
@@ -34,6 +25,15 @@ enum class HolidayToggleAction {
     ShowLanguagePicker,
 }
 
+/**
+ * Creates/removes a per-country local "holiday" calendar in the system
+ * provider on demand. A calendar is only created when the user selects a
+ * country (never pre-populated for every country), and removing a country
+ * deletes its calendar (which cascades its events).
+ *
+ * Calendars are tagged via [CalendarContract.Calendars.NAME] = "holiday::<CODE>::<LANG>"
+ * (or legacy "holiday::<CODE>" treated as English) so they can be found and mapped back.
+ */
 object HolidayCalendarManager {
     private const val ACCOUNT_NAME = "Holidays"
     private const val NAME_PREFIX = "holiday::"

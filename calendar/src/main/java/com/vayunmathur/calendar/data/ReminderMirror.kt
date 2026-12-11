@@ -1,7 +1,6 @@
 package com.vayunmathur.calendar.data
 
 import android.content.Context
-import com.vayunmathur.library.util.DataStoreUtils
 
 /**
  * A scheduling-only mirror of upcoming reminders kept in device-protected storage,
@@ -66,6 +65,5 @@ object ReminderMirror {
         }
     }
 
-    private fun store(context: Context) =
-        DataStoreUtils.getInstance(context, deviceProtected = true)
+    private fun store(context: Context) = CalendarPrefs.deviceProtectedStore(context)
 }

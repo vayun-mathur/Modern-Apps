@@ -103,8 +103,10 @@ fun computePositionedEventsForDay(instances: List<Instance>, day: LocalDate): Li
         val assigned = ArrayList<Pair<Range, Int>>()
 
         for (r in comp.sortedWith(compareBy({ it.start }, { it.end }))) {
-            while (pq.isNotEmpty() && pq.peek()!!.first <= r.start) {
-                val freed = pq.poll()!!
+            while (true) {
+                val head = pq.peek() ?: break
+                if (head.first > r.start) break
+                val freed = pq.poll() ?: break
                 freeCols.addLast(freed.second)
             }
             val col = if (freeCols.isNotEmpty()) freeCols.removeLast() else nextCol++

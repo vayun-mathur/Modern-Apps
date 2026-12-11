@@ -19,6 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -27,6 +29,7 @@ import com.vayunmathur.calendar.R
 import com.vayunmathur.calendar.data.Calendar
 import com.vayunmathur.calendar.data.Event
 import com.vayunmathur.calendar.data.Instance
+import com.vayunmathur.library.ui.DateString
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.contentColorOn
@@ -46,16 +49,23 @@ internal fun WeekHeader(weekDays: List<LocalDate>, leadingGutter: Boolean) {
         if (leadingGutter) Spacer(Modifier.width(HourGutterWidth))
         weekDays.forEach { d ->
             val isToday = d == today
+            val dayLabel = DateString.dateWeekday(d)
+            val dayDesc = if (isToday) {
+                stringResource(R.string.a11y_day_today_format, dayLabel)
+            } else {
+                dayLabel
+            }
             Column(
                 Modifier
                     .weight(1f)
                     .then(
                         if (isToday) Modifier.background(
                             MaterialTheme.colorScheme.primaryContainer,
-                            RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp)
-                        ) else Modifier
-                    ),
-                horizontalAlignment = Alignment.CenterHorizontally
+                            RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp),
+                        ) else Modifier,
+                    )
+                    .semantics(mergeDescendants = true) { contentDescription = dayDesc },
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
                     localizedDayOfWeekNames(DateNameStyle.SHORT)[d.dayOfWeek.isoDayNumber - 1],
@@ -100,6 +110,9 @@ internal fun AllDayRow(
                             val ev = events[instance.eventID] ?: return@forEach
                             val eventColor = Color(ev.color ?: calendars[ev.calendarID]?.color ?: 0xFF808080.toInt())
                             val titleKey = eventTitleMorphKey(instance, d)
+                            val title = ev.title.ifEmpty { stringResource(R.string.no_title) }
+                            val allDayLabel = stringResource(R.string.all_day)
+                            val chipDesc = "$title, $allDayLabel"
                             Box(
                                 Modifier
                                     .padding(bottom = 4.dp)
@@ -107,10 +120,11 @@ internal fun AllDayRow(
                                     .background(eventColor)
                                     .height(28.dp)
                                     .clickable { onEventClick(instance) }
-                                    .fillMaxWidth()
+                                    .semantics(mergeDescendants = true) { contentDescription = chipDesc }
+                                    .fillMaxWidth(),
                             ) {
                                 Text(
-                                    ev.title.ifEmpty { stringResource(R.string.no_title) },
+                                    title,
                                     Modifier
                                         .padding(horizontal = 6.dp, vertical = 4.dp)
                                         .then(if (titleKey == null) Modifier else Modifier.sharedText(titleKey)),

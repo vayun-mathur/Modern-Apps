@@ -69,22 +69,29 @@ object HolidayData {
                 codes.map { all[it] ?: HolidayLanguage(it, it.uppercase()) }.ifEmpty { listOf(english) }
             }
         } else {
-            val known = countries(context).map { it.code }.toSet()
-            val byCountry = mutableMapOf<String, MutableList<HolidayLanguage>>()
-            for (language in languages(context)) {
-                val files = runCatching { context.assets.list("holidays/${language.code}") }
-                    .getOrNull() ?: continue
-                for (file in files) {
-                    if (!file.endsWith(".json")) continue
-                    val code = file.removeSuffix(".json")
-                    if (code == "index" || code !in known) continue
-                    byCountry.getOrPut(code) { mutableListOf() }.add(language)
-                }
-            }
-            known.associateWith { code -> byCountry[code]?.toList() ?: listOf(english) }
+            scanLanguagesByCountry(context, english)
         }
         languagesByCountryCache = resolved
         return resolved
+    }
+
+    private fun scanLanguagesByCountry(
+        context: Context,
+        fallback: HolidayLanguage,
+    ): Map<String, List<HolidayLanguage>> {
+        val known = countries(context).map { it.code }.toSet()
+        val byCountry = mutableMapOf<String, MutableList<HolidayLanguage>>()
+        for (language in languages(context)) {
+            val files = runCatching { context.assets.list("holidays/${language.code}") }
+                .getOrNull()
+                .orEmpty()
+            files.asSequence()
+                .filter { it.endsWith(".json") }
+                .map { it.removeSuffix(".json") }
+                .filter { it != "index" && it in known }
+                .forEach { code -> byCountry.getOrPut(code) { mutableListOf() }.add(language) }
+        }
+        return known.associateWith { code -> byCountry[code]?.toList() ?: listOf(fallback) }
     }
 
     fun languagesForCountry(context: Context, code: String): List<HolidayLanguage> {
@@ -97,7 +104,9 @@ object HolidayData {
                 try {
                     context.assets.open("holidays/$lang/$code.json").close()
                     true
-                } catch (_: Exception) { false }
+                } catch (_: java.io.IOException) {
+                    false
+                }
             }.ifEmpty { listOf("en") }
         }
         val all = languages(context).associateBy { it.code }

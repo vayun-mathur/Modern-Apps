@@ -34,7 +34,7 @@ class RRuleTest {
     ))
 
     @Test
-    fun parseCases() = runRows(listOf(
+    fun parseBasicCases() = runRows(listOf(
         "daily with interval" to { val rrule = RRule.parse("FREQ=DAILY;INTERVAL=2", timeZone)
             assertNotNull(rrule); assertTrue(rrule is RRule.EveryXDays)
             val daily = rrule as RRule.EveryXDays
@@ -80,6 +80,10 @@ class RRuleTest {
             assertTrue(yearly.byWeekNo!!.contains(1))
             assertTrue(yearly.byWeekNo!!.contains(26))
             assertTrue(yearly.byWeekNo!!.contains(52)) },
+    ))
+
+    @Test
+    fun parseAdvancedCases() = runRows(listOf(
         "with wkst" to { val rrule = RRule.parse("FREQ=WEEKLY;INTERVAL=1;WKST=SU", timeZone)
             assertNotNull(rrule); assertTrue(rrule is RRule.EveryXWeeks)
             val weekly = rrule as RRule.EveryXWeeks

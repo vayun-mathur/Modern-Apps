@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.FloatingActionButton
 import com.vayunmathur.library.ui.HorizontalDivider
@@ -37,7 +38,6 @@ import androidx.compose.runtime.Composable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -45,6 +45,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.util.NavBackStack
@@ -157,8 +161,8 @@ fun SettingsScreen(viewModel: CalendarViewModel, backStack: NavBackStack<Route>)
 fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
     val calendars = state.calendars
 
-    // state for selection
-    var selectedCalendarId by remember { mutableStateOf<Long?>(null) }
+    // State for selection (saveable across rotation / process death).
+    var selectedCalendarId by rememberSaveable { mutableStateOf<Long?>(null) }
 
     val grouped = calendars.groupBy { it.accountName }
 
@@ -197,120 +201,136 @@ fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
         },
     ) { paddingValues ->
         if (calendars.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues),
-                contentAlignment = Alignment.Center
+            DesktopMaxWidthContainer(
+                modifier = Modifier.padding(paddingValues),
+                contentAlignment = Alignment.Center,
             ) {
-                Button(onClick = { actions.openAddCalendar() }) {
-                    Text(text = stringResource(R.string.create_a_calendar))
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Button(onClick = { actions.openAddCalendar() }) {
+                        Text(text = stringResource(R.string.create_a_calendar))
+                    }
                 }
             }
         } else {
             val layoutLabels = CalendarViewModel.CalendarLayout.entries.associateWith { stringResource(it.prettyNameRes) }
             val themeLabels = CalendarViewModel.ThemeMode.entries.associateWith { stringResource(it.prettyNameRes) }
-            LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = paddingValues + PaddingValues(8.dp)) {
-                item {
-                    SettingsSection {
-                        SettingsSelectRow<CalendarViewModel.CalendarLayout>(
-                            title = stringResource(R.string.default_layout),
-                            selected = state.layout,
-                            options = CalendarViewModel.CalendarLayout.entries,
-                            label = { layoutLabels.getValue(it) },
-                            onSelect = { actions.setLayout(it) },
-                        )
-                        SettingsDivider()
-                        SettingsSelectRow<CalendarViewModel.ThemeMode>(
-                            title = stringResource(R.string.theme),
-                            selected = state.themeMode,
-                            options = CalendarViewModel.ThemeMode.entries,
-                            label = { themeLabels.getValue(it) },
-                            onSelect = { actions.setThemeMode(it) },
-                        )
-                        SettingsDivider()
-                    }
-                }
-
-                item {
-                    SettingsRow(
-                        title = stringResource(R.string.holiday_calendars),
-                        supportingText = stringResource(R.string.add_public_holidays_for_countries),
-                        onClick = { actions.openHolidayCalendars() },
-                        trailingContent = { IconArrowDropDown() },
-                    )
-                    HorizontalDivider()
-                }
-
-                item {
-                    SettingsRow(
-                        title = stringResource(R.string.import_ics_file),
-                        onClick = { actions.importIcs() },
-                        trailingContent = { IconArrowDropDown() },
-                    )
-                    HorizontalDivider()
-                }
-
-                item {
-                    SettingsRow(
-                        title = stringResource(R.string.export_ics_file),
-                        onClick = { actions.exportIcs() },
-                        trailingContent = { IconArrowDropDown() },
-                    )
-                    HorizontalDivider()
-                }
-
-                grouped.forEach { (account, cals) ->
+            val changeColorLabel = stringResource(R.string.change_color)
+            DesktopMaxWidthContainer {
+                LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = paddingValues + PaddingValues(8.dp)) {
                     item {
-                        Text(
-                            text = account.ifEmpty { stringResource(R.string.no_account) },
-                            modifier = Modifier.padding(vertical = 8.dp),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    items(cals, key = { it.id }) { cal ->
-                        val isSelected = selectedCalendarId == cal.id
-                        ListItem(
-                            content = { Text(cal.displayName, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    // select this calendar (or deselect if already selected)
-                                    selectedCalendarId = if (isSelected) null else cal.id
-                                },
-                            supportingContent = { Text(text = stringResource(R.string.calendar_id_label, cal.id)) },
-                            leadingContent = {
-                                // colored circle showing calendar color; clickable to open color picker
-                                Box(
-                                    modifier = Modifier
-                                        .size(28.dp)
-                                        .clip(CircleShape)
-                                        .background(Color(cal.color))
-                                        .border(
-                                            width = 1.dp,
-                                            color = MaterialTheme.colorScheme.outlineVariant,
-                                            shape = CircleShape
-                                        )
-                                        .then(if (cal.canModify) Modifier.clickable {
-                                            // navigate to color change dialog
-                                            actions.openChangeColor(cal.id)
-                                        } else Modifier)
-                                )
-                            },
-                            trailingContent = {
-                                val isChecked = state.calendarVisibility[cal.id] ?: true
-                                com.vayunmathur.library.ui.Checkbox(checked = isChecked, onCheckedChange = { checked -> actions.setCalendarVisibility(cal.id, checked) })
-                            },
-                            colors = ListItemDefaults.colors(
-                                containerColor = if(selectedCalendarId == cal.id) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface
+                        SettingsSection {
+                            SettingsSelectRow<CalendarViewModel.CalendarLayout>(
+                                title = stringResource(R.string.default_layout),
+                                selected = state.layout,
+                                options = CalendarViewModel.CalendarLayout.entries,
+                                label = { layoutLabels.getValue(it) },
+                                onSelect = { actions.setLayout(it) },
                             )
+                            SettingsDivider()
+                            SettingsSelectRow<CalendarViewModel.ThemeMode>(
+                                title = stringResource(R.string.theme),
+                                selected = state.themeMode,
+                                options = CalendarViewModel.ThemeMode.entries,
+                                label = { themeLabels.getValue(it) },
+                                onSelect = { actions.setThemeMode(it) },
+                            )
+                            SettingsDivider()
+                        }
+                    }
+
+                    item {
+                        SettingsRow(
+                            title = stringResource(R.string.holiday_calendars),
+                            supportingText = stringResource(R.string.add_public_holidays_for_countries),
+                            onClick = { actions.openHolidayCalendars() },
+                            trailingContent = { IconArrowDropDown() },
                         )
                         HorizontalDivider()
                     }
-                }
-                item {
-                    Spacer(modifier = Modifier.height(64.dp))
+
+                    item {
+                        SettingsRow(
+                            title = stringResource(R.string.import_ics_file),
+                            onClick = { actions.importIcs() },
+                            trailingContent = { IconArrowDropDown() },
+                        )
+                        HorizontalDivider()
+                    }
+
+                    item {
+                        SettingsRow(
+                            title = stringResource(R.string.export_ics_file),
+                            onClick = { actions.exportIcs() },
+                            trailingContent = { IconArrowDropDown() },
+                        )
+                        HorizontalDivider()
+                    }
+
+                    grouped.forEach { (account, cals) ->
+                        item {
+                            Text(
+                                text = account.ifEmpty { stringResource(R.string.no_account) },
+                                modifier = Modifier.padding(vertical = 8.dp).semantics { heading() },
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        items(cals, key = { it.id }) { cal ->
+                            val isSelected = selectedCalendarId == cal.id
+                            val toggleDesc = stringResource(
+                                R.string.a11y_toggle_calendar_visibility_format,
+                                cal.displayName,
+                            )
+                            ListItem(
+                                content = { Text(cal.displayName, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        // Select this calendar (or deselect if already selected).
+                                        selectedCalendarId = if (isSelected) null else cal.id
+                                    },
+                                supportingContent = { Text(text = stringResource(R.string.calendar_id_label, cal.id)) },
+                                leadingContent = {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(48.dp)
+                                            .then(
+                                                if (cal.canModify) {
+                                                    Modifier.clip(CircleShape)
+                                                        .clickable(role = Role.Button, onClickLabel = changeColorLabel) {
+                                                            actions.openChangeColor(cal.id)
+                                                        }
+                                                        .semantics { contentDescription = changeColorLabel }
+                                                } else {
+                                                    Modifier
+                                                },
+                                            ),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Box(
+                                            Modifier.size(28.dp).clip(CircleShape).background(Color(cal.color))
+                                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
+                                        )
+                                    }
+                                },
+                                trailingContent = {
+                                    val isChecked = state.calendarVisibility[cal.id] ?: true
+                                    com.vayunmathur.library.ui.Checkbox(
+                                        checked = isChecked,
+                                        onCheckedChange = { checked -> actions.setCalendarVisibility(cal.id, checked) },
+                                        modifier = Modifier.semantics { contentDescription = toggleDesc },
+                                    )
+                                },
+                                colors = ListItemDefaults.colors(
+                                    containerColor = if (isSelected) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface,
+                                ),
+                            )
+                            HorizontalDivider()
+                        }
+                    }
+                    item {
+                        Spacer(modifier = Modifier.height(64.dp))
+                    }
                 }
             }
         }

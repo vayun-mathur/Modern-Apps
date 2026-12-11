@@ -13,6 +13,7 @@ import com.vayunmathur.calendar.data.Event
 import com.vayunmathur.calendar.domain.RRule
 import com.vayunmathur.calendar.domain.safeTimeZone
 import com.vayunmathur.calendar.platform.CalendarViewModel
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.DropdownMenu
 import com.vayunmathur.library.ui.DropdownMenuItem
 import com.vayunmathur.library.ui.IconButton
@@ -123,7 +124,8 @@ internal fun EditSaveActions(
             }
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
+        } catch (expected: Exception) {
+            Log.error("EditEventScope", "Error resolving edited occurrence $targetId", expected)
             null
         }
     }

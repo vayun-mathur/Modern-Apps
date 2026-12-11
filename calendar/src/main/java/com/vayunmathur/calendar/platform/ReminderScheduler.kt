@@ -1,13 +1,14 @@
 package com.vayunmathur.calendar.platform
 
 import android.app.AlarmManager
-import androidx.core.content.edit
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import com.vayunmathur.calendar.data.CalendarPrefs
 import com.vayunmathur.calendar.data.Event
 import com.vayunmathur.calendar.data.Instance
 import com.vayunmathur.calendar.data.ReminderMirror
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.AppMessages
 import kotlinx.coroutines.sync.Mutex
@@ -51,8 +52,7 @@ object ReminderScheduler {
      */
     const val EXTRA_INSTANCE = "instance"
 
-    private const val PREFS = "calendar_reminders"
-    private const val KEY_SCHEDULED = "scheduled_request_codes"
+    private const val TAG = "ReminderScheduler"
 
     /** Milliseconds in a minute, for reminder-offset arithmetic. */
     private const val MILLIS_PER_MINUTE = 60_000L
@@ -299,7 +299,8 @@ object ReminderScheduler {
                 AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent,
             )
             false
-        } catch (_: SecurityException) {
+        } catch (expected: SecurityException) {
+            Log.status(TAG, "Exact alarm permission revoked mid-schedule; falling back to inexact: ${expected.message}")
             alarmManager.set(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
             true
         }
@@ -326,18 +327,10 @@ object ReminderScheduler {
         return result
     }
 
-    private fun prefs(context: Context) =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-
     private fun loadTracked(context: Context): Set<Int> =
-        prefs(context).getStringSet(KEY_SCHEDULED, emptySet())
-            ?.mapNotNull { it.toIntOrNull() }
-            ?.toSet()
-            ?: emptySet()
+        CalendarPrefs.loadScheduledReminderCodes(context)
 
     private fun saveTracked(context: Context, codes: Set<Int>) {
-        prefs(context).edit {
-            putStringSet(KEY_SCHEDULED, codes.map { it.toString() }.toSet())
-        }
+        CalendarPrefs.saveScheduledReminderCodes(context, codes)
     }
 }

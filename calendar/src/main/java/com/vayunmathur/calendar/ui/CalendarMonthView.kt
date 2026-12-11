@@ -27,13 +27,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.vayunmathur.calendar.R
 import com.vayunmathur.calendar.data.Calendar
 import com.vayunmathur.calendar.data.Event
 import com.vayunmathur.calendar.data.Instance
+import com.vayunmathur.library.ui.DateString
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.DateNameStyle
@@ -200,6 +205,14 @@ internal fun MonthWeekRow(
                 .sortedBy { it.startDateTime }
             val isToday = date == today
             val isPartOfViewingMonth = date.month.number == viewingMonth
+            val selectDateLabel = stringResource(R.string.a11y_select_date)
+            val createEventLabel = stringResource(R.string.a11y_create_event_on_date)
+            val dayLabel = DateString.dateWeekday(date)
+            val dayDesc = if (isToday) {
+                stringResource(R.string.a11y_day_today_format, dayLabel)
+            } else {
+                dayLabel
+            }
 
             Column(
                 Modifier
@@ -208,36 +221,40 @@ internal fun MonthWeekRow(
                     .clip(RoundedCornerShape(12.dp))
                     .background(
                         if (isToday) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
-                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
                     )
                     .combinedClickable(
+                        onClickLabel = selectDateLabel,
+                        onLongClickLabel = createEventLabel,
                         onClick = { onDayClick(date) },
                         onLongClick = { onDayLongClick(date) },
                     )
                     .padding(4.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 if (isToday) {
                     Box(
                         Modifier
                             .size(24.dp)
                             .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary),
-                        contentAlignment = Alignment.Center
+                            .background(MaterialTheme.colorScheme.primary)
+                            .semantics(mergeDescendants = true) { contentDescription = dayDesc },
+                        contentAlignment = Alignment.Center,
                     ) {
                         Text(
                             text = date.day.toString(),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onPrimary,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
                         )
                     }
                 } else {
                     Text(
                         text = date.day.toString(),
+                        modifier = Modifier.semantics { contentDescription = dayDesc },
                         style = MaterialTheme.typography.labelSmall,
                         color = if (isPartOfViewingMonth) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontWeight = if (isPartOfViewingMonth) FontWeight.Bold else FontWeight.Normal
+                        fontWeight = if (isPartOfViewingMonth) FontWeight.Bold else FontWeight.Normal,
                     )
                 }
                 Spacer(Modifier.height(2.dp))

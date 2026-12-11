@@ -117,7 +117,8 @@ private fun declaredIcsSize(resolver: ContentResolver, uri: Uri): Long? {
             val index = cursor.getColumnIndex(OpenableColumns.SIZE)
             if (index != -1 && cursor.moveToFirst()) cursor.getLong(index).takeIf { it >= 0 } else null
         }
-    } catch (_: Exception) {
+    } catch (expected: Exception) {
+        Log.error("IcsImport", "Error querying declared ICS size for $uri", expected)
         null
     }
 }

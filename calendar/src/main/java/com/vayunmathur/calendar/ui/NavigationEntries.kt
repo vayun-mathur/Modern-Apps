@@ -54,7 +54,20 @@ internal fun EntryProviderScope<Route>.mainEntries(
             },
         )
     }
-    entry<Route.Calendar>(metadata = ListPage()) {
+    entry<Route.Calendar>(
+        metadata = ListPage(
+            detailPlaceholder = {
+                val dateViewing by viewModel.selectedDate.collectAsStateWithLifecycle()
+                CalendarDetailPlaceholder(
+                    dateViewing = dateViewing,
+                    onCreateEvent = {
+                        viewModel.setLastViewedDate(dateViewing)
+                        backStack.add(Route.EditEvent(null))
+                    },
+                )
+            },
+        ),
+    ) {
         CalendarScreen(viewModel, backStack)
     }
     // Morph: the event's title travels out of the chip the user tapped on the grid.

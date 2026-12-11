@@ -14,6 +14,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Reschedules all event-reminder alarms after a reboot or app update, since
@@ -41,12 +42,16 @@ class BootReceiver : BroadcastReceiver() {
                     context.getSystemService(UserManager::class.java)?.isUserUnlocked != false
                 val action = intent.action
                 val pendingResult = goAsync()
-                CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+                val job = SupervisorJob()
+                CoroutineScope(job + Dispatchers.IO).launch {
                     try {
-                        if (unlocked) reconcileFromProvider(context, action)
-                        else armFromMirror(context, action)
+                        withTimeoutOrNull(BROADCAST_TIMEOUT_MS) {
+                            if (unlocked) reconcileFromProvider(context, action)
+                            else armFromMirror(context, action)
+                        }
                     } finally {
                         pendingResult?.finish()
+                        job.cancel()
                     }
                 }
             }
@@ -90,5 +95,6 @@ class BootReceiver : BroadcastReceiver() {
 
     private companion object {
         const val TAG = "CalendarBootReceiver"
+        const val BROADCAST_TIMEOUT_MS = 9_000L
     }
 }

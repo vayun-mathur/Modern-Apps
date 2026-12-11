@@ -131,6 +131,8 @@ data class Event(
 
     /** Provider queries that load [Event] rows together with their reminders. */
     companion object {
+        private const val MILLIS_PER_DAY = 86_400_000L
+
         fun getAllEvents(context: Context): List<Event> =
             queryAllEventsOrNull(context) ?: emptyList()
 
@@ -262,7 +264,7 @@ data class Event(
             if (end != 0L) return end
             val raw = c.getStringOrNull(cols.duration)
             if (raw == null) {
-                return if (allDay) start + 86_400_000L else start
+                return if (allDay) start + MILLIS_PER_DAY else start
             }
             val durationMillis = parseIcalDurationMillis(raw)?.coerceAtLeast(0L) ?: 0L
             return start + durationMillis

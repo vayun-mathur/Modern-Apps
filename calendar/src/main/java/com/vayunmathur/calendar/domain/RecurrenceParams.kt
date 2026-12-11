@@ -52,7 +52,12 @@ data class RecurrenceParams(
             return when (rr) {
                 is RRule.EveryXDays -> base.copy(freq = "days", interval = rr.days)
                 is RRule.EveryXWeeks -> base.copy(freq = "weeks", interval = rr.weeks, daysOfWeek = rr.daysOfWeek)
-                is RRule.EveryXMonths -> base.copy(freq = "months", interval = rr.months, monthlyType = rr.typeE, byDayRaw = rr.byDayRaw.orEmpty())
+                is RRule.EveryXMonths -> base.copy(
+                    freq = "months",
+                    interval = rr.months,
+                    monthlyType = rr.typeE,
+                    byDayRaw = rr.byDayRaw.orEmpty(),
+                )
                 is RRule.EveryXYears -> base.copy(freq = "years", interval = rr.years, byDayRaw = rr.byDayRaw.orEmpty())
             }
         }

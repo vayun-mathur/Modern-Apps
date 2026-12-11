@@ -380,4 +380,33 @@
     <string name="reminder_notification_text">Starts at <xliff:g id="start_time" example="3:00 PM">%1$s</xliff:g></string>
     <!-- Calendar widget day-group headers for the current/next day -->
     <string name="tomorrow">Tomorrow</string>
+
+    <!-- User-facing error messages for provider operations -->
+    <string name="event_save_failed">Couldn\'t save the event</string>
+    <string name="import_ics_failed">Couldn\'t import events</string>
+    <string name="calendar_update_failed">Couldn\'t update calendar</string>
+    <string name="calendar_create_failed">Couldn\'t create calendar</string>
+
+    <!-- Wide-screen two-pane detail placeholder and sidebar -->
+    <string name="select_event_prompt">Select an event to view details</string>
+    <string name="create_event_action">Create event</string>
+    <string name="calendars_section">Calendars</string>
+    <string name="views_section">Views</string>
+
+    <!-- Accessibility descriptions -->
+    <string name="a11y_go_to_date_format">Go to date, <xliff:g id="month_year" example="Dec 2026">%1$s</xliff:g></string>
+    <string name="a11y_calendar_view_format">Calendar view: <xliff:g id="layout" example="Full Week">%1$s</xliff:g></string>
+    <string name="a11y_select_date">Select date</string>
+    <string name="a11y_create_event_on_date">Create event on this day</string>
+    <string name="a11y_day_today_format"><xliff:g id="date" example="Mon, Dec 10">%1$s</xliff:g>, today</string>
+    <string name="a11y_start_date_format">Start date: <xliff:g id="date" example="Mon, Dec 10">%1$s</xliff:g></string>
+    <string name="a11y_end_date_format">End date: <xliff:g id="date" example="Mon, Dec 10">%1$s</xliff:g></string>
+    <string name="a11y_start_time_format">Start time: <xliff:g id="time" example="9:00 AM">%1$s</xliff:g></string>
+    <string name="a11y_end_time_format">End time: <xliff:g id="time" example="10:00 AM">%1$s</xliff:g></string>
+    <string name="a11y_timezone_format">Timezone: <xliff:g id="timezone" example="America/Los_Angeles">%1$s</xliff:g></string>
+    <string name="a11y_remove_recurrence">Remove recurrence</string>
+    <string name="a11y_remove_reminder_format">Remove reminder: <xliff:g id="reminder" example="15 minutes before">%1$s</xliff:g></string>
+    <string name="a11y_remove_date_format">Remove date: <xliff:g id="date" example="Mon, Dec 10">%1$s</xliff:g></string>
+    <string name="a11y_color_option_format">Color <xliff:g id="index" example="1">%1$d</xliff:g> of <xliff:g id="total" example="11">%2$d</xliff:g></string>
+    <string name="a11y_toggle_calendar_visibility_format">Show calendar <xliff:g id="name" example="Work">%1$s</xliff:g></string>
 </resources>

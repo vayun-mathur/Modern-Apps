@@ -14,6 +14,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -84,7 +87,6 @@ fun WearEventScreen(
                 }
             }
         },
-        onBack = onBack,
     )
 }
 
@@ -97,7 +99,6 @@ internal fun WearEventContent(
     event: WearCalendarEvent?,
     onDeleteEvent: (WearCalendarEvent) -> Unit = {},
     onOpenOnPhone: (WearCalendarEvent?) -> Unit = {},
-    onBack: () -> Unit,
     phoneConnected: Boolean = true,
     deleteFailed: Boolean = false,
     deleting: Boolean = false,
@@ -186,7 +187,10 @@ internal fun WearEventContent(
                         style = MaterialTheme.typography.caption2,
                         color = MaterialTheme.colors.error,
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 4.dp)
+                            .semantics { liveRegion = LiveRegionMode.Polite },
                     )
                 }
             }
@@ -228,7 +232,10 @@ internal fun WearEventContent(
                     stringResource(R.string.wear_phone_disconnected),
                     style = MaterialTheme.typography.caption2,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                        .semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
         }

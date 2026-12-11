@@ -49,7 +49,7 @@ class WearMetadataPreviews {
     @Preview(name = "2-event-round", device = ROUND, group = "wear")
     @Composable
     fun Preview2EventRound() {
-        RoundPreview { WearEventContent(event = fixtureEvents[0], onBack = {}) }
+        RoundPreview { WearEventContent(event = fixtureEvents[0]) }
     }
 
     @PreviewTest

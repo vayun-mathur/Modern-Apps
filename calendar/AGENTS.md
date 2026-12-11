@@ -4,21 +4,22 @@
 
 _Install: ./install calendar (dev by default)._
 - Gradle: :calendar / dir: calendar/
-- Package roots present: ui, data, domain, platform, intents, sync, widget
+- Package roots present: ui, data, domain, platform, intents, service, sync, widget
 - Entry files: MainActivity.kt (sole launcher; routes watches to ui/WearMainActivity), ui/WearMainActivity.kt
-- Deps: :library:widgets, :library:wearlink, :library:xr, Wear Compose (material + foundation)
+- Deps: :library:widgets, :library:wearlink, :library:weartiles, :library:xr, Wear Compose (material + foundation)
 - Metadata: metadata_data/calendar.md (present)
 - Rust: no / screenshotTest: yes
 
 ## Overview
 **Purpose:** Fully offline Material You calendar — works with on-device calendars, no account; acts as the system calendar so dates/events from other apps open here.
 **Key features:**
-- Month/pager/agenda views, event CRUD with recurrence (`RRule`), timezones, per-calendar colors
-- `.ics` import (files shared from anywhere) + export; holiday calendars via generated data (`scripts/calendar`) — the holiday screen toggles each country: single-language countries enable/disable directly, multi-language countries open the language picker when toggled on and simply disable when toggled off
+- Month/pager/agenda/month-agenda views, event CRUD with recurrence (`RRule`), timezones, per-calendar colors
+- Adaptive tablet & wide-screen layouts: `ListPage` detail placeholder (`ui/CalendarDetailPlaceholder`) on two-pane medium/expanded windows, permanent side calendar/view sidebar on wide panes (`>= 720dp`), side-by-side Month + Agenda on wide panes (`>= 600dp`), and `DesktopMaxWidthContainer` on Settings, Holiday Calendars, Import ICS, Agenda, and `DetailScaffold` event detail/editor screens
+- `.ics` import (files shared from anywhere) + export; holiday calendars via generated data (`scripts/calendar`) — the holiday screen loads bundled assets asynchronously on `Dispatchers.IO` and toggles each country: single-language countries enable/disable directly, multi-language countries open the language picker when toggled on and simply disable when toggled off
 - Exact-alarm reminders rescheduled after reboot (`ReminderScheduler` + `BootReceiver`)
-- Self-refreshing Glance widgets (agenda + month); assistant read/add via `intents/`
-**Architecture / data-flow:** `ui/` screens + `ui/dialogs/` editors → `platform/CalendarViewModel` (+ `CalendarUiContract`) → `data/` models (`Calendar`/`Event`/`Instance`/`ReminderMirror`); reminders flow ViewModel → `platform/ReminderScheduler` → `platform/ReminderReceiver` → notification, re-armed on boot. Startup holds `Route.Loading` (`ui/CalendarLoadingScreen.kt`, keeping the month/year top bar, layout switcher, Today/Settings actions, and add FAB visible inside `AppScaffold(isRefreshing = true, refreshEnabled = false)` with a clean empty body) via `rememberLoadingNavBackStack` until `CalendarViewModel.hasLoaded` flips true after the initial provider load, then crossfades (`LoadingPage()`) to `Route.Calendar` while preserving any deep links or App Info settings routes above it.
-**Entry points + reading order:** `MainActivity.kt` → `ui/CalendarScreen.kt` → `platform/CalendarViewModel.kt` → `data/Event.kt` + `data/Instance.kt` → `domain/RRule.kt` → `platform/ReminderScheduler.kt`.
+- Self-refreshing Glance widgets (agenda + month); validated exported IPC (`intents/CalendarIntentContract`) and assistant read/add (`intents/GetIntent`, `intents/InsertIntent`)
+**Architecture / data-flow:** `ui/` screens + `ui/dialogs/` editors → `platform/CalendarViewModel` (+ `CalendarUiContract`, `SavedStateHandle` date persistence) → `data/` models (`Calendar`/`Event`/`Instance`/`ReminderMirror`/`CalendarPrefs`); reminders flow ViewModel → `platform/ReminderScheduler` → `platform/ReminderReceiver` → notification, re-armed on boot. Startup holds `Route.Loading` (`ui/CalendarLoadingScreen.kt`, keeping the month/year top bar, layout switcher, Today/Settings actions, and add FAB visible inside `AppScaffold(isRefreshing = true, refreshEnabled = false)` with a clean empty body) via `rememberLoadingNavBackStack` until `CalendarViewModel.hasLoaded` flips true after the initial provider load, then crossfades (`LoadingPage()`) to `Route.Calendar` while preserving any deep links or App Info settings routes above it.
+**Entry points + reading order:** `MainActivity.kt` → `ui/CalendarScreen.kt` → `platform/CalendarViewModel.kt` → `data/Event.kt` + `data/Instance.kt` + `data/CalendarPrefs.kt` → `domain/RRule.kt` → `platform/ReminderScheduler.kt` → `intents/CalendarIntentContract.kt`.
 
 ## One APK, two form factors (phone + watch)
 This module is the single Calendar APK for phones and watches: same
@@ -60,29 +61,36 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/calendar/MainActivity.kt
 - com/vayunmathur/calendar/Route.kt
 - com/vayunmathur/calendar/Navigation.kt
-### data/ — calendar/event/instance models
+### data/ — calendar/event/instance models and preferences
 - com/vayunmathur/calendar/data/Calendar.kt
+- com/vayunmathur/calendar/data/CalendarPrefs.kt — sole DataStore + SharedPreferences owner with corruption recovery
 - com/vayunmathur/calendar/data/Event.kt
+- com/vayunmathur/calendar/data/HolidayData.kt — bundled holiday assets; `languagesByCountry` resolves every country's languages in one pass
 - com/vayunmathur/calendar/data/Instance.kt
 - com/vayunmathur/calendar/data/ReminderMirror.kt
-### util/ — ViewModel, recurrence, reminders, ICS
-- com/vayunmathur/calendar/util/CalendarViewModel.kt
-- com/vayunmathur/calendar/util/CalendarUiContract.kt
-- com/vayunmathur/calendar/util/RRule.kt — recurrence expansion
-- com/vayunmathur/calendar/util/RecurrenceParams.kt
-- com/vayunmathur/calendar/util/ReminderScheduler.kt
-- com/vayunmathur/calendar/util/ReminderReceiver.kt
-- com/vayunmathur/calendar/util/BootReceiver.kt
+### domain/ — pure recurrence, date formatting, ICS export
+- com/vayunmathur/calendar/domain/RRule.kt — recurrence expansion
+- com/vayunmathur/calendar/domain/RecurrenceParams.kt
+- com/vayunmathur/calendar/domain/IcsExport.kt
+- com/vayunmathur/calendar/domain/DateFormats.kt
+### platform/ — ViewModel, reminders, routing, holiday management
+- com/vayunmathur/calendar/platform/CalendarViewModel.kt
+- com/vayunmathur/calendar/platform/CalendarUiContract.kt
+- com/vayunmathur/calendar/platform/IntentRouting.kt
+- com/vayunmathur/calendar/platform/ReminderScheduler.kt
+- com/vayunmathur/calendar/platform/ReminderReceiver.kt
+- com/vayunmathur/calendar/platform/BootReceiver.kt
 - com/vayunmathur/calendar/platform/HolidayCalendarManager.kt — holiday calendar add/remove in the system provider; `HolidayToggleAction` decision (on disables, single-language off enables directly, multi-language off opens the picker) and picker pre-selection (live calendar language, then session-remembered language)
-- com/vayunmathur/calendar/data/HolidayData.kt — bundled holiday assets; `languagesByCountry` resolves every country's languages in one pass
-- com/vayunmathur/calendar/util/IcsExport.kt
-- com/vayunmathur/calendar/util/DateFormats.kt
 ### ui/ + ui/dialogs/ — views and editors
 - com/vayunmathur/calendar/ui/CalendarLoadingScreen.kt — startup `Route.Loading` screen keeping top bar, month/view controls, and FAB visible while `hasLoaded` is false
+- com/vayunmathur/calendar/ui/CalendarDetailPlaceholder.kt — two-pane detail placeholder for medium/expanded windows
+- com/vayunmathur/calendar/ui/CalendarWideSidebar.kt — permanent view/calendar sidebar on expanded wide panes
+- com/vayunmathur/calendar/ui/CalendarStateSavers.kt — `Saver` instances for `rememberSaveable` across dates, times, rules, and reminder lists
 - com/vayunmathur/calendar/ui/CalendarScreen.kt
 - com/vayunmathur/calendar/ui/CalendarMonthView.kt
 - com/vayunmathur/calendar/ui/CalendarPagerView.kt
 - com/vayunmathur/calendar/ui/AgendaView.kt
+- com/vayunmathur/calendar/ui/MonthAgendaView.kt
 - com/vayunmathur/calendar/ui/WeekHeaderRow.kt
 - com/vayunmathur/calendar/ui/HourScale.kt
 - com/vayunmathur/calendar/ui/EventPositioner.kt
@@ -120,11 +128,10 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/calendar/data/WearCalendarStore.kt — persisted watch snapshot (`wear-calendar-snapshot.json`)
 - com/vayunmathur/calendar/domain/WearAgenda.kt — today/upcoming sectioning for the watch agenda
 - com/vayunmathur/calendar/platform/FormFactor.kt — watch detection (`FEATURE_WATCH`)
-### glance/ + intents/ — widgets and assistant IPC
-- com/vayunmathur/calendar/glance/CalendarGlanceWidget.kt
-- com/vayunmathur/calendar/glance/CalendarGlanceWidgetReceiver.kt
-- com/vayunmathur/calendar/glance/CalendarMonthGlanceWidget.kt
-- com/vayunmathur/calendar/glance/CalendarMonthGlanceWidgetReceiver.kt
+### widget/ + intents/ — widgets and validated IPC
+- com/vayunmathur/calendar/widget/CalendarGlanceWidget.kt — agenda Glance widget + `CalendarGlanceWidgetReceiver`
+- com/vayunmathur/calendar/widget/CalendarMonthGlanceWidget.kt — month Glance widget + `CalendarMonthGlanceWidgetReceiver`
+- com/vayunmathur/calendar/intents/CalendarIntentContract.kt — validated contract for exported activity deep-links, ICS URIs, and Assistant insert data
 - com/vayunmathur/calendar/intents/GetIntent.kt
 - com/vayunmathur/calendar/intents/InsertIntent.kt
 

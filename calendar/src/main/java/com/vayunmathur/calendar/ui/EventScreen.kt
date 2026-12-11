@@ -1,6 +1,5 @@
 package com.vayunmathur.calendar.ui
 
-import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -20,6 +19,7 @@ import com.vayunmathur.library.ui.DropdownMenu
 import com.vayunmathur.library.ui.DropdownMenuItem
 import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
+import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.MaterialTheme
@@ -36,6 +36,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.calendar.R
@@ -129,7 +131,6 @@ fun EventScreen(state: EventUiState, actions: EventActions) {
     val instance = state.instance
 
     val context = LocalContext.current
-    val messenger = rememberMessenger()
     val openLocationLabel = stringResource(R.string.open_location_in_navigation)
     val noAppFoundMessage = stringResource(UiR.string.no_app_found)
 
@@ -191,7 +192,9 @@ fun EventScreen(state: EventUiState, actions: EventActions) {
                 Text(
                     event.title.ifEmpty { stringResource(R.string.no_title) },
                     style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.sharedText("calendar-event-title-${instance.id}"),
+                    modifier = Modifier
+                        .sharedText("calendar-event-title-${instance.id}")
+                        .semantics { heading() },
                 )
             }, supportingContent = {
                 Column {
@@ -223,26 +226,19 @@ fun EventScreen(state: EventUiState, actions: EventActions) {
             }, supportingContent = {
                 Text(stringResource(R.string.reminders))
             })
-            if(event.location.isNotBlank()) ListItem(
+            if (event.location.isNotBlank()) ListItem(
                 { Text(event.location, modifier = Modifier.sharedText("calendar-event-location-${event.id}")) },
-                Modifier.clickable {
+                Modifier.clickable(onClickLabel = openLocationLabel) {
                     val intent = Intent(
                         Intent.ACTION_VIEW,
                         // "geo:0,0?q=<text>" lets any installed maps/navigation
                         // app (Google Maps, Waze, our own maps app, etc.)
                         // resolve the address. Wrap with chooser so user can
                         // pick if multiple are installed.
-                        "geo:0,0?q=${Uri.encode(event.location)}".toUri()
-                    ).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
-                    val chooser = Intent.createChooser(
-                        intent,
-                        openLocationLabel
-                    ).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
-                    try {
-                        context.startActivity(chooser)
-                    } catch (_: ActivityNotFoundException) {
-                        messenger.show(noAppFoundMessage)
-                    }
+                        "geo:0,0?q=${Uri.encode(event.location)}".toUri(),
+                    )
+                    val chooser = Intent.createChooser(intent, openLocationLabel)
+                    ExternalIntents.launch(context, chooser, noAppFoundMessage)
                 },
                 leadingContent = { IconGlobe() },
             )

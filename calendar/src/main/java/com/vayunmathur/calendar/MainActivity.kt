@@ -8,13 +8,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.lifecycle.lifecycleScope
-import com.vayunmathur.calendar.data.Instance
+import com.vayunmathur.calendar.data.CalendarPrefs
+import com.vayunmathur.calendar.intents.CalendarIntentContract
 import com.vayunmathur.calendar.platform.CalendarViewModel
 import com.vayunmathur.calendar.platform.FormFactor
 import com.vayunmathur.calendar.platform.ReminderFallback
 import com.vayunmathur.calendar.platform.ReminderScheduler
 import com.vayunmathur.calendar.platform.editEventFromIntent
-import com.vayunmathur.calendar.platform.isTimeEpochIntent
 import com.vayunmathur.calendar.platform.wearOpenFallbackFromIntent
 import com.vayunmathur.calendar.ui.CalendarAppContent
 import com.vayunmathur.calendar.ui.WearMainActivity
@@ -22,21 +22,17 @@ import com.vayunmathur.calendar.ui.readSharedIcsEvents
 import com.vayunmathur.calendar.widget.CalendarGlanceWidgetReceiver
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.DynamicTheme
+import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.ui.MaActivity
-import com.vayunmathur.library.util.DataStoreUtils
 import com.vayunmathur.library.util.IntentHelper
 import com.vayunmathur.library.wearlink.conduit.OpenOnPhoneContract
 import com.vayunmathur.library.widgets.updateWidgetPreviews
 import com.vayunmathur.library.xr.ui.SpatialAppHost
-import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
-import kotlinx.serialization.json.Json
 
 /**
  * Sole launcher entry of the single merged Calendar APK. On a watch (the
@@ -55,10 +51,11 @@ class MainActivity : MaActivity() {
         routedToWear = FormFactor.isWatch(this)
         super.onCreate(savedInstanceState)
         if (routedToWear) {
-            startActivity(Intent(this, WearMainActivity::class.java))
+            ExternalIntents.launch(this, Intent(this, WearMainActivity::class.java))
             finish()
         }
     }
+
     private val importUris = mutableStateOf<List<String>>(emptyList())
     private val pendingRoute = mutableStateOf<Route?>(null)
     private val pendingReminderFallback = mutableStateOf<ReminderFallback?>(null)
@@ -84,9 +81,8 @@ class MainActivity : MaActivity() {
             content()
             return
         }
-        val dataStore = remember { DataStoreUtils.getInstance(this) }
-        val themeName by dataStore.stringFlow("theme_mode")
-            .collectAsState(initial = dataStore.getString("theme_mode"))
+        val themeFlow = remember { CalendarPrefs.themeModeNameFlow(this) }
+        val themeName by themeFlow.collectAsState(initial = CalendarPrefs.getThemeModeName(this))
         val darkTheme = when (
             themeName?.let {
                 runCatching { CalendarViewModel.ThemeMode.valueOf(it) }.getOrNull()
@@ -123,8 +119,6 @@ class MainActivity : MaActivity() {
         handleIntent(intent)
     }
 
-    // isTimeEpochIntent lives at file level so resolveDateJumpTarget can share it.
-
     private fun handleIntent(intent: Intent?) {
         val it = intent ?: return
         // Date-jump intents never carry files; pendingDate drives the
@@ -142,13 +136,8 @@ class MainActivity : MaActivity() {
      * Returns true when the intent was a date jump (it never carries files).
      */
     private fun consumeTimeJumpIntent(it: Intent): Boolean {
-        if (!isTimeEpochIntent(it)) return false
-        it.data?.lastPathSegment?.toLongOrNull()?.let { timestamp ->
-            runCatching {
-                Instant.fromEpochMilliseconds(timestamp)
-                    .toLocalDateTime(TimeZone.currentSystemDefault()).date
-            }.getOrNull()?.let { date -> pendingDate.value = date }
-        }
+        if (!CalendarIntentContract.isTimeEpochIntent(it)) return false
+        CalendarIntentContract.parseTimeJumpDate(it)?.let { date -> pendingDate.value = date }
         return true
     }
 
@@ -163,9 +152,9 @@ class MainActivity : MaActivity() {
      * against the provider once the app is open.
      */
     private fun consumeInstanceLink(it: Intent): Boolean {
-        it.getStringExtra(ReminderScheduler.EXTRA_INSTANCE)?.let { raw ->
-            runCatching { Json.decodeFromString<Instance>(raw) }.getOrNull()
-        }?.let { instance ->
+        CalendarIntentContract.parseInstanceExtra(
+            it.getStringExtra(ReminderScheduler.EXTRA_INSTANCE),
+        )?.let { instance ->
             pendingRoute.value = Route.Event(instance)
             pendingReminderFallback.value = null
             return finishInstanceLink(it)
@@ -175,17 +164,10 @@ class MainActivity : MaActivity() {
             pendingReminderFallback.value = fb
             return finishInstanceLink(it)
         }
-        if (it.hasExtra(ReminderScheduler.EXTRA_EVENT_ID) &&
-            it.hasExtra(ReminderScheduler.EXTRA_INSTANCE_START)
-        ) {
-            val eventId = it.getLongExtra(ReminderScheduler.EXTRA_EVENT_ID, -1L)
-            val start = it.getLongExtra(ReminderScheduler.EXTRA_INSTANCE_START, 0L)
-            val end = it.getLongExtra(ReminderScheduler.EXTRA_INSTANCE_END, 0L)
-            if (eventId != -1L && start != 0L) {
-                pendingRoute.value = null
-                pendingReminderFallback.value = ReminderFallback(eventId, start, end)
-                return finishInstanceLink(it)
-            }
+        CalendarIntentContract.parseReminderFallbackExtras(it)?.let { fb ->
+            pendingRoute.value = null
+            pendingReminderFallback.value = fb
+            return finishInstanceLink(it)
         }
         if (!it.hasExtra(ReminderScheduler.EXTRA_INSTANCE) &&
             !it.hasExtra(ReminderScheduler.EXTRA_EVENT_ID) &&
@@ -206,11 +188,7 @@ class MainActivity : MaActivity() {
 
     /** Handles an ACTION_INSERT event intent from another app. Returns true when consumed. */
     private fun consumeInsertIntent(it: Intent): Boolean {
-        if (it.action != Intent.ACTION_INSERT ||
-            (it.type != "vnd.android.cursor.dir/event" && it.type != null)
-        ) {
-            return false
-        }
+        if (!CalendarIntentContract.isInsertEventIntent(it)) return false
         pendingRoute.value = editEventFromIntent(it)
         pendingReminderFallback.value = null
         return true
@@ -218,7 +196,7 @@ class MainActivity : MaActivity() {
 
     /** Routes file intents to the ICS import screen when they contain events. */
     private fun consumeImportUris(it: Intent) {
-        val uris = IntentHelper.getUrisFromIntent(it)
+        val uris = CalendarIntentContract.validatedImportUris(this, it)
         if (uris.isEmpty()) return
         // Persist read access so the import screen can re-open the files later.
         // Best-effort: non-persistable grants throw, the one-shot grant still covers

@@ -7,19 +7,19 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.serialization.Serializable
 
-// SCREENSHOT COVERAGE EXCEPTION: Calendar.GotoDialog: go-to-date dialog dispatches through the nav result registry and a live back stack; no stateless slice
-// SCREENSHOT COVERAGE EXCEPTION: Settings.ChangeColor: colour dialog reads and writes ViewModel calendar state; no stateless slice for Layoutlib
-// SCREENSHOT COVERAGE EXCEPTION: Settings.AddCalendar: add-calendar dialog writes through the ViewModel to the system CalendarProvider; no stateless slice
-// SCREENSHOT COVERAGE EXCEPTION: Settings.RenameCalendar: rename dialog writes through the ViewModel to the system CalendarProvider; no stateless slice
-// SCREENSHOT COVERAGE EXCEPTION: Settings.DeleteCalendar: delete dialog writes through the ViewModel to the system CalendarProvider; no stateless slice
-// SCREENSHOT COVERAGE EXCEPTION: Settings.DefaultReminders: reminders dialog writes through the ViewModel to the system CalendarProvider; no stateless slice
-// SCREENSHOT COVERAGE EXCEPTION: Settings.HolidayCalendars: holiday picker reads generated data through LocalContext and ViewModel state; no stateless slice
-// SCREENSHOT COVERAGE EXCEPTION: Settings.ImportIcs: import reads SAF file URIs and provider writes; no stateless slice for Layoutlib
-// SCREENSHOT COVERAGE EXCEPTION: EditEvent.DatePickerDialog: date picker dispatches through the nav result registry and a live back stack; no stateless slice
-// SCREENSHOT COVERAGE EXCEPTION: EditEvent.TimePickerDialog: time picker dispatches through the nav result registry and a live back stack; no stateless slice
-// SCREENSHOT COVERAGE EXCEPTION: EditEvent.CalendarPickerDialog: calendar picker reads ViewModel calendars and dispatches through the result registry; no stateless slice
-// SCREENSHOT COVERAGE EXCEPTION: EditEvent.TimezonePickerDialog: timezone picker dispatches through the nav result registry and a live back stack; no stateless slice
-// SCREENSHOT COVERAGE EXCEPTION: EditEvent.RecurrenceDialog: recurrence editor dispatches through the nav result registry and a live back stack; no stateless slice
+// SCREENSHOT COVERAGE EXCEPTION: Calendar.GotoDialog: uses live nav result registry; no stateless slice
+// SCREENSHOT COVERAGE EXCEPTION: Settings.ChangeColor: reads/writes ViewModel state; no stateless slice
+// SCREENSHOT COVERAGE EXCEPTION: Settings.AddCalendar: writes to CalendarProvider via VM; no stateless slice
+// SCREENSHOT COVERAGE EXCEPTION: Settings.RenameCalendar: writes to CalendarProvider via VM; no stateless slice
+// SCREENSHOT COVERAGE EXCEPTION: Settings.DeleteCalendar: writes to CalendarProvider via VM; no stateless slice
+// SCREENSHOT COVERAGE EXCEPTION: Settings.DefaultReminders: writes to CalendarProvider via VM; no stateless slice
+// SCREENSHOT COVERAGE EXCEPTION: Settings.HolidayCalendars: reads bundled holiday assets + VM; no stateless slice
+// SCREENSHOT COVERAGE EXCEPTION: Settings.ImportIcs: reads SAF URIs and writes to provider; no stateless slice
+// SCREENSHOT COVERAGE EXCEPTION: EditEvent.DatePickerDialog: uses live nav result registry; no stateless slice
+// SCREENSHOT COVERAGE EXCEPTION: EditEvent.TimePickerDialog: uses live nav result registry; no stateless slice
+// SCREENSHOT COVERAGE EXCEPTION: EditEvent.CalendarPickerDialog: reads VM + nav result registry; no stateless slice
+// SCREENSHOT COVERAGE EXCEPTION: EditEvent.TimezonePickerDialog: uses live nav result registry; no stateless slice
+// SCREENSHOT COVERAGE EXCEPTION: EditEvent.RecurrenceDialog: uses live nav result registry; no stateless slice
 /** Navigation keys for calendar screens and dialogs, serializable so the back stack can be restored. */
 sealed interface Route: NavKey {
     @Serializable

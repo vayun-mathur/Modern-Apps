@@ -137,6 +137,7 @@ internal fun planWatchDelete(
  */
 class WearCalendarSync private constructor(context: Context) {
 
+    /** Singleton access and default publish-timeout constants for [WearCalendarSync]. */
     companion object {
         private const val TAG = "WearCalendarSync"
         const val DEFAULT_BOUND_PUBLISH_TIMEOUT_MS = 7_000L
@@ -298,102 +299,90 @@ class WearCalendarSync private constructor(context: Context) {
         eventId: Long,
         startMillis: Long = 0L,
     ): Boolean {
-        val mutated =
-            withContext(Dispatchers.IO) {
-                if (!hasCalendarPermissions(writeRequired = true)) {
-                    Log.status(TAG, "watch delete skipped: calendar permissions missing")
-                    return@withContext false
-                }
-                if (!isStorageUnlocked()) {
-                    Log.status(TAG, "watch delete skipped: user storage locked")
-                    return@withContext false
-                }
-                val events = Event.queryAllEventsOrNull(appContext) ?: return@withContext false
-                val calendars = Calendar.queryAllCalendarsOrNull(appContext) ?: return@withContext false
-                val event = events.find { it.id == eventId } ?: return@withContext false
-                val calendar = calendars.find { it.id == event.calendarID }
-                when (val plan = planWatchDelete(event, calendar, startMillis)) {
-                    WatchDeletePlan.RefuseReadOnly -> {
-                        Log.status(TAG, "watch delete refused: read-only calendar for event $eventId")
-                        false
-                    }
-                    WatchDeletePlan.DeleteSeries -> {
-                        runCatching {
-                            appContext.contentResolver.delete(
-                                CalendarContract.Events.CONTENT_URI,
-                                "${CalendarContract.Events._ID} = ?",
-                                arrayOf(eventId.toString()),
-                            ) > 0
-                        }.onFailure { Log.status(TAG, "watch delete series failed: ${it.message}") }
-                            .getOrDefault(false)
-                    }
-                    is WatchDeletePlan.UpdateRdate -> {
-                        runCatching {
-                            appContext.contentResolver.update(
-                                CalendarContract.Events.CONTENT_URI,
-                                ContentValues().apply {
-                                    put(CalendarContract.Events.RDATE, plan.rdateValue)
-                                },
-                                "${CalendarContract.Events._ID} = ?",
-                                arrayOf(eventId.toString()),
-                            ) > 0
-                        }.onFailure { Log.status(TAG, "watch delete rdate failed: ${it.message}") }
-                            .getOrDefault(false)
-                    }
-                    is WatchDeletePlan.UpdateDemotedEvent -> {
-                        runCatching {
-                            appContext.contentResolver.update(
-                                CalendarContract.Events.CONTENT_URI,
-                                plan.updated.toContentValues(plan.updated.calendarID),
-                                "${CalendarContract.Events._ID} = ?",
-                                arrayOf(eventId.toString()),
-                            ) > 0
-                        }.onFailure { Log.status(TAG, "watch demote event failed: ${it.message}") }
-                            .getOrDefault(false)
-                    }
-                    is WatchDeletePlan.UpdateExdate -> {
-                        runCatching {
-                            appContext.contentResolver.update(
-                                CalendarContract.Events.CONTENT_URI,
-                                ContentValues().apply {
-                                    put(CalendarContract.Events.EXDATE, plan.exdateValue)
-                                },
-                                "${CalendarContract.Events._ID} = ?",
-                                arrayOf(eventId.toString()),
-                            ) > 0
-                        }.onFailure { Log.status(TAG, "watch delete exdate failed: ${it.message}") }
-                            .getOrDefault(false)
-                    }
-                }
-            }
+        val mutated = withContext(Dispatchers.IO) { executeWatchDelete(eventId, startMillis) }
         if (mutated) {
-            withContext(Dispatchers.IO) {
-                try {
-                    ReminderScheduler.reconcileAll(appContext)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (expected: Exception) {
-                    Log.status(TAG, "watch delete reminder reconcile failed: ${expected.message}")
-                }
-                try {
-                    CalendarGlanceWidget().updateAll(appContext)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    // Best-effort widget refresh.
-                }
-                try {
-                    CalendarMonthGlanceWidget().updateAll(appContext)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    // Best-effort widget refresh.
-                }
-            }
+            withContext(Dispatchers.IO) { refreshAfterWatchDelete() }
             _externalMutations.tryEmit(Unit)
         }
         publishSnapshot()
         return mutated
+    }
+
+    private fun executeWatchDelete(eventId: Long, startMillis: Long): Boolean {
+        if (!hasCalendarPermissions(writeRequired = true)) {
+            Log.status(TAG, "watch delete skipped: calendar permissions missing")
+            return false
+        }
+        if (!isStorageUnlocked()) {
+            Log.status(TAG, "watch delete skipped: user storage locked")
+            return false
+        }
+        val events = Event.queryAllEventsOrNull(appContext) ?: return false
+        val calendars = Calendar.queryAllCalendarsOrNull(appContext) ?: return false
+        val event = events.find { it.id == eventId } ?: return false
+        val calendar = calendars.find { it.id == event.calendarID }
+        return applyWatchDeletePlan(eventId, planWatchDelete(event, calendar, startMillis))
+    }
+
+    private fun applyWatchDeletePlan(eventId: Long, plan: WatchDeletePlan): Boolean =
+        when (plan) {
+            WatchDeletePlan.RefuseReadOnly -> {
+                Log.status(TAG, "watch delete refused: read-only calendar for event $eventId")
+                false
+            }
+            WatchDeletePlan.DeleteSeries -> deleteEventRow(eventId)
+            is WatchDeletePlan.UpdateRdate -> updateEventRow(
+                eventId,
+                ContentValues().apply { put(CalendarContract.Events.RDATE, plan.rdateValue) },
+                "rdate",
+            )
+            is WatchDeletePlan.UpdateDemotedEvent -> updateEventRow(
+                eventId,
+                plan.updated.toContentValues(plan.updated.calendarID),
+                "demote",
+            )
+            is WatchDeletePlan.UpdateExdate -> updateEventRow(
+                eventId,
+                ContentValues().apply { put(CalendarContract.Events.EXDATE, plan.exdateValue) },
+                "exdate",
+            )
+        }
+
+    private fun deleteEventRow(eventId: Long): Boolean =
+        runCatching {
+            appContext.contentResolver.delete(
+                CalendarContract.Events.CONTENT_URI,
+                "${CalendarContract.Events._ID} = ?",
+                arrayOf(eventId.toString()),
+            ) > 0
+        }.onFailure { Log.status(TAG, "watch delete series failed: ${it.message}") }
+            .getOrDefault(false)
+
+    private fun updateEventRow(eventId: Long, values: ContentValues, label: String): Boolean =
+        runCatching {
+            appContext.contentResolver.update(
+                CalendarContract.Events.CONTENT_URI,
+                values,
+                "${CalendarContract.Events._ID} = ?",
+                arrayOf(eventId.toString()),
+            ) > 0
+        }.onFailure { Log.status(TAG, "watch delete $label failed: ${it.message}") }
+            .getOrDefault(false)
+
+    private suspend fun refreshAfterWatchDelete() {
+        runBestEffort("reminder reconcile") { ReminderScheduler.reconcileAll(appContext) }
+        runBestEffort("agenda widget refresh") { CalendarGlanceWidget().updateAll(appContext) }
+        runBestEffort("month widget refresh") { CalendarMonthGlanceWidget().updateAll(appContext) }
+    }
+
+    private suspend fun runBestEffort(label: String, block: suspend () -> Unit) {
+        try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (expected: Exception) {
+            Log.error(TAG, "watch delete $label failed", expected)
+        }
     }
 
     private fun hasCalendarPermissions(writeRequired: Boolean = false): Boolean {

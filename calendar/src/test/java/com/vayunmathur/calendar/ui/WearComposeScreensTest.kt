@@ -115,7 +115,6 @@ class WearComposeScreensTest {
                 WearEventContent(
                     event = null,
                     zone = TimeZone.UTC,
-                    onBack = {},
                 )
             }
         }
@@ -139,7 +138,6 @@ class WearComposeScreensTest {
                 WearEventContent(
                     event = holiday,
                     zone = TimeZone.UTC,
-                    onBack = {},
                 )
             }
         }
@@ -166,7 +164,6 @@ class WearComposeScreensTest {
                     zone = TimeZone.UTC,
                     onOpenOnPhone = { openedOnPhone = it },
                     onDeleteEvent = { deleted = it },
-                    onBack = {},
                 )
             }
         }
@@ -202,7 +199,6 @@ class WearComposeScreensTest {
                     event = editable,
                     phoneConnected = false,
                     zone = TimeZone.UTC,
-                    onBack = {},
                 )
             }
         }

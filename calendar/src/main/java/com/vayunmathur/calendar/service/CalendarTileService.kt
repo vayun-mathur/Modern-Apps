@@ -40,6 +40,7 @@ class CalendarTileService : MaTileService() {
     override fun previewSnapshot(): TileSnapshot =
         TileSnapshot(appName = "Calendar", primary = "Team sync", secondary = "10:00 AM")
 
+    /** Activity component constants for the Calendar Wear Tile. */
     companion object {
         const val LAUNCH_ACTIVITY_NAME: String = "com.vayunmathur.calendar.MainActivity"
     }

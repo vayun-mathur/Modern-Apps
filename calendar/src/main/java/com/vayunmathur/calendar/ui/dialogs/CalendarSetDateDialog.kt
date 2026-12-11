@@ -29,7 +29,8 @@ fun CalendarSetDateDialog(backStack: NavBackStack<Route>, dateViewingEpochDays: 
         onDismissRequest = { backStack.pop() },
         confirmButton = {
             Button(onClick = {
-                val result = Instant.fromEpochMilliseconds(state.selectedDateMillis!!)
+                val selectedMillis = state.selectedDateMillis ?: return@Button
+                val result = Instant.fromEpochMilliseconds(selectedMillis)
                     .toLocalDateTime(TimeZone.UTC).date
                 scope.launch { registry.dispatchResult("GotoDate", result) }
                 backStack.pop()
