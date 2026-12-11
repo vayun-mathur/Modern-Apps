@@ -4,8 +4,16 @@ import android.content.Context
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.content.pm.Signature
+import com.android.apksig.ApkVerifier
+import com.android.apksig.apk.ApkFormatException
+import com.android.apksig.apk.ApkUtils
+import com.android.apksig.internal.apk.AndroidBinXmlParser
+import com.android.apksig.util.DataSources
 import java.io.File
+import java.io.IOException
+import java.io.RandomAccessFile
 import java.security.MessageDigest
+import java.security.NoSuchAlgorithmException
 
 /**
  * Reads signing certificates out of APK files and installed packages.
@@ -66,6 +74,86 @@ object ApkCertificates {
      * drift from — or be edited independently of — the key that actually ships.
      */
     fun selfSigners(context: Context): Set<String> = installedSigners(context, context.packageName)
+
+    /**
+     * Cryptographically verified metadata for a split APK whose standalone parse via
+     * [PackageManager.getPackageArchiveInfo] returned null. Android 14+ rejects config
+     * and feature split APKs (`split="..."`, no `<application>`) in monolithic archive
+     * parsing, so split verification falls back to `apksig`'s full v1/v2/v3 verifier
+     * plus binary `AndroidManifest.xml` inspection.
+     */
+    data class VerifiedSplit(
+        val packageName: String,
+        val splitName: String,
+        val signers: Set<String>,
+    )
+
+    /**
+     * Verifies a split APK directly with `apksig` (`ApkVerifier` + binary manifest)
+     * when [archiveInfo] returns null. Returns null if the file fails signature
+     * verification, has no signer certificates, or does not declare both a `package`
+     * and a non-empty `split` attribute on `<manifest>`.
+     */
+    fun verifySplitFallback(apk: File): VerifiedSplit? {
+        val result = try {
+            ApkVerifier.Builder(apk)
+                .setMinCheckedPlatformVersion(MIN_SPLIT_VERIFY_SDK)
+                .build()
+                .verify()
+        } catch (_: IOException) {
+            return null
+        } catch (_: ApkFormatException) {
+            return null
+        } catch (_: NoSuchAlgorithmException) {
+            return null
+        } catch (_: IllegalStateException) {
+            return null
+        } catch (_: SecurityException) {
+            return null
+        }
+        if (!result.isVerified) return null
+        val signers = result.signerCertificates.orEmpty()
+            .mapNotNull { cert -> runCatching { sha256(cert.encoded) }.getOrNull() }
+            .toSet()
+        if (signers.isEmpty()) return null
+        val (pkg, split) = readManifestPackageAndSplit(apk) ?: return null
+        if (pkg.isBlank() || split.isBlank()) return null
+        return VerifiedSplit(packageName = pkg, splitName = split, signers = signers)
+    }
+
+    private fun readManifestPackageAndSplit(apk: File): Pair<String, String>? = try {
+        RandomAccessFile(apk, "r").use { raf ->
+            val manifestBuf = ApkUtils.getAndroidManifest(DataSources.asDataSource(raf))
+            val parser = AndroidBinXmlParser(manifestBuf)
+            var event = parser.next()
+            while (event != AndroidBinXmlParser.EVENT_END_DOCUMENT) {
+                if (event == AndroidBinXmlParser.EVENT_START_ELEMENT &&
+                    parser.name == "manifest" &&
+                    parser.namespace.isEmpty()
+                ) {
+                    var pkg = ""
+                    var split = ""
+                    for (i in 0 until parser.attributeCount) {
+                        if (parser.getAttributeNamespace(i).isEmpty()) {
+                            when (parser.getAttributeName(i)) {
+                                "package" -> pkg = parser.getAttributeStringValue(i).orEmpty()
+                                "split" -> split = parser.getAttributeStringValue(i).orEmpty()
+                            }
+                        }
+                    }
+                    return pkg to split
+                }
+                event = parser.next()
+            }
+            null
+        }
+    } catch (_: IOException) {
+        null
+    } catch (_: ApkFormatException) {
+        null
+    } catch (_: AndroidBinXmlParser.XmlParserException) {
+        null
+    }
 
     /** Parsed manifest of an APK on disk, or null if it isn't a readable, validly-signed APK. */
     fun archiveInfo(context: Context, apk: File): PackageInfo? = try {
@@ -142,6 +230,7 @@ object ApkCertificates {
 
     private fun ByteArray.toHex(): String = joinToString("") { "%02x".format(it) }
 
+    private const val MIN_SPLIT_VERIFY_SDK = 24
     private const val SHA256_HEX_LEN = 64
     private const val SHA256_BYTES = 32
     private const val HASH_BUFFER_SIZE = 64 * 1024

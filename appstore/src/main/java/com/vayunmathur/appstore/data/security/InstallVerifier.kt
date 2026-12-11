@@ -96,14 +96,25 @@ sealed class VerificationResult {
  */
 object InstallVerifier {
 
+    private data class VerifiedFile(
+        val file: File,
+        val info: android.content.pm.PackageInfo?,
+        val split: ApkCertificates.VerifiedSplit?,
+    ) {
+        val packageName: String? get() = info?.packageName ?: split?.packageName
+    }
+
     private class CheckContext(
         val context: Context,
         val files: List<File>,
         val requirement: InstallRequirement,
-        val parsed: List<Pair<File, android.content.pm.PackageInfo?>>,
+        val entries: List<VerifiedFile>,
         val checks: MutableList<String> = mutableListOf(),
         var stampCheck: StampCheck? = null,
-    )
+    ) {
+        val parsed: List<Pair<File, android.content.pm.PackageInfo?>>
+            get() = entries.map { it.file to it.info }
+    }
 
     fun verify(
         context: Context,
@@ -112,21 +123,31 @@ object InstallVerifier {
     ): VerificationResult {
         if (files.isEmpty()) return VerificationResult.Rejected("nothing was downloaded")
 
-        // Parse every file. Splits legitimately parse to the same package as the base;
-        // any unreadable/unsigned APK in a split set must reject the whole install rather
-        // than being silently skipped by package and signer checks.
-        val parsed = files.map { file -> file to ApkCertificates.archiveInfo(context, file) }
-        val unreadable = parsed.filter { (_, info) -> info == null }
-        if (unreadable.isNotEmpty()) {
-            val detail = if (unreadable.size == files.size) {
+        // Parse every file. PackageManager.getPackageArchiveInfo() rejects config/feature
+        // split APKs on Android 14+ (no <application>, split="..." manifest), so for multi-file
+        // split sets any split returning null falls back to apksig's cryptographic ApkVerifier
+        // + binary AndroidManifest.xml check. Any file failing both is rejected, and at least
+        // one full base APK must parse via PackageManager.
+        val entries = files.map { file ->
+            val info = ApkCertificates.archiveInfo(context, file)
+            val split = if (info == null && files.size > 1) {
+                ApkCertificates.verifySplitFallback(file)
+            } else {
+                null
+            }
+            VerifiedFile(file, info, split)
+        }
+        val unreadable = entries.filter { it.info == null && it.split == null }
+        if (unreadable.isNotEmpty() || entries.none { it.info != null }) {
+            val detail = if (unreadable.size == files.size || unreadable.isEmpty()) {
                 "the download is not a valid signed app file"
             } else {
-                "${unreadable.first().first.name} is not a valid signed app file"
+                "${unreadable.first().file.name} is not a valid signed app file"
             }
             return VerificationResult.Rejected(detail)
         }
 
-        val ctx = CheckContext(context, files, requirement, parsed)
+        val ctx = CheckContext(context, files, requirement, entries)
         firstRejection(ctx)?.let { return it }
         val stampToPin = stampCheck(ctx).stampToPin
 
@@ -173,7 +194,7 @@ object InstallVerifier {
     )
 
     private fun checkPackageName(ctx: CheckContext): VerificationResult.Rejected? {
-        val declared = ctx.parsed.mapNotNull { (_, info) -> info?.packageName }.toSet()
+        val declared = ctx.entries.mapNotNull { it.packageName }.toSet()
         val mismatched = declared.filter { it != ctx.requirement.expectedPackage }
         if (mismatched.isNotEmpty() || (declared.isNotEmpty() && ctx.requirement.expectedPackage !in declared)) {
             return VerificationResult.Rejected(
@@ -312,12 +333,17 @@ object InstallVerifier {
         return declaredFeatures.any { it.lowercase() in deviceFeatures }
     }
 
-    // Signers of the bytes we actually hold. Every readable file must agree, or the
-    // set is mixed and something has been substituted.
+    // Signers of the bytes we actually hold. Every file (base and apksig-verified splits)
+    // must agree, or the set is mixed and something has been substituted.
     private fun checkSignerAgreement(ctx: CheckContext): SignerCheck {
-        val perFileSigners = ctx.parsed
-            .filter { (_, info) -> info != null }
-            .map { (file, _) -> file to ApkCertificates.apkSigners(ctx.context, file) }
+        val perFileSigners = ctx.entries.map { entry ->
+            val signers = if (entry.info != null) {
+                ApkCertificates.apkSigners(ctx.context, entry.file)
+            } else {
+                entry.split?.signers.orEmpty()
+            }
+            entry.file to signers
+        }
         val emptySigner = perFileSigners.firstOrNull { (_, signers) -> signers.isEmpty() }
         if (emptySigner != null) {
             val rejection = VerificationResult.Rejected("${emptySigner.first.name} is not signed")
