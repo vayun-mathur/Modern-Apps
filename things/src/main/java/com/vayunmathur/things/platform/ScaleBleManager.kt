@@ -9,6 +9,7 @@ import android.bluetooth.BluetoothGattCharacteristic
 import android.bluetooth.BluetoothGattDescriptor
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
+import android.bluetooth.BluetoothStatusCodes
 import android.bluetooth.le.ScanCallback
 import android.os.Build
 import android.os.Handler
@@ -87,6 +88,9 @@ class ScaleBleManager {
 
         /** ConnectionViewModel scans in a bounded window rather than indefinitely. */
         internal const val SCAN_TIMEOUT_MS = 20_000L
+
+        /** Fallback cleanup when disconnect() never produces STATE_DISCONNECTED. */
+        internal const val DISCONNECT_CLEANUP_TIMEOUT_MS = 2_000L
     }
 
     /** Scanned BLE scale identified by display name and Bluetooth address. */
@@ -184,6 +188,16 @@ class ScaleBleManager {
             stopScan()
         }
 
+    internal val disconnectCleanupTimeout =
+        Runnable {
+            if (intentionalDisconnect && gatt != null) {
+                Log.status(TAG, "disconnect callback timed out; closing scale GATT client")
+                close()
+                DeviceController.scaleLink.value = DeviceController.LinkState.Waiting
+                DeviceController.scaleConnectionState.value = "Disconnected"
+            }
+        }
+
     /**
      * The scale ignores the time frame until it is ready for it, so the reference SDK just keeps
      * re-sending until the 0x21 acknowledgement lands (or it gives up after three tries).
@@ -234,6 +248,8 @@ class ScaleBleManager {
                 adapter?.getRemoteDevice(address)
             } catch (e: IllegalArgumentException) {
                 Log.error(TAG, "invalid bluetooth address", e)
+                DeviceController.scaleLink.value = DeviceController.LinkState.Waiting
+                DeviceController.scaleConnectionState.value = "Invalid device address"
                 null
             } ?: return
         openGattFor(device)
@@ -244,18 +260,29 @@ class ScaleBleManager {
     fun disconnect() {
         intentionalDisconnect = true
         currentAddress = null
+        stopScan()
         stopWatch()
+        clearWriteQueues()
         runCatching { gatt?.disconnect() }
+            .onFailure { Log.error(TAG, "scale gatt disconnect failed", it) }
+        handler.removeCallbacks(disconnectCleanupTimeout)
+        if (gatt != null) {
+            handler.postDelayed(disconnectCleanupTimeout, DISCONNECT_CLEANUP_TIMEOUT_MS)
+        }
     }
 
     fun close() = closeGattNow()
 
-    private fun resetPacketState() {
-        handler.removeCallbacks(timeRetry)
-        handler.removeCallbacks(sendStart)
+    internal fun clearWriteQueues() {
         commandQueue.clear()
         descriptorQueue.clear()
         writing = false
+    }
+
+    private fun resetPacketState() {
+        handler.removeCallbacks(timeRetry)
+        handler.removeCallbacks(sendStart)
+        clearWriteQueues()
         timeRetries = 0
         scaleType = 0
         isMaScale = false
@@ -293,18 +320,22 @@ class ScaleBleManager {
                     if (g !== gatt) {
                         if (newState == BluetoothProfile.STATE_DISCONNECTED) {
                             runCatching { g.close() }
+                                .onFailure { Log.error(TAG, "stale scale gatt close failed", it) }
                             refreshCache(g)
                         }
                         return@runOnMain
                     }
                     when (newState) {
                         BluetoothProfile.STATE_CONNECTED -> {
+                            handler.removeCallbacks(disconnectCleanupTimeout)
                             resetPacketState()
                             DeviceController.scaleLink.value = DeviceController.LinkState.Connected
                             DeviceController.scaleConnectionState.value = "Discovering services..."
                             runCatching { g.discoverServices() }
+                                .onFailure { Log.error(TAG, "scale discoverServices failed", it) }
                         }
                         BluetoothProfile.STATE_DISCONNECTED -> {
+                            handler.removeCallbacks(disconnectCleanupTimeout)
                             DeviceController.scaleLink.value = DeviceController.LinkState.Waiting
                             DeviceController.scaleConnectionState.value = "Disconnected"
                             DeviceController.scaleDevices.clear()
@@ -313,6 +344,7 @@ class ScaleBleManager {
                             gatt = null
                             g2?.let {
                                 runCatching { it.close() }
+                                    .onFailure { err -> Log.error(TAG, "scale gatt close failed", err) }
                                 refreshCache(it)
                             }
                             val addr = currentAddress
@@ -434,17 +466,16 @@ class ScaleBleManager {
             ) {
                 Log.dev(TAG, "<- ${characteristic.uuid.short()} ${value.toHex()}")
                 if (value.isEmpty()) return
-                if (isMaScale) {
-                    if (characteristic.uuid == notifyChar || characteristic.uuid == historyChar) {
-                        DeviceController.runOnMain {
-                            if (g === gatt) dispatchMaScale(characteristic.uuid, value)
-                        }
-                    }
-                    return
-                }
-                if (characteristic.uuid != notifyChar && characteristic.uuid != indicateChar) return
+                val charUuid = characteristic.uuid
                 DeviceController.runOnMain {
-                    if (g === gatt) dispatch(value)
+                    if (g !== gatt) return@runOnMain
+                    if (isMaScale) {
+                        if (charUuid == notifyChar || charUuid == historyChar) {
+                            dispatchMaScale(charUuid, value)
+                        }
+                    } else if (charUuid == notifyChar || charUuid == indicateChar) {
+                        dispatch(value)
+                    }
                 }
             }
 
@@ -464,17 +495,18 @@ class ScaleBleManager {
     internal fun writeNextDescriptor(g: BluetoothGatt) {
         while (true) {
             val (desc, value) = descriptorQueue.removeFirstOrNull() ?: return
-            val ok = try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    g.writeDescriptor(desc, value) == 0
-                } else {
-                    desc.setValue(value)
-                    g.writeDescriptor(desc)
+            val ok =
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        g.writeDescriptor(desc, value) == BluetoothStatusCodes.SUCCESS
+                    } else {
+                        desc.setValue(value)
+                        g.writeDescriptor(desc)
+                    }
+                } catch (e: SecurityException) {
+                    Log.error(TAG, "writeDescriptor not permitted", e)
+                    false
                 }
-            } catch (e: SecurityException) {
-                Log.error(TAG, "writeDescriptor not permitted", e)
-                false
-            }
             if (ok) return
             Log.status(TAG, "writeDescriptor rejected for ${desc.characteristic?.uuid}")
         }
@@ -510,18 +542,19 @@ class ScaleBleManager {
                     BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
                 }
             Log.dev(TAG, "-> ${cmd.char.short()} ${cmd.bytes.toHex()} type=$writeType")
-            val accepted = try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    g.writeCharacteristic(ch, cmd.bytes, writeType) == 0
-                } else {
-                    ch.setValue(cmd.bytes)
-                    ch.writeType = writeType
-                    g.writeCharacteristic(ch)
+            val accepted =
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        g.writeCharacteristic(ch, cmd.bytes, writeType) == BluetoothStatusCodes.SUCCESS
+                    } else {
+                        ch.setValue(cmd.bytes)
+                        ch.writeType = writeType
+                        g.writeCharacteristic(ch)
+                    }
+                } catch (e: SecurityException) {
+                    Log.error(TAG, "writeCharacteristic not permitted", e)
+                    false
                 }
-            } catch (e: SecurityException) {
-                Log.error(TAG, "writeCharacteristic not permitted", e)
-                false
-            }
             if (accepted) return
             Log.status(TAG, "write to ${cmd.char.short()} rejected by the stack")
             writing = false
@@ -553,6 +586,7 @@ class ScaleBleManager {
 
     internal fun refreshCache(g: BluetoothGatt) {
         runCatching { g.javaClass.getMethod("refresh").invoke(g) }
+            .onFailure { Log.dev(TAG, "GATT cache refresh unavailable", it) }
     }
 }
 

@@ -6,6 +6,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
@@ -21,10 +24,17 @@ import com.vayunmathur.things.R
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ThingsLoadingScreen() {
+    val addDeviceLabel = stringResource(R.string.add_device)
     AppScaffold(
         title = stringResource(R.string.app_name),
         actions = {
-            IconButton(onClick = {}, enabled = false) { IconWidgets() }
+            IconButton(
+                onClick = {},
+                enabled = false,
+                modifier = Modifier.semantics { contentDescription = addDeviceLabel },
+            ) {
+                IconWidgets(modifier = Modifier.clearAndSetSemantics {})
+            }
         },
         isRefreshing = true,
         refreshEnabled = false,

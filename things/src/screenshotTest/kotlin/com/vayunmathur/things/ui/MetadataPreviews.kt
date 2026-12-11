@@ -12,7 +12,7 @@ import com.vayunmathur.things.ui.dialogs.ResetScaleConfirmDialog
 /** Phone-shaped, roughly 1080x2340 at xxhdpi — comfortably above the F-Droid minimum. */
 private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
 
-/** Desktop-wide (1280dp >= 840dp), so the letterboxed expanded layout renders. */
+/** Desktop-wide (1280dp >= 840dp), so the expanded layout renders. */
 private const val EXPANDED = "spec:width=1280dp,height=800dp,dpi=240"
 
 /**
@@ -23,7 +23,6 @@ private const val EXPANDED = "spec:width=1280dp,height=800dp,dpi=240"
  * functions. Order comes from the function names (Preview1…, Preview2…).
  */
 class MetadataPreviews {
-
     @PreviewTest
     @Preview(name = "1-home", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
@@ -53,7 +52,6 @@ class MetadataPreviews {
                 onScaleAthleteChange = {},
                 onForgetBottle = {},
                 onForgetScale = {},
-                onResetScale = {},
                 onOpenDevices = {},
             )
         }
@@ -65,14 +63,8 @@ class MetadataPreviews {
     fun Preview2Devices() {
         DynamicTheme(darkTheme = true) {
             DevicesPage(
-                scanning = false,
-                discoveredDevices = emptyList(),
-                scaleScanning = false,
-                scaleDevices = emptyList(),
                 onScanClick = {},
-                onDeviceClick = {},
                 onScaleScanClick = {},
-                onScaleDeviceClick = {},
                 onNavigateBack = null,
             )
         }
@@ -93,6 +85,7 @@ class MetadataPreviews {
             )
         }
     }
+
     @PreviewTest
     @Preview(name = "3-home-expanded", device = EXPANDED, group = "large-tablet", showSystemUi = true)
     @Composable
@@ -122,7 +115,6 @@ class MetadataPreviews {
                 onScaleAthleteChange = {},
                 onForgetBottle = {},
                 onForgetScale = {},
-                onResetScale = {},
                 onOpenDevices = {},
             )
         }

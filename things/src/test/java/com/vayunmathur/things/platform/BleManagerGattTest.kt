@@ -13,20 +13,19 @@ import android.bluetooth.le.ScanResult
 import android.content.Context
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 
 /** Scan, connect, GATT callback and write-queue behaviour through the BLE shadows. */
 @RunWith(RobolectricTestRunner::class)
 class BleManagerGattTest {
-
     private val context: Context get() = ApplicationProvider.getApplicationContext()
 
     private val adapter: BluetoothAdapter get() =
@@ -45,27 +44,34 @@ class BleManagerGattTest {
 
     private fun flush() = shadowOf(Looper.getMainLooper()).idle()
 
-    private fun advance(ms: Long) =
-        shadowOf(Looper.getMainLooper()).idleFor(ms, TimeUnit.MILLISECONDS)
+    private fun advance(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(ms, TimeUnit.MILLISECONDS)
 
-    private fun scanResult(name: String?, address: String): ScanResult {
+    private fun scanResult(
+        name: String?,
+        address: String,
+    ): ScanResult {
         val device = adapter.getRemoteDevice(address)
         if (name != null) shadowOf(device).setName(name)
         @Suppress("DEPRECATION")
         return ScanResult(device, null, -50, 0L)
     }
 
-    private fun notifyService(withChar: Boolean = true, withCccd: Boolean = true): BluetoothGattService {
-        val service = BluetoothGattService(
-            BleManager.NOTIFY_SERVICE_UUID,
-            BluetoothGattService.SERVICE_TYPE_PRIMARY,
-        )
-        if (withChar) {
-            val ch = BluetoothGattCharacteristic(
-                BleManager.NOTIFY_CHAR_UUID,
-                BluetoothGattCharacteristic.PROPERTY_NOTIFY,
-                0,
+    private fun notifyService(
+        withChar: Boolean = true,
+        withCccd: Boolean = true,
+    ): BluetoothGattService {
+        val service =
+            BluetoothGattService(
+                BleManager.NOTIFY_SERVICE_UUID,
+                BluetoothGattService.SERVICE_TYPE_PRIMARY,
             )
+        if (withChar) {
+            val ch =
+                BluetoothGattCharacteristic(
+                    BleManager.NOTIFY_CHAR_UUID,
+                    BluetoothGattCharacteristic.PROPERTY_NOTIFY,
+                    0,
+                )
             if (withCccd) {
                 ch.addDescriptor(
                     BluetoothGattDescriptor(BleManager.CCCD_UUID, BluetoothGattDescriptor.PERMISSION_WRITE),
@@ -77,10 +83,11 @@ class BleManagerGattTest {
     }
 
     private fun writeService(): BluetoothGattService {
-        val service = BluetoothGattService(
-            BleManager.WRITE_SERVICE_UUID,
-            BluetoothGattService.SERVICE_TYPE_PRIMARY,
-        )
+        val service =
+            BluetoothGattService(
+                BleManager.WRITE_SERVICE_UUID,
+                BluetoothGattService.SERVICE_TYPE_PRIMARY,
+            )
         service.addCharacteristic(
             BluetoothGattCharacteristic(
                 BleManager.WRITE_CHAR_UUID,
@@ -310,5 +317,22 @@ class BleManagerGattTest {
         flush()
         assertEquals(DeviceController.LinkState.Connected, DeviceController.bottleLink.value)
         assertEquals("Connected", DeviceController.connectionState.value)
+    }
+
+    @Test
+    fun `close stops active scan and disconnect timeout closes unresponsive gatt`() {
+        val mgr = manager()
+        mgr.startScan()
+        assertTrue(DeviceController.scanning.value)
+        mgr.close()
+        assertFalse(DeviceController.scanning.value)
+
+        mgr.connect("00:11:22:33:44:55")
+        flush()
+        assertEquals(DeviceController.LinkState.Connecting, DeviceController.bottleLink.value)
+        mgr.disconnect()
+        advance(2_500)
+        assertEquals(DeviceController.LinkState.Waiting, DeviceController.bottleLink.value)
+        assertEquals("Disconnected", DeviceController.connectionState.value)
     }
 }

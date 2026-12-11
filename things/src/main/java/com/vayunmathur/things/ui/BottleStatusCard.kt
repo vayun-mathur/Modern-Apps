@@ -10,6 +10,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.Card
@@ -18,6 +20,9 @@ import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.things.R
 import com.vayunmathur.things.platform.DeviceController.LinkState
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 @Composable
 internal fun BottleStatusCard(
@@ -33,9 +38,10 @@ internal fun BottleStatusCard(
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(
@@ -43,6 +49,7 @@ internal fun BottleStatusCard(
                 style = MaterialTheme.typography.titleSmall,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { heading() },
             )
             LinkStatusText(link, connectionState)
             val hasData = tempC != null || tds != null || batteryPct != null || volumePct != null
@@ -56,11 +63,12 @@ internal fun BottleStatusCard(
                 )
             } else {
                 if (batteryPct != null) {
-                    val battery = if (charging) {
-                        stringResource(R.string.battery_charging, batteryPct)
-                    } else {
-                        stringResource(R.string.percent, batteryPct)
-                    }
+                    val battery =
+                        if (charging) {
+                            stringResource(R.string.battery_charging, batteryPct)
+                        } else {
+                            stringResource(R.string.percent, batteryPct)
+                        }
                     StatusRow(stringResource(R.string.label_battery), battery)
                 }
                 if (volumePct != null) {
@@ -95,9 +103,15 @@ internal fun BottleStatusCard(
 }
 
 @Composable
-private fun StatusRow(label: String, value: String) {
+private fun StatusRow(
+    label: String,
+    value: String,
+) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .semantics(mergeDescendants = true) {},
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -117,8 +131,11 @@ private fun StatusRow(label: String, value: String) {
     }
 }
 
+private val CLOCK_TIME_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss")
+
 private fun formatClockTime(millis: Long): String =
-    java.time.Instant.ofEpochMilli(millis)
-        .atZone(java.time.ZoneId.systemDefault())
+    Instant
+        .ofEpochMilli(millis)
+        .atZone(ZoneId.systemDefault())
         .toLocalTime()
-        .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss"))
+        .format(CLOCK_TIME_FORMATTER)

@@ -16,6 +16,8 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.util.AppMessages
+import com.vayunmathur.things.R
 import java.util.UUID
 
 /** One drained drink log read from the bottle's offline history (or live). */
@@ -56,15 +58,19 @@ class BleManager {
 
         // Command to request the bottle's water-log history.
         private const val CMD_REQUEST_LOGS = "4754000106"
+
         // Command to request the full bottle-data snapshot.
         private const val CMD_REQUEST_DATA = "47540001ff"
+
         // Set language (final step of the sync handshake).
         private const val CMD_SET_LANGUAGE = "50540003021b01"
+
         // First-time setup: take the bottle out of factory mode, then start registration.
         // Mirrors the official app's registerDevice() path (requestExitFactoryMode +
         // requestRegistration); this is what lights the bottle's blue LED and pairs it.
         private const val CMD_EXIT_FACTORY_MODE = "5054000302f400"
         private const val CMD_REQUEST_REGISTRATION = "50540003021c01"
+
         // Sent after the user confirms on the bottle (registration "Confirmed"); the bottle then
         // finalizes and replies "registration successful / clear data successful".
         private const val CMD_CLEAR_OFFLINE_DATA = "50540003021c05"
@@ -78,10 +84,17 @@ class BleManager {
         // The official app scans in a bounded 20s window (ConnectionViewModel.scanFor20Seconds)
         // rather than leaving the radio running until something is found.
         private const val SCAN_TIMEOUT_MS = 20_000L
+
+        // Fallback cleanup when disconnect() is called on an unconnected autoConnect GATT client
+        // and the Android stack never fires STATE_DISCONNECTED.
+        private const val DISCONNECT_CLEANUP_TIMEOUT_MS = 2_000L
     }
 
     /** Scanned WaterH bottle identified by display name and Bluetooth address. */
-    data class BleDevice(val name: String, val address: String)
+    data class BleDevice(
+        val name: String,
+        val address: String,
+    )
 
     // Nullable: a device without a Bluetooth stack (or with it off at the service
     // level) must degrade to "no devices", not crash DeviceController.init().
@@ -95,9 +108,11 @@ class BleManager {
     // stack a second GATT client) and to drive passive background re-establishment.
     private var currentAddress: String? = null
     private var intentionalDisconnect = false
+
     // When true, run the one-time registration handshake on connect (blue LED + button press)
     // before requesting data, matching the official app's first-time setup path.
     private var pendingRegistration = false
+
     // Guards the one-shot clear-offline-data command sent after the button press is confirmed
     // (the bottle re-sends "Confirmed" several times).
     private var registrationClearSent = false
@@ -109,6 +124,7 @@ class BleManager {
         val serviceUuid: UUID = WRITE_SERVICE_UUID,
         val charUuid: UUID = WRITE_CHAR_UUID,
     )
+
     private val commandQueue = ArrayDeque<Command>()
     private var writing = false
     internal var isMaBottle = false
@@ -127,55 +143,78 @@ class BleManager {
 
     private val handler = Handler(Looper.getMainLooper())
 
-    private val scanTimeout = Runnable {
-        stopScan()
-        if (DeviceController.connectionState.value == SCANNING_STATE) {
-            DeviceController.connectionState.value = "Disconnected"
-        }
-    }
-
-    private val scanCallback = object : ScanCallback() {
-        override fun onScanResult(callbackType: Int, result: ScanResult) {
-            // getName() is permission-gated on API 31+; a scan that started before a
-            // revocation must drop the result, not crash the callback.
-            val name = try {
-                result.device.name
-            } catch (_: SecurityException) {
-                return
-            }
-            val serviceUuids = result.scanRecord?.serviceUuids?.map { it.uuid }
-            val isWaterH = name?.startsWith("WaterH", ignoreCase = true) == true
-            val isMa = MaBottleProtocol.matchesAdvertisement(name, serviceUuids)
-            if (!isWaterH && !isMa) return
-            val addr = result.device.address
-            val displayName = name ?: "MA-Bottle"
-            if (DeviceController.discoveredDevices.none { it.address == addr }) {
-                DeviceController.discoveredDevices.add(BleDevice(displayName, addr))
+    private val scanTimeout =
+        Runnable {
+            stopScan()
+            if (DeviceController.connectionState.value == SCANNING_STATE) {
+                DeviceController.connectionState.value = "Disconnected"
             }
         }
 
-        override fun onScanFailed(errorCode: Int) {
-            Log.error(TAG, "onScanFailed error=$errorCode")
-            DeviceController.runOnMain {
-                stopScan()
-                DeviceController.connectionState.value = "Scan failed ($errorCode)"
+    private val disconnectCleanupTimeout =
+        Runnable {
+            if (intentionalDisconnect && gatt != null) {
+                Log.status(TAG, "disconnect callback timed out; closing GATT client")
+                close()
+                DeviceController.bottleLink.value = DeviceController.LinkState.Waiting
+                DeviceController.connectionState.value = "Disconnected"
             }
         }
-    }
+
+    private val scanCallback =
+        object : ScanCallback() {
+            override fun onScanResult(
+                callbackType: Int,
+                result: ScanResult,
+            ) {
+                // getName() is permission-gated on API 31+; a scan that started before a
+                // revocation must drop the result, not crash the callback.
+                val name =
+                    try {
+                        result.device.name
+                    } catch (e: SecurityException) {
+                        Log.status(TAG, "onScanResult dropped: Bluetooth permission revoked", e)
+                        return
+                    }
+                val serviceUuids = result.scanRecord?.serviceUuids?.map { it.uuid }
+                val isWaterH = name?.startsWith("WaterH", ignoreCase = true) == true
+                val isMa = MaBottleProtocol.matchesAdvertisement(name, serviceUuids)
+                if (!isWaterH && !isMa) return
+                val addr = result.device.address
+                val displayName = name ?: "MA-Bottle"
+                DeviceController.runOnMain {
+                    if (DeviceController.discoveredDevices.none { it.address == addr }) {
+                        DeviceController.discoveredDevices.add(BleDevice(displayName, addr))
+                    }
+                }
+            }
+
+            override fun onScanFailed(errorCode: Int) {
+                Log.error(TAG, "onScanFailed error=$errorCode")
+                DeviceController.runOnMain {
+                    stopScan()
+                    DeviceController.connectionState.value = "Scan failed ($errorCode)"
+                    AppMessages.show(DeviceController.appContext.getString(R.string.ble_scan_failed, errorCode))
+                }
+            }
+        }
 
     fun startScan() {
         DeviceController.discoveredDevices.clear()
         DeviceController.scanning.value = true
         // WaterH advertises no service UUID; discover by name instead of a ScanFilter.
-        val settings = ScanSettings.Builder()
-            .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
-            .build()
+        val settings =
+            ScanSettings
+                .Builder()
+                .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
+                .build()
         try {
             scanner?.startScan(null, settings, scanCallback)
         } catch (e: SecurityException) {
             // Permission revoked between the gate and the scan start.
             Log.error(TAG, "startScan not permitted", e)
             DeviceController.scanning.value = false
+            AppMessages.show(DeviceController.appContext.getString(R.string.ble_permission_required))
             return
         }
         DeviceController.connectionState.value = SCANNING_STATE
@@ -186,11 +225,15 @@ class BleManager {
     fun stopScan() {
         handler.removeCallbacks(scanTimeout)
         runCatching { scanner?.stopScan(scanCallback) }
+            .onFailure { Log.error(TAG, "stopScan failed", it) }
         DeviceController.scanning.value = false
     }
 
     @Suppress("DEPRECATION")
-    fun connect(address: String, register: Boolean = false) {
+    fun connect(
+        address: String,
+        register: Boolean = false,
+    ) {
         // Idempotent: if we already hold a GATT client for this device, don't open a second one.
         // Each connectGatt registers a new client interface with the Bluetooth stack; stacking
         // them leaks interfaces and confuses the bottle, which only services its first session
@@ -205,42 +248,65 @@ class BleManager {
         openGatt(address, autoConnect = false)
     }
 
-    private fun openGatt(address: String, autoConnect: Boolean) {
+    private fun openGatt(
+        address: String,
+        autoConnect: Boolean,
+    ) {
         stopScan()
         DeviceController.bottleLink.value = DeviceController.LinkState.Connecting
         DeviceController.connectionState.value = "Connecting..."
         // A persisted address can be corrupt/legacy; getRemoteDevice throws on it.
-        val device = try {
-            adapter?.getRemoteDevice(address)
-        } catch (e: IllegalArgumentException) {
-            Log.error(TAG, "invalid bluetooth address", e)
-            null
-        }
+        val device =
+            try {
+                adapter?.getRemoteDevice(address)
+            } catch (e: IllegalArgumentException) {
+                Log.error(TAG, "invalid bluetooth address", e)
+                null
+            }
         if (device == null) {
             DeviceController.bottleLink.value = DeviceController.LinkState.Waiting
             DeviceController.connectionState.value = "Invalid device address"
             return
         }
-        gatt = try {
-            device.connectGatt(DeviceController.appContext, autoConnect, gattCallback, BluetoothDevice.TRANSPORT_LE)
-        } catch (e: SecurityException) {
-            Log.error(TAG, "connectGatt not permitted", e)
-            DeviceController.bottleLink.value = DeviceController.LinkState.Waiting
-            DeviceController.connectionState.value = "Bluetooth permission required"
-            null
-        }
+        gatt =
+            try {
+                device.connectGatt(
+                    DeviceController.appContext,
+                    autoConnect,
+                    gattCallback,
+                    BluetoothDevice.TRANSPORT_LE,
+                )
+            } catch (e: SecurityException) {
+                Log.error(TAG, "connectGatt not permitted", e)
+                DeviceController.bottleLink.value = DeviceController.LinkState.Waiting
+                DeviceController.connectionState.value = "Bluetooth permission required"
+                AppMessages.show(DeviceController.appContext.getString(R.string.ble_permission_required))
+                null
+            }
     }
 
     fun disconnect() {
         intentionalDisconnect = true
         currentAddress = null
+        stopScan()
+        handler.removeCallbacksAndMessages(WRITE_TOKEN)
+        commandQueue.clear()
+        writing = false
         runCatching { gatt?.disconnect() }
+            .onFailure { Log.error(TAG, "gatt disconnect failed", it) }
+        handler.removeCallbacks(disconnectCleanupTimeout)
+        if (gatt != null) {
+            handler.postDelayed(disconnectCleanupTimeout, DISCONNECT_CLEANUP_TIMEOUT_MS)
+        }
     }
 
     fun close() {
-        handler.removeCallbacksAndMessages(WRITE_TOKEN)
+        stopScan()
+        handler.removeCallbacks(disconnectCleanupTimeout)
+        resetState()
         gatt?.let {
             runCatching { it.close() }
+                .onFailure { err -> Log.error(TAG, "gatt close failed", err) }
             // Clear the GATT service cache so a later reconnect re-reads services fresh.
             refreshDeviceCache(it)
         }
@@ -286,7 +352,11 @@ class BleManager {
 
     @Suppress("DEPRECATION")
     private fun performWrite(cmd: Command) {
-        val g = gatt ?: run { writing = false; return }
+        val g =
+            gatt ?: run {
+                writing = false
+                return
+            }
         val service = g.getService(cmd.serviceUuid)
         if (service == null) {
             Log.status(TAG, "writeNext: WRITE service ${cmd.serviceUuid} not found; dropping ${cmd.hex}")
@@ -306,24 +376,26 @@ class BleManager {
         // the characteristic's actual properties: on Android 13+ a write-with-response issued to a
         // no-response-only characteristic is silently dropped at the ATT layer (it never leaves the
         // phone), so the command must go out as WRITE_TYPE_NO_RESPONSE to reach the bottle.
-        val writeType = if (char.properties and BluetoothGattCharacteristic.PROPERTY_WRITE != 0) {
-            BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
-        } else {
-            BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
-        }
-        Log.dev(TAG, "-> write ${cmd.hex} (props=0x${char.properties.toString(BOTTLE_HEX_RADIX)} type=$writeType)")
-        val result = try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                g.writeCharacteristic(char, bytes, writeType)
+        val writeType =
+            if (char.properties and BluetoothGattCharacteristic.PROPERTY_WRITE != 0) {
+                BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
             } else {
-                char.setValue(bytes)
-                char.writeType = writeType
-                if (g.writeCharacteristic(char)) WRITE_OK else WRITE_REJECTED
+                BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
             }
-        } catch (e: SecurityException) {
-            Log.error(TAG, "writeCharacteristic not permitted", e)
-            WRITE_REJECTED
-        }
+        Log.dev(TAG, "-> write ${cmd.hex} (props=0x${char.properties.toString(BOTTLE_HEX_RADIX)} type=$writeType)")
+        val result =
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    g.writeCharacteristic(char, bytes, writeType)
+                } else {
+                    char.setValue(bytes)
+                    char.writeType = writeType
+                    if (g.writeCharacteristic(char)) WRITE_OK else WRITE_REJECTED
+                }
+            } catch (e: SecurityException) {
+                Log.error(TAG, "writeCharacteristic not permitted", e)
+                WRITE_REJECTED
+            }
         if (result != 0) {
             Log.status(TAG, "write of ${cmd.hex} rejected by the stack (code $result)")
             writing = false
@@ -331,133 +403,163 @@ class BleManager {
         }
     }
 
-    private val gattCallback = object : BluetoothGattCallback() {
-        override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
-            Log.dev(TAG, "onConnectionStateChange status=$status newState=$newState")
-            DeviceController.runOnMain {
-                if (g !== gatt) {
-                    if (newState == BluetoothProfile.STATE_DISCONNECTED) {
-                        runCatching { g.close() }
-                        refreshDeviceCache(g)
-                    }
-                    return@runOnMain
-                }
-                when (newState) {
-                    BluetoothProfile.STATE_CONNECTED -> {
-                        resetState()
-                        DeviceController.bottleLink.value = DeviceController.LinkState.Connected
-                        DeviceController.connectionState.value = "Connected"
-                        runCatching { g.discoverServices() }
-                    }
-                    BluetoothProfile.STATE_DISCONNECTED -> {
-                        DeviceController.bottleLink.value = DeviceController.LinkState.Waiting
-                        DeviceController.connectionState.value = "Disconnected"
-                        DeviceController.discoveredDevices.clear()
-                        resetState()
-                        // Release this GATT client so its interface doesn't leak in the stack.
-                        val g2 = gatt
-                        gatt = null
-                        g2?.let {
-                            runCatching { it.close() }
-                            refreshDeviceCache(it)
-                        }
-                        // Passive background re-establishment: if the link dropped on its own
-                        // (device slept / went out of range), reconnect with autoConnect=true so
-                        // the platform silently waits for it to return instead of churning.
-                        val addr = currentAddress
-                        if (!intentionalDisconnect && addr != null) {
-                            openGatt(addr, autoConnect = true)
-                        }
-                    }
-                }
-            }
-        }
-
-        override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
-            Log.dev(TAG, "onServicesDiscovered status=$status")
-            DeviceController.runOnMain {
-                if (g !== gatt || status != BluetoothGatt.GATT_SUCCESS) return@runOnMain
-                g.getService(MaBottleProtocol.SERVICE_UUID)?.let { maService ->
-                    setupMaBottleGatt(g, maService)
-                    return@runOnMain
-                }
-                isMaBottle = false
-                val service = g.getService(NOTIFY_SERVICE_UUID)
-                if (service == null) {
-                    Log.status(
-                        TAG,
-                        "NOTIFY service $NOTIFY_SERVICE_UUID not found; services=${g.services.map { it.uuid }}",
-                    )
-                    return@runOnMain
-                }
-                val char = service.getCharacteristic(NOTIFY_CHAR_UUID)
-                if (char == null) {
-                    Log.status(TAG, "NOTIFY char $NOTIFY_CHAR_UUID not found")
-                    return@runOnMain
-                }
-                if (!enableGattNotification(g, char)) {
-                    Log.status(TAG, "CCCD $CCCD_UUID not found on notify char")
-                }
-            }
-        }
-
-        override fun onDescriptorWrite(g: BluetoothGatt, descriptor: BluetoothGattDescriptor, status: Int) {
-            DeviceController.runOnMain {
-                if (g !== gatt) return@runOnMain
-                if (isMaBottle) {
-                    Log.dev(TAG, "MA-Bottle onDescriptorWrite status=$status char=${descriptor.characteristic?.uuid}")
-                    onMaBottleDescriptorWrite(g, descriptor)
-                    return@runOnMain
-                }
-                if (pendingRegistration) {
-                    // First-time setup: exit factory mode + start registration (blue LED, button press).
-                    Log.dev(TAG, "onDescriptorWrite status=$status; starting registration")
-                    enqueueCommand(CMD_EXIT_FACTORY_MODE, REQUEST_DELAY_MS)
-                    enqueueCommand(CMD_REQUEST_REGISTRATION, REQUEST_DELAY_MS)
-                } else {
-                    // Notifications are on; kick off the handshake by asking for full bottle data.
-                    Log.dev(TAG, "onDescriptorWrite status=$status; requesting bottle data")
-                    enqueueCommand(CMD_REQUEST_DATA, REQUEST_DELAY_MS)
-                }
-            }
-        }
-
-        override fun onCharacteristicWrite(g: BluetoothGatt, char: BluetoothGattCharacteristic, status: Int) {
-            Log.dev(TAG, "onCharacteristicWrite ${char.uuid} status=$status queued=${commandQueue.size}")
-            DeviceController.runOnMain {
-                if (g !== gatt) return@runOnMain
-                writing = false
-                if (commandQueue.isNotEmpty()) writeNext()
-            }
-        }
-
-        override fun onCharacteristicChanged(
-            g: BluetoothGatt,
-            char: BluetoothGattCharacteristic,
-            value: ByteArray
-        ) {
-            if (char.uuid == MaBottleProtocol.TELEMETRY_CHAR_UUID || char.uuid == MaBottleProtocol.SIP_LOG_CHAR_UUID) {
-                Log.dev(TAG, "<- ma-bottle notify ${char.uuid} ${value.toHex()}")
+    private val gattCallback =
+        object : BluetoothGattCallback() {
+            override fun onConnectionStateChange(
+                g: BluetoothGatt,
+                status: Int,
+                newState: Int,
+            ) {
+                Log.dev(TAG, "onConnectionStateChange status=$status newState=$newState")
                 DeviceController.runOnMain {
-                    if (g === gatt) handleMaBottleNotification(char.uuid, value)
+                    if (g !== gatt) {
+                        if (newState == BluetoothProfile.STATE_DISCONNECTED) {
+                            runCatching { g.close() }
+                                .onFailure { Log.error(TAG, "stale gatt close failed", it) }
+                            refreshDeviceCache(g)
+                        }
+                        return@runOnMain
+                    }
+                    when (newState) {
+                        BluetoothProfile.STATE_CONNECTED -> {
+                            handler.removeCallbacks(disconnectCleanupTimeout)
+                            resetState()
+                            DeviceController.bottleLink.value = DeviceController.LinkState.Connected
+                            DeviceController.connectionState.value = "Connected"
+                            runCatching { g.discoverServices() }
+                                .onFailure { Log.error(TAG, "discoverServices failed", it) }
+                        }
+                        BluetoothProfile.STATE_DISCONNECTED -> {
+                            handler.removeCallbacks(disconnectCleanupTimeout)
+                            DeviceController.bottleLink.value = DeviceController.LinkState.Waiting
+                            DeviceController.connectionState.value = "Disconnected"
+                            DeviceController.discoveredDevices.clear()
+                            resetState()
+                            // Release this GATT client so its interface doesn't leak in the stack.
+                            val g2 = gatt
+                            gatt = null
+                            g2?.let {
+                                runCatching { it.close() }
+                                    .onFailure { err -> Log.error(TAG, "gatt close failed", err) }
+                                refreshDeviceCache(it)
+                            }
+                            // Passive background re-establishment: if the link dropped on its own
+                            // (device slept / went out of range), reconnect with autoConnect=true so
+                            // the platform silently waits for it to return instead of churning.
+                            val addr = currentAddress
+                            if (!intentionalDisconnect && addr != null) {
+                                openGatt(addr, autoConnect = true)
+                            }
+                        }
+                    }
                 }
-                return
             }
-            if (char.uuid != NOTIFY_CHAR_UUID || value.size < 2) return
-            Log.dev(TAG, "<- notify ${value.toHex()}")
-            DeviceController.runOnMain {
-                if (g === gatt) dispatch(value)
-            }
-        }
 
-        // The (gatt, characteristic, value) overload only exists from API 33; below that the
-        // platform delivers notifications through this one, so without it nothing arrives on
-        // Android 12/12L (minSdk is 31).
-        @Suppress("DEPRECATION")
-        override fun onCharacteristicChanged(g: BluetoothGatt, char: BluetoothGattCharacteristic) {
-            onCharacteristicChanged(g, char, char.value ?: return)
+            override fun onServicesDiscovered(
+                g: BluetoothGatt,
+                status: Int,
+            ) {
+                Log.dev(TAG, "onServicesDiscovered status=$status")
+                DeviceController.runOnMain {
+                    if (g !== gatt || status != BluetoothGatt.GATT_SUCCESS) return@runOnMain
+                    g.getService(MaBottleProtocol.SERVICE_UUID)?.let { maService ->
+                        setupMaBottleGatt(g, maService)
+                        return@runOnMain
+                    }
+                    isMaBottle = false
+                    val service = g.getService(NOTIFY_SERVICE_UUID)
+                    if (service == null) {
+                        Log.status(
+                            TAG,
+                            "NOTIFY service $NOTIFY_SERVICE_UUID not found; services=${g.services.map { it.uuid }}",
+                        )
+                        return@runOnMain
+                    }
+                    val char = service.getCharacteristic(NOTIFY_CHAR_UUID)
+                    if (char == null) {
+                        Log.status(TAG, "NOTIFY char $NOTIFY_CHAR_UUID not found")
+                        return@runOnMain
+                    }
+                    if (!enableGattNotification(g, char)) {
+                        Log.status(TAG, "CCCD $CCCD_UUID not found on notify char")
+                    }
+                }
+            }
+
+            override fun onDescriptorWrite(
+                g: BluetoothGatt,
+                descriptor: BluetoothGattDescriptor,
+                status: Int,
+            ) {
+                DeviceController.runOnMain {
+                    if (g !== gatt) return@runOnMain
+                    if (isMaBottle) {
+                        Log.dev(
+                            TAG,
+                            "MA-Bottle onDescriptorWrite status=$status char=${descriptor.characteristic?.uuid}",
+                        )
+                        onMaBottleDescriptorWrite(g, descriptor)
+                        return@runOnMain
+                    }
+                    if (pendingRegistration) {
+                        // First-time setup: exit factory mode + start registration (blue LED, button press).
+                        Log.dev(TAG, "onDescriptorWrite status=$status; starting registration")
+                        enqueueCommand(CMD_EXIT_FACTORY_MODE, REQUEST_DELAY_MS)
+                        enqueueCommand(CMD_REQUEST_REGISTRATION, REQUEST_DELAY_MS)
+                    } else {
+                        // Notifications are on; kick off the handshake by asking for full bottle data.
+                        Log.dev(TAG, "onDescriptorWrite status=$status; requesting bottle data")
+                        enqueueCommand(CMD_REQUEST_DATA, REQUEST_DELAY_MS)
+                    }
+                }
+            }
+
+            override fun onCharacteristicWrite(
+                g: BluetoothGatt,
+                char: BluetoothGattCharacteristic,
+                status: Int,
+            ) {
+                Log.dev(TAG, "onCharacteristicWrite ${char.uuid} status=$status queued=${commandQueue.size}")
+                DeviceController.runOnMain {
+                    if (g !== gatt) return@runOnMain
+                    writing = false
+                    if (commandQueue.isNotEmpty()) writeNext()
+                }
+            }
+
+            override fun onCharacteristicChanged(
+                g: BluetoothGatt,
+                char: BluetoothGattCharacteristic,
+                value: ByteArray,
+            ) {
+                val isMaChar =
+                    char.uuid == MaBottleProtocol.TELEMETRY_CHAR_UUID ||
+                        char.uuid == MaBottleProtocol.SIP_LOG_CHAR_UUID
+                if (isMaChar) {
+                    Log.dev(TAG, "<- ma-bottle notify ${char.uuid} ${value.toHex()}")
+                    DeviceController.runOnMain {
+                        if (g === gatt) handleMaBottleNotification(char.uuid, value)
+                    }
+                    return
+                }
+                if (char.uuid != NOTIFY_CHAR_UUID || value.size < 2) return
+                Log.dev(TAG, "<- notify ${value.toHex()}")
+                DeviceController.runOnMain {
+                    if (g === gatt) dispatch(value)
+                }
+            }
+
+            // The (gatt, characteristic, value) overload only exists from API 33; below that the
+            // platform delivers notifications through this one, so without it nothing arrives on
+            // Android 12/12L (minSdk is 31).
+            @Suppress("DEPRECATION")
+            override fun onCharacteristicChanged(
+                g: BluetoothGatt,
+                char: BluetoothGattCharacteristic,
+            ) {
+                onCharacteristicChanged(g, char, char.value ?: return)
+            }
         }
-    }
 
     // Internal so tests can feed wire packets without a radio; production only
     // calls this from the GATT notification callback.
@@ -497,7 +599,11 @@ class BleManager {
     }
 
     /** Full Vita / Boost snapshots; true when the packet was one of them. */
-    private fun handleRpSnapshot(value: ByteArray, b2: Int, b3: Int): Boolean {
+    private fun handleRpSnapshot(
+        value: ByteArray,
+        b2: Int,
+        b3: Int,
+    ): Boolean {
         if (b2 == RP_SNAPSHOT_B2 && b3 == RP_VITA_B3 && value.size > RP_VITA_MIN_SIZE) {
             // Vita full snapshot.
             curTemp = value[VITA_TEMP_INDEX].toInt()
@@ -531,7 +637,10 @@ class BleManager {
     }
 
     /** Sync setting acknowledged; now request the water logs. True when handled. */
-    private fun handleRpSyncAck(b2: Int, b3: Int): Boolean {
+    private fun handleRpSyncAck(
+        b2: Int,
+        b3: Int,
+    ): Boolean {
         if (b2 == RP_SNAPSHOT_B2 && b3 == RP_SYNC_ACK_B3) {
             Log.dev(TAG, "RP: sync ack → request logs")
             enqueueCommand(CMD_REQUEST_LOGS, REQUEST_DELAY_MS)
@@ -542,7 +651,10 @@ class BleManager {
 
     // Water-log availability flag: value[6]==1 means PT packets follow, 0 means nothing to
     // drain (the official app's onNoNewWaterLog). True when handled.
-    private fun handleRpLogAvailability(value: ByteArray, b5: Int): Boolean {
+    private fun handleRpLogAvailability(
+        value: ByteArray,
+        b5: Int,
+    ): Boolean {
         if (b5 != RP_LOG_AVAILABILITY) return false
         val available = if (value.size > RP_FLAG_INDEX) value[RP_FLAG_INDEX].toInt() and BYTE_MASK else -1
         Log.dev(TAG, "RP: water-log availability=$available")
@@ -555,7 +667,10 @@ class BleManager {
     }
 
     // Registration state: value[6]==2 = user must press the bottle button; ==6 = done.
-    private fun handleRpRegistration(value: ByteArray, b5: Int) {
+    private fun handleRpRegistration(
+        value: ByteArray,
+        b5: Int,
+    ) {
         if (b5 != RP_REGISTRATION_STATE || !pendingRegistration) return
         val step = if (value.size > RP_FLAG_INDEX) value[RP_FLAG_INDEX].toInt() and BYTE_MASK else -1
         Log.dev(TAG, "RP: registration step=$step")
@@ -651,7 +766,7 @@ class BleManager {
         runCatching {
             val refresh = g.javaClass.getMethod("refresh")
             refresh.invoke(g)
-        }
+        }.onFailure { Log.dev(TAG, "GATT cache refresh unavailable", it) }
     }
 }
 

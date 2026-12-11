@@ -5,13 +5,20 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
+import com.vayunmathur.library.ui.DesktopContentMaxWidth
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
@@ -20,9 +27,14 @@ import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconWidgets
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.adaptiveGridCells
+import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.things.R
 import com.vayunmathur.things.platform.DeviceController.LinkState
 import com.vayunmathur.things.platform.Sex
+
+private val EXPANDED_GRID_MAX_WIDTH = 1040.dp
+private val EXPANDED_CARD_MIN_WIDTH = 360.dp
 
 /**
  * The landing screen. Cards are shown for every *paired* device, not just the reachable ones — a
@@ -60,23 +72,32 @@ fun HomePage(
     onScaleAthleteChange: (Boolean) -> Unit,
     onForgetBottle: () -> Unit,
     onForgetScale: () -> Unit,
-    @Suppress("UNUSED_PARAMETER") onResetScale: () -> Unit,
     onOpenDevices: () -> Unit,
     onOpenResetConfirm: () -> Unit = {},
 ) {
+    val addDeviceLabel = stringResource(R.string.add_device)
+    val useTwoColumns = bottlePaired && scalePaired && isExpandedWidth()
+    val containerMaxWidth = if (useTwoColumns) EXPANDED_GRID_MAX_WIDTH else DesktopContentMaxWidth
+
     AppScaffold(
         title = stringResource(R.string.app_name),
         actions = {
-            IconButton(onClick = onOpenDevices) { IconWidgets() }
+            IconButton(
+                onClick = onOpenDevices,
+                modifier = Modifier.semantics { contentDescription = addDeviceLabel },
+            ) {
+                IconWidgets(modifier = Modifier.clearAndSetSemantics {})
+            }
         },
     ) { padding ->
-        // A two-card dashboard stretched across a desktop window is unreadable;
-        // cap it at a readable measure.
-        DesktopMaxWidthContainer(Modifier.padding(padding)) {
+        DesktopMaxWidthContainer(
+            modifier = Modifier.padding(padding),
+            maxWidth = containerMaxWidth,
+        ) {
             if (!bottlePaired && !scalePaired) {
                 EmptyState(
                     title = stringResource(R.string.no_devices),
-                    icon = { IconBluetooth() },
+                    icon = { IconBluetooth(modifier = Modifier.clearAndSetSemantics {}) },
                     action = {
                         Button(onClick = onOpenDevices) {
                             Text(
@@ -87,6 +108,45 @@ fun HomePage(
                         }
                     },
                 )
+            } else if (useTwoColumns) {
+                LazyVerticalGrid(
+                    columns = adaptiveGridCells(minCellSize = EXPANDED_CARD_MIN_WIDTH),
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    item(key = "bottle_card") {
+                        BottleStatusCard(
+                            link = bottleLink,
+                            connectionState = bottleConnectionState,
+                            tempC = tempC,
+                            tds = tds,
+                            batteryPct = batteryPct,
+                            charging = charging,
+                            volumePct = volumePct,
+                            lastUpdatedMillis = lastUpdatedMillis,
+                            onForget = onForgetBottle,
+                        )
+                    }
+                    item(key = "scale_card") {
+                        ScaleCard(
+                            link = scaleLink,
+                            connectionState = scaleConnectionState,
+                            userSlot = scaleUserSlot,
+                            sex = scaleSex,
+                            age = scaleAge,
+                            height = scaleHeight,
+                            athlete = scaleAthlete,
+                            onSexChange = onScaleSexChange,
+                            onAgeChange = onScaleAgeChange,
+                            onHeightChange = onScaleHeightChange,
+                            onAthleteChange = onScaleAthleteChange,
+                            onForget = onForgetScale,
+                            onOpenResetConfirm = onOpenResetConfirm,
+                        )
+                    }
+                }
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
@@ -135,17 +195,22 @@ fun HomePage(
 }
 
 @Composable
-internal fun LinkStatusText(link: LinkState, connectionState: String) {
+internal fun LinkStatusText(
+    link: LinkState,
+    connectionState: String,
+) {
     // The technical string is kept verbatim; only the emphasis is derived from the link state.
     Text(
         connectionState,
         style = MaterialTheme.typography.bodyMedium,
-        color = if (link == LinkState.Connected) {
-            MaterialTheme.colorScheme.onSurface
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        },
+        color =
+            if (link == LinkState.Connected) {
+                MaterialTheme.colorScheme.onSurface
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
         maxLines = 2,
         overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
     )
 }

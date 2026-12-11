@@ -3,12 +3,15 @@ package com.vayunmathur.things.ui.dialogs
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.library.ui.ConfirmDialog
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.things.R
+import com.vayunmathur.library.ui.R as UiR
 
 /** Scale-reset confirmation for `Route.ResetScaleConfirmDialog`, stateless for previews/tests. */
 @Composable
-fun ResetScaleConfirmDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+fun ResetScaleConfirmDialog(
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
     ConfirmDialog(
         title = stringResource(R.string.scale_reset_title),
         message = stringResource(R.string.scale_reset_message),

@@ -12,13 +12,12 @@ import com.vayunmathur.things.platform.BleManager
 import com.vayunmathur.things.platform.DeviceController
 import com.vayunmathur.things.platform.ScaleBleManager
 import com.vayunmathur.things.platform.requestScaleReset
-import com.vayunmathur.things.platform.stopBottleScan
-import com.vayunmathur.things.platform.stopScaleScan
 import com.vayunmathur.things.ui.DevicesEntry
 import com.vayunmathur.things.ui.HomeEntry
 import com.vayunmathur.things.ui.ThingsLoadingScreen
-import com.vayunmathur.things.ui.dialogs.DevicePickerDialog
+import com.vayunmathur.things.ui.dialogs.BottlePickerEntry
 import com.vayunmathur.things.ui.dialogs.ResetScaleConfirmDialog
+import com.vayunmathur.things.ui.dialogs.ScalePickerEntry
 
 /**
  * Device state is read inside each `entry` block rather than passed in from the Activity.
@@ -40,11 +39,12 @@ fun Navigation(
     val hasLoaded by DeviceController.hasLoaded.collectAsState()
     // Start on Route.Loading until persisted device pairings load, then resolve in place to Home.
     // Devices are powered off most of the time, so Home is always the target root.
-    val backStack = rememberLoadingNavBackStack<Route>(
-        loading = Route.Loading,
-        ready = hasLoaded,
-        target = { Route.Home },
-    )
+    val backStack =
+        rememberLoadingNavBackStack<Route>(
+            loading = Route.Loading,
+            ready = hasLoaded,
+            target = { Route.Home },
+        )
 
     MainNavigation(backStack) {
         entry<Route.Loading>(metadata = LoadingPage()) {
@@ -61,46 +61,27 @@ fun Navigation(
         entry<Route.Devices>(SiblingPage()) {
             DevicesEntry(
                 onScanClick = onScanClick,
-                onDeviceClick = onDeviceClick,
                 onScaleScanClick = onScaleScanClick,
-                onScaleDeviceClick = onScaleDeviceClick,
-                onNavigateBack = if (backStack.backStack.size > 1) {
-                    { backStack.pop() }
-                } else {
-                    null
-                },
+                onNavigateBack =
+                    if (backStack.backStack.size > 1) {
+                        { backStack.pop() }
+                    } else {
+                        null
+                    },
                 onOpenBottlePicker = { backStack.add(Route.BottlePickerDialog) },
                 onOpenScalePicker = { backStack.add(Route.ScalePickerDialog) },
             )
         }
         entry<Route.BottlePickerDialog>(metadata = DialogPage()) {
-            DevicePickerDialog(
-                searching = DeviceController.scanning.value,
-                entries = DeviceController.discoveredDevices.map { it.name to it.address },
-                onPick = { address ->
-                    DeviceController.discoveredDevices.firstOrNull { it.address == address }
-                        ?.let(onDeviceClick)
-                    backStack.pop()
-                },
-                onDismiss = {
-                    DeviceController.stopBottleScan()
-                    backStack.pop()
-                },
+            BottlePickerEntry(
+                onDeviceClick = onDeviceClick,
+                onPop = { backStack.pop() },
             )
         }
         entry<Route.ScalePickerDialog>(metadata = DialogPage()) {
-            DevicePickerDialog(
-                searching = DeviceController.scaleScanning.value,
-                entries = DeviceController.scaleDevices.map { it.name to it.address },
-                onPick = { address ->
-                    DeviceController.scaleDevices.firstOrNull { it.address == address }
-                        ?.let(onScaleDeviceClick)
-                    backStack.pop()
-                },
-                onDismiss = {
-                    DeviceController.stopScaleScan()
-                    backStack.pop()
-                },
+            ScalePickerEntry(
+                onScaleDeviceClick = onScaleDeviceClick,
+                onPop = { backStack.pop() },
             )
         }
         entry<Route.ResetScaleConfirmDialog>(metadata = DialogPage()) {
@@ -111,4 +92,3 @@ fun Navigation(
         }
     }
 }
-

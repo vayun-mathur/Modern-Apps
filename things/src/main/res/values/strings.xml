@@ -71,6 +71,24 @@
     <string name="health_connect_unavailable">Health Connect unavailable</string>
     <!-- Snackbar shown when a live reading cannot be saved without Health Connect permission -->
     <string name="health_connect_permission_required">Grant Health Connect access to save data</string>
+    <!-- Snackbar shown when writing a reading to Health Connect fails -->
+    <string name="health_connect_sync_failed">Couldn\'t save reading to Health Connect</string>
+
+    <!-- Bluetooth status and error messages -->
+    <!-- Snackbar shown when a BLE scan fails with a system error code. %1$d = ScanCallback error code -->
+    <string name="ble_scan_failed">Bluetooth scan failed (<xliff:g id="code" example="2">%1$d</xliff:g>)</string>
+    <!-- Snackbar shown when a Bluetooth operation is blocked by missing runtime permission -->
+    <string name="ble_permission_required">Bluetooth permission required</string>
+
+    <!-- Health Connect permissions rationale activity -->
+    <!-- Top bar title on the Health Connect permissions rationale screen -->
+    <string name="permissions_rationale_title">Health Connect access</string>
+    <!-- Body explaining how Things uses Health Connect when launched for permissions rationale -->
+    <string name="permissions_rationale_body">Things runs entirely on-device with no account or cloud. It reads hydration from your smart bottle and weight and body composition from your scale, then saves those records directly to Health Connect.</string>
+    <!-- Body explaining permission usage when launched from Android Health Connect settings -->
+    <string name="permissions_rationale_usage_body">Things writes hydration, weight, body fat, lean mass, bone mass, body water, and basal metabolic rate records to Health Connect when your bottle or scale syncs. No data leaves your device.</string>
+    <!-- Button closing the permissions rationale screen -->
+    <string name="permissions_rationale_done">Done</string>
 
     <!-- First-run permission screen -->
     <!-- Headline on the first-run permission screen. Short phrase -->

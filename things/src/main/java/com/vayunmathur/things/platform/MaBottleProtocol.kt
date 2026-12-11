@@ -4,6 +4,7 @@ import android.bluetooth.BluetoothGatt
 import android.bluetooth.BluetoothGattCharacteristic
 import android.bluetooth.BluetoothGattDescriptor
 import android.bluetooth.BluetoothGattService
+import android.bluetooth.BluetoothStatusCodes
 import android.os.Build
 import com.vayunmathur.library.log.Log
 import java.util.UUID
@@ -369,16 +370,21 @@ internal fun enableGattNotification(
     g: BluetoothGatt,
     char: BluetoothGattCharacteristic,
     cccdUuid: UUID = BleManager.CCCD_UUID,
-): Boolean {
-    g.setCharacteristicNotification(char, true)
-    val cccd = char.getDescriptor(cccdUuid) ?: return false
-    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        g.writeDescriptor(cccd, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE) == 0
-    } else {
-        cccd.setValue(BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)
-        g.writeDescriptor(cccd)
+): Boolean =
+    try {
+        g.setCharacteristicNotification(char, true)
+        val cccd = char.getDescriptor(cccdUuid) ?: return false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            g.writeDescriptor(cccd, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE) ==
+                BluetoothStatusCodes.SUCCESS
+        } else {
+            cccd.setValue(BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)
+            g.writeDescriptor(cccd)
+        }
+    } catch (e: SecurityException) {
+        Log.error(BleManager.TAG, "enableGattNotification not permitted", e)
+        false
     }
-}
 
 internal fun BleManager.setupMaBottleGatt(
     g: BluetoothGatt,

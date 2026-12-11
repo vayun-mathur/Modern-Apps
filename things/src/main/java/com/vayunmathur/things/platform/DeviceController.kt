@@ -10,10 +10,10 @@ import android.os.Looper
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.core.content.ContextCompat
-import androidx.core.content.edit
 import androidx.health.connect.client.HealthConnectClient
 import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.things.R
+import com.vayunmathur.things.data.ThingsPrefs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -36,7 +36,6 @@ import kotlinx.coroutines.withContext
  * params through `Navigation` → `HomePage`/`DevicesPage`, so this keeps the UI layer unchanged.
  */
 object DeviceController {
-
     /**
      * Link state as the UI needs it. The detailed [connectionState]/[scaleConnectionState] strings
      * remain for diagnostics, but nothing branches on their contents any more.
@@ -51,11 +50,11 @@ object DeviceController {
 
     private val mainHandler = Handler(Looper.getMainLooper())
 
-    // Replaces the Activity's lifecycleScope for the async Health Connect writes.
+    // Process-scoped supervisor for async Health Connect writes and startup preload.
     internal val deviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     internal val devicePrefs: SharedPreferences by lazy {
-        appContextRef.getSharedPreferences("hydration", Context.MODE_PRIVATE)
+        ThingsPrefs.open(appContextRef)
     }
 
     private val prefs: SharedPreferences get() = devicePrefs
@@ -68,13 +67,14 @@ object DeviceController {
 
     /**
      * Flips true once persisted device pairings, telemetry, and scale profile
-     * have been loaded from SharedPreferences — even when no device is paired.
+     * have been loaded from [ThingsPrefs] — even when no device is paired.
      */
     val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
 
     // Bottle state.
     val connectionState = mutableStateOf("Disconnected")
     val bottleLink = mutableStateOf(LinkState.Waiting)
+
     /** Whether an address is remembered, independent of whether the device is reachable now. */
     val bottlePaired = mutableStateOf(false)
     val scalePaired = mutableStateOf(false)
@@ -90,6 +90,7 @@ object DeviceController {
 
     // Scale (Renpho Elis 1 / Qingniu) — offline BLE only, no cloud.
     val scaleDevices = mutableStateListOf<ScaleBleManager.ScaleBleDevice>()
+
     /** Which of the scale's eight user slots is ours, or null until we have registered. */
     val scaleUserSlot = mutableStateOf<Int?>(null)
     val scaleScanning = mutableStateOf(false)
@@ -154,7 +155,7 @@ object DeviceController {
             if (startLoad) {
                 try {
                     withContext(Dispatchers.IO) {
-                        appContext.getSharedPreferences("hydration", Context.MODE_PRIVATE).all
+                        ThingsPrefs.preload(appContext)
                     }
                 } finally {
                     init(appContext)
@@ -175,27 +176,23 @@ object DeviceController {
      * last readings are kept across process restarts rather than resetting the card to empty.
      */
     internal fun persistBottleTelemetry() {
-        try {
-            prefs.edit {
-                waterTempC.value?.let { putInt(BOTTLE_TEMP_KEY, it) }
-                tds.value?.let { putInt(BOTTLE_TDS_KEY, it) }
-                batteryPct.value?.let { putInt(BOTTLE_BATTERY_KEY, it) }
-                bottleVolumePct.value?.let { putInt(BOTTLE_VOLUME_KEY, it) }
-                putBoolean(BOTTLE_CHARGING_KEY, charging.value)
-                bottleLastUpdated.value?.let { putLong(BOTTLE_UPDATED_KEY, it) }
-            }
-        } catch (_: Exception) {}
+        ThingsPrefs.safeEdit(prefs, "persist bottle telemetry") {
+            waterTempC.value?.let { putInt(BOTTLE_TEMP_KEY, it) }
+            tds.value?.let { putInt(BOTTLE_TDS_KEY, it) }
+            batteryPct.value?.let { putInt(BOTTLE_BATTERY_KEY, it) }
+            bottleVolumePct.value?.let { putInt(BOTTLE_VOLUME_KEY, it) }
+            putBoolean(BOTTLE_CHARGING_KEY, charging.value)
+            bottleLastUpdated.value?.let { putLong(BOTTLE_UPDATED_KEY, it) }
+        }
     }
 
     private fun loadBottleTelemetry() {
-        try {
-            if (prefs.contains(BOTTLE_TEMP_KEY)) waterTempC.value = prefs.getInt(BOTTLE_TEMP_KEY, 0)
-            if (prefs.contains(BOTTLE_TDS_KEY)) tds.value = prefs.getInt(BOTTLE_TDS_KEY, 0)
-            if (prefs.contains(BOTTLE_BATTERY_KEY)) batteryPct.value = prefs.getInt(BOTTLE_BATTERY_KEY, 0)
-            if (prefs.contains(BOTTLE_VOLUME_KEY)) bottleVolumePct.value = prefs.getInt(BOTTLE_VOLUME_KEY, 0)
-            charging.value = prefs.getBoolean(BOTTLE_CHARGING_KEY, false)
-            if (prefs.contains(BOTTLE_UPDATED_KEY)) bottleLastUpdated.value = prefs.getLong(BOTTLE_UPDATED_KEY, 0)
-        } catch (_: Exception) {}
+        waterTempC.value = ThingsPrefs.getIntOrNull(prefs, BOTTLE_TEMP_KEY)
+        tds.value = ThingsPrefs.getIntOrNull(prefs, BOTTLE_TDS_KEY)
+        batteryPct.value = ThingsPrefs.getIntOrNull(prefs, BOTTLE_BATTERY_KEY)
+        bottleVolumePct.value = ThingsPrefs.getIntOrNull(prefs, BOTTLE_VOLUME_KEY)
+        charging.value = ThingsPrefs.getBoolean(prefs, BOTTLE_CHARGING_KEY, false)
+        bottleLastUpdated.value = ThingsPrefs.getLongOrNull(prefs, BOTTLE_UPDATED_KEY)
     }
 
     /** Drop cached readings so a newly paired bottle doesn't inherit the old one's numbers. */
@@ -206,25 +203,18 @@ object DeviceController {
         bottleVolumePct.value = null
         charging.value = false
         bottleLastUpdated.value = null
-        try {
-            prefs.edit {
-                remove(BOTTLE_TEMP_KEY)
-                remove(BOTTLE_TDS_KEY)
-                remove(BOTTLE_BATTERY_KEY)
-                remove(BOTTLE_VOLUME_KEY)
-                remove(BOTTLE_CHARGING_KEY)
-                remove(BOTTLE_UPDATED_KEY)
-            }
-        } catch (_: Exception) {}
+        ThingsPrefs.safeEdit(prefs, "clear bottle telemetry") {
+            remove(BOTTLE_TEMP_KEY)
+            remove(BOTTLE_TDS_KEY)
+            remove(BOTTLE_BATTERY_KEY)
+            remove(BOTTLE_VOLUME_KEY)
+            remove(BOTTLE_CHARGING_KEY)
+            remove(BOTTLE_UPDATED_KEY)
+        }
     }
 
-    /** A persisted value stored under the wrong type throws ClassCastException. */
-    internal fun savedAddress(key: String): String? =
-        try {
-            prefs.getString(key, null)
-        } catch (_: ClassCastException) {
-            null
-        }
+    /** Reads a persisted device address, recovering from wrong-typed values. */
+    internal fun savedAddress(key: String): String? = ThingsPrefs.getString(prefs, key)
 
     private fun refreshPaired() {
         bottlePaired.value = savedAddress(BOTTLE_ADDRESS_KEY) != null
@@ -246,7 +236,7 @@ object DeviceController {
     fun connectBottle(address: String) {
         // First-ever connect to this bottle = setup: run the registration handshake (blue LED +
         // button press). Reconnects to the already-remembered bottle skip straight to data sync.
-        val isNewDevice = prefs.getString(BOTTLE_ADDRESS_KEY, null) != address
+        val isNewDevice = savedAddress(BOTTLE_ADDRESS_KEY) != address
         saveDeviceAddress(BOTTLE_ADDRESS_KEY, address)
         bleManager.connect(address, register = isNewDevice)
     }
@@ -290,6 +280,7 @@ object DeviceController {
 
     /** Last-resort cleanup when the service is intentionally stopped. */
     fun closeManagers() {
+        if (!initialized) return
         bleManager.close()
         scaleBleManager.close()
     }
@@ -316,13 +307,16 @@ object DeviceController {
 
     // Remembered device addresses so the app silently reconnects to both devices on launch
     // instead of making the user scan and tap every time it is reopened.
-    private fun saveDeviceAddress(key: String, address: String) {
-        prefs.edit { putString(key, address) }
+    private fun saveDeviceAddress(
+        key: String,
+        address: String,
+    ) {
+        ThingsPrefs.safeEdit(prefs, "save device address '$key'") { putString(key, address) }
         refreshPaired()
     }
 
     private fun clearDeviceAddress(key: String) {
-        prefs.edit { remove(key) }
+        ThingsPrefs.safeEdit(prefs, "clear device address '$key'") { remove(key) }
         refreshPaired()
     }
 

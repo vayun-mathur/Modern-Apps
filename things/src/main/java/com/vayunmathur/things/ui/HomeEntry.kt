@@ -3,7 +3,6 @@ package com.vayunmathur.things.ui
 import androidx.compose.runtime.Composable
 import com.vayunmathur.things.platform.DeviceController
 import com.vayunmathur.things.platform.recalcScaleMetrics
-import com.vayunmathur.things.platform.requestScaleReset
 
 @Composable
 internal fun HomeEntry(
@@ -48,9 +47,7 @@ internal fun HomeEntry(
         },
         onForgetBottle = onForgetBottle,
         onForgetScale = onForgetScale,
-        onResetScale = { DeviceController.requestScaleReset() },
         onOpenDevices = onOpenDevices,
         onOpenResetConfirm = onOpenResetConfirm,
     )
 }
-

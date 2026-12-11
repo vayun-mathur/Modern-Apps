@@ -12,6 +12,8 @@ import android.bluetooth.le.ScanSettings
 import android.os.ParcelUuid
 import androidx.core.util.isNotEmpty
 import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.util.AppMessages
+import com.vayunmathur.things.R
 import java.util.UUID
 
 /**
@@ -40,35 +42,46 @@ internal fun ScaleBleManager.makeScanCallback(): ScanCallback =
             val name =
                 try {
                     result.device.name
-                } catch (_: SecurityException) {
+                } catch (e: SecurityException) {
+                    Log.status(ScaleBleManager.TAG, "scale onScanResult dropped: Bluetooth permission revoked", e)
                     return
                 }
             val maService = hasMaScaleServiceUuid(result)
             if (!isScaleName(name) && !maService) return
             val addr = result.device.address
-            result.scanRecord?.manufacturerSpecificData?.let { data ->
-                if (data.isNotEmpty()) {
-                    data.valueAt(0)?.let {
-                        manufacturerData[addr] = it
-                        Log.dev(
-                            ScaleBleManager.TAG,
-                            "scan $name company=0x${data.keyAt(0).toString(HEX_RADIX)} mfg=${it.toHex()} " +
-                                "category=${qnScaleCategory(it)} " +
-                                "encryptRes=${qnUsesResistanceEncrypt(qnScaleCategory(it), it)}",
-                        )
+            val mfgData =
+                result.scanRecord?.manufacturerSpecificData?.let { data ->
+                    if (data.isNotEmpty()) {
+                        data.valueAt(0)?.also {
+                            Log.dev(
+                                ScaleBleManager.TAG,
+                                "scan $name company=0x${data.keyAt(0).toString(HEX_RADIX)} mfg=${it.toHex()} " +
+                                    "category=${qnScaleCategory(it)} " +
+                                    "encryptRes=${qnUsesResistanceEncrypt(qnScaleCategory(it), it)}",
+                            )
+                        }
+                    } else {
+                        null
                     }
                 }
-            } ?: Log.dev(ScaleBleManager.TAG, "scan $name (no manufacturer data)")
-            if (DeviceController.scaleDevices.none { it.address == addr }) {
-                val displayName = name ?: if (maService) MaScaleProtocol.NAME_PREFIX else "Scale"
-                DeviceController.scaleDevices.add(ScaleBleManager.ScaleBleDevice(displayName, addr))
+            if (mfgData == null) {
+                Log.dev(ScaleBleManager.TAG, "scan $name (no manufacturer data)")
+            }
+            val displayName = name ?: if (maService) MaScaleProtocol.NAME_PREFIX else "Scale"
+            DeviceController.runOnMain {
+                if (mfgData != null) manufacturerData[addr] = mfgData
+                if (DeviceController.scaleDevices.none { it.address == addr }) {
+                    DeviceController.scaleDevices.add(ScaleBleManager.ScaleBleDevice(displayName, addr))
+                }
             }
         }
 
         override fun onScanFailed(errorCode: Int) {
+            Log.error(ScaleBleManager.TAG, "scale scan failed error=$errorCode")
             DeviceController.runOnMain {
                 stopScan()
                 DeviceController.scaleConnectionState.value = "Scan failed ($errorCode)"
+                AppMessages.show(DeviceController.appContext.getString(R.string.ble_scan_failed, errorCode))
             }
         }
     }
@@ -79,19 +92,24 @@ internal fun ScaleBleManager.makeWatchCallback(): ScanCallback =
             callbackType: Int,
             result: ScanResult,
         ) {
-            if (!result.device.address.equals(watchAddress, ignoreCase = true)) return
-            result.scanRecord?.manufacturerSpecificData?.let { data ->
-                if (data.isNotEmpty()) data.valueAt(0)?.let { manufacturerData[result.device.address] = it }
+            val device = result.device
+            val mfgData =
+                result.scanRecord?.manufacturerSpecificData?.let { data ->
+                    if (data.isNotEmpty()) data.valueAt(0) else null
+                }
+            DeviceController.runOnMain {
+                if (!device.address.equals(watchAddress, ignoreCase = true)) return@runOnMain
+                if (mfgData != null) manufacturerData[device.address] = mfgData
+                Log.dev(ScaleBleManager.TAG, "scale woke up; connecting")
+                stopWatch()
+                openGattFor(device)
             }
-            Log.dev(ScaleBleManager.TAG, "scale woke up; connecting")
-            stopWatch()
-            openGattFor(result.device)
         }
 
         override fun onScanFailed(errorCode: Int) {
             Log.error(ScaleBleManager.TAG, "watch scan failed error=$errorCode")
-            watchAddress = null
             DeviceController.runOnMain {
+                watchAddress = null
                 DeviceController.scaleConnectionState.value = "Scan failed ($errorCode)"
             }
         }
@@ -113,6 +131,7 @@ internal fun ScaleBleManager.startScanNow(scanCallback: ScanCallback) {
         // Permission revoked between the gate and the scan start.
         Log.error(ScaleBleManager.TAG, "startScan not permitted", e)
         DeviceController.scaleScanning.value = false
+        AppMessages.show(DeviceController.appContext.getString(R.string.ble_permission_required))
         return
     }
     DeviceController.scaleConnectionState.value = SCALE_SCANNING_STATE
@@ -124,6 +143,7 @@ internal fun ScaleBleManager.startScanNow(scanCallback: ScanCallback) {
 internal fun ScaleBleManager.stopScanNow(scanCallback: ScanCallback) {
     handler.removeCallbacks(scanTimeout)
     runCatching { scanner?.stopScan(scanCallback) }
+        .onFailure { Log.error(ScaleBleManager.TAG, "scale stopScan failed", it) }
     DeviceController.scaleScanning.value = false
 }
 
@@ -170,6 +190,7 @@ internal fun ScaleBleManager.stopWatchNow(watchCallback: ScanCallback) {
     if (watchAddress == null) return
     watchAddress = null
     runCatching { scanner?.stopScan(watchCallback) }
+        .onFailure { Log.error(ScaleBleManager.TAG, "scale stopWatch failed", it) }
 }
 
 @SuppressLint("MissingPermission")
@@ -195,25 +216,31 @@ internal fun ScaleBleManager.openGattNow(device: BluetoothDevice) {
     )
     DeviceController.scaleLink.value = DeviceController.LinkState.Connecting
     DeviceController.scaleConnectionState.value = "Connecting scale..."
-    gatt = try {
-        device.connectGatt(DeviceController.appContext, false, gattCallback, BluetoothDevice.TRANSPORT_LE)
-    } catch (e: SecurityException) {
-        Log.error(ScaleBleManager.TAG, "connectGatt not permitted", e)
-        DeviceController.scaleLink.value = DeviceController.LinkState.Waiting
-        DeviceController.scaleConnectionState.value = "Bluetooth permission required"
-        null
-    }
+    gatt =
+        try {
+            device.connectGatt(DeviceController.appContext, false, gattCallback, BluetoothDevice.TRANSPORT_LE)
+        } catch (e: SecurityException) {
+            Log.error(ScaleBleManager.TAG, "connectGatt not permitted", e)
+            DeviceController.scaleLink.value = DeviceController.LinkState.Waiting
+            DeviceController.scaleConnectionState.value = "Bluetooth permission required"
+            AppMessages.show(DeviceController.appContext.getString(R.string.ble_permission_required))
+            null
+        }
 }
 
 internal fun ScaleBleManager.closeGattNow() {
     handler.removeCallbacks(timeRetry)
     handler.removeCallbacks(sendStart)
+    handler.removeCallbacks(disconnectCleanupTimeout)
+    stopScan()
     stopWatch()
+    clearWriteQueues()
     gatt?.let {
         try {
             it.close()
-        } catch (_: SecurityException) {
-            // Permission revoked after connecting: the reference is dropped below anyway.
+        } catch (e: SecurityException) {
+            // Permission revoked after connecting: log and drop the reference below anyway.
+            Log.status(ScaleBleManager.TAG, "scale gatt close not permitted", e)
         }
         refreshCache(it)
     }

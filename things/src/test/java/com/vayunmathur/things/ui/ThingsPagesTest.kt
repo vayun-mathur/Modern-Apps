@@ -1,31 +1,38 @@
 package com.vayunmathur.things.ui
 
+import android.content.Context
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.things.R
-import com.vayunmathur.things.platform.BleManager
 import com.vayunmathur.things.platform.DeviceController.LinkState
-import com.vayunmathur.things.platform.ScaleBleManager
 import com.vayunmathur.things.platform.Sex
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import kotlin.test.Test
+import kotlin.test.assertTrue
 
 /** Home (bottle/scale cards, empty state), devices picker and permissions gate. */
 @RunWith(RobolectricTestRunner::class)
 class ThingsPagesTest {
-
     @get:Rule
     val composeRule = createComposeRule()
 
-    private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-    private fun str(id: Int, vararg a: Any): String = context.getString(id, *a)
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+
+    private fun str(
+        id: Int,
+        vararg a: Any,
+    ): String = context.getString(id, *a)
 
     private fun home(
         bottlePaired: Boolean = false,
@@ -35,15 +42,30 @@ class ThingsPagesTest {
     ) {
         composeRule.setContent {
             HomePage(
-                bottlePaired = bottlePaired, bottleLink = LinkState.Connected,
-                bottleConnectionState = "Connected", tempC = 22, tds = 45, batteryPct = 80,
-                charging = false, volumePct = 65, lastUpdatedMillis = null,
-                scalePaired = scalePaired, scaleLink = LinkState.Waiting,
-                scaleConnectionState = "Waiting", scaleUserSlot = 1, scaleSex = Sex.Male,
-                scaleAge = "30", scaleHeight = "175", scaleAthlete = false,
-                onScaleSexChange = {}, onScaleAgeChange = {}, onScaleHeightChange = {},
-                onScaleAthleteChange = {}, onForgetBottle = onForgetBottle, onForgetScale = {},
-                onResetScale = {}, onOpenDevices = onOpenDevices,
+                bottlePaired = bottlePaired,
+                bottleLink = LinkState.Connected,
+                bottleConnectionState = "Connected",
+                tempC = 22,
+                tds = 45,
+                batteryPct = 80,
+                charging = false,
+                volumePct = 65,
+                lastUpdatedMillis = null,
+                scalePaired = scalePaired,
+                scaleLink = LinkState.Waiting,
+                scaleConnectionState = "Waiting",
+                scaleUserSlot = 1,
+                scaleSex = Sex.Male,
+                scaleAge = "30",
+                scaleHeight = "175",
+                scaleAthlete = false,
+                onScaleSexChange = {},
+                onScaleAgeChange = {},
+                onScaleHeightChange = {},
+                onScaleAthleteChange = {},
+                onForgetBottle = onForgetBottle,
+                onForgetScale = {},
+                onOpenDevices = onOpenDevices,
             )
         }
     }
@@ -61,12 +83,34 @@ class ThingsPagesTest {
     fun homeBottleCardShowsTelemetryAndForget() {
         var forgot = false
         home(bottlePaired = true, onForgetBottle = { forgot = true })
-        composeRule.onNodeWithText(str(R.string.bottle_status)).assertIsDisplayed()
-        composeRule.onNodeWithText("Connected").assertIsDisplayed()
+        composeRule
+            .onNodeWithText(str(R.string.bottle_status))
+            .assertIsDisplayed()
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        composeRule
+            .onNodeWithText("Connected")
+            .assertIsDisplayed()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
         composeRule.onNodeWithText(str(R.string.percent, 80)).assertIsDisplayed()
         composeRule.onNodeWithText(str(R.string.percent, 65)).assertIsDisplayed()
         composeRule.onNodeWithText(str(R.string.forget_device)).performClick()
         assertTrue(forgot)
+    }
+
+    @Test
+    fun homeTopBarActionHasAddDeviceContentDescription() {
+        var opened = false
+        home(bottlePaired = true, onOpenDevices = { opened = true })
+        composeRule.onNodeWithContentDescription(str(R.string.add_device)).performClick()
+        assertTrue(opened)
+    }
+
+    @Test
+    @Config(qualifiers = "w1000dp-h800dp")
+    fun homeExpandedRendersBothCardsSideBySide() {
+        home(bottlePaired = true, scalePaired = true)
+        composeRule.onNodeWithText(str(R.string.bottle_status)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.scale_title)).assertIsDisplayed()
     }
 
     @Test
@@ -81,25 +125,50 @@ class ThingsPagesTest {
         var healthRequested = false
         composeRule.setContent {
             PermissionsPage(
-                bluetooth = PermissionState.Needed, healthConnect = PermissionState.Needed,
+                bluetooth = PermissionState.Needed,
+                healthConnect = PermissionState.Needed,
                 onRequestBluetooth = { bluetoothRequested = true },
                 onRequestHealthConnect = { healthRequested = true },
-                onResolveBluetooth = {}, onResolveHealthConnect = {},
+                onResolveBluetooth = {},
+                onResolveHealthConnect = {},
             )
         }
-        composeRule.onNodeWithText(str(R.string.permissions_title)).assertIsDisplayed()
+        composeRule
+            .onNodeWithText(str(R.string.permissions_title))
+            .assertIsDisplayed()
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
         composeRule.onNodeWithText(str(R.string.permission_bluetooth)).assertIsDisplayed()
         composeRule.onNodeWithText(str(R.string.permission_health_connect)).assertIsDisplayed()
         assertTrue(!bluetoothRequested && !healthRequested)
     }
 
     @Test
+    @Config(qualifiers = "w1000dp-h800dp")
+    fun permissionsExpandedRendersBothCards() {
+        composeRule.setContent {
+            PermissionsPage(
+                bluetooth = PermissionState.Needed,
+                healthConnect = PermissionState.Blocked,
+                onRequestBluetooth = {},
+                onRequestHealthConnect = {},
+                onResolveBluetooth = {},
+                onResolveHealthConnect = {},
+            )
+        }
+        composeRule.onNodeWithText(str(R.string.permission_bluetooth)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.permission_health_connect)).assertIsDisplayed()
+    }
+
+    @Test
     fun permissionsGrantedShowsGrantedState() {
         composeRule.setContent {
             PermissionsPage(
-                bluetooth = PermissionState.Granted, healthConnect = PermissionState.Granted,
-                onRequestBluetooth = {}, onRequestHealthConnect = {},
-                onResolveBluetooth = {}, onResolveHealthConnect = {},
+                bluetooth = PermissionState.Granted,
+                healthConnect = PermissionState.Granted,
+                onRequestBluetooth = {},
+                onRequestHealthConnect = {},
+                onResolveBluetooth = {},
+                onResolveHealthConnect = {},
             )
         }
         composeRule.onNodeWithText(str(R.string.permissions_title)).assertIsDisplayed()
@@ -111,10 +180,8 @@ class ThingsPagesTest {
         var scaleScan = false
         composeRule.setContent {
             DevicesPage(
-                scanning = false, discoveredDevices = emptyList(),
-                scaleScanning = false, scaleDevices = emptyList(),
-                onScanClick = { bottleScan = true }, onDeviceClick = {},
-                onScaleScanClick = { scaleScan = true }, onScaleDeviceClick = {},
+                onScanClick = { bottleScan = true },
+                onScaleScanClick = { scaleScan = true },
                 onNavigateBack = {},
             )
         }
@@ -125,21 +192,18 @@ class ThingsPagesTest {
     }
 
     @Test
-    fun devicesPageListsDiscoveredDevices() {
-        var picked: BleManager.BleDevice? = null
-        val device = BleManager.BleDevice("Smart Bottle", "AA:BB:CC:DD:EE:FF")
+    @Config(qualifiers = "w1000dp-h800dp")
+    fun devicesPageExpandedRendersBothActions() {
+        var scaleScan = false
         composeRule.setContent {
             DevicesPage(
-                scanning = true, discoveredDevices = listOf(device),
-                scaleScanning = false, scaleDevices = emptyList(),
-                onScanClick = {}, onDeviceClick = { picked = it },
-                onScaleScanClick = {}, onScaleDeviceClick = {},
+                onScanClick = {},
+                onScaleScanClick = { scaleScan = true },
                 onNavigateBack = {},
             )
         }
-        // Device rows appear in the picker dialog only after scanning starts;
-        // the page itself must render without crash in scanning state.
-        assertEquals(null, picked)
-        assertTrue(true)
+        composeRule.onNodeWithText(str(R.string.connect_new_bottle)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.connect_new_scale)).assertIsDisplayed().performClick()
+        assertTrue(scaleScan)
     }
 }

@@ -1,5 +1,6 @@
 package com.vayunmathur.things.ui
 
+import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -9,26 +10,30 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.things.R
-import com.vayunmathur.things.platform.BleManager
 import com.vayunmathur.things.platform.DeviceController.LinkState
-import com.vayunmathur.things.platform.ScaleBleManager
 import com.vayunmathur.things.platform.Sex
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
+import com.vayunmathur.things.ui.dialogs.DevicePickerDialog
+import com.vayunmathur.things.ui.dialogs.ResetScaleConfirmDialog
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import com.vayunmathur.library.ui.R as UiR
 
 /** Interaction coverage the first page pass did not reach: dialogs, inputs, blocked states. */
 @RunWith(RobolectricTestRunner::class)
 class ThingsPagesExtraTest {
-
     @get:Rule
     val composeRule = createComposeRule()
 
-    private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-    private fun str(id: Int, vararg a: Any): String = context.getString(id, *a)
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+
+    private fun str(
+        id: Int,
+        vararg a: Any,
+    ): String = context.getString(id, *a)
 
     private fun home(
         bottlePaired: Boolean = false,
@@ -43,13 +48,13 @@ class ThingsPagesExtraTest {
         onScaleAthleteChange: (Boolean) -> Unit = {},
         onForgetBottle: () -> Unit = {},
         onForgetScale: () -> Unit = {},
-        onResetScale: () -> Unit = {},
         onOpenDevices: () -> Unit = {},
         onOpenResetConfirm: () -> Unit = {},
     ) {
         composeRule.setContent {
             HomePage(
-                bottlePaired = bottlePaired, bottleLink = LinkState.Connected,
+                bottlePaired = bottlePaired,
+                bottleLink = LinkState.Connected,
                 bottleConnectionState = "Connected",
                 tempC = if (withData) 22 else null,
                 tds = if (withData) 45 else null,
@@ -57,14 +62,20 @@ class ThingsPagesExtraTest {
                 charging = charging,
                 volumePct = if (withData) 65 else null,
                 lastUpdatedMillis = lastUpdatedMillis,
-                scalePaired = scalePaired, scaleLink = LinkState.Waiting,
-                scaleConnectionState = "Waiting", scaleUserSlot = scaleUserSlot,
-                scaleSex = Sex.Male, scaleAge = "30", scaleHeight = "175", scaleAthlete = false,
-                onScaleSexChange = onScaleSexChange, onScaleAgeChange = onScaleAgeChange,
+                scalePaired = scalePaired,
+                scaleLink = LinkState.Waiting,
+                scaleConnectionState = "Waiting",
+                scaleUserSlot = scaleUserSlot,
+                scaleSex = Sex.Male,
+                scaleAge = "30",
+                scaleHeight = "175",
+                scaleAthlete = false,
+                onScaleSexChange = onScaleSexChange,
+                onScaleAgeChange = onScaleAgeChange,
                 onScaleHeightChange = onScaleHeightChange,
                 onScaleAthleteChange = onScaleAthleteChange,
-                onForgetBottle = onForgetBottle, onForgetScale = onForgetScale,
-                onResetScale = onResetScale,
+                onForgetBottle = onForgetBottle,
+                onForgetScale = onForgetScale,
                 onOpenDevices = onOpenDevices,
                 onOpenResetConfirm = onOpenResetConfirm,
             )
@@ -82,8 +93,10 @@ class ThingsPagesExtraTest {
         home(bottlePaired = true, charging = true, lastUpdatedMillis = 1_700_000_000_000L)
         composeRule.onNodeWithText(str(R.string.battery_charging, 80)).assertIsDisplayed()
         assertTrue(
-            composeRule.onAllNodesWithText("Updated", substring = true)
-                .fetchSemanticsNodes().isNotEmpty(),
+            composeRule
+                .onAllNodesWithText("Updated", substring = true)
+                .fetchSemanticsNodes()
+                .isNotEmpty(),
         )
     }
 
@@ -110,8 +123,10 @@ class ThingsPagesExtraTest {
         composeRule.onNodeWithText("175").performTextReplacement("182")
         assertEquals("182", height)
         // Tapping anywhere on the Athlete mode row toggles it.
-        composeRule.onNodeWithText(str(R.string.athlete))
-            .performScrollTo().performClick()
+        composeRule
+            .onNodeWithText(str(R.string.athlete))
+            .performScrollTo()
+            .performClick()
         assertEquals(true, athlete)
         composeRule.onNodeWithText(str(R.string.forget_device)).performScrollTo().performClick()
         assertTrue(forgotScale)
@@ -136,13 +151,13 @@ class ThingsPagesExtraTest {
     fun resetScaleConfirmDialogConfirms() {
         var resets = 0
         composeRule.setContent {
-            com.vayunmathur.things.ui.dialogs.ResetScaleConfirmDialog(
+            ResetScaleConfirmDialog(
                 onConfirm = { resets++ },
                 onDismiss = {},
             )
         }
         composeRule.onNodeWithText(str(R.string.scale_reset_title)).assertIsDisplayed()
-        composeRule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.reset)).performClick()
+        composeRule.onNodeWithText(str(UiR.string.reset)).performClick()
         assertEquals(1, resets)
     }
 
@@ -150,13 +165,10 @@ class ThingsPagesExtraTest {
     fun devicesPickerListsAndPicksBottle() {
         var scanned = false
         var opened = false
-        val device = BleManager.BleDevice("WaterH Bottle", "00:11:22:33:44:55")
         composeRule.setContent {
             DevicesPage(
-                scanning = true, discoveredDevices = listOf(device),
-                scaleScanning = false, scaleDevices = emptyList(),
-                onScanClick = { scanned = true }, onDeviceClick = {},
-                onScaleScanClick = {}, onScaleDeviceClick = {},
+                onScanClick = { scanned = true },
+                onScaleScanClick = {},
                 onNavigateBack = null,
                 onOpenBottlePicker = { opened = true },
             )
@@ -171,7 +183,7 @@ class ThingsPagesExtraTest {
     fun devicePickerDialogPicksBottle() {
         var picked: String? = null
         composeRule.setContent {
-            com.vayunmathur.things.ui.dialogs.DevicePickerDialog(
+            DevicePickerDialog(
                 searching = true,
                 entries = listOf("WaterH Bottle" to "00:11:22:33:44:55"),
                 onPick = { picked = it },
@@ -187,13 +199,10 @@ class ThingsPagesExtraTest {
     @Test
     fun devicesPickerListsAndPicksScaleAndDismisses() {
         var opened = false
-        val device = ScaleBleManager.ScaleBleDevice("QN-Scale", "00:11:22:33:44:66")
         composeRule.setContent {
             DevicesPage(
-                scanning = false, discoveredDevices = emptyList(),
-                scaleScanning = false, scaleDevices = listOf(device),
-                onScanClick = {}, onDeviceClick = {},
-                onScaleScanClick = {}, onScaleDeviceClick = {},
+                onScanClick = {},
+                onScaleScanClick = {},
                 onNavigateBack = {},
                 onOpenScalePicker = { opened = true },
             )
@@ -205,7 +214,7 @@ class ThingsPagesExtraTest {
     @Test
     fun devicesPickerSearchingAndEmptyStates() {
         composeRule.setContent {
-            com.vayunmathur.things.ui.dialogs.DevicePickerDialog(
+            DevicePickerDialog(
                 searching = true,
                 entries = emptyList(),
                 onPick = {},
@@ -213,7 +222,7 @@ class ThingsPagesExtraTest {
             )
         }
         composeRule.onNodeWithText(str(R.string.searching)).assertIsDisplayed()
-        composeRule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.cancel)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(UiR.string.cancel)).assertIsDisplayed()
     }
 
     @Test
@@ -222,16 +231,20 @@ class ThingsPagesExtraTest {
         var hcResolve = false
         composeRule.setContent {
             PermissionsPage(
-                bluetooth = PermissionState.Blocked, healthConnect = PermissionState.Blocked,
-                onRequestBluetooth = {}, onRequestHealthConnect = {},
+                bluetooth = PermissionState.Blocked,
+                healthConnect = PermissionState.Blocked,
+                onRequestBluetooth = {},
+                onRequestHealthConnect = {},
                 onResolveBluetooth = { btResolve = true },
                 onResolveHealthConnect = { hcResolve = true },
             )
         }
         assertEquals(
             2,
-            composeRule.onAllNodesWithText(str(R.string.permission_blocked))
-                .fetchSemanticsNodes().size,
+            composeRule
+                .onAllNodesWithText(str(R.string.permission_blocked))
+                .fetchSemanticsNodes()
+                .size,
         )
         val settings = composeRule.onAllNodesWithText(str(R.string.permission_open_settings))
         assertEquals(2, settings.fetchSemanticsNodes().size)
@@ -247,9 +260,12 @@ class ThingsPagesExtraTest {
         var hc = false
         composeRule.setContent {
             PermissionsPage(
-                bluetooth = PermissionState.Needed, healthConnect = PermissionState.Granted,
-                onRequestBluetooth = { bt = true }, onRequestHealthConnect = { hc = true },
-                onResolveBluetooth = {}, onResolveHealthConnect = {},
+                bluetooth = PermissionState.Needed,
+                healthConnect = PermissionState.Granted,
+                onRequestBluetooth = { bt = true },
+                onRequestHealthConnect = { hc = true },
+                onResolveBluetooth = {},
+                onResolveHealthConnect = {},
             )
         }
         composeRule.onNodeWithText(str(R.string.permission_grant)).performClick()

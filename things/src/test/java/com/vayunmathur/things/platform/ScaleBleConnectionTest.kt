@@ -14,6 +14,9 @@ import android.bluetooth.le.ScanResult
 import android.content.Context
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
@@ -21,14 +24,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 
 /** Scale scan/watch/connect/GATT-callback behaviour through the BLE shadows. */
 @RunWith(RobolectricTestRunner::class)
 class ScaleBleConnectionTest {
-
     private val context: Context get() = ApplicationProvider.getApplicationContext()
 
     private val adapter: BluetoothAdapter get() =
@@ -37,7 +36,8 @@ class ScaleBleConnectionTest {
     private fun manager(): ScaleBleManager {
         DeviceController.init(context)
         DeviceController.scaleDevices.clear()
-        DeviceController.devicePrefs.edit()
+        DeviceController.devicePrefs
+            .edit()
             .remove(DeviceController.SCALE_CATEGORY_KEY)
             .remove(DeviceController.SCALE_ENCRYPT_RES_KEY)
             .commit()
@@ -50,30 +50,42 @@ class ScaleBleConnectionTest {
     }
 
     private fun flush() = shadowOf(Looper.getMainLooper()).idle()
+
     private fun advance(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(ms, TimeUnit.MILLISECONDS)
 
     /** Builds a ScanRecord holding manufacturer data, via the framework's hidden parser. */
     private fun scanRecord(mfg: ByteArray?): ScanRecord? {
         if (mfg == null) return null
         val adv = ArrayList<Byte>()
-        adv.add(2); adv.add(0x01); adv.add(0x06) // flags
+        adv.add(2)
+        adv.add(0x01)
+        adv.add(0x06) // flags
         val fieldLen = 1 + 2 + mfg.size
-        adv.add(fieldLen.toByte()); adv.add(0xFF.toByte())
-        adv.add(0x34); adv.add(0x12) // company id 0x1234, little-endian
+        adv.add(fieldLen.toByte())
+        adv.add(0xFF.toByte())
+        adv.add(0x34)
+        adv.add(0x12) // company id 0x1234, little-endian
         mfg.forEach { adv.add(it) }
         val bytes = ByteArray(adv.size) { adv[it] }
         val parse = ScanRecord::class.java.getMethod("parseFromBytes", ByteArray::class.java)
         return parse.invoke(null, bytes) as ScanRecord
     }
 
-    private fun scanResult(name: String?, address: String, mfg: ByteArray? = null): ScanResult {
+    private fun scanResult(
+        name: String?,
+        address: String,
+        mfg: ByteArray? = null,
+    ): ScanResult {
         val device = adapter.getRemoteDevice(address)
         if (name != null) shadowOf(device).setName(name)
         @Suppress("DEPRECATION")
         return ScanResult(device, scanRecord(mfg), -50, 0L)
     }
 
-    private fun mfgData(categoryMarker: Int = MARKER_CAT_128_A, encrypt: Boolean = true): ByteArray {
+    private fun mfgData(
+        categoryMarker: Int = MARKER_CAT_128_A,
+        encrypt: Boolean = true,
+    ): ByteArray {
         val mfg = ByteArray(16)
         mfg[MFG_CATEGORY_INDEX] = categoryMarker.toByte()
         if (encrypt) mfg[MFG_ENCRYPT_FLAG_INDEX_VA] = 0b100.toByte()
@@ -177,11 +189,12 @@ class ScaleBleConnectionTest {
     ): BluetoothGattService {
         val svc = BluetoothGattService(uuid, BluetoothGattService.SERVICE_TYPE_PRIMARY)
         for ((charUuid, withCccd) in chars) {
-            val ch = BluetoothGattCharacteristic(
-                charUuid,
-                BluetoothGattCharacteristic.PROPERTY_NOTIFY,
-                0,
-            )
+            val ch =
+                BluetoothGattCharacteristic(
+                    charUuid,
+                    BluetoothGattCharacteristic.PROPERTY_NOTIFY,
+                    0,
+                )
             if (withCccd) {
                 ch.addDescriptor(
                     BluetoothGattDescriptor(
@@ -227,15 +240,16 @@ class ScaleBleConnectionTest {
         mgr.connect("00:11:22:33:44:55")
         val device = adapter.getRemoteDevice("00:11:22:33:44:55")
         val gatt = shadowOf(device).bluetoothGatts.single()
-        val svc = service(
-            ScaleBleManager.SERVICE_FFE0,
-            listOf(
-                ScaleBleManager.CHAR_FFE1 to true,
-                ScaleBleManager.CHAR_FFE2 to true,
-                ScaleBleManager.CHAR_FFE3 to false,
-                ScaleBleManager.CHAR_FFE4 to false,
-            ),
-        )
+        val svc =
+            service(
+                ScaleBleManager.SERVICE_FFE0,
+                listOf(
+                    ScaleBleManager.CHAR_FFE1 to true,
+                    ScaleBleManager.CHAR_FFE2 to true,
+                    ScaleBleManager.CHAR_FFE3 to false,
+                    ScaleBleManager.CHAR_FFE4 to false,
+                ),
+            )
         shadowOf(gatt).addDiscoverableService(svc)
         val cb = mgr.gattCallback
         cb.onConnectionStateChange(gatt, BluetoothGatt.GATT_SUCCESS, BluetoothProfile.STATE_CONNECTED)
@@ -246,8 +260,10 @@ class ScaleBleConnectionTest {
         assertEquals(ScaleBleManager.CHAR_FFE3, mgr.configChar)
         assertFalse(mgr.isHoltek)
         // Two descriptors were queued (FFE1 notify + FFE2 indicate); drain both.
-        val desc = svc.getCharacteristic(ScaleBleManager.CHAR_FFE1)
-            .getDescriptor(ScaleBleManager.CCCD_UUID)
+        val desc =
+            svc
+                .getCharacteristic(ScaleBleManager.CHAR_FFE1)
+                .getDescriptor(ScaleBleManager.CCCD_UUID)
         cb.onDescriptorWrite(gatt, desc, BluetoothGatt.GATT_SUCCESS)
         flush()
         cb.onDescriptorWrite(gatt, desc, BluetoothGatt.GATT_SUCCESS)
@@ -281,10 +297,11 @@ class ScaleBleConnectionTest {
         mgr.connect("00:11:22:33:44:55")
         val device = adapter.getRemoteDevice("00:11:22:33:44:55")
         val gatt = shadowOf(device).bluetoothGatts.single()
-        val svc = service(
-            ScaleBleManager.SERVICE_FFF0,
-            listOf(ScaleBleManager.CHAR_FFF1 to true, ScaleBleManager.CHAR_FFF2 to false),
-        )
+        val svc =
+            service(
+                ScaleBleManager.SERVICE_FFF0,
+                listOf(ScaleBleManager.CHAR_FFF1 to true, ScaleBleManager.CHAR_FFF2 to false),
+            )
         shadowOf(gatt).addDiscoverableService(svc)
         val cb = mgr.gattCallback
         gatt.discoverServices()
@@ -292,8 +309,10 @@ class ScaleBleConnectionTest {
         assertTrue(mgr.isHoltek)
         assertEquals(ScaleBleManager.CHAR_FFF2, mgr.configChar)
         assertEquals(ScaleBleManager.CHAR_FFF2, mgr.bleWriteChar)
-        val desc = svc.getCharacteristic(ScaleBleManager.CHAR_FFF1)
-            .getDescriptor(ScaleBleManager.CCCD_UUID)
+        val desc =
+            svc
+                .getCharacteristic(ScaleBleManager.CHAR_FFF1)
+                .getDescriptor(ScaleBleManager.CCCD_UUID)
         cb.onDescriptorWrite(gatt, desc, BluetoothGatt.GATT_SUCCESS)
         flush()
         assertEquals("Connected — step on scale", DeviceController.scaleConnectionState.value)
@@ -321,7 +340,9 @@ class ScaleBleConnectionTest {
         val gatt = shadowOf(device).bluetoothGatts.single()
         DeviceController.scaleDevices.add(ScaleBleManager.ScaleBleDevice("QN-Scale", "00:11:22:33:44:55"))
         mgr.gattCallback.onConnectionStateChange(
-            gatt, BluetoothGatt.GATT_SUCCESS, BluetoothProfile.STATE_DISCONNECTED,
+            gatt,
+            BluetoothGatt.GATT_SUCCESS,
+            BluetoothProfile.STATE_DISCONNECTED,
         )
         flush()
         assertEquals(DeviceController.LinkState.Waiting, DeviceController.scaleLink.value)
@@ -330,7 +351,9 @@ class ScaleBleConnectionTest {
         // Now disconnect intentionally and repeat: no watch is started.
         mgr.disconnect()
         mgr.gattCallback.onConnectionStateChange(
-            gatt, BluetoothGatt.GATT_SUCCESS, BluetoothProfile.STATE_DISCONNECTED,
+            gatt,
+            BluetoothGatt.GATT_SUCCESS,
+            BluetoothProfile.STATE_DISCONNECTED,
         )
         flush()
         assertEquals(null, mgr.watchAddress)
@@ -361,11 +384,19 @@ class ScaleBleConnectionTest {
         mgr.connect("00:11:22:33:44:66")
         val secondDev = adapter.getRemoteDevice("00:11:22:33:44:66")
         val secondGatt = shadowOf(secondDev).bluetoothGatts.last()
-        mgr.gattCallback.onConnectionStateChange(secondGatt, BluetoothGatt.GATT_SUCCESS, BluetoothProfile.STATE_CONNECTED)
+        mgr.gattCallback.onConnectionStateChange(
+            secondGatt,
+            BluetoothGatt.GATT_SUCCESS,
+            BluetoothProfile.STATE_CONNECTED,
+        )
         flush()
         assertEquals(DeviceController.LinkState.Connected, DeviceController.scaleLink.value)
 
-        mgr.gattCallback.onConnectionStateChange(firstGatt, BluetoothGatt.GATT_SUCCESS, BluetoothProfile.STATE_DISCONNECTED)
+        mgr.gattCallback.onConnectionStateChange(
+            firstGatt,
+            BluetoothGatt.GATT_SUCCESS,
+            BluetoothProfile.STATE_DISCONNECTED,
+        )
         flush()
         assertEquals(DeviceController.LinkState.Connected, DeviceController.scaleLink.value)
     }
@@ -376,5 +407,22 @@ class ScaleBleConnectionTest {
         assertEquals(0.0, decodeWeight(100, -1.0))
         assertEquals(0.0, decodeWeightByMultiplication(100, 0.0))
         assertEquals(0.0, BodyComposition.decodeWeight(100, 0.0))
+    }
+
+    @Test
+    fun `close stops active scan and disconnect timeout closes unresponsive scale gatt`() {
+        val mgr = manager()
+        mgr.startScan()
+        assertTrue(DeviceController.scaleScanning.value)
+        mgr.close()
+        assertFalse(DeviceController.scaleScanning.value)
+
+        mgr.connect("00:11:22:33:44:55")
+        flush()
+        assertEquals(DeviceController.LinkState.Connecting, DeviceController.scaleLink.value)
+        mgr.disconnect()
+        advance(2_500)
+        assertEquals(DeviceController.LinkState.Waiting, DeviceController.scaleLink.value)
+        assertEquals("Disconnected", DeviceController.scaleConnectionState.value)
     }
 }
