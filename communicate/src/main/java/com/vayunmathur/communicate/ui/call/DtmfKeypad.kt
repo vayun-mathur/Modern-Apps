@@ -9,6 +9,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Spacing
@@ -35,7 +39,12 @@ internal fun DtmfKeypad(onDigit: (String) -> Unit) {
                         onClick = { onDigit(digit) },
                         shape = CircleShape,
                         color = MaterialTheme.colorScheme.surfaceVariant,
-                        modifier = Modifier.size(56.dp),
+                        modifier = Modifier
+                            .size(56.dp)
+                            .semantics {
+                                role = Role.Button
+                                contentDescription = digit
+                            },
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Text(digit, style = MaterialTheme.typography.titleLarge)

@@ -1,6 +1,5 @@
 package com.vayunmathur.communicate.ui
 
-import android.Manifest
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,41 +9,30 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.vayunmathur.library.ui.EmptyState
+import com.vayunmathur.communicate.R
+import com.vayunmathur.communicate.data.CommunicateCallLogEntry
+import com.vayunmathur.communicate.data.CommunicateCallType
+import com.vayunmathur.communicate.domain.callDurationParts
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.IconCall
 import com.vayunmathur.library.ui.IconDelete
-import com.vayunmathur.library.ui.IconHistory
 import com.vayunmathur.library.ui.IconMoreVert
 import com.vayunmathur.library.ui.IconPerson
 import com.vayunmathur.library.ui.IconPersonAdd
 import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.ListItemDefaults
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.communicate.R
-import com.vayunmathur.communicate.data.CommunicateCallLogEntry
-import com.vayunmathur.communicate.data.CommunicateCallType
-import com.vayunmathur.communicate.data.CommunicateRepository
-import com.vayunmathur.communicate.data.deleteCallLog
-import com.vayunmathur.communicate.data.loadCallLogsMerged
-import com.vayunmathur.communicate.data.placeCall
-import com.vayunmathur.communicate.domain.callDurationParts
-import com.vayunmathur.library.util.AppMessages
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * Call-log list, stateless: rows only. Split out so screenshot previews can
@@ -61,17 +49,18 @@ fun CallLogsContent(
     onCall: (CommunicateCallLogEntry) -> Unit,
     onDelete: (CommunicateCallLogEntry) -> Unit,
 ) {
-    LazyColumn(
-        modifier = modifier
-            .fillMaxSize(),
-        contentPadding = PaddingValues(vertical = 8.dp),
-    ) {
-        items(entries, key = { it.id }) { entry ->
-            CallLogRow(
-                entry = entry,
-                onClick = { onCall(entry) },
-                onDelete = { onDelete(entry) },
-            )
+    DesktopMaxWidthContainer(modifier = modifier) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(vertical = 8.dp),
+        ) {
+            items(entries, key = { it.id }) { entry ->
+                CallLogRow(
+                    entry = entry,
+                    onClick = { onCall(entry) },
+                    onDelete = { onDelete(entry) },
+                )
+            }
         }
     }
 }
@@ -80,6 +69,7 @@ fun CallLogsContent(
 private fun CallLogRow(entry: CommunicateCallLogEntry, onClick: () -> Unit, onDelete: () -> Unit = {}) {
     val context = LocalContext.current
     val title = entry.displayName ?: entry.phoneNumber
+    val callBackLabel = stringResource(R.string.call_back, title)
     ListItem(
         content = {
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -113,7 +103,10 @@ private fun CallLogRow(entry: CommunicateCallLogEntry, onClick: () -> Unit, onDe
         leadingContent = { IconForCallType(entry.type) },
         trailingContent = {
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                com.vayunmathur.library.ui.IconButton(onClick = onClick) { IconCall() }
+                com.vayunmathur.library.ui.IconButton(
+                    onClick = onClick,
+                    modifier = Modifier.semantics { contentDescription = callBackLabel },
+                ) { IconCall() }
                 com.vayunmathur.library.ui.OverflowMenu(icon = { IconMoreVert() }) {
                     // The provider already resolved a cached name for anyone saved, and withheld calls
                     // arrive as a placeholder with no digits — neither can be turned into a contact.

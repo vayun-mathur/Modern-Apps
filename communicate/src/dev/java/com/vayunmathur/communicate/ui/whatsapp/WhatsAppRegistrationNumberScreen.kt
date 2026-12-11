@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -21,6 +22,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.communicate.data.whatsapp.registration.RegistrationHttpClient
+import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -39,8 +42,8 @@ fun WhatsAppRegistrationNumberScreen(
     val scope = rememberCoroutineScope()
     val client = remember { RegistrationHttpClient(context.applicationContext) }
 
-    var cc by remember { mutableStateOf("1") }
-    var number by remember { mutableStateOf("") }
+    var cc by rememberSaveable { mutableStateOf("1") }
+    var number by rememberSaveable { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<String?>(null) }
 
@@ -50,7 +53,10 @@ fun WhatsAppRegistrationNumberScreen(
         scope.launch {
             try {
                 block()
+            } catch (ce: CancellationException) {
+                throw ce
             } catch (expected: Throwable) {
+                Log.status("WhatsAppRegNumber", "Registration request failed", expected)
                 status = "Error: ${expected.message}"
             } finally {
                 busy = false

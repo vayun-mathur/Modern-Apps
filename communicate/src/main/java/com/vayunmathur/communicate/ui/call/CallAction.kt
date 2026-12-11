@@ -12,6 +12,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.MaterialTheme
@@ -36,7 +39,9 @@ internal fun CallAction(
             color = container,
             contentColor = content,
             // Both dimensions, so the circle cannot be squashed by the row's constraints.
-            modifier = Modifier.size(width = size.dp, height = size.dp),
+            modifier = Modifier
+                .size(width = size.dp, height = size.dp)
+                .semantics { role = Role.Button },
         ) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { icon(content) }
         }

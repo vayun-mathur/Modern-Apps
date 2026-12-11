@@ -16,6 +16,7 @@ import com.vayunmathur.communicate.data.markSimThreadRead
 import com.vayunmathur.communicate.data.markWhatsAppRead
 import com.vayunmathur.communicate.data.updateGoogleVoiceThread
 import com.vayunmathur.communicate.notifications.ConversationSpace
+import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.CancellationException
 
 /**
@@ -100,7 +101,8 @@ fun ConversationReadEffects(
                 CommunicateRepository.markSignalRead(context, remoteId, address, sigLastReadId)
             } catch (ce: CancellationException) {
                 throw ce
-            } catch (_: Exception) {
+            } catch (error: Exception) {
+                Log.status("ConversationReadEffects", "Failed marking Signal thread read", error)
                 sigLastReadId
             }
         }
@@ -122,8 +124,9 @@ fun ConversationReadEffects(
                 CommunicateRepository.markRcsRead(context, remoteId, address)
             } catch (ce: CancellationException) {
                 throw ce
-            } catch (_: Exception) {
+            } catch (error: Exception) {
                 // Best-effort local badge clear.
+                Log.status("ConversationReadEffects", "Failed marking RCS thread read", error)
             }
         }
     }

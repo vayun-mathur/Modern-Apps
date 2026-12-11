@@ -431,9 +431,19 @@ internal fun CommunicateRepository.phoneAccountHandleForSub(
     val tm = context.getSystemService(TelecomManager::class.java) ?: return null
     return try {
         tm.callCapablePhoneAccounts.firstOrNull { it.id == subscriptionId.toString() }
-    } catch (_: SecurityException) {
+    } catch (error: SecurityException) {
+        com.vayunmathur.library.log.Log.status(
+            "CommunicateRepository",
+            "Cannot read callCapablePhoneAccounts",
+            error,
+        )
         null
-    } catch (_: Exception) {
+    } catch (error: Exception) {
+        com.vayunmathur.library.log.Log.status(
+            "CommunicateRepository",
+            "Failed reading callCapablePhoneAccounts",
+            error,
+        )
         null
     }
 }
@@ -469,9 +479,11 @@ fun CommunicateRepository.voicemailNumber(context: Context, choice: LineChoice?)
     }
     return try {
         scoped.voiceMailNumber
-    } catch (_: SecurityException) {
+    } catch (error: SecurityException) {
+        com.vayunmathur.library.log.Log.status("CommunicateRepository", "Cannot read voicemail number", error)
         null
-    } catch (_: Exception) {
+    } catch (error: Exception) {
+        com.vayunmathur.library.log.Log.status("CommunicateRepository", "Failed reading voicemail number", error)
         null
     }?.takeIf { it.isNotBlank() }
 }

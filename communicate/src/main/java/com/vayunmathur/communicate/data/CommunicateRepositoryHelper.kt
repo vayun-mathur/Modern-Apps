@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.telecom.PhoneAccount
 import android.telecom.TelecomManager
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.ExternalIntents
 
 fun CommunicateRepository.placeCall(context: Context, number: String) {
@@ -27,17 +28,21 @@ fun CommunicateRepository.placeCall(context: Context, choice: LineChoice?, numbe
     if (context.hasPermission(Manifest.permission.CALL_PHONE)) {
         try {
             val telecomManager = context.getSystemService(TelecomManager::class.java)
-            val extras = Bundle()
-            val handle = (choice as? LineChoice.Sim)?.let { phoneAccountHandleForSub(context, it.subscriptionId) }
-                ?: telecomManager.getDefaultOutgoingPhoneAccount(PhoneAccount.SCHEME_TEL)
-            handle?.let { extras.putParcelable(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, it) }
-            telecomManager.placeCall(uri, extras)
-            return
-        } catch (_: SecurityException) {
+            if (telecomManager != null) {
+                val extras = Bundle()
+                val handle = (choice as? LineChoice.Sim)?.let { phoneAccountHandleForSub(context, it.subscriptionId) }
+                    ?: telecomManager.getDefaultOutgoingPhoneAccount(PhoneAccount.SCHEME_TEL)
+                handle?.let { extras.putParcelable(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, it) }
+                telecomManager.placeCall(uri, extras)
+                return
+            }
+        } catch (error: SecurityException) {
             // CALL_PHONE was revoked between the check above and the call:
             // fall through to ACTION_DIAL below.
-        } catch (_: Exception) {
+            Log.status("CommunicateRepository", "Telecom placeCall denied; falling back to ACTION_DIAL", error)
+        } catch (error: Exception) {
             // Fall through to ACTION_DIAL below.
+            Log.status("CommunicateRepository", "Telecom placeCall failed; falling back to ACTION_DIAL", error)
         }
     }
     ExternalIntents.launch(context, Intent(Intent.ACTION_DIAL, uri))

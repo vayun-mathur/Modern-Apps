@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,7 +67,7 @@ fun RcsGroupMembersScreen(
     val memberAddFailedMessage = stringResource(R.string.rcs_member_add_failed)
     val scope = rememberCoroutineScope()
     var refresh by remember { mutableIntStateOf(0) }
-    var newMember by remember { androidx.compose.runtime.mutableStateOf("") }
+    var newMember by rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
     val members by produceState<List<String>>(initialValue = emptyList(), conversationId, refresh) {
         value = withContext(Dispatchers.IO) {
             if (!RcsFeature.enabled) return@withContext emptyList()

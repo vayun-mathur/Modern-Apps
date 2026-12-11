@@ -11,13 +11,14 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import com.vayunmathur.communicate.R
 import com.vayunmathur.library.ui.IconButton
@@ -39,9 +40,10 @@ fun PollComposerDialog(
     onDismiss: () -> Unit,
     onCreate: (question: String, options: List<String>) -> Unit,
 ) {
-    var question by remember { mutableStateOf("") }
-    val options = remember { mutableStateListOf("", "") }
+    var question by rememberSaveable { mutableStateOf("") }
+    var options by rememberSaveable { mutableStateOf(listOf("", "")) }
     val usable = question.isNotBlank() && options.count { it.isNotBlank() } >= MIN_OPTIONS
+    val removeOptionLabel = stringResource(com.vayunmathur.library.ui.R.string.delete)
 
     com.vayunmathur.library.ui.AlertDialog(
         onDismissRequest = onDismiss,
@@ -70,7 +72,9 @@ fun PollComposerDialog(
                     ) {
                         OutlinedTextField(
                             value = value,
-                            onValueChange = { options[index] = it },
+                            onValueChange = { updated ->
+                                options = options.toMutableList().apply { this[index] = updated }
+                            },
                             label = { Text(stringResource(R.string.poll_option, index + 1)) },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(
@@ -80,12 +84,15 @@ fun PollComposerDialog(
                         )
                         // Never below two: a poll with one choice is not a poll.
                         if (options.size > MIN_OPTIONS) {
-                            IconButton(onClick = { options.removeAt(index) }) { IconClose() }
+                            IconButton(
+                                onClick = { options = options.toMutableList().apply { removeAt(index) } },
+                                modifier = Modifier.semantics { contentDescription = removeOptionLabel },
+                            ) { IconClose() }
                         }
                     }
                 }
                 if (options.size < MAX_OPTIONS) {
-                    TextButton(onClick = { options.add("") }) {
+                    TextButton(onClick = { options = options + "" }) {
                         Text(stringResource(R.string.poll_add_option))
                     }
                 }

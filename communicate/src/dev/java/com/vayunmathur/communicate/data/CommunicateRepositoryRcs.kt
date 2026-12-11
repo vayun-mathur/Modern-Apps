@@ -20,6 +20,7 @@ import com.vayunmathur.communicate.data.rcs.buildRevokeBody
 import com.vayunmathur.communicate.data.rcs.cacheInboundRcsWithImdn
 import com.vayunmathur.communicate.data.rcs.chunkLargeMessage
 import com.vayunmathur.communicate.data.rcs.sendRcsDisplayReports
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.AppMessages
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
@@ -148,7 +149,8 @@ suspend fun CommunicateRepository.sendRcsMessage(
         hasRcsE2eGroup(context, recipient)
     } catch (ce: CancellationException) {
         throw ce
-    } catch (_: Exception) {
+    } catch (error: Exception) {
+        Log.status("CommunicateRepositoryRcs", "Failed checking RCS E2EE group state", error)
         return@withContext RcsSendResult.Failed
     }
     if (isEncrypted) {
@@ -160,7 +162,8 @@ suspend fun CommunicateRepository.sendRcsMessage(
             }
         } catch (ce: CancellationException) {
             throw ce
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            Log.status("CommunicateRepositoryRcs", "Encrypted RCS send failed", error)
             RcsSendResult.Failed
         }
     }
@@ -175,7 +178,8 @@ suspend fun CommunicateRepository.sendRcsMessage(
         return@withContext sendRcsPager(context, recipient, body, fromOutbox)
     } catch (ce: CancellationException) {
         throw ce
-    } catch (_: Exception) {
+    } catch (error: Exception) {
+        Log.status("CommunicateRepositoryRcs", "RCS send failed; falling back to SMS", error)
         RcsSendResult.FallbackSms
     }
 }

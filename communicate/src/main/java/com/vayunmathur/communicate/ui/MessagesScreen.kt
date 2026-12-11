@@ -13,6 +13,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.communicate.R
 import com.vayunmathur.communicate.data.CommunicateRepository
@@ -37,9 +39,12 @@ fun MessagesScreen(
     onOpenAccounts: () -> Unit,
     onNewMessage: () -> Unit = {},
     onDeleteConversationRequest: (SmsThread) -> Unit = {},
+    selectedThreadId: Long? = null,
     viewModel: CommunicateViewModel? = null,
 ) {
     val context = LocalContext.current
+    val accountsLabel = stringResource(R.string.accounts_title)
+    val newMessageLabel = stringResource(R.string.new_message)
     // #735: PermissionGate reads checkSelfPermission during composition with no
     // resume trigger, so granting SMS from Settings never recomposes the gate
     // (stuck on empty state until restart). resumeRevision forces the gate to
@@ -51,13 +56,19 @@ fun MessagesScreen(
         title = stringResource(R.string.messages_title),
         isRefreshing = isRefreshing,
         actions = {
-            IconButton(onClick = onOpenAccounts) { IconPerson() }
+            IconButton(
+                onClick = onOpenAccounts,
+                modifier = Modifier.semantics { contentDescription = accountsLabel },
+            ) { IconPerson() }
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = {
-                // Open the contact picker dialog route to choose a recipient + line.
-                onNewMessage()
-            }) {
+            FloatingActionButton(
+                onClick = {
+                    // Open the contact picker dialog route to choose a recipient + line.
+                    onNewMessage()
+                },
+                modifier = Modifier.semantics { contentDescription = newMessageLabel },
+            ) {
                 IconAdd()
             }
         },
@@ -134,6 +145,7 @@ fun MessagesScreen(
                         MessagesListContent(
                             threads = rows,
                             modifier = Modifier.padding(padding),
+                            selectedThreadId = selectedThreadId,
                             onOpenThread = onOpenThread,
                             onDeleteThread = onDeleteConversationRequest,
                         )

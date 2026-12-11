@@ -16,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -31,6 +32,7 @@ import com.vayunmathur.communicate.data.findContactName
 import com.vayunmathur.communicate.data.isUnknownContact
 import com.vayunmathur.communicate.data.sendMessage
 import com.vayunmathur.communicate.data.shareContact
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.util.AppMessages
 import kotlinx.coroutines.Dispatchers
@@ -60,6 +62,8 @@ fun ConversationScreen(
     val contactShareFailedMessage = stringResource(R.string.contact_share_failed)
     val conversationTitleLabel = stringResource(R.string.conversation_title)
     val gvSendFailedMessage = stringResource(R.string.gv_send_failed)
+    val sendFailedMessage = stringResource(R.string.send_failed)
+    val pickerUnavailableMessage = stringResource(R.string.picker_unavailable)
     val scope = rememberCoroutineScope()
     // Contextual notification ask (todo/files pattern: system request only at first
     // use, never on first frame): after the first successful send the user has shown
@@ -81,41 +85,37 @@ fun ConversationScreen(
     LaunchedEffect(notificationsAskRequested) {
         if (!notificationsAskRequested) return@LaunchedEffect
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val prefs = context.getSharedPreferences(
-                "communicate_notifications", Context.MODE_PRIVATE,
-            )
-            if (!prefs.getBoolean("has_asked_notifications", false)) {
-                prefs.edit().putBoolean("has_asked_notifications", true).apply()
-                if (ContextCompat.checkSelfPermission(
-                        context, Manifest.permission.POST_NOTIFICATIONS,
-                    ) != PackageManager.PERMISSION_GRANTED
-                ) {
-                    runCatching {
-                        notificationsLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    }
+            val alreadyAsked = runCatching {
+                val prefs = context.getSharedPreferences(
+                    "communicate_notifications", Context.MODE_PRIVATE,
+                )
+                val asked = prefs.getBoolean("has_asked_notifications", false)
+                if (!asked) prefs.edit().putBoolean("has_asked_notifications", true).apply()
+                asked
+            }.getOrDefault(false)
+            if (!alreadyAsked && ContextCompat.checkSelfPermission(
+                    context, Manifest.permission.POST_NOTIFICATIONS,
+                ) != PackageManager.PERMISSION_GRANTED
+            ) {
+                runCatching {
+                    notificationsLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
             }
         }
     }
-    var draft by remember(threadId, initialDraft) { mutableStateOf(initialDraft) }
-    var selectedAttachments by remember(threadId, initialAttachmentUris) {
-        mutableStateOf(
-            initialAttachmentUris.mapNotNull { uriString ->
-                runCatching {
-                    val uri = android.net.Uri.parse(uriString)
-                    runCatching {
-                        context.contentResolver.takePersistableUriPermission(
-                            uri, Intent.FLAG_GRANT_READ_URI_PERMISSION,
-                        )
-                    }
-                    CommunicateAttachment(
-                        contentUri = uriString,
-                        mimeType = context.contentResolver.getType(uri) ?: "application/octet-stream",
-                        fileName = displayNameOf(context, uri),
-                    )
-                }.getOrNull()
-            },
-        )
+    var draft by rememberSaveable(threadId, initialDraft) { mutableStateOf(initialDraft) }
+    var selectedAttachmentUris by rememberSaveable(threadId, initialAttachmentUris) {
+        mutableStateOf(initialAttachmentUris)
+    }
+    val selectedAttachments by produceState(
+        initialValue = emptyList<CommunicateAttachment>(),
+        selectedAttachmentUris,
+    ) {
+        value = if (selectedAttachmentUris.isEmpty()) {
+            emptyList()
+        } else {
+            withContext(Dispatchers.IO) { resolveAttachments(context, selectedAttachmentUris) }
+        }
     }
     // Bumped after a send to re-fetch the thread.
     var refresh by remember(threadId) { mutableIntStateOf(0) }
@@ -156,16 +156,7 @@ fun ConversationScreen(
     }
 
     val attachmentPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        selectedAttachments = uris.map { uri ->
-            runCatching {
-                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            CommunicateAttachment(
-                contentUri = uri.toString(),
-                mimeType = context.contentResolver.getType(uri) ?: "application/octet-stream",
-                fileName = displayNameOf(context, uri),
-            )
-        }
+        selectedAttachmentUris = uris.map { it.toString() }
     }
     val thread = remember(threadId, address, line, remoteId, isGroup, participants, groupTitle) {
         SmsThread(
@@ -267,25 +258,41 @@ fun ConversationScreen(
                 attachments = selectedAttachments,
                 // Media and documents both: every line's send path already accepts an arbitrary content type,
                 // only this filter was stopping documents from being picked.
-                onAttachMedia = { attachmentPicker.launch(arrayOf("image/*", "video/*")) },
-                onAttachFile = { attachmentPicker.launch(arrayOf("*/*")) },
+                onAttachMedia = {
+                    runCatching { attachmentPicker.launch(arrayOf("image/*", "video/*")) }.onFailure { error ->
+                        Log.status("ConversationScreen", "Media picker unavailable", error)
+                        AppMessages.show(pickerUnavailableMessage)
+                    }
+                },
+                onAttachFile = {
+                    runCatching { attachmentPicker.launch(arrayOf("*/*")) }.onFailure { error ->
+                        Log.status("ConversationScreen", "File picker unavailable", error)
+                        AppMessages.show(pickerUnavailableMessage)
+                    }
+                },
                 onCreatePoll = if (CommunicateRepository.canSendPoll(line)) {
                     onOpenPollComposer
                 } else {
                     null
                 },
                 onShareContact = if (CommunicateRepository.canShareContact(line)) {
-                    { contactPicker.launch(null) }
+                    {
+                        runCatching { contactPicker.launch(null) }.onFailure { error ->
+                            Log.status("ConversationScreen", "Contact picker unavailable", error)
+                            AppMessages.show(pickerUnavailableMessage)
+                        }
+                    }
                 } else {
                     null
                 },
                 onRemoveAttachment = { attachment ->
-                    selectedAttachments = selectedAttachments.filterNot { it.contentUri == attachment.contentUri }
+                    selectedAttachmentUris = selectedAttachmentUris.filterNot { it == attachment.contentUri }
                 },
                 onSend = {
                     if (isSending) return@ComposeSmsRow
                     val text = draft.trim()
                     val sentDraft = draft
+                    val sentUris = selectedAttachmentUris
                     val attachments = selectedAttachments
                     if (text.isEmpty() && attachments.isEmpty()) return@ComposeSmsRow
                     // Keep the draft and attachments in place until the send
@@ -308,12 +315,14 @@ fun ConversationScreen(
                                 // Clear only what was sent; anything the user
                                 // typed or attached while sending survives.
                                 if (draft == sentDraft) draft = ""
-                                if (selectedAttachments == attachments) {
-                                    selectedAttachments = emptyList()
+                                if (selectedAttachmentUris == sentUris) {
+                                    selectedAttachmentUris = emptyList()
                                 }
                                 refresh++
                             } else {
-                                AppMessages.show(gvSendFailedMessage)
+                                AppMessages.show(
+                                    if (line == CommunicateLine.GoogleVoice) gvSendFailedMessage else sendFailedMessage,
+                                )
                             }
                         } finally {
                             isSending = false

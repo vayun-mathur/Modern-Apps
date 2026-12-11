@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -32,16 +33,20 @@ import kotlinx.coroutines.withContext
 fun DialerScreen() {
     val context = LocalContext.current
     val lineChoices = rememberLineChoices()
-    var selectedLine by remember { mutableStateOf<LineChoice?>(null) }
-    var userSelectedLine by remember { mutableStateOf(false) }
+    var selectedLineKey by rememberSaveable { mutableStateOf<String?>(null) }
+    var userSelectedLine by rememberSaveable { mutableStateOf(false) }
+    val selectedLine = remember(lineChoices, selectedLineKey) {
+        lineChoices.firstOrNull { lineChoiceKey(it) == selectedLineKey }
+    }
 
-    LaunchedEffect(lineChoices) {
+    LaunchedEffect(lineChoices, selectedLineKey) {
         val current = selectedLine
         if (current == null || current !in lineChoices) {
-            selectedLine = lineChoices.firstOrNull { it is LineChoice.GoogleVoice } ?: lineChoices.firstOrNull()
+            val fallback = lineChoices.firstOrNull { it is LineChoice.GoogleVoice } ?: lineChoices.firstOrNull()
+            selectedLineKey = fallback?.let(::lineChoiceKey)
             userSelectedLine = false
         } else if (!userSelectedLine && lineChoices.any { it is LineChoice.GoogleVoice }) {
-            selectedLine = lineChoices.first { it is LineChoice.GoogleVoice }
+            selectedLineKey = lineChoiceKey(lineChoices.first { it is LineChoice.GoogleVoice })
         }
     }
 
@@ -65,7 +70,7 @@ fun DialerScreen() {
                     choices = lineChoices,
                     selected = sel,
                     onSelect = {
-                        selectedLine = it
+                        selectedLineKey = lineChoiceKey(it)
                         userSelectedLine = true
                     },
                     modifier = Modifier.padding(end = 8.dp),
@@ -104,4 +109,12 @@ fun DialerScreen() {
             }
         }
     }
+}
+
+private fun lineChoiceKey(choice: LineChoice): String = when (choice) {
+    is LineChoice.Sim -> "sim:${choice.subscriptionId}"
+    LineChoice.GoogleVoice -> "gv"
+    LineChoice.WhatsApp -> "wa"
+    LineChoice.Signal -> "signal"
+    LineChoice.Rcs -> "rcs"
 }

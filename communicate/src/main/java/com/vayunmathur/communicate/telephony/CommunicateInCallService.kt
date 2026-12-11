@@ -14,8 +14,15 @@ import com.vayunmathur.communicate.R
 import com.vayunmathur.communicate.data.CommunicateRepository
 import com.vayunmathur.communicate.data.findContactName
 import com.vayunmathur.communicate.notifications.setCallFullScreenIntent
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.deleteNotificationChannel
 import com.vayunmathur.library.util.ensureNotificationChannel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * In-call bridge for carrier/SIM calls.
@@ -29,6 +36,8 @@ import com.vayunmathur.library.util.ensureNotificationChannel
  * the call it is waiting behind end.
  */
 class CommunicateInCallService : InCallService() {
+
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val ringController by lazy {
         SimRingController(CallRinger.asIncomingRinger(this)) { LiveCalls.otherThan(RingLine.Sim) }
@@ -101,6 +110,7 @@ class CommunicateInCallService : InCallService() {
     }
 
     override fun onDestroy() {
+        serviceScope.cancel()
         ringController.release()
         LiveCalls.simCallLive = false
         super.onDestroy()
@@ -152,11 +162,15 @@ class CommunicateInCallService : InCallService() {
 
     /** Tapping the call notification opens the call screen rather than the message list. */
     private fun bringCallScreenForward() {
-        startActivity(
-            Intent(this, MainActivity::class.java).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            },
-        )
+        runCatching {
+            startActivity(
+                Intent(this, MainActivity::class.java).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                },
+            )
+        }.onFailure { error ->
+            Log.status(TAG, "Failed to bring call screen forward", error)
+        }
     }
 
     private fun showNotification(call: Call, incoming: Boolean) {
@@ -245,15 +259,29 @@ class CommunicateInCallService : InCallService() {
     )
 
     /**
-     * Memoised because the notification is rebuilt on every state and details change, and the
-     * lookup is a synchronous provider query on the main thread.
+     * Returns the cached contact name immediately (falling back to [number]) and resolves
+     * uncached numbers asynchronously on [Dispatchers.IO] so the main thread never blocks on
+     * a Contacts provider query. Once resolved, refreshes the active call notification.
      */
     private fun callerLabel(number: String): String {
-        if (number != lookedUpNumber) {
-            lookedUpNumber = number
-            lookedUpName = CommunicateRepository.findContactName(this, number)
+        if (number.isBlank()) return number
+        if (number == lookedUpNumber) return lookedUpName ?: number
+        lookedUpNumber = number
+        lookedUpName = null
+        val appContext = applicationContext
+        serviceScope.launch {
+            val resolved = CommunicateRepository.findContactName(appContext, number)
+            if (resolved != null && lookedUpNumber == number) {
+                lookedUpName = resolved
+                withContext(Dispatchers.Main) {
+                    val active = currentCall
+                    if (active != null && active.details.handle?.schemeSpecificPart.orEmpty() == number) {
+                        showOrClearNotification(active)
+                    }
+                }
+            }
         }
-        return lookedUpName ?: number
+        return number
     }
 
     private fun clearNotification() {
@@ -278,6 +306,7 @@ class CommunicateInCallService : InCallService() {
 
     /** Notification channel ids for the Telecom in-call service. */
     companion object {
+        private const val TAG = "CommunicateInCallService"
         // Retired pre-CallStyle channel: the system keeps an existing channel's sound, so silencing
         // it in place would never take effect — the renamed channel below replaces it and this deletes it.
         private const val LEGACY_CHANNEL_ID = "regular_calls"

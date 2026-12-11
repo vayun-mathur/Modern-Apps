@@ -10,6 +10,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.vayunmathur.communicate.notifications.ConversationSpace
 import com.vayunmathur.communicate.notifications.ConversationTarget
+import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -48,7 +49,8 @@ class CommunicateViewModel(application: Application) : AndroidViewModel(applicat
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Throwable) {
+            } catch (error: Throwable) {
+                Log.error("CommunicateViewModel", "Initial thread preload failed", error)
                 if (_threads.value == null) _threads.value = emptyList()
             } finally {
                 _hasLoaded.value = true

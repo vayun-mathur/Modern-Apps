@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.telecom.PhoneAccount
 import android.telecom.PhoneAccountHandle
 import android.telecom.TelecomManager
+import com.vayunmathur.library.log.Log
 
 /**
  * Registers Google Voice as a **self-managed** [PhoneAccount] so the OS treats it like another
@@ -48,9 +49,10 @@ object GoogleVoiceTelecom {
         val uri = Uri.fromParts(PhoneAccount.SCHEME_TEL, number, null)
         try {
             tm.placeCall(uri, extras)
-        } catch (_: SecurityException) {
+        } catch (error: SecurityException) {
             // Self-managed account not registered yet or CALL_PHONE revoked:
             // the Telecom bind simply does not happen.
+            Log.status("GoogleVoiceTelecom", "Telecom placeCall denied for Google Voice", error)
         }
     }
 

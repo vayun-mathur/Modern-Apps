@@ -10,6 +10,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -48,6 +52,7 @@ internal fun CallHeader(state: InAppCallState, showMonogram: Boolean) {
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         textAlign = TextAlign.Center,
+        modifier = Modifier.semantics { heading() },
     )
     Spacer(Modifier.height(Spacing.sm))
     Text(
@@ -57,6 +62,7 @@ internal fun CallHeader(state: InAppCallState, showMonogram: Boolean) {
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         textAlign = TextAlign.Center,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
     )
     if (state.phase == InAppCallPhase.Active && state.connectedAtMs > 0L) {
         Spacer(Modifier.height(Spacing.xs))

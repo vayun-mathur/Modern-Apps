@@ -56,7 +56,7 @@ object DeepLinks {
         // seed the composer from the share extras when they are present.
         fromConversationExtras(intent)?.let { conversation ->
             return conversation.copy(
-                body = intent.getStringExtra(Intent.EXTRA_TEXT) ?: conversation.body,
+                body = sanitizeBody(intent.getStringExtra(Intent.EXTRA_TEXT) ?: conversation.body),
                 sharedAttachmentUris = sharedAttachmentUris(intent),
             )
         }
@@ -66,7 +66,7 @@ object DeepLinks {
             ?.let(::fromWearThreadKey)
             ?.let { return it }
         if (intent.action == Intent.ACTION_SEND || intent.action == Intent.ACTION_SEND_MULTIPLE) {
-            val body = intent.getStringExtra(Intent.EXTRA_TEXT)
+            val body = sanitizeBody(intent.getStringExtra(Intent.EXTRA_TEXT))
             val uris = sharedAttachmentUris(intent)
             // Direct Share without the shortcut's own extras: the chooser only
             // guarantees EXTRA_SHORTCUT_ID (`<line>:<remoteId|threadId|address>`,
@@ -78,8 +78,11 @@ object DeepLinks {
         }
         val data = intent.data ?: return null
         return when (intent.action) {
-            Intent.ACTION_VIEW, Intent.ACTION_SENDTO, Intent.ACTION_DIAL, Intent.ACTION_CALL ->
-                fromUri(data, intent.getStringExtra(Intent.EXTRA_TEXT) ?: intent.getStringExtra("sms_body"))
+            Intent.ACTION_VIEW, Intent.ACTION_SENDTO, Intent.ACTION_DIAL, Intent.ACTION_CALL -> {
+                val rawBody = intent.getStringExtra(Intent.EXTRA_TEXT)
+                    ?: intent.getStringExtra("sms_body")
+                fromUri(data, sanitizeBody(rawBody))
+            }
             else -> null
         }
     }
@@ -99,7 +102,7 @@ object DeepLinks {
             }
             else -> emptyList()
         }
-        raw.filter(::isSafeSharedUri).map { it.toString() }
+        raw.filter(::isSafeSharedUri).take(MAX_SHARED_URIS).map { it.toString() }
     }.getOrDefault(emptyList())
 
     /**
@@ -205,8 +208,15 @@ object DeepLinks {
     /** `sms:+1555…?body=hi` keeps the number in the opaque part or the path depending on the sender. */
     private fun addressOf(opaque: String?, path: String?): String? {
         val raw = opaque ?: path
-        return raw?.substringBefore('?')?.trim()?.takeIf { it.isNotEmpty() }
+        return raw?.substringBefore('?')
+            ?.filterNot { it == '\r' || it == '\n' || it == '\u0000' }
+            ?.trim()
+            ?.take(MAX_ADDRESS_CHARS)
+            ?.takeIf { it.isNotEmpty() }
     }
+
+    private fun sanitizeBody(raw: String?): String? =
+        raw?.filterNot { it == '\u0000' }?.take(MAX_BODY_CHARS)
 
     /** `wa.me/15551234567` puts it in the path; `api.whatsapp.com/send?phone=` in a query parameter. */
     private fun whatsAppNumber(path: String?, query: (String) -> String?): String? {
@@ -232,4 +242,7 @@ object DeepLinks {
 
     private val SMS_SCHEMES = setOf("sms", "smsto", "mms", "mmsto")
     private const val OWN_FILE_PROVIDER_AUTHORITY = "com.vayunmathur.communicate.mmsfileprovider"
+    private const val MAX_ADDRESS_CHARS = 256
+    private const val MAX_BODY_CHARS = 16_384
+    private const val MAX_SHARED_URIS = 20
 }

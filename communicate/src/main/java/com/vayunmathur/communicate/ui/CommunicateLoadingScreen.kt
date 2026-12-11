@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.vayunmathur.communicate.R
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.FloatingActionButton
@@ -26,15 +28,23 @@ fun CommunicateLoadingScreen(
     onOpenAccounts: () -> Unit = {},
     onNewMessage: () -> Unit = {},
 ) {
+    val accountsLabel = stringResource(R.string.accounts_title)
+    val newMessageLabel = stringResource(R.string.new_message)
     AppScaffold(
         title = stringResource(R.string.messages_title),
         isRefreshing = true,
         refreshEnabled = false,
         actions = {
-            IconButton(onClick = onOpenAccounts) { IconPerson() }
+            IconButton(
+                onClick = onOpenAccounts,
+                modifier = Modifier.semantics { contentDescription = accountsLabel },
+            ) { IconPerson() }
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = onNewMessage) { IconAdd() }
+            FloatingActionButton(
+                onClick = onNewMessage,
+                modifier = Modifier.semantics { contentDescription = newMessageLabel },
+            ) { IconAdd() }
         },
     ) { padding ->
         Box(modifier = Modifier.padding(padding).fillMaxSize())

@@ -60,7 +60,7 @@ class MmsDeliverReceiver : BroadcastReceiver() {
             }
             val pi = PendingIntent.getBroadcast(
                 context, location.hashCode(), done,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
             val sms = context.getSystemService(SmsManager::class.java) ?: run {
                 context.revokeUriPermission(

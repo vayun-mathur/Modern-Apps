@@ -11,6 +11,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.MaterialTheme
@@ -24,6 +29,7 @@ internal fun CallToggle(
     label: String,
     active: Boolean,
     onClick: () -> Unit,
+    isToggle: Boolean = true,
     icon: @Composable (Color) -> Unit,
 ) {
     val container = if (active) {
@@ -42,7 +48,16 @@ internal fun CallToggle(
             shape = CircleShape,
             color = container,
             contentColor = content,
-            modifier = Modifier.size(width = SECONDARY_ACTION.dp, height = SECONDARY_ACTION.dp),
+            modifier = Modifier
+                .size(width = SECONDARY_ACTION.dp, height = SECONDARY_ACTION.dp)
+                .semantics {
+                    if (isToggle) {
+                        role = Role.Switch
+                        toggleableState = ToggleableState(active)
+                    } else {
+                        role = Role.Button
+                    }
+                },
         ) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { icon(content) }
         }

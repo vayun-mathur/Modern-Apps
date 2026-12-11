@@ -22,6 +22,7 @@ import com.vayunmathur.communicate.data.whatsapp.sendPollVote
 import com.vayunmathur.communicate.data.whatsapp.sendReaction
 import com.vayunmathur.communicate.data.whatsapp.sendReadReceipt
 import com.vayunmathur.communicate.data.whatsapp.sendRevoke
+import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
@@ -168,7 +169,8 @@ internal suspend fun CommunicateRepository.sendAttachments(
             context.contentResolver.openInputStream(attachment.contentUri.toUri())?.use { it.readBytes() }
         } catch (ce: CancellationException) {
             throw ce
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            Log.status("CommunicateRepositoryWA", "Failed reading attachment stream", error)
             null
         }
         if (bytes == null || bytes.isEmpty()) {
@@ -179,7 +181,8 @@ internal suspend fun CommunicateRepository.sendAttachments(
             send(bytes, attachment.mimeType, attachment.fileName)
         } catch (ce: CancellationException) {
             throw ce
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            Log.status("CommunicateRepositoryWA", "Failed sending attachment", error)
             false
         }
         if (!ok) allOk = false

@@ -83,9 +83,10 @@ object InAppCallTelecom {
         val uri = Uri.fromParts(PhoneAccount.SCHEME_SIP, peerId, null)
         try {
             tm.placeCall(uri, extras)
-        } catch (_: SecurityException) {
+        } catch (error: SecurityException) {
             // Self-managed account not registered yet or CALL_PHONE revoked:
             // the Telecom bind simply does not happen.
+            Log.status("InAppCallTelecom", "Telecom placeCall denied for in-app call", error)
         }
     }
 

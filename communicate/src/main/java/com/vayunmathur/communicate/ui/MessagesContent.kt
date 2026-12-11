@@ -12,6 +12,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.communicate.R
 import com.vayunmathur.communicate.data.SmsMessage
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.IconSms
 import com.vayunmathur.library.ui.Text
@@ -25,15 +26,15 @@ internal fun MessagesContent(padding: PaddingValues, rows: List<SmsMessage>?) {
             icon = { IconSms() },
             modifier = Modifier.padding(padding),
         )
-        else -> LazyColumn(
-            modifier = Modifier
-                .padding(padding)
-                .fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            items(rows, key = { it.id }) { message ->
-                MessageBubble(message)
+        else -> DesktopMaxWidthContainer(modifier = Modifier.padding(padding)) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                items(rows, key = { it.id }) { message ->
+                    MessageBubble(message)
+                }
             }
         }
     }

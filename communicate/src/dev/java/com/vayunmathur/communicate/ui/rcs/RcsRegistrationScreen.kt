@@ -31,6 +31,7 @@ import com.vayunmathur.communicate.data.rcs.RcsProvisioning
 import com.vayunmathur.communicate.data.rcs.RcsRegistrationState
 import com.vayunmathur.communicate.data.rcs.RcsSipTransport
 import com.vayunmathur.communicate.data.rcs.RcsUnavailableReason
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.DetailScaffold
@@ -39,6 +40,7 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.AppMessages
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -100,8 +102,20 @@ fun RcsRegistrationScreen(
                         enabled = !probing,
                         onClick = {
                             scope.launch {
-                                RcsProvisioning.probe(context)
-                                RcsSipTransport.ensureRegistered(context)
+                                probing = true
+                                try {
+                                    withContext(Dispatchers.IO) {
+                                        RcsProvisioning.probe(context)
+                                        RcsSipTransport.ensureRegistered(context)
+                                    }
+                                } catch (ce: CancellationException) {
+                                    throw ce
+                                } catch (error: Throwable) {
+                                    Log.status("RcsRegistrationScreen", "RCS retry failed", error)
+                                    AppMessages.show(rcsNotAvailableMessage)
+                                } finally {
+                                    probing = false
+                                }
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
@@ -172,10 +186,10 @@ fun RcsRegistrationScreen(
                 "MSRP: $listen\nTLS identity: ${tls ?: "unavailable (plaintext only)"}"
             }
         }
-        if (mediaState != null) {
+        mediaState?.let { diagnostics ->
             Spacer(Modifier.height(8.dp))
             Text(
-                mediaState!!,
+                diagnostics,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

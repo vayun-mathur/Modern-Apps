@@ -191,4 +191,28 @@
     <string name="inapp_call_channel_name">Calls</string>
     <string name="inapp_incoming_call_channel_name">Incoming calls</string>
     <string name="inapp_incoming_call_channel_desc">Incoming WhatsApp and Signal calls.</string>
+    <string name="select_conversation_placeholder">Select a conversation</string>
+    <string name="select_conversation_placeholder_hint">Choose a thread from the list or tap + to start a new message.</string>
+    <string name="send_failed">Couldn\'t send message</string>
+    <string name="send_message">Send message</string>
+    <string name="remove_attachment">Remove attachment</string>
+    <string name="call_action">Call</string>
+    <string name="video_call_action">Video call</string>
+    <string name="archive_conversation">Archive conversation</string>
+    <string name="paste_phone_number">Paste phone number</string>
+    <string name="backspace">Backspace</string>
+    <string name="call_back">Call %1$s</string>
+    <string name="message_status_sent">Sent</string>
+    <string name="message_status_delivered">Delivered</string>
+    <string name="message_status_read">Read</string>
+    <string name="message_status_failed">Failed to send</string>
+    <string name="play_voicemail">Play voicemail</string>
+    <string name="pause_voicemail">Pause voicemail</string>
+    <string name="role_request_failed">Couldn\'t open default app settings</string>
+    <string name="screen_share_failed">Couldn\'t start screen sharing</string>
+    <string name="picker_unavailable">No app available to open picker</string>
+    <plurals name="unread_messages">
+        <item quantity="one">%1$d unread message</item>
+        <item quantity="other">%1$d unread messages</item>
+    </plurals>
 </resources>

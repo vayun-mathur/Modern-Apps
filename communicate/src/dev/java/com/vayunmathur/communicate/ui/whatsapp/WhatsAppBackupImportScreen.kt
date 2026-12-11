@@ -19,8 +19,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.vayunmathur.communicate.R
 import com.vayunmathur.communicate.data.whatsapp.backup.BackupImporter
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.DetailScaffold
+import com.vayunmathur.library.util.AppMessages
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -32,6 +37,7 @@ import kotlinx.coroutines.withContext
 @Composable
 fun WhatsAppBackupImportScreen(onBack: () -> Unit) {
     val context = LocalContext.current
+    val pickerUnavailableMessage = stringResource(R.string.picker_unavailable)
     val scope = rememberCoroutineScope()
 
     var keyHex by remember { mutableStateOf("") }
@@ -44,10 +50,13 @@ fun WhatsAppBackupImportScreen(onBack: () -> Unit) {
         if (uri != null) {
             pickedName = uri.toString().substringAfterLast('/')
             scope.launch {
-                pickedBytes = withContext(Dispatchers.IO) {
-                    runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
+                val loaded = withContext(Dispatchers.IO) {
+                    runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }
+                        .onFailure { Log.status("WhatsAppBackupImport", "Failed to read backup file", it) }
+                        .getOrNull()
                 }
-                status = if (pickedBytes != null) "Loaded ${pickedBytes!!.size} bytes" else "Failed to read file"
+                pickedBytes = loaded
+                status = if (loaded != null) "Loaded ${loaded.size} bytes" else "Failed to read file"
             }
         }
     }
@@ -56,7 +65,12 @@ fun WhatsAppBackupImportScreen(onBack: () -> Unit) {
         Text("Select a .crypt15 backup and enter its 64-hex key.")
 
         OutlinedButton(
-            onClick = { picker.launch(arrayOf("*/*")) },
+            onClick = {
+                runCatching { picker.launch(arrayOf("*/*")) }.onFailure { error ->
+                    Log.status("WhatsAppBackupImport", "Document picker unavailable", error)
+                    AppMessages.show(pickerUnavailableMessage)
+                }
+            },
             modifier = Modifier.fillMaxWidth(),
         ) { Text(pickedName ?: "Choose .crypt15 file", maxLines = 1, overflow = TextOverflow.Ellipsis) }
 
@@ -72,24 +86,32 @@ fun WhatsAppBackupImportScreen(onBack: () -> Unit) {
         Button(
             enabled = !busy && pickedBytes != null && keyHex.length == 64,
             onClick = {
+                val bytes = pickedBytes ?: return@Button
                 busy = true
                 status = "Importing…"
                 scope.launch {
-                    val key = runCatching { hexToBytes(keyHex) }.getOrNull()
-                    if (key == null || key.size != 32) {
-                        status = "Invalid 64-hex key"
+                    try {
+                        val key = runCatching { hexToBytes(keyHex) }.getOrNull()
+                        if (key == null || key.size != 32) {
+                            status = "Invalid 64-hex key"
+                            return@launch
+                        }
+                        val result = withContext(Dispatchers.IO) {
+                            BackupImporter.import(context, bytes, key)
+                        }
+                        status = if (result.errors.isEmpty()) {
+                            "Imported ${result.messageCount} messages in ${result.conversationCount} chats"
+                        } else {
+                            "Errors: ${result.errors.joinToString("; ")}"
+                        }
+                    } catch (ce: CancellationException) {
+                        throw ce
+                    } catch (error: Throwable) {
+                        Log.error("WhatsAppBackupImport", "Backup import failed", error)
+                        status = "Import failed: ${error.message ?: error::class.simpleName}"
+                    } finally {
                         busy = false
-                        return@launch
                     }
-                    val result = withContext(Dispatchers.IO) {
-                        BackupImporter.import(context, pickedBytes!!, key)
-                    }
-                    status = if (result.errors.isEmpty()) {
-                        "Imported ${result.messageCount} messages in ${result.conversationCount} chats"
-                    } else {
-                        "Errors: ${result.errors.joinToString("; ")}"
-                    }
-                    busy = false
                 }
             },
             modifier = Modifier.fillMaxWidth(),

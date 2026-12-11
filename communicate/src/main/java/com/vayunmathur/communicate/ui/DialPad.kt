@@ -14,6 +14,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -49,6 +54,9 @@ fun DialPad(
         listOf("7" to "PQRS", "8" to "TUV", "9" to "WXYZ"),
         listOf("*" to "", "0" to "", "#" to ""),
     )
+    val pasteLabel = stringResource(R.string.paste_phone_number)
+    val callLabel = stringResource(R.string.call_action)
+    val backspaceLabel = stringResource(R.string.backspace)
     Surface(
         tonalElevation = 2.dp,
         modifier = Modifier.fillMaxWidth(),
@@ -70,10 +78,15 @@ fun DialPad(
                     color = if (number.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics { liveRegion = LiveRegionMode.Polite },
                     textAlign = TextAlign.Center,
                 )
-                IconButton(onClick = onPaste) {
+                IconButton(
+                    onClick = onPaste,
+                    modifier = Modifier.semantics { contentDescription = pasteLabel },
+                ) {
                     IconPaste()
                 }
             }
@@ -104,10 +117,22 @@ fun DialPad(
                 TextButton(onClick = onClear, enabled = number.isNotEmpty(), modifier = Modifier.weight(1f)) {
                     Text(stringResource(UiR.string.clear))
                 }
-                FilledIconButton(onClick = onCall, enabled = number.isNotBlank(), modifier = Modifier.size(52.dp)) {
+                FilledIconButton(
+                    onClick = onCall,
+                    enabled = number.isNotBlank(),
+                    modifier = Modifier
+                        .size(52.dp)
+                        .semantics { contentDescription = callLabel },
+                ) {
                     IconCall()
                 }
-                IconButton(onClick = onBackspace, enabled = number.isNotEmpty(), modifier = Modifier.weight(1f)) {
+                IconButton(
+                    onClick = onBackspace,
+                    enabled = number.isNotEmpty(),
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics { contentDescription = backspaceLabel },
+                ) {
                     IconBackspace()
                 }
             }
@@ -125,12 +150,19 @@ private fun DialKey(
 ) {
     val haptics = rememberHaptics()
     val voicemailLabel = stringResource(R.string.call_voicemail)
+    val keyDescription = when {
+        digit == "1" && onLongClick != null -> "$digit, $voicemailLabel"
+        letters.isNotEmpty() -> "$digit, $letters"
+        else -> digit
+    }
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surfaceVariant,
         modifier = modifier
             .height(52.dp)
+            .semantics(mergeDescendants = true) { contentDescription = keyDescription }
             .combinedClickable(
+                role = Role.Button,
                 onClick = onClick,
                 onLongClick = onLongClick?.let { action ->
                     {

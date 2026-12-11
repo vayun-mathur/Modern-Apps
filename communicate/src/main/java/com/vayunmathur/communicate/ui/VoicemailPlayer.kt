@@ -22,6 +22,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -121,6 +123,7 @@ fun VoicemailPlayer(
     }
 
     val shownPosition = (scrubTo.takeIf { it >= 0f }?.toLong() ?: positionMs).coerceIn(0L, durationMs)
+    val playPauseLabel = stringResource(if (playing) R.string.pause_voicemail else R.string.play_voicemail)
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -138,7 +141,9 @@ fun VoicemailPlayer(
                     }
                 },
                 enabled = !failed,
-                modifier = Modifier.size(44.dp),
+                modifier = Modifier
+                    .size(48.dp)
+                    .semantics { contentDescription = playPauseLabel },
             ) {
                 if (playing) IconPause() else IconPlay()
             }

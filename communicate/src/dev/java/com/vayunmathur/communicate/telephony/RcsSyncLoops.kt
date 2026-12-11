@@ -8,6 +8,7 @@ import com.vayunmathur.communicate.data.rcs.RcsRegistrationState
 import com.vayunmathur.communicate.data.rcs.RcsSessionManager
 import com.vayunmathur.communicate.data.rcs.RcsSipTransport
 import com.vayunmathur.communicate.data.rcs.refreshEventSubscriptions
+import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -35,15 +36,15 @@ internal fun RcsSyncService.startOutboxPump() {
                 RcsOutbox.pumpDue(self, CommunicateRepository)
             } catch (ce: CancellationException) {
                 throw ce
-            } catch (_: Exception) {
-                // Retry next interval.
+            } catch (error: Exception) {
+                Log.status("RcsSyncLoops", "RCS outbox pump failed; retrying next interval", error)
             }
             try {
                 RcsSessionManager.refreshEventSubscriptions()
             } catch (ce: CancellationException) {
                 throw ce
-            } catch (_: Exception) {
-                // Retry next interval.
+            } catch (error: Exception) {
+                Log.status("RcsSyncLoops", "RCS subscription refresh failed; retrying next interval", error)
             }
         }
     }

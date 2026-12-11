@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -21,11 +22,13 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -61,10 +64,10 @@ internal fun NewMessagePicker(
 ) {
     val context = LocalContext.current
     val region = remember { deviceRegion(context) }
-    var query by remember { mutableStateOf("") }
-    var groupMode by remember { mutableStateOf(false) }
-    var groupName by remember { mutableStateOf("") }
-    var encryptedGroup by remember { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var groupMode by rememberSaveable { mutableStateOf(false) }
+    var groupName by rememberSaveable { mutableStateOf("") }
+    var encryptedGroup by rememberSaveable { mutableStateOf(false) }
     // Selected recipients for group mode, keyed by phone number (value = display label).
     val selectedContacts = remember { mutableStateListOf<Pair<String, String>>() }
     // Lines that support group chats: WhatsApp, Signal, RCS, and SIM (MMS). GV is 1:1 only.
@@ -99,13 +102,21 @@ internal fun NewMessagePicker(
                 if (groupChoices.isNotEmpty()) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .toggleable(
+                                value = groupMode,
+                                role = Role.Switch,
+                                onValueChange = { groupMode = it },
+                            )
+                            .padding(bottom = 4.dp),
                     ) {
                         Text("Group", style = MaterialTheme.typography.labelLarge)
                         Spacer(Modifier.weight(1f))
                         com.vayunmathur.library.ui.Switch(
                             checked = groupMode,
-                            onCheckedChange = { groupMode = it },
+                            onCheckedChange = null,
                         )
                     }
                 }
@@ -141,7 +152,15 @@ internal fun NewMessagePicker(
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .toggleable(
+                                    value = encryptedGroup,
+                                    role = Role.Switch,
+                                    onValueChange = { encryptedGroup = it },
+                                )
+                                .padding(bottom = 4.dp),
                         ) {
                             Text(
                                 stringResource(R.string.rcs_encrypted_group_toggle),
@@ -150,7 +169,7 @@ internal fun NewMessagePicker(
                             Spacer(Modifier.weight(1f))
                             com.vayunmathur.library.ui.Switch(
                                 checked = encryptedGroup,
-                                onCheckedChange = { encryptedGroup = it },
+                                onCheckedChange = null,
                             )
                         }
                         if (encryptedGroup) {

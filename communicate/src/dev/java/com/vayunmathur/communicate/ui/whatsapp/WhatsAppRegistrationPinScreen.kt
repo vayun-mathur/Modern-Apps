@@ -17,6 +17,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import com.vayunmathur.communicate.data.whatsapp.WhatsAppLineSession
 import com.vayunmathur.communicate.data.whatsapp.registration.RegistrationHttpClient
+import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -49,7 +51,10 @@ fun WhatsAppRegistrationPinScreen(
         scope.launch {
             try {
                 block()
+            } catch (ce: CancellationException) {
+                throw ce
             } catch (expected: Throwable) {
+                Log.status("WhatsAppRegPin", "Two-factor PIN verification failed", expected)
                 status = "Error: ${expected.message}"
             } finally {
                 busy = false

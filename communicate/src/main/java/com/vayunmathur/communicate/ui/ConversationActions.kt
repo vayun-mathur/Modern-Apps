@@ -2,8 +2,11 @@ package com.vayunmathur.communicate.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.vayunmathur.communicate.R
 import com.vayunmathur.communicate.data.CommunicateLine
 import com.vayunmathur.communicate.data.CommunicateRepository
@@ -49,6 +52,9 @@ internal fun ConversationActions(
         onRationale = { video -> AppMessages.show(if (video) callVideoRationale else callAudioRationale) },
         onDenied = { video -> AppMessages.show(if (video) callVideoDenied else callAudioDenied) },
     )
+    val callLabel = stringResource(R.string.call_action)
+    val videoCallLabel = stringResource(R.string.video_call_action)
+    val archiveLabel = stringResource(R.string.archive_conversation)
     // Calling is per line: SIM and Google Voice hand off to Telecom, WhatsApp and Signal place an
     // in-app WebRTC call. Signal groups call the SFU; other lines have no group calling.
     val canCall = address.isNotBlank() && CommunicateRepository.canPlaceCall(line) &&
@@ -69,24 +75,33 @@ internal fun ConversationActions(
             }
             if (line.requiresInAppCallPermissions()) startCallWithPermission(video, start) else start()
         }
-        IconButton(onClick = { placeCall(video = false) }) { com.vayunmathur.library.ui.IconCall() }
+        IconButton(
+            onClick = { placeCall(video = false) },
+            modifier = Modifier.semantics { contentDescription = callLabel },
+        ) { com.vayunmathur.library.ui.IconCall() }
         // Only the in-app WebRTC lines can carry video; Telecom lines cannot.
         if (CommunicateRepository.canPlaceVideoCall(line)) {
-            IconButton(onClick = { placeCall(video = true) }) {
+            IconButton(
+                onClick = { placeCall(video = true) },
+                modifier = Modifier.semantics { contentDescription = videoCallLabel },
+            ) {
                 com.vayunmathur.library.ui.IconVideoCamera()
             }
         }
     }
     if (line == CommunicateLine.GoogleVoice && remoteId != null) {
-        IconButton(onClick = {
-            scope.launch {
-                val ok = CommunicateRepository.updateGoogleVoiceThread(
-                    context, remoteId,
-                    com.vayunmathur.communicate.data.googlevoice.GoogleVoiceParser.ThreadAction.Archive,
-                )
-                if (ok) onBack() else AppMessages.show(gvActionFailedMessage)
-            }
-        }) { IconArchive() }
+        IconButton(
+            onClick = {
+                scope.launch {
+                    val ok = CommunicateRepository.updateGoogleVoiceThread(
+                        context, remoteId,
+                        com.vayunmathur.communicate.data.googlevoice.GoogleVoiceParser.ThreadAction.Archive,
+                    )
+                    if (ok) onBack() else AppMessages.show(gvActionFailedMessage)
+                }
+            },
+            modifier = Modifier.semantics { contentDescription = archiveLabel },
+        ) { IconArchive() }
     }
     com.vayunmathur.library.ui.OverflowMenu(icon = { com.vayunmathur.library.ui.IconMoreVert() }) {
         // Only worth offering when the address is a bare number we could not resolve to a contact.

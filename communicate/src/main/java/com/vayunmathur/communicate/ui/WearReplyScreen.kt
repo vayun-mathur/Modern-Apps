@@ -14,11 +14,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -65,7 +67,7 @@ internal fun WearReplyContent(
     onDone: () -> Unit,
     canSend: Boolean = true,
 ) {
-    var draft by remember(initialDraft) { mutableStateOf(initialDraft) }
+    var draft by rememberSaveable(initialDraft) { mutableStateOf(initialDraft) }
     val textStyle = TextStyle(color = MaterialTheme.colors.onSurface)
     val fieldShape = RoundedCornerShape(12.dp)
 
@@ -74,7 +76,10 @@ internal fun WearReplyContent(
             Text(
                 stringResource(R.string.wear_reply_hint),
                 style = MaterialTheme.typography.caption1,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 4.dp)
+                    .semantics { heading() },
             )
         }
         item {
@@ -82,7 +87,7 @@ internal fun WearReplyContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 8.dp, vertical = 4.dp)
-                    .heightIn(min = 40.dp)
+                    .heightIn(min = 48.dp)
                     .background(MaterialTheme.colors.surface, fieldShape)
                     .border(1.dp, MaterialTheme.colors.onSurfaceVariant.copy(alpha = 0.5f), fieldShape)
                     .padding(horizontal = 10.dp, vertical = 8.dp),

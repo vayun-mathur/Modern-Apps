@@ -18,6 +18,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import com.vayunmathur.communicate.data.signal.SignalLineSession
 import com.vayunmathur.communicate.data.signal.registration.RegistrationHttpClient
+import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -50,7 +52,10 @@ fun SignalRegistrationCodeScreen(
         scope.launch {
             try {
                 block()
+            } catch (ce: CancellationException) {
+                throw ce
             } catch (expected: Throwable) {
+                Log.status("SignalRegCode", "Signal code verification failed", expected)
                 status = "Error: ${expected.message}"
             } finally {
                 busy = false

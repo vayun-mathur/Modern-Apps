@@ -15,6 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.communicate.data.signal.registration.RegistrationHttpClient
+import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -49,7 +51,10 @@ fun SignalRegistrationCaptchaScreen(
         scope.launch {
             try {
                 block()
+            } catch (ce: CancellationException) {
+                throw ce
             } catch (expected: Throwable) {
+                Log.status("SignalRegCaptcha", "Signal captcha submit failed", expected)
                 status = "Error: ${expected.message}"
             } finally {
                 busy = false

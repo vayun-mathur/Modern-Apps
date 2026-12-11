@@ -2,10 +2,12 @@ package com.vayunmathur.communicate.ui
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -13,10 +15,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.communicate.R
 import com.vayunmathur.communicate.data.CommunicateAttachment
+import com.vayunmathur.library.ui.DesktopContentMaxWidth
 import com.vayunmathur.library.ui.IconAttachment
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconSend
@@ -37,75 +42,86 @@ internal fun ComposeSmsRow(
     onRemoveAttachment: (CommunicateAttachment) -> Unit,
     onSend: () -> Unit,
 ) {
+    val sendLabel = stringResource(R.string.send_message)
     Surface(
         tonalElevation = 2.dp,
         modifier = Modifier
             .fillMaxWidth(),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 8.dp),
+        Box(
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.Center,
         ) {
-            if (attachments.isNotEmpty()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(bottom = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    attachments.forEach { attachment ->
-                        SelectedAttachmentPreview(
-                            attachment = attachment,
-                            onRemove = { onRemoveAttachment(attachment) },
-                        )
-                    }
-                }
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
+            Column(
+                modifier = Modifier
+                    .widthIn(max = DesktopContentMaxWidth)
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
             ) {
-                com.vayunmathur.library.ui.OverflowMenu(icon = { IconAttachment() }) {
-                    Item(
-                        text = stringResource(R.string.attach_media),
-                        leadingIcon = { com.vayunmathur.library.ui.IconImage() },
-                        onClick = onAttachMedia,
-                    )
-                    Item(
-                        text = stringResource(R.string.attach_file),
-                        leadingIcon = { IconAttachment() },
-                        onClick = onAttachFile,
-                    )
-                    onCreatePoll?.let { create ->
-                        Item(
-                            text = stringResource(R.string.attach_poll),
-                            leadingIcon = { com.vayunmathur.library.ui.IconPoll() },
-                            onClick = create,
-                        )
-                    }
-                    onShareContact?.let { share ->
-                        Item(
-                            text = stringResource(R.string.attach_contact),
-                            leadingIcon = { com.vayunmathur.library.ui.IconPerson() },
-                            onClick = share,
-                        )
+                if (attachments.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
+                            .padding(bottom = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        attachments.forEach { attachment ->
+                            SelectedAttachmentPreview(
+                                attachment = attachment,
+                                onRemove = { onRemoveAttachment(attachment) },
+                            )
+                        }
                     }
                 }
-                OutlinedTextField(
-                    value = draft,
-                    onValueChange = onDraftChange,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 4.dp),
-                    placeholder = { Text(stringResource(R.string.message_hint)) },
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                    maxLines = 5,
-                    shape = RoundedCornerShape(24.dp),
-                )
-                IconButton(onClick = onSend, enabled = draft.isNotBlank() || attachments.isNotEmpty()) {
-                    IconSend()
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    com.vayunmathur.library.ui.OverflowMenu(icon = { IconAttachment() }) {
+                        Item(
+                            text = stringResource(R.string.attach_media),
+                            leadingIcon = { com.vayunmathur.library.ui.IconImage() },
+                            onClick = onAttachMedia,
+                        )
+                        Item(
+                            text = stringResource(R.string.attach_file),
+                            leadingIcon = { IconAttachment() },
+                            onClick = onAttachFile,
+                        )
+                        onCreatePoll?.let { create ->
+                            Item(
+                                text = stringResource(R.string.attach_poll),
+                                leadingIcon = { com.vayunmathur.library.ui.IconPoll() },
+                                onClick = create,
+                            )
+                        }
+                        onShareContact?.let { share ->
+                            Item(
+                                text = stringResource(R.string.attach_contact),
+                                leadingIcon = { com.vayunmathur.library.ui.IconPerson() },
+                                onClick = share,
+                            )
+                        }
+                    }
+                    OutlinedTextField(
+                        value = draft,
+                        onValueChange = onDraftChange,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(horizontal = 4.dp),
+                        placeholder = { Text(stringResource(R.string.message_hint)) },
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                        maxLines = 5,
+                        shape = RoundedCornerShape(24.dp),
+                    )
+                    IconButton(
+                        onClick = onSend,
+                        enabled = draft.isNotBlank() || attachments.isNotEmpty(),
+                        modifier = Modifier.semantics { contentDescription = sendLabel },
+                    ) {
+                        IconSend()
+                    }
                 }
             }
         }

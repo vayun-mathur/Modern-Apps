@@ -25,7 +25,9 @@ import com.vayunmathur.communicate.data.SmsThread
 import com.vayunmathur.communicate.data.acceptSignalIdentity
 import com.vayunmathur.communicate.data.loadSmsMessagesMerged
 import com.vayunmathur.communicate.data.signalPendingIdentityChange
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.AppMessages
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -57,7 +59,10 @@ fun ConversationBody(
         safetyNumber = if (line == CommunicateLine.Signal) {
             try {
                 CommunicateRepository.signalPendingIdentityChange(context, remoteId, address)
-            } catch (_: Throwable) {
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (error: Throwable) {
+                Log.status("ConversationBody", "Failed checking Signal pending identity change", error)
                 null
             }
         } else {

@@ -1,5 +1,6 @@
 package com.vayunmathur.communicate.data
 
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.communicate.WearCommOp
 import com.vayunmathur.library.wearlink.communicate.WearOpKind
 import com.vayunmathur.library.wearlink.communicate.WearOpResult
@@ -102,7 +103,8 @@ internal class WearOpDeduplicator(private val maxEntries: Int = DEFAULT_MAX_ENTR
             synchronized(lock) { inFlight.remove(opId) }
             deferred.cancel(ce)
             throw ce
-        } catch (_: Throwable) {
+        } catch (error: Throwable) {
+            Log.status("WearOpDeduplicator", "Wear op ${op.kind} failed", error)
             WearOpResult(opId = opId, kind = op.kind, success = false, terminal = false)
         }
 

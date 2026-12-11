@@ -1,13 +1,19 @@
 package com.vayunmathur.communicate.ui
 
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.vayunmathur.communicate.R
 import com.vayunmathur.communicate.Route
 import com.vayunmathur.communicate.data.CommunicateViewModel
 import com.vayunmathur.communicate.data.call.InAppCallRegistry
 import com.vayunmathur.communicate.data.rcs.RcsFeature
 import com.vayunmathur.communicate.data.signal.SignalFeature
 import com.vayunmathur.communicate.ui.call.InAppCallScreen
+import com.vayunmathur.library.ui.EmptyState
+import com.vayunmathur.library.ui.IconSms
 import com.vayunmathur.library.util.EntryProviderScope
 import com.vayunmathur.library.util.FullscreenPage
 import com.vayunmathur.library.util.ListDetailPage
@@ -68,7 +74,19 @@ fun EntryProviderScope<Route>.coreEntries(
             onNewMessage = { backStack.add(Route.NewMessageDialog) },
         )
     }
-    entry<Route.Messages>(metadata = ListPage() + SiblingPage()) {
+    entry<Route.Messages>(
+        metadata = ListPage(
+            detailPlaceholder = {
+                EmptyState(
+                    title = stringResource(R.string.select_conversation_placeholder),
+                    message = stringResource(R.string.select_conversation_placeholder_hint),
+                    icon = { IconSms() },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            },
+        ) + SiblingPage(),
+    ) {
+        val activeThreadId = (backStack.backStack.lastOrNull() as? Route.Conversation)?.threadId
         MessagesScreen(
             onOpenThread = onOpenThread,
             onOpenAccounts = { backStack.add(Route.Accounts) },
@@ -87,6 +105,7 @@ fun EntryProviderScope<Route>.coreEntries(
                     ),
                 )
             },
+            selectedThreadId = activeThreadId,
             viewModel = viewModel,
         )
     }

@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.telephony.SubscriptionManager
 import androidx.core.content.ContextCompat
+import com.vayunmathur.library.log.Log
 
 /** A physical SIM subscription available for texting/calling. */
 data class CommunicateSim(
@@ -39,9 +40,11 @@ object SimManager {
                         ?: "SIM ${info.simSlotIndex + 1}",
                 )
             }.orEmpty()
-        } catch (_: SecurityException) {
+        } catch (error: SecurityException) {
+            Log.status("SimManager", "Missing permission for active SIM enumeration", error)
             emptyList()
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            Log.status("SimManager", "Failed to enumerate active SIMs", error)
             emptyList()
         }
     }

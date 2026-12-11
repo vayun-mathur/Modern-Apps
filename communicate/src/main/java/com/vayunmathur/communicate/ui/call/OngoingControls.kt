@@ -61,6 +61,7 @@ internal fun OngoingControls(
                         label = stringResource(R.string.call_flip_camera),
                         active = false,
                         onClick = { InAppCallRegistry.flipCamera() },
+                        isToggle = false,
                     ) { tint -> IconFlipCamera(tint = tint) }
                 } else if (caps.speaker) {
                     CallToggle(

@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -51,7 +52,7 @@ fun VoicemailScreen() {
     val deleteFailedMessage = stringResource(R.string.delete_failed)
     val scope = rememberCoroutineScope()
     var tick by remember { mutableIntStateOf(0) }
-    var expandedId by remember { mutableLongStateOf(-1L) }
+    var expandedId by rememberSaveable { mutableLongStateOf(-1L) }
     // #735 (same as MessagesScreen): PermissionGate reads checkSelfPermission
     // during composition with no resume trigger, so granting from Settings
     // never recomposes the gate. resumeRevision forces a re-check + reload.

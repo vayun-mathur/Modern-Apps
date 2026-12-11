@@ -11,10 +11,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
+import com.vayunmathur.communicate.R
 import com.vayunmathur.communicate.data.CommunicateAttachment
 import com.vayunmathur.library.image.compose.AsyncImage
 import com.vayunmathur.library.ui.IconAttachment
@@ -29,6 +33,8 @@ internal fun SelectedAttachmentPreview(
     attachment: CommunicateAttachment,
     onRemove: () -> Unit,
 ) {
+    val removeLabel = stringResource(R.string.remove_attachment)
+    val previewDescription = attachment.fileName ?: attachment.mimeType
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surfaceVariant,
@@ -42,7 +48,7 @@ internal fun SelectedAttachmentPreview(
             if (attachment.mimeType.startsWith("image/")) {
                 AsyncImage(
                     model = attachment.contentUri.toUri(),
-                    contentDescription = null,
+                    contentDescription = previewDescription,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .size(40.dp)
@@ -59,7 +65,10 @@ internal fun SelectedAttachmentPreview(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
             )
-            IconButton(onClick = onRemove) {
+            IconButton(
+                onClick = onRemove,
+                modifier = Modifier.semantics { contentDescription = removeLabel },
+            ) {
                 IconClose(Modifier.size(18.dp))
             }
         }

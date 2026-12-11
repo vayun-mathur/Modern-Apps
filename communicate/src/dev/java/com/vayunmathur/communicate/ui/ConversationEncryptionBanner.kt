@@ -9,6 +9,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.vayunmathur.communicate.data.CommunicateLine
+import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -34,7 +36,10 @@ internal fun RcsEncryptionBanner(
             withContext(Dispatchers.IO) {
                 com.vayunmathur.communicate.data.rcs.e2e.RcsE2E.groupIdFor(context, convoId) != null
             }
-        } catch (_: Throwable) {
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (error: Throwable) {
+            Log.status("RcsEncryptionBanner", "Failed checking RCS MLS group", error)
             null
         }
     }
@@ -43,7 +48,8 @@ internal fun RcsEncryptionBanner(
         false -> {
             val isPending = try {
                 com.vayunmathur.communicate.data.rcs.e2e.RcsPendingGroups.isPending(convoId)
-            } catch (_: Throwable) {
+            } catch (error: Throwable) {
+                Log.status("RcsEncryptionBanner", "Failed checking pending RCS group", error)
                 false
             }
             if (isPending) EncryptedChatBanner(pending = true, modifier = modifier)

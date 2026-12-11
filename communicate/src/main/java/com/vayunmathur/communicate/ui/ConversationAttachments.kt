@@ -14,11 +14,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import com.vayunmathur.communicate.R
 import com.vayunmathur.communicate.data.CommunicateAttachment
 import com.vayunmathur.library.image.compose.AsyncImage
 import com.vayunmathur.library.image.compose.AsyncImageState
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.ui.Surface
 
@@ -60,6 +64,7 @@ internal fun MessageAttachment(
         Unit
     }
     if (attachment.mimeType.startsWith("image/")) {
+        val imageDescription = attachment.fileName ?: stringResource(R.string.media_message)
         var showFallback by remember(attachment.contentUri) { mutableStateOf(false) }
         if (!showFallback) {
             Surface(
@@ -68,11 +73,11 @@ internal fun MessageAttachment(
                     .widthIn(max = 320.dp)
                     .heightIn(max = 260.dp)
                     .padding(top = 2.dp)
-                    .clickable(onClick = openAttachment),
+                    .clickable(role = Role.Button, onClick = openAttachment),
             ) {
                 AsyncImage(
                     model = attachment.contentUri,
-                    contentDescription = null,
+                    contentDescription = imageDescription,
                     contentScale = ContentScale.Crop,
                     onState = { state -> showFallback = state is AsyncImageState.Error },
                     modifier = Modifier
@@ -101,12 +106,36 @@ internal fun MessageAttachment(
     }
 }
 
+/** Resolve attachment metadata off the main thread so ContentResolver queries never block UI. */
+internal fun resolveAttachments(
+    context: android.content.Context,
+    uriStrings: List<String>,
+): List<CommunicateAttachment> = uriStrings.mapNotNull { uriString ->
+    runCatching {
+        val uri = uriString.toUri()
+        runCatching {
+            context.contentResolver.takePersistableUriPermission(
+                uri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION,
+            )
+        }
+        CommunicateAttachment(
+            contentUri = uriString,
+            mimeType = context.contentResolver.getType(uri) ?: "application/octet-stream",
+            fileName = displayNameOf(context, uri),
+        )
+    }.onFailure { error ->
+        Log.status("ConversationAttachments", "Failed resolving attachment URI", error)
+    }.getOrNull()
+}
+
 /** The picker's display name for a document, so a shared file arrives titled rather than as a blob. */
 internal fun displayNameOf(context: android.content.Context, uri: android.net.Uri): String? = try {
     context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
         val index = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
         if (index >= 0 && cursor.moveToFirst()) cursor.getString(index) else null
     }
-} catch (_: Throwable) {
+} catch (error: Exception) {
+    Log.status("ConversationAttachments", "Failed querying attachment display name", error)
     null
 }

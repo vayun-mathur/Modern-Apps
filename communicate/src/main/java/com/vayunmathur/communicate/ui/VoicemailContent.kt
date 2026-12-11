@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import com.vayunmathur.communicate.R
 import com.vayunmathur.communicate.data.VoicemailEntry
 import com.vayunmathur.library.ui.ConfirmDialog
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.IconMoreVert
@@ -57,18 +58,20 @@ fun VoicemailContent(
     onPlayed: (VoicemailEntry) -> Unit = {},
 ) {
     var pendingDelete by remember { mutableStateOf<VoicemailEntry?>(null) }
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(vertical = 8.dp),
-    ) {
-        items(entries, key = { it.id }) { entry ->
-            VoicemailRow(
-                entry = entry,
-                expanded = entry.id == expandedId,
-                onToggleExpand = { onToggleExpand(entry) },
-                onDelete = { pendingDelete = entry },
-                onPlayed = { onPlayed(entry) },
-            )
+    DesktopMaxWidthContainer(modifier = modifier) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(vertical = 8.dp),
+        ) {
+            items(entries, key = { it.id }) { entry ->
+                VoicemailRow(
+                    entry = entry,
+                    expanded = entry.id == expandedId,
+                    onToggleExpand = { onToggleExpand(entry) },
+                    onDelete = { pendingDelete = entry },
+                    onPlayed = { onPlayed(entry) },
+                )
+            }
         }
     }
     val toDelete = pendingDelete
