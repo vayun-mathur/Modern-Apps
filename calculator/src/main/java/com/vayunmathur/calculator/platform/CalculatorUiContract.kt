@@ -93,16 +93,29 @@ data class GraphViewport(
         widthPx: Float,
         heightPx: Float,
     ): GraphViewport {
+        if (!isFinitePositive(zoom) || !areFinite(panX, panY)) return this
+        if (!areFinite(centroidX, centroidY) || !arePositive(widthPx, heightPx)) return this
         val newScale = (scale * zoom).coerceIn(MIN_GRAPH_SCALE, MAX_GRAPH_SCALE)
         // Reused only for its centre->centroid offset at the new scale.
         val atNewScale = GraphViewport(scale = newScale)
-        return GraphViewport(
-            centerX = graphX(centroidX, widthPx) - atNewScale.graphX(centroidX, widthPx) - panX / newScale,
-            // Screen Y grows downward, so the pan is added rather than subtracted.
-            centerY = graphY(centroidY, heightPx) - atNewScale.graphY(centroidY, heightPx) + panY / newScale,
-            scale = newScale,
-        )
+        val nextX = graphX(centroidX, widthPx) - atNewScale.graphX(centroidX, widthPx) - panX / newScale
+        // Screen Y grows downward, so the pan is added rather than subtracted.
+        val nextY = graphY(centroidY, heightPx) - atNewScale.graphY(centroidY, heightPx) + panY / newScale
+        if (!nextX.isFinite() || !nextY.isFinite()) return this
+        return GraphViewport(centerX = nextX, centerY = nextY, scale = newScale)
     }
+
+    private fun isFinitePositive(v: Float): Boolean = v.isFinite() && v > 0f
+
+    private fun areFinite(
+        a: Float,
+        b: Float,
+    ): Boolean = a.isFinite() && b.isFinite()
+
+    private fun arePositive(
+        a: Float,
+        b: Float,
+    ): Boolean = a > 0f && b > 0f
 }
 
 /** Everything the keypad screen draws. */

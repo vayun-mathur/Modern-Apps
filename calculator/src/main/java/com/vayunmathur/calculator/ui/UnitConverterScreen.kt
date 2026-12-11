@@ -16,6 +16,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -47,6 +55,7 @@ fun UnitConverterScreen(
     actions: UnitConverterActions,
 ) {
     val focusManager = LocalFocusManager.current
+    val swapUnitsLabel = stringResource(R.string.swap_units)
     AppScaffold(
         title = stringResource(R.string.units),
         alignment = AppBarAlignment.Center,
@@ -74,7 +83,7 @@ fun UnitConverterScreen(
                             title = state.currencyError ?: stringResource(R.string.currency_unavailable),
                             retryLabel = stringResource(R.string.currency_retry),
                             onRetry = actions::retryCurrency,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
                         )
                     }
                 } else {
@@ -119,7 +128,13 @@ fun UnitConverterScreen(
                                         )
                                         FilledTonalIconButton(
                                             onClick = actions::swapUnits,
-                                            modifier = Modifier.padding(horizontal = Spacing.sm),
+                                            modifier =
+                                                Modifier
+                                                    .padding(horizontal = Spacing.sm)
+                                                    .clearAndSetSemantics {
+                                                        role = Role.Button
+                                                        contentDescription = swapUnitsLabel
+                                                    },
                                         ) { IconSwapLanguages() }
                                         LabeledUnitDropdown(
                                             label = stringResource(R.string.converter_to),
@@ -138,6 +153,7 @@ fun UnitConverterScreen(
                                         Column(Modifier.padding(Spacing.lg)) {
                                             Text(
                                                 stringResource(R.string.converter_result),
+                                                modifier = Modifier.semantics { heading() },
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 fontSize = 14.sp,
                                                 maxLines = 1,
@@ -147,6 +163,7 @@ fun UnitConverterScreen(
                                                 if (state.outputText.isEmpty()) "—" else "${state.outputText} $toSymbol"
                                             Text(
                                                 displayOutput,
+                                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                                                 fontSize = 28.sp,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis,

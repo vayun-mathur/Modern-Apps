@@ -212,6 +212,7 @@ class Quantity(
     /** Factory for dimensionless [Quantity] values. */
     companion object {
         private const val MAX_UNIT_EXPONENT = 100.0
+
         fun scalar(value: Double) = Quantity(value, Dimension.NONE)
     }
 }

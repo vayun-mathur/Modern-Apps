@@ -45,6 +45,7 @@ import com.vayunmathur.calculator.domain.ExpressionError
 import com.vayunmathur.calculator.domain.UnitRegistry
 import com.vayunmathur.calculator.domain.formatQuantity
 import com.vayunmathur.calculator.domain.renderInputForDisplay
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.widgets.MaWidget
 import com.vayunmathur.library.widgets.MaWidgetReceiver
 
@@ -365,21 +366,20 @@ class CalculatorKeyAction : ActionCallback {
 
     /** Haptics helper for widget key taps. */
     companion object {
+        private const val TAG = "CalculatorKeyAction"
+
         /**
          * Best-effort key tick. Never throws: every branch is guarded because this runs
          * before the widget state write, and a haptics failure must not swallow the tap.
          */
-        @Suppress("TooGenericExceptionCaught", "Deprecation")
+        @Suppress("TooGenericExceptionCaught")
         private fun emitKeyTick(context: Context) {
             try {
-                val vibrator =
-                    runCatching {
-                        context.getSystemService(VibratorManager::class.java)?.defaultVibrator
-                    }.getOrNull() ?: return
+                val vibrator = context.getSystemService(VibratorManager::class.java)?.defaultVibrator ?: return
                 if (!vibrator.hasVibrator()) return
                 vibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK))
-            } catch (_: Throwable) {
-                // Haptics are cosmetic; the tap has already been queued for handling.
+            } catch (expected: Exception) {
+                Log.debug(TAG, "Widget key tick unavailable", expected)
             }
         }
     }

@@ -12,9 +12,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.vayunmathur.calculator.R
 import com.vayunmathur.calculator.domain.Expression
 import com.vayunmathur.calculator.platform.CalculatorActions
 import com.vayunmathur.library.ui.Button
@@ -42,6 +46,7 @@ internal fun VariablePickerButton(
 ) {
     var expanded by remember { mutableStateOf(false) }
     val haptics = rememberHaptics()
+    val description = keyContentDescription(key, showSecond = false) ?: stringResource(R.string.key_desc_variables)
     Box(modifier.padding(2.dp)) {
         Button(
             onClick = {
@@ -49,11 +54,13 @@ internal fun VariablePickerButton(
                 expanded = true
             },
             modifier =
-                if (fillHeight) {
-                    Modifier.fillMaxWidth().fillMaxHeight()
-                } else {
-                    Modifier.fillMaxWidth().heightIn(min = 50.dp)
-                },
+                (
+                    if (fillHeight) {
+                        Modifier.fillMaxWidth().fillMaxHeight()
+                    } else {
+                        Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                    }
+                ).semantics { contentDescription = description },
             shape = MaterialTheme.shapes.largeIncreased,
             colors = ButtonDefaults.textButtonColors(),
             contentPadding = PaddingValues(0.dp),

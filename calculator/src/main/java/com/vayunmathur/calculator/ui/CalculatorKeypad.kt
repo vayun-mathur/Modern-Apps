@@ -1,12 +1,8 @@
 package com.vayunmathur.calculator.ui
 
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -16,26 +12,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.calculator.R
 import com.vayunmathur.calculator.domain.AngleMode
 import com.vayunmathur.calculator.platform.CalculatorActions
-import com.vayunmathur.calculator.platform.CalculatorUiState
-import com.vayunmathur.calculator.platform.HistoryEntry
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.ButtonDefaults
-import com.vayunmathur.library.ui.FilterChip
-import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.IconReturn
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
@@ -60,8 +49,26 @@ internal class Key(
     val isVariablePicker: Boolean = false,
     /** True only for the Enter key: it renders the filled return icon, not a text label. */
     val isEnterKey: Boolean = false,
+    /** Spoken accessibility label for [label] (math symbols/abbreviations); null uses [label]. */
+    @param:StringRes val contentDescriptionRes: Int? = null,
+    /** Spoken accessibility label for [second]; null falls back to [contentDescriptionRes] or [second]. */
+    @param:StringRes val secondContentDescriptionRes: Int? = null,
     val onPress: (CalculatorActions) -> Unit,
 )
+
+@Composable
+internal fun keyContentDescription(
+    key: Key,
+    showSecond: Boolean,
+): String? {
+    val res =
+        if (showSecond) {
+            key.secondContentDescriptionRes ?: key.contentDescriptionRes
+        } else {
+            key.contentDescriptionRes
+        }
+    return res?.let { stringResource(it) }
+}
 
 @Composable
 internal fun RowScope.KeyButton(
@@ -78,6 +85,13 @@ internal fun RowScope.KeyButton(
     val showSecond = second && key.second != null
     val label = if (showSecond) key.second else key.label
     val secondActive = key.emphasis == KeyEmphasis.Toggle && second
+    val description = keyContentDescription(key, showSecond)
+    val toggleState =
+        if (key.emphasis == KeyEmphasis.Toggle) {
+            stringResource(if (second) R.string.key_state_active else R.string.key_state_inactive)
+        } else {
+            null
+        }
     // A light key tick on every press. Scoped to KeyButton so only the keypad keys tick —
     // the toolbar, dialogs and unit chips stay silent.
     val haptics = rememberHaptics()
@@ -102,7 +116,15 @@ internal fun RowScope.KeyButton(
                 else -> key.onPress(actions)
             }
         },
-        modifier = Modifier.weight(key.weight).heightIn(min = 50.dp).padding(2.dp),
+        modifier =
+            Modifier
+                .weight(key.weight)
+                .padding(2.dp)
+                .heightIn(min = 48.dp)
+                .semantics {
+                    if (description != null) contentDescription = description
+                    if (toggleState != null) stateDescription = toggleState
+                },
         shape = MaterialTheme.shapes.largeIncreased,
         colors = colors,
         contentPadding = PaddingValues(0.dp),
@@ -110,223 +132,107 @@ internal fun RowScope.KeyButton(
         if (key.isEnterKey) {
             IconReturn()
         } else {
-            Text(label, fontSize = if (label.length >= 4) 13.sp else 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                text = label,
+                fontSize = if (label.length >= 4) 13.sp else 18.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
 
+private fun ins(text: String): (CalculatorActions) -> Unit = { it.append(text) }
+
+private fun fnKey(
+    label: String,
+    @StringRes desc: Int,
+    second: String? = null,
+    @StringRes secondDesc: Int? = null,
+    secondPress: ((CalculatorActions) -> Unit)? = null,
+    onPress: (CalculatorActions) -> Unit,
+) = Key(
+    label = label,
+    emphasis = KeyEmphasis.Function,
+    second = second,
+    secondPress = secondPress,
+    contentDescriptionRes = desc,
+    secondContentDescriptionRes = secondDesc,
+    onPress = onPress,
+)
+
 /** Builds the 8-row keypad for the given angle mode. */
 internal fun buildCalculatorRows(angleMode: AngleMode): List<List<Key>> {
-    fun ins(text: String): (CalculatorActions) -> Unit = { it.append(text) }
+    val isDeg = angleMode == AngleMode.DEGREES
+    val angleDesc = if (isDeg) R.string.key_desc_angle_degrees else R.string.key_desc_angle_radians
     // Variable names come only from the `var` dropup; 2nd shifts function/
     // operator keys only, digit keys always stay digits. The literal `=`
     // builds an assignment; the Enter key (bottom-right) submits it.
     return listOf(
         listOf(
-            Key("2nd", KeyEmphasis.Toggle) {},
-            Key("π", KeyEmphasis.Function, second = "φ", onPress = ins("π"), secondPress = ins("phi")),
-            Key("e", KeyEmphasis.Function, second = "τ", onPress = ins("e"), secondPress = ins("tau")),
-            Key("!", KeyEmphasis.Function) { it.append("!") },
-            Key("AC", KeyEmphasis.Operator) { it.clear() },
+            Key("2nd", KeyEmphasis.Toggle, contentDescriptionRes = R.string.key_desc_second) {},
+            fnKey("π", R.string.key_desc_pi, "φ", R.string.key_desc_phi, ins("phi"), ins("π")),
+            fnKey("e", R.string.key_desc_euler, "τ", R.string.key_desc_tau, ins("tau"), ins("e")),
+            fnKey("!", R.string.key_desc_factorial, onPress = ins("!")),
+            Key("AC", KeyEmphasis.Operator, contentDescriptionRes = R.string.key_desc_clear) { it.clear() },
         ),
         listOf(
-            Key("sin", KeyEmphasis.Function, second = "sin⁻¹", onPress = ins("sin("), secondPress = ins("asin(")),
-            Key("cos", KeyEmphasis.Function, second = "cos⁻¹", onPress = ins("cos("), secondPress = ins("acos(")),
-            Key("tan", KeyEmphasis.Function, second = "tan⁻¹", onPress = ins("tan("), secondPress = ins("atan(")),
-            Key("ln", KeyEmphasis.Function, second = "eˣ", onPress = ins("ln("), secondPress = ins("e^(")),
-            Key("log", KeyEmphasis.Function, second = "10ˣ", onPress = ins("log("), secondPress = ins("10^(")),
+            fnKey("sin", R.string.key_desc_sin, "sin⁻¹", R.string.key_desc_asin, ins("asin("), ins("sin(")),
+            fnKey("cos", R.string.key_desc_cos, "cos⁻¹", R.string.key_desc_acos, ins("acos("), ins("cos(")),
+            fnKey("tan", R.string.key_desc_tan, "tan⁻¹", R.string.key_desc_atan, ins("atan("), ins("tan(")),
+            fnKey("ln", R.string.key_desc_ln, "eˣ", R.string.key_desc_exp, ins("e^("), ins("ln(")),
+            fnKey("log", R.string.key_desc_log, "10ˣ", R.string.key_desc_ten_pow, ins("10^("), ins("log(")),
         ),
         listOf(
-            Key("^", KeyEmphasis.Function, second = "x²", onPress = ins("^"), secondPress = ins("^2")),
-            Key("√", KeyEmphasis.Function, second = "∛", onPress = ins("√("), secondPress = ins("cbrt(")),
-            Key("(", KeyEmphasis.Function) { it.append("(") },
-            Key(")", KeyEmphasis.Function) { it.append(")") },
-            Key(",", KeyEmphasis.Function, second = "EE", onPress = ins(","), secondPress = ins("E")),
+            fnKey("^", R.string.key_desc_power, "x²", R.string.key_desc_square, ins("^2"), ins("^")),
+            fnKey("√", R.string.key_desc_sqrt, "∛", R.string.key_desc_cbrt, ins("cbrt("), ins("√(")),
+            fnKey("(", R.string.key_desc_open_paren, onPress = ins("(")),
+            fnKey(")", R.string.key_desc_close_paren, onPress = ins(")")),
+            fnKey(",", R.string.key_desc_comma, "EE", R.string.key_desc_ee, ins("E"), ins(",")),
         ),
         listOf(
-            Key("var", KeyEmphasis.Function, weight = 3f, isVariablePicker = true) {},
-            Key("=", KeyEmphasis.Function) { it.append("=") },
-            Key(if (angleMode == AngleMode.DEGREES) "DEG" else "RAD", KeyEmphasis.Function) { it.toggleAngleMode() },
+            Key(
+                "var",
+                KeyEmphasis.Function,
+                weight = 3f,
+                isVariablePicker = true,
+                contentDescriptionRes = R.string.key_desc_variables,
+            ) {},
+            fnKey("=", R.string.key_desc_assign_equals, onPress = ins("=")),
+            fnKey(if (isDeg) "DEG" else "RAD", angleDesc) { it.toggleAngleMode() },
         ),
         listOf(
-            Key("7") { it.append("7") },
-            Key("8") { it.append("8") },
-            Key("9") { it.append("9") },
-            Key("÷", KeyEmphasis.Operator) { it.append("/") },
-            Key("⌫", KeyEmphasis.Operator) { it.backspace() },
+            Key("7", onPress = ins("7")),
+            Key("8", onPress = ins("8")),
+            Key("9", onPress = ins("9")),
+            Key("÷", KeyEmphasis.Operator, contentDescriptionRes = R.string.key_desc_divide, onPress = ins("/")),
+            Key("⌫", KeyEmphasis.Operator, contentDescriptionRes = R.string.key_desc_backspace) { it.backspace() },
         ),
         listOf(
-            Key("4") { it.append("4") },
-            Key("5") { it.append("5") },
-            Key("6") { it.append("6") },
-            Key("×", KeyEmphasis.Operator) { it.append("*") },
-            Key("%", KeyEmphasis.Operator) { it.append("%") },
+            Key("4", onPress = ins("4")),
+            Key("5", onPress = ins("5")),
+            Key("6", onPress = ins("6")),
+            Key("×", KeyEmphasis.Operator, contentDescriptionRes = R.string.key_desc_multiply, onPress = ins("*")),
+            Key("%", KeyEmphasis.Operator, contentDescriptionRes = R.string.key_desc_modulo, onPress = ins("%")),
         ),
         listOf(
-            Key("1") { it.append("1") },
-            Key("2") { it.append("2") },
-            Key("3") { it.append("3") },
-            Key("−", KeyEmphasis.Operator) { it.append("-") },
-            Key("nCr", KeyEmphasis.Function, second = "nPr", onPress = ins("nCr("), secondPress = ins("nPr(")),
+            Key("1", onPress = ins("1")),
+            Key("2", onPress = ins("2")),
+            Key("3", onPress = ins("3")),
+            Key("−", KeyEmphasis.Operator, contentDescriptionRes = R.string.key_desc_minus, onPress = ins("-")),
+            fnKey("nCr", R.string.key_desc_ncr, "nPr", R.string.key_desc_npr, ins("nPr("), ins("nCr(")),
         ),
         listOf(
-            Key("ans", KeyEmphasis.Function) { it.append("ans") },
-            Key("0") { it.append("0") },
-            Key(".") { it.append(".") },
-            Key("+", KeyEmphasis.Operator) { it.append("+") },
+            fnKey("ans", R.string.key_desc_ans, onPress = ins("ans")),
+            Key("0", onPress = ins("0")),
+            Key(".", contentDescriptionRes = R.string.key_desc_decimal, onPress = ins(".")),
+            Key("+", KeyEmphasis.Operator, contentDescriptionRes = R.string.key_desc_plus, onPress = ins("+")),
             Key("", KeyEmphasis.Primary, isEnterKey = true) { it.evaluate() },
         ),
     )
 }
 
-/** The readout column: extracted so the compact (stacked) and expanded (side-by-side)
- * layouts share one implementation. Past calculations stack above the current input,
- * newest directly above it, each ringed by dividers. */
-@Composable
-internal fun DisplayColumn(
-    state: CalculatorUiState,
-    actions: CalculatorActions,
-    modifier: Modifier = Modifier,
-) {
-    val verticalScroll = rememberScrollState()
-    val inputScroll = rememberScrollState()
-    // New evaluations prepend to history; keep the current equation pinned in view.
-    LaunchedEffect(state.history.size) { verticalScroll.scrollTo(verticalScroll.maxValue) }
-    LaunchedEffect(state.input) { inputScroll.scrollTo(inputScroll.maxValue) }
-    Column(
-        modifier.padding(horizontal = 20.dp).verticalScroll(verticalScroll),
-        verticalArrangement = Arrangement.Bottom,
-        horizontalAlignment = Alignment.End,
-    ) {
-        if (state.variables.isNotEmpty()) {
-            Text(
-                state.variables.entries.joinToString("  ") { (name, value) -> "$name = $value" },
-                color = MaterialTheme.colorScheme.primary,
-                fontSize = 14.sp,
-                maxLines = 2,
-                softWrap = true,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        if (state.history.isNotEmpty()) {
-            // Stored newest-first; reversed iteration lands the newest entry
-            // directly above the current equation.
-            state.history.reversed().forEach { entry ->
-                HorizontalDivider()
-                HistoryRow(entry, actions)
-            }
-            HorizontalDivider()
-        }
-        Text(
-            com.vayunmathur.calculator.domain
-                .renderInputForDisplay(state.input)
-                .ifEmpty { "0" }
-                .replace("*", "×")
-                .replace("/", "÷")
-                .replace("-", "−"),
-            modifier = Modifier.fillMaxWidth().horizontalScroll(inputScroll),
-            textAlign = TextAlign.End,
-            fontSize = 38.sp,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            state.preview,
-            modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-            textAlign = TextAlign.End,
-            fontSize = 24.sp,
-            maxLines = 1,
-            softWrap = false,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            overflow = TextOverflow.Ellipsis,
-        )
-        if (state.unitOptions.isNotEmpty()) {
-            // Wrapping filter chips avoid ButtonGroup's single-row overflow crash on narrow widths.
-            UnitOptionsRow(state, actions)
-        }
-    }
-}
-
-/**
- * One past calculation in the inline history stack: tapping reuses its result,
- * long-pressing loads its expression for editing (evaluating replaces the line).
- */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun HistoryRow(
-    entry: HistoryEntry,
-    actions: CalculatorActions,
-    modifier: Modifier = Modifier,
-) {
-    val historyDescription =
-        stringResource(
-            R.string.history_entry_content_description,
-            entry.expression,
-            entry.result,
-        )
-    Column(
-        modifier
-            .fillMaxWidth()
-            .combinedClickable(
-                role = Role.Button,
-                onClick = { actions.useHistory(entry) },
-                onLongClick = { actions.editHistory(entry) },
-            ).semantics { contentDescription = historyDescription }
-            .padding(vertical = 8.dp),
-        horizontalAlignment = Alignment.End,
-    ) {
-        Text(
-            entry.expression,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = 14.sp,
-            maxLines = 2,
-            softWrap = true,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            "= ${entry.result}",
-            fontSize = 20.sp,
-            maxLines = 2,
-            softWrap = true,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-/** Compatible output-unit selector chips for unit-bearing previews. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun UnitOptionsRow(
-    state: CalculatorUiState,
-    actions: CalculatorActions,
-) {
-    Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-        Text(
-            stringResource(R.string.convert_to),
-            fontSize = 12.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        FlowRow(
-            Modifier.fillMaxWidth().padding(top = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            state.unitOptions.forEach { unit ->
-                FilterChip(
-                    selected = unit == state.selectedUnit,
-                    onClick = { actions.selectOutputUnit(unit.token) },
-                    label = { Text(unit.symbol, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                )
-            }
-        }
-    }
-}
-
-/** The keypad column: extracted so the compact (stacked) and expanded (side-by-side)
- * layouts share one implementation. */
+/** The keypad column: shared by the compact (stacked) and expanded (side-by-side) layouts. */
 @Composable
 internal fun KeypadColumn(
     rows: List<List<Key>>,
@@ -335,8 +241,15 @@ internal fun KeypadColumn(
     onToggleSecond: () -> Unit,
     modifier: Modifier = Modifier,
     variables: Map<String, String> = emptyMap(),
+    scrollable: Boolean = false,
 ) {
-    Column(modifier.padding(4.dp)) {
+    val columnModifier =
+        if (scrollable) {
+            modifier.verticalScroll(rememberScrollState()).padding(4.dp)
+        } else {
+            modifier.padding(4.dp)
+        }
+    Column(columnModifier, verticalArrangement = Arrangement.Center) {
         rows.forEach { row ->
             Row(Modifier.fillMaxWidth()) {
                 row.forEach { key -> KeyButton(key, actions, second, { onToggleSecond() }, variables) }

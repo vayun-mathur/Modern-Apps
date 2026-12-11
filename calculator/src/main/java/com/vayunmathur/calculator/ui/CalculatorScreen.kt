@@ -1,17 +1,27 @@
 package com.vayunmathur.calculator.ui
+
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.dp
+import com.vayunmathur.calculator.R
 import com.vayunmathur.calculator.platform.CalculatorActions
 import com.vayunmathur.calculator.platform.CalculatorUiState
 import com.vayunmathur.library.ui.AppBarAlignment
@@ -22,6 +32,9 @@ import com.vayunmathur.library.ui.IconRuler
 import com.vayunmathur.library.ui.VerticalDivider
 import com.vayunmathur.library.ui.isCompactHeight
 import com.vayunmathur.library.ui.isExpandedWidth
+
+/** Maximum keypad width on expanded windows so keys stay ergonomic on large tablets/desktops. */
+private val ExpandedKeypadMaxWidth = 560.dp
 
 /**
  * The keypad screen, with no dependency on the ViewModel so it can be rendered from a
@@ -39,16 +52,24 @@ fun CalculatorScreen(
     initialSecond: Boolean = false,
     initialShowUnitPicker: Boolean = false,
 ) {
-    var second by remember { mutableStateOf(initialSecond) }
-    var showUnitPicker by remember { mutableStateOf(initialShowUnitPicker) }
+    var second by rememberSaveable { mutableStateOf(initialSecond) }
+    var showUnitPicker by rememberSaveable { mutableStateOf(initialShowUnitPicker) }
 
     val rows: List<List<Key>> = remember(state.angleMode) { buildCalculatorRows(state.angleMode) }
+    val insertUnitLabel = stringResource(R.string.insert_unit)
 
     AppScaffold(
         title = {},
         alignment = AppBarAlignment.Center,
         actions = {
-            IconButton({ showUnitPicker = true }) { IconRuler() }
+            IconButton(
+                onClick = { showUnitPicker = true },
+                modifier =
+                    Modifier.clearAndSetSemantics {
+                        role = Role.Button
+                        contentDescription = insertUnitLabel
+                    },
+            ) { IconRuler() }
         },
     ) { padding ->
         // Three genuinely different windows, not two:
@@ -63,7 +84,7 @@ fun CalculatorScreen(
         //   collapses to a single compact line above the keys. No scrolling, no
         //   clipping, no lost row.
         // - Expanded width (tablet/desktop): room for the sibling-tools split —
-        //   display beside a capped keypad so keys stay usable.
+        //   display/history beside a width-capped keypad so keys stay ergonomic.
         // - Everything else (portrait phone): the classic stacked layout.
         val compactHeight = isCompactHeight()
         val expandedWidth = isExpandedWidth()
@@ -82,17 +103,21 @@ fun CalculatorScreen(
                 }
             }
             expandedWidth -> {
-                Row(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
-                    DisplayColumn(state, actions, Modifier.weight(1f).fillMaxSize())
-                    VerticalDivider()
-                    KeypadColumn(
-                        rows,
-                        actions,
-                        second,
-                        { second = !second },
-                        Modifier.weight(1f).widthIn(max = 560.dp).fillMaxSize(),
-                        state.variables,
-                    )
+                BoxWithConstraints(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
+                    val keypadWidth = (maxWidth * 0.5f).coerceAtMost(ExpandedKeypadMaxWidth)
+                    Row(Modifier.fillMaxSize()) {
+                        DisplayColumn(state, actions, Modifier.weight(1f).fillMaxHeight())
+                        VerticalDivider()
+                        KeypadColumn(
+                            rows = rows,
+                            actions = actions,
+                            second = second,
+                            onToggleSecond = { second = !second },
+                            modifier = Modifier.width(keypadWidth).fillMaxHeight(),
+                            variables = state.variables,
+                            scrollable = true,
+                        )
+                    }
                 }
             }
             else -> {

@@ -40,6 +40,9 @@ private const val TAU_FACTOR = 2.0
 /** Maximum recursive-descent nesting depth before failing with [ExpressionError]. */
 private const val MAX_PARSE_DEPTH = 256
 
+/** Maximum expression length accepted by [Expression.parse] to guard against OOM/ANR. */
+internal const val MAX_EXPRESSION_LENGTH = 2_000
+
 /** Symbol chars that can start an implicit-multiplication factor (`2pi`, `2√x`, `2θ`). */
 private val IMPLICIT_FACTOR_CHARS = setOf('√', 'π', 'θ')
 
@@ -55,6 +58,14 @@ private val SINGLE_ARG_FUNCTIONS =
 
 /** Two-argument function names evaluated by [Expression.Call.evalPair]. */
 private val PAIR_FUNCTIONS = setOf("root", "mod", "atan2", "ncr", "npr", "gcd", "lcm")
+
+/** Reserved lowercase names that can never be assigned as variables. */
+private val RESERVED_VARIABLE_NAMES =
+    setOf("theta", "ans", "pi", "tau", "phi", "abs", "log", "max", "min") +
+        TRIG_FUNCTIONS +
+        HYPERBOLIC_FUNCTIONS +
+        SINGLE_ARG_FUNCTIONS +
+        PAIR_FUNCTIONS
 
 /** Whether trigonometric functions interpret/return angles in degrees or radians. */
 enum class AngleMode { RADIANS, DEGREES }
@@ -177,17 +188,27 @@ class Expression private constructor(
          * is allowed.
          */
         fun isVariableNameAvailable(name: String): Boolean {
-            if (name.isEmpty() || !name.first().isLetter() && name.first() != '_') return false
-            if (!name.all { it.isLetterOrDigit() || it == '_' }) return false
-            if (name != name.lowercase()) return false
-            if (name in prohibitedSingleLetterVariableNames) return false
-            if (name in setOf("theta", "ans", "pi", "tau", "phi")) return false
-            if (name in TRIG_FUNCTIONS || name in HYPERBOLIC_FUNCTIONS) return false
-            if (name in SINGLE_ARG_FUNCTIONS || name in PAIR_FUNCTIONS) return false
-            if (name in setOf("abs", "log", "max", "min")) return false
-            if (name.length == 1) return true
-            return name !in UnitRegistry.parseTokens
+            if (!isLowercaseIdentifier(name)) return false
+            if (name in prohibitedSingleLetterVariableNames || name in RESERVED_VARIABLE_NAMES) return false
+            return name.length == 1 || name !in UnitRegistry.parseTokens
         }
+
+        private fun isLowercaseIdentifier(name: String): Boolean {
+            val first = name.firstOrNull() ?: return false
+            val validStart = first.isLetter() || first == '_'
+            return validStart && name.all { it.isLetterOrDigit() || it == '_' } && name == name.lowercase()
+        }
+
+        internal fun resolveBuiltinSymbol(name: String): Node? =
+            when (name) {
+                "x", "t", "theta" -> Var
+                "ans" -> Ans
+                "pi" -> Num(PI)
+                "tau" -> Num(TAU_FACTOR * PI)
+                "e" -> Num(E)
+                "phi" -> Num((1 + sqrt(PHI_RADICAND)) / 2)
+                else -> null
+            }
     }
 
     // ---- AST ----
@@ -239,8 +260,30 @@ class Expression private constructor(
 
     private class Fact(
         val operand: Node,
+        val count: Int = 1,
     ) : Node {
-        override fun eval(ctx: EvalContext) = Quantity.scalar(factorial(operand.eval(ctx).requireScalar("Factorial")))
+        override fun eval(ctx: EvalContext): Quantity {
+            var current = operand.eval(ctx).requireScalar("Factorial")
+            repeat(count) { current = factorial(current) }
+            return Quantity.scalar(current)
+        }
+    }
+
+    /**
+     * Left-associative binary chain (`a + b - c`, `a * b / c`) evaluated iteratively so long
+     * flat expressions never build deep left-skewed ASTs that overflow the stack during [eval].
+     */
+    private class BinaryChain(
+        val first: Node,
+        val steps: List<Pair<Char, Node>>,
+    ) : Node {
+        override fun eval(ctx: EvalContext): Quantity {
+            var acc = first.eval(ctx)
+            for ((op, rhs) in steps) {
+                acc = applyBinary(op, acc, rhs.eval(ctx))
+            }
+            return acc
+        }
     }
 
     private class Binary(
@@ -248,19 +291,7 @@ class Expression private constructor(
         val left: Node,
         val right: Node,
     ) : Node {
-        override fun eval(ctx: EvalContext): Quantity {
-            val a = left.eval(ctx)
-            val b = right.eval(ctx)
-            return when (op) {
-                '+' -> a + b
-                '-' -> a - b
-                '*' -> a * b
-                '/' -> a / b
-                '%' -> a % b
-                '^' -> a.pow(b)
-                else -> throw ExpressionError("Unknown operator '$op'")
-            }
-        }
+        override fun eval(ctx: EvalContext): Quantity = applyBinary(op, left.eval(ctx), right.eval(ctx))
     }
 
     private class Call(
@@ -403,6 +434,9 @@ class Expression private constructor(
         }
 
         fun parse(): Node {
+            if (src.length > MAX_EXPRESSION_LENGTH) {
+                throw ExpressionError("Expression too long (max $MAX_EXPRESSION_LENGTH characters)")
+            }
             val node = parseExpr()
             skipSpaces()
             if (pos < src.length) throw ExpressionError("Unexpected '${src[pos]}'")
@@ -419,31 +453,29 @@ class Expression private constructor(
         }
 
         private fun parseExpr(): Node {
-            var left = parseTerm()
+            val first = parseTerm()
+            val steps = mutableListOf<Pair<Char, Node>>()
             while (true) {
-                left = parseExprStep(left) ?: break
+                val c = peek()
+                if (c != '+' && c != '-') break
+                pos++
+                steps.add(c to parseTerm())
             }
-            return left
-        }
-
-        /** One additive step after [left], or null when the expression ends. */
-        private fun parseExprStep(left: Node): Node? {
-            val c = peek() ?: return null
-            if (c != '+' && c != '-') return null
-            pos++
-            return Binary(c, left, parseTerm())
+            return if (steps.isEmpty()) first else BinaryChain(first, steps)
         }
 
         private fun parseTerm(): Node {
-            var left = parseFactor()
+            val first = parseFactor()
+            val steps = mutableListOf<Pair<Char, Node>>()
             while (true) {
-                left = parseTermStep(left) ?: break
+                val step = parseTermStep() ?: break
+                steps.add(step)
             }
-            return left
+            return if (steps.isEmpty()) first else BinaryChain(first, steps)
         }
 
-        /** One multiplicative step after [left], or null when the term ends. */
-        private fun parseTermStep(left: Node): Node? {
+        /** One multiplicative step, or null when the term ends. */
+        private fun parseTermStep(): Pair<Char, Node>? {
             val c = peek() ?: return null
             // '|' is ambiguous: it both opens and closes. Inside a pair of bars the
             // next '|' is the closing one, so stop and let parsePrimary consume it.
@@ -460,7 +492,7 @@ class Expression private constructor(
                     '(', '|' -> '*'
                     else -> if (isImplicitFactorStart(c)) '*' else return null
                 }
-            return if (op == '/' || op == '%') Binary(op, left, parseDivisor()) else Binary(op, left, parseFactor())
+            return op to if (op == '/' || op == '%') parseDivisor() else parseFactor()
         }
 
         /**
@@ -473,9 +505,10 @@ class Expression private constructor(
          * `6/2(1+2)` keep their left-to-right meaning.
          */
         private fun parseDivisor(): Node {
-            var node = parseFactor()
-            while (isUnitAhead()) node = Binary('*', node, parseFactor())
-            return node
+            val first = parseFactor()
+            val steps = mutableListOf<Pair<Char, Node>>()
+            while (isUnitAhead()) steps.add('*' to parseFactor())
+            return if (steps.isEmpty()) first else BinaryChain(first, steps)
         }
 
         /** Whether the next token is a unit spelling (not a call to a like-named function). */
@@ -491,20 +524,19 @@ class Expression private constructor(
         }
 
         /** Whether [c] can start an implicit-multiplication factor (`2x`, `2√x`, `2θ`). */
-        private fun isImplicitFactorStart(c: Char) = c.isLetter() || c in IMPLICIT_FACTOR_CHARS
-
-        private fun parseFactor(): Node = withDepth {
-            val c = peek()
-            if (c == '+') {
-                pos++
-                return@withDepth parseFactor()
+        private fun parseFactor(): Node =
+            withDepth {
+                val c = peek()
+                if (c == '+') {
+                    pos++
+                    return@withDepth parseFactor()
+                }
+                if (c == '-') {
+                    pos++
+                    return@withDepth Neg(parseFactor())
+                }
+                parsePower()
             }
-            if (c == '-') {
-                pos++
-                return@withDepth Neg(parseFactor())
-            }
-            parsePower()
-        }
 
         private fun parsePower(): Node {
             val base = parsePostfix()
@@ -516,12 +548,13 @@ class Expression private constructor(
         }
 
         private fun parsePostfix(): Node {
-            var node = parsePrimary()
+            val node = parsePrimary()
+            var factCount = 0
             while (peek() == '!') {
                 pos++
-                node = Fact(node)
+                factCount++
             }
-            return node
+            return if (factCount == 0) node else Fact(node, factCount)
         }
 
         private fun parsePrimary(): Node {
@@ -537,24 +570,26 @@ class Expression private constructor(
         }
 
         /** Parse `(…)`, the opening paren already peeked but not consumed. */
-        private fun parseParenGroup(): Node = withDepth {
-            pos++
-            val inner = parseExpr()
-            if (peek() != ')') throw ExpressionError("Missing ')'")
-            pos++
-            inner
-        }
+        private fun parseParenGroup(): Node =
+            withDepth {
+                pos++
+                val inner = parseExpr()
+                if (peek() != ')') throw ExpressionError("Missing ')'")
+                pos++
+                inner
+            }
 
         /** Parse `|…|`, the opening bar already peeked but not consumed. */
-        private fun parseBarGroup(): Node = withDepth {
-            pos++
-            barDepth++
-            val inner = parseExpr()
-            if (peek() != '|') throw ExpressionError("Missing '|'")
-            pos++
-            barDepth--
-            Call("abs", listOf(inner))
-        }
+        private fun parseBarGroup(): Node =
+            withDepth {
+                pos++
+                barDepth++
+                val inner = parseExpr()
+                if (peek() != '|') throw ExpressionError("Missing '|'")
+                pos++
+                barDepth--
+                Call("abs", listOf(inner))
+            }
 
         /** Parse a `#<epochSeconds>` date literal (the `#` has been peeked, not consumed). */
         private fun parseInstant(): Node {
@@ -605,18 +640,7 @@ class Expression private constructor(
 
         private fun parseIdentifier(): Node {
             skipSpaces()
-            if (src[pos] == '√') {
-                pos++
-                return Call("sqrt", listOf(parseFactor()))
-            }
-            if (src[pos] == 'π') {
-                pos++
-                return Num(PI)
-            }
-            if (src[pos] == 'θ') {
-                pos++
-                return Var
-            }
+            parseLeadingSymbol()?.let { return it }
             val start = pos
             while (pos < src.length && (src[pos].isLetterOrDigit() || src[pos] == '_')) pos++
             val raw = src.substring(start, pos)
@@ -634,18 +658,26 @@ class Expression private constructor(
             // original meaning, and graph/widget/intent parses (no known
             // variables) are unchanged.
             if (raw in knownVariables && peek() != '(') return NamedVar(raw)
-            return when (name) {
-                "x", "t", "theta" -> Var
-                "ans" -> Ans
-                "pi" -> Num(PI)
-                "tau" -> Num(TAU_FACTOR * PI)
-                "e" -> Num(E)
-                "phi" -> Num((1 + sqrt(PHI_RADICAND)) / 2)
-                else -> if (raw in knownVariables && peek() != '(') NamedVar(raw) else parseFunctionOrUnit(raw, name)
-            }
+            return resolveBuiltinSymbol(name) ?: parseFunctionOrUnit(raw, name)
         }
 
-        /** A trailing name is a function call, or a unit from the registry (case-sensitive). */
+        private fun parseLeadingSymbol(): Node? =
+            when (src[pos]) {
+                '√' -> {
+                    pos++
+                    Call("sqrt", listOf(parseFactor()))
+                }
+                'π' -> {
+                    pos++
+                    Num(PI)
+                }
+                'θ' -> {
+                    pos++
+                    Var
+                }
+                else -> null
+            }
+
         private fun parseFunctionOrUnit(
             raw: String,
             name: String,
@@ -678,6 +710,25 @@ class Expression private constructor(
 }
 
 // ---- Special functions shared by the AST ----
+
+/** Whether [c] can start an implicit-multiplication factor (`2x`, `2√x`, `2θ`). */
+private fun isImplicitFactorStart(c: Char): Boolean = c.isLetter() || c in IMPLICIT_FACTOR_CHARS
+
+/** Apply one binary operator to two evaluated quantities. */
+private fun applyBinary(
+    op: Char,
+    a: Quantity,
+    b: Quantity,
+): Quantity =
+    when (op) {
+        '+' -> a + b
+        '-' -> a - b
+        '*' -> a * b
+        '/' -> a / b
+        '%' -> a % b
+        '^' -> a.pow(b)
+        else -> throw ExpressionError("Unknown operator '$op'")
+    }
 
 /** Unwrap a [Quantity] that must be dimensionless, or fail with a clear message. */
 private fun Quantity.requireScalar(context: String): Double {

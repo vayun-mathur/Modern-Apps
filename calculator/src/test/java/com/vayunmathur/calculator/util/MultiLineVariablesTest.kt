@@ -105,7 +105,24 @@ class MultiLineVariablesTest {
 
     @Test
     fun dropupSelectionRejectsReservedAndNonAssignableNames() {
-        for (name in listOf("e", "m", "g", "x", "c", "k", "l", "s", "A", "D", "pi", "ans", "sin", "log", "radius", "")) {
+        for (name in listOf(
+            "e",
+            "m",
+            "g",
+            "x",
+            "c",
+            "k",
+            "l",
+            "s",
+            "A",
+            "D",
+            "pi",
+            "ans",
+            "sin",
+            "log",
+            "radius",
+            "",
+        )) {
             val tab = CalculatorTab()
             tab.insertVariable(name)
             assertEquals("", tab.input, name)
@@ -238,7 +255,24 @@ class MultiLineVariablesTest {
 
     @Test
     fun reservedOrUnknownNamesDoNotEvaluate() {
-        for (src in listOf("e=5", "m=5", "g=5", "x=5", "c=5", "k=5", "l=5", "s=5", "t=5", "h=5", "A=5", "D=5", "pi=3", "sin=1", "ans=1", "d+1")) {
+        for (src in listOf(
+            "e=5",
+            "m=5",
+            "g=5",
+            "x=5",
+            "c=5",
+            "k=5",
+            "l=5",
+            "s=5",
+            "t=5",
+            "h=5",
+            "A=5",
+            "D=5",
+            "pi=3",
+            "sin=1",
+            "ans=1",
+            "d+1",
+        )) {
             val tab = CalculatorTab()
             tab.updateInput(src)
             tab.evaluate()

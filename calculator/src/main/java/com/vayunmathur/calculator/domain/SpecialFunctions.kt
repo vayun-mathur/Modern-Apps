@@ -78,11 +78,17 @@ internal fun realRoot(
     x: Double,
 ): Double = if (x < 0 && n == floor(n) && n % 2 != 0.0) -((-x).pow(1.0 / n)) else x.pow(1.0 / n)
 
+/** Whether [x] is a finite non-negative integer representable without fractional part. */
+private fun isNonNegativeInteger(x: Double): Boolean = x.isFinite() && x >= 0.0 && x == floor(x)
+
+/** Whether [x] is finite and within IEEE-754 Double's exact integer range (`2^53`). */
+private fun isExactDoubleInt(x: Double): Boolean = x.isFinite() && abs(x) <= MAX_EXACT_DOUBLE_INT
+
 internal fun combinations(
     n: Double,
     r: Double,
 ): Double {
-    if (n.isFinite() && r.isFinite() && n >= 0.0 && r >= 0.0 && n == floor(n) && r == floor(r)) {
+    if (isNonNegativeInteger(n) && isNonNegativeInteger(r)) {
         if (r > n) return 0.0
         val k = minOf(r, n - r)
         if (k <= 10_000.0) {
@@ -103,7 +109,7 @@ internal fun permutations(
     n: Double,
     r: Double,
 ): Double {
-    if (n.isFinite() && r.isFinite() && n >= 0.0 && r >= 0.0 && n == floor(n) && r == floor(r)) {
+    if (isNonNegativeInteger(n) && isNonNegativeInteger(r)) {
         if (r > n) return 0.0
         if (r <= 10_000.0) {
             var res = 1.0
@@ -123,7 +129,7 @@ internal fun gcd(
     a: Double,
     b: Double,
 ): Double {
-    if (!a.isFinite() || !b.isFinite() || abs(a) > MAX_EXACT_DOUBLE_INT || abs(b) > MAX_EXACT_DOUBLE_INT) {
+    if (!isExactDoubleInt(a) || !isExactDoubleInt(b)) {
         return Double.NaN
     }
     var x = abs(round(a)).toLong()

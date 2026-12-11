@@ -42,16 +42,14 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import com.vayunmathur.calculator.MainActivity
 import com.vayunmathur.calculator.R
+import com.vayunmathur.calculator.data.CalculatorPrefs
 import com.vayunmathur.calculator.domain.UnitDef
 import com.vayunmathur.calculator.domain.UnitRegistry
 import com.vayunmathur.calculator.domain.formatResult
-import com.vayunmathur.calculator.platform.KEY_UNITS_CATEGORY
-import com.vayunmathur.calculator.platform.unitsFromKey
-import com.vayunmathur.calculator.platform.unitsToKey
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.util.DataStoreUtils
 import com.vayunmathur.library.widgets.MaWidget
 import com.vayunmathur.library.widgets.MaWidgetReceiver
+import kotlinx.coroutines.CancellationException
 
 /** What the widget draws: the category it is on and the conversion for that category's unit pair. */
 data class UnitsWidgetState(
@@ -86,15 +84,19 @@ class UnitsGlanceWidget : MaWidget<UnitsWidgetData>() {
         val state =
             try {
                 loadState(context)
-            } catch (t: Throwable) {
-                Log.error(TAG, "Failed to read converter selection", t)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (expected: Exception) {
+                Log.error(TAG, "Failed to read converter selection", expected)
                 defaultState()
             }
         val expanded =
             try {
                 getAppWidgetState(context, PreferencesGlanceStateDefinition, id)[EXPANDED] == true
-            } catch (t: Throwable) {
-                Log.error(TAG, "Failed to read widget state", t)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (expected: Exception) {
+                Log.error(TAG, "Failed to read widget state", expected)
                 false
             }
         return UnitsWidgetData(state, expanded)
@@ -281,14 +283,14 @@ class UnitsGlanceWidget : MaWidget<UnitsWidgetData>() {
          * because a widget update can run in a cold process where the store is not hydrated yet.
          */
         private suspend fun loadState(context: Context): UnitsWidgetState {
-            val store = DataStoreUtils.getInstance(context)
-            val name = store.getStringAwait(KEY_UNITS_CATEGORY)
+            val prefs = CalculatorPrefs(context)
+            val name = prefs.getSelectedCategoryAwait()
             val category =
                 UnitRegistry.categories.firstOrNull { it.name == name }
                     ?: UnitRegistry.categories[0]
             val units = category.units
-            val fromToken = store.getStringAwait(unitsFromKey(category.name))
-            val toToken = store.getStringAwait(unitsToKey(category.name))
+            val fromToken = prefs.getFromUnitAwait(category.name)
+            val toToken = prefs.getToUnitAwait(category.name)
             val from = units.firstOrNull { it.token == fromToken } ?: units[0]
             val to = units.firstOrNull { it.token == toToken } ?: units.getOrElse(1) { units[0] }
             return UnitsWidgetState(category.name, conversionText(from, to))
@@ -342,9 +344,7 @@ class SelectUnitsCategoryAction : ActionCallback {
     ) {
         val name = parameters[CATEGORY_NAME] ?: return
         // The preference the app restores on launch, so the converter reopens on this category too.
-        DataStoreUtils
-            .getInstance(context)
-            .setString(KEY_UNITS_CATEGORY, name)
+        CalculatorPrefs(context).setSelectedCategory(name)
         updateAppWidgetState(context, glanceId) { prefs ->
             prefs[UnitsGlanceWidget.EXPANDED] = false
         }

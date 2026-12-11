@@ -13,10 +13,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.vayunmathur.calculator.R
 import com.vayunmathur.calculator.domain.renderInputForDisplay
 import com.vayunmathur.calculator.platform.CalculatorActions
 import com.vayunmathur.calculator.platform.CalculatorUiState
@@ -70,7 +77,10 @@ internal fun LandscapeDisplay(
         )
         Text(
             state.preview,
-            modifier = Modifier.fillMaxWidth(),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .semantics { liveRegion = LiveRegionMode.Polite },
             textAlign = TextAlign.End,
             fontSize = 18.sp,
             maxLines = 1,
@@ -141,6 +151,13 @@ private fun RowScope.LandscapeKeyButton(
     val showSecond = second && key.second != null
     val label = if (showSecond) key.second else key.label
     val secondActive = key.emphasis == KeyEmphasis.Toggle && second
+    val description = keyContentDescription(key, showSecond)
+    val toggleState =
+        if (key.emphasis == KeyEmphasis.Toggle) {
+            stringResource(if (second) R.string.key_state_active else R.string.key_state_inactive)
+        } else {
+            null
+        }
     // A light key tick on every press, matching KeyButton.
     val haptics = rememberHaptics()
     val colors =
@@ -164,7 +181,15 @@ private fun RowScope.LandscapeKeyButton(
                 else -> key.onPress(actions)
             }
         },
-        modifier = Modifier.weight(key.weight).fillMaxHeight().padding(2.dp),
+        modifier =
+            Modifier
+                .weight(key.weight)
+                .fillMaxHeight()
+                .padding(2.dp)
+                .semantics {
+                    if (description != null) contentDescription = description
+                    if (toggleState != null) stateDescription = toggleState
+                },
         shape = MaterialTheme.shapes.largeIncreased,
         colors = colors,
         contentPadding = PaddingValues(0.dp),

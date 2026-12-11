@@ -23,8 +23,10 @@ import com.vayunmathur.calculator.R
 import com.vayunmathur.calculator.widget.CalculatorGlanceWidget
 import com.vayunmathur.calculator.widget.CalculatorGlanceWidgetReceiver
 import com.vayunmathur.calculator.widget.CalculatorTransparentKey
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.DynamicTheme
 import com.vayunmathur.library.ui.SettingsPage
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /**
@@ -111,24 +113,50 @@ class CalculatorWidgetSettingsActivity : ComponentActivity() {
         )
     }
 
+    @Suppress("TooGenericExceptionCaught")
     private suspend fun readTransparent(): Boolean {
         val glanceId = glanceId() ?: return false
-        return getAppWidgetState(this, PreferencesGlanceStateDefinition, glanceId)[
-            CalculatorTransparentKey,
-        ] == true
+        return try {
+            getAppWidgetState(this, PreferencesGlanceStateDefinition, glanceId)[
+                CalculatorTransparentKey,
+            ] == true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (expected: Exception) {
+            Log.error(TAG, "Failed to read calculator widget transparency state", expected)
+            false
+        }
     }
 
+    @Suppress("TooGenericExceptionCaught")
     private suspend fun writeTransparent(value: Boolean) {
         val glanceId = glanceId() ?: return
-        updateAppWidgetState(this, glanceId) { prefs ->
-            prefs[CalculatorTransparentKey] = value
+        try {
+            updateAppWidgetState(this, glanceId) { prefs ->
+                prefs[CalculatorTransparentKey] = value
+            }
+            CalculatorGlanceWidget().update(this, glanceId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (expected: Exception) {
+            Log.error(TAG, "Failed to save calculator widget transparency state", expected)
         }
-        CalculatorGlanceWidget().update(this, glanceId)
     }
 
     /** Null while the launcher has an id Glance has not bound a widget to yet. */
+    @Suppress("TooGenericExceptionCaught")
     private suspend fun glanceId(): GlanceId? =
-        runCatching {
+        try {
             GlanceAppWidgetManager(this).getGlanceIdBy(appWidgetId)
-        }.getOrNull()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (expected: Exception) {
+            Log.error(TAG, "Failed to resolve GlanceId for appWidgetId=$appWidgetId", expected)
+            null
+        }
+
+    /** Logging tag for [CalculatorWidgetSettingsActivity]. */
+    companion object {
+        private const val TAG = "CalcWidgetSettings"
+    }
 }

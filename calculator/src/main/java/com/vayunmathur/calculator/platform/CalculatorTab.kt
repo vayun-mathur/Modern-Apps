@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.SavedStateHandle
 import com.vayunmathur.calculator.domain.AngleMode
 import com.vayunmathur.calculator.domain.Expression
 import com.vayunmathur.calculator.domain.ExpressionError
@@ -22,9 +23,12 @@ import com.vayunmathur.calculator.domain.formatResult
  * Extracted from [CalculatorViewModel] so the ViewModel stays under detekt's function cap;
  * the ViewModel delegates [CalculatorActions] to this and exposes [uiState].
  */
-class CalculatorTab {
+class CalculatorTab(
+    private val savedStateHandle: SavedStateHandle? = null,
+    initialAngleMode: AngleMode = AngleMode.RADIANS,
+) {
     /** The trig mode evaluations use; synced from the ViewModel whenever it changes. */
-    var angleMode: AngleMode = AngleMode.RADIANS
+    var angleMode: AngleMode = initialAngleMode
 
     var input by mutableStateOf("")
         private set
@@ -55,6 +59,10 @@ class CalculatorTab {
 
     /** Newest-first history index loaded by [editHistory], replaced in place on [evaluate]. */
     private var editingIndex: Int? = null
+
+    init {
+        restoreFromSavedState()
+    }
 
     /**
      * Snapshot of everything the keypad screen draws. Read during composition, so the
@@ -93,6 +101,7 @@ class CalculatorTab {
 
     fun updateInput(value: String) {
         input = value
+        savedStateHandle?.set(STATE_INPUT, value)
         recomputePreview()
     }
 
@@ -105,7 +114,7 @@ class CalculatorTab {
     }
 
     fun clear() {
-        editingIndex = null
+        setEditingIndex(null)
         updateInput("")
     }
 
@@ -127,36 +136,43 @@ class CalculatorTab {
         if (editPos != null) lines[editPos] = input else lines.add(input)
         val targetPos = editPos ?: lines.lastIndex
 
+        val rebuilt = evaluateLines(lines, targetPos) ?: return
+        rebuilt.targetUnit?.let { selectUnit(it) }
+        history.clear()
+        history.addAll(rebuilt.entries.reversed())
+        variables.clear()
+        variables.putAll(rebuilt.variables)
+        lastAnswer = rebuilt.lastAnswer
+        setEditingIndex(null)
+        persistHistory(lines)
+        // The token form re-parses, so the result can seed the next calculation.
+        updateInput(rebuilt.entries[targetPos].resultToken)
+    }
+
+    private class EvaluatedLines(
+        val entries: List<HistoryEntry>,
+        val variables: Map<String, Quantity>,
+        val lastAnswer: Double,
+        val targetUnit: UnitDef?,
+    )
+
+    private fun evaluateLines(
+        lines: List<String>,
+        targetPos: Int,
+        strictTarget: Boolean = true,
+    ): EvaluatedLines? {
         val rebuiltVars = mutableMapOf<String, Quantity>()
         val entries = ArrayList<HistoryEntry>(lines.size)
         var ans = 0.0
+        var targetUnit: UnitDef? = null
         for ((index, line) in lines.withIndex()) {
-            val (quantity, assignTo) =
-                try {
-                    // A pre-existing line may still hold an assignment to a
-                    // letter that is now prohibited (assigned before the
-                    // ban): ignore that assignment — evaluate the line's
-                    // value, drop the variable — instead of failing the
-                    // whole re-evaluation. Only the line being submitted
-                    // (targetPos) gets the honest rejection.
-                    evalLine(line, rebuiltVars, ans, ignoreProhibitedAssignment = index != targetPos)
-                } catch (ignored: ExpressionError) {
-                    return // leave input and history untouched; the preview already flagged the problem
-                }
-            // Non-finite results (NaN, 1/0 = ∞) have no re-parsable token form:
-            // recording one would replace the input with "∞"/"Undefined" and
-            // strand it there. Like NaN, they stay a live preview only.
-            if (!quantity.baseValue.isFinite()) return
-            val unit =
-                if (quantity.isDimensionless || quantity.instant) {
-                    null
-                } else if (index == targetPos) {
-                    selectedUnit?.takeIf { it.dimension == quantity.dimension }
-                        ?: UnitRegistry.defaultUnitFor(quantity.dimension)
-                } else {
-                    UnitRegistry.defaultUnitFor(quantity.dimension)
-                }
-            if (index == targetPos && unit != null) selectedUnit = unit
+            val evaluated =
+                evalHistoryLine(line, rebuiltVars, ans, ignoreProhibited = !strictTarget || index != targetPos)
+                    ?: return null
+            val (quantity, assignTo) = evaluated
+            if (!quantity.baseValue.isFinite()) return null
+            val unit = resolveLineUnit(quantity, isTarget = index == targetPos)
+            if (index == targetPos && unit != null) targetUnit = unit
             entries.add(
                 HistoryEntry(line, formatQuantity(quantity, unit), formatQuantity(quantity, unit, useToken = true)),
             )
@@ -165,18 +181,34 @@ class CalculatorTab {
             // degree-size, so `ans` after `212degF` was 117.77… instead of 373.15.
             ans = quantity.baseValue
         }
-        history.clear()
-        history.addAll(entries.reversed())
-        variables.clear()
-        variables.putAll(rebuiltVars)
-        lastAnswer = ans
-        editingIndex = null
-        // The token form re-parses, so the result can seed the next calculation.
-        updateInput(entries[targetPos].resultToken)
+        return EvaluatedLines(entries, rebuiltVars, ans, targetUnit)
+    }
+
+    private fun evalHistoryLine(
+        line: String,
+        vars: Map<String, Quantity>,
+        ans: Double,
+        ignoreProhibited: Boolean,
+    ): Pair<Quantity, String?>? =
+        try {
+            evalLine(line, vars, ans, ignoreProhibitedAssignment = ignoreProhibited)
+        } catch (ignored: ExpressionError) {
+            null
+        }
+
+    private fun resolveLineUnit(
+        quantity: Quantity,
+        isTarget: Boolean,
+    ): UnitDef? {
+        if (quantity.isDimensionless || quantity.instant) return null
+        if (isTarget) {
+            selectedUnit?.takeIf { it.dimension == quantity.dimension }?.let { return it }
+        }
+        return UnitRegistry.defaultUnitFor(quantity.dimension)
     }
 
     fun useHistory(entry: HistoryEntry) {
-        editingIndex = null
+        setEditingIndex(null)
         updateInput(entry.resultToken)
     }
 
@@ -184,13 +216,13 @@ class CalculatorTab {
     fun editHistory(entry: HistoryEntry) {
         val index = history.indexOf(entry)
         if (index < 0) return
-        editingIndex = index
+        setEditingIndex(index)
         updateInput(entry.expression)
     }
 
     fun selectOutputUnit(token: String) {
         val unit = unitOptions.firstOrNull { it.token == token } ?: return
-        selectedUnit = unit
+        selectUnit(unit)
         previewQuantity?.let { preview = formatQuantity(it, unit) }
     }
 
@@ -214,9 +246,8 @@ class CalculatorTab {
     fun refresh() = recomputePreview()
 
     /** The lowercase variable a `name = …` line assigns to, or null for a plain expression line. */
-    private fun assignmentTarget(text: String): String? {
-        val match = ASSIGNMENT_REGEX.matchEntire(text.trim()) ?: return null
-        val name = match.groupValues[1]
+    private fun assignmentTarget(match: MatchResult?): String? {
+        val name = match?.groupValues?.get(1) ?: return null
         if (!Expression.isVariableNameAvailable(name)) throw ExpressionError("Cannot assign to '$name'")
         return name
     }
@@ -243,8 +274,8 @@ class CalculatorTab {
                 return quantity to null
             }
         }
-        val target = assignmentTarget(text)
-        val body = if (target == null) text else match!!.groupValues[2]
+        val target = assignmentTarget(match)
+        val body = if (target == null || match == null) text else match.groupValues[2]
         val quantity = Expression.parse(body, vars.keys).evalQuantity(angle = angleMode, ans = ans, variables = vars)
         return quantity to target
     }
@@ -264,19 +295,67 @@ class CalculatorTab {
         previewQuantity = quantity
         if (quantity == null || quantity.isDimensionless) {
             unitOptions = emptyList()
-            selectedUnit = null
+            selectUnit(null)
             preview = if (quantity == null) "" else formatResult(quantity.value)
         } else if (quantity.instant) {
             // A date/datetime has no unit chips; it renders as localized text.
             unitOptions = emptyList()
-            selectedUnit = null
+            selectUnit(null)
             preview = formatInstant(quantity.value)
         } else {
             val options = UnitRegistry.unitsFor(quantity.dimension)
             unitOptions = options
-            if (selectedUnit !in options) selectedUnit = UnitRegistry.defaultUnitFor(quantity.dimension)
+            if (selectedUnit !in options) selectUnit(UnitRegistry.defaultUnitFor(quantity.dimension))
             preview = formatQuantity(quantity, selectedUnit)
         }
+    }
+
+    private fun selectUnit(unit: UnitDef?) {
+        selectedUnit = unit
+        savedStateHandle?.set(STATE_SELECTED_UNIT, unit?.token.orEmpty())
+    }
+
+    private fun setEditingIndex(index: Int?) {
+        editingIndex = index
+        savedStateHandle?.set(STATE_EDITING_INDEX, index ?: NO_EDITING_INDEX)
+    }
+
+    private fun persistHistory(chronologicalLines: List<String>) {
+        savedStateHandle?.set(STATE_HISTORY_LINES, ArrayList(chronologicalLines.takeLast(MAX_SAVED_HISTORY_LINES)))
+    }
+
+    private fun restoreFromSavedState() {
+        val state = savedStateHandle ?: return
+        val savedUnitToken = state.get<String>(STATE_SELECTED_UNIT).orEmpty()
+        if (savedUnitToken.isNotEmpty()) {
+            selectedUnit = UnitRegistry.parseTokens[savedUnitToken]
+        }
+        val savedLines = state.get<ArrayList<String>>(STATE_HISTORY_LINES).orEmpty()
+        if (savedLines.isNotEmpty()) {
+            val rebuilt = evaluateLines(savedLines, savedLines.lastIndex, strictTarget = false)
+            if (rebuilt != null) {
+                history.addAll(rebuilt.entries.reversed())
+                variables.putAll(rebuilt.variables)
+                lastAnswer = rebuilt.lastAnswer
+            }
+        }
+        val savedEdit = state.get<Int>(STATE_EDITING_INDEX) ?: NO_EDITING_INDEX
+        if (savedEdit in history.indices) editingIndex = savedEdit
+        val savedInput = state.get<String>(STATE_INPUT).orEmpty()
+        if (savedInput.isNotEmpty()) {
+            input = savedInput
+            recomputePreview()
+        }
+    }
+
+    /** Saved-state keys and history retention bound for process-death survival. */
+    companion object {
+        private const val STATE_INPUT = "calc_input"
+        private const val STATE_HISTORY_LINES = "calc_history_lines"
+        private const val STATE_EDITING_INDEX = "calc_editing_index"
+        private const val STATE_SELECTED_UNIT = "calc_selected_unit"
+        private const val NO_EDITING_INDEX = -1
+        private const val MAX_SAVED_HISTORY_LINES = 200
     }
 }
 

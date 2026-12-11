@@ -110,9 +110,13 @@ class VariableExpressionTest {
     fun uppercaseSpellingsStillParseAsUnitsNotVariables() {
         // Even with the lowercase variable assigned, a capital letter is
         // its unit: `2A` is two amperes, not 2*a.
-        fun base(src: String, name: String) =
-            Expression.parse(src, knownVariables = setOf(name))
-                .evalQuantity(variables = mapOf(name to Quantity.scalar(5.0))).baseValue
+        fun base(
+            src: String,
+            name: String,
+        ) = Expression
+            .parse(src, knownVariables = setOf(name))
+            .evalQuantity(variables = mapOf(name to Quantity.scalar(5.0)))
+            .baseValue
         assertEquals(2.0, base("2A", "a"), 1e-12)
         assertEquals(2.0, base("2V", "v"), 1e-12)
         assertEquals(2.0, base("2W", "w"), 1e-12)

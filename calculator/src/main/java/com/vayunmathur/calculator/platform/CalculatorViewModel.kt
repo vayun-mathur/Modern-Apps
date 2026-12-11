@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.vayunmathur.calculator.domain.AngleMode
 import com.vayunmathur.calculator.domain.FeatureKind
@@ -33,7 +34,8 @@ data class GraphMarker(
 
 /**
  * Holds all calculator state at the Activity scope so it survives switching between the
- * Calculator and Graph tabs (which reset the nav back stack).
+ * Calculator and Graph tabs (which reset the nav back stack) as well as process death via
+ * [SavedStateHandle].
  *
  * The per-tab state lives in [CalculatorTab], [GraphTab] and [UnitConverterTab]; this class
  * only owns the shared trig mode and delegates each actions interface to its tab, which is
@@ -41,27 +43,35 @@ data class GraphMarker(
  */
 class CalculatorViewModel(
     application: Application,
-    private val calculator: CalculatorTab = CalculatorTab(),
-    private val graph: GraphTab = GraphTab(),
-    private val converter: UnitConverterTab = UnitConverterTab(application),
+    private val savedStateHandle: SavedStateHandle? = null,
+    private val calculator: CalculatorTab = CalculatorTab(savedStateHandle, restoreAngleMode(savedStateHandle)),
+    private val graph: GraphTab = GraphTab(savedStateHandle, restoreAngleMode(savedStateHandle)),
+    private val converter: UnitConverterTab = UnitConverterTab(application, savedStateHandle),
 ) : AndroidViewModel(application),
     CalculatorActions by calculatorActionAdapter(calculator),
     GraphActions by graphActionAdapter(graph),
     UnitConverterActions by converterActionAdapter(converter) {
     /**
-     * Java-visible single-arg constructor for AndroidViewModelFactory: it looks up
-     * `CalculatorViewModel(Application)` via reflection, which Kotlin's default-argument
-     * synthetic constructor does not expose.
+     * Java-visible two-arg constructor for `SavedStateViewModelFactory` (used by `by viewModels()`):
+     * preserves input, history, variables, angle mode, graph functions and converter input across
+     * process death.
      */
-    constructor(application: Application) : this(
-        application,
-        CalculatorTab(),
-        GraphTab(),
-        UnitConverterTab(application),
+    constructor(application: Application, savedStateHandle: SavedStateHandle) : this(
+        application = application,
+        savedStateHandle = savedStateHandle,
+        calculator = CalculatorTab(savedStateHandle, restoreAngleMode(savedStateHandle)),
+        graph = GraphTab(savedStateHandle, restoreAngleMode(savedStateHandle)),
+        converter = UnitConverterTab(application, savedStateHandle),
     )
 
+    /**
+     * Java-visible single-arg constructor for tests and `AndroidViewModelFactory`: leaves
+     * [savedStateHandle] unset so callers constructing `CalculatorViewModel(app)` keep working.
+     */
+    constructor(application: Application) : this(application, savedStateHandle = null)
+
     // ---- Shared ----
-    var angleMode by mutableStateOf(AngleMode.RADIANS)
+    var angleMode by mutableStateOf(restoreAngleMode(savedStateHandle))
         private set
 
     /**
@@ -78,6 +88,8 @@ class CalculatorViewModel(
         get() = converter.uiState
 
     init {
+        calculator.angleMode = angleMode
+        graph.angleMode = angleMode
         converter.start(viewModelScope)
     }
 
@@ -88,8 +100,20 @@ class CalculatorViewModel(
      */
     override fun toggleAngleMode() {
         angleMode = if (angleMode == AngleMode.RADIANS) AngleMode.DEGREES else AngleMode.RADIANS
+        savedStateHandle?.set(STATE_ANGLE_MODE, angleMode.name)
         calculator.angleMode = angleMode
         graph.angleMode = angleMode
         calculator.refresh()
+    }
+
+    /** Saved-state key and helper for restoring [angleMode]. */
+    companion object {
+        private const val STATE_ANGLE_MODE = "calc_angle_mode"
+
+        private fun restoreAngleMode(handle: SavedStateHandle?): AngleMode =
+            handle
+                ?.get<String>(STATE_ANGLE_MODE)
+                ?.let { name -> AngleMode.entries.firstOrNull { it.name == name } }
+                ?: AngleMode.RADIANS
     }
 }

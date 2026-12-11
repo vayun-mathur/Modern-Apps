@@ -5,24 +5,26 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.SavedStateHandle
+import com.vayunmathur.calculator.data.CalculatorPrefs
 import com.vayunmathur.calculator.domain.UnitCategory
 import com.vayunmathur.calculator.domain.UnitRegistry
 import com.vayunmathur.calculator.domain.formatResult
 import com.vayunmathur.calculator.network.CurrencyApi
 import com.vayunmathur.calculator.network.CurrencyRatesDto
 import com.vayunmathur.calculator.widget.UnitsGlanceWidget
-import com.vayunmathur.library.util.DataStoreUtils
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.widgets.updateWidget
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-// Not private: the units widget reads these same preferences, and a second copy of the
-// key names is a copy that can drift.
-internal const val KEY_UNITS_CATEGORY = "calculator_units_category"
+// Stable preference keys delegated to CalculatorPrefs (the single preferences owner).
+internal const val KEY_UNITS_CATEGORY = CalculatorPrefs.KEY_UNITS_CATEGORY
 
-internal fun unitsFromKey(categoryName: String) = "calculator_units_from_$categoryName"
+internal fun unitsFromKey(categoryName: String) = CalculatorPrefs.unitsFromKey(categoryName)
 
-internal fun unitsToKey(categoryName: String) = "calculator_units_to_$categoryName"
+internal fun unitsToKey(categoryName: String) = CalculatorPrefs.unitsToKey(categoryName)
 
 /**
  * The units-converter tab: category, from/to units, value, and live currency rates.
@@ -33,13 +35,20 @@ internal fun unitsToKey(categoryName: String) = "calculator_units_to_$categoryNa
  */
 class UnitConverterTab(
     private val application: Application,
+    private val savedStateHandle: SavedStateHandle? = null,
     // Test seam: the currency-rate fetch, so unit tests can force the
     // offline path instead of depending on the ambient network being
     // unreachable (on a box with internet the old test's "fails offline"
     // fetch succeeded and no error state ever appeared).
     private val ratesFetcher: suspend () -> CurrencyRatesDto = { CurrencyApi.rates() },
 ) {
-    private val dataStore = DataStoreUtils.getInstance(application)
+    /** Test-friendly constructor accepting a custom [ratesFetcher] with no saved state. */
+    constructor(
+        application: Application,
+        ratesFetcher: suspend () -> CurrencyRatesDto,
+    ) : this(application, savedStateHandle = null, ratesFetcher = ratesFetcher)
+
+    private val prefs = CalculatorPrefs(application)
     private var scope: CoroutineScope? = null
 
     var converterCategoryIndex by mutableIntStateOf(0)
@@ -68,6 +77,10 @@ class UnitConverterTab(
      * so switching tabs never has to touch the (asynchronously hydrated) preference snapshot.
      */
     private val lastUnits = mutableMapOf<String, Pair<String, String>>()
+
+    init {
+        restoreFromSavedState()
+    }
 
     /** Static physical-unit categories plus the (possibly still-empty) live Currency tab. */
     private val converterCategories: List<UnitCategory>
@@ -110,8 +123,9 @@ class UnitConverterTab(
         val categories = converterCategories
         if (index !in categories.indices) return
         converterCategoryIndex = index
+        savedStateHandle?.set(STATE_CATEGORY_INDEX, index)
         applyRememberedUnits(categories[index])
-        persist(KEY_UNITS_CATEGORY, categories[index].name)
+        scope?.launch { prefs.setSelectedCategory(categories[index].name) }
         refreshUnitsWidget()
     }
 
@@ -129,29 +143,25 @@ class UnitConverterTab(
             ?: defaultFrom
         converterToToken = remembered?.second?.takeIf { token -> units.any { it.token == token } }
             ?: defaultTo
+        savedStateHandle?.set(STATE_FROM_TOKEN, converterFromToken)
+        savedStateHandle?.set(STATE_TO_TOKEN, converterToToken)
     }
 
     private fun rememberedUnits(categoryName: String): Pair<String, String>? {
         lastUnits[categoryName]?.let { return it }
-        val from = dataStore.getString(unitsFromKey(categoryName)) ?: return null
-        val to = dataStore.getString(unitsToKey(categoryName)) ?: return null
-        return (from to to).also { lastUnits[categoryName] = it }
+        return prefs.getRememberedUnits(categoryName)?.also { lastUnits[categoryName] = it }
     }
 
     private fun rememberUnits() {
         val categories = converterCategories
         val name = categories[converterCategoryIndex.coerceIn(categories.indices)].name
-        lastUnits[name] = converterFromToken to converterToToken
-        persist(unitsFromKey(name), converterFromToken)
-        persist(unitsToKey(name), converterToToken)
+        val from = converterFromToken
+        val to = converterToToken
+        lastUnits[name] = from to to
+        savedStateHandle?.set(STATE_FROM_TOKEN, from)
+        savedStateHandle?.set(STATE_TO_TOKEN, to)
+        scope?.launch { prefs.setUnitsForCategory(name, from, to) }
         refreshUnitsWidget()
-    }
-
-    private fun persist(
-        key: String,
-        value: String,
-    ) {
-        scope?.launch { dataStore.setString(key, value) }
     }
 
     /** The widget reads the same preferences, so it has to be told they moved. */
@@ -171,6 +181,7 @@ class UnitConverterTab(
 
     fun setConverterInput(text: String) {
         converterValueText = text
+        savedStateHandle?.set(STATE_INPUT_TEXT, text)
     }
 
     fun swapUnits() {
@@ -179,33 +190,40 @@ class UnitConverterTab(
         val from = converterFromToken
         converterFromToken = converterToToken
         converterToToken = from
-        if (swappedInput.toDoubleOrNull() != null) converterValueText = swappedInput
+        if (swappedInput.toDoubleOrNull() != null) setConverterInput(swappedInput)
         rememberUnits()
     }
 
     fun retryCurrency() = loadCurrencyRates()
 
+    @Suppress("TooGenericExceptionCaught")
     private fun loadCurrencyRates() {
         if (currencyLoading) return
         currencyLoading = true
         currencyError = null
         scope?.launch {
-            runCatching { ratesFetcher() }
-                .onSuccess { dto ->
-                    val category = UnitRegistry.currencyCategory(dto.rates)
-                    if (category == null) {
-                        currencyError = "No exchange rates available"
-                    } else {
-                        val wasEmpty = currencyCategory?.units.isNullOrEmpty()
-                        currencyCategory = category
-                        // If the user is already on the Currency tab with nothing picked yet, fill
-                        // in their remembered pair (or USD -> EUR) now that units exist.
-                        if (converterCategoryIndex == currencyIndex && wasEmpty) {
-                            applyRememberedUnits(category)
-                        }
+            try {
+                val dto = ratesFetcher()
+                val category = UnitRegistry.currencyCategory(dto.rates)
+                if (category == null) {
+                    currencyError = "No exchange rates available"
+                } else {
+                    val wasEmpty = currencyCategory?.units.isNullOrEmpty()
+                    currencyCategory = category
+                    // If the user is already on the Currency tab with nothing picked yet, fill
+                    // in their remembered pair (or USD -> EUR) now that units exist.
+                    if (converterCategoryIndex == currencyIndex && wasEmpty) {
+                        applyRememberedUnits(category)
                     }
-                }.onFailure { currencyError = "Couldn't load exchange rates" }
-            currencyLoading = false
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (expected: Exception) {
+                Log.error(TAG, "Failed to load live currency rates", expected)
+                currencyError = "Couldn't load exchange rates"
+            } finally {
+                currencyLoading = false
+            }
         }
     }
 
@@ -215,22 +233,43 @@ class UnitConverterTab(
      */
     private fun restoreConverterSelection() {
         scope?.launch {
-            val name = dataStore.getStringAwait(KEY_UNITS_CATEGORY) ?: return@launch
-            val from = dataStore.getStringAwait(unitsFromKey(name))
-            val to = dataStore.getStringAwait(unitsToKey(name))
+            val name = prefs.getSelectedCategoryAwait() ?: return@launch
+            val from = prefs.getFromUnitAwait(name)
+            val to = prefs.getToUnitAwait(name)
             if (from != null && to != null) lastUnits.putIfAbsent(name, from to to)
 
             val categories = converterCategories
             val index = categories.indexOfFirst { it.name == name }
             if (index < 0) return@launch
             converterCategoryIndex = index
+            savedStateHandle?.set(STATE_CATEGORY_INDEX, index)
             // Currency has no units until rates arrive; loadCurrencyRates applies them then.
             if (categories[index].units.isNotEmpty()) applyRememberedUnits(categories[index])
         }
     }
 
-    /** Stand-in currency category used before live rates load. */
+    private fun restoreFromSavedState() {
+        val state = savedStateHandle ?: return
+        state.get<String>(STATE_INPUT_TEXT)?.let { converterValueText = it }
+        val categories = converterCategories
+        state.get<Int>(STATE_CATEGORY_INDEX)?.takeIf { it in categories.indices }?.let { index ->
+            converterCategoryIndex = index
+            val units = categories[index].units
+            val savedFrom = state.get<String>(STATE_FROM_TOKEN)
+            val savedTo = state.get<String>(STATE_TO_TOKEN)
+            if (savedFrom != null && units.any { it.token == savedFrom }) converterFromToken = savedFrom
+            if (savedTo != null && units.any { it.token == savedTo }) converterToToken = savedTo
+        }
+    }
+
+    /** Stand-in currency category and saved-state keys. */
     companion object {
+        private const val TAG = "UnitConverterTab"
+        private const val STATE_CATEGORY_INDEX = "converter_category_index"
+        private const val STATE_FROM_TOKEN = "converter_from_token"
+        private const val STATE_TO_TOKEN = "converter_to_token"
+        private const val STATE_INPUT_TEXT = "converter_input_text"
+
         /** The Currency tab's stand-in before rates load: present so the tab shows, but empty. */
         private val EMPTY_CURRENCY_CATEGORY =
             UnitCategory("Currency", emptyList(), inEquations = false)

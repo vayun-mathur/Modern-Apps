@@ -3,7 +3,9 @@ package com.vayunmathur.calculator.intents
 import com.vayunmathur.calculator.network.CurrencyApi
 import com.vayunmathur.library.intents.calculator.ConvertUnitQuery
 import com.vayunmathur.library.intents.calculator.ConvertUnitResultData
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.AssistantIntent
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.InternalSerializationApi
 import kotlinx.serialization.serializer
 
@@ -30,7 +32,10 @@ class ConvertUnitIntent :
         val rates =
             try {
                 CurrencyApi.rates()
+            } catch (e: CancellationException) {
+                throw e
             } catch (expected: Exception) {
+                Log.error(TAG, "Failed to fetch live currency rates for convert intent", expected)
                 return ConvertUnitResultData(
                     error =
                         "currency rates unavailable: ${expected.message}"
@@ -38,5 +43,10 @@ class ConvertUnitIntent :
                 )
             }
         return CalculatorContract.convert(input, rates)
+    }
+
+    /** Logging tag for [ConvertUnitIntent]. */
+    companion object {
+        private const val TAG = "ConvertUnitIntent"
     }
 }

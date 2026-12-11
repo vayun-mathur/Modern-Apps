@@ -6,8 +6,10 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.lifecycle.SavedStateHandle
 import com.vayunmathur.calculator.domain.AngleMode
 import com.vayunmathur.calculator.domain.Expression
+import com.vayunmathur.calculator.domain.ExpressionError
 import com.vayunmathur.calculator.domain.GraphAnalysis
 import com.vayunmathur.calculator.domain.GraphPoint
 import com.vayunmathur.calculator.domain.SampledCurve
@@ -19,9 +21,12 @@ import kotlin.math.hypot
  * Extracted from [CalculatorViewModel] so the ViewModel stays under detekt's function cap;
  * the ViewModel delegates [GraphActions] to this and exposes [uiState].
  */
-class GraphTab {
+class GraphTab(
+    private val savedStateHandle: SavedStateHandle? = null,
+    initialAngleMode: AngleMode = AngleMode.RADIANS,
+) {
     /** The trig mode sampling uses; synced from the ViewModel whenever it changes. */
-    var angleMode: AngleMode = AngleMode.RADIANS
+    var angleMode: AngleMode = initialAngleMode
 
     val functions =
         mutableStateListOf(
@@ -32,6 +37,7 @@ class GraphTab {
     fun addFunction() {
         val color = GraphTabColors[functions.size % GraphTabColors.size]
         functions.add(GraphFunction(id = nextId++, text = "", color = color))
+        persistFunctions()
     }
 
     fun updateFunction(
@@ -40,21 +46,24 @@ class GraphTab {
     ) {
         dropMarkersFor(id)
         mutate(id) { it.copy(text = text) }
+        persistFunctions()
     }
 
     fun toggleFunction(id: Long) {
         dropMarkersFor(id)
         mutate(id) { it.copy(enabled = !it.enabled) }
+        persistFunctions()
     }
 
     fun togglePolar(id: Long) {
         dropMarkersFor(id)
         mutate(id) { it.copy(polar = !it.polar) }
+        persistFunctions()
     }
 
     fun removeFunction(id: Long) {
         functions.removeAll { it.id == id }
-        if (functions.isEmpty()) addFunction()
+        if (functions.isEmpty()) addFunction() else persistFunctions()
         dropMarkersFor(id)
     }
 
@@ -69,12 +78,16 @@ class GraphTab {
     // ---- Viewport (hoisted here so it survives tab switches and analysis can read it) ----
     var centerX by mutableDoubleStateOf(0.0)
     var centerY by mutableDoubleStateOf(0.0)
-    var scale by mutableDoubleStateOf(60.0) // pixels per unit
+    var scale by mutableDoubleStateOf(DEFAULT_SCALE) // pixels per unit
     var viewWidthPx by mutableFloatStateOf(0f)
     var viewHeightPx by mutableFloatStateOf(0f)
 
     /** Notable points the user has revealed by touching near them. */
     val markers = mutableStateListOf<GraphMarker>()
+
+    init {
+        restoreFromSavedState()
+    }
 
     /** Snapshot of everything the graph screen draws. */
     val uiState: GraphUiState
@@ -95,9 +108,13 @@ class GraphTab {
     }
 
     fun setViewport(viewport: GraphViewport) {
+        if (!viewport.centerX.isFinite() || !viewport.centerY.isFinite() || !viewport.scale.isFinite()) return
         centerX = viewport.centerX
         centerY = viewport.centerY
         scale = viewport.scale
+        savedStateHandle?.set(STATE_CENTER_X, centerX)
+        savedStateHandle?.set(STATE_CENTER_Y, centerY)
+        savedStateHandle?.set(STATE_SCALE, scale)
     }
 
     /**
@@ -132,12 +149,59 @@ class GraphTab {
         if (widthPx <= 0f || heightPx <= 0f) return emptyList()
         val (xMin, xMax, yMin, yMax) = GraphViewport(centerX, centerY, scale).bounds(widthPx, heightPx)
         return functions.filter { it.enabled && it.text.isNotBlank() }.mapNotNull { fn ->
-            val expr = runCatching { Expression.parse(fn.text) }.getOrNull() ?: return@mapNotNull null
+            val expr =
+                try {
+                    Expression.parse(fn.text)
+                } catch (ignored: ExpressionError) {
+                    return@mapNotNull null
+                }
             GraphAnalysis.sample(fn.id, expr, fn.polar, angleMode, xMin, xMax, yMin, yMax, widthPx.toInt())
         }
     }
 
     private fun dropMarkersFor(id: Long) = markers.removeAll { id in it.curveIds }
+
+    private fun persistFunctions() {
+        val state = savedStateHandle ?: return
+        state[STATE_FN_TEXTS] = ArrayList(functions.map { it.text })
+        state[STATE_FN_ENABLED] = BooleanArray(functions.size) { functions[it].enabled }
+        state[STATE_FN_POLAR] = BooleanArray(functions.size) { functions[it].polar }
+    }
+
+    private fun restoreFromSavedState() {
+        val state = savedStateHandle ?: return
+        state.get<Double>(STATE_CENTER_X)?.takeIf { it.isFinite() }?.let { centerX = it }
+        state.get<Double>(STATE_CENTER_Y)?.takeIf { it.isFinite() }?.let { centerY = it }
+        state.get<Double>(STATE_SCALE)?.takeIf { it.isFinite() && it > 0.0 }?.let { scale = it }
+        val texts = state.get<ArrayList<String>>(STATE_FN_TEXTS) ?: return
+        if (texts.isEmpty()) return
+        val enabled = state.get<BooleanArray>(STATE_FN_ENABLED)
+        val polar = state.get<BooleanArray>(STATE_FN_POLAR)
+        functions.clear()
+        texts.forEachIndexed { index, text ->
+            functions.add(
+                GraphFunction(
+                    id = index.toLong(),
+                    text = text,
+                    color = GraphTabColors[index % GraphTabColors.size],
+                    enabled = enabled?.getOrNull(index) ?: true,
+                    polar = polar?.getOrNull(index) ?: false,
+                ),
+            )
+        }
+        nextId = functions.size.toLong()
+    }
+
+    /** Saved-state keys and default zoom level for [GraphTab]. */
+    companion object {
+        private const val DEFAULT_SCALE = 60.0
+        private const val STATE_FN_TEXTS = "graph_fn_texts"
+        private const val STATE_FN_ENABLED = "graph_fn_enabled"
+        private const val STATE_FN_POLAR = "graph_fn_polar"
+        private const val STATE_CENTER_X = "graph_center_x"
+        private const val STATE_CENTER_Y = "graph_center_y"
+        private const val STATE_SCALE = "graph_scale"
+    }
 }
 
 /** Distinct, colour-blind-friendly curve colours, reused cyclically. */

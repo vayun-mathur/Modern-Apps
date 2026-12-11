@@ -6,7 +6,6 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class CalculatorBugFixRegressionTest {
-
     @Test
     fun `deeply nested parentheses throw ExpressionError instead of StackOverflowError`() {
         val deep = "(".repeat(400) + "1" + ")".repeat(400)
@@ -54,17 +53,18 @@ class CalculatorBugFixRegressionTest {
     fun `PolarScan creates separate runs across discontinuities instead of mutating stale list`() {
         // r = sqrt(cos(theta)) is NaN on (pi/2, 3pi/2), producing at least two separate runs.
         val expr = Expression.parse("sqrt(cos(theta))")
-        val sampled = GraphAnalysis.sample(
-            id = 1L,
-            expr = expr,
-            polar = true,
-            angle = AngleMode.RADIANS,
-            xMin = -2.0,
-            xMax = 2.0,
-            yMin = -2.0,
-            yMax = 2.0,
-            columns = 400,
-        )
+        val sampled =
+            GraphAnalysis.sample(
+                id = 1L,
+                expr = expr,
+                polar = true,
+                angle = AngleMode.RADIANS,
+                xMin = -2.0,
+                xMax = 2.0,
+                yMin = -2.0,
+                yMax = 2.0,
+                columns = 400,
+            )
         assertTrue(sampled.runs.size >= 2, "expected multiple runs across NaN gap, got ${sampled.runs.size}")
     }
 }

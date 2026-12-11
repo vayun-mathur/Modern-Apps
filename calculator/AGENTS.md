@@ -4,7 +4,7 @@
 
 _Install: ./install calculator (dev by default)._
 - Gradle: :calculator / dir: calculator/
-- Package roots present: ui, widget, domain, platform, network, intents
+- Package roots present: ui, data, widget, domain, platform, network, intents
 - Entry files: MainActivity.kt + Route.kt + Navigation.kt (tab destinations: Calculator, Graph, Units)
 - Deps: :library:network, :library:widgets, :library:xr
 - Metadata: metadata_data/calculator.md (present)
@@ -34,17 +34,21 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ### ui/ — keypad, graph, converter pages
 - com/vayunmathur/calculator/ui/CalculatorPage.kt
 - com/vayunmathur/calculator/ui/CalculatorScreen.kt
+- com/vayunmathur/calculator/ui/CalculatorDisplay.kt — readout, inline history stack, and output-unit chips
 - com/vayunmathur/calculator/ui/CalculatorKeypad.kt
 - com/vayunmathur/calculator/ui/CalculatorLandscape.kt
 - com/vayunmathur/calculator/ui/CalculatorVariablePicker.kt — the `var` key + variable dropup
 - com/vayunmathur/calculator/ui/CalculatorDialogs.kt (unit-picker sheet; its absolute-time date/time pickers stay local — see the DIALOG LOCAL EXCEPTION in the file)
 - com/vayunmathur/calculator/ui/CalculatorWidgetSettingsActivity.kt — keypad widget configuration screen (`SettingsPage`)
-- com/vayunmathur/calculator/ui/GraphPage.kt
+- com/vayunmathur/calculator/ui/GraphPage.kt — `GraphPage` binding and `GraphCanvas`
+- com/vayunmathur/calculator/ui/GraphFunctionEditors.kt — function list editor rows
 - com/vayunmathur/calculator/ui/GraphScreen.kt
 - com/vayunmathur/calculator/ui/UnitConverterPage.kt
 - com/vayunmathur/calculator/ui/UnitConverterScreen.kt
+### data/ — preferences owner
+- com/vayunmathur/calculator/data/CalculatorPrefs.kt — single DataStore preferences owner (`DataStoreUtils` with corruption recovery) for persisted converter category and unit-pair selection shared with the units widget
 ### platform/ — ViewModel + UI contract (domain/ — pure engine)
-- com/vayunmathur/calculator/platform/CalculatorViewModel.kt
+- com/vayunmathur/calculator/platform/CalculatorViewModel.kt — Activity-scoped ViewModel backed by `SavedStateHandle` (survives tab switches and process death for angle mode, input/history/variables, graph functions/viewport, and converter input)
 - com/vayunmathur/calculator/platform/CalculatorUiContract.kt — `CalculatorUiState.variables` (name → formatted value), `CalculatorActions.insertVariable`/`evaluate`
 - com/vayunmathur/calculator/platform/CalculatorTab.kt — input/history/variables, multi-line re-evaluation, assignment on Enter
 - com/vayunmathur/calculator/domain/Expression.kt — expression parsing/eval; named variables, `Expression.assignableVariableNames`, `Expression.isVariableNameAvailable`

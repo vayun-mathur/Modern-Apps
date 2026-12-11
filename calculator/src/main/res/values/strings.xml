@@ -62,4 +62,58 @@
     <string name="units_widget_choose_category">Choose a unit category</string>
     <!-- History row: accessibility label for a past calculation. %1$s = expression, %2$s = result -->
     <string name="history_entry_content_description">%1$s equals %2$s</string>
+    <!-- Keypad accessibility labels for math symbols and abbreviations. -->
+    <string name="key_desc_second">Second functions</string>
+    <string name="key_desc_pi">Pi</string>
+    <string name="key_desc_phi">Golden ratio phi</string>
+    <string name="key_desc_euler">Euler\'s number e</string>
+    <string name="key_desc_tau">Tau</string>
+    <string name="key_desc_factorial">Factorial</string>
+    <string name="key_desc_clear">All clear</string>
+    <string name="key_desc_sin">Sine</string>
+    <string name="key_desc_asin">Inverse sine</string>
+    <string name="key_desc_cos">Cosine</string>
+    <string name="key_desc_acos">Inverse cosine</string>
+    <string name="key_desc_tan">Tangent</string>
+    <string name="key_desc_atan">Inverse tangent</string>
+    <string name="key_desc_ln">Natural logarithm</string>
+    <string name="key_desc_exp">e to the power of x</string>
+    <string name="key_desc_log">Logarithm base 10</string>
+    <string name="key_desc_ten_pow">10 to the power of x</string>
+    <string name="key_desc_power">Power</string>
+    <string name="key_desc_square">Square</string>
+    <string name="key_desc_sqrt">Square root</string>
+    <string name="key_desc_cbrt">Cube root</string>
+    <string name="key_desc_open_paren">Left parenthesis</string>
+    <string name="key_desc_close_paren">Right parenthesis</string>
+    <string name="key_desc_comma">Comma</string>
+    <string name="key_desc_ee">Scientific notation exponent</string>
+    <string name="key_desc_variables">Variables</string>
+    <string name="key_desc_assign_equals">Assign equals</string>
+    <string name="key_desc_angle_degrees">Angle mode: degrees</string>
+    <string name="key_desc_angle_radians">Angle mode: radians</string>
+    <string name="key_desc_divide">Divide</string>
+    <string name="key_desc_backspace">Backspace</string>
+    <string name="key_desc_multiply">Multiply</string>
+    <string name="key_desc_modulo">Modulo</string>
+    <string name="key_desc_minus">Minus</string>
+    <string name="key_desc_ncr">Combinations</string>
+    <string name="key_desc_npr">Permutations</string>
+    <string name="key_desc_ans">Previous answer</string>
+    <string name="key_desc_decimal">Decimal point</string>
+    <string name="key_desc_plus">Plus</string>
+    <string name="key_state_active">Active</string>
+    <string name="key_state_inactive">Inactive</string>
+    <!-- Graph accessibility labels. -->
+    <string name="graph_canvas_description">Function graph</string>
+    <string name="graph_collapse_functions">Collapse function list</string>
+    <string name="graph_expand_functions">Expand function list</string>
+    <string name="graph_remove_function">Remove function</string>
+    <string name="graph_polar_mode">Polar coordinates, r equals</string>
+    <string name="graph_cartesian_mode">Cartesian coordinates, y equals</string>
+    <string name="graph_curve_shown">Shown</string>
+    <string name="graph_curve_hidden">Hidden</string>
+    <!-- Unit converter accessibility labels. -->
+    <string name="swap_units">Swap units</string>
+    <string name="converter_category">Category</string>
 </resources>
