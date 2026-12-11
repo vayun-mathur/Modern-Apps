@@ -59,7 +59,10 @@ private const val TXT_ID = "id"
  * advertise is indistinguishable from one nobody has tried to connect to. [localNetworkBlocked]
  * exists so the idle screen can say which of the two happened.
  */
-class ReceiverAdvertiser(context: Context) {
+class ReceiverAdvertiser(
+    context: Context,
+    private val onStateChanged: (() -> Unit)? = null,
+) {
 
     private val appContext: Context = context.applicationContext
 
@@ -120,11 +123,14 @@ class ReceiverAdvertiser(context: Context) {
         currentNetwork = connectivity.activeNetwork
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
+                var changed = false
                 synchronized(lock) {
                     if (network == currentNetwork) return
                     currentNetwork = network
                     refreshLocked(manager)
+                    changed = true
                 }
+                if (changed) onStateChanged?.invoke()
             }
 
             override fun onLost(network: Network) {
@@ -132,11 +138,15 @@ class ReceiverAdvertiser(context: Context) {
                     if (currentNetwork == network) currentNetwork = null
                     refreshLocked(manager)
                 }
+                onStateChanged?.invoke()
             }
         }
         networkCallback = callback
         runCatching { connectivity.registerDefaultNetworkCallback(callback) }
-            .onFailure { networkCallback = null }
+            .onFailure {
+                networkCallback = null
+                Log.status(TAG, "could not watch default network changes", it)
+            }
     }
 
     private fun refreshLocked(mgr: NsdManager) {
@@ -145,7 +155,10 @@ class ReceiverAdvertiser(context: Context) {
         generation++
         val current = listener
         listener = null
-        if (current != null) runCatching { mgr.unregisterService(current) }
+        if (current != null) {
+            runCatching { mgr.unregisterService(current) }
+                .onFailure { Log.debug(TAG, "could not unregister previous mDNS service on refresh", it) }
+        }
         registerLocked(mgr, args.friendlyName, args.deviceId, args.port, args.limits, attempt = 1)
     }
 
@@ -179,6 +192,7 @@ class ReceiverAdvertiser(context: Context) {
                     registeredName = info.serviceName
                     localNetworkBlocked = false
                 }
+                onStateChanged?.invoke()
                 Log.status(
                     TAG,
                     "advertised $MACAST_SERVICE_TYPE as ${info.serviceName} on port $port " +
@@ -241,6 +255,7 @@ class ReceiverAdvertiser(context: Context) {
         networkCallback?.let { cb ->
             val cm = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
             runCatching { cm?.unregisterNetworkCallback(cb) }
+                .onFailure { Log.debug(TAG, "could not unregister network callback", it) }
         }
         networkCallback = null
         generation++
@@ -248,10 +263,12 @@ class ReceiverAdvertiser(context: Context) {
         val active = listener ?: return
         try {
             manager.unregisterService(active)
-        } catch (_: IllegalArgumentException) {
+        } catch (e: IllegalArgumentException) {
             // Already unregistered or never registered; the fields below are cleared either way.
-        } catch (_: IllegalStateException) {
+            Log.debug(TAG, "mDNS listener already unregistered", e)
+        } catch (e: IllegalStateException) {
             // Manager torn down; the fields below are cleared either way.
+            Log.debug(TAG, "mDNS manager unavailable during unadvertise", e)
         }
         listener = null
         registeredName = null

@@ -21,6 +21,7 @@ import com.vayunmathur.cast.protocol.PlaybackCommand
 import com.vayunmathur.cast.protocol.PlaybackState
 import com.vayunmathur.cast.protocol.ProtocolBase64
 import javax.net.ssl.HttpsURLConnection
+import javax.net.ssl.SSLSocketFactory
 
 private const val TAG = "ContentPlayer"
 
@@ -49,6 +50,8 @@ class ContentPlayer(
 ) {
 
     private var player: ExoPlayer? = null
+    private var previousSocketFactory: SSLSocketFactory? = null
+    private var installedSocketFactory: SSLSocketFactory? = null
 
     /**
      * Called whenever something about playback changed, so a snapshot can go out at once.
@@ -135,6 +138,10 @@ class ContentPlayer(
      * attribute.
      */
     fun start(context: Context, onError: (String) -> Unit): Boolean {
+        if (!isValidProxySession(session)) {
+            Log.status(TAG, "the phone sent an invalid content proxy endpoint")
+            return false
+        }
         val fingerprint = ProtocolBase64.decode(session.certificateFingerprint)
         if (fingerprint == null || fingerprint.size != FINGERPRINT_BYTES) {
             Log.status(TAG, "the phone sent an unusable certificate fingerprint")
@@ -143,9 +150,11 @@ class ContentPlayer(
 
         // Process-wide because `DefaultHttpDataSource` is `HttpURLConnection`-backed and takes its
         // socket factory from the default. Acceptable because every HTTPS request this app makes goes
-        // to the same pinned proxy - but not relied upon: `ArtworkFetcher` sets the factory on its
-        // own connection, because a snapshot can arrive before this has run.
-        HttpsURLConnection.setDefaultSSLSocketFactory(EphemeralTls.client(fingerprint).socketFactory)
+        // to the same pinned proxy - and restored on release so a stale pin never lingers.
+        val pinnedFactory = EphemeralTls.client(fingerprint).socketFactory
+        previousSocketFactory = HttpsURLConnection.getDefaultSSLSocketFactory()
+        installedSocketFactory = pinnedFactory
+        HttpsURLConnection.setDefaultSSLSocketFactory(pinnedFactory)
 
         val http = DefaultHttpDataSource.Factory()
             .setConnectTimeoutMs(CONNECT_TIMEOUT_MS)
@@ -184,6 +193,10 @@ class ContentPlayer(
     /** Points the player at a resource on the proxy and starts it. */
     fun play(media: PlayMedia) {
         val active = player ?: return
+        if (!isValidResourceId(media.resourceId)) {
+            Log.status(TAG, "refusing invalid media resource id")
+            return
+        }
         val url = MediaProxy.url(session.host, session.port, session.token, media.resourceId)
         val item = MediaItem.Builder()
             .setUri(url)
@@ -240,7 +253,15 @@ class ContentPlayer(
     fun release() {
         onChanged = null
         runCatching { player?.release() }
+            .onFailure { Log.debug(TAG, "could not release content player", it) }
         player = null
+        val installed = installedSocketFactory
+        val previous = previousSocketFactory
+        if (installed != null && previous != null && HttpsURLConnection.getDefaultSSLSocketFactory() === installed) {
+            HttpsURLConnection.setDefaultSSLSocketFactory(previous)
+        }
+        installedSocketFactory = null
+        previousSocketFactory = null
     }
 
     private companion object {

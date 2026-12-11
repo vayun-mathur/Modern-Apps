@@ -79,6 +79,7 @@ internal suspend fun ReceiverController.serveContent(
     // Built outside the update, because `update` may retry its lambda under contention and
     // allocating a fetcher per attempt would be one object per lost race.
     val artworkFetcher = ArtworkFetcher(session)
+    val safeAppLabel = sanitizePeerLabel(session.appLabel)
     mutableState.update {
         it.copy(
             phase = ReceiverPhase.Mirroring(
@@ -87,7 +88,7 @@ internal suspend fun ReceiverController.serveContent(
                 // the point of not squeezing it through an encoder first.
                 width = 0,
                 height = 0,
-                appLabel = session.appLabel,
+                appLabel = safeAppLabel,
                 hasVideo = session.video,
             ),
             // In the state rather than a field of this object, because the now-playing screen
@@ -96,7 +97,7 @@ internal suspend fun ReceiverController.serveContent(
             artwork = artworkFetcher,
         )
     }
-    Log.status(TAG, "serving content from ${session.host}:${session.port} for '${session.appLabel}'")
+    Log.status(TAG, "serving content from ${session.host}:${session.port} for '$safeAppLabel'")
 
     // A third writer on this channel, alongside the ping echo and this coroutine's own sends.
     // Nothing guards it here because nothing needs to: `ControlChannel.send` encodes and writes
@@ -167,10 +168,14 @@ private suspend fun ReceiverController.serveLoop(
                 return true
             }
             is PlayMedia -> {
-                withContext(Dispatchers.Main) { player.play(message) }
-                // Published rather than only held on the player, because it is half of the
-                // comparison `nowPlayingForCurrentItem` makes and the UI has to recompose on it.
-                mutableState.update { it.copy(playingResourceId = message.resourceId) }
+                if (!isValidResourceId(message.resourceId)) {
+                    Log.status(TAG, "ignoring PlayMedia with invalid resourceId")
+                } else {
+                    withContext(Dispatchers.Main) { player.play(message) }
+                    // Published rather than only held on the player, because it is half of the
+                    // comparison `nowPlayingForCurrentItem` makes and the UI has to recompose on it.
+                    mutableState.update { it.copy(playingResourceId = message.resourceId) }
+                }
             }
             // What the item *is*, as opposed to which bytes it is. Stored whatever it names:
             // the gate is at read time, so a snapshot arriving before or after the play it
@@ -185,7 +190,7 @@ private suspend fun ReceiverController.serveLoop(
             // Echoed straight back, which is the whole of the keep-alive. Reading it has
             // already pushed this end's deadline out; replying is what pushes the phone's,
             // since a read timeout is not reset by anything that end sends.
-            is Ping -> runCatching { channel.send(Ping) }
+            is Ping -> channel.sendSafely(Ping, "ping echo")
             else -> Unit
         }
     }
@@ -237,6 +242,5 @@ internal suspend fun ReceiverController.report(player: ContentPlayer, channel: C
 /** One snapshot, to this box's own overlay and to the phone. */
 internal fun ReceiverController.publish(snapshot: PlaybackState, channel: ControlChannel) {
     onPlaybackState(snapshot)
-    runCatching { channel.send(snapshot) }
-        .onFailure { Log.status(TAG, "could not report playback", it) }
+    channel.sendSafely(snapshot, "playback report")
 }

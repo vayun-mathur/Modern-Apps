@@ -77,6 +77,7 @@ class MediaReceiver(
             Log.status(TAG, "udp receive failed", e)
             return false
         }
+        if (datagram.length <= 0) return true
         val bytes = buffer.copyOf(datagram.length)
         val rtpMatches = RtpDepacketizer.parse(bytes)?.ssrc in expectedSsrcs
         if (rtpMatches) {
@@ -189,6 +190,7 @@ class MediaReceiver(
 
     fun close() {
         runCatching { socket.close() }
+            .onFailure { Log.debug(TAG, "could not close udp socket", it) }
     }
 
     private companion object {

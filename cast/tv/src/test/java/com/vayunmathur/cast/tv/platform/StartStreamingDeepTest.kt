@@ -6,6 +6,7 @@ import com.vayunmathur.cast.protocol.StreamReady
 import com.vayunmathur.cast.protocol.VideoCodec
 import java.net.ServerSocket
 import java.net.Socket
+import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.AfterTest
@@ -21,7 +22,7 @@ import kotlin.test.assertTrue
 class StartStreamingDeepTest {
 
     @AfterTest fun tearDown() {
-        ReceiverController.endMedia()
+        runBlocking { ReceiverController.endMediaSuspending() }
         ReceiverController.detachSurface()
         ReceiverController.forgetPlayback()
         FakeDecoders.reset()
@@ -55,7 +56,7 @@ class StartStreamingDeepTest {
         assertTrue(phase is ReceiverPhase.Mirroring, phase.toString())
         assertEquals(320, (phase as ReceiverPhase.Mirroring).width)
         // The pump is running (no surface yet, so no decoder); ending media joins it.
-        ReceiverController.endMedia()
+        runBlocking { ReceiverController.endMediaSuspending() }
         phone.close()
     }
 

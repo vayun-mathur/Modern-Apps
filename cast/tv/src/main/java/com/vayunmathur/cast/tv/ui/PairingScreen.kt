@@ -13,6 +13,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -78,6 +83,7 @@ fun PairingScreen(
                 textAlign = TextAlign.Center,
                 maxLines = SENDER_MAX_LINES,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { heading() },
             )
             Text(
                 text = stringResource(R.string.tv_pair_title),
@@ -96,6 +102,7 @@ fun PairingScreen(
                     textAlign = TextAlign.Center,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
                 )
             } else {
                 Text(
@@ -105,6 +112,7 @@ fun PairingScreen(
                     textAlign = TextAlign.Center,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
         }
@@ -123,6 +131,8 @@ fun PairingScreen(
  */
 @Composable
 private fun Code(code: String, modifier: Modifier = Modifier) {
+    val spokenCode = code.toList().joinToString(separator = " ")
+    val codeDescription = stringResource(R.string.tv_pairing_code_description, spokenCode)
     BasicText(
         text = code.chunked(CODE_CHUNK).joinToString(separator = CODE_GAP),
         style = MaterialTheme.typography.displayLarge.copy(
@@ -140,7 +150,10 @@ private fun Code(code: String, modifier: Modifier = Modifier) {
             maxFontSize = CODE_MAX_SIZE_SP.sp,
             stepSize = CODE_SIZE_STEP_SP.sp,
         ),
-        modifier = modifier,
+        modifier = modifier.semantics {
+            contentDescription = codeDescription
+            liveRegion = LiveRegionMode.Polite
+        },
     )
 }
 

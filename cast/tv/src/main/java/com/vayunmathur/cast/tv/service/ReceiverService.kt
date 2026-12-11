@@ -4,19 +4,21 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
-import com.vayunmathur.library.log.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.getSystemService
 import com.vayunmathur.cast.tv.MainActivity
 import com.vayunmathur.cast.tv.R
 import com.vayunmathur.cast.tv.platform.ReceiverController
 import com.vayunmathur.cast.tv.platform.ReceiverPhase
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.ensureNotificationChannel
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -61,7 +63,11 @@ private const val MIN_SERVICE_TYPE_SDK = 34
  */
 class ReceiverService : Service() {
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
+        Log.error(TAG, "uncaught coroutine failure in receiver service", throwable)
+    }
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main + exceptionHandler)
 
     private var collecting = false
 
@@ -95,6 +101,7 @@ class ReceiverService : Service() {
         // that does not honour that within a few seconds.
         enterForeground()
         if (intent?.action == ACTION_STOP) {
+            cancelIncoming()
             ReceiverController.stop()
             stopSelf()
             return START_NOT_STICKY
@@ -124,6 +131,7 @@ class ReceiverService : Service() {
 
     override fun onDestroy() {
         super.onDestroy()
+        cancelIncoming()
         ReceiverController.stop()
         scope.cancel()
     }
@@ -137,6 +145,7 @@ class ReceiverService : Service() {
      */
     override fun onTimeout(startId: Int, fgsType: Int) {
         Log.status(TAG, "foreground service timed out (type $fgsType)")
+        cancelIncoming()
         ReceiverController.stop()
         stopSelf()
     }
@@ -194,8 +203,15 @@ class ReceiverService : Service() {
         }
         // Best effort: allowed when an exemption holds, refused from the background otherwise.
         // The full-screen intent below is what covers that case, so a refusal is expected noise.
-        runCatching { startActivity(open) }
-            .onFailure { Log.status(TAG, "background activity start refused; relying on full-screen intent", it) }
+        try {
+            startActivity(open)
+        } catch (e: ActivityNotFoundException) {
+            Log.status(TAG, "background activity start failed; relying on full-screen intent", e)
+        } catch (e: SecurityException) {
+            Log.status(TAG, "background activity start refused; relying on full-screen intent", e)
+        } catch (e: IllegalStateException) {
+            Log.status(TAG, "background activity start refused; relying on full-screen intent", e)
+        }
         postIncoming(text, open)
     }
 
@@ -236,6 +252,7 @@ class ReceiverService : Service() {
 
     private fun cancelIncoming() {
         runCatching { getSystemService<NotificationManager>()?.cancel(INCOMING_NOTIF_ID) }
+            .onFailure { Log.debug(TAG, "could not cancel incoming notification", it) }
     }
 
     /** A phone is arriving or here: pairing, paired, or streaming. Anything else is idle. */
@@ -269,11 +286,13 @@ class ReceiverService : Service() {
         fun start(context: Context) {
             try {
                 context.startForegroundService(Intent(context, ReceiverService::class.java))
-            } catch (_: IllegalStateException) {
+            } catch (e: IllegalStateException) {
                 // Refused because the app is in the background with no exemption. The Activity's own
                 // session still works; it just will not outlive it.
-            } catch (_: SecurityException) {
+                Log.status(TAG, "foreground service start refused in background", e)
+            } catch (e: SecurityException) {
                 // Foreground-service start refused by the platform. Same fallback as above.
+                Log.status(TAG, "foreground service start refused", e)
             }
         }
     }

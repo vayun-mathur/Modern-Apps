@@ -23,6 +23,12 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
@@ -82,7 +88,7 @@ fun NowPlayingScreen(
                 start = TvDimens.SafeHorizontal,
                 end = TvDimens.SafeHorizontal,
                 top = TvDimens.SafeVertical,
-                bottom = 16.dp,
+                bottom = if (showProgress) TvDimens.SafeVertical else 16.dp,
             ),
         horizontalArrangement = Arrangement.spacedBy(48.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -175,7 +181,12 @@ private fun ArtworkCard(cover: ImageBitmap?, modifier: Modifier) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier
+                        .size(48.dp)
+                        .clearAndSetSemantics {},
+                    contentAlignment = Alignment.Center,
+                ) {
                     TvIcon { IconMusicNote() }
                 }
                 Text(
@@ -216,6 +227,7 @@ private fun TitleBlock(
             color = scheme.onSurface,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.semantics { heading() },
         )
         if (author.isNotBlank()) {
             Text(
@@ -238,8 +250,14 @@ private fun TitleBlock(
         // The state, not a button: a stall and a pause look identical on a still screen, and
         // only one of them is the user's own doing.
         when {
-            state.buffering -> TvBadge(text = stringResource(R.string.tv_now_playing_buffering))
-            !state.playing -> TvBadge(text = stringResource(R.string.tv_now_playing_paused))
+            state.buffering -> TvBadge(
+                text = stringResource(R.string.tv_now_playing_buffering),
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+            !state.playing -> TvBadge(
+                text = stringResource(R.string.tv_now_playing_paused),
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
         }
     }
 }
@@ -253,10 +271,14 @@ private fun NowPlayingProgress(positionMs: () -> Long, snapshot: PlaybackSnapsho
     val position = positionMs()
     val duration = snapshot.state.durationMs
     if (duration <= 0) return
+    val elapsed = DateUtils.formatElapsedTime((position / 1_000).coerceAtLeast(0))
+    val total = DateUtils.formatElapsedTime((duration / 1_000).coerceAtLeast(0))
+    val progressDesc = stringResource(R.string.tv_transport_seek_progress, elapsed, total)
     TvSeekRow(
-        elapsed = DateUtils.formatElapsedTime((position / 1_000).coerceAtLeast(0)),
-        total = DateUtils.formatElapsedTime((duration / 1_000).coerceAtLeast(0)),
+        elapsed = elapsed,
+        total = total,
         progress = (position.toFloat() / duration).coerceIn(0f, 1f),
+        modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = progressDesc },
     )
 }
 

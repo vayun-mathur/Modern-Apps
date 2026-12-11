@@ -18,6 +18,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -26,7 +28,10 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.vayunmathur.cast.protocol.LyricLine
 import com.vayunmathur.cast.protocol.NowPlaying
+import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.CancellationException
+
+private const val TAG = "Lyrics"
 
 /**
  * Timed lyrics that follow the clock, or untimed ones as a block.
@@ -78,8 +83,9 @@ fun Lyrics(nowPlaying: NowPlaying, positionMs: () -> Long, modifier: Modifier = 
                 listState.animateScrollToItem(current)
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: IllegalStateException) {
+            } catch (e: IllegalStateException) {
                 // Layout detached mid-scroll.
+                Log.debug(TAG, "lyrics scroll interrupted by layout detach", e)
             }
         }
     }
@@ -109,6 +115,7 @@ fun Lyrics(nowPlaying: NowPlaying, positionMs: () -> Long, modifier: Modifier = 
                 } else {
                     MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
                 },
+                modifier = Modifier.semantics { selected = isCurrent },
             )
         }
     }

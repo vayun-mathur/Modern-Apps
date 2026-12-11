@@ -1,6 +1,5 @@
 package com.vayunmathur.cast.tv.platform
 
-import com.vayunmathur.library.log.Log
 import android.view.Surface
 import com.vayunmathur.cast.protocol.Bye
 import com.vayunmathur.cast.protocol.ByeReason
@@ -12,13 +11,17 @@ import com.vayunmathur.cast.protocol.StreamConstants
 import com.vayunmathur.cast.protocol.StreamKind
 import com.vayunmathur.cast.protocol.StreamReady
 import com.vayunmathur.cast.protocol.VideoCodec
+import com.vayunmathur.library.log.Log
+import java.io.IOException
+import java.net.DatagramSocket
+import java.security.SecureRandom
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import java.io.IOException
-import java.net.DatagramSocket
-import java.security.SecureRandom
+import kotlinx.coroutines.withContext
 
 private const val TAG = "ReceiverController"
 
@@ -60,12 +63,35 @@ private const val RECEIVE_BUFFER_BYTES = 2 * 1024 * 1024
 /** Datagrams drained per media-loop tick; bounded so decode/feedback stay responsive. */
 private const val MAX_PACKETS_PER_TICK = 64
 
+/** Bounds for peer-supplied video stream geometry and refresh rate. */
+private const val MIN_VIDEO_DIMENSION = 16
+private const val MAX_VIDEO_DIMENSION = 8192
+private const val MAX_FRAME_RATE = 240f
+
+/** Rejects malformed or extreme peer-supplied [StreamConfig] parameters before touching codecs or surfaces. */
+internal fun isValidStreamConfig(config: StreamConfig): Boolean {
+    if (!config.video && !config.audio) return false
+    if (!config.frameRate.isFinite() || config.frameRate < 0f || config.frameRate > MAX_FRAME_RATE) return false
+    if (config.video) {
+        if (config.videoCodec == null) return false
+        if (config.width !in MIN_VIDEO_DIMENSION..MAX_VIDEO_DIMENSION) return false
+        if (config.height !in MIN_VIDEO_DIMENSION..MAX_VIDEO_DIMENSION) return false
+    }
+    return true
+}
+
 internal fun ReceiverController.startStreaming(
     channel: ControlChannel,
     keys: SessionKeys,
     config: StreamConfig,
     senderName: String,
 ) {
+    if (!isValidStreamConfig(config)) {
+        Log.status(TAG, "refusing invalid stream config: ${config.width}x${config.height}@${config.frameRate}")
+        channel.sendSafely(Bye(reason = "invalid stream config"), "invalid-config bye")
+        mutableState.update { it.copy(phase = ReceiverPhase.Failed(ReceiverFailure.StreamEnded)) }
+        return
+    }
     frameWidth = config.width
     frameHeight = config.height
     // A new session's codec configuration has not arrived yet, and the previous session's would be
@@ -83,13 +109,15 @@ internal fun ReceiverController.startStreaming(
     )
     val negotiation = Negotiation.of(config, ready, keys)
     if (!sendStreamReady(channel, socket, ready)) return
+    val safeAppLabel = sanitizePeerLabel(config.appLabel)
     mutableState.update {
         it.copy(
             phase = ReceiverPhase.Mirroring(
                 senderName = senderName,
                 width = config.width,
                 height = config.height,
-                appLabel = config.appLabel,
+                appLabel = safeAppLabel,
+                hasVideo = config.video,
                 frameRate = config.frameRate,
             ),
         )
@@ -103,7 +131,15 @@ internal fun ReceiverController.startStreaming(
             "playout=${StreamConstants.TARGET_DELAY_MS}ms" +
             if (config.videoCodec?.needsCodecConfig == true) "; waiting for its codec config" else "",
     )
-    mediaJob = scope.launch { pump(socket, negotiation, config, channel) }
+    val priorJobs = listOfNotNull(mediaJob, drainingMediaJob)
+    drainingMediaJob = null
+    mediaSocket = socket
+    mediaJob = scope.launch {
+        if (priorJobs.isNotEmpty()) {
+            withContext(NonCancellable) { priorJobs.forEach { it.cancelAndJoin() } }
+        }
+        pump(socket, negotiation, config, channel)
+    }
 }
 
 /**
@@ -118,6 +154,7 @@ private fun ReceiverController.bindMediaSocket(channel: ControlChannel): Datagra
             // Best effort: the kernel clamps to its own maximum and reports what it gave, so the
             // request is made and then the result is logged rather than assumed.
             runCatching { receiveBufferSize = RECEIVE_BUFFER_BYTES }
+                .onFailure { Log.debug(TAG, "could not resize udp receive buffer", it) }
         }
     } catch (e: IOException) {
         return failStreaming(channel, "could not bind a udp socket", e)
@@ -137,17 +174,9 @@ private fun ReceiverController.sendStreamReady(
     socket: DatagramSocket,
     ready: StreamReady,
 ): Boolean {
-    try {
-        channel.send(ready)
-        return true
-    } catch (e: IOException) {
-        Log.status(TAG, "could not send STREAM_READY", e)
-    } catch (e: IllegalStateException) {
-        Log.status(TAG, "could not send STREAM_READY", e)
-    } catch (e: IllegalArgumentException) {
-        Log.status(TAG, "could not send STREAM_READY", e)
-    }
+    if (channel.sendSafely(ready, "STREAM_READY")) return true
     runCatching { socket.close() }
+        .onFailure { Log.debug(TAG, "could not close udp socket after STREAM_READY failure", it) }
     mutableState.update { it.copy(phase = ReceiverPhase.Failed(ReceiverFailure.StreamEnded)) }
     return false
 }
@@ -159,7 +188,7 @@ private fun ReceiverController.failStreaming(
     cause: Exception,
 ): Nothing? {
     Log.status(TAG, detail, cause)
-    runCatching { channel.send(Bye(reason = "no udp socket")) }
+    channel.sendSafely(Bye(reason = "no udp socket"), "no-udp-socket bye")
     mutableState.update { it.copy(phase = ReceiverPhase.Failed(ReceiverFailure.StreamEnded)) }
     return null
 }
@@ -210,6 +239,7 @@ internal suspend fun ReceiverController.pump(
         state.decoder?.release()
         player?.release()
         media.close()
+        if (mediaSocket === socket) mediaSocket = null
     }
 }
 
@@ -375,9 +405,7 @@ private class PumpState(
         )
         // Named so the phone can remember it and start the next session on the
         // other codec - a black screen it could not attribute would just repeat.
-        runCatching {
-            channel.send(Bye(reason = ByeReason.MISSING_CODEC_CONFIG))
-        }
+        channel.sendSafely(Bye(reason = ByeReason.MISSING_CODEC_CONFIG), "missing-codec-config bye")
         controller.mutableState.update {
             it.copy(
                 phase = ReceiverPhase.Failed(
@@ -565,6 +593,25 @@ internal class PlayoutQueue(private val targetDelayMs: Long, private val timebas
         const val RTP_SIGN_BIT = 0x8000_0000L
     }
 }
+
+/** Video RTP timestamps are 90 kHz; `MediaCodec` wants microseconds. */
+internal fun ReceiverController.rtpToMicros(rtpTimestamp: Long): Long =
+    rtpTimestamp * MICROS_PER_SECOND / StreamConstants.VIDEO_TIMEBASE
+
+/** Audio is timestamped in samples, so its divisor is the sample rate. */
+internal fun ReceiverController.audioRtpToMicros(rtpTimestamp: Long): Long =
+    rtpTimestamp * MICROS_PER_SECOND / StreamConstants.AUDIO_TIMEBASE
+
+/** What the audio path is doing, in the one line that reports everything else. */
+internal fun ReceiverController.audioHealth(player: AudioPlayer?): String = when {
+    player == null -> ""
+    player.failed -> " audio=failed after ${player.restarts} rebuilds"
+    player.restarts > 0 -> " audio=recovered/${player.restarts} rebuilds"
+    else -> ""
+}
+
+/** Microseconds per second: RTP timestamps become `MediaCodec` presentation times. */
+private const val MICROS_PER_SECOND = 1_000_000L
 
 /** Bits per Mbit/s, for the human-readable line in `startStreaming`. */
 private const val BITS_PER_MBIT = 1_000_000.0

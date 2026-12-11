@@ -71,6 +71,7 @@ rustNativeTests {
         listOf(
             "com.vayunmathur.cast.tv.platform.AuthenticateDeepTest",
             "com.vayunmathur.cast.tv.platform.AuthenticateTest",
+            "com.vayunmathur.cast.tv.platform.DeepAuditHardeningTest",
             "com.vayunmathur.cast.tv.platform.FinalSmallTest",
             "com.vayunmathur.cast.tv.platform.PlatformTvTest",
             "com.vayunmathur.cast.tv.platform.ServeContentDeepTest",

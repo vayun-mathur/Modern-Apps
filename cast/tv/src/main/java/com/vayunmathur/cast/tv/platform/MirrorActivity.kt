@@ -157,7 +157,8 @@ class MirrorActivity : ComponentActivity(), SurfaceHolder.Callback {
         // would read as a fault rather than as music.
         val hasVideo = (ReceiverController.state.value.phase as? ReceiverPhase.Mirroring)?.hasVideo != false
         overlayPinned = !hasVideo
-        overlayVisible = overlayPinned
+        val restoredOverlay = savedInstanceState?.getBoolean(KEY_OVERLAY_VISIBLE, false) == true
+        overlayVisible = overlayPinned || restoredOverlay
         container = FrameLayout(this).apply {
             setBackgroundColor(android.graphics.Color.BLACK)
             if (hasVideo) {
@@ -173,7 +174,12 @@ class MirrorActivity : ComponentActivity(), SurfaceHolder.Callback {
             addView(overlayView(), FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         }
         setContentView(container)
-        matchDisplayModeTo(frameWidth, frameHeight, 0f)
+        if (restoredOverlay && !overlayPinned) {
+            revealOverlay()
+        }
+        if (hasVideo) {
+            matchDisplayModeTo(frameWidth, frameHeight, 0f)
+        }
         // The display-mode change above is asynchronous, and so is the first layout pass. Either one
         // finishing is a reason to redo the letterbox against the size the panel actually ended up.
         container.addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
@@ -199,15 +205,17 @@ class MirrorActivity : ComponentActivity(), SurfaceHolder.Callback {
                     overlayPinned = !state.phase.hasVideo
                     if (overlayPinned) overlayVisible = true
                     updateBackCallback()
-                    // Before the letterbox, because switching the panel changes the size the
-                    // letterbox is computed against - and the layout listener installed above will
-                    // recompute it once the switch lands.
-                    matchDisplayModeTo(
-                        state.phase.width,
-                        state.phase.height,
-                        state.phase.frameRate,
-                    )
-                    fitToFrame(state.phase.width, state.phase.height)
+                    if (state.phase.hasVideo) {
+                        // Before the letterbox, because switching the panel changes the size the
+                        // letterbox is computed against - and the layout listener installed above will
+                        // recompute it once the switch lands.
+                        matchDisplayModeTo(
+                            state.phase.width,
+                            state.phase.height,
+                            state.phase.frameRate,
+                        )
+                        fitToFrame(state.phase.width, state.phase.height)
+                    }
                 } else {
                     finish()
                 }
@@ -215,8 +223,15 @@ class MirrorActivity : ComponentActivity(), SurfaceHolder.Callback {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(KEY_OVERLAY_VISIBLE, overlayVisible)
+    }
+
     override fun onDestroy() {
         super.onDestroy()
+        hideJob?.cancel()
+        hideJob = null
         ReceiverController.detachSurface()
     }
 
@@ -517,43 +532,46 @@ class MirrorActivity : ComponentActivity(), SurfaceHolder.Callback {
      * checked on the device with `dumpsys SurfaceFlinger` rather than assumed.
      */
     private fun fitToFrame(sourceWidth: Int, sourceHeight: Int) {
-        if (sourceWidth <= 0 || sourceHeight <= 0) return
+        if (sourceWidth <= 0 || sourceHeight <= 0 || surfaceView.parent == null) return
         frameWidth = sourceWidth
         frameHeight = sourceHeight
-        container.post {
-            val availableWidth = container.width
-            val availableHeight = container.height
-            if (availableWidth == 0 || availableHeight == 0) return@post
-            val frameAspect = sourceWidth.toDouble() / sourceHeight
-            val screenAspect = availableWidth.toDouble() / availableHeight
-            val (width, height) = if (frameAspect > screenAspect) {
-                // Wider than the panel: full width, bars top and bottom.
-                availableWidth to (availableWidth / frameAspect).toInt()
-            } else {
-                (availableHeight * frameAspect).toInt() to availableHeight
-            }
-            // Always update the surface buffer size when the source resolution changed, even if
-            // the letterboxed layout bounds stay identical (e.g. 1080p <-> 4K, both 16:9).
-            if (fixedWidth != sourceWidth || fixedHeight != sourceHeight) {
-                surfaceView.holder.setFixedSize(sourceWidth, sourceHeight)
-                fixedWidth = sourceWidth
-                fixedHeight = sourceHeight
-            }
-            // Nothing to do, and worth checking: this is now called from a layout listener, so
-            // re-applying the same layoutParams would schedule another layout pass and loop.
-            val current = surfaceView.layoutParams
-            if (current != null && current.width == width && current.height == height) return@post
-            surfaceView.layoutParams = FrameLayout.LayoutParams(
-                width,
-                height,
-                android.view.Gravity.CENTER,
-            )
-            Log.status(
-                TAG,
-                "buffer ${sourceWidth}x$sourceHeight shown as ${width}x$height " +
-                    "on a ${availableWidth}x$availableHeight panel",
-            )
+        container.post { applySurfaceLayout(sourceWidth, sourceHeight) }
+    }
+
+    private fun applySurfaceLayout(sourceWidth: Int, sourceHeight: Int) {
+        if (isDestroyed || isFinishing || surfaceView.parent == null) return
+        val availableWidth = container.width
+        val availableHeight = container.height
+        if (availableWidth == 0 || availableHeight == 0) return
+        val frameAspect = sourceWidth.toDouble() / sourceHeight
+        val screenAspect = availableWidth.toDouble() / availableHeight
+        val (width, height) = if (frameAspect > screenAspect) {
+            // Wider than the panel: full width, bars top and bottom.
+            availableWidth to (availableWidth / frameAspect).toInt()
+        } else {
+            (availableHeight * frameAspect).toInt() to availableHeight
         }
+        // Always update the surface buffer size when the source resolution changed, even if
+        // the letterboxed layout bounds stay identical (e.g. 1080p <-> 4K, both 16:9).
+        if (fixedWidth != sourceWidth || fixedHeight != sourceHeight) {
+            surfaceView.holder.setFixedSize(sourceWidth, sourceHeight)
+            fixedWidth = sourceWidth
+            fixedHeight = sourceHeight
+        }
+        // Nothing to do, and worth checking: this is now called from a layout listener, so
+        // re-applying the same layoutParams would schedule another layout pass and loop.
+        val current = surfaceView.layoutParams
+        if (current != null && current.width == width && current.height == height) return
+        surfaceView.layoutParams = FrameLayout.LayoutParams(
+            width,
+            height,
+            android.view.Gravity.CENTER,
+        )
+        Log.status(
+            TAG,
+            "buffer ${sourceWidth}x$sourceHeight shown as ${width}x$height " +
+                "on a ${availableWidth}x$availableHeight panel",
+        )
     }
 
     /**
@@ -574,7 +592,11 @@ class MirrorActivity : ComponentActivity(), SurfaceHolder.Callback {
      * whose rate is 0, or a size the panel does not list.
      */
     private fun matchDisplayModeTo(width: Int, height: Int, frameRate: Float) {
-        val modes = runCatching { display }.getOrNull()?.supportedModes ?: return
+        val modes = runCatching { display }
+            .onFailure { Log.debug(TAG, "could not query display modes", it) }
+            .getOrNull()
+            ?.supportedModes
+            ?: return
         if (modes.size <= 1) return
         val exact = modes.firstOrNull { mode ->
             mode.physicalWidth == width &&
@@ -597,6 +619,7 @@ class MirrorActivity : ComponentActivity(), SurfaceHolder.Callback {
     }
 
     private companion object {
+        const val KEY_OVERLAY_VISIBLE = "overlay_visible"
         const val MATCH_PARENT = ViewGroup.LayoutParams.MATCH_PARENT
 
         /**

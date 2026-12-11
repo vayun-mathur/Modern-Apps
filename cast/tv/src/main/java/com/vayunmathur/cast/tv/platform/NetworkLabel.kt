@@ -25,8 +25,12 @@ object NetworkLabel {
     private const val IPV4_ADDRESS_SIZE = 4
 
     fun of(context: Context): String {
-        val ssid = runCatching { wifiSsid(context) }.getOrNull()
-        val ip = runCatching { lanIpv4() }.getOrNull()
+        val ssid = runCatching { wifiSsid(context) }
+            .onFailure { Log.debug(TAG, "could not read Wi-Fi SSID", it) }
+            .getOrNull()
+        val ip = runCatching { lanIpv4() }
+            .onFailure { Log.debug(TAG, "could not read LAN IPv4 address", it) }
+            .getOrNull()
         return when {
             ssid != null && ip != null -> "$ssid · $ip"
             ssid != null -> ssid
@@ -51,13 +55,18 @@ object NetworkLabel {
 
     private fun lanIpv4(): String? {
         val interfaces = runCatching { NetworkInterface.getNetworkInterfaces()?.toList() }
+            .onFailure { Log.debug(TAG, "could not enumerate network interfaces", it) }
             .getOrNull()
             ?: run {
                 Log.status(TAG, "no network interfaces visible")
                 return null
             }
         return interfaces.asSequence()
-            .filter { runCatching { it.isUp && !it.isLoopback }.getOrDefault(false) }
+            .filter {
+                runCatching { it.isUp && !it.isLoopback }
+                    .onFailure { e -> Log.debug(TAG, "could not inspect network interface", e) }
+                    .getOrDefault(false)
+            }
             .flatMap { it.inetAddresses.asSequence() }
             .filter { it.address.size == IPV4_ADDRESS_SIZE && !it.isLoopbackAddress && it.isSiteLocalAddress }
             .map { it.hostAddress.orEmpty() }

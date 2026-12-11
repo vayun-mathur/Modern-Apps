@@ -2,28 +2,15 @@ package com.vayunmathur.cast.tv.platform
 
 import android.content.Context
 import android.os.Build
-import com.vayunmathur.library.log.Log
 import android.view.Surface
 import com.vayunmathur.cast.protocol.Bye
-import com.vayunmathur.cast.protocol.ByeReason
-import com.vayunmathur.cast.protocol.ContentEnded
-import com.vayunmathur.cast.protocol.ContentReady
 import com.vayunmathur.cast.protocol.ContentSession
-import com.vayunmathur.cast.protocol.DecodableFrame
 import com.vayunmathur.cast.protocol.DecoderLimits
 import com.vayunmathur.cast.protocol.Hello
-import com.vayunmathur.cast.protocol.Negotiation
 import com.vayunmathur.cast.protocol.NowPlaying
 import com.vayunmathur.cast.protocol.PROTOCOL_VERSION
-import com.vayunmathur.cast.protocol.PairCode
-import com.vayunmathur.cast.protocol.PairFailed
-import com.vayunmathur.cast.protocol.PairOk
-import com.vayunmathur.cast.protocol.PairProof
-import com.vayunmathur.cast.protocol.PairRequired
-import com.vayunmathur.cast.protocol.PairResult
 import com.vayunmathur.cast.protocol.PairingGate
 import com.vayunmathur.cast.protocol.Ping
-import com.vayunmathur.cast.protocol.PlayMedia
 import com.vayunmathur.cast.protocol.PlaybackAction
 import com.vayunmathur.cast.protocol.PlaybackCommand
 import com.vayunmathur.cast.protocol.PlaybackState
@@ -32,40 +19,40 @@ import com.vayunmathur.cast.protocol.SealedSecret
 import com.vayunmathur.cast.protocol.SecretSealing
 import com.vayunmathur.cast.protocol.SessionKeys
 import com.vayunmathur.cast.protocol.StreamConfig
-import com.vayunmathur.cast.protocol.StreamConstants
-import com.vayunmathur.cast.protocol.StreamKind
-import com.vayunmathur.cast.protocol.StreamReady
 import com.vayunmathur.cast.protocol.Transcript
 import com.vayunmathur.cast.protocol.TvIdentity
 import com.vayunmathur.cast.protocol.VideoCodecConfig
 import com.vayunmathur.e2ee.PqcIdentity
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withContext
+import com.vayunmathur.library.log.Log
 import java.io.IOException
 import java.net.DatagramSocket
 import java.net.ServerSocket
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private const val TAG = "ReceiverController"
 
 /** One press of the remote's volume key. Sixteen steps end to end, which is what a TV usually offers. */
 private const val VOLUME_STEP = 1f / 16f
+
+/** Upper bound on an out-of-band codec configuration record (av1C / sequence header OBU). */
+private const val MAX_CODEC_CONFIG_BYTES = 64 * 1024
+
+/** Maximum accepted length for a peer's stable sender identifier. */
+private const val MAX_SENDER_ID_LENGTH = 128
 
 /**
  * The single owner of the live receiving session.
@@ -81,7 +68,13 @@ private const val VOLUME_STEP = 1f / 16f
  */
 object ReceiverController {
 
-    internal val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
+        Log.error(TAG, "uncaught coroutine failure in receiver controller", throwable)
+    }
+
+    internal val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + exceptionHandler)
+
+    private val lifecycleLock = Any()
 
     internal val mutableState = MutableStateFlow(ReceiverUiState())
     val state: StateFlow<ReceiverUiState> = mutableState.asStateFlow()
@@ -91,11 +84,15 @@ object ReceiverController {
     @Volatile
     internal var serverSocket: ServerSocket? = null
     @Volatile
+    internal var mediaSocket: DatagramSocket? = null
+    @Volatile
     internal var acceptJob: Job? = null
     @Volatile
     internal var sessionJob: Job? = null
     @Volatile
     internal var mediaJob: Job? = null
+    @Volatile
+    internal var drainingMediaJob: Job? = null
 
     /**
      * The surface `MirrorActivity` owns, when it has one.
@@ -186,8 +183,7 @@ object ReceiverController {
         }
         val live = channel ?: return
         scope.launch {
-            runCatching { live.send(command) }
-                .onFailure { Log.status(TAG, "could not send ${command.action}", it) }
+            live.sendSafely(command, command.action.toString())
         }
     }
 
@@ -207,35 +203,49 @@ object ReceiverController {
      * Returns false with no session, so the key falls through to the box's own volume control.
      */
     fun nudgeVolume(up: Boolean): Boolean {
-        val current = mutableState.value.playback?.state?.volume ?: return false
+        val current = mutableState.value.playback?.state?.volume?.takeIf { it.isFinite() } ?: return false
         val level = (current + if (up) VOLUME_STEP else -VOLUME_STEP).coerceIn(0f, 1f)
         send(PlaybackCommand(PlaybackAction.SetVolume, value = level.toDouble()))
         return true
     }
 
     fun start(context: Context) {
-        if (acceptJob != null) return
         val appContext = context.applicationContext
-        acceptJob = scope.launch { listen(appContext) }
+        synchronized(lifecycleLock) {
+            if (acceptJob?.isActive == true) return
+            acceptJob = scope.launch { listen(appContext) }
+        }
     }
 
     fun stop() {
-        // Close the sockets first: accept() and the control read are blocking
-        // calls that coroutine cancellation cannot interrupt, and closing is
-        // what unblocks them so the jobs below can actually finish.
-        runCatching { channel?.close() }
-        channel = null
-        runCatching { serverSocket?.close() }
-        serverSocket = null
-        acceptJob?.cancel()
-        acceptJob = null
-        // The session coroutine owns its own field; from outside, cancelling it is what ends it, and
-        // its finally then stops the media loop through the same path a normal end takes.
-        sessionJob?.cancel()
-        sessionJob = null
-        endMedia()
-        advertiser?.unadvertise()
-        advertiser = null
+        synchronized(lifecycleLock) {
+            // Close the sockets first: accept(), control read, and UDP receive are blocking
+            // calls that coroutine cancellation cannot interrupt, and closing unblocks them
+            // immediately without blocking the caller (often the main thread in ReceiverService).
+            runCatching { channel?.close() }
+                .onFailure { Log.debug(TAG, "could not close control channel on stop", it) }
+            channel = null
+            runCatching { serverSocket?.close() }
+                .onFailure { Log.debug(TAG, "could not close server socket on stop", it) }
+            serverSocket = null
+            runCatching { mediaSocket?.close() }
+                .onFailure { Log.debug(TAG, "could not close media socket on stop", it) }
+            mediaSocket = null
+            acceptJob?.cancel()
+            acceptJob = null
+            sessionJob?.cancel()
+            sessionJob = null
+            val media = mediaJob
+            mediaJob = null
+            if (media != null) {
+                media.cancel()
+                drainingMediaJob = media
+            }
+            frameWidth = 0
+            frameHeight = 0
+            advertiser?.unadvertise()
+            advertiser = null
+        }
         forgetPlayback()
         mutableState.update { it.copy(phase = ReceiverPhase.Starting) }
     }
@@ -310,19 +320,31 @@ object ReceiverController {
             return
         }
         serverSocket = server
+        try {
+            val nsd = ReceiverAdvertiser(context) {
+                mutableState.update { state ->
+                    state.copy(
+                        localNetworkBlocked = advertiser?.localNetworkBlocked == true,
+                        networkLabel = NetworkLabel.of(context),
+                    )
+                }
+            }
+            advertiser = nsd
+            nsd.advertise(friendlyName = name, deviceId = deviceId, port = server.localPort, limits = limits)
+            mutableState.value = ReceiverUiState(
+                phase = ReceiverPhase.Advertising,
+                deviceName = name,
+                localNetworkBlocked = nsd.localNetworkBlocked,
+                networkLabel = NetworkLabel.of(context),
+            )
+            Log.status(TAG, "receiving as '$name' ($deviceId) on control port ${server.localPort}")
 
-        val nsd = ReceiverAdvertiser(context)
-        advertiser = nsd
-        nsd.advertise(friendlyName = name, deviceId = deviceId, port = server.localPort, limits = limits)
-        mutableState.value = ReceiverUiState(
-            phase = ReceiverPhase.Advertising,
-            deviceName = name,
-            localNetworkBlocked = nsd.localNetworkBlocked,
-            networkLabel = NetworkLabel.of(context),
-        )
-        Log.status(TAG, "receiving as '$name' ($deviceId) on control port ${server.localPort}")
-
-        acceptLoop(server, context, store, identity, deviceId, name, limits, nsd)
+            acceptLoop(server, context, store, identity, deviceId, name, limits, nsd)
+        } finally {
+            runCatching { server.close() }
+                .onFailure { Log.debug(TAG, "could not close server socket in listen cleanup", it) }
+            if (serverSocket === server) serverSocket = null
+        }
     }
 
     /**
@@ -341,14 +363,14 @@ object ReceiverController {
         limits: DecoderLimits,
         nsd: ReceiverAdvertiser,
     ) {
-        while (scope.isActive) {
+        while (currentCoroutineContext().isActive) {
             val socket = try {
                 server.accept()
             } catch (e: IOException) {
-                if (scope.isActive) Log.status(TAG, "accept failed", e)
+                if (currentCoroutineContext().isActive) Log.status(TAG, "accept failed", e)
                 return
             } catch (e: SecurityException) {
-                if (scope.isActive) Log.status(TAG, "accept failed", e)
+                if (currentCoroutineContext().isActive) Log.status(TAG, "accept failed", e)
                 return
             }
             if (sessionJob?.isActive == true) {
@@ -356,6 +378,7 @@ object ReceiverController {
                 // running mirror without authenticating at all.
                 Log.status(TAG, "refusing ${socket.inetAddress} - already receiving")
                 runCatching { socket.close() }
+                    .onFailure { Log.debug(TAG, "could not close refused peer socket", it) }
                 continue
             }
             launchSession(socket, context, store, identity, deviceId, name, limits, nsd)
@@ -400,8 +423,10 @@ object ReceiverController {
                 Log.status(TAG, "session ended", e)
             } finally {
                 channel.close()
-                this@ReceiverController.channel = null
-                endMedia()
+                if (this@ReceiverController.channel === channel) {
+                    this@ReceiverController.channel = null
+                }
+                endMediaSuspending()
                 forgetPlayback()
                 // A failure the user has to read is *not* overwritten with "ready" - it stays until
                 // the next phone tries, which is when it stops being the useful thing to show.
@@ -450,7 +475,15 @@ object ReceiverController {
             mutableState.update { it.copy(phase = ReceiverPhase.Failed(ReceiverFailure.Handshake)) }
             return null
         }
-        Log.status(TAG, "'${greeting.senderName}' connected from ${channel.remoteAddress}")
+        if (greeting.senderId.isBlank() || greeting.senderId.length > MAX_SENDER_ID_LENGTH) {
+            Log.status(TAG, "refusing greeting with invalid senderId")
+            mutableState.update { it.copy(phase = ReceiverPhase.Failed(ReceiverFailure.Handshake)) }
+            return null
+        }
+        val safeGreeting = greeting.copy(
+            senderName = sanitizePeerLabel(greeting.senderName).ifBlank { channel.remoteAddress },
+        )
+        Log.status(TAG, "'${safeGreeting.senderName}' connected from ${channel.remoteAddress}")
 
         transcript.add(
             channel.send(
@@ -471,9 +504,9 @@ object ReceiverController {
         // clear.
         channel.codec.useSessionKey(keys.control)
 
-        if (!authenticate(channel, store, keys, transcript.value(), greeting)) return null
-        mutableState.update { it.copy(phase = ReceiverPhase.Connected(greeting.senderName)) }
-        return Handshake(keys = keys, senderName = greeting.senderName)
+        if (!authenticate(channel, store, keys, transcript.value(), safeGreeting)) return null
+        mutableState.update { it.copy(phase = ReceiverPhase.Connected(safeGreeting.senderName)) }
+        return Handshake(keys = keys, senderName = safeGreeting.senderName)
     }
 
     /** The phone's greeting, with its wire bytes added to the pairing transcript. */
@@ -566,7 +599,7 @@ object ReceiverController {
                 // a player for the first two, and nothing on screen for the third. Metadata is the
                 // likeliest of the three to land here, because the phone prepares it off the path that
                 // ends the session - a cover read and re-compressed while the user closed the cast.
-                is Ping -> runCatching { channel.send(Ping) }
+                is Ping -> channel.sendSafely(Ping, "ping echo")
                 is PlaybackState, is PlaybackCommand, is NowPlaying -> Unit
                 else -> return
             }
@@ -612,7 +645,7 @@ object ReceiverController {
                         "'$senderName' is switching to ${message.width}x${message.height} " +
                             "@ ${message.frameRate}fps",
                     )
-                    endMedia()
+                    endMediaSuspending()
                     startStreaming(channel, keys, message, senderName)
                     current = message
                 }
@@ -624,7 +657,7 @@ object ReceiverController {
                 is NowPlaying -> mutableState.update { it.copy(nowPlaying = message) }
                 // As in the content-session loop below: echoed so the phone's read deadline moves
                 // too. Screen mirroring never sends one, so this only fires for app content.
-                is Ping -> runCatching { channel.send(Ping) }
+                is Ping -> channel.sendSafely(Ping, "ping echo")
                 else -> Unit
             }
         }
@@ -644,11 +677,13 @@ object ReceiverController {
      * else about a session is diagnosed from.
      */
     internal fun onPlaybackState(message: PlaybackState) {
-        castVolume = message.volume
+        val safeVolume = if (message.volume.isFinite()) message.volume.coerceIn(0f, 1f) else castVolume
+        castVolume = safeVolume
+        val sanitized = if (safeVolume == message.volume) message else message.copy(volume = safeVolume)
         mutableState.update {
             it.copy(
                 playback = PlaybackSnapshot(
-                    state = message,
+                    state = sanitized,
                     receivedAtMs = System.currentTimeMillis(),
                 ),
             )
@@ -673,8 +708,8 @@ object ReceiverController {
             return
         }
         val csd = ProtocolBase64.decode(message.csd)
-        if (csd == null || csd.isEmpty()) {
-            Log.status(TAG, "the phone sent an unreadable codec config")
+        if (csd == null || csd.isEmpty() || csd.size > MAX_CODEC_CONFIG_BYTES) {
+            Log.status(TAG, "the phone sent an invalid codec config (${csd?.size ?: 0} bytes)")
             return
         }
         val shape = when (csd.first()) {
@@ -703,57 +738,37 @@ object ReceiverController {
         mutableState.value.playback?.state?.let { !it.playing && !it.buffering } == true
 
     /**
-     * Stop the media loop.
+     * Stop the media loop and await its resource release without blocking a caller thread.
      *
-     * The media job is **joined**, not just cancelled: it holds a `MediaCodec` and an `AudioTrack`, and
-     * a second session starting while the first is still inside a call on either would release one out
-     * from under the other. `runBlocking` is acceptable because the loop only ever parks for the
-     * socket's 10 ms timeout.
+     * The media job is **joined** under [NonCancellable], not just cancelled: it holds a `MediaCodec`
+     * and an `AudioTrack`, and a second session starting while the first is still inside a call on
+     * either would release one out from under the other. Closing [mediaSocket] first unblocks any
+     * `DatagramSocket.receive` immediately.
      *
      * Deliberately does **not** touch `sessionJob`. That field is written only by [listen], which is
      * the one coroutine that decides whether a connection is accepted; a session's own `finally`
      * clearing it could otherwise land *after* [listen] had stored the next session's job, leaving the
      * field null and letting a third phone in alongside a running one.
      */
-    internal fun endMedia() {
-        val media = mediaJob
-        mediaJob = null
-        if (media != null) {
-            runCatching {
-                runBlocking {
-                    media.cancel()
-                    media.join()
-                }
+    internal suspend fun endMediaSuspending() {
+        val jobs = synchronized(lifecycleLock) {
+            runCatching { mediaSocket?.close() }
+                .onFailure { Log.debug(TAG, "could not close media socket in endMedia", it) }
+            mediaSocket = null
+            val current = mediaJob
+            mediaJob = null
+            val draining = drainingMediaJob
+            drainingMediaJob = null
+            listOfNotNull(current, draining)
+        }
+        withContext(NonCancellable) {
+            for (job in jobs) {
+                job.cancelAndJoin()
             }
         }
         frameWidth = 0
         frameHeight = 0
     }
-
-    /** Video RTP timestamps are 90 kHz; `MediaCodec` wants microseconds. */
-    internal fun rtpToMicros(rtpTimestamp: Long): Long =
-        rtpTimestamp * MICROS_PER_SECOND / StreamConstants.VIDEO_TIMEBASE
-
-    /**
-     * What the audio path is doing, in the one line that reports everything else.
-     *
-     * A rebuild is worth saying out loud even though it recovered: silence that came back is a fault
-     * that will happen again, and a session that reports nothing looks identical to one that never had
-     * a problem.
-     */
-    internal fun audioHealth(player: AudioPlayer?): String = when {
-        player == null -> ""
-        player.failed -> " audio=failed after ${player.restarts} rebuilds"
-        player.restarts > 0 -> " audio=recovered/${player.restarts} rebuilds"
-        else -> ""
-    }
-
-    /** Audio is timestamped in samples, so its divisor is the sample rate. */
-    internal fun audioRtpToMicros(rtpTimestamp: Long): Long =
-        rtpTimestamp * MICROS_PER_SECOND / StreamConstants.AUDIO_TIMEBASE
-
-    /** Microseconds per second: RTP timestamps become `MediaCodec` presentation times. */
-    private const val MICROS_PER_SECOND = 1_000_000L
 
     /** Leading bytes of `csd-0` in the codec-config log line: enough to name its shape. */
     private const val CSD_LOG_BYTES = 16

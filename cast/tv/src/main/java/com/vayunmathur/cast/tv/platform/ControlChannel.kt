@@ -1,12 +1,14 @@
 package com.vayunmathur.cast.tv.platform
 
-import com.vayunmathur.library.log.Log
 import com.vayunmathur.cast.protocol.ControlCodec
 import com.vayunmathur.cast.protocol.ControlFraming
 import com.vayunmathur.cast.protocol.ControlMessage
+import com.vayunmathur.library.log.Log
 import java.io.DataInputStream
 import java.io.DataOutputStream
+import java.io.IOException
 import java.net.Socket
+import java.net.SocketTimeoutException
 
 private const val TAG = "ControlChannel"
 
@@ -49,6 +51,21 @@ class ControlChannel(private val socket: Socket) {
         body
     }
 
+    /** Sends [message] without throwing on transport errors, logging any failure with [context]. */
+    fun sendSafely(message: ControlMessage, context: String): Boolean = try {
+        send(message)
+        true
+    } catch (e: IOException) {
+        Log.status(TAG, "could not send $context", e)
+        false
+    } catch (e: IllegalStateException) {
+        Log.status(TAG, "could not send $context", e)
+        false
+    } catch (e: IllegalArgumentException) {
+        Log.status(TAG, "could not send $context", e)
+        false
+    }
+
     /**
      * The next message, or null when the peer closed or sent something unreadable.
      *
@@ -56,13 +73,28 @@ class ControlChannel(private val socket: Socket) {
      * installed there is no benign reason for a frame that will not decode.
      */
     fun receive(): Received? {
-        val body = runCatching { ControlFraming.read(input) }.getOrNull() ?: return null
-        val message = codec.decode(body) ?: return null
+        val body = try {
+            ControlFraming.read(input)
+        } catch (_: SocketTimeoutException) {
+            Log.status(TAG, "control channel read timed out for $remoteAddress")
+            return null
+        } catch (e: IllegalArgumentException) {
+            Log.status(TAG, "refused invalid control frame from $remoteAddress", e)
+            return null
+        } catch (e: IOException) {
+            Log.debug(TAG, "control channel closed for $remoteAddress", e)
+            return null
+        } ?: return null
+        val message = codec.decode(body) ?: run {
+            Log.status(TAG, "could not decode control frame from $remoteAddress")
+            return null
+        }
         return Received(message, body)
     }
 
     fun close() {
         runCatching { socket.close() }
+            .onFailure { Log.debug(TAG, "could not close control socket", it) }
     }
 
     /** One received control message together with the exact body bytes that carried it on the wire. */

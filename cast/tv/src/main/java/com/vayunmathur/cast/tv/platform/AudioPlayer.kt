@@ -128,6 +128,7 @@ class AudioPlayer {
                 .build()
             track = output
             runCatching { output.setVolume(volumeLevel) }
+                .onFailure { Log.status(TAG, "could not apply initial output volume", it) }
             output.play()
             true
         } catch (e: IOException) {
@@ -200,14 +201,7 @@ class AudioPlayer {
             while (true) {
                 val out = activeCodec.dequeueOutputBuffer(info, 0)
                 if (out < 0) return
-                val buffer = activeCodec.getOutputBuffer(out)
-                if (buffer != null && info.size > 0) {
-                    val pcm = ByteArray(info.size)
-                    buffer.position(info.offset)
-                    buffer.limit(info.offset + info.size)
-                    buffer.get(pcm)
-                    activeTrack.write(pcm, 0, pcm.size)
-                }
+                writePcmSlice(activeCodec.getOutputBuffer(out), info, activeTrack)
                 activeCodec.releaseOutputBuffer(out, false)
             }
         } catch (e: IllegalStateException) {
@@ -215,6 +209,20 @@ class AudioPlayer {
         } catch (e: IllegalArgumentException) {
             recover(e)
         }
+    }
+
+    private fun writePcmSlice(
+        buffer: java.nio.ByteBuffer?,
+        info: MediaCodec.BufferInfo,
+        activeTrack: AudioTrack,
+    ) {
+        if (buffer == null || info.size <= 0 || info.offset < 0) return
+        if (info.size > buffer.capacity() - info.offset) return
+        val pcm = ByteArray(info.size)
+        buffer.position(info.offset)
+        buffer.limit(info.offset + info.size)
+        buffer.get(pcm)
+        activeTrack.write(pcm, 0, pcm.size)
     }
 
     /**
@@ -246,9 +254,13 @@ class AudioPlayer {
 
     fun release() {
         runCatching { track?.stop() }
+            .onFailure { Log.debug(TAG, "could not stop audio track on release", it) }
         runCatching { track?.release() }
+            .onFailure { Log.debug(TAG, "could not release audio track", it) }
         runCatching { codec?.stop() }
+            .onFailure { Log.debug(TAG, "could not stop audio codec on release", it) }
         runCatching { codec?.release() }
+            .onFailure { Log.debug(TAG, "could not release audio codec", it) }
         track = null
         codec = null
     }

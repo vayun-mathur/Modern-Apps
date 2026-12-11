@@ -181,7 +181,9 @@ class VideoDecoder(private val surface: Surface, private val codec: VideoCodec) 
 
     fun release() {
         runCatching { mediaCodec?.stop() }
+            .onFailure { Log.debug(TAG, "could not stop video codec on release", it) }
         runCatching { mediaCodec?.release() }
+            .onFailure { Log.debug(TAG, "could not release video codec", it) }
         mediaCodec = null
     }
 
@@ -218,7 +220,8 @@ class VideoDecoder(private val surface: Surface, private val codec: VideoCodec) 
                         .first { it.name == name }
                         .getCapabilitiesForType(codec.mimeType)
                         .videoCapabilities
-                }.getOrNull() ?: return@mapNotNull null
+                }.onFailure { Log.debug(TAG, "could not query video capabilities for $name", it) }
+                    .getOrNull() ?: return@mapNotNull null
                 val advertised = runCatching {
                     CodecLimits(
                         codec = codec,
@@ -227,7 +230,8 @@ class VideoDecoder(private val surface: Surface, private val codec: VideoCodec) 
                         maxFrameRate = video.supportedFrameRates.upper.toInt(),
                         maxBitRate = video.bitrateRange.upper,
                     )
-                }.getOrNull() ?: return@mapNotNull null
+                }.onFailure { Log.debug(TAG, "could not read codec bounds for $name", it) }
+                    .getOrNull() ?: return@mapNotNull null
                 Log.status(
                     TAG,
                     "advertising ${codec.label} up to ${advertised.maxWidth}x" +
@@ -258,13 +262,15 @@ class VideoDecoder(private val surface: Surface, private val codec: VideoCodec) 
                     info.supportedTypes.any { it.equals(codec.mimeType, ignoreCase = true) } &&
                     runCatching {
                         info.getCapabilitiesForType(codec.mimeType).videoCapabilities != null
-                    }.getOrDefault(false)
+                    }.onFailure { Log.debug(TAG, "could not inspect capabilities for ${info.name}", it) }
+                        .getOrDefault(false)
             }.maxByOrNull { info -> info.advertisedArea(codec) }?.name
         }
 
         private fun MediaCodecInfo.advertisedArea(codec: VideoCodec): Long = runCatching {
             val video = getCapabilitiesForType(codec.mimeType).videoCapabilities ?: return 0L
             video.supportedWidths.upper.toLong() * video.supportedHeights.upper
-        }.getOrDefault(0L)
+        }.onFailure { Log.debug(TAG, "could not compute max area for $name", it) }
+            .getOrDefault(0L)
     }
 }

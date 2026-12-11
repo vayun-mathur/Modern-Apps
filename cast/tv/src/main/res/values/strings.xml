@@ -30,6 +30,16 @@
     <!-- Transport overlay, driven from the TV remote -->
     <string name="tv_transport_speed">%1$s×</string>
     <string name="tv_transport_hint">OK Play/Pause · ◀ ▶ Seek · ▲ ▼ Volume</string>
+    <string name="tv_transport_previous">Previous track</string>
+    <string name="tv_transport_play">Play</string>
+    <string name="tv_transport_pause">Pause</string>
+    <string name="tv_transport_next">Next track</string>
+    <string name="tv_transport_seek_progress">%1$s of %2$s</string>
+
+    <!-- Accessibility & error feedback -->
+    <string name="tv_pairing_code_description">Pairing code %1$s</string>
+    <string name="tv_howto_step_description">Step %1$s: %2$s</string>
+    <string name="tv_settings_unavailable">Could not open TV settings</string>
 
     <!-- Now playing, for an audio-only session where there is no picture -->
     <string name="tv_now_playing_no_artwork">No cover art</string>

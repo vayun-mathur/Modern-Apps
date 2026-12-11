@@ -2,17 +2,26 @@ package com.vayunmathur.cast.tv.ui
 
 import android.text.format.DateUtils
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
@@ -25,6 +34,7 @@ import com.vayunmathur.cast.tv.platform.PlaybackSnapshot
 import com.vayunmathur.cast.tv.platform.ReceiverController
 import com.vayunmathur.library.tv.TvDimens
 import com.vayunmathur.library.tv.TvIconButton
+import com.vayunmathur.library.tv.TvInitialFocus
 import com.vayunmathur.library.tv.TvSeekRow
 import com.vayunmathur.library.ui.IconPause
 import com.vayunmathur.library.ui.IconPlay
@@ -41,7 +51,7 @@ import com.vayunmathur.library.ui.IconSkipPrevious
  * of colour as the cover and the lyrics above it.
  *
  * Key and focus semantics are unchanged from the old overlay: the remote's dedicated keys and
- * its D-pad as *gestures* are the whole input path (`MirrorActivity.dispatchKeyEvent`), and the
+ * its D-pad as *gestures* are the whole input path (`MirrorActivity.onKeyDown`), and the
  * icon buttons here mirror those same commands for a remote whose `Media*` keys never arrive.
  * They are focusable tv-material targets, and focusing one must not move the seek preview - it
  * only shows where playback is.
@@ -104,16 +114,26 @@ fun TransportOverlay(
         }
 
         if (state.durationMs > 0) {
+            val elapsed = DateUtils.formatElapsedTime((position / 1_000).coerceAtLeast(0))
+            val total = DateUtils.formatElapsedTime((state.durationMs / 1_000).coerceAtLeast(0))
+            val progressDesc = stringResource(R.string.tv_transport_seek_progress, elapsed, total)
             TvSeekRow(
-                elapsed = DateUtils.formatElapsedTime((position / 1_000).coerceAtLeast(0)),
-                total = DateUtils.formatElapsedTime((state.durationMs / 1_000).coerceAtLeast(0)),
+                elapsed = elapsed,
+                total = total,
                 progress = (position.toFloat() / state.durationMs).coerceIn(0f, 1f),
                 active = scrubbing,
+                modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = progressDesc },
             )
         }
 
+        val playPauseFocus = remember { FocusRequester() }
+        val prevLabel = stringResource(R.string.tv_transport_previous)
+        val toggleLabel = stringResource(if (state.playing) R.string.tv_transport_pause else R.string.tv_transport_play)
+        val nextLabel = stringResource(R.string.tv_transport_next)
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .focusGroup(),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -125,6 +145,10 @@ fun TransportOverlay(
                 onClick = { ReceiverController.send(PlaybackCommand(PlaybackAction.Previous)) },
                 icon = { IconSkipPrevious() },
                 enabled = state.hasPrevious,
+                modifier = Modifier.semantics {
+                    role = Role.Button
+                    contentDescription = prevLabel
+                },
             )
             // Always enabled, like the centre key it mirrors: the gesture path sends Toggle
             // unconditionally, and the button must never disagree with it.
@@ -132,13 +156,23 @@ fun TransportOverlay(
                 onClick = { ReceiverController.send(PlaybackCommand(PlaybackAction.Toggle)) },
                 icon = { if (state.playing) IconPause() else IconPlay() },
                 size = 64.dp,
+                modifier = Modifier
+                    .focusRequester(playPauseFocus)
+                    .semantics {
+                        role = Role.Button
+                        contentDescription = toggleLabel
+                    },
             )
             TvIconButton(
                 onClick = { ReceiverController.send(PlaybackCommand(PlaybackAction.Next)) },
                 icon = { IconSkipNext() },
                 enabled = state.hasNext,
+                modifier = Modifier.semantics {
+                    role = Role.Button
+                    contentDescription = nextLabel
+                },
             )
-            if (!showTitle && state.speed != 1f) {
+            if (!showTitle && isDisplayableSpeed(state.speed)) {
                 Text(
                     text = stringResource(R.string.tv_transport_speed, formatSpeed(state.speed)),
                     style = MaterialTheme.typography.titleMedium,
@@ -148,6 +182,7 @@ fun TransportOverlay(
                 )
             }
         }
+        TvInitialFocus(playPauseFocus)
 
         Text(
             text = stringResource(R.string.tv_transport_hint),
@@ -183,10 +218,11 @@ private fun TitleBlock(nowPlaying: NowPlaying?, sourceName: String, speed: Float
             color = Color.White,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.semantics { heading() },
         )
         TransportSubtitle(nowPlaying?.author.orEmpty(), alpha = 0.7f)
         TransportSubtitle(nowPlaying?.album.orEmpty(), alpha = 0.5f)
-        if (speed != 1f) {
+        if (isDisplayableSpeed(speed)) {
             Text(
                 text = stringResource(R.string.tv_transport_speed, formatSpeed(speed)),
                 style = MaterialTheme.typography.titleMedium,
@@ -197,6 +233,9 @@ private fun TitleBlock(nowPlaying: NowPlaying?, sourceName: String, speed: Float
         }
     }
 }
+
+private fun isDisplayableSpeed(speed: Float): Boolean =
+    speed.isFinite() && speed > 0f && speed != 1f
 
 /** One line beneath the title, or nothing at all when there is nothing to put on it. */
 @Composable

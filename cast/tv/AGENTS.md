@@ -22,8 +22,8 @@ _Install: ./install cast/tv (dev by default)._
 **Gotchas:**
 - TV-only: no edge-to-edge phone chrome, D-pad focus matters, no touch assumptions
 - Decoder capabilities feed back to the sender's codec negotiation — receiver bugs surface as sender quality drops
-- Pairing store persists trust; clearing it force-drops all senders
-- The advertiser re-registers when the default network changes; `stop()` closes the control and server sockets before cancelling jobs so blocking accept/read calls unblock; the playout queue holds at most 90 frames and the media loop drains up to 64 datagrams per tick
+- Pairing store persists trust with `android:allowBackup="false"` and `data_extraction_rules.xml` exclusions; clearing it force-drops all senders
+- The advertiser re-registers when the default network changes and notifies `ReceiverController` to refresh network/blocked UI state; `stop()` closes the control, server, and UDP media sockets and cancels jobs without blocking the main thread, while `endMediaSuspending()` and `startStreaming()` join prior media teardown under `NonCancellable` before starting new decoders; peer-supplied `StreamConfig`, `VideoCodecConfig`, `ContentSession`, and `PlayMedia` inputs are bounds-checked before reaching codecs, surfaces, or HTTPS proxy requests; the playout queue holds at most 90 frames and the media loop drains up to 64 datagrams per tick
 
 ## Android XR (same APK on headsets)
 The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `android.software.leanback` is `required="false"`: leanback identifies the TV launcher experience but is not required for the receiver to pair, decode or play, and TVs report it anyway. `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the receiver UI renders in a spatial panel; on TV it renders directly, unchanged, with its D-pad focus and overscan behaviour untouched. `MirrorActivity` and `ReceiverService` are not wrapped.
@@ -36,9 +36,11 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ### platform/ — receiver pipeline
 - com/vayunmathur/cast/tv/platform/ReceiverController.kt
 - com/vayunmathur/cast/tv/platform/ReceiverUiContract.kt
+- com/vayunmathur/cast/tv/platform/ReceiverRoute.kt
 - com/vayunmathur/cast/tv/platform/ReceiverAdvertiser.kt
 - com/vayunmathur/cast/tv/platform/ReceiverPairing.kt
 - com/vayunmathur/cast/tv/platform/PairingStore.kt
+- com/vayunmathur/cast/tv/platform/NetworkLabel.kt
 - com/vayunmathur/cast/tv/platform/ControlChannel.kt
 - com/vayunmathur/cast/tv/platform/ReceiverMediaLoop.kt
 - com/vayunmathur/cast/tv/platform/ReceiverContentSession.kt
@@ -64,6 +66,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ## Verify (this module only)
 ```
 ./gradlew :cast:tv:compileDevKotlin
-./gradlew :cast:tv:lint
-./gradlew :cast:tv:checkMetadata
+./gradlew :cast:tv:lint :cast:tv:lintVitalRelease
+./gradlew :cast:tv:detekt :cast:tv:ktlintCheck
+./gradlew :cast:tv:testDevUnitTest
 ```

@@ -1,6 +1,5 @@
 package com.vayunmathur.cast.tv.platform
 
-import com.vayunmathur.library.log.Log
 import com.vayunmathur.cast.protocol.Hello
 import com.vayunmathur.cast.protocol.PairFailed
 import com.vayunmathur.cast.protocol.PairOk
@@ -9,7 +8,7 @@ import com.vayunmathur.cast.protocol.PairRequired
 import com.vayunmathur.cast.protocol.PairResult
 import com.vayunmathur.cast.protocol.ProtocolBase64
 import com.vayunmathur.cast.protocol.SessionKeys
-import com.vayunmathur.e2ee.PqcIdentity
+import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.flow.update
 
 private const val TAG = "ReceiverController"
@@ -110,7 +109,9 @@ private suspend fun ReceiverController.pairWithCode(
         when (val result = pairingGate.verifyCode(keys, transcript, bytes)) {
             is PairResult.Ok -> {
                 val deviceKey = result.deviceKey ?: return false
-                store.remember(greeting.senderId, deviceKey)
+                if (greeting.senderId.isNotBlank()) {
+                    store.remember(greeting.senderId, deviceKey)
+                }
                 channel.send(PairOk(deviceKey = ProtocolBase64.encode(deviceKey)))
                 Log.status(TAG, "'${greeting.senderName}' paired; it will connect silently from now on")
                 return true

@@ -1,5 +1,9 @@
 package com.vayunmathur.cast.tv.ui
 
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +26,12 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -30,6 +40,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.vayunmathur.cast.tv.R
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.tv.TvButton
 import com.vayunmathur.library.tv.TvDimens
 import com.vayunmathur.library.tv.TvIcon
@@ -37,6 +48,20 @@ import com.vayunmathur.library.tv.TvInitialFocus
 import com.vayunmathur.library.ui.IconLock
 import com.vayunmathur.library.ui.IconTv
 import com.vayunmathur.library.ui.SpecialAccess
+
+private const val TAG = "ReadyScreen"
+
+private fun requestAutoOpenSafely(context: Context) {
+    try {
+        SpecialAccess.requestFullScreenIntent(context)
+    } catch (e: ActivityNotFoundException) {
+        Log.status(TAG, "full-screen intent settings unavailable on this TV; falling back to app details", e)
+        openTvSettingsSafely(context, appDetailsSettingsIntent(context), Intent(Settings.ACTION_SETTINGS))
+    } catch (e: SecurityException) {
+        Log.status(TAG, "full-screen intent settings refused; falling back to app details", e)
+        openTvSettingsSafely(context, appDetailsSettingsIntent(context), Intent(Settings.ACTION_SETTINGS))
+    }
+}
 
 /**
  * The ambient idle screen: what the TV shows while it waits for a phone.
@@ -99,7 +124,8 @@ private fun DeviceCard(deviceName: String, networkLabel: String, modifier: Modif
         Box(
             modifier = Modifier
                 .size(56.dp)
-                .background(scheme.primaryContainer, CircleShape),
+                .background(scheme.primaryContainer, CircleShape)
+                .clearAndSetSemantics {},
             contentAlignment = Alignment.Center,
         ) {
             Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) {
@@ -116,6 +142,7 @@ private fun DeviceCard(deviceName: String, networkLabel: String, modifier: Modif
                 color = scheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { heading() },
             )
             Text(
                 text = stringResource(R.string.tv_ready_title),
@@ -123,6 +150,7 @@ private fun DeviceCard(deviceName: String, networkLabel: String, modifier: Modif
                 color = scheme.primary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
             if (networkLabel.isNotBlank()) {
                 Text(
@@ -166,15 +194,19 @@ private fun HowToCard(deviceName: String, modifier: Modifier = Modifier) {
 @Composable
 private fun Step(number: String, title: String, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
+    val stepDescription = stringResource(R.string.tv_howto_step_description, number, title)
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) { contentDescription = stepDescription },
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier = Modifier
                 .size(36.dp)
-                .background(scheme.primaryContainer, CircleShape),
+                .background(scheme.primaryContainer, CircleShape)
+                .clearAndSetSemantics {},
             contentAlignment = Alignment.Center,
         ) {
             Text(
@@ -218,28 +250,38 @@ private fun AutoOpenHintCard() {
     }
     if (canAutoOpen) return
     val focusRequester = remember { FocusRequester() }
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.medium)
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+            .padding(horizontal = 20.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
-            TvIcon { IconLock() }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                Modifier
+                    .size(24.dp)
+                    .clearAndSetSemantics {},
+                contentAlignment = Alignment.Center,
+            ) {
+                TvIcon { IconLock() }
+            }
+            Text(
+                text = stringResource(R.string.tv_auto_open_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
         }
-        Text(
-            text = stringResource(R.string.tv_auto_open_hint),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
         TvButton(
             text = stringResource(R.string.tv_auto_open_grant),
-            onClick = { SpecialAccess.requestFullScreenIntent(context) },
+            onClick = { requestAutoOpenSafely(context) },
             primary = true,
             modifier = Modifier.focusRequester(focusRequester),
         )

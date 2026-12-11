@@ -1,6 +1,10 @@
 package com.vayunmathur.cast.tv.ui
 
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,17 +15,49 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.tv.material3.MaterialTheme
 import com.vayunmathur.cast.tv.R
 import com.vayunmathur.cast.tv.Route
 import com.vayunmathur.cast.tv.platform.ReceiverFailure
 import com.vayunmathur.cast.tv.platform.ReceiverUiState
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.tv.TvButton
 import com.vayunmathur.library.tv.TvEmptyState
 import com.vayunmathur.library.tv.TvInitialFocus
 import com.vayunmathur.library.tv.TvLoading
 import com.vayunmathur.library.ui.IconCastConnected
 import com.vayunmathur.library.ui.IconWarning
+import com.vayunmathur.library.util.AppMessages
+
+private const val TAG = "ReceiverContent"
+
+/** Opens a TV settings intent safely with an optional fallback and user-visible error message. */
+internal fun openTvSettingsSafely(context: Context, primary: Intent, fallback: Intent? = null): Boolean {
+    val candidates = listOfNotNull(primary, fallback)
+    for (intent in candidates) {
+        val prepared = Intent(intent).apply {
+            if (context !is Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        try {
+            context.startActivity(prepared)
+            return true
+        } catch (e: ActivityNotFoundException) {
+            Log.status(TAG, "settings activity not found for ${prepared.action}", e)
+        } catch (e: SecurityException) {
+            Log.status(TAG, "settings activity refused for ${prepared.action}", e)
+        }
+    }
+    AppMessages.show(context.getString(R.string.tv_settings_unavailable))
+    return false
+}
+
+internal fun appDetailsSettingsIntent(context: Context): Intent =
+    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+        data = Uri.fromParts("package", context.packageName, null)
+    }
 
 /**
  * Every full-screen state of the receiver that is not the picture itself.
@@ -71,7 +107,8 @@ private fun StartingScreen(modifier: Modifier = Modifier) {
     TvLoading(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(MaterialTheme.colorScheme.background)
+            .semantics { liveRegion = LiveRegionMode.Polite },
         label = stringResource(R.string.tv_starting),
     )
 }
@@ -83,7 +120,8 @@ private fun ConnectedScreen(senderName: String, modifier: Modifier = Modifier) {
         icon = { IconCastConnected() },
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(MaterialTheme.colorScheme.background)
+            .semantics { liveRegion = LiveRegionMode.Polite },
     )
 }
 
@@ -105,13 +143,11 @@ private fun NetworkBlockedScreen(modifier: Modifier = Modifier) {
             TvButton(
                 text = stringResource(R.string.tv_local_network_open_settings),
                 onClick = {
-                    runCatching {
-                        context.startActivity(
-                            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                                data = android.net.Uri.fromParts("package", context.packageName, null)
-                            },
-                        )
-                    }
+                    openTvSettingsSafely(
+                        context = context,
+                        primary = appDetailsSettingsIntent(context),
+                        fallback = Intent(Settings.ACTION_SETTINGS),
+                    )
                 },
                 primary = true,
                 modifier = Modifier.focusRequester(focusRequester),
@@ -120,7 +156,8 @@ private fun NetworkBlockedScreen(modifier: Modifier = Modifier) {
         },
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(MaterialTheme.colorScheme.background)
+            .semantics { liveRegion = LiveRegionMode.Assertive },
     )
 }
 
@@ -149,6 +186,7 @@ private fun FailedScreen(reason: ReceiverFailure, modifier: Modifier = Modifier)
         isError = true,
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(MaterialTheme.colorScheme.background)
+            .semantics { liveRegion = LiveRegionMode.Assertive },
     )
 }
