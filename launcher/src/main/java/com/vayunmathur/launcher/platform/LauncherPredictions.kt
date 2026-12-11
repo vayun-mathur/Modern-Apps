@@ -96,13 +96,16 @@ internal fun serializeLaunchCounts(counts: Map<ComponentKey, Long>): String =
  * predictions row could ever show for them. Malformed lines are skipped
  * rather than failing the whole load.
  */
+private const val V2_FIELD_COUNT = 3
+private const val V1_FIELD_COUNT = 2
+
 internal fun parseLaunchCounts(stored: String): MutableMap<ComponentKey, Long> {
     val counts = mutableMapOf<ComponentKey, Long>()
     stored.lineSequence().forEach { line ->
         val parts = line.split('\t')
         val (flattened, serial, count) = when (parts.size) {
-            3 -> Triple(parts[0], parts[1].toLongOrNull(), parts[2].toLongOrNull())
-            2 -> Triple(parts[0], 0L, parts[1].toLongOrNull())
+            V2_FIELD_COUNT -> Triple(parts[0], parts[1].toLongOrNull(), parts[2].toLongOrNull())
+            V1_FIELD_COUNT -> Triple(parts[0], 0L, parts[1].toLongOrNull())
             else -> return@forEach
         }
         val component = ComponentName.unflattenFromString(flattened) ?: return@forEach

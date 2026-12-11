@@ -136,6 +136,7 @@ class WearPackageMonitor internal constructor(
         _changeTick.value += 1
     }
 
+    /** System-setting and label-lookup helpers for [WearPackageMonitor]. */
     companion object {
         /** Stock sysui's App-view global, read-only (writing needs a privileged permission). */
         fun stockAppViewGlobal(context: Context): String? = runCatching {

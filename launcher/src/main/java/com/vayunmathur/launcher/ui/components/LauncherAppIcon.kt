@@ -22,6 +22,8 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
@@ -92,6 +94,12 @@ fun LauncherAppIcon(
         value = withContext(IconLoadDispatcher) { loader.appIcon(target) }
     }
 
+    val semanticDescription = buildString {
+        append(label)
+        if (showDot && label.isNotBlank()) append(", unread notifications")
+        if (dimmed && label.isNotBlank()) append(", unavailable")
+    }.ifBlank { null }
+
     LauncherIconCell(
         label = label,
         modifier = modifier,
@@ -101,11 +109,17 @@ fun LauncherAppIcon(
         labelTextSize = labelTextSize,
         labelTopPadding = labelTopPadding,
         onWallpaper = onWallpaper,
+        semanticLabel = semanticDescription,
     ) {
         Box {
-            LauncherIconImage(bitmap, label, scale, iconSize)
+            LauncherIconImage(bitmap, scale, iconSize)
             if (showDot) {
-                Box(modifier = Modifier.align(Alignment.TopEnd).size(com.vayunmathur.launcher.domain.Launcher3Geometry.NotificationDotSizeDp.dp).background(Color(0xFFB3261E), CircleShape))
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .size(com.vayunmathur.launcher.domain.Launcher3Geometry.NotificationDotSizeDp.dp)
+                        .background(Color(0xFFB3261E), CircleShape),
+                )
             }
         }
     }
@@ -120,19 +134,18 @@ fun LauncherAppIcon(
 @Composable
 internal fun LauncherIconImage(
     bitmap: ImageBitmap?,
-    label: String,
     scale: Float,
     iconSize: androidx.compose.ui.unit.Dp = LauncherIconSize,
 ) {
     if (bitmap != null) {
         Image(
             bitmap = bitmap,
-            contentDescription = label,
+            contentDescription = null,
             contentScale = ContentScale.Fit,
             modifier = Modifier.size(iconSize * scale),
         )
     } else {
-        IconApps(Modifier.size(iconSize * scale))
+        IconApps(Modifier.size(iconSize * scale).clearAndSetSemantics {})
     }
 }
 
@@ -152,6 +165,7 @@ internal fun LauncherIconCell(
     labelTextSize: androidx.compose.ui.unit.TextUnit = androidx.compose.ui.unit.TextUnit.Unspecified,
     labelTopPadding: androidx.compose.ui.unit.Dp = 4.dp,
     onWallpaper: Boolean = false,
+    semanticLabel: String? = label.ifBlank { null },
     icon: @Composable () -> Unit,
 ) {
     val density = LocalDensity.current
@@ -160,7 +174,14 @@ internal fun LauncherIconCell(
             .fillMaxWidth()
             // Launcher3 dynamic_grid_cell_padding_x (8dp) inside every cell.
             .padding(horizontal = 8.dp)
-            .alpha(if (dimmed) DIMMED_ALPHA else 1f),
+            .alpha(if (dimmed) DIMMED_ALPHA else 1f)
+            .semantics(mergeDescendants = true) {
+                if (!showLabel && semanticLabel != null) {
+                    contentDescription = semanticLabel
+                } else if (semanticLabel != null && semanticLabel != label) {
+                    contentDescription = semanticLabel
+                }
+            },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {

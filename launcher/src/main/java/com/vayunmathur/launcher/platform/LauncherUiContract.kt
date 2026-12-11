@@ -376,7 +376,10 @@ data class SettingsUiState(
     /** GrapheneOS pref_icon_badging (default on); dots need listener grant. */
     val notificationDots: Boolean = true,
     val notificationListenerGranted: Boolean = false,
-    /** Renderer-level themed (monochrome) adaptive icons; opt-in, default off. Graphene's pref screen has no toggle — this is our renderer support, not a stock pref. */
+    /**
+     * Renderer-level themed (monochrome) adaptive icons; opt-in, default off.
+     * Graphene's pref screen has no toggle — this is our renderer support, not a stock pref.
+     */
     val themedIcons: Boolean = false,
 )
 

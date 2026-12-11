@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -42,7 +43,7 @@ fun TvAppGrid(
     onFocusTile: (String) -> Unit = {},
 ) {
     val requesters = remember { mutableMapOf<String, FocusRequester>() }
-    var restored by remember { mutableStateOf(false) }
+    var restored by rememberSaveable { mutableStateOf(false) }
     val tiles = state.rowApps
     LaunchedEffect(tiles) {
         val active = tiles.mapTo(mutableSetOf()) { it.packageName }

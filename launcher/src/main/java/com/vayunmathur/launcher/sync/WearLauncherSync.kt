@@ -53,6 +53,7 @@ data class WearLauncherSyncState(
  * protocol file), and watch recents never come back here.
  */
 class WearLauncherSync private constructor(context: Context) {
+    /** Singleton accessor and constants for [WearLauncherSync]. */
     companion object {
         private const val TAG = "WearLauncherSync"
         private const val DEFAULT_BIND_TIMEOUT_MS = 7_000L
@@ -161,7 +162,7 @@ class WearLauncherSync private constructor(context: Context) {
         return sent
     }
 
-    private suspend fun buildSnapshot() = try {
+    private suspend fun buildSnapshot() = runCatching {
         val items = LauncherRepository.get(appContext).getAll()
         val pm = appContext.packageManager
         val candidates = items
@@ -179,12 +180,10 @@ class WearLauncherSync private constructor(context: Context) {
                 )
             }
         buildWearFavorites(candidates, System.currentTimeMillis())
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        Log.status(TAG, "build favorites failed: ${e.message}")
-        null
-    }
+    }.onFailure { error ->
+        if (error is CancellationException) throw error
+        Log.status(TAG, "build favorites failed: ${error.message}")
+    }.getOrNull()
 
     private fun appLabel(pm: PackageManager, packageName: String): String = runCatching {
         pm.getApplicationLabel(pm.getApplicationInfo(packageName, 0)).toString()

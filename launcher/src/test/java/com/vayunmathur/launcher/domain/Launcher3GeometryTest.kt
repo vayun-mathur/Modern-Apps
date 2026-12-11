@@ -37,6 +37,16 @@ class Launcher3GeometryTest {
     }
 
     @Test
+    fun `adaptive all apps columns keep compact phone count and widen on tablets`() {
+        assertEquals(4, Launcher3Geometry.adaptiveAllAppsColumns(4, isMedium = false, isExpanded = false))
+        assertEquals(5, Launcher3Geometry.adaptiveAllAppsColumns(5, isMedium = false, isExpanded = false))
+        assertEquals(6, Launcher3Geometry.adaptiveAllAppsColumns(4, isMedium = true, isExpanded = false))
+        assertEquals(6, Launcher3Geometry.adaptiveAllAppsColumns(5, isMedium = true, isExpanded = false))
+        assertEquals(7, Launcher3Geometry.adaptiveAllAppsColumns(5, isMedium = false, isExpanded = true))
+        assertEquals(8, Launcher3Geometry.adaptiveAllAppsColumns(8, isMedium = false, isExpanded = true))
+    }
+
+    @Test
     fun `workspace top padding follows the paddings_5_col buckets`() {
         assertEquals(0f, Launcher3Geometry.workspaceTopPaddingDp(0f))
         assertEquals(0f, Launcher3Geometry.workspaceTopPaddingDp(23f))

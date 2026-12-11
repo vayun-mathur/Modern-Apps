@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
@@ -118,6 +119,7 @@ fun FolderContent(
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             modifier = Modifier
                 .padding(Spacing.lg)
+                .widthIn(max = Launcher3Geometry.FolderMaxWidthDp.dp)
                 .fillMaxWidth()
                 .onGloballyPositioned { sheetBounds = it.boundsInWindow() }
                 .dropTarget(

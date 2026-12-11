@@ -7,8 +7,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.MaterialTheme
+import kotlin.math.roundToInt
 
 /**
  * Page dots, with the active one sliding between them. Hidden for a single page, where they only
@@ -39,6 +42,10 @@ fun PageIndicator(
         modifier = modifier
             .height(INDICATOR_HEIGHT)
             .fillMaxWidth()
+            .semantics {
+                val page = scrollProgress().roundToInt().coerceIn(0, pageCount - 1)
+                contentDescription = "Page ${page + 1} of $pageCount"
+            }
             .drawBehind {
                 val dot = DOT.toPx()
                 val gap = GAP.toPx()

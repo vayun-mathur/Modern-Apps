@@ -10,9 +10,12 @@ import com.vayunmathur.launcher.domain.ContainerRef
 import com.vayunmathur.launcher.domain.GridSpec
 import com.vayunmathur.launcher.domain.LauncherItemType
 import com.vayunmathur.launcher.domain.toRaw
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.AppMessages
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 // ------------------------------------------------------------------
 // ItemMenuActions / SettingsActions / misc bodies — moved from
@@ -20,6 +23,8 @@ import kotlinx.coroutines.sync.withLock
 // ------------------------------------------------------------------
 
 internal fun LauncherViewModel.openItemMenuImpl(id: Long) {
+    itemMenuJob?.cancel()
+    itemMenuJob = null
     val entity = savedItems.firstOrNull { it.id == id }
     // Folder children are not on a page or in the hotseat, so the search has to reach into
     // folders too - a child's menu is opened by releasing it in place inside its folder.
@@ -31,28 +36,41 @@ internal fun LauncherViewModel.openItemMenuImpl(id: Long) {
     }
     val key = item.key
     val entry = key?.let { appsMonitor.entryFor(it.componentName, it.profileSerial) }
-    val shortcuts = if (key != null && item.type == LauncherItemType.APPLICATION) {
-        appsMonitor.shortcuts(key.componentName.packageName, appsMonitor.userFor(key.profileSerial))
-            .filterNot { it.isPinned && it.id == item.shortcutId }
-            .mapNotNull { shortcut ->
-                val label = (shortcut.shortLabel ?: shortcut.longLabel)?.toString()
-                    ?: return@mapNotNull null
-                ShortcutEntry(shortcut.id, label, shortcut.`package`, key.profileSerial)
-            }
-    } else {
-        emptyList()
-    }
     itemMenuState.value = ItemMenuUiState(
         item = item,
-        shortcuts = shortcuts,
-        canUninstall = entry != null && !entry.isWorkProfile && !isSystemAppImpl(entry),
+        shortcuts = emptyList(),
+        canUninstall = item.canUninstall,
     )
+    if (key != null && item.type == LauncherItemType.APPLICATION) {
+        itemMenuJob = viewModelScope.launch {
+            val (shortcuts, canUninstall) = withContext(Dispatchers.IO) {
+                val loadedShortcuts = appsMonitor
+                    .shortcuts(key.componentName.packageName, appsMonitor.userFor(key.profileSerial))
+                    .filterNot { it.isPinned && it.id == item.shortcutId }
+                    .mapNotNull { shortcut ->
+                        val label = (shortcut.shortLabel ?: shortcut.longLabel)?.toString()
+                            ?: return@mapNotNull null
+                        ShortcutEntry(shortcut.id, label, shortcut.`package`, key.profileSerial)
+                    }
+                val uninstallable = entry != null && !entry.isWorkProfile && !isSystemAppImpl(entry)
+                loadedShortcuts to uninstallable
+            }
+            if (itemMenuState.value.item?.id == id) {
+                itemMenuState.value = itemMenuState.value.copy(
+                    shortcuts = shortcuts,
+                    canUninstall = canUninstall,
+                )
+            }
+        }
+    }
 }
 
 internal fun LauncherViewModel.openAppInfoImpl(item: WorkspaceItem) {
     val key = item.key ?: return
     val entry = appsMonitor.entryFor(key.componentName, key.profileSerial) ?: return
-    appsMonitor.startAppDetails(entry, null)
+    if (!appsMonitor.startAppDetails(entry, null)) {
+        AppMessages.show("Could not open app info for ${item.label}")
+    }
 }
 
 internal fun LauncherViewModel.uninstallImpl(item: WorkspaceItem) {
@@ -64,7 +82,9 @@ internal fun LauncherViewModel.launchShortcutImpl(entry: ShortcutEntry) {
     val user = appsMonitor.userFor(entry.profileSerial)
     val shortcut = appsMonitor.shortcuts(entry.packageName, user)
         .firstOrNull { it.id == entry.shortcutId } ?: return
-    appsMonitor.startShortcut(shortcut, null)
+    if (!appsMonitor.startShortcut(shortcut, null)) {
+        AppMessages.show("Could not open ${entry.label}")
+    }
 }
 
 internal fun LauncherViewModel.pinShortcutToHomeImpl(entry: ShortcutEntry) {
@@ -223,9 +243,12 @@ internal fun LauncherViewModel.setNotificationDotsImpl(enabled: Boolean) {
 }
 internal fun LauncherViewModel.openNotificationListenerSettingsImpl() {
     runCatching {
-        val intent = android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
-            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        val intent = Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         getApplication<android.app.Application>().startActivity(intent)
+    }.onFailure { error ->
+        Log.status("LauncherMenuOps", "open notification listener settings failed: ${error.message}")
+        AppMessages.show("Could not open notification access settings")
     }
 }
 internal fun LauncherViewModel.setThemedIconsImpl(enabled: Boolean) {
@@ -253,7 +276,11 @@ internal fun LauncherViewModel.refreshNotificationDotsImpl() {
     settingsState.value = settingsState.value.copy(notificationListenerGranted = granted)
     val active = com.vayunmathur.launcher.notifications.NotificationDotState.packages.value
     val enabled = settingsState.value.notificationDots
-    fun dot(pkg: String?) = com.vayunmathur.launcher.domain.NotificationDots.shouldShow(enabled, granted, pkg != null && pkg in active)
+    fun dot(pkg: String?) = com.vayunmathur.launcher.domain.NotificationDots.shouldShow(
+        enabled = enabled,
+        granted = granted,
+        packageHasActive = pkg != null && pkg in active,
+    )
     fun WorkspaceItem.withDots(): WorkspaceItem = copy(
         notificationDot = dot(key?.componentName?.packageName),
         children = children.map { c -> c.copy(notificationDot = dot(c.key?.componentName?.packageName)) },
@@ -264,7 +291,11 @@ internal fun LauncherViewModel.refreshNotificationDotsImpl() {
         hotseat = homeState.value.hotseat.map { it.withDots() },
     )
     drawerState.value = drawerState.value.copy(
-        apps = drawerState.value.apps.map { it.copy(notificationDot = dot(it.key.componentName.packageName)) },
-        predictions = drawerState.value.predictions.map { it.copy(notificationDot = dot(it.key.componentName.packageName)) },
+        apps = drawerState.value.apps.map {
+            it.copy(notificationDot = dot(it.key.componentName.packageName))
+        },
+        predictions = drawerState.value.predictions.map {
+            it.copy(notificationDot = dot(it.key.componentName.packageName))
+        },
     )
 }

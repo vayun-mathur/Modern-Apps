@@ -3,6 +3,7 @@ package com.vayunmathur.launcher.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -11,9 +12,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.launcher.domain.CellRect
@@ -70,7 +76,9 @@ fun ItemMenuContent(
             style = MaterialTheme.typography.titleMedium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm),
+            modifier = Modifier
+                .padding(horizontal = Spacing.lg, vertical = Spacing.sm)
+                .semantics { heading() },
         )
 
         if (state.shortcuts.isNotEmpty()) {
@@ -174,7 +182,7 @@ private fun ShortcutRow(
                 if (bitmap != null) {
                     androidx.compose.foundation.Image(
                         bitmap = bitmap,
-                        contentDescription = shortcut.label,
+                        contentDescription = null,
                         modifier = Modifier.size(
                             com.vayunmathur.launcher.domain.Launcher3Geometry.DeepShortcutIconDp.dp,
                         ),
@@ -188,17 +196,23 @@ private fun ShortcutRow(
                 onDismiss()
             },
             trailingContent = {
-                Text(
-                    "Add",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
+                Box(
                     modifier = Modifier
-                        .clickable {
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                        .semantics { contentDescription = "Add ${shortcut.label} to home" }
+                        .clickable(role = Role.Button) {
                             actions.pinShortcutToHome(shortcut)
                             onDismiss()
-                        }
-                        .padding(Spacing.xs),
-                )
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        "Add",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(horizontal = Spacing.xs),
+                    )
+                }
             },
         )
     }

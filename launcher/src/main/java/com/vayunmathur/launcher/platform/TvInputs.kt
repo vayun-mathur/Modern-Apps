@@ -6,6 +6,8 @@ import android.content.pm.PackageManager
 import android.media.tv.TvContract
 import android.media.tv.TvInputInfo
 import android.media.tv.TvInputManager
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.util.AppMessages
 
 /** One HDMI input tile on the bottom row. */
 data class TvHdmiInput(
@@ -57,6 +59,8 @@ object TvInputs {
             t.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             if (runCatching { context.startActivity(t) }.isSuccess) return
         }
+        Log.status("TvInputs", "could not open HDMI input $inputId")
+        AppMessages.show("Could not open HDMI input")
     }
 
     private const val INPUT_PLAYER = "com.google.android.tv.inputplayer"

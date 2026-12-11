@@ -4,8 +4,8 @@
 
 _Install: ./install launcher (dev by default). For a TV over Wi-Fi: `sh launcher/install-tv.sh <TV_IP>` builds, installs and offers to set it as the default home; `sh launcher/undo-tv.sh <TV_IP>` restores the stock home._
 - Gradle: :launcher / dir: launcher/
-- Package roots present: ui, data, domain, platform, sync + tv/{ui,data,domain,platform}
-- Entry files: MainActivity.kt (sole launcher entry; routes watches to WearMainActivity, then UiMode-routed), Route.kt + Navigation.kt (phone), tv/TvRoute.kt + tv/TvNavigation.kt (TV), ui/WearMainActivity.kt (watch)
+- Package roots present: ui, data, domain, platform, notifications, sync
+- Entry files: MainActivity.kt (sole launcher entry; routes watches to WearMainActivity, then UiMode-routed), Route.kt + Navigation.kt (phone), ui/TvRoute.kt + ui/TvNavigation.kt (TV), ui/WearMainActivity.kt (watch)
 - Deps: :library:room + :library:wearlink + :library:log + :library:xr + Wear Compose (material + foundation) + androidx.tv.material (via common-conventions-tv)
 - Metadata: metadata_data/launcher.md (present, mentions TV mode)
 - Rust: no / screenshotTest: yes
@@ -150,7 +150,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/launcher/domain/HotseatArrange.kt
 - com/vayunmathur/launcher/domain/LauncherItemType.kt
 - com/vayunmathur/launcher/domain/LauncherTuning.kt
-- com/vayunmathur/launcher/domain/Launcher3Geometry.kt — GrapheneOS Launcher3 phone geometry (icon/label sizes by column count, edge margin, cell gutter, indicator/drop-target/folder/all-apps/widget-picker/popup/shortcut/badge dimens, paddings buckets); phone UI reads sizes from here, evidence in `analysis/launcher3-ui-gap.md` and remaining-gap audit in `analysis/launcher3-divergences.md` (both gitignored). Workspace labels render white with a double (ambient+key) shadow on the wallpaper; drawer/folder-sheet labels use the surface colour
+- com/vayunmathur/launcher/domain/Launcher3Geometry.kt — GrapheneOS Launcher3 phone geometry (icon/label sizes by column count, edge margin, cell gutter, indicator/drop-target/folder/all-apps/widget-picker/popup/shortcut/badge dimens, paddings buckets) plus wide-screen/tablet adaptive all-apps columns (`adaptiveAllAppsColumns`) and centered max-width caps (`TabletWorkspaceMaxWidthDp`, `TabletHotseatMaxWidthDp`, `TabletDropBarMaxWidthDp`, `FolderMaxWidthDp`) that are no-ops on compact phones; phone UI reads sizes from here, evidence in `analysis/launcher3-ui-gap.md` and remaining-gap audit in `analysis/launcher3-divergences.md` (both gitignored). Workspace labels render white with a double (ambient+key) shadow on the wallpaper; drawer/folder-sheet labels use the surface colour
 - com/vayunmathur/launcher/domain/PageCount.kt
 - com/vayunmathur/launcher/domain/ReorderDwell.kt
 - com/vayunmathur/launcher/domain/FastScroll.kt

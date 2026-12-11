@@ -3,6 +3,7 @@ package com.vayunmathur.launcher.sync
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.vayunmathur.launcher.platform.FormFactor
 import com.vayunmathur.library.wearlink.conduit.OpenOnPhoneContract
 import com.vayunmathur.library.wearlink.conduit.OpenOnPhoneLauncher
 
@@ -42,6 +43,7 @@ class OpenOnPhoneReceiver : BroadcastReceiver() {
         context: Context,
         intent: Intent,
     ) {
+        if (FormFactor.isWatch(context)) return
         OpenOnPhoneHandler.handle(
             intent.action,
             intent.getStringExtra(OpenOnPhoneContract.EXTRA_APP_ID),

@@ -119,7 +119,9 @@ internal fun LauncherViewModel.openItemInfoImpl(id: Long) {
     val className = entity.className ?: return
     val component = ComponentName(entity.packageName.orEmpty(), className)
     val entry = appsMonitor.entryFor(component, entity.profileSerial) ?: return
-    appsMonitor.startAppDetails(entry, null)
+    if (!appsMonitor.startAppDetails(entry, null)) {
+        AppMessages.show("Could not open app info for ${entry.label}")
+    }
 }
 
 internal fun LauncherViewModel.launchAppImpl(key: ComponentKey, left: Int, top: Int, right: Int, bottom: Int) {
@@ -171,12 +173,14 @@ internal fun LauncherViewModel.appIconImpl(key: ComponentKey): ImageBitmap? {
  *  toggle, so this is opt-in in our settings (default off), not stock-on. */
 private fun themedDrawable(d: android.graphics.drawable.Drawable?): android.graphics.drawable.Drawable? {
     if (d !is android.graphics.drawable.AdaptiveIconDrawable) return d
-    if (android.os.Build.VERSION.SDK_INT < 33) return d
+    if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) return d
     val mono = runCatching { d.monochrome?.mutate() }.getOrNull() ?: return d
     return ThemedIconDrawable(mono)
 }
 
-private class ThemedIconDrawable(private val mono: android.graphics.drawable.Drawable) : android.graphics.drawable.Drawable() {
+private class ThemedIconDrawable(
+    private val mono: android.graphics.drawable.Drawable,
+) : android.graphics.drawable.Drawable() {
     private val bg = android.graphics.Paint().apply { color = 0xFFE8DEF8.toInt(); isAntiAlias = true }
     private val fg = android.graphics.Paint().apply { isAntiAlias = true }
     override fun draw(canvas: android.graphics.Canvas) {

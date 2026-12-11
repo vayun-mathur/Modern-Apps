@@ -20,12 +20,15 @@ sealed interface WearRoute : NavKey {
     @Serializable
     data object Loading : WearRoute
 
+    /** Watch-face home surface. */
     @Serializable
     data object Home : WearRoute
 
+    /** Watch app drawer surface (grid or list). */
     @Serializable
     data object Drawer : WearRoute
 
+    /** Launcher-owned App view and themed-icon preferences surface. */
     @Serializable
     data object AppView : WearRoute
 }

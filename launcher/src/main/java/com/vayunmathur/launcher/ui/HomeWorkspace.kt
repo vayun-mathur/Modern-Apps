@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerState
@@ -14,6 +15,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.dp
+import com.vayunmathur.launcher.domain.Launcher3Geometry
 import com.vayunmathur.launcher.domain.LauncherTuning
 import com.vayunmathur.launcher.platform.HomeActions
 import com.vayunmathur.launcher.platform.HomeUiState
@@ -21,6 +24,7 @@ import com.vayunmathur.launcher.ui.components.DropBar
 import com.vayunmathur.launcher.ui.components.LauncherDragController
 import com.vayunmathur.launcher.ui.components.PageIndicator
 import com.vayunmathur.library.ui.Motion
+import com.vayunmathur.library.ui.isExpandedWidth
 
 /**
  * The workspace half of the home screen: the drop bar, the pager of grids, the dots and the
@@ -48,6 +52,7 @@ internal fun HomeWorkspaceColumn(
     isWidgetResizable: (Int) -> Boolean = { false },
     updateWidgetSize: (AppWidgetHostView, Int, Int) -> Unit,
 ) {
+    val expanded = isExpandedWidth()
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -65,6 +70,9 @@ internal fun HomeWorkspaceColumn(
             onRemove = onRemoveItem,
             onUninstall = actions::uninstallItem,
             onAppInfo = actions::openItemInfo,
+            modifier = Modifier
+                .widthIn(max = Launcher3Geometry.TabletDropBarMaxWidthDp.dp)
+                .align(Alignment.CenterHorizontally),
         )
 
         HorizontalPager(
@@ -79,7 +87,17 @@ internal fun HomeWorkspaceColumn(
                 state = pagerState,
                 snapAnimationSpec = Motion.pageSnap(),
             ),
-            modifier = Modifier.fillMaxWidth().weight(1f),
+            modifier = Modifier
+                .then(
+                    if (expanded) {
+                        Modifier.widthIn(max = Launcher3Geometry.TabletWorkspaceMaxWidthDp.dp)
+                    } else {
+                        Modifier
+                    },
+                )
+                .fillMaxWidth()
+                .weight(1f)
+                .align(Alignment.CenterHorizontally),
         ) { page ->
             WorkspacePage(
                 state = state,
@@ -111,6 +129,9 @@ internal fun HomeWorkspaceColumn(
             actions = actions,
             draggable = !overlayOpen,
             onOpenFolder = onOpenFolder,
+            modifier = Modifier
+                .widthIn(max = Launcher3Geometry.TabletHotseatMaxWidthDp.dp)
+                .align(Alignment.CenterHorizontally),
         )
     }
 }

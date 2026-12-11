@@ -26,6 +26,8 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.DateString
@@ -126,7 +128,8 @@ private fun TvNetworkTile(
                 shape = MaterialTheme.shapes.largeIncreased,
             )
             .onFocusChanged { focused = it.isFocused }
-            .clickable(onClick = onOpenNetworkSettings)
+            .semantics(mergeDescendants = true) {}
+            .clickable(role = Role.Button, onClick = onOpenNetworkSettings)
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         if (online) {

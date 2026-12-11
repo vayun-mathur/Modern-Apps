@@ -22,6 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -149,6 +151,7 @@ private fun BoxScope.ResizeHandle(
             // A finger-sized touch target around a smaller dot, which is Launcher3's
             // `resize_frame_touch_target_size` against its much smaller handle drawable.
             .size(HANDLE_TOUCH)
+            .semantics { contentDescription = "Resize ${edge.name.lowercase()} edge" }
             .pointerInput(cellSizePx, edge) {
                 if (cellSizePx <= 0) return@pointerInput
                 var liveRect = currentRect

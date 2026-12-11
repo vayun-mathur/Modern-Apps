@@ -86,6 +86,6 @@ object TvRowOrder {
     }
 
     /** How many HDMI inputs to list; the Inputs row shows at most [MAX_INPUTS]. */
-    fun maxHdmiSlots(hasStore: Boolean): Int = MAX_INPUTS
+    fun maxHdmiSlots(): Int = MAX_INPUTS
 }
 

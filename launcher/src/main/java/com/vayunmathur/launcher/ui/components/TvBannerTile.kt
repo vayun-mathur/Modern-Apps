@@ -36,6 +36,12 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -134,6 +140,11 @@ fun TvBannerTile(
                     focused = it.isFocused
                     if (it.isFocused) onFocusTile(tile.packageName)
                 }
+                .semantics(mergeDescendants = true) {
+                    role = Role.Button
+                    if (tile.banner != null) contentDescription = tile.label
+                    if (moving) stateDescription = "Moving"
+                }
                 .combinedClickable(onClick = onPress, onLongClick = onEdit)
                 .onPreviewKeyEvent { event ->
                     if (moving) {
@@ -228,7 +239,7 @@ private fun TvBannerArt(tile: TvTile, widthDp: Dp, heightDp: Dp) {
             val painter = remember(bitmap) { BitmapPainter(bitmap) }
             Image(
                 painter = painter,
-                contentDescription = tile.label,
+                contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize().alpha(animatedFloat(1f)),
             )
@@ -270,11 +281,11 @@ private fun TvFallbackArt(tile: TvTile) {
                 val painter = remember(bitmap) { BitmapPainter(bitmap) }
                 Image(
                     painter = painter,
-                    contentDescription = tile.label,
+                    contentDescription = null,
                     modifier = Modifier.size(iconSize),
                 )
             } else {
-                IconApps(modifier = Modifier.size(iconSize * 0.8f), tint = Color.White)
+                IconApps(modifier = Modifier.size(iconSize * 0.8f).clearAndSetSemantics {}, tint = Color.White)
             }
             Text(
                 text = tile.label,

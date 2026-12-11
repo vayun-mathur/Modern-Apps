@@ -5,6 +5,7 @@ import android.app.role.RoleManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.provider.Settings
+import com.vayunmathur.library.log.Log
 
 /**
  * The HOME-role plumbing that lets this app become the default launcher.
@@ -30,6 +31,8 @@ object TvHomeRole {
         return runCatching {
             activity.startActivity(intent)
             true
+        }.onFailure { error ->
+            Log.status("TvHomeRole", "requestHomeRole failed: ${error.message}")
         }.getOrDefault(false)
     }
 }

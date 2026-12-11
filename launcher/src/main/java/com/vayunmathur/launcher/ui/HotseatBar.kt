@@ -43,9 +43,10 @@ internal fun Hotseat(
     actions: HomeActions,
     draggable: Boolean,
     onOpenFolder: (Long, Rect) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .height(HOTSEAT_HEIGHT)
             // Same edge margin as the workspace, so hotseat cells sit under

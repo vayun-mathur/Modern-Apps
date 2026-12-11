@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.launcher.domain.LauncherItemType
 import com.vayunmathur.launcher.platform.LocalIconLoader
@@ -103,7 +104,7 @@ private fun ShortcutIcon(
         labelTopPadding = labelTopPadding,
         onWallpaper = onWallpaper,
     ) {
-        LauncherIconImage(bitmap, item.label, scale, iconSize)
+        LauncherIconImage(bitmap, scale, iconSize)
     }
 }
 
@@ -134,6 +135,11 @@ private fun FolderIcon(
     } else {
         labelTextSize * com.vayunmathur.launcher.domain.Launcher3Geometry.FolderLabelTextScale
     }
+    val folderDescription = if (item.label.isNotBlank()) {
+        "${item.label}, folder, ${item.children.size} items"
+    } else {
+        "Folder, ${item.children.size} items"
+    }
     LauncherIconCell(
         label = item.label,
         modifier = modifier,
@@ -142,6 +148,7 @@ private fun FolderIcon(
         labelTextSize = folderLabelSize,
         labelTopPadding = labelTopPadding,
         onWallpaper = onWallpaper,
+        semanticLabel = folderDescription,
     ) {
         Box(
             modifier = Modifier
@@ -150,7 +157,8 @@ private fun FolderIcon(
                 .clip(FOLDER_SHAPE)
                 .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = FOLDER_ALPHA))
                 .border(FOLDER_STROKE, MaterialTheme.colorScheme.outlineVariant, FOLDER_SHAPE)
-                .padding(FOLDER_INSET),
+                .padding(FOLDER_INSET)
+                .clearAndSetSemantics {},
             contentAlignment = Alignment.Center,
         ) {
             val preview = item.children.take(FOLDER_PREVIEW_COUNT)

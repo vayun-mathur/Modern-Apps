@@ -7,11 +7,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.vayunmathur.launcher.domain.WearFlashlightMode
 import com.vayunmathur.launcher.domain.toggleWearFlashlightMode
 
@@ -23,11 +25,15 @@ import com.vayunmathur.launcher.domain.toggleWearFlashlightMode
  */
 @Composable
 fun WearFlashlightScreen() {
-    var mode by remember { mutableStateOf(WearFlashlightMode.WHITE) }
+    var mode by rememberSaveable { mutableStateOf(WearFlashlightMode.WHITE) }
+    val modeLabel = if (mode == WearFlashlightMode.WHITE) "white" else "red"
     Box(
         Modifier
             .fillMaxSize()
             .background(if (mode == WearFlashlightMode.WHITE) Color.White else Color.Red)
+            .semantics {
+                contentDescription = "Flashlight, $modeLabel. Double tap to switch color."
+            }
             .pointerInput(Unit) {
                 detectTapGestures(onDoubleTap = { mode = toggleWearFlashlightMode(mode) })
             },

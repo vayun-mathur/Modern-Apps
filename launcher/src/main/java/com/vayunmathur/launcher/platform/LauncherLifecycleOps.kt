@@ -207,6 +207,12 @@ private fun LauncherViewModel.applyPreferencesSnapshot(
     )
 }
 
+private suspend fun LauncherViewModel.hydrateInt(key: String, current: Int): Int =
+    if (key in mutatedPrefKeys) current else ds.getLongAwait(key)?.toInt() ?: current
+
+private suspend fun LauncherViewModel.hydrateBool(key: String, default: Boolean, current: Boolean): Boolean =
+    if (key in mutatedPrefKeys) current else ds.getBooleanAwait(key, default)
+
 /**
  * Awaits DataStore hydration on cold start: [DataStoreUtils]'s synchronous getters read an
  * in-memory mirror that starts empty until the disk read finishes, so without this every
@@ -215,51 +221,38 @@ private fun LauncherViewModel.applyPreferencesSnapshot(
 private fun LauncherViewModel.hydratePreferencesImpl() {
     viewModelScope.launch {
         try {
-            val persistedCols = ds.getLongAwait(KEY_COLUMNS)?.toInt()
-            val persistedRows = ds.getLongAwait(KEY_ROWS)?.toInt()
-            val persistedHotseat = ds.getLongAwait(KEY_HOTSEAT)?.toInt()
-            val persistedLabels = ds.getBooleanAwait(KEY_SHOW_LABELS, true)
-            val persistedList = ds.getBooleanAwait(KEY_DRAWER_LIST_LAYOUT, false)
-            val persistedTwoLine = ds.getBooleanAwait(KEY_DRAWER_TWO_LINE, false)
-            val persistedAddApps = ds.getBooleanAwait(KEY_ADD_APPS_TO_HOME, true)
-            val persistedDots = ds.getBooleanAwait(KEY_NOTIFICATION_DOTS, true)
-            val persistedThemed = ds.getBooleanAwait(KEY_THEMED_ICONS, false)
-
-            val current = settingsState.value
-            val columns = if (KEY_COLUMNS in mutatedPrefKeys) current.columns else persistedCols ?: current.columns
-            val rows = if (KEY_ROWS in mutatedPrefKeys) current.rows else persistedRows ?: current.rows
-            val hotseat =
-                if (KEY_HOTSEAT in mutatedPrefKeys) current.hotseatSlots else persistedHotseat ?: current.hotseatSlots
-            val showLabels = if (KEY_SHOW_LABELS in mutatedPrefKeys) current.showLabels else persistedLabels
-            val listLayout = if (KEY_DRAWER_LIST_LAYOUT in mutatedPrefKeys) current.drawerListLayout else persistedList
-            val twoLine = if (KEY_DRAWER_TWO_LINE in mutatedPrefKeys) current.drawerTwoLineLabels else persistedTwoLine
-            val addApps = if (KEY_ADD_APPS_TO_HOME in mutatedPrefKeys) current.addAppsToHome else persistedAddApps
-            val dots = if (KEY_NOTIFICATION_DOTS in mutatedPrefKeys) current.notificationDots else persistedDots
-            val themed = if (KEY_THEMED_ICONS in mutatedPrefKeys) current.themedIcons else persistedThemed
-            val themedChanged = themed != current.themedIcons
-
-            applyPreferencesSnapshot(
-                columns = columns,
-                rows = rows,
-                hotseat = hotseat,
-                showLabels = showLabels,
-                iconScale = current.iconScale,
-                drawerListLayout = listLayout,
-                drawerTwoLine = twoLine,
-                addAppsToHome = addApps,
-                notifDots = dots,
-                granted = current.notificationListenerGranted,
-                themed = themed,
-            )
-            if (themedChanged) {
-                iconCache.clear()
-                iconRevisionState.intValue += 1
-            }
-            refreshNotificationDotsImpl()
+            applyHydratedPreferences()
         } finally {
             prefsLoadedState.value = true
         }
     }
+    observeIconScalePref()
+}
+
+private suspend fun LauncherViewModel.applyHydratedPreferences() {
+    val c = settingsState.value
+    val themed = hydrateBool(KEY_THEMED_ICONS, false, c.themedIcons)
+    applyPreferencesSnapshot(
+        columns = hydrateInt(KEY_COLUMNS, c.columns),
+        rows = hydrateInt(KEY_ROWS, c.rows),
+        hotseat = hydrateInt(KEY_HOTSEAT, c.hotseatSlots),
+        showLabels = hydrateBool(KEY_SHOW_LABELS, true, c.showLabels),
+        iconScale = c.iconScale,
+        drawerListLayout = hydrateBool(KEY_DRAWER_LIST_LAYOUT, false, c.drawerListLayout),
+        drawerTwoLine = hydrateBool(KEY_DRAWER_TWO_LINE, false, c.drawerTwoLineLabels),
+        addAppsToHome = hydrateBool(KEY_ADD_APPS_TO_HOME, true, c.addAppsToHome),
+        notifDots = hydrateBool(KEY_NOTIFICATION_DOTS, true, c.notificationDots),
+        granted = c.notificationListenerGranted,
+        themed = themed,
+    )
+    if (themed != c.themedIcons) {
+        iconCache.clear()
+        iconRevisionState.intValue += 1
+    }
+    refreshNotificationDotsImpl()
+}
+
+private fun LauncherViewModel.observeIconScalePref() {
     viewModelScope.launch {
         ds.doubleFlow(KEY_ICON_SCALE).collect { stored ->
             if (KEY_ICON_SCALE in mutatedPrefKeys) return@collect

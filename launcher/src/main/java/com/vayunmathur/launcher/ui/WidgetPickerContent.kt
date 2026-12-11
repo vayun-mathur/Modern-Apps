@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -21,6 +22,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -31,6 +36,7 @@ import com.vayunmathur.launcher.platform.WidgetEntry
 import com.vayunmathur.launcher.platform.WidgetPickerActions
 import com.vayunmathur.launcher.platform.WidgetPickerUiState
 import com.vayunmathur.launcher.ui.components.StockSearchPill
+import com.vayunmathur.library.ui.DesktopContentMaxWidth
 import com.vayunmathur.library.ui.IconWidgets
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.SettingsSection
@@ -58,51 +64,64 @@ fun WidgetPickerContent(
     actions: WidgetPickerActions,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.fillMaxWidth()) {
-        // Launcher3 widget picker title (widget_picker_title_font_size 24sp).
-        Text(
-            "Widgets",
-            fontSize = com.vayunmathur.launcher.domain.Launcher3Geometry.WidgetPickerTitleSizeSp.sp,
-            style = MaterialTheme.typography.headlineSmall,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm),
-        )
-        StockSearchPill(
-            value = state.query,
-            onValueChange = actions::setWidgetQuery,
-            placeholder = stringResource(UiR.string.search),
-            modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm).fillMaxWidth(),
-        )
+    Box(
+        modifier = modifier.fillMaxWidth(),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        Column(
+            modifier = Modifier
+                .widthIn(max = DesktopContentMaxWidth)
+                .fillMaxWidth(),
+        ) {
+            // Launcher3 widget picker title (widget_picker_title_font_size 24sp).
+            Text(
+                "Widgets",
+                fontSize = Launcher3Geometry.WidgetPickerTitleSizeSp.sp,
+                style = MaterialTheme.typography.headlineSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .padding(horizontal = Spacing.lg, vertical = Spacing.sm)
+                    .semantics { heading() },
+            )
+            StockSearchPill(
+                value = state.query,
+                onValueChange = actions::setWidgetQuery,
+                placeholder = stringResource(UiR.string.search),
+                modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm).fillMaxWidth(),
+            )
 
-        if (state.groups.isEmpty()) {
-            Box(
-                modifier = Modifier.fillMaxWidth().heightIn(min = EMPTY_HEIGHT),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    when {
-                        state.loading -> "Loading widgets"
-                        state.query.isNotBlank() -> "No matching widgets"
-                        else -> "No widgets available"
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = Spacing.lg),
-                )
+            if (state.groups.isEmpty()) {
+                Box(
+                    modifier = Modifier.fillMaxWidth().heightIn(min = EMPTY_HEIGHT),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        when {
+                            state.loading -> "Loading widgets"
+                            state.query.isNotBlank() -> "No matching widgets"
+                            else -> "No widgets available"
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .padding(horizontal = Spacing.lg)
+                            .semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
+                return@Column
             }
-            return@Column
-        }
 
-        LazyColumn(modifier = Modifier.fillMaxWidth()) {
-            state.groups.forEach { group ->
-                item(key = group.appLabel) {
-                    SettingsSection(title = group.appLabel) {
-                        group.widgets.forEach { widget ->
-                            WidgetRow(widget, onClick = { actions.addWidget(widget) })
+            LazyColumn(modifier = Modifier.fillMaxWidth()) {
+                state.groups.forEach { group ->
+                    item(key = group.appLabel) {
+                        SettingsSection(title = group.appLabel) {
+                            group.widgets.forEach { widget ->
+                                WidgetRow(widget, onClick = { actions.addWidget(widget) })
+                            }
                         }
                     }
                 }
@@ -129,6 +148,8 @@ private fun WidgetRow(widget: WidgetEntry, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .semantics(mergeDescendants = true) {}
             .clickable(onClick = onClick)
             .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
@@ -137,9 +158,12 @@ private fun WidgetRow(widget: WidgetEntry, onClick: () -> Unit) {
         if (resolved != null) {
             Image(
                 bitmap = resolved,
-                contentDescription = widget.label,
+                contentDescription = null,
                 contentScale = ContentScale.Fit,
-                modifier = Modifier.size(width = Launcher3Geometry.WidgetPreviewMaxWidthDp.dp / 2, height = Launcher3Geometry.WidgetPreviewMaxHeightDp.dp / 2),
+                modifier = Modifier.size(
+                    width = Launcher3Geometry.WidgetPreviewMaxWidthDp.dp / 2,
+                    height = Launcher3Geometry.WidgetPreviewMaxHeightDp.dp / 2,
+                ),
             )
         } else {
             // Providers that ship only a previewLayout have no preview image to load.
@@ -151,7 +175,7 @@ private fun WidgetRow(widget: WidgetEntry, onClick: () -> Unit) {
             Text(
                 widget.label.ifBlank { widget.provider },
                 style = MaterialTheme.typography.bodyLarge,
-                fontSize = com.vayunmathur.launcher.domain.Launcher3Geometry.WidgetCellTitleSizeSp.sp,
+                fontSize = Launcher3Geometry.WidgetCellTitleSizeSp.sp,
                 lineHeight = 20.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -163,7 +187,7 @@ private fun WidgetRow(widget: WidgetEntry, onClick: () -> Unit) {
                     "${widget.spanX} × ${widget.spanY} · ${widget.description}"
                 },
                 style = MaterialTheme.typography.bodySmall,
-                fontSize = com.vayunmathur.launcher.domain.Launcher3Geometry.WidgetCellDescriptionSizeSp.sp,
+                fontSize = Launcher3Geometry.WidgetCellDescriptionSizeSp.sp,
                 lineHeight = 16.sp,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,

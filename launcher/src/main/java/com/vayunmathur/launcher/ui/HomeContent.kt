@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -98,22 +99,24 @@ fun HomeContent(
     // the main thread, and - worse - any delta whose `snapTo` was cancelled before it applied was
     // simply lost. The drawer then travelled a fraction of what the finger did, which is what made
     // the swipe feel far longer than it is.
-    val drawer = remember { mutableFloatStateOf(if (initialDrawerOpen) 1f else 0f) }
+    val drawer = rememberSaveable(initialDrawerOpen) {
+        mutableFloatStateOf(if (initialDrawerOpen) 1f else 0f)
+    }
     // Where the drawer is animating to once the finger has let go, or null while nothing is.
     // A holder, because the settle effect below is the other thing that writes it.
     val drawerSettleState = remember { mutableStateOf<Float?>(null) }
     var drawerSettle by drawerSettleState
-    var openFolderId by remember { mutableStateOf(initialOpenFolderId) }
+    var openFolderId by rememberSaveable(initialOpenFolderId) { mutableStateOf(initialOpenFolderId) }
     // The icon the open folder grew out of, so it can shrink back into it.
     var folderAnchor by remember { mutableStateOf(Rect.Zero) }
-    val folder = remember { Animatable(if (initialOpenFolderId != null) 1f else 0f) }
+    val folder = remember { Animatable(if (openFolderId != null) 1f else 0f) }
     // The item whose popup is up and the icon it is anchored to, or - for a press on bare
     // wallpaper - the point the finger was at.
     var menuItemId by remember { mutableStateOf<Long?>(null) }
     var menuAnchor by remember { mutableStateOf(Rect.Zero) }
     var optionsAnchor by remember { mutableStateOf<Rect?>(null) }
     val popup = remember { Animatable(0f) }
-    var resizingId by remember { mutableStateOf<Long?>(null) }
+    var resizingId by rememberSaveable { mutableStateOf<Long?>(null) }
 
     val allItems = state.pages.values.flatten() + state.hotseat
     val openFolder = openFolderId?.let { id -> allItems.firstOrNull { it.id == id } }

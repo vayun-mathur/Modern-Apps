@@ -23,6 +23,8 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.IconHdmi
@@ -98,7 +100,8 @@ private fun TvInputChip(
                 shape = MaterialTheme.shapes.largeIncreased,
             )
             .onFocusChanged { focused = it.isFocused }
-            .clickable(onClick = onClick)
+            .semantics(mergeDescendants = true) {}
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp),
     ) {
         IconHdmi(modifier = Modifier.size(30.dp), tint = Color.White)

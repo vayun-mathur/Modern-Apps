@@ -50,7 +50,9 @@ import com.vayunmathur.launcher.domain.chunkWearDrawerRows
 import com.vayunmathur.launcher.domain.resolveWearAppViewMode
 import com.vayunmathur.launcher.platform.InstalledApps
 import com.vayunmathur.launcher.platform.WearPackageMonitor
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.IconFlashlight
+import com.vayunmathur.library.util.AppMessages
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -117,13 +119,34 @@ fun WearLauncherScreen(
         installedEmpty = installedApps.isEmpty(),
         hasLoaded = hasLoaded,
         onOpenAppView = onOpenAppView,
-        onOpenFlashlight = { runCatching { context.startActivity(InstalledApps.flashlightIntent(context)) } },
-        onLaunch = { app ->
-            val intent = InstalledApps.launchIntent(context, app) ?: return@WearLauncherContent
-            store.recordLaunch(app.packageName)
-            runCatching { context.startActivity(intent) }
+        onOpenFlashlight = {
+            runCatching { context.startActivity(InstalledApps.flashlightIntent(context)) }
+                .onFailure { error ->
+                    Log.status("WearLauncherScreen", "open flashlight failed: ${error.message}")
+                    AppMessages.show("Could not open flashlight")
+                }
         },
-        onAppInfo = { app -> runCatching { context.startActivity(InstalledApps.appDetailsIntent(app)) } },
+        onLaunch = { app ->
+            val intent = InstalledApps.launchIntent(context, app)
+            if (intent == null) {
+                AppMessages.show("Could not open ${app.label}")
+                return@WearLauncherContent
+            }
+            val started = runCatching { context.startActivity(intent) }
+                .onFailure { error ->
+                    Log.status("WearLauncherScreen", "launch ${app.packageName} failed: ${error.message}")
+                    AppMessages.show("Could not open ${app.label}")
+                }
+                .isSuccess
+            if (started) store.recordLaunch(app.packageName)
+        },
+        onAppInfo = { app ->
+            runCatching { context.startActivity(InstalledApps.appDetailsIntent(app)) }
+                .onFailure { error ->
+                    Log.status("WearLauncherScreen", "open app info ${app.packageName} failed: ${error.message}")
+                    AppMessages.show("Could not open app info for ${app.label}")
+                }
+        },
     )
 }
 

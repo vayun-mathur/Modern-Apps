@@ -38,6 +38,7 @@ class WearLauncherStore internal constructor(
     },
     private val installedCountLoader: () -> Int = { InstalledApps.load(context).size },
 ) {
+    /** Singleton accessor and log tag for [WearLauncherStore]. */
     companion object {
         private const val TAG = "WearLauncherStore"
 
@@ -82,10 +83,7 @@ class WearLauncherStore internal constructor(
                 val diskRecents = loadRecents()
                 val diskPrefs = loadPrefs()
                 synchronized(stateLock) {
-                    val current = _snapshot.value
-                    if (diskSnapshot.generatedAtMillis > current.generatedAtMillis ||
-                        (!snapshotMutated && current.generatedAtMillis == 0L && diskSnapshot.favorites.isNotEmpty())
-                    ) {
+                    if (shouldApplyDiskSnapshot(diskSnapshot, _snapshot.value)) {
                         _snapshot.value = diskSnapshot
                     }
                     if (!recentsMutated) _recents.value = diskRecents
@@ -174,21 +172,39 @@ class WearLauncherStore internal constructor(
         barrier.await()
     }
 
+    private fun shouldApplyDiskSnapshot(
+        diskSnapshot: WearFavoritesSnapshot,
+        current: WearFavoritesSnapshot,
+    ): Boolean {
+        if (diskSnapshot.generatedAtMillis > current.generatedAtMillis) return true
+        val initialEmpty = !snapshotMutated && current.generatedAtMillis == 0L
+        return initialEmpty && diskSnapshot.favorites.isNotEmpty()
+    }
+
     private fun loadSnapshot(): WearFavoritesSnapshot = synchronized(fileLock) {
+        if (!snapshotFile.exists()) return@synchronized WearFavoritesSnapshot()
         runCatching {
             WearLauncherProtocol.json.decodeFromString<WearFavoritesSnapshot>(snapshotFile.readText())
+        }.onFailure { error ->
+            Log.status(TAG, "corrupt ${snapshotFile.name}; falling back to defaults: ${error.message}")
         }.getOrDefault(WearFavoritesSnapshot())
     }
 
     private fun loadRecents(): List<RecentLaunch> = synchronized(fileLock) {
+        if (!recentsFile.exists()) return@synchronized emptyList()
         runCatching {
             WearLauncherProtocol.json.decodeFromString<List<RecentLaunch>>(recentsFile.readText())
+        }.onFailure { error ->
+            Log.status(TAG, "corrupt ${recentsFile.name}; falling back to defaults: ${error.message}")
         }.getOrDefault(emptyList())
     }
 
     private fun loadPrefs(): WearLauncherPrefs = synchronized(fileLock) {
+        if (!prefsFile.exists()) return@synchronized WearLauncherPrefs()
         runCatching {
             WearLauncherProtocol.json.decodeFromString<WearLauncherPrefs>(prefsFile.readText())
+        }.onFailure { error ->
+            Log.status(TAG, "corrupt ${prefsFile.name}; falling back to defaults: ${error.message}")
         }.getOrDefault(WearLauncherPrefs())
     }
 }

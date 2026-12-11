@@ -30,6 +30,7 @@ import com.vayunmathur.launcher.platform.refreshDefaultHomeImpl
 import com.vayunmathur.launcher.platform.TvHomeViewModel
 import com.vayunmathur.launcher.ui.TvNavigation
 import com.vayunmathur.launcher.ui.TvRoute
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.library.xr.ui.SpatialAppHost
@@ -57,7 +58,9 @@ class MainActivity : MaActivity(), ActivityBridge {
         routedToWear = FormFactor.isWatch(this)
         super.onCreate(savedInstanceState)
         if (routedToWear) {
-            startActivity(Intent(this, WearMainActivity::class.java))
+            if (!startSafely(Intent(this, WearMainActivity::class.java))) {
+                AppMessages.show("Could not open watch launcher")
+            }
             finish()
         }
     }
@@ -237,7 +240,9 @@ class MainActivity : MaActivity(), ActivityBridge {
         }
         pendingBindResult?.let { pendingBindResult = null; it(false) }
         pendingBindResult = onResult
-        val started = runCatching { bindWidgetLauncher.launch(intent) }.isSuccess
+        val started = runCatching { bindWidgetLauncher.launch(intent) }
+            .onFailure { Log.status(TAG, "bind widget launch failed: ${it.message}") }
+            .isSuccess
         if (!started) {
             pendingBindResult = null
             // Reporting failure rather than leaving the flow hanging is what triggers the
@@ -257,7 +262,7 @@ class MainActivity : MaActivity(), ActivityBridge {
                 REQUEST_CONFIGURE_WIDGET,
                 null,
             )
-        }.isSuccess
+        }.onFailure { Log.status(TAG, "widget configure launch failed: ${it.message}") }.isSuccess
         if (!started) {
             pendingConfigureResult = null
             onResult(false)
@@ -342,9 +347,12 @@ class MainActivity : MaActivity(), ActivityBridge {
     private fun startSafely(intent: Intent): Boolean = runCatching {
         startActivity(intent)
         true
+    }.onFailure { error ->
+        Log.status(TAG, "startActivity failed for ${intent.action ?: intent.component}: ${error.message}")
     }.getOrDefault(false)
 
     private companion object {
+        const val TAG = "MainActivity"
         const val REQUEST_CONFIGURE_WIDGET = 1002
         const val REQUEST_SILENT_UNINSTALL = 1003
     }

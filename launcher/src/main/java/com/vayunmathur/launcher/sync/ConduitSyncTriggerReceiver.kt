@@ -4,12 +4,15 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.vayunmathur.launcher.platform.FormFactor
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
 import com.vayunmathur.library.wearlink.conduit.ConduitSync
 import com.vayunmathur.library.wearlink.launcher.WearLauncherProtocol
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 /**
@@ -64,17 +67,25 @@ class ConduitSyncTriggerReceiver : BroadcastReceiver() {
                 val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
                 scope.launch {
                     try {
-                        val sync = WearLauncherSync.get(appContext)
-                        sync.awaitBoundAndPublish(timeoutMs = SYNC_BIND_TIMEOUT_MS)
+                        runCatching {
+                            val sync = WearLauncherSync.get(appContext)
+                            sync.awaitBoundAndPublish(timeoutMs = SYNC_BIND_TIMEOUT_MS)
+                        }.onFailure { error ->
+                            if (error is CancellationException) throw error
+                            Log.status(TAG, "sync trigger publish failed: ${error.message}")
+                        }
                     } finally {
                         pending.finish()
+                        scope.cancel()
                     }
                 }
             }
         if (!handled) return
     }
 
+    /** Constants for [ConduitSyncTriggerReceiver]. */
     companion object {
+        private const val TAG = "ConduitSyncTrigger"
         internal const val SYNC_BIND_TIMEOUT_MS = 7_000L
     }
 }

@@ -5,10 +5,12 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import android.provider.Settings
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.launcher.data.TvPrefs
 import com.vayunmathur.launcher.domain.TvRowOrder
@@ -70,7 +72,7 @@ class TvHomeViewModel(app: Application) : AndroidViewModel(app) {
             addAction(Intent.ACTION_PACKAGE_CHANGED)
             addDataScheme("package")
         }
-        app.registerReceiver(packagesChanged, filter)
+        ContextCompat.registerReceiver(app, packagesChanged, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         refreshApps()
     }
 
@@ -97,53 +99,23 @@ class TvHomeViewModel(app: Application) : AndroidViewModel(app) {
                 val entries = withContext(Dispatchers.IO) { TvApps.installed(context, context.packageName) }
                 val row = TvRowOrder.mergeOrder(settings.appOrder, entries.map { it.packageName })
                 val byPkg = entries.associateBy { it.packageName }
-                // Tiles load in parallel, banner and icon concurrently per tile:
-                // sequentially awaiting banner+icon per tile made cold art time the
-                // sum of ~2 binder/decode round-trips per app.
-                val tiles = withContext(Dispatchers.IO) {
-                    coroutineScope {
-                        row.map { pkg ->
-                            async {
-                                val entry = byPkg[pkg] ?: return@async null
-                                val stamp = TvApps.installStamp(context.packageManager, pkg)
-                                val banner = async { artCache.banner(pkg) }
-                                val icon = async { artCache.icon(pkg) }
-                                TvTile(
-                                    packageName = pkg,
-                                    label = entry.label,
-                                    banner = banner.await(),
-                                    appIcon = icon.await(),
-                                    userInstalled = TvApps.isUserInstalled(context.packageManager, pkg),
-                                    versionCode = stamp.first,
-                                    lastUpdateTime = stamp.second,
-                                )
-                            }
-                        }.awaitAll().filterNotNull()
-                    }
-                }
-                val hasStore = byPkg.containsKey(APP_STORE) &&
-                    APP_STORE !in row
+                val tiles = loadTvTiles(context, artCache, row, byPkg)
+                val hasStore = byPkg.containsKey(APP_STORE) && APP_STORE !in row
                 val inputs = withContext(Dispatchers.IO) {
-                    TvInputs.list(context, TvRowOrder.maxHdmiSlots(hasStore))
+                    TvInputs.list(context, TvRowOrder.maxHdmiSlots())
                 }
                 lastPersistedOrder = row
                 val current = _home.value
-                // A resume with nothing changed keeps the exact same list instance, so
-                // the grid does not recompose and focus stays where the user left it.
-                // (TvTile equality holds across rebuilds because TvArtCache returns the
-                // same Drawable instances for unchanged packages.) Prefs fields still
-                // sync when they alone changed, retaining that same instance.
                 val settingsAvailable = TvSystemSettings.canOpen(context.packageManager)
-                if (!coldLoad && tiles == current.rowApps &&
-                    inputs == current.hdmiInputs && hasStore == current.showAppStore
-                ) {
-                    _home.value = current.copy(
+                val unchanged = !coldLoad && hasSameTvContent(current, tiles, inputs, hasStore)
+                _home.value = if (unchanged) {
+                    current.copy(
                         loading = false,
                         lastFocusedPackage = settings.lastFocusedPackage,
                         systemSettingsAvailable = settingsAvailable,
                     )
                 } else {
-                    _home.value = current.copy(
+                    current.copy(
                         rowApps = tiles,
                         showAppStore = hasStore,
                         hdmiInputs = inputs,
@@ -166,7 +138,8 @@ class TvHomeViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        if (runCatching { context.startActivity(intent) }.isFailure) {
+        runCatching { context.startActivity(intent) }.onFailure { error ->
+            Log.status(TAG, "openTile failed for $pkg: ${error.message}")
             AppMessages.show("Could not open that app")
         }
     }
@@ -189,7 +162,8 @@ class TvHomeViewModel(app: Application) : AndroidViewModel(app) {
         val context = getApplication<Application>()
         val intent = TvSystemSettings.intent(context.packageManager)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        if (runCatching { context.startActivity(intent) }.isFailure) {
+        runCatching { context.startActivity(intent) }.onFailure { error ->
+            Log.status(TAG, "openSettings failed: ${error.message}")
             AppMessages.show("Could not open settings")
         }
     }
@@ -204,6 +178,7 @@ class TvHomeViewModel(app: Application) : AndroidViewModel(app) {
             val intent = Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             if (runCatching { context.startActivity(intent) }.isSuccess) return
         }
+        Log.status(TAG, "openNetworkSettings failed: no settings intent resolved")
         AppMessages.show("Could not open network settings")
     }
 
@@ -373,7 +348,8 @@ class TvHomeViewModel(app: Application) : AndroidViewModel(app) {
         } else {
             Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, uri)
         }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        if (runCatching { context.startActivity(intent) }.isFailure) {
+        runCatching { context.startActivity(intent) }.onFailure { error ->
+            Log.status(TAG, "uninstallOrInfo failed for $pkg: ${error.message}")
             AppMessages.show("Could not open that")
         }
         closeEditMenu()
@@ -395,11 +371,8 @@ class TvHomeViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Shared constants and helpers for TvHomeViewModel. */
     companion object {
+        private const val TAG = "TvHomeViewModel"
         const val APP_STORE = "com.vayunmathur.appstore"
-    }
-
-    private fun persistOrder(order: List<String>) {
-        viewModelScope.launch(Dispatchers.IO) { prefs.saveOrder(order) }
     }
 
     private fun reorderTiles(tiles: List<TvTile>, order: List<String>): List<TvTile> {
@@ -409,4 +382,40 @@ class TvHomeViewModel(app: Application) : AndroidViewModel(app) {
         return order.mapNotNull { byPkg[it] } + tiles.filter { it.packageName !in order }
     }
 }
+
+private suspend fun loadTvTiles(
+    context: Context,
+    artCache: TvArtCache,
+    row: List<String>,
+    byPkg: Map<String, TvAppEntry>,
+): List<TvTile> = withContext(Dispatchers.IO) {
+    coroutineScope {
+        row.map { pkg ->
+            async {
+                val entry = byPkg[pkg] ?: return@async null
+                val stamp = TvApps.installStamp(context.packageManager, pkg)
+                val banner = async { artCache.banner(pkg) }
+                val icon = async { artCache.icon(pkg) }
+                TvTile(
+                    packageName = pkg,
+                    label = entry.label,
+                    banner = banner.await(),
+                    appIcon = icon.await(),
+                    userInstalled = TvApps.isUserInstalled(context.packageManager, pkg),
+                    versionCode = stamp.first,
+                    lastUpdateTime = stamp.second,
+                )
+            }
+        }.awaitAll().filterNotNull()
+    }
+}
+
+private fun hasSameTvContent(
+    current: TvHomeState,
+    tiles: List<TvTile>,
+    inputs: List<TvHdmiInput>,
+    hasStore: Boolean,
+): Boolean = tiles == current.rowApps &&
+    inputs == current.hdmiInputs &&
+    hasStore == current.showAppStore
 

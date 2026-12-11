@@ -119,6 +119,12 @@ class LauncherViewModel private constructor(
     /** Active NotificationDotState collector; cancelled in onStop and onCleared. */
     internal var notificationDotJob: Job? = null
 
+    /** Active async shortcut lookup for the open item menu; cancelled when reopened or cleared. */
+    internal var itemMenuJob: Job? = null
+
+    /** Active async widget-provider enumeration; cancelled when reopened or cleared. */
+    internal var widgetPickerJob: Job? = null
+
     /** Bumped whenever cached icons are invalidated so Compose icon loaders re-run. */
     internal val iconRevisionState = mutableIntStateOf(0)
 
@@ -148,6 +154,10 @@ class LauncherViewModel private constructor(
     override fun onCleared() {
         notificationDotJob?.cancel()
         notificationDotJob = null
+        itemMenuJob?.cancel()
+        itemMenuJob = null
+        widgetPickerJob?.cancel()
+        widgetPickerJob = null
         appsMonitor.stop()
         widgetHost.stopListeningSafely()
         bridge = null

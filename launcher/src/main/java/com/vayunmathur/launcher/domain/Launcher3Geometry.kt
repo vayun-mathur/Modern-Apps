@@ -37,6 +37,27 @@ object Launcher3Geometry {
     /** device_profiles: numAllAppsColumns equals the workspace columns on phones. */
     fun allAppsColumns(workspaceColumns: Int): Int = workspaceColumns
 
+    /**
+     * Adaptive all-apps column count across window width buckets: keeps the exact
+     * user/phone column count on compact screens and scales up on tablets/foldables
+     * so drawer cells do not stretch across wide windows.
+     */
+    fun adaptiveAllAppsColumns(
+        workspaceColumns: Int,
+        isMedium: Boolean,
+        isExpanded: Boolean,
+    ): Int = when {
+        isExpanded -> maxOf(workspaceColumns, 7)
+        isMedium -> maxOf(workspaceColumns, 6)
+        else -> allAppsColumns(workspaceColumns)
+    }
+
+    /** Wide-screen max widths (no-op on compact phones). */
+    const val TabletWorkspaceMaxWidthDp = 840f
+    const val TabletHotseatMaxWidthDp = 600f
+    const val TabletDropBarMaxWidthDp = 560f
+    const val FolderMaxWidthDp = 480f
+
     /** device_profiles: 4-column workspace -> 3x3 folder, 5-column -> 4x4 folder. */
     fun folderColumns(workspaceColumns: Int): Int =
         (workspaceColumns - 1).coerceIn(3, 4)

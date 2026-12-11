@@ -98,6 +98,7 @@ enum class WearAppViewMode {
     LIST,
     ;
 
+    /** Parsers for persisted and stock-setting [WearAppViewMode] values. */
     companion object {
         /** Parses a persisted/stock value; null when absent or unknown. */
         fun fromValue(value: String?): WearAppViewMode? = when (value?.lowercase()) {
@@ -129,8 +130,13 @@ fun shouldRenderMonochrome(themedEnabled: Boolean, hasMonochromeLayer: Boolean, 
 
 /** One drawer cell: a launchable app, an installing promise, or our flashlight. */
 sealed interface WearDrawerCell {
+    /** Installed launchable watch app cell. */
     data class AppCell(val app: WatchApp) : WearDrawerCell
+
+    /** In-progress app installation promise cell. */
     data class PromiseCell(val app: InstallingApp) : WearDrawerCell
+
+    /** Built-in screen flashlight cell placed in the alphabetical stock slot. */
     data object FlashlightCell : WearDrawerCell
 }
 

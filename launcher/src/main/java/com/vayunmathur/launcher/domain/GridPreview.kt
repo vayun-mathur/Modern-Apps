@@ -71,16 +71,15 @@ object GridPreview {
      * cell. That ordering is also what makes the result stable frame to frame while the finger
      * hovers, which a preview has to be.
      */
+    private fun isOutOfBounds(rect: CellRect, spec: GridSpec): Boolean =
+        rect.cellX < 0 || rect.cellY < 0 || rect.right > spec.columns || rect.bottom > spec.rows
+
     private fun pushAside(
         spec: GridSpec,
         others: Map<Long, CellRect>,
         wanted: CellRect,
     ): Map<Long, CellRect>? {
-        if (wanted.cellX < 0 || wanted.cellY < 0 ||
-            wanted.right > spec.columns || wanted.bottom > spec.rows
-        ) {
-            return null
-        }
+        if (isOutOfBounds(wanted, spec)) return null
         val occupants = others.entries
             .filter { it.value.overlaps(wanted) }
             .sortedWith(compareBy({ it.value.cellY }, { it.value.cellX }))

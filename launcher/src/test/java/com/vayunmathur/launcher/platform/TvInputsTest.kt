@@ -26,10 +26,10 @@ class TvInputsTest {
     }
 
     @Test fun maxHdmiSlotsMath() {
-        // Sanity: the bottom row always keeps room for Settings and Add.
-        assertTrue(
-            com.vayunmathur.launcher.domain.TvRowOrder.maxHdmiSlots(hasStore = true) <=
-                com.vayunmathur.launcher.domain.TvRowOrder.maxHdmiSlots(hasStore = false),
+        // Sanity: the Inputs row caps at MAX_INPUTS.
+        assertEquals(
+            com.vayunmathur.launcher.domain.TvRowOrder.MAX_INPUTS,
+            com.vayunmathur.launcher.domain.TvRowOrder.maxHdmiSlots(),
         )
     }
 }

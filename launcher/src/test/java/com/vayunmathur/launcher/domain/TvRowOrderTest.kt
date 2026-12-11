@@ -104,8 +104,7 @@ class TvRowOrderTest {
 
     @Test
     fun hdmiSlotsCapAtMaxInputs() {
-        assertEquals(TvRowOrder.MAX_INPUTS, TvRowOrder.maxHdmiSlots(hasStore = true))
-        assertEquals(TvRowOrder.MAX_INPUTS, TvRowOrder.maxHdmiSlots(hasStore = false))
+        assertEquals(TvRowOrder.MAX_INPUTS, TvRowOrder.maxHdmiSlots())
     }
 }
 

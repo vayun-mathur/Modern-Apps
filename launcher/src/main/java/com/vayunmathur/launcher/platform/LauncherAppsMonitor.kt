@@ -12,6 +12,7 @@ import android.os.UserHandle
 import android.os.UserManager
 import com.vayunmathur.launcher.domain.ActivityKey
 import com.vayunmathur.launcher.domain.PackageKey
+import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -256,6 +257,8 @@ class LauncherAppsMonitor(context: Context, private val scope: CoroutineScope) {
     fun launch(entry: AppEntry, sourceBounds: Rect?, options: Bundle? = null): Boolean = runCatching {
         launcherApps.startMainActivity(entry.componentName, entry.user, sourceBounds, options)
         true
+    }.onFailure { error ->
+        Log.status(TAG, "launch failed for ${entry.componentName.flattenToShortString()}: ${error.message}")
     }.getOrDefault(false)
 
     /**
@@ -293,11 +296,15 @@ class LauncherAppsMonitor(context: Context, private val scope: CoroutineScope) {
         runCatching {
             launcherApps.startShortcut(shortcut, sourceBounds, options)
             true
+        }.onFailure { error ->
+            Log.status(TAG, "startShortcut failed for ${shortcut.`package`}/${shortcut.id}: ${error.message}")
         }.getOrDefault(false)
 
     fun startAppDetails(entry: AppEntry, sourceBounds: Rect?): Boolean = runCatching {
         launcherApps.startAppDetailsActivity(entry.componentName, entry.user, sourceBounds, null)
         true
+    }.onFailure { error ->
+        Log.status(TAG, "startAppDetails failed for ${entry.componentName.packageName}: ${error.message}")
     }.getOrDefault(false)
 
     private fun markAvailable(packageName: String, user: UserHandle) {
@@ -306,4 +313,8 @@ class LauncherAppsMonitor(context: Context, private val scope: CoroutineScope) {
     }
 
     private fun serialFor(user: UserHandle): Long = userManager.getSerialNumberForUser(user)
+
+    private companion object {
+        const val TAG = "LauncherAppsMonitor"
+    }
 }

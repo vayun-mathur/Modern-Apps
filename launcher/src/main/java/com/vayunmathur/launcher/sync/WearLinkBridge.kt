@@ -51,7 +51,9 @@ object WearLinkBridge {
                     Log.status(TAG, "ignoring malformed favorites snapshot")
                     return
                 }
-                WearLauncherStore.get(context).setSnapshot(snapshot, InstalledApps.load(context).size)
+                scope.launch {
+                    WearLauncherStore.get(context).setSnapshot(snapshot, InstalledApps.load(context).size)
+                }
             }
         }
         // Conduit appId = first path segment of the launcher paths (the

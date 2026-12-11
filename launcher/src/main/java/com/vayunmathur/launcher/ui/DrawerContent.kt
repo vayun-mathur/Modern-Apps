@@ -4,7 +4,6 @@ package com.vayunmathur.launcher.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,22 +13,28 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -39,10 +44,13 @@ import com.vayunmathur.launcher.platform.DrawerActions
 import com.vayunmathur.launcher.platform.DrawerUiState
 import com.vayunmathur.launcher.ui.components.FastScrollStrip
 import com.vayunmathur.launcher.ui.components.StockSearchPill
+import com.vayunmathur.library.ui.DesktopContentMaxWidth
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.SettingsSwitchRow
 import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.WindowWidthClass
+import com.vayunmathur.library.ui.currentWindowWidthClass
 import com.vayunmathur.library.ui.R as UiR
 import kotlinx.coroutines.launch
 
@@ -77,7 +85,18 @@ fun DrawerContent(
     onDismiss: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
-    var showWork by remember { mutableStateOf(false) }
+    var showWork by rememberSaveable { mutableStateOf(false) }
+    val widthClass = currentWindowWidthClass()
+    val drawerColumns = Launcher3Geometry.adaptiveAllAppsColumns(
+        workspaceColumns = state.columns,
+        isMedium = widthClass == WindowWidthClass.Medium,
+        isExpanded = widthClass == WindowWidthClass.Expanded,
+    )
+    val contentMaxWidth = if (state.listLayout) {
+        DesktopContentMaxWidth
+    } else {
+        Launcher3Geometry.TabletWorkspaceMaxWidthDp.dp
+    }
 
     BackHandler(enabled = true) { onDismiss() }
 
@@ -110,17 +129,29 @@ fun DrawerContent(
                 value = state.query,
                 onValueChange = actions::setQuery,
                 placeholder = stringResource(UiR.string.search),
-                modifier = Modifier.padding(
-                    start = Spacing.lg, end = Spacing.lg,
-                    top = Launcher3Geometry.AllAppsHeaderTopPaddingDp.dp,
-                    bottom = Launcher3Geometry.AllAppsHeaderBottomPaddingDp.dp,
-                ).fillMaxWidth(),
+                modifier = Modifier
+                    .widthIn(max = DesktopContentMaxWidth)
+                    .align(Alignment.CenterHorizontally)
+                    .padding(
+                        start = Spacing.lg,
+                        end = Spacing.lg,
+                        top = Launcher3Geometry.AllAppsHeaderTopPaddingDp.dp,
+                        bottom = Launcher3Geometry.AllAppsHeaderBottomPaddingDp.dp,
+                    )
+                    .fillMaxWidth(),
             )
 
             // Predictions are about reaching for something without looking; a filtered list is
             // already the user telling us what they want, so the row would be in the way.
             if (state.query.isBlank() && !work && state.predictions.isNotEmpty()) {
-                PredictionsRow(state, actions, draggable)
+                Box(
+                    modifier = Modifier
+                        .widthIn(max = contentMaxWidth)
+                        .fillMaxWidth()
+                        .align(Alignment.CenterHorizontally),
+                ) {
+                    PredictionsRow(state, actions, draggable)
+                }
                 // Launcher3's apps divider: a centred 128x2dp rule
                 // (all_apps_divider_width/height) in a 17dp-tall slot
                 // (all_apps_prediction_row_divider_height).
@@ -146,6 +177,8 @@ fun DrawerContent(
                 // (all_apps_header_pill_height), 14sp, under an 8dp top margin.
                 androidx.compose.foundation.layout.Row(
                     modifier = Modifier
+                        .widthIn(max = DesktopContentMaxWidth)
+                        .align(Alignment.CenterHorizontally)
                         .fillMaxWidth()
                         .padding(
                             top = Launcher3Geometry.AllAppsTabsMarginTopDp.dp,
@@ -175,7 +208,11 @@ fun DrawerContent(
                                         MaterialTheme.colorScheme.surfaceVariant
                                     },
                                 )
-                                .clickable { showWork = isWork },
+                                .selectable(
+                                    selected = selectedTab,
+                                    role = Role.Tab,
+                                    onClick = { showWork = isWork },
+                                ),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
@@ -198,12 +235,19 @@ fun DrawerContent(
             // com.vayunmathur.launcher.platform.LauncherPrivilege.
             if (work) {
                 state.workPaused?.let { paused ->
-                    SettingsSwitchRow(
-                        title = "Pause work apps",
-                        supportingText = "Pauses work apps and notifications",
-                        checked = paused,
-                        onCheckedChange = actions::setWorkPaused,
-                    )
+                    Box(
+                        modifier = Modifier
+                            .widthIn(max = DesktopContentMaxWidth)
+                            .fillMaxWidth()
+                            .align(Alignment.CenterHorizontally),
+                    ) {
+                        SettingsSwitchRow(
+                            title = "Pause work apps",
+                            supportingText = "Pauses work apps and notifications",
+                            checked = paused,
+                            onCheckedChange = actions::setWorkPaused,
+                        )
+                    }
                 }
             }
 
@@ -220,7 +264,9 @@ fun DrawerContent(
                             textAlign = TextAlign.Center,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(horizontal = Spacing.lg),
+                            modifier = Modifier
+                                .padding(horizontal = Spacing.lg)
+                                .semantics { liveRegion = LiveRegionMode.Polite },
                         )
                     }
                 }
@@ -234,13 +280,16 @@ fun DrawerContent(
                     // untouched rather than needing a second code path for a LazyColumn.
                     columns =
                         if (state.listLayout) GridCells.Fixed(1)
-                        else GridCells.Fixed(Launcher3Geometry.allAppsColumns(state.columns)),
+                        else GridCells.Fixed(drawerColumns),
                     state = gridState,
                     contentPadding = PaddingValues(
                         horizontal = Launcher3Geometry.WorkspaceEdgeMarginDp.dp,
                         vertical = Spacing.sm,
                     ),
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .widthIn(max = contentMaxWidth)
+                        .fillMaxSize()
+                        .align(Alignment.TopCenter),
                 ) {
                     items(apps, key = { "${it.key.componentName.flattenToShortString()}|${it.key.profileSerial}" }) { app ->
                         DrawerCell(

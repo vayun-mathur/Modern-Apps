@@ -9,7 +9,9 @@ import com.vayunmathur.launcher.domain.ContainerRef
 import com.vayunmathur.launcher.domain.LauncherItemType
 import com.vayunmathur.launcher.domain.toRaw
 import com.vayunmathur.library.util.AppMessages
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * The widget-picker and hosted-widget half of [LauncherViewModel], as `internal`
@@ -22,42 +24,52 @@ internal const val CELL_WIDTH_DP = 72
 internal const val CELL_HEIGHT_DP = 88
 
 /**
- * Enumerates every installed provider, which queries the package manager — so it happens when
- * the picker opens rather than being kept live in the workspace state.
+ * Enumerates every installed provider off the main thread, because querying AppWidgetManager and
+ * loading each provider's label/description hits PackageManager binder IPC.
  */
 internal fun LauncherViewModel.loadWidgetPicker() {
+    widgetPickerJob?.cancel()
+    val appsSnapshot = appsMonitor.apps.value
+    val profiles = appsSnapshot.map { it.profileSerial }.distinct()
+    if (profiles.isEmpty()) {
+        widgetPickerState.value = widgetPickerState.value.copy(loading = false)
+        applyWidgetQuery(widgetPickerState.value.query, emptyList())
+        return
+    }
     widgetPickerState.value = widgetPickerState.value.copy(loading = true)
     val spec = homeState.value.grid
-    val groups = appsMonitor.apps.value
-        .map { it.profileSerial }
-        .distinct()
-        .flatMap { serial ->
-            widgets.providers(appsMonitor.userFor(serial)).map { info ->
-                val (spanX, spanY) = widgets.spanFor(info, CELL_WIDTH_DP, CELL_HEIGHT_DP)
-                val label = runCatching { info.loadLabel(getApplication<Application>().packageManager) }
-                    .getOrNull().orEmpty()
-                val appLabel = appsMonitor.apps.value
-                    .firstOrNull { it.componentName.packageName == info.provider.packageName }
-                    ?.label
-                    ?: info.provider.packageName
-                appLabel to WidgetEntry(
-                    provider = info.provider.flattenToString(),
-                    label = label,
-                    description = runCatching {
-                        info.loadDescription(getApplication())?.toString()
-                    }.getOrNull().orEmpty(),
-                    spanX = spanX.coerceAtMost(spec.columns),
-                    spanY = spanY.coerceAtMost(spec.rows),
-                    profileSerial = serial,
-                )
-            }
+    val app = getApplication<Application>()
+    widgetPickerJob = viewModelScope.launch {
+        val groups = withContext(Dispatchers.IO) {
+            profiles
+                .flatMap { serial ->
+                    widgets.providers(appsMonitor.userFor(serial)).map { info ->
+                        val (spanX, spanY) = widgets.spanFor(info, CELL_WIDTH_DP, CELL_HEIGHT_DP)
+                        val label = runCatching { info.loadLabel(app.packageManager) }
+                            .getOrNull().orEmpty()
+                        val appLabel = appsSnapshot
+                            .firstOrNull { it.componentName.packageName == info.provider.packageName }
+                            ?.label
+                            ?: info.provider.packageName
+                        appLabel to WidgetEntry(
+                            provider = info.provider.flattenToString(),
+                            label = label,
+                            description = runCatching {
+                                info.loadDescription(app)?.toString()
+                            }.getOrNull().orEmpty(),
+                            spanX = spanX.coerceAtMost(spec.columns),
+                            spanY = spanY.coerceAtMost(spec.rows),
+                            profileSerial = serial,
+                        )
+                    }
+                }
+                .groupBy({ it.first }, { it.second })
+                .map { (appLabel, entries) -> WidgetGroup(appLabel, entries.sortedBy { it.label }) }
+                .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.appLabel })
         }
-        .groupBy({ it.first }, { it.second })
-        .map { (appLabel, entries) -> WidgetGroup(appLabel, entries.sortedBy { it.label }) }
-        .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.appLabel })
-
-    widgetPickerState.value = widgetPickerState.value.copy(loading = false)
-    applyWidgetQuery(widgetPickerState.value.query, groups)
+        widgetPickerState.value = widgetPickerState.value.copy(loading = false)
+        applyWidgetQuery(widgetPickerState.value.query, groups)
+    }
 }
 
 internal fun LauncherViewModel.applyWidgetQuery(query: String, source: List<WidgetGroup>? = null) {
@@ -93,6 +105,7 @@ internal fun LauncherViewModel.addWidgetEntry(entry: WidgetEntry) {
         profileSerial = entry.profileSerial,
         onBound = { appWidgetId ->
             viewModelScope.launch {
+                var persisted = false
                 try {
                     repository.addToFirstVacantCell(
                         homeState.value.grid,
@@ -109,9 +122,9 @@ internal fun LauncherViewModel.addWidgetEntry(entry: WidgetEntry) {
                             appWidgetProvider = entry.provider,
                         ),
                     )
-                } catch (t: Throwable) {
-                    widgets.release(appWidgetId)
-                    throw t
+                    persisted = true
+                } finally {
+                    if (!persisted) widgets.release(appWidgetId)
                 }
             }
         },

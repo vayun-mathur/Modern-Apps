@@ -107,4 +107,5 @@ class LauncherPrivilege(context: Context, private val bridge: () -> ActivityBrid
  * The overview hook below is present but inert without the role/priv-app
  * signature — it returns false rather than pretending.
  */
+@Suppress("FunctionOnlyReturningConstant")
 fun LauncherPrivilege.overviewProxyAvailable(): Boolean = false
