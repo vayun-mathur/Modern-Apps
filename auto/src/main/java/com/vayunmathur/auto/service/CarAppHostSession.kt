@@ -86,8 +86,16 @@ class CarAppHostSession(
         sink.wiring.setHostNavState(HostNavState(mapsPresent = true, connected = false))
     }
 
-    /** Tears every session down; the service still owns the `Surface`. */
+    /** Tears every session down and clears launcher closures so no dead host leaks. */
     fun stop() {
+        CarLauncherState.mapSurfaceListener = null
+        CarLauncherState.mapTouchForwarder = null
+        CarLauncherState.updateActions {
+            it.copy(
+                onAppHomeTap = {},
+                onAppSelected = {},
+            )
+        }
         manager?.unbindAll()
         manager = null
     }

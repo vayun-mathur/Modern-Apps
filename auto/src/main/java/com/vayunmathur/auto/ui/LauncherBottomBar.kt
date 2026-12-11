@@ -3,6 +3,7 @@ package com.vayunmathur.auto.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -12,8 +13,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vayunmathur.auto.R
 import com.vayunmathur.auto.platform.CarLauncherState
 import com.vayunmathur.auto.platform.DiscoveredApp
 import com.vayunmathur.auto.platform.PhoneStatus
@@ -41,11 +50,8 @@ import kotlin.time.Duration.Companion.seconds
  *
  * Left: home returns to the grid. Center: pinned apps in stored order plus
  * the open app when it isn't pinned (transient trailing icon, gone on
- * home). The open app's icon carries a tonal pill so selection reads from
- * the bar itself — app screens render full-bleed with no title header.
- * Right: the status cluster (signal, battery, DND, badge, clock) from the
- * phone monitor's flow. Semantic glyphs come from `Icons.kt`; app artwork
- * renders through [CarAppIcon].
+ * home). Right: the status cluster (signal, battery, DND, badge, clock)
+ * from the phone monitor's flow.
  */
 @Composable
 fun LauncherBottomBar(
@@ -56,6 +62,7 @@ fun LauncherBottomBar(
     modifier: Modifier = Modifier,
 ) {
     val status by CarLauncherState.phoneStatus.collectAsStateWithLifecycle()
+    val homeDescription = stringResource(R.string.car_dock_home)
     Surface(
         modifier = modifier.fillMaxWidth(),
         tonalElevation = 3.dp,
@@ -64,8 +71,18 @@ fun LauncherBottomBar(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onHome) {
-                IconHome(tint = statusTint(selectedId == null))
+            IconButton(
+                onClick = onHome,
+                modifier =
+                    Modifier.semantics {
+                        contentDescription = homeDescription
+                        selected = selectedId == null
+                    },
+            ) {
+                IconHome(
+                    modifier = Modifier.clearAndSetSemantics {},
+                    tint = statusTint(selectedId == null),
+                )
             }
             Row(
                 modifier = Modifier.weight(1f),
@@ -73,12 +90,13 @@ fun LauncherBottomBar(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 val baseDock = pinned.take(MAX_DOCK_APPS)
-                val visibleDock = if (selectedId != null && baseDock.none { it.id == selectedId }) {
-                    val transient = pinned.firstOrNull { it.id == selectedId }
-                    if (transient != null) baseDock + transient else baseDock
-                } else {
-                    baseDock
-                }
+                val visibleDock =
+                    if (selectedId != null && baseDock.none { it.id == selectedId }) {
+                        val transient = pinned.firstOrNull { it.id == selectedId }
+                        if (transient != null) baseDock + transient else baseDock
+                    } else {
+                        baseDock
+                    }
                 for (app in visibleDock) {
                     DockCell(
                         app = app,
@@ -94,15 +112,29 @@ fun LauncherBottomBar(
 
 /** One dock cell: the app artwork, pill-highlighted while its app is open. */
 @Composable
-private fun DockCell(app: DiscoveredApp, selected: Boolean, onClick: () -> Unit) {
+private fun DockCell(
+    app: DiscoveredApp,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val appLabel = app.label.toString()
     Surface(
         onClick = onClick,
+        modifier =
+            Modifier
+                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                .semantics {
+                    contentDescription = appLabel
+                    role = Role.Tab
+                    this.selected = selected
+                },
         color = if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
         shape = MaterialTheme.shapes.large,
     ) {
         CarAppIcon(
             icon = app.icon,
-            label = app.label.toString(),
+            label = appLabel,
+            contentDescription = null,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
         )
     }
@@ -114,20 +146,25 @@ private fun statusTint(selected: Boolean) =
 
 /**
  * Phone status for the driver: cell signal, battery, DND, message badge, and
- * the clock. Absent sources stay gone, like the old rail cluster's `gone`
- * row — nothing is faked.
+ * the clock. Absent sources stay gone — nothing is faked.
  */
 @Composable
-private fun StatusCluster(status: PhoneStatus?, modifier: Modifier = Modifier) {
+private fun StatusCluster(
+    status: PhoneStatus?,
+    modifier: Modifier = Modifier,
+) {
     Row(
-        modifier = modifier,
+        modifier = modifier.semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         val bars = status?.signalBars
         if (bars != null) {
-            if (bars > 0) IconSignalFull(Modifier.size(20.dp))
-            else IconSignalNone(Modifier.size(20.dp))
+            if (bars > 0) {
+                IconSignalFull(Modifier.size(20.dp))
+            } else {
+                IconSignalNone(Modifier.size(20.dp))
+            }
         }
         val battery = status?.batteryPercent
         val charging = status?.batteryCharging == true

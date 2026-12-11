@@ -75,6 +75,13 @@ class CarMessagingAudio(
         mainHandler.postDelayed(timeout, TURN_TIMEOUT_MS)
     }
 
+    override fun release() {
+        synchronized(timeoutLock) {
+            pendingTimeout?.let(mainHandler::removeCallbacks)
+            pendingTimeout = null
+        }
+    }
+
     private companion object {
         const val TAG = "MaAuto.MessagingAudio"
 

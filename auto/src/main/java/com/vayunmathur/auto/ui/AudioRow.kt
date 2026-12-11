@@ -1,8 +1,10 @@
 package com.vayunmathur.auto.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.auto.R
 import com.vayunmathur.auto.platform.AudioSinkState
@@ -15,7 +17,6 @@ import com.vayunmathur.library.ui.Text
 /**
  * What ch4/5/6 did this session: per-sink bring-up state and arbitrated
  * gain, PCM bytes framed out, mic turns and acks, TTS utterances spoken.
- * Counters reset per socket, like the frame/ack counts above.
  */
 @Composable
 fun AudioRow(
@@ -54,27 +55,34 @@ fun AudioRow(
 }
 
 @Composable
-private fun AudioStatRow(label: String, value: String) {
+private fun AudioStatRow(
+    label: String,
+    value: String,
+) {
     ListItem(
+        modifier = Modifier.semantics(mergeDescendants = true) {},
         headlineContent = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         supportingContent = { Text(value, maxLines = 2, overflow = TextOverflow.Ellipsis) },
     )
 }
 
 @Composable
-private fun AudioSinkStatus?.describe(): String = when {
-    this == null -> stringResource(R.string.session_audio_sink_none)
-    state == AudioSinkState.UNSUPPORTED -> stringResource(R.string.session_audio_sink_unsupported)
-    state == AudioSinkState.STARTED -> stringResource(
-        R.string.session_audio_sink_streaming,
-        gain.describe(),
-    )
-    else -> stringResource(R.string.session_audio_sink_idle)
-}
+private fun AudioSinkStatus?.describe(): String =
+    when {
+        this == null -> stringResource(R.string.session_audio_sink_none)
+        state == AudioSinkState.UNSUPPORTED -> stringResource(R.string.session_audio_sink_unsupported)
+        state == AudioSinkState.STARTED ->
+            stringResource(
+                R.string.session_audio_sink_streaming,
+                gain.describe(),
+            )
+        else -> stringResource(R.string.session_audio_sink_idle)
+    }
 
 @Composable
-private fun AudioGain.describe(): String = when (this) {
-    AudioGain.FULL -> stringResource(R.string.session_audio_gain_full)
-    AudioGain.DUCKED -> stringResource(R.string.session_audio_gain_ducked)
-    AudioGain.MUTED -> stringResource(R.string.session_audio_gain_muted)
-}
+private fun AudioGain.describe(): String =
+    when (this) {
+        AudioGain.FULL -> stringResource(R.string.session_audio_gain_full)
+        AudioGain.DUCKED -> stringResource(R.string.session_audio_gain_ducked)
+        AudioGain.MUTED -> stringResource(R.string.session_audio_gain_muted)
+    }

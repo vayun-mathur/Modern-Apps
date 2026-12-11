@@ -109,6 +109,8 @@ class ProjectionService : Service() {
         // this -- accept() ignores thread interruption.
         connectivityReceiver?.let { runCatching { unregisterReceiver(it) } }
         connectivityReceiver = null
+        com.vayunmathur.auto.network.WifiDirectConnector.cancel()
+        TransportIntake.drainAndClose()
         server?.close()
         activeConnection?.close()
         worker?.interrupt()
@@ -260,19 +262,20 @@ class ProjectionService : Service() {
     private fun sessionOnTransport(transport: GalTransport, carName: String) {
         // A head unit is on the wire; the phone status screen leaves Disconnected.
         AutoSessionState.onSocketAccepted()
-        val connection = try {
-            GalConnection(
-                transport = transport,
-                sslContext = GalCredential.fromAssets(assets),
-                deviceModel = Build.MODEL,
-                deviceManufacturer = Build.MANUFACTURER,
-                onChannelMessage = { message -> routeChannelMessage(message) },
-                trace = { Log.dev(TAG, it) },
-            )
-        } catch (t: Throwable) {
-            AutoSessionState.onSessionEnd(t.message ?: "credential error")
-            throw t
-        }
+        val connection =
+            runCatching {
+                GalConnection(
+                    transport = transport,
+                    sslContext = GalCredential.fromAssets(assets),
+                    deviceModel = Build.MODEL,
+                    deviceManufacturer = Build.MANUFACTURER,
+                    onChannelMessage = { message -> routeChannelMessage(message) },
+                    trace = { Log.dev(TAG, it) },
+                )
+            }.getOrElse { err ->
+                AutoSessionState.onSessionEnd(err.message ?: "credential error")
+                throw err
+            }
 
         // The session owns focus arbitration; mirror accepted changes to the
         // phone flows so the status screen, input gate and audio sinks all

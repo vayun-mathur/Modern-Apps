@@ -197,4 +197,9 @@
         <item quantity="one">Dock holds up to %1$d app</item>
         <item quantity="other">Dock holds up to %1$d apps</item>
     </plurals>
+    <!-- %1$s is the car app label. -->
+    <string name="pinned_apps_move_up">Move <xliff:g example="Maps" id="app">%1$s</xliff:g> up</string>
+    <!-- %1$s is the car app label. -->
+    <string name="pinned_apps_move_down">Move <xliff:g example="Maps" id="app">%1$s</xliff:g> down</string>
+    <string name="car_dock_home">Car launcher home</string>
 </resources>

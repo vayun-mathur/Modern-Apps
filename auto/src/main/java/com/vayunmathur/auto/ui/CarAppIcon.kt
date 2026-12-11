@@ -11,9 +11,12 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.IconApps
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -30,29 +33,48 @@ val CarLauncherIconSize = 48.dp
  * Until it resolves, and for an app whose icon fails to load, a placeholder
  * draws so the grid never reflows.
  *
- * This is not a hole in the "all icons come from `Icons.kt`" rule: that rule
- * governs semantic UI glyphs — home, signal, battery — which still all come
- * from there. These are third-party app artwork.
+ * Pass [contentDescription] = `null` when a parent container already supplies
+ * the accessible label (for example a grid tile with visible text or a dock
+ * cell whose clickable surface carries the app name).
  */
 @Composable
-fun CarAppIcon(icon: Drawable?, label: String, modifier: Modifier = Modifier) {
+fun CarAppIcon(
+    icon: Drawable?,
+    label: String,
+    modifier: Modifier = Modifier,
+    contentDescription: String? = label,
+) {
     val density = LocalDensity.current
     val sizePx = with(density) { CarLauncherIconSize.roundToPx() }
-    val bitmap by produceState<ImageBitmap?>(initialValue = null, icon) {
+    val bitmap by produceState<ImageBitmap?>(initialValue = null, icon, sizePx) {
         val source = icon ?: return@produceState
-        value = withContext(Dispatchers.IO.limitedParallelism(4)) {
-            runCatching { source.toBitmap(sizePx, sizePx).asImageBitmap() }.getOrNull()
-        }
+        value =
+            withContext(Dispatchers.IO.limitedParallelism(4)) {
+                runCatching { source.toBitmap(sizePx, sizePx).asImageBitmap() }
+                    .onFailure { err ->
+                        if (err is CancellationException) throw err
+                        Log.dev(TAG, "could not rasterize car app icon for $label: ${err.message}")
+                    }.getOrNull()
+            }
     }
     val imageModifier = modifier.size(CarLauncherIconSize)
-    if (bitmap != null) {
+    val loaded = bitmap
+    if (loaded != null) {
         Image(
-            bitmap = bitmap!!,
-            contentDescription = label,
+            bitmap = loaded,
+            contentDescription = contentDescription,
             contentScale = ContentScale.Fit,
             modifier = imageModifier,
         )
     } else {
-        IconApps(imageModifier)
+        IconApps(
+            if (contentDescription == null) {
+                imageModifier.clearAndSetSemantics {}
+            } else {
+                imageModifier
+            },
+        )
     }
 }
+
+private const val TAG = "MaAuto.CarAppIcon"

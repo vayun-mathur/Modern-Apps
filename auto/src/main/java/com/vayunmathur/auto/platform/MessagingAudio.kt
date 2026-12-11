@@ -26,7 +26,13 @@ interface MessagingAudio {
      * thread-safe (a `StateFlow` set, a queued send) rather than doing work
      * inline. Never invoked when the turn yields nothing.
      */
-    fun beginVoiceReply(threadId: String, onResult: (String) -> Unit)
+    fun beginVoiceReply(
+        threadId: String,
+        onResult: (String) -> Unit,
+    )
+
+    /** Cancels any pending voice-reply timers or audio handles on session teardown. */
+    fun release() = Unit
 
     /** Pre-audio-dev holder: observes the call shape, moves no audio. */
     object NoOp : MessagingAudio {

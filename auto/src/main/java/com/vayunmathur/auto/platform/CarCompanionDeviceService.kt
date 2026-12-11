@@ -32,10 +32,13 @@ class CarCompanionDeviceService : CompanionDeviceService() {
         // The CDM association names the head unit: its MAC arms the wireless
         // trigger path. Display name is for the trace only -- the MAC is the
         // identity the RFCOMM fallback dials.
-        val mac = associationInfo.deviceMacAddress?.toString()
+        val mac =
+            com.vayunmathur.auto.intents.AutoEntryIntents.sanitizeBluetoothAddress(
+                associationInfo.deviceMacAddress?.toString(),
+            )
         Log.status(TAG, "companion head unit appeared: ${associationInfo.displayName} ($mac)")
-        if (mac.isNullOrBlank()) {
-            Log.status(TAG, "companion association without a MAC; wireless trigger skipped")
+        if (mac == null) {
+            Log.status(TAG, "companion association without a valid MAC; wireless trigger skipped")
             return
         }
         WifiDirectConnector.startFromAssociation(this, mac)

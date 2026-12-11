@@ -52,30 +52,28 @@ object UsbConnector {
      * @return true when the intent was an accessory attach/detach (or the
      * force-start chain action) this consumed.
      */
-    @Suppress("DEPRECATION")
-    fun onAccessoryIntent(context: Context, intent: Intent): Boolean {
-        when (intent.action) {
-            UsbManager.ACTION_USB_ACCESSORY_ATTACHED -> {
-                val accessory =
-                    intent.getParcelableExtra<UsbAccessory>(UsbManager.EXTRA_ACCESSORY)
-                        ?: return false
-                onAttached(context, accessory)
-                return true
+    fun onAccessoryIntent(
+        context: Context,
+        intent: Intent,
+    ): Boolean =
+        when (val parsed = com.vayunmathur.auto.intents.AutoEntryIntents.parseMainIntent(intent)) {
+            is com.vayunmathur.auto.intents.AutoEntryIntents.MainAction.UsbAttached -> {
+                onAttached(context, parsed.accessory)
+                true
             }
-            UsbManager.ACTION_USB_ACCESSORY_DETACHED -> {
+            com.vayunmathur.auto.intents.AutoEntryIntents.MainAction.UsbDetached -> {
                 lastAccessory = null
                 session.onDetached()
                 TransportState.publishUsb(session)
                 Log.status(TAG, "USB accessory detached")
-                return true
+                true
             }
-            ACTION_USB_ACCESSORY_FORCE_START -> {
+            com.vayunmathur.auto.intents.AutoEntryIntents.MainAction.UsbForceStart -> {
                 forceStart(context)
-                return true
+                true
             }
-            else -> return false
+            com.vayunmathur.auto.intents.AutoEntryIntents.MainAction.Open -> false
         }
-    }
 
     /**
      * Force-starts USB bring-up for the last accessory without a replug.

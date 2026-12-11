@@ -9,6 +9,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.resetMain
@@ -51,7 +52,7 @@ class PinnedAppsViewModelTest {
     @Test fun `defaults are empty with no discovered apps`() = runBlocking {
         PinnedAppsPrefs.setPinned(ctx, emptyList())
         val vm = vm()
-        assertTrue(vm.hasLoaded.value)
+        assertTrue(vm.hasLoaded.first { it })
         assertEquals(emptyList(), vm.allApps.value)
         assertNull(vm.rejected.value)
     }

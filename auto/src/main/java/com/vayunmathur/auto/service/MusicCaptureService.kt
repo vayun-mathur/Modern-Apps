@@ -32,6 +32,7 @@ class MusicCaptureService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    @androidx.car.app.annotations.ExperimentalCarApi
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (!MusicCaptureGrant.hasGrant()) {
             Log.status(TAG, "no projection grant; not capturing")
@@ -103,18 +104,29 @@ class MusicCaptureService : Service() {
     private var capture: MusicCapture? = null
     private var activeProjection: android.media.projection.MediaProjection? = null
 
+    @androidx.car.app.annotations.ExperimentalCarApi
     private fun notification(): Notification {
         val manager = getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(
+        manager?.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_ID,
                 getString(R.string.projection_channel),
                 NotificationManager.IMPORTANCE_LOW,
             ),
         )
+        val openApp =
+            android.app.PendingIntent.getActivity(
+                this,
+                NOTIFICATION_ID,
+                Intent(this, com.vayunmathur.auto.MainActivity::class.java).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                },
+                android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE,
+            )
         return Notification.Builder(this, CHANNEL_ID)
             .setContentTitle(getString(R.string.music_capture_notification))
             .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
+            .setContentIntent(openApp)
             .setOngoing(true)
             .build()
     }

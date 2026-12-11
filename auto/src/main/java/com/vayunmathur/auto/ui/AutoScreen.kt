@@ -2,6 +2,7 @@ package com.vayunmathur.auto.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -11,6 +12,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -26,56 +32,64 @@ import com.vayunmathur.auto.protocol.VideoFocus
 import com.vayunmathur.auto.protocol.gal.AudioFocusState
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Card
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.IconChevronRight
 import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.appBarScrollBehavior
+import com.vayunmathur.library.ui.isExpandedWidth
 
 /** Whether a car is attached, and what is running on it. */
 @Composable
-fun AutoScreen(viewModel: AutoViewModel, onPairing: () -> Unit, onPinnedApps: () -> Unit) {
+fun AutoScreen(
+    viewModel: AutoViewModel,
+    onPairing: () -> Unit,
+    onPinnedApps: () -> Unit,
+) {
     val state by viewModel.connection.collectAsStateWithLifecycle()
-    val session = SessionSnapshot(
-        video = viewModel.video.collectAsStateWithLifecycle().value,
-        focusMode = viewModel.focusMode.collectAsStateWithLifecycle().value,
-        videoFocus = viewModel.videoFocus.collectAsStateWithLifecycle().value,
-        audioFocus = viewModel.audioFocus.collectAsStateWithLifecycle().value,
-        inputAllowed = viewModel.inputAllowed.collectAsStateWithLifecycle().value,
-        framesSent = viewModel.framesSent.collectAsStateWithLifecycle().value,
-        acksSeen = viewModel.acksSeen.collectAsStateWithLifecycle().value,
-        ackMismatches = viewModel.ackMismatches.collectAsStateWithLifecycle().value,
-        encodedFps = viewModel.encodedFps.collectAsStateWithLifecycle().value,
-        ackFps = viewModel.ackFps.collectAsStateWithLifecycle().value,
-        lastAckAt = viewModel.lastAckAt.collectAsStateWithLifecycle().value,
-        lastAckSeq = viewModel.lastAckSeq.collectAsStateWithLifecycle().value,
-        avgEncodeLatencyUs = viewModel.avgEncodeLatencyUs.collectAsStateWithLifecycle().value,
-        encoderDrains = viewModel.encoderDrains.collectAsStateWithLifecycle().value,
-        surfaceValid = viewModel.surfaceValid.collectAsStateWithLifecycle().value,
-        credentialDaysLeft = viewModel.credentialDaysLeft.collectAsStateWithLifecycle().value,
-        sessionStartedAt = viewModel.sessionStartedAt.collectAsStateWithLifecycle().value,
-        nowPlaying = viewModel.nowPlaying.collectAsStateWithLifecycle().value,
-        threadsPosted = viewModel.threadsPosted.collectAsStateWithLifecycle().value,
-        messagesPosted = viewModel.messagesPosted.collectAsStateWithLifecycle().value,
-        repliesReceived = viewModel.repliesReceived.collectAsStateWithLifecycle().value,
-        sinkStatus = viewModel.sinkStatus.collectAsStateWithLifecycle().value,
-        audioBytesSent = viewModel.audioBytesSent.collectAsStateWithLifecycle().value,
-        micTurns = viewModel.micTurns.collectAsStateWithLifecycle().value,
-        micAcks = viewModel.micAcks.collectAsStateWithLifecycle().value,
-        ttsSpoken = viewModel.ttsSpoken.collectAsStateWithLifecycle().value,
-        touchesInjected = viewModel.touchesInjected.collectAsStateWithLifecycle().value,
-        keysInjected = viewModel.keysInjected.collectAsStateWithLifecycle().value,
-        scrollsInjected = viewModel.scrollsInjected.collectAsStateWithLifecycle().value,
-        inputDropped = viewModel.inputDropped.collectAsStateWithLifecycle().value,
-        musicBytesCaptured = viewModel.musicBytesCaptured.collectAsStateWithLifecycle().value,
-    )
+    val session =
+        SessionSnapshot(
+            video = viewModel.video.collectAsStateWithLifecycle().value,
+            focusMode = viewModel.focusMode.collectAsStateWithLifecycle().value,
+            videoFocus = viewModel.videoFocus.collectAsStateWithLifecycle().value,
+            audioFocus = viewModel.audioFocus.collectAsStateWithLifecycle().value,
+            inputAllowed = viewModel.inputAllowed.collectAsStateWithLifecycle().value,
+            framesSent = viewModel.framesSent.collectAsStateWithLifecycle().value,
+            acksSeen = viewModel.acksSeen.collectAsStateWithLifecycle().value,
+            ackMismatches = viewModel.ackMismatches.collectAsStateWithLifecycle().value,
+            encodedFps = viewModel.encodedFps.collectAsStateWithLifecycle().value,
+            ackFps = viewModel.ackFps.collectAsStateWithLifecycle().value,
+            lastAckAt = viewModel.lastAckAt.collectAsStateWithLifecycle().value,
+            lastAckSeq = viewModel.lastAckSeq.collectAsStateWithLifecycle().value,
+            avgEncodeLatencyUs = viewModel.avgEncodeLatencyUs.collectAsStateWithLifecycle().value,
+            encoderDrains = viewModel.encoderDrains.collectAsStateWithLifecycle().value,
+            surfaceValid = viewModel.surfaceValid.collectAsStateWithLifecycle().value,
+            credentialDaysLeft = viewModel.credentialDaysLeft.collectAsStateWithLifecycle().value,
+            sessionStartedAt = viewModel.sessionStartedAt.collectAsStateWithLifecycle().value,
+            nowPlaying = viewModel.nowPlaying.collectAsStateWithLifecycle().value,
+            threadsPosted = viewModel.threadsPosted.collectAsStateWithLifecycle().value,
+            messagesPosted = viewModel.messagesPosted.collectAsStateWithLifecycle().value,
+            repliesReceived = viewModel.repliesReceived.collectAsStateWithLifecycle().value,
+            sinkStatus = viewModel.sinkStatus.collectAsStateWithLifecycle().value,
+            audioBytesSent = viewModel.audioBytesSent.collectAsStateWithLifecycle().value,
+            micTurns = viewModel.micTurns.collectAsStateWithLifecycle().value,
+            micAcks = viewModel.micAcks.collectAsStateWithLifecycle().value,
+            ttsSpoken = viewModel.ttsSpoken.collectAsStateWithLifecycle().value,
+            touchesInjected = viewModel.touchesInjected.collectAsStateWithLifecycle().value,
+            keysInjected = viewModel.keysInjected.collectAsStateWithLifecycle().value,
+            scrollsInjected = viewModel.scrollsInjected.collectAsStateWithLifecycle().value,
+            inputDropped = viewModel.inputDropped.collectAsStateWithLifecycle().value,
+            musicBytesCaptured = viewModel.musicBytesCaptured.collectAsStateWithLifecycle().value,
+        )
     AutoScreen(state = state, session = session, onPairing = onPairing, onPinnedApps = onPinnedApps)
 }
 
 /**
  * Stateless status screen: connection row, pin-picker entry, session stats and
- * consent cards. The ViewModel overload collects the flows and delegates here;
- * metadata previews render this directly with literals.
+ * consent cards. Adapts to expanded tablet/foldable/desktop widths with a
+ * two-column dashboard (controls + consent left, live session diagnostics
+ * right) and constrains medium widths via [DesktopMaxWidthContainer].
  */
 @Composable
 fun AutoScreen(
@@ -85,68 +99,120 @@ fun AutoScreen(
     onPinnedApps: () -> Unit,
 ) {
     val scrollBehavior = appBarScrollBehavior()
+    val expanded = isExpandedWidth()
     AppScaffold(
         title = stringResource(R.string.app_name),
         scrollBehavior = scrollBehavior,
     ) { padding ->
-        Column(
-            modifier = Modifier
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Card(onClick = onPairing, modifier = Modifier.fillMaxWidth()) {
-                ListItem(
-                    headlineContent = {
-                        Text(
-                            stringResource(R.string.connection),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    },
-                    supportingContent = {
-                        Text(
-                            state.describe(),
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    },
-                    trailingContent = {
-                        TextButton(onClick = onPairing) {
-                            Text(stringResource(R.string.pairing_open))
-                        }
-                    },
-                )
+        if (expanded) {
+            DesktopMaxWidthContainer(
+                modifier = Modifier.padding(padding),
+                maxWidth = EXPANDED_DASHBOARD_MAX_WIDTH,
+            ) {
+                Row(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .padding(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        ConnectionStatusCard(state = state, onPairing = onPairing)
+                        PinnedAppsEntryCard(onPinnedApps = onPinnedApps)
+                        MusicCaptureCard()
+                        MessagingConsentCard()
+                        MicPermissionCard()
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        SessionCard(session = session)
+                    }
+                }
             }
-            Card(onClick = onPinnedApps, modifier = Modifier.fillMaxWidth()) {
-                ListItem(
-                    headlineContent = {
-                        Text(
-                            stringResource(R.string.pinned_apps_title),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    },
-                    supportingContent = {
-                        Text(
-                            pluralStringResource(
-                                R.plurals.pinned_apps_body,
-                                PinnedAppsPrefs.MAX_PINNED,
-                                PinnedAppsPrefs.MAX_PINNED,
-                            ),
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    },
-                    trailingContent = { IconChevronRight() },
-                )
+        } else {
+            DesktopMaxWidthContainer(modifier = Modifier.padding(padding)) {
+                Column(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    ConnectionStatusCard(state = state, onPairing = onPairing)
+                    PinnedAppsEntryCard(onPinnedApps = onPinnedApps)
+                    SessionCard(session = session)
+                    MusicCaptureCard()
+                    MessagingConsentCard()
+                    MicPermissionCard()
+                }
             }
-            SessionCard(session = session)
-            MusicCaptureCard()
-            MessagingConsentCard()
-            MicPermissionCard()
         }
+    }
+}
+
+@Composable
+private fun ConnectionStatusCard(
+    state: AutoConnectionState,
+    onPairing: () -> Unit,
+) {
+    Card(onClick = onPairing, modifier = Modifier.fillMaxWidth()) {
+        ListItem(
+            headlineContent = {
+                Text(
+                    stringResource(R.string.connection),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { heading() },
+                )
+            },
+            supportingContent = {
+                Text(
+                    state.describe(),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            },
+            trailingContent = {
+                TextButton(onClick = onPairing) {
+                    Text(stringResource(R.string.pairing_open))
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun PinnedAppsEntryCard(onPinnedApps: () -> Unit) {
+    Card(onClick = onPinnedApps, modifier = Modifier.fillMaxWidth()) {
+        ListItem(
+            headlineContent = {
+                Text(
+                    stringResource(R.string.pinned_apps_title),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
+            supportingContent = {
+                Text(
+                    pluralStringResource(
+                        R.plurals.pinned_apps_body,
+                        PinnedAppsPrefs.MAX_PINNED,
+                        PinnedAppsPrefs.MAX_PINNED,
+                    ),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
+            trailingContent = { IconChevronRight(Modifier.clearAndSetSemantics {}) },
+        )
     }
 }
 
@@ -212,9 +278,12 @@ data class SessionSnapshot(
 )
 
 @Composable
-private fun AutoConnectionState.describe(): String = when (this) {
-    AutoConnectionState.Disconnected -> stringResource(R.string.state_disconnected)
-    AutoConnectionState.Connecting -> stringResource(R.string.state_connecting)
-    is AutoConnectionState.Projecting -> stringResource(R.string.state_projecting, carName)
-    AutoConnectionState.Rejected -> stringResource(R.string.state_rejected)
-}
+private fun AutoConnectionState.describe(): String =
+    when (this) {
+        AutoConnectionState.Disconnected -> stringResource(R.string.state_disconnected)
+        AutoConnectionState.Connecting -> stringResource(R.string.state_connecting)
+        is AutoConnectionState.Projecting -> stringResource(R.string.state_projecting, carName)
+        AutoConnectionState.Rejected -> stringResource(R.string.state_rejected)
+    }
+
+private val EXPANDED_DASHBOARD_MAX_WIDTH = 1120.dp

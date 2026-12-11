@@ -477,11 +477,23 @@ class HostSession(
 
     private val carHostBinder = object : ICarHost.Stub() {
         override fun startCarApp(intent: Intent?) {
-            if (intent == null) return
-            runCatching {
-                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                appContext.startActivity(intent)
-            }.onFailure { Log.status(TAG, "startCarApp failed", it) }
+            val validated =
+                com.vayunmathur.auto.intents.AutoEntryIntents.sanitizeCarHostLaunch(
+                    intent = intent,
+                    hostPackageName = appContext.packageName,
+                ) ?: run {
+                    if (intent != null) {
+                        Log.status(TAG, "rejected unsafe startCarApp intent from $component")
+                    }
+                    return
+                }
+            try {
+                appContext.startActivity(validated)
+            } catch (e: android.content.ActivityNotFoundException) {
+                Log.status(TAG, "startCarApp target not found for $component", e)
+            } catch (e: SecurityException) {
+                Log.status(TAG, "startCarApp denied for $component", e)
+            }
         }
 
         override fun getHost(hostType: String?): IBinder {

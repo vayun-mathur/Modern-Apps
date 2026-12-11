@@ -134,6 +134,13 @@ class CarTts(
         override fun onDone(utteranceId: String?) {
             val pendingUtterance = synchronized(pending) { pending.remove(utteranceId) }
                 ?: return
+            val fileLength = pendingUtterance.file.length()
+            if (fileLength > MAX_WAV_BYTES) {
+                runCatching { pendingUtterance.file.delete() }
+                Log.status(TAG, "dropping oversized tts wav ($fileLength B)")
+                onEvent(AudioEvent.TtsDropped("oversized"))
+                return
+            }
             val wav = runCatching { pendingUtterance.file.readBytes() }.getOrNull()
             runCatching { pendingUtterance.file.delete() }
             if (wav == null) {
@@ -163,5 +170,8 @@ class CarTts(
 
         /** A utterance longer than this is trimmed: car TTS is prompts, not chapters. */
         const val MAX_CHARS = 400
+
+        /** Upper bound on a synthesized WAV file read into memory (4 MiB). */
+        const val MAX_WAV_BYTES = 4L * 1024L * 1024L
     }
 }

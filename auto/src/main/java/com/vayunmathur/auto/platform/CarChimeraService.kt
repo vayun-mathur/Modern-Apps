@@ -3,29 +3,28 @@ package com.vayunmathur.auto.platform
 import android.app.Service
 import android.content.Intent
 import android.os.IBinder
-import com.vayunmathur.library.log.Log
+import com.vayunmathur.auto.intents.AutoEntryIntents
 import com.vayunmathur.auto.service.ProjectionService
+import com.vayunmathur.library.log.Log
 
 /**
- * Chimera entry point, mirroring gearhead's `CarChimeraService`
- * (`microphone|connectedDevice|location`, `car.service.START`): the GMS-compat
- * action clients bind to start projection.
- *
- * GAL replacement, not GMS: the GAL bring-up lives in [ProjectionService],
- * so this service's whole job is the START action -- it funnels into the
- * projection service and parks. The foreground-service triple matches the
- * Chimera declaration because background mic (ch6) and location (ch7) must
- * survive without a visible activity on API 34+.
+ * Chimera entry point (`car.service.START`): funnels validated start requests
+ * into [ProjectionService] and stops itself. Guarded in the manifest by
+ * `START_PROJECTION_CHAIN`.
  */
 class CarChimeraService : Service() {
-
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_START) {
+    override fun onStartCommand(
+        intent: Intent?,
+        flags: Int,
+        startId: Int,
+    ): Int {
+        if (AutoEntryIntents.isValidChimeraStart(intent)) {
             Log.status(TAG, "chimera START; funneling into the projection service")
             ProjectionService.start(this)
         } else {
             Log.debug(TAG, "chimera start without START action; ignoring")
         }
+        stopSelf(startId)
         return START_NOT_STICKY
     }
 
@@ -39,7 +38,7 @@ class CarChimeraService : Service() {
 
     /** Start actions and constants for [CarChimeraService]. */
     companion object {
-        /** GMS-compat start action, mirroring gearhead's `car.service.START`. */
+        /** GMS-compat start action, mirroring `car.service.START`. */
         const val ACTION_START = "car.service.START"
 
         private const val TAG = "MaAuto.Chimera"

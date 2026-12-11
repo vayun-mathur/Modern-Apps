@@ -92,8 +92,15 @@ object WifiDirectConnector {
      * screen's "Look for cars" tap calls [start] directly -- the tap stays
      * the stand-in association either way.
      */
-    fun startFromAssociation(context: Context, btAddress: String) {
-        startInternal(context, btAddress = btAddress)
+    fun startFromAssociation(
+        context: Context,
+        btAddress: String,
+    ) {
+        val cleanMac = com.vayunmathur.auto.intents.AutoEntryIntents.sanitizeBluetoothAddress(btAddress)
+        if (cleanMac == null) {
+            Log.status(TAG, "ignoring malformed BT association MAC; using stand-in path")
+        }
+        startInternal(context, btAddress = cleanMac)
     }
 
     private fun startInternal(context: Context, btAddress: String?) {
@@ -153,7 +160,14 @@ object WifiDirectConnector {
         synchronized(callbackLock) {
             networkCallbacks += callback
         }
-        connectivity.requestNetwork(request, callback)
+        runCatching {
+            connectivity.requestNetwork(request, callback)
+        }.onFailure { err ->
+            synchronized(callbackLock) {
+                networkCallbacks.remove(callback)
+            }
+            throw err
+        }
     }
 
     private fun unregisterNetworkCallback(
@@ -430,12 +444,21 @@ object WifiDirectConnector {
      * path above is the live one.
      */
     fun requestHiddenNetwork(ssid: String, passphrase: String) {
+        val cleanSsid = ssid.trim()
+        if (cleanSsid.isEmpty() || cleanSsid.toByteArray().size > MAX_SSID_BYTES) {
+            Log.status(TAG, "ignoring invalid hidden car network SSID length")
+            return
+        }
+        if (passphrase.length !in MIN_WPA2_PASSPHRASE_LEN..MAX_WPA2_PASSPHRASE_LEN) {
+            Log.status(TAG, "ignoring invalid hidden car network WPA2 passphrase length")
+            return
+        }
         runCatching {
             val context = appContext ?: return
             val connectivity = context.getSystemService(ConnectivityManager::class.java)
                 ?: return
             val specifier = WifiNetworkSpecifier.Builder()
-                .setSsid(ssid)
+                .setSsid(cleanSsid)
                 .setIsHiddenSsid(true)
                 .setWpa2Passphrase(passphrase)
                 .build()
@@ -524,6 +547,7 @@ object WifiDirectConnector {
 
     private fun fail(reason: String) {
         Log.status(TAG, reason)
+        closeP2pChannel()
         synchronized(sessionLock) {
             if (session.state == WirelessSessionState.NEGOTIATING_WIFI) {
                 session.onWifiFailed(reason)
@@ -580,4 +604,8 @@ object WifiDirectConnector {
 
     /** Per-stage budget for the hands-free profile handshake after the ACL is up. */
     private const val BT_HFP_TIMEOUT_MS = 10_000L
+
+    private const val MAX_SSID_BYTES = 32
+    private const val MIN_WPA2_PASSPHRASE_LEN = 8
+    private const val MAX_WPA2_PASSPHRASE_LEN = 63
 }

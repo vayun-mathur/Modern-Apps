@@ -129,6 +129,10 @@ class AudioSinkChannel(
      * buffer's native rate; 16-bit mono little-endian.
      */
     fun feedPcm(pcm: ByteArray, sampleRateHz: Int) {
+        if (pcm.isEmpty() || pcm.size > MAX_FEED_BYTES) {
+            Log.status(TAG, "$role dropping out-of-bounds PCM buffer (${pcm.size}B)")
+            return
+        }
         val target = handler ?: return
         val snapshot = pcm.copyOf()
         target.post { writeFramed(snapshot, sampleRateHz) }
@@ -140,6 +144,11 @@ class AudioSinkChannel(
      * Non-PCM or malformed bytes are dropped with a count, never a crash.
      */
     fun feedWav(wav: ByteArray) {
+        if (wav.isEmpty() || wav.size > MAX_FEED_BYTES) {
+            Log.status(TAG, "$role dropping oversized/empty TTS wav (${wav.size}B)")
+            onEvent(AudioEvent.TtsDropped("oversized"))
+            return
+        }
         val target = handler ?: return
         val snapshot = wav.copyOf()
         target.post {
@@ -298,6 +307,7 @@ class AudioSinkChannel(
         const val FRAMES_PER_PACKET = 1024
         const val FRAME_BYTES = FRAMES_PER_PACKET * 2
         const val STEREO_CHANNELS = 2
+        const val MAX_FEED_BYTES = 4 * 1024 * 1024
 
         private val sessions = AtomicInteger(0)
         private fun nextSessionId(): Int = sessions.getAndIncrement()

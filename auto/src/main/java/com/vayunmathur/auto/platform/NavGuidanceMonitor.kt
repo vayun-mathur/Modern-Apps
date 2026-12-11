@@ -165,13 +165,7 @@ class NavGuidanceMonitor(
     private fun publish(location: Location) {
         if (!location.latitude.isFinite() || !location.longitude.isFinite()) return
         val speed = if (location.hasSpeed() && location.speed.isFinite()) location.speed.toDouble() else 0.0
-        val course = if (location.hasBearing() && location.bearing.isFinite() && location.hasSpeed() &&
-            location.speed >= GPS_COURSE_MIN_SPEED_MPS
-        ) {
-            location.bearing
-        } else {
-            null
-        }
+        val course = location.validCourseDeg()
         val accuracy = if (location.hasAccuracy() && location.accuracy.isFinite()) {
             location.accuracy.roundToInt()
         } else {
@@ -218,6 +212,12 @@ class NavGuidanceMonitor(
                 Configuration.UI_MODE_NIGHT_YES
         }
     }.getOrNull()
+
+    private fun Location.validCourseDeg(): Float? {
+        if (!hasBearing() || !bearing.isFinite()) return null
+        if (!hasSpeed() || speed < GPS_COURSE_MIN_SPEED_MPS) return null
+        return bearing
+    }
 
     private companion object {
         const val TAG = "MaAuto.Guidance"

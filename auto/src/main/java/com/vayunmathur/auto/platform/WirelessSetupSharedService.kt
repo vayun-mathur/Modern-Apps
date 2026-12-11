@@ -3,35 +3,35 @@ package com.vayunmathur.auto.platform
 import android.app.Service
 import android.content.Intent
 import android.os.IBinder
-import com.vayunmathur.library.log.Log
+import com.vayunmathur.auto.intents.AutoEntryIntents
 import com.vayunmathur.auto.network.WifiDirectConnector
+import com.vayunmathur.library.log.Log
 
 /**
- * Shared wireless-setup service, mirroring gearhead's
- * `WirelessSetupSharedService` (+ its `CarService` half): owns the
- * Bluetooth-then-WiFi bring-up the head unit triggers, rather than the
- * pairing screen's manual tap.
- *
- * Minimal: the trigger funnels into `WifiDirectConnector` -- the CDM path
- * (`startFromAssociation`, when the association names a MAC) or the tap
- * stand-in (`start`) otherwise. The service holds no sockets itself; the
- * connector parks the GAL transport in `TransportIntake` for the projection
- * loop, exactly like the manual path.
+ * Shared wireless-setup service: owns the Bluetooth-then-WiFi bring-up the
+ * head unit triggers. One-shot: delegates to [WifiDirectConnector] and stops
+ * itself via [stopSelf].
  */
 class WirelessSetupSharedService : Service() {
-
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        // The CDM association (see CarCompanionDeviceService) is the trigger
-        // when it exists; without one this is the pairing-screen tap in
-        // service form -- same connector, same consent semantics.
-        val mac = intent?.getStringExtra(EXTRA_BT_ADDRESS)
-        if (!mac.isNullOrBlank()) {
+    override fun onStartCommand(
+        intent: Intent?,
+        flags: Int,
+        startId: Int,
+    ): Int {
+        val rawMac = intent?.getStringExtra(EXTRA_BT_ADDRESS)
+        val mac = AutoEntryIntents.sanitizeBluetoothAddress(rawMac)
+        if (mac != null) {
             Log.status(TAG, "wireless setup for associated head unit $mac")
             WifiDirectConnector.startFromAssociation(this, mac)
         } else {
-            Log.status(TAG, "wireless setup without an association; tap stand-in path")
+            if (!rawMac.isNullOrBlank()) {
+                Log.status(TAG, "ignoring malformed BT MAC in wireless setup; using stand-in path")
+            } else {
+                Log.status(TAG, "wireless setup without an association; tap stand-in path")
+            }
             WifiDirectConnector.start(this)
         }
+        stopSelf(startId)
         return START_NOT_STICKY
     }
 

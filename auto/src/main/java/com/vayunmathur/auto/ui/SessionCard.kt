@@ -3,13 +3,11 @@ package com.vayunmathur.auto.ui
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.auto.R
 import com.vayunmathur.auto.platform.NowPlayingInfo
@@ -23,30 +21,39 @@ import kotlin.time.Duration.Companion.seconds
 
 /** What the projection session is doing right now: video, focus, counts, elapsed time. */
 @Composable
-fun SessionCard(session: SessionSnapshot, modifier: Modifier = Modifier) {
-    val videoLine = session.video?.let {
-        stringResource(R.string.session_video, it.width, it.height, it.frameRate, it.configIndex)
-    } ?: stringResource(R.string.session_video_none)
-    // Raw 0x8008 mode string (e.g. VIDEO_FOCUS_PROJECTED_NO_INPUT_FOCUS): the
-    // arbitrated rows below are authoritative; this names the exact wire mode
-    // for debugging. Null until the first indication.
+fun SessionCard(
+    session: SessionSnapshot,
+    modifier: Modifier = Modifier,
+) {
+    val videoLine =
+        session.video?.let {
+            stringResource(R.string.session_video, it.width, it.height, it.frameRate, it.configIndex)
+        } ?: stringResource(R.string.session_video_none)
     val focusLine = session.focusMode ?: stringResource(R.string.session_focus_none)
-    val videoFocusLine = when (session.videoFocus) {
-        VideoFocus.PROJECTED -> stringResource(R.string.session_focus_projected)
-        VideoFocus.NATIVE -> stringResource(R.string.session_focus_native)
-        VideoFocus.NONE -> stringResource(R.string.session_focus_none)
-    }
+    val videoFocusLine =
+        when (session.videoFocus) {
+            VideoFocus.PROJECTED -> stringResource(R.string.session_focus_projected)
+            VideoFocus.NATIVE -> stringResource(R.string.session_focus_native)
+            VideoFocus.NONE -> stringResource(R.string.session_focus_none)
+        }
     Card(modifier.fillMaxWidth()) {
         Column {
-            SessionStatRow(stringResource(R.string.session_headline), videoLine)
+            SessionStatRow(
+                label = stringResource(R.string.session_headline),
+                value = videoLine,
+                isHeading = true,
+            )
             SessionStatRow(stringResource(R.string.session_focus), videoFocusLine)
             SessionStatRow(stringResource(R.string.session_focus_wire), focusLine)
             SessionStatRow(stringResource(R.string.session_audio_focus), session.audioFocus.describe())
             SessionStatRow(
                 stringResource(R.string.session_input_allowed),
                 stringResource(
-                    if (session.inputAllowed) R.string.session_input_allowed_yes
-                    else R.string.session_input_allowed_no,
+                    if (session.inputAllowed) {
+                        R.string.session_input_allowed_yes
+                    } else {
+                        R.string.session_input_allowed_no
+                    },
                 ),
             )
             SessionStatRow(
@@ -83,8 +90,11 @@ fun SessionCard(session: SessionSnapshot, modifier: Modifier = Modifier) {
             SessionStatRow(
                 stringResource(R.string.session_surface),
                 stringResource(
-                    if (session.surfaceValid) R.string.session_surface_valid
-                    else R.string.session_surface_invalid,
+                    if (session.surfaceValid) {
+                        R.string.session_surface_valid
+                    } else {
+                        R.string.session_surface_invalid
+                    },
                 ),
             )
             SessionElapsedRow(sessionStartedAt = session.sessionStartedAt)
@@ -114,29 +124,38 @@ fun SessionCard(session: SessionSnapshot, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun SessionStatRow(label: String, value: String) {
+private fun SessionStatRow(
+    label: String,
+    value: String,
+    isHeading: Boolean = false,
+) {
     ListItem(
+        modifier =
+            Modifier.semantics(mergeDescendants = true) {
+                if (isHeading) heading()
+            },
         headlineContent = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         supportingContent = { Text(value, maxLines = 2, overflow = TextOverflow.Ellipsis) },
     )
 }
 
 @Composable
-private fun AudioFocusState.describe(): String = when (this) {
-    AudioFocusState.AUDIO_FOCUS_STATE_GAIN -> stringResource(R.string.session_audio_focus_gain)
-    AudioFocusState.AUDIO_FOCUS_STATE_GAIN_TRANSIENT ->
-        stringResource(R.string.session_audio_focus_gain_transient)
-    AudioFocusState.AUDIO_FOCUS_STATE_GAIN_MEDIA_ONLY ->
-        stringResource(R.string.session_audio_focus_gain_media)
-    AudioFocusState.AUDIO_FOCUS_STATE_GAIN_TRANSIENT_GUIDANCE_ONLY ->
-        stringResource(R.string.session_audio_focus_gain_guidance)
-    AudioFocusState.AUDIO_FOCUS_STATE_LOSS -> stringResource(R.string.session_audio_focus_loss)
-    AudioFocusState.AUDIO_FOCUS_STATE_LOSS_TRANSIENT ->
-        stringResource(R.string.session_audio_focus_loss_transient)
-    AudioFocusState.AUDIO_FOCUS_STATE_LOSS_TRANSIENT_CAN_DUCK ->
-        stringResource(R.string.session_audio_focus_loss_duck)
-    else -> stringResource(R.string.session_audio_focus_none)
-}
+private fun AudioFocusState.describe(): String =
+    when (this) {
+        AudioFocusState.AUDIO_FOCUS_STATE_GAIN -> stringResource(R.string.session_audio_focus_gain)
+        AudioFocusState.AUDIO_FOCUS_STATE_GAIN_TRANSIENT ->
+            stringResource(R.string.session_audio_focus_gain_transient)
+        AudioFocusState.AUDIO_FOCUS_STATE_GAIN_MEDIA_ONLY ->
+            stringResource(R.string.session_audio_focus_gain_media)
+        AudioFocusState.AUDIO_FOCUS_STATE_GAIN_TRANSIENT_GUIDANCE_ONLY ->
+            stringResource(R.string.session_audio_focus_gain_guidance)
+        AudioFocusState.AUDIO_FOCUS_STATE_LOSS -> stringResource(R.string.session_audio_focus_loss)
+        AudioFocusState.AUDIO_FOCUS_STATE_LOSS_TRANSIENT ->
+            stringResource(R.string.session_audio_focus_loss_transient)
+        AudioFocusState.AUDIO_FOCUS_STATE_LOSS_TRANSIENT_CAN_DUCK ->
+            stringResource(R.string.session_audio_focus_loss_duck)
+        else -> stringResource(R.string.session_audio_focus_none)
+    }
 
 /**
  * What ch8 did this session: touch frames, keys and scrolls injected, plus
@@ -144,7 +163,12 @@ private fun AudioFocusState.describe(): String = when (this) {
  * the frame/ack counts above.
  */
 @Composable
-private fun InputRow(touches: Long, keys: Long, scrolls: Long, dropped: Long) {
+private fun InputRow(
+    touches: Long,
+    keys: Long,
+    scrolls: Long,
+    dropped: Long,
+) {
     SessionStatRow(
         stringResource(R.string.session_input_touches),
         stringResource(R.string.session_stat_value, touches),
@@ -167,8 +191,6 @@ private fun InputRow(touches: Long, keys: Long, scrolls: Long, dropped: Long) {
 
 /**
  * What the on-device media session is playing: track, artist, playback state.
- * Null until the session reports; kept after disconnect like the video line so
- * the last-known state stays visible between sessions.
  */
 @Composable
 private fun NowPlayingRow(nowPlaying: NowPlayingInfo?) {
@@ -181,10 +203,14 @@ private fun NowPlayingRow(nowPlaying: NowPlayingInfo?) {
     }
     val title = nowPlaying.title ?: stringResource(R.string.session_now_playing_unknown)
     val artist = nowPlaying.artist ?: stringResource(R.string.session_now_playing_unknown_artist)
-    val state = stringResource(
-        if (nowPlaying.playing) R.string.session_now_playing_playing
-        else R.string.session_now_playing_paused,
-    )
+    val state =
+        stringResource(
+            if (nowPlaying.playing) {
+                R.string.session_now_playing_playing
+            } else {
+                R.string.session_now_playing_paused
+            },
+        )
     SessionStatRow(
         stringResource(R.string.session_now_playing),
         stringResource(R.string.session_now_playing_value, title, artist, state),
@@ -193,10 +219,13 @@ private fun NowPlayingRow(nowPlaying: NowPlayingInfo?) {
 
 /**
  * What ch14 did this session: thread snapshots, message bodies, head-unit replies.
- * Counters reset per socket, like the frame/ack counts above.
  */
 @Composable
-private fun MessagingRow(threads: Long, messages: Long, replies: Long) {
+private fun MessagingRow(
+    threads: Long,
+    messages: Long,
+    replies: Long,
+) {
     SessionStatRow(
         stringResource(R.string.session_messaging_threads),
         stringResource(R.string.session_stat_value, threads),
@@ -213,8 +242,7 @@ private fun MessagingRow(threads: Long, messages: Long, replies: Long) {
 
 /**
  * GAL leaf expiry: quiet count while far out, escalating warnings at 90/30/7 days,
- * expired notice at zero. Thresholds live here next to the rows they drive so a
- * rotation of the warning policy is one edit.
+ * expired notice at zero.
  */
 @Composable
 private fun CredentialRow(daysLeft: Long?) {
@@ -225,42 +253,45 @@ private fun CredentialRow(daysLeft: Long?) {
         )
         return
     }
-    val text = when {
-        daysLeft < 0 -> stringResource(R.string.session_credential_expired)
-        daysLeft <= CRITICAL_DAYS -> pluralStringResource(
-            R.plurals.session_credential_critical,
-            daysLeft.coerceToQuantity(),
-            daysLeft,
-        )
-        daysLeft <= URGENT_DAYS -> pluralStringResource(
-            R.plurals.session_credential_urgent,
-            daysLeft.coerceToQuantity(),
-            daysLeft,
-        )
-        daysLeft <= WARNING_DAYS -> pluralStringResource(
-            R.plurals.session_credential_warning,
-            daysLeft.coerceToQuantity(),
-            daysLeft,
-        )
-        else -> pluralStringResource(
-            R.plurals.session_credential_days,
-            daysLeft.coerceToQuantity(),
-            daysLeft,
-        )
-    }
+    val text =
+        when {
+            daysLeft < 0 -> stringResource(R.string.session_credential_expired)
+            daysLeft <= CRITICAL_DAYS ->
+                pluralStringResource(
+                    R.plurals.session_credential_critical,
+                    daysLeft.coerceToQuantity(),
+                    daysLeft,
+                )
+            daysLeft <= URGENT_DAYS ->
+                pluralStringResource(
+                    R.plurals.session_credential_urgent,
+                    daysLeft.coerceToQuantity(),
+                    daysLeft,
+                )
+            daysLeft <= WARNING_DAYS ->
+                pluralStringResource(
+                    R.plurals.session_credential_warning,
+                    daysLeft.coerceToQuantity(),
+                    daysLeft,
+                )
+            else ->
+                pluralStringResource(
+                    R.plurals.session_credential_days,
+                    daysLeft.coerceToQuantity(),
+                    daysLeft,
+                )
+        }
     SessionStatRow(stringResource(R.string.session_credential), text)
 }
 
 /**
  * Live age of the last head-unit ack, recomposing each second from the wall-clock
- * timestamp; a dash while no ack has arrived. Reuses the session clock pattern so
- * only this row recomposes, not the whole card.
+ * timestamp; a dash while no ack has arrived.
  */
 @Composable
 private fun AckAgeRow(lastAckAt: Long?) {
     val now = rememberClock(1.seconds)
-    var tick by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    tick = now()
+    val tick = now()
     if (lastAckAt == null) {
         SessionStatRow(
             stringResource(R.string.session_ack_age),
@@ -278,20 +309,21 @@ private fun AckAgeRow(lastAckAt: Long?) {
 @Composable
 private fun formatAge(millis: Long): String {
     val clamped = millis.coerceAtLeast(0)
-    return if (clamped < 10_000) stringResource(R.string.session_ack_age_secs, clamped / 1_000.0)
-    else stringResource(R.string.session_ack_age_secs_whole, (clamped / 1_000).toInt())
+    return if (clamped < 10_000) {
+        stringResource(R.string.session_ack_age_secs, clamped / 1_000.0)
+    } else {
+        stringResource(R.string.session_ack_age_secs_whole, (clamped / 1_000).toInt())
+    }
 }
 
 /** Live mm:ss counter since the session became active; a dash when there is no session. */
 @Composable
 private fun SessionElapsedRow(sessionStartedAt: Long?) {
     val now = rememberClock(1.seconds)
-    var tick by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    // Invoke the clock getter inside the row that displays it, so only this row
-    // recomposes each second rather than the whole screen.
-    tick = now()
-    val elapsed = sessionStartedAt?.let { formatElapsed(tick - it) }
-        ?: stringResource(R.string.session_value_none)
+    val tick = now()
+    val elapsed =
+        sessionStartedAt?.let { formatElapsed(tick - it) }
+            ?: stringResource(R.string.session_value_none)
     SessionStatRow(stringResource(R.string.session_elapsed), elapsed)
 }
 
@@ -309,9 +341,4 @@ private const val URGENT_DAYS = 30L
 /** Days left at which the warning names renewal explicitly. */
 private const val CRITICAL_DAYS = 7L
 
-/**
- * Quantity for the day-count plurals. Count is always non-negative here (expiry
- * is handled above) and far below [Int.MAX_VALUE]; the clamp is belt-and-braces
- * against a raw `toInt` silently wrapping on absurd input.
- */
 private fun Long.coerceToQuantity(): Int = coerceIn(0, Int.MAX_VALUE.toLong()).toInt()

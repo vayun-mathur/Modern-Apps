@@ -254,41 +254,50 @@ class BugHuntRegressionTest {
         }
     }
 
-    @Test
-    fun `audio sink survives broken pipe IOException and upmixes mono PCM for stereo config`() {
-        // 1. Stereo upmix verification against a closed connection (drops sends cleanly, counts bytes).
-        val closedConn = openConnection(NoOpTransport()).also { it.close() }
-        val stereoService = GalServiceProto.newBuilder()
+    private fun stereoMediaService(): GalServiceProto =
+        GalServiceProto
+            .newBuilder()
             .setId(AudioSinkRole.MEDIA.serviceId)
             .setMediaSink(
-                MediaSinkService.newBuilder()
+                MediaSinkService
+                    .newBuilder()
                     .setAvailableType(MediaCodecType.MEDIA_CODEC_AUDIO_PCM)
                     .addAudioConfigs(
-                        AudioConfiguration.newBuilder()
+                        AudioConfiguration
+                            .newBuilder()
                             .setSamplingRate(48_000)
                             .setNumberOfBits(16)
                             .setNumberOfChannels(2)
                             .build(),
                     ).build(),
             ).build()
-        val focus = FocusArbitration().apply {
+
+    private fun projectedAudioGainFocus(): FocusArbitration =
+        FocusArbitration().apply {
             onVideoFocus(VideoFocusMode.VIDEO_FOCUS_PROJECTED)
             onAudioFocus(AudioFocusState.AUDIO_FOCUS_STATE_GAIN)
         }
+
+    @Test
+    fun `audio sink upmixes mono PCM for stereo config`() {
+        val closedConn = openConnection(NoOpTransport()).also { it.close() }
+        val stereoService = stereoMediaService()
+        val focus = projectedAudioGainFocus()
         val sentSizes = mutableListOf<Long>()
         val sentLatch = CountDownLatch(1)
-        val stereoChannel = AudioSinkChannel(
-            role = AudioSinkRole.MEDIA,
-            service = stereoService,
-            connection = closedConn,
-            focus = { focus },
-            onEvent = { e ->
-                if (e is AudioEvent.FramesSent) {
-                    sentSizes += e.bytes
-                    sentLatch.countDown()
-                }
-            },
-        )
+        val stereoChannel =
+            AudioSinkChannel(
+                role = AudioSinkRole.MEDIA,
+                service = stereoService,
+                connection = closedConn,
+                focus = { focus },
+                onEvent = { e ->
+                    if (e is AudioEvent.FramesSent) {
+                        sentSizes += e.bytes
+                        sentLatch.countDown()
+                    }
+                },
+            )
         stereoChannel.requestSetup()
         stereoChannel.onMessage(
             AudioSinkRole.MEDIA.serviceId,
@@ -300,34 +309,43 @@ class BugHuntRegressionTest {
         assertTrue(sentLatch.await(5, TimeUnit.SECONDS))
         assertEquals(listOf(208L), sentSizes)
         stereoChannel.release()
+    }
 
-        // 2. Write failure during streaming must not crash the audio HandlerThread.
+    @Test
+    fun `audio sink survives broken pipe IOException during streaming`() {
+        val stereoService = stereoMediaService()
+        val focus = projectedAudioGainFocus()
         val throwingConn = openConnection(ThrowingWriteTransport())
         try {
             val crashed = AtomicBoolean(false)
-            val errChannel = AudioSinkChannel(
-                role = AudioSinkRole.SYSTEM,
-                service = stereoService,
-                connection = throwingConn,
-                focus = { focus },
-            )
-            // Start the audio thread and put the sink in STARTED state directly, then
-            // let feedPcm invoke connection.send() against the failing connection.
-            AudioSinkChannel::class.java.getDeclaredMethod("startAudioThread")
-                .apply { isAccessible = true }.invoke(errChannel)
-            AudioSinkChannel::class.java.getDeclaredField("selected")
+            val errChannel =
+                AudioSinkChannel(
+                    role = AudioSinkRole.SYSTEM,
+                    service = stereoService,
+                    connection = throwingConn,
+                    focus = { focus },
+                )
+            AudioSinkChannel::class.java
+                .getDeclaredMethod("startAudioThread")
+                .apply { isAccessible = true }
+                .invoke(errChannel)
+            AudioSinkChannel::class.java
+                .getDeclaredField("selected")
                 .apply { isAccessible = true }
                 .set(errChannel, com.vayunmathur.auto.protocol.AudioCodec.selectConfig(stereoService))
-            AudioSinkChannel::class.java.getDeclaredField("state")
+            AudioSinkChannel::class.java
+                .getDeclaredField("state")
                 .apply { isAccessible = true }
                 .set(errChannel, com.vayunmathur.auto.platform.AudioSinkState.STARTED)
-            val threadField = AudioSinkChannel::class.java.getDeclaredField("thread").apply {
-                isAccessible = true
-            }
+            val threadField =
+                AudioSinkChannel::class.java.getDeclaredField("thread").apply {
+                    isAccessible = true
+                }
             val audioThread = threadField.get(errChannel) as HandlerThread
-            audioThread.uncaughtExceptionHandler = Thread.UncaughtExceptionHandler { _, _ ->
-                crashed.set(true)
-            }
+            audioThread.uncaughtExceptionHandler =
+                Thread.UncaughtExceptionHandler { _, _ ->
+                    crashed.set(true)
+                }
             val done = CountDownLatch(1)
             errChannel.feedPcm(ByteArray(100) { 2 }, 48_000)
             Handler(audioThread.looper).post { done.countDown() }

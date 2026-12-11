@@ -51,14 +51,17 @@ class VideoEncoder(
 
         val created = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
         var createdSurface: Surface? = null
+        var started = false
         try {
             created.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
             createdSurface = created.createInputSurface()
             created.start()
-        } catch (t: Throwable) {
-            runCatching { createdSurface?.release() }
-            runCatching { created.release() }
-            throw t
+            started = true
+        } finally {
+            if (!started) {
+                runCatching { createdSurface?.release() }
+                runCatching { created.release() }
+            }
         }
         surface = createdSurface
         codec = created

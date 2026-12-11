@@ -598,23 +598,27 @@ class CarDisplay(
         }
         val lifecycle = CarDisplayLifecycle()
         carLifecycle = lifecycle
-        return try {
-            CarPresentation(
-                context,
-                display,
-            ).also { shown ->
-                shown.setInnerPhoneStatusSource(initialPhoneStatusSource ?: { phoneStatusSource?.invoke() })
-                shown.show()
-                shown.window?.decorView?.let { decor ->
-                    decor.setViewTreeLifecycleOwner(lifecycle)
-                    decor.setViewTreeViewModelStoreOwner(lifecycle)
-                    decor.setViewTreeSavedStateRegistryOwner(lifecycle)
+        var built: CarPresentation? = null
+        try {
+            built =
+                CarPresentation(
+                    context,
+                    display,
+                ).also { shown ->
+                    shown.setInnerPhoneStatusSource(initialPhoneStatusSource ?: { phoneStatusSource?.invoke() })
+                    shown.show()
+                    shown.window?.decorView?.let { decor ->
+                        decor.setViewTreeLifecycleOwner(lifecycle)
+                        decor.setViewTreeViewModelStoreOwner(lifecycle)
+                        decor.setViewTreeSavedStateRegistryOwner(lifecycle)
+                    }
+                    lifecycle.moveToResumed()
                 }
-                lifecycle.moveToResumed()
+            return built
+        } finally {
+            if (built == null) {
+                tearDownLifecycle()
             }
-        } catch (t: Throwable) {
-            tearDownLifecycle()
-            throw t
         }
     }
 
@@ -641,11 +645,19 @@ class CarDisplay(
          * absent, preserving the private-by-default intent; the [Presentation]
          * owned by this app renders fine without it.
          */
-        fun trustedDisplayFlag(): Int = try {
-            DisplayManager::class.java.getField("VIRTUAL_DISPLAY_FLAG_TRUSTED").getInt(null)
-        } catch (_: Exception) {
-            0
-        }
+        fun trustedDisplayFlag(): Int =
+            try {
+                DisplayManager::class.java.getField("VIRTUAL_DISPLAY_FLAG_TRUSTED").getInt(null)
+            } catch (e: NoSuchFieldException) {
+                Log.dev(TAG, "VIRTUAL_DISPLAY_FLAG_TRUSTED unavailable on this API level: ${e.message}")
+                0
+            } catch (e: IllegalAccessException) {
+                Log.dev(TAG, "VIRTUAL_DISPLAY_FLAG_TRUSTED inaccessible: ${e.message}")
+                0
+            } catch (e: SecurityException) {
+                Log.dev(TAG, "VIRTUAL_DISPLAY_FLAG_TRUSTED denied: ${e.message}")
+                0
+            }
 
         /**
          * Dev-build validity dump of the virtual display for the Phase 0 probe:

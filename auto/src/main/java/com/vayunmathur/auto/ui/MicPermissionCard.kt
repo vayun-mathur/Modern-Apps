@@ -3,17 +3,21 @@ package com.vayunmathur.auto.ui
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -34,34 +38,34 @@ import com.vayunmathur.library.ui.rememberPermissionRequest
  * The mic channel itself needs no permission -- chunks are acked and counted
  * regardless -- but retaining a turn for transcription does. Without the
  * grant the head unit still sees a live endpoint while the phone keeps
- * nothing ([MicSourceChannel] fail-closed). Denials report on the shared
- * snackbar host -- never a Toast.
+ * nothing (`MicSourceChannel` fail-closed).
  */
 @Composable
 fun MicPermissionCard(modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    var granted by remember {
+    var granted by rememberSaveable {
         mutableStateOf(
             ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
                 PackageManager.PERMISSION_GRANTED,
         )
     }
-    // Shared helper: a permanently denied request opens app settings instead of
-    // dead-ending (the raw RequestPermission contract returned denied silently).
-    val requestMicPermission = rememberPermissionRequest(
-        Manifest.permission.RECORD_AUDIO,
-    ) { granted = it }
+    val requestMicPermission =
+        rememberPermissionRequest(
+            Manifest.permission.RECORD_AUDIO,
+        ) { granted = it }
     // A grant made in Settings produces no result callback, so re-probe on resume.
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                granted = ContextCompat.checkSelfPermission(
-                    context,
-                    Manifest.permission.RECORD_AUDIO,
-                ) == PackageManager.PERMISSION_GRANTED
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) {
+                    granted =
+                        ContextCompat.checkSelfPermission(
+                            context,
+                            Manifest.permission.RECORD_AUDIO,
+                        ) == PackageManager.PERMISSION_GRANTED
+                }
             }
-        }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
@@ -79,16 +83,23 @@ fun MicPermissionCard(modifier: Modifier = Modifier) {
                     supportingContent = {
                         Text(
                             stringResource(
-                                if (granted) R.string.mic_permission_granted
-                                else R.string.mic_permission_missing,
+                                if (granted) {
+                                    R.string.mic_permission_granted
+                                } else {
+                                    R.string.mic_permission_missing
+                                },
                             ),
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                         )
                     },
                     trailingContent = {
                         if (!granted) {
-                            Button(onClick = requestMicPermission) {
+                            Button(
+                                onClick = requestMicPermission,
+                                modifier = Modifier.defaultMinSize(minHeight = 48.dp),
+                            ) {
                                 Text(stringResource(R.string.mic_allow))
                             }
                         }

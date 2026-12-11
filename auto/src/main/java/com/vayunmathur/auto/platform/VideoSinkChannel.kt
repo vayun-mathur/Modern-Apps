@@ -266,14 +266,51 @@ class VideoSinkChannel(
         // Prefer a 30fps entry when the head unit offers one: several HUs
         // advertise 60 but only ack ~30, and the negotiated rate caps the frame
         // invalidator below. A non-positive entry falls back to 30.
-        val frameRate = negotiateFrameRate(config)
-        val density = config?.density?.takeIf { it > 0 } ?: DEFAULT_DENSITY
+        val frameRate = negotiateFrameRate(config).coerceIn(MIN_SANE_FPS, MAX_SANE_FPS)
+        val density =
+            config?.density
+                ?.takeIf { it > 0 }
+                ?.coerceIn(MIN_DENSITY, MAX_DENSITY)
+                ?: DEFAULT_DENSITY
 
         Log.status(TAG, "starting video ${width}x$height @${frameRate} dpi $density")
         onEvent(VideoEvent.Setup(VideoInfo(width, height, frameRate, configurationIndex)))
+        releasePreviousRenderPair()
 
-        // Clean up any prior render pair on the main thread so vsync callbacks
-        // are removed before stopping the old MediaCodec.
+        if (released) return
+        sessionId = 0
+        firstFrameSent = false
+        val encoder = VideoEncoder(width, height, frameRate, onFrame = ::sendFrame)
+        encoder.start()
+
+        val surface = checkNotNull(encoder.surface) { "encoder produced no input surface" }
+        val trusted =
+            DisplayRoutePolicy.routeFor(
+                holdsProjectionRole = MaosRoleStatus.isProjectionRoleHeld(context),
+            ) == DisplayRouteKind.TRUSTED
+        val carDisplay = startDisplayPair(width, height, density, frameRate, trusted, surface, encoder)
+        this.encoder = encoder
+        display = carDisplay
+        activeDisplaySize = width to height
+        dumpSurfaces(width, height, density, surface)
+        onEvent(VideoEvent.SurfaceChanged(valid = true))
+        mainHandler.post { startVsyncDrain(frameRate) }
+
+        connection.send(
+            channelId,
+            GalMessage.Media.START_REQUEST,
+            MediaStartRequest
+                .newBuilder()
+                .setSessionId(sessionId)
+                .setConfigurationIndex(configurationIndex)
+                .build()
+                .toByteArray(),
+        )
+        streamStarted = true
+        sendUpdateUiConfig()
+    }
+
+    private fun releasePreviousRenderPair() {
         val prevDisplay = display
         val prevEncoder = encoder
         display = null
@@ -288,58 +325,31 @@ class VideoSinkChannel(
                 prevEncoder?.stop()
             }
         }
+    }
 
-        if (released) return
-        sessionId = 0
-        firstFrameSent = false
-        val encoder = VideoEncoder(width, height, frameRate, onFrame = ::sendFrame)
-        encoder.start()
-
-        val surface = checkNotNull(encoder.surface) { "encoder produced no input surface" }
-        // Phase 9 display route: trusted only with the MAOS role (private otherwise),
-        // so the loopback path keeps working permission-free on stock phones.
-        val trusted = DisplayRoutePolicy.routeFor(
-            holdsProjectionRole = MaosRoleStatus.isProjectionRoleHeld(context),
-        ) == DisplayRouteKind.TRUSTED
+    private fun startDisplayPair(
+        width: Int,
+        height: Int,
+        density: Int,
+        frameRate: Int,
+        trusted: Boolean,
+        surface: Surface,
+        encoder: VideoEncoder,
+    ): CarDisplay {
         val carDisplay = CarDisplay(context, width, height, density, trusted = trusted)
+        var displayStarted = false
         try {
             wiring.applyInitial(carDisplay)
             carDisplay.show(surface)
             carDisplay.startFrameInvalidation(frameRate)
-        } catch (t: Throwable) {
-            runCatching { carDisplay.release() }
-            runCatching { encoder.stop() }
-            throw t
+            displayStarted = true
+        } finally {
+            if (!displayStarted) {
+                runCatching { carDisplay.release() }
+                runCatching { encoder.stop() }
+            }
         }
-        this.encoder = encoder
-        display = carDisplay
-        activeDisplaySize = width to height
-        // The render pair is up: a private virtual display compositing straight into
-        // the encoder's input surface. Validity dump for the Phase 0 probe.
-        dumpSurfaces(width, height, density, surface)
-        onEvent(VideoEvent.SurfaceChanged(valid = true))
-        // The negotiated rate caps the drain, not the wire: Choreographer fires at
-        // the display's vsync (usually 60Hz) and each tick drains whatever the
-        // encoder produced, so a 30fps config sends every other vsync while a
-        // 60fps config sends every one.
-        mainHandler.post { startVsyncDrain(frameRate) }
-
-        // Step 4.
-        connection.send(
-            channelId,
-            GalMessage.Media.START_REQUEST,
-            MediaStartRequest.newBuilder()
-                .setSessionId(sessionId)
-                .setConfigurationIndex(configurationIndex)
-                .build()
-                .toByteArray(),
-        )
-        streamStarted = true
-        // The stream is live: tell the head unit the UI config it should
-        // render into (0x800A). The xop interior is unrecovered, so the honest
-        // empty envelope goes out (see VideoCodec); a stub that answers nothing
-        // is observed in onMessage and ignored, never fatal.
-        sendUpdateUiConfig()
+        return carDisplay
     }
 
     /**
@@ -417,6 +427,13 @@ class VideoSinkChannel(
                 latencyUs = latencyUs,
             ),
         )
+        if (info.size !in 1..MAX_VIDEO_FRAME_BYTES || buffer.remaining() < info.size) {
+            Log.status(
+                TAG,
+                "dropping out-of-bounds video frame size=${info.size} remaining=${buffer.remaining()}",
+            )
+            return
+        }
         val bytes = ByteArray(info.size)
         buffer.get(bytes)
         // Timestamped form: an 8-byte microsecond timestamp then the access unit. Codec
@@ -576,6 +593,10 @@ class VideoSinkChannel(
          * and acks far faster), so the stream forces 30 instead.
          */
         const val MIN_SANE_FPS = 15
+        const val MAX_SANE_FPS = 60
+        const val MIN_DENSITY = 120
+        const val MAX_DENSITY = 640
+        const val MAX_VIDEO_FRAME_BYTES = 2 * 1024 * 1024
     }
 }
 

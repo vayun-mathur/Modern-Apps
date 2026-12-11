@@ -3,23 +3,21 @@ package com.vayunmathur.auto.platform
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import com.vayunmathur.library.log.Log
+import com.vayunmathur.auto.intents.AutoEntryIntents
 import com.vayunmathur.auto.service.ProjectionService
+import com.vayunmathur.library.log.Log
 
 /**
- * Wireless-startup broadcast receiver, mirroring gearhead's
- * `WirelessStartupReceiver`: the platform announcing a wireless head unit
- * starts the setup chain without the app being open.
- *
- * Funnels into the `BT_START` chain (`CarStartupService`), which owns the
- * trigger decision (CDM association vs tap stand-in). Never starts the
- * connector directly: the chain is the single entry point, so boot, HU
- * startup and wireless announcements cannot race three different bring-ups.
+ * Wireless-startup broadcast receiver: enters the `BT_START` chain
+ * ([CarStartupService]) when the platform announces a wireless head unit.
+ * Guarded in the manifest by `START_PROJECTION_CHAIN`.
  */
 class WirelessStartupReceiver : BroadcastReceiver() {
-
-    override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != ACTION_WIRELESS_STARTUP) return
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
+        if (!AutoEntryIntents.isValidWirelessStartupBroadcast(intent)) return
         Log.status(TAG, "wireless startup announced; entering the BT_START chain")
         // CarStartupService is not a foreground service; never call startForegroundService
         // on it (that triggers ForegroundServiceDidNotStartInTimeException).

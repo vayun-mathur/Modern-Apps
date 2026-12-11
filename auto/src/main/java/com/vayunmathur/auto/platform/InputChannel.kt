@@ -58,9 +58,12 @@ class InputChannel(
 ) {
     val channelId: Int get() = service.id
 
-    /** Head-unit touchscreen size, or the DHU default when undiscovered. */
+    /** Head-unit touchscreen size, or the DHU default when undiscovered or non-positive. */
     private val huSize: Pair<Int, Int> =
-        service.inputSource.touchscreenList.firstOrNull()?.let { it.width to it.height }
+        service.inputSource.touchscreenList
+            .firstOrNull()
+            ?.takeIf { it.width > 0 && it.height > 0 }
+            ?.let { it.width to it.height }
             ?: (InputCodec.DEFAULT_HU_WIDTH to InputCodec.DEFAULT_HU_HEIGHT)
 
     /**
@@ -191,10 +194,10 @@ class InputChannel(
         displayWidth: Int,
         displayHeight: Int,
     ) {
-        events.touches.forEach { touch ->
+        events.touches.take(MAX_EVENTS_PER_REPORT).forEach { touch ->
             val scaled = ScaledTouch(
                 action = touch.action.number,
-                pointers = touch.pointers.map {
+                pointers = touch.pointers.take(MAX_TOUCH_POINTERS).map {
                     InputCodec.scalePointer(
                         it,
                         huWidth = huSize.first,
@@ -213,7 +216,7 @@ class InputChannel(
     }
 
     private fun injectKeys(events: InputEvents) {
-        events.keys.forEach { key ->
+        events.keys.take(MAX_EVENTS_PER_REPORT).forEach { key ->
             // Volume keys are consumed, never injected: gearhead's car home
             // swallows KEYCODE_VOLUME_UP/DOWN (its dispatchKeyEvent returns
             // true for 24/25) because the head unit owns its speaker volume.
@@ -230,7 +233,7 @@ class InputChannel(
     private fun injectAbsolutes(events: InputEvents) {
         // Tap-as-select rides the absolute section: keycode 65541, value 1
         // presses DPAD_CENTER and anything else releases it (`jar.java`).
-        events.absolutes.forEach { (keycode, value) ->
+        events.absolutes.take(MAX_EVENTS_PER_REPORT).forEach { (keycode, value) ->
             if (keycode == InputCodec.TAP_SELECT_KEYCODE) {
                 val key = InputKey(InputCodec.KEYCODE_DPAD_CENTER, value == TAP_PRESS_VALUE)
                 if (keySink(key)) {
@@ -244,7 +247,7 @@ class InputChannel(
     }
 
     private fun injectScrolls(events: InputEvents) {
-        events.scrolls.forEach { (_, delta) ->
+        events.scrolls.take(MAX_EVENTS_PER_REPORT).forEach { (_, delta) ->
             if (scrollSink(delta)) {
                 onEvent(InputEvent.Scroll(delta))
                 sendInjectFeedback()
@@ -267,6 +270,12 @@ class InputChannel(
 
         /** Binding status when the head unit's answer fails to parse. */
         const val BINDING_UNKNOWN_STATUS = -1
+
+        /** Upper bound on events processed from a single untrusted head-unit report. */
+        const val MAX_EVENTS_PER_REPORT = 64
+
+        /** Upper bound on pointers in a single touch frame (matches Android MotionEvent). */
+        const val MAX_TOUCH_POINTERS = 16
 
         private fun InputEvents.describe(): String =
             "input report (${touches.size} touch, ${keys.size} keys, " +

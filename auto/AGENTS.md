@@ -4,9 +4,9 @@
 
 _Install: ./install auto (dev by default)._
 - Gradle: :auto / dir: auto/
-- Package roots present: ui, platform, network, service, notifications, telephony
+- Package roots present: data, domain, intents, network, notifications, platform, service, telephony, ui
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
-- Deps: :auto:protocol (`:library:carhost` only if the build file says so — verify before adding)
+- Deps: :auto:protocol, :library:carhost
 - Metadata: metadata_data/auto.md (present)
 - Rust: no / screenshotTest: yes (phone home-status/pairing/pinned-apps previews + car launcher-home/hosted-app previews in `ui/MetadataPreviews.kt`)
 
@@ -28,6 +28,12 @@ _Install: ./install auto (dev by default)._
 - com/vayunmathur/auto/MainActivity.kt
 - com/vayunmathur/auto/Navigation.kt
 - com/vayunmathur/auto/Route.kt — Loading + phone Home/Pairing/PinnedApps + car LauncherHome/App(appId) (car stack synced from CarLauncherState.selectedApp)
+### data/ + domain/ — preferences and pin-picker state
+- com/vayunmathur/auto/data/AutoPrefs.kt — sole DataStore/SharedPreferences owner with corruption recovery and fail-closed defaults
+- com/vayunmathur/auto/data/PinnedAppsPrefs.kt — atomic car-dock pin ordering backed by `AutoPrefs`
+- com/vayunmathur/auto/domain/PinnedAppsViewModel.kt — off-main car-app discovery and pin-picker state
+### intents/ — validated exported IPC and host-launch contracts
+- com/vayunmathur/auto/intents/AutoEntryIntents.kt — validated contracts for `MainActivity`, `BootReceiver`, startup chain services/receivers, `DeepLinkResolverActivity`, Bluetooth MAC sanitization, and `ICarHost.startCarApp`
 ### network/ — head-unit transports
 - com/vayunmathur/auto/network/HeadUnitServer.kt
 - com/vayunmathur/auto/network/TransportIntake.kt

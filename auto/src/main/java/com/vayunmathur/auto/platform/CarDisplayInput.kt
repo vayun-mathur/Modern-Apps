@@ -1,6 +1,8 @@
 package com.vayunmathur.auto.platform
 
 import android.os.Handler
+import android.os.SystemClock
+import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
@@ -25,16 +27,18 @@ internal class CarDisplayInput(
      * Injects one head-unit touch frame into the car UI. Safe from any thread.
      *
      * [pointers] are display pixels (what ch8 scales to): (x, y, pointer id).
-     * [action] is the `MotionEvent` action verbatim -- the head unit numbers
-     * touch actions exactly as `MotionEvent` does -- with the pointer index
-     * for POINTER_DOWN/UP shifted in at build time. Posts to the main thread
-     * because views may only be touched there; order is preserved (one FIFO
-     * queue, posted in arrival order), so down/move/up stay a gesture. Returns
-     * false when the presentation is not up yet.
+     * Bounded to [MAX_POINTERS], deduplicated by pointer id, and filtered to
+     * finite coordinates so malformed head-unit frames cannot crash
+     * [MotionEvent.obtain].
      */
-    fun injectTouch(action: Int, pointers: List<Triple<Float, Float, Int>>, actionIndex: Int): Boolean {
-        if (pointers.isEmpty() || decorView() == null) return false
-        mainHandler.post { dispatchTouch(action, pointers, actionIndex) }
+    fun injectTouch(
+        action: Int,
+        pointers: List<Triple<Float, Float, Int>>,
+        actionIndex: Int,
+    ): Boolean {
+        val sanitized = sanitizePointers(pointers)
+        if (sanitized.isEmpty() || decorView() == null) return false
+        mainHandler.post { dispatchTouch(action, sanitized, actionIndex) }
         return true
     }
 
@@ -42,13 +46,17 @@ internal class CarDisplayInput(
      * Injects one head-unit key press or release. Safe from any thread; the
      * dispatch hops to main like [injectTouch]. Returns false with no UI up.
      */
-    fun injectKey(keycode: Int, down: Boolean): Boolean {
+    fun injectKey(
+        keycode: Int,
+        down: Boolean,
+    ): Boolean {
         val view = decorView() ?: return false
         mainHandler.post {
-            val event = KeyEvent(
-                if (down) KeyEvent.ACTION_DOWN else KeyEvent.ACTION_UP,
-                keycode,
-            )
+            val event =
+                KeyEvent(
+                    if (down) KeyEvent.ACTION_DOWN else KeyEvent.ACTION_UP,
+                    keycode,
+                )
             view.dispatchKeyEvent(event)
         }
         return true
@@ -61,21 +69,30 @@ internal class CarDisplayInput(
     fun injectScroll(delta: Int): Boolean {
         val view = decorView() ?: return false
         mainHandler.post {
-            val now = android.os.SystemClock.uptimeMillis()
-            val coords = MotionEvent.PointerCoords().apply {
-                x = view.width / 2f
-                y = view.height / 2f
-                setAxisValue(MotionEvent.AXIS_VSCROLL, delta.toFloat())
-            }
-            val event = MotionEvent.obtain(
-                now, now,
-                MotionEvent.ACTION_SCROLL,
-                SINGLE_POINTER,
-                arrayOf(MotionEvent.PointerProperties().apply { id = 0 }),
-                arrayOf(coords),
-                0, 0, 1f, 1f, 0, 0,
-                android.view.InputDevice.SOURCE_MOUSE, 0,
-            )
+            val now = SystemClock.uptimeMillis()
+            val coords =
+                MotionEvent.PointerCoords().apply {
+                    x = view.width / 2f
+                    y = view.height / 2f
+                    setAxisValue(MotionEvent.AXIS_VSCROLL, delta.toFloat())
+                }
+            val event =
+                MotionEvent.obtain(
+                    now,
+                    now,
+                    MotionEvent.ACTION_SCROLL,
+                    SINGLE_POINTER,
+                    arrayOf(MotionEvent.PointerProperties().apply { id = 0 }),
+                    arrayOf(coords),
+                    0,
+                    0,
+                    1f,
+                    1f,
+                    0,
+                    0,
+                    InputDevice.SOURCE_MOUSE,
+                    0,
+                )
             // ACTION_SCROLL is a generic motion event (not a touch event):
             // Android/Compose views handle it in dispatchGenericMotionEvent.
             try {
@@ -93,11 +110,12 @@ internal class CarDisplayInput(
      * [x] and [y] are display pixels (what ch8 scales to), compared against the
      * card's on-screen bounds on the virtual display. Returns whether the tap
      * hit the card; a hit posts the toggle to the main thread because views may
-     * only be touched there. Called from [dispatchTouch] for single-pointer
-     * DOWN inside the card bounds -- previously zero callers, now the card-tap
-     * path for ch8 touch.
+     * only be touched there.
      */
-    fun handleCarTap(x: Float, y: Float): Boolean {
+    fun handleCarTap(
+        x: Float,
+        y: Float,
+    ): Boolean {
         val bounds = cardBounds() ?: return false
         if (!bounds.contains(x, y)) return false
         mainHandler.post { onCardTap() }
@@ -121,68 +139,110 @@ internal class CarDisplayInput(
     ) {
         if (pointers.isEmpty()) return
         val view = decorView() ?: return
-        // A tap on the now-playing card toggles playback directly: the tap
-        // coordinates are display pixels and the card bounds are too, so a
-        // DOWN inside them is an unambiguous card hit. Other gestures (and
-        // taps elsewhere) still dispatch normally so app tiles stay tappable.
+        if (tryConsumeCardTap(action, pointers)) return
+        val event = buildTouchEvent(action, pointers, actionIndex)
+        try {
+            view.dispatchTouchEvent(event)
+        } finally {
+            event.recycle()
+        }
+        if (isGestureEnd(action)) {
+            gestureDownTime = 0
+        }
+    }
+
+    private fun tryConsumeCardTap(
+        action: Int,
+        pointers: List<Triple<Float, Float, Int>>,
+    ): Boolean {
         if (action == MotionEvent.ACTION_DOWN) {
             cardTapConsumed = false
             if (pointers.size == SINGLE_POINTER) {
                 val (x, y, _) = pointers[0]
                 if (handleCarTap(x, y)) {
                     cardTapConsumed = true
-                    return
+                    return true
                 }
             }
-        } else if (cardTapConsumed) {
-            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-                cardTapConsumed = false
-            }
-            return
+            return false
         }
-        val now = android.os.SystemClock.uptimeMillis()
-        val downTime = if (action == MotionEvent.ACTION_DOWN || gestureDownTime == 0L) {
-            gestureDownTime = now
-            now
-        } else {
-            gestureDownTime
+        if (!cardTapConsumed) return false
+        if (isGestureEnd(action)) {
+            cardTapConsumed = false
         }
-        val fullAction = when (action) {
-            MotionEvent.ACTION_POINTER_DOWN,
-            MotionEvent.ACTION_POINTER_UP,
-            -> action or (actionIndex.coerceIn(0, pointers.size - 1) shl
-                MotionEvent.ACTION_POINTER_INDEX_SHIFT)
-            else -> action
-        }
-        val props = pointers.map { (_, _, id) ->
-            MotionEvent.PointerProperties().apply { this.id = id }
-        }.toTypedArray()
-        val coords = pointers.map { (x, y, _) ->
-            MotionEvent.PointerCoords().apply {
-                this.x = x
-                this.y = y
-                pressure = 1f
-            }
-        }.toTypedArray()
-        val event = MotionEvent.obtain(
-            downTime, now, fullAction, pointers.size, props, coords,
-            0, 0, 1f, 1f, 0, 0,
-            android.view.InputDevice.SOURCE_TOUCHSCREEN, 0,
-        )
-        try {
-            view.dispatchTouchEvent(event)
-        } finally {
-            event.recycle()
-        }
-        if (action == MotionEvent.ACTION_UP ||
-            action == MotionEvent.ACTION_CANCEL
-        ) {
-            gestureDownTime = 0
-        }
+        return true
     }
+
+    private fun buildTouchEvent(
+        action: Int,
+        pointers: List<Triple<Float, Float, Int>>,
+        actionIndex: Int,
+    ): MotionEvent {
+        val now = SystemClock.uptimeMillis()
+        val downTime =
+            if (action == MotionEvent.ACTION_DOWN || gestureDownTime == 0L) {
+                gestureDownTime = now
+                now
+            } else {
+                gestureDownTime
+            }
+        val fullAction =
+            when (action) {
+                MotionEvent.ACTION_POINTER_DOWN,
+                MotionEvent.ACTION_POINTER_UP,
+                ->
+                    action or
+                        (actionIndex.coerceIn(0, pointers.size - 1) shl MotionEvent.ACTION_POINTER_INDEX_SHIFT)
+                else -> action
+            }
+        val props =
+            pointers
+                .map { (_, _, id) ->
+                    MotionEvent.PointerProperties().apply { this.id = id }
+                }.toTypedArray()
+        val coords =
+            pointers
+                .map { (x, y, _) ->
+                    MotionEvent.PointerCoords().apply {
+                        this.x = x
+                        this.y = y
+                        pressure = 1f
+                    }
+                }.toTypedArray()
+        return MotionEvent.obtain(
+            downTime,
+            now,
+            fullAction,
+            pointers.size,
+            props,
+            coords,
+            0,
+            0,
+            1f,
+            1f,
+            0,
+            0,
+            InputDevice.SOURCE_TOUCHSCREEN,
+            0,
+        )
+    }
+
+    private fun sanitizePointers(pointers: List<Triple<Float, Float, Int>>): List<Triple<Float, Float, Int>> =
+        pointers
+            .asSequence()
+            .filter { (x, y, id) -> x.isFinite() && y.isFinite() && id >= 0 }
+            .distinctBy { (_, _, id) -> id }
+            .take(MAX_POINTERS)
+            .toList()
+
+    private fun isGestureEnd(action: Int): Boolean =
+        action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL
 
     private companion object {
         /** Pointer count of a single-finger gesture (tap, scroll tick). */
         const val SINGLE_POINTER = 1
+
+        /** Upper bound matching Android's MotionEvent pointer limit. */
+        const val MAX_POINTERS = 16
     }
 }

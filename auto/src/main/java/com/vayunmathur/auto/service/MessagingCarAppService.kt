@@ -103,25 +103,26 @@ class MessagingCarAppService(
      * count, never a crash.
      */
     private fun sendReply(threadId: String, text: String) {
+        val boundedText = text.take(MAX_REPLY_CHARS)
         val route = synchronized(lock) { routes[threadId] }
         val intent = route?.replyIntent
         val remoteInput = route?.remoteInput
         if (intent == null || remoteInput == null) {
             Log.status(TAG, "reply for $threadId with no app route; dropping")
             onEvent(MessagingEvent.ReplyFailed(threadId, "no-route"))
-            onReply(threadId, text)
+            onReply(threadId, boundedText)
             return
         }
         val appContext = context() ?: run {
             Log.status(TAG, "reply for $threadId with no context; dropping")
             onEvent(MessagingEvent.ReplyFailed(threadId, "no-context"))
-            onReply(threadId, text)
+            onReply(threadId, boundedText)
             return
         }
         runCatching {
             val fillIn = android.content.Intent()
             val results = android.os.Bundle()
-            results.putCharSequence(remoteInput.resultKey, text)
+            results.putCharSequence(remoteInput.resultKey, boundedText)
             RemoteInput.addResultsToIntent(arrayOf(remoteInput), fillIn, results)
             intent.send(appContext, 0, fillIn)
         }
@@ -133,7 +134,7 @@ class MessagingCarAppService(
                 Log.status(TAG, "reply for $threadId failed to send", it)
                 onEvent(MessagingEvent.ReplyFailed(threadId, "send-failed"))
             }
-        onReply(threadId, text)
+        onReply(threadId, boundedText)
     }
 
     /** Fires the thread's mark-read intent, if the app advertised one. */
@@ -154,8 +155,17 @@ class MessagingCarAppService(
     ) {
         val threadList = synchronized(lock) {
             if (!open) return
+            threads.remove(thread.threadId)
             threads[thread.threadId] = thread
-            if (route != null) routes[route.threadId] = route
+            if (route != null) {
+                routes.remove(route.threadId)
+                routes[route.threadId] = route
+            }
+            while (threads.size > MAX_THREADS) {
+                val oldestKey = threads.keys.firstOrNull() ?: break
+                threads.remove(oldestKey)
+                routes.remove(oldestKey)
+            }
             threads.values.toList()
         }
         val (threadsType, threadsPayload) = MessagingCodec.encodeThreads(threadList)
@@ -175,6 +185,7 @@ class MessagingCarAppService(
             mirror.also { mirror = null }
         }
         runCatching { oldMirror?.close() }
+        runCatching { audio.release() }
     }
 
     private companion object {
@@ -182,5 +193,11 @@ class MessagingCarAppService(
 
         /** Radix for hex message-id logging. */
         const val HEX_RADIX = 16
+
+        /** Upper bound on mirrored conversation snapshots kept in memory per session. */
+        const val MAX_THREADS = 64
+
+        /** Upper bound on inbound head-unit reply text forwarded to message apps. */
+        const val MAX_REPLY_CHARS = 2_000
     }
 }

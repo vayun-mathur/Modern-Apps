@@ -73,6 +73,9 @@ class SensorChannel(
 ) {
     // (GalService import covers the default above.)
 
+    private val boundedSubscriptions: List<SensorType> =
+        subscriptions.distinct().take(MAX_SUBSCRIPTIONS)
+
     private val _snapshot = MutableStateFlow(SensorSnapshot())
     /** Last-known sensor values; parked / speed 0 / night-unknown until batches move them. */
     val snapshot: StateFlow<SensorSnapshot> = _snapshot.asStateFlow()
@@ -106,7 +109,7 @@ class SensorChannel(
         open = true
         val seeded = _snapshot.value.copy(isNight = night.phoneNight())
         _snapshot.value = seeded
-        for (type in subscriptions) {
+        for (type in boundedSubscriptions) {
             val (requestType, payload) = SensorCodec.encodeSubscribe(type)
             connection.send(channelId, requestType, payload)
             requestTracker.markRequested(type, SystemClock.uptimeMillis())
@@ -184,7 +187,7 @@ class SensorChannel(
         open = false
         // Best-effort: the socket may already be going away in teardown, and
         // an unsubscribe is courtesy, not protocol -- never fail the parting.
-        for (type in subscriptions) {
+        for (type in boundedSubscriptions) {
             runCatching {
                 val (requestType, payload) = SensorCodec.encodeUnsubscribe(type)
                 connection.send(channelId, requestType, payload)
@@ -197,5 +200,8 @@ class SensorChannel(
 
         /** Radix for hex message-id logging. */
         const val HEX_RADIX = 16
+
+        /** Upper bound on unique sensor subscriptions advertised by an untrusted head unit. */
+        const val MAX_SUBSCRIPTIONS = 64
     }
 }

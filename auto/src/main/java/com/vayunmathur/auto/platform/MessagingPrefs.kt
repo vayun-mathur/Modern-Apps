@@ -1,7 +1,7 @@
 package com.vayunmathur.auto.platform
-import androidx.core.content.edit
 
 import android.content.Context
+import com.vayunmathur.auto.data.AutoPrefs
 
 /**
  * Persists the messaging-mirror consent switch.
@@ -10,18 +10,15 @@ import android.content.Context
  * service restarts, and both the notification listener (which decides whether
  * to post at all) and the ch14 owner (which decides whether to send) read it
  * as the source of truth. Defaults to false -- mirroring is fail-closed.
+ * Delegates storage and corruption recovery to [AutoPrefs].
  */
 object MessagingPrefs {
-    fun isMirroringConsented(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_CONSENT, false)
+    fun isMirroringConsented(context: Context): Boolean = AutoPrefs.isMessagingConsented(context)
 
-    fun setMirroringConsented(context: Context, consented: Boolean) {
-        prefs(context).edit { putBoolean(KEY_CONSENT, consented) }
+    fun setMirroringConsented(
+        context: Context,
+        consented: Boolean,
+    ) {
+        AutoPrefs.setMessagingConsented(context, consented)
     }
-
-    private fun prefs(context: Context) =
-        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-
-    private const val FILE = "ma_auto_messaging"
-    private const val KEY_CONSENT = "mirroring_consented"
 }
