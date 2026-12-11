@@ -38,14 +38,12 @@ fun ActivityItemCard(
     /** gameId -> registered display name; ids missing here resolve through [KnownGames]. */
     gameNames: Map<String, String> = emptyMap(),
 ) {
-    Card(
-        onClick = { event.gameId?.let { onGameClick?.invoke(it) } },
-        modifier = modifier.fillMaxWidth()
-    ) {
+    val clickableGameId = event.gameId?.takeIf { onGameClick != null }
+    val content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
         Row(
             modifier = Modifier.padding(12.dp),
             verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             // The icon speaks the event kind ("Achievement unlocked"), not the stored constant.
             val typeLabel = stringResource(activityTypeLabel(event.type))
@@ -88,6 +86,18 @@ fun ActivityItemCard(
                 }
             }
         }
+    }
+    if (clickableGameId != null && onGameClick != null) {
+        Card(
+            onClick = { onGameClick(clickableGameId) },
+            modifier = modifier.fillMaxWidth(),
+            content = content,
+        )
+    } else {
+        Card(
+            modifier = modifier.fillMaxWidth(),
+            content = content,
+        )
     }
 }
 

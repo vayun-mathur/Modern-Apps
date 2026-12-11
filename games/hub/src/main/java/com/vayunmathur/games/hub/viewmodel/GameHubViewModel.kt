@@ -1,6 +1,7 @@
 package com.vayunmathur.games.hub.viewmodel
 
 import android.app.Application
+import android.database.SQLException
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -19,6 +20,8 @@ import com.vayunmathur.games.hub.platform.GameLauncher
 import com.vayunmathur.games.hub.util.ProfileActions
 import com.vayunmathur.games.hub.util.StreakCalculator
 import com.vayunmathur.games.hub.util.XpLevelCalculator
+import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -165,67 +168,69 @@ class GameHubViewModel(
                 val registered = repository.games.getAllGames().associate { it.gameId to it.packageName }
                 val candidates = KnownGames.all.associate { it.gameId to it.packageName } + registered
                 _initialInstalledGameIds.value = GameLauncher.installedGameIds(getApplication(), candidates)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: SQLException) {
+                Log.error(TAG, "Initial hub startup query failed", e)
+            } catch (e: IllegalStateException) {
+                Log.error(TAG, "Initial hub startup query failed", e)
             } finally {
                 _hasLoadedInstalledGames.value = true
             }
         }
     }
 
-    override fun updateDisplayName(name: String) {
+    private fun launchIo(action: String, block: suspend () -> Unit) {
         viewModelScope.launch(Dispatchers.IO) {
-            val current = repository.profile.getProfile() ?: PlayerProfileEntity()
-            repository.profile.upsertProfile(current.copy(displayName = name))
+            try {
+                block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: SQLException) {
+                Log.error(TAG, "$action failed", e)
+            } catch (e: IllegalStateException) {
+                Log.error(TAG, "$action failed", e)
+            }
         }
     }
 
-    override fun updateAvatarSymbol(symbol: String?) {
-        viewModelScope.launch(Dispatchers.IO) {
-            val current = repository.profile.getProfile() ?: PlayerProfileEntity()
-            repository.profile.upsertProfile(current.copy(avatarSymbol = symbol))
-        }
+    override fun updateDisplayName(name: String) = launchIo("updateDisplayName") {
+        val current = repository.profile.getProfile() ?: PlayerProfileEntity()
+        repository.profile.upsertProfile(current.copy(displayName = name))
     }
 
-    fun createYuu(name: String, config: YuuFaceConfig) {
-        viewModelScope.launch(Dispatchers.IO) {
-            repository.yuus.createYuu(name, config)
-        }
+    override fun updateAvatarSymbol(symbol: String?) = launchIo("updateAvatarSymbol") {
+        val current = repository.profile.getProfile() ?: PlayerProfileEntity()
+        repository.profile.upsertProfile(current.copy(avatarSymbol = symbol))
     }
 
-    fun updateYuu(id: Long, name: String, config: YuuFaceConfig) {
-        viewModelScope.launch(Dispatchers.IO) {
-            repository.yuus.updateYuu(id, name, config)
-        }
+    fun createYuu(name: String, config: YuuFaceConfig) = launchIo("createYuu") {
+        repository.yuus.createYuu(name, config)
     }
 
-    fun duplicateYuu(id: Long) {
-        viewModelScope.launch(Dispatchers.IO) {
-            repository.yuus.duplicateYuu(id)
-        }
+    fun updateYuu(id: Long, name: String, config: YuuFaceConfig) = launchIo("updateYuu") {
+        repository.yuus.updateYuu(id, name, config)
     }
 
-    fun deleteYuu(id: Long) {
-        viewModelScope.launch(Dispatchers.IO) {
-            repository.yuus.deleteYuu(id)
-        }
+    fun duplicateYuu(id: Long) = launchIo("duplicateYuu") {
+        repository.yuus.duplicateYuu(id)
     }
 
-    fun setProfileYuu(id: Long) {
-        viewModelScope.launch(Dispatchers.IO) {
-            repository.yuus.setProfileYuu(id)
-        }
+    fun deleteYuu(id: Long) = launchIo("deleteYuu") {
+        repository.yuus.deleteYuu(id)
     }
 
-    fun clearProfileYuu() {
-        viewModelScope.launch(Dispatchers.IO) {
-            repository.yuus.clearProfileYuu()
-        }
+    fun setProfileYuu(id: Long) = launchIo("setProfileYuu") {
+        repository.yuus.setProfileYuu(id)
     }
 
-    override fun updateProfilePose(poseId: String) {
-        viewModelScope.launch(Dispatchers.IO) {
-            val current = repository.yuus.getProfileYuu() ?: return@launch
-            repository.yuus.updateYuu(current.id, current.name, current.config.copy(poseId = poseId))
-        }
+    fun clearProfileYuu() = launchIo("clearProfileYuu") {
+        repository.yuus.clearProfileYuu()
+    }
+
+    override fun updateProfilePose(poseId: String) = launchIo("updateProfilePose") {
+        val current = repository.yuus.getProfileYuu() ?: return@launchIo
+        repository.yuus.updateYuu(current.id, current.name, current.config.copy(poseId = poseId))
     }
 
     val sessionsFlow: StateFlow<List<PlaySessionEntity>> =
@@ -322,19 +327,18 @@ class GameHubViewModel(
 
     /** Shared constants and helpers for GameHubViewModel. */
     companion object {
+        private const val TAG = "GameHubViewModel"
         private const val RECENT_ACTIVITY_LIMIT = 50
         private const val GAME_ACTIVITY_LIMIT = 30
     }
 
-    fun clearAllData() {
-        viewModelScope.launch(Dispatchers.IO) {
-            repository.games.clearGames()
-            repository.achievements.clearDefs()
-            repository.achievements.clearProgress()
-            repository.sessions.clearSessions()
-            repository.streaks.clearStreaks()
-            repository.activity.clearActivities()
-        }
+    fun clearAllData() = launchIo("clearAllData") {
+        repository.games.clearGames()
+        repository.achievements.clearDefs()
+        repository.achievements.clearProgress()
+        repository.sessions.clearSessions()
+        repository.streaks.clearStreaks()
+        repository.activity.clearActivities()
     }
 }
 

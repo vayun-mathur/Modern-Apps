@@ -3,15 +3,16 @@ package com.vayunmathur.games.hub.provider
 import android.content.ContentValues
 import android.database.MatrixCursor
 import android.net.Uri
+import com.vayunmathur.games.hub.data.GamesHubRepository
 import com.vayunmathur.games.hub.data.entities.AchievementDefEntity
 import com.vayunmathur.games.hub.data.entities.AchievementProgressEntity
+import com.vayunmathur.games.hub.data.entities.DailyStreakEntity
 import com.vayunmathur.games.hub.data.entities.HubGameEntity
 import com.vayunmathur.games.hub.data.entities.PlaySessionEntity
-import com.vayunmathur.games.hub.data.entities.DailyStreakEntity
-import com.vayunmathur.games.hub.data.GamesHubRepository
+import com.vayunmathur.games.hub.intents.GamesHubIpcContract
 import com.vayunmathur.sdk.games.GameHubContract
 
-internal const val DEFAULT_XP_REWARD = 25
+internal const val DEFAULT_XP_REWARD = GamesHubIpcContract.DEFAULT_XP_REWARD
 
 /** Contract column first, legacy snake_case fallback second. */
 internal fun ContentValues.gameString(contractKey: String, legacyKey: String): String? =
@@ -25,16 +26,30 @@ internal fun ContentValues.gameInt(contractKey: String, legacyKey: String): Int?
 
 internal fun valuesToGame(v: ContentValues, uri: Uri): HubGameEntity {
     val segGameId = uri.pathSegments.getOrNull(1)
-    val gameId = v.gameString(GameHubContract.Games.GAME_ID, "game_id")
-        ?: segGameId ?: error("gameId missing")
+    val gameId = GamesHubIpcContract.requireValidId(
+        v.gameString(GameHubContract.Games.GAME_ID, "game_id") ?: segGameId,
+        "gameId",
+    )
     return HubGameEntity(
         gameId = gameId,
-        packageName = v.gameString(GameHubContract.Games.PACKAGE_NAME, "package_name")
-            ?: "unknown",
-        displayName = v.gameString(GameHubContract.Games.DISPLAY_NAME, "display_name")
-            ?: gameId,
-        description = v.gameString(GameHubContract.Games.DESCRIPTION, "description"),
-        versionName = v.gameString(GameHubContract.Games.VERSION_NAME, "version_name"),
+        packageName = GamesHubIpcContract.sanitizeRequiredText(
+            v.gameString(GameHubContract.Games.PACKAGE_NAME, "package_name"),
+            fallback = "unknown",
+            maxLength = GamesHubIpcContract.MAX_PACKAGE_LENGTH,
+        ),
+        displayName = GamesHubIpcContract.sanitizeRequiredText(
+            v.gameString(GameHubContract.Games.DISPLAY_NAME, "display_name"),
+            fallback = gameId,
+            maxLength = GamesHubIpcContract.MAX_NAME_LENGTH,
+        ),
+        description = GamesHubIpcContract.sanitizeOptionalText(
+            v.gameString(GameHubContract.Games.DESCRIPTION, "description"),
+            GamesHubIpcContract.MAX_DESCRIPTION_LENGTH,
+        ),
+        versionName = GamesHubIpcContract.sanitizeOptionalText(
+            v.gameString(GameHubContract.Games.VERSION_NAME, "version_name"),
+            GamesHubIpcContract.MAX_VERSION_LENGTH,
+        ),
         versionCode = v.gameLong(GameHubContract.Games.VERSION_CODE, "version_code"),
         registeredAt = v.gameLong(GameHubContract.Games.REGISTERED_AT, "registered_at")
             ?: System.currentTimeMillis(),
@@ -48,19 +63,29 @@ internal suspend fun valuesToGameMerged(
     uri: Uri,
     repo: GamesHubRepository,
 ): HubGameEntity {
-    val gameId = v.gameString(GameHubContract.Games.GAME_ID, "game_id")
-        ?: uri.pathSegments.getOrNull(1) ?: error("gameId missing")
+    val gameId = GamesHubIpcContract.requireValidId(
+        v.gameString(GameHubContract.Games.GAME_ID, "game_id") ?: uri.pathSegments.getOrNull(1),
+        "gameId",
+    )
     val existing = repo.games.getGame(gameId)
     if (existing == null) return valuesToGame(v, uri)
     return existing.copy(
-        packageName = v.gameString(GameHubContract.Games.PACKAGE_NAME, "package_name")
-            ?: existing.packageName,
-        displayName = v.gameString(GameHubContract.Games.DISPLAY_NAME, "display_name")
-            ?: existing.displayName,
-        description = v.gameString(GameHubContract.Games.DESCRIPTION, "description")
-            ?: existing.description,
-        versionName = v.gameString(GameHubContract.Games.VERSION_NAME, "version_name")
-            ?: existing.versionName,
+        packageName = GamesHubIpcContract.sanitizeOptionalText(
+            v.gameString(GameHubContract.Games.PACKAGE_NAME, "package_name"),
+            GamesHubIpcContract.MAX_PACKAGE_LENGTH,
+        )?.takeIf { it.isNotBlank() } ?: existing.packageName,
+        displayName = GamesHubIpcContract.sanitizeOptionalText(
+            v.gameString(GameHubContract.Games.DISPLAY_NAME, "display_name"),
+            GamesHubIpcContract.MAX_NAME_LENGTH,
+        )?.takeIf { it.isNotBlank() } ?: existing.displayName,
+        description = GamesHubIpcContract.sanitizeOptionalText(
+            v.gameString(GameHubContract.Games.DESCRIPTION, "description"),
+            GamesHubIpcContract.MAX_DESCRIPTION_LENGTH,
+        ) ?: existing.description,
+        versionName = GamesHubIpcContract.sanitizeOptionalText(
+            v.gameString(GameHubContract.Games.VERSION_NAME, "version_name"),
+            GamesHubIpcContract.MAX_VERSION_LENGTH,
+        ) ?: existing.versionName,
         versionCode = v.gameLong(GameHubContract.Games.VERSION_CODE, "version_code")
             ?: existing.versionCode,
         lastSeenAt = v.gameLong(GameHubContract.Games.LAST_SEEN_AT, "last_seen_at")
@@ -69,12 +94,13 @@ internal suspend fun valuesToGameMerged(
 }
 
 internal suspend fun ensureGameExists(gameId: String, repo: GamesHubRepository) {
-    if (repo.games.getGame(gameId) == null) {
+    val validGameId = GamesHubIpcContract.requireValidId(gameId, "gameId")
+    if (repo.games.getGame(validGameId) == null) {
         repo.games.upsertGame(
             HubGameEntity(
-                gameId = gameId,
+                gameId = validGameId,
                 packageName = "unknown",
-                displayName = gameId.replaceFirstChar { it.uppercase() },
+                displayName = validGameId.replaceFirstChar { it.uppercase() },
                 lastSeenAt = System.currentTimeMillis()
             )
         )
@@ -83,36 +109,63 @@ internal suspend fun ensureGameExists(gameId: String, repo: GamesHubRepository) 
 
 internal fun valuesToAchievementDef(v: ContentValues, uri: Uri): AchievementDefEntity {
     val segGameId = uri.pathSegments.getOrNull(1)
-    val gameId = v.gameString(GameHubContract.AchievementDefs.GAME_ID, "game_id")
-        ?: segGameId ?: error("gameId missing in def")
-    val achId = v.gameString(GameHubContract.AchievementDefs.ACHIEVEMENT_ID, "achievement_id")
-        ?: error("achievement_id missing")
+    val gameId = GamesHubIpcContract.requireValidId(
+        v.gameString(GameHubContract.AchievementDefs.GAME_ID, "game_id") ?: segGameId,
+        "gameId",
+    )
+    val achId = GamesHubIpcContract.requireValidId(
+        v.gameString(GameHubContract.AchievementDefs.ACHIEVEMENT_ID, "achievement_id"),
+        "achievement_id",
+    )
     val cols = GameHubContract.AchievementDefs
     return AchievementDefEntity(
         gameId = gameId,
         achievementId = achId,
-        name = v.gameString(cols.NAME, "name") ?: achId,
-        description = v.gameString(cols.DESCRIPTION, "description") ?: "",
-        xpReward = v.gameInt(cols.XP_REWARD, "xp_reward") ?: DEFAULT_XP_REWARD,
-        targetProgress = v.gameInt(cols.TARGET_PROGRESS, "target_progress") ?: 1,
+        name = GamesHubIpcContract.sanitizeRequiredText(
+            v.gameString(cols.NAME, "name"),
+            fallback = achId,
+            maxLength = GamesHubIpcContract.MAX_NAME_LENGTH,
+        ),
+        description = GamesHubIpcContract.sanitizeOptionalText(
+            v.gameString(cols.DESCRIPTION, "description"),
+            GamesHubIpcContract.MAX_DESCRIPTION_LENGTH,
+        ) ?: "",
+        xpReward = GamesHubIpcContract.sanitizeXpReward(v.gameInt(cols.XP_REWARD, "xp_reward")),
+        targetProgress = GamesHubIpcContract.sanitizeTargetProgress(
+            v.gameInt(cols.TARGET_PROGRESS, "target_progress"),
+        ),
         isSecret = (v.gameInt(cols.IS_SECRET, "is_secret") ?: 0) == 1,
-        tier = v.gameString(cols.TIER, "tier") ?: "BRONZE",
-        iconResName = v.gameString(cols.ICON_RES_NAME, "icon_res_name")
+        tier = GamesHubIpcContract.sanitizeRequiredText(
+            v.gameString(cols.TIER, "tier"),
+            fallback = "BRONZE",
+            maxLength = GamesHubIpcContract.MAX_TIER_LENGTH,
+        ),
+        iconResName = GamesHubIpcContract.sanitizeOptionalText(
+            v.gameString(cols.ICON_RES_NAME, "icon_res_name"),
+            GamesHubIpcContract.MAX_ICON_RES_LENGTH,
+        )
     )
 }
 
 internal fun valuesToProgress(v: ContentValues, uri: Uri): AchievementProgressEntity {
     val (segGameId, segAchId) = progressUriIds(uri)
     val cols = GameHubContract.AchievementProgressCols
-    val gameId = v.gameString(cols.GAME_ID, "game_id")
-        ?: segGameId ?: error("gameId missing in progress")
-    val achId = v.gameString(cols.ACHIEVEMENT_ID, "achievement_id")
-        ?: segAchId ?: error("achievementId missing in progress")
+    val gameId = GamesHubIpcContract.requireValidId(
+        v.gameString(cols.GAME_ID, "game_id") ?: segGameId,
+        "gameId",
+    )
+    val achId = GamesHubIpcContract.requireValidId(
+        v.gameString(cols.ACHIEVEMENT_ID, "achievement_id") ?: segAchId,
+        "achievementId",
+    )
     val isUnlocked = progressUnlocked(v)
     return AchievementProgressEntity(
         gameId = gameId,
         achievementId = achId,
-        progress = v.gameInt(cols.PROGRESS, "progress") ?: if (isUnlocked) 1 else 0,
+        progress = GamesHubIpcContract.sanitizeNonNegativeInt(
+            v.gameInt(cols.PROGRESS, "progress"),
+            defaultValue = if (isUnlocked) 1 else 0,
+        ),
         isUnlocked = isUnlocked,
         unlockedAt = progressUnlockedAt(v, isUnlocked),
         lastUpdated = v.gameLong(cols.LAST_UPDATED, "last_updated")
@@ -150,14 +203,20 @@ internal fun valuesToSession(v: ContentValues, uri: Uri): PlaySessionEntity {
     val segSessionId = uri.pathSegments.getOrNull(2)
     val cols = GameHubContract.Sessions
     return PlaySessionEntity(
-        gameId = v.gameString(cols.GAME_ID, "game_id")
-            ?: segGameId ?: error("gameId missing in session"),
-        sessionId = v.gameString(cols.SESSION_ID, "session_id")
-            ?: segSessionId ?: error("sessionId missing"),
+        gameId = GamesHubIpcContract.requireValidId(
+            v.gameString(cols.GAME_ID, "game_id") ?: segGameId,
+            "gameId",
+        ),
+        sessionId = GamesHubIpcContract.requireValidId(
+            v.gameString(cols.SESSION_ID, "session_id") ?: segSessionId,
+            "sessionId",
+        ),
         startTime = v.gameLong(cols.START_TIME, "start_time")
             ?: System.currentTimeMillis(),
         endTime = v.gameLong(cols.END_TIME, "end_time"),
-        durationMs = v.gameLong(cols.DURATION_MS, "duration_ms")
+        durationMs = GamesHubIpcContract.sanitizeOptionalDurationMs(
+            v.gameLong(cols.DURATION_MS, "duration_ms"),
+        )
     )
 }
 
@@ -165,10 +224,16 @@ internal fun valuesToStreak(v: ContentValues, uri: Uri): DailyStreakEntity {
     val segGameId = uri.pathSegments.getOrNull(1)
     val cols = GameHubContract.Streaks
     return DailyStreakEntity(
-        gameId = v.gameString(cols.GAME_ID, "game_id")
-            ?: segGameId ?: error("gameId missing in streak"),
-        currentStreak = v.gameInt(cols.CURRENT_STREAK, "current_streak") ?: 0,
-        longestStreak = v.gameInt(cols.LONGEST_STREAK, "longest_streak") ?: 0,
+        gameId = GamesHubIpcContract.requireValidId(
+            v.gameString(cols.GAME_ID, "game_id") ?: segGameId,
+            "gameId",
+        ),
+        currentStreak = GamesHubIpcContract.sanitizeNonNegativeInt(
+            v.gameInt(cols.CURRENT_STREAK, "current_streak"),
+        ),
+        longestStreak = GamesHubIpcContract.sanitizeNonNegativeInt(
+            v.gameInt(cols.LONGEST_STREAK, "longest_streak"),
+        ),
         lastCompletedDay = v.gameLong(cols.LAST_COMPLETED_DAY, "last_completed_day") ?: 0L,
         lastUpdated = v.gameLong(cols.LAST_UPDATED, "last_updated")
             ?: System.currentTimeMillis()

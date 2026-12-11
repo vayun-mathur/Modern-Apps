@@ -14,8 +14,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -27,10 +27,15 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.games.hub.R
@@ -38,10 +43,13 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.isCompactHeight
+import com.vayunmathur.library.ui.isExpandedWidth
+import com.vayunmathur.library.ui.isMediumWidth
 import com.vayunmathur.sdk.controller.ControllerButton
 import com.vayunmathur.sdk.controller.ControllerContract
-import kotlinx.coroutines.delay
 import kotlin.math.hypot
+import kotlinx.coroutines.delay
 
 /** The latest raw sample, mutated by gestures and read by the emit ticker. Never a State. */
 private class PadSnapshot {
@@ -52,8 +60,8 @@ private class PadSnapshot {
 
 /**
  * The seated pad ([com.vayunmathur.sdk.controller.ClientState.JOINED]): stick, face and D-pad
- * buttons, lobby status. Lives beside [ControllerPad] rather than in it so both files stay under
- * the ui file-length cap.
+ * buttons, lobby status. Adapts to wide tablets and landscape phones with a side-by-side
+ * gamepad deck while keeping the portrait phone layout intact.
  */
 @Composable
 internal fun PadPane(
@@ -63,6 +71,12 @@ internal fun PadPane(
 ) {
     val snapshot = remember { PadSnapshot() }
     val latestInput by rememberUpdatedState(onInput)
+    val expanded = isExpandedWidth()
+    val wideDeck = expanded || (isMediumWidth() && isCompactHeight())
+    val stickSize = if (expanded) 156.dp else 130.dp
+    val buttonWidth = if (expanded) 74.dp else 64.dp
+    val buttonHeight = if (expanded) 56.dp else 52.dp
+
     // Driving with the phone means long stretches with no touch on the screen outside the pad
     // areas: keep it awake while seated, and hand the setting back when the pad goes away.
     val view = LocalView.current
@@ -95,6 +109,60 @@ internal fun PadPane(
         }
     }
 
+    if (wideDeck) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                PadLobbyStatus(state)
+            }
+            OutlinedButton(onClick = onLeave) { Text(stringResource(R.string.pad_leave)) }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(Spacing.md),
+            ) {
+                PadStick(stickSize = stickSize) { x, y -> snapshot.stickX = x; snapshot.stickY = y }
+                PadDpadCluster(snapshot, buttonWidth, buttonHeight)
+            }
+            PadFaceButtons(snapshot, buttonWidth, buttonHeight)
+        }
+    } else {
+        PadLobbyStatus(state)
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PadStick(stickSize = stickSize) { x, y -> snapshot.stickX = x; snapshot.stickY = y }
+            PadFaceButtons(snapshot, buttonWidth, buttonHeight)
+        }
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // Arrow glyphs instead of English initials (U/L/D/R); TalkBack gets the direction words.
+            PadHoldButton("▲", ControllerButton.DPAD_UP.bit, snapshot, buttonWidth, buttonHeight, stringResource(R.string.pad_dpad_up))
+            PadHoldButton("◀", ControllerButton.DPAD_LEFT.bit, snapshot, buttonWidth, buttonHeight, stringResource(R.string.pad_dpad_left))
+            PadHoldButton("▼", ControllerButton.DPAD_DOWN.bit, snapshot, buttonWidth, buttonHeight, stringResource(R.string.pad_dpad_down))
+            PadHoldButton("▶", ControllerButton.DPAD_RIGHT.bit, snapshot, buttonWidth, buttonHeight, stringResource(R.string.pad_dpad_right))
+        }
+        OutlinedButton(onClick = onLeave, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.pad_leave))
+        }
+    }
+}
+
+@Composable
+private fun PadLobbyStatus(state: ControllerPadState) {
     val seats = state.lobby.slots
     if (seats.isNotEmpty()) {
         Text(
@@ -110,39 +178,8 @@ internal fun PadPane(
             stringResource(R.string.pad_race_live),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
-    }
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        PadStick { x, y -> snapshot.stickX = x; snapshot.stickY = y }
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                PadHoldButton("X", ControllerButton.X.bit, snapshot)
-                PadHoldButton("Y", ControllerButton.Y.bit, snapshot)
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                PadHoldButton("A", ControllerButton.A.bit, snapshot)
-                PadHoldButton("B", ControllerButton.B.bit, snapshot)
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                PadHoldButton("LB", ControllerButton.LEFT_SHOULDER.bit, snapshot)
-                PadHoldButton("RB", ControllerButton.RIGHT_SHOULDER.bit, snapshot)
-            }
-        }
-    }
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        // Arrow glyphs instead of English initials (U/L/D/R); TalkBack gets the direction words.
-        PadHoldButton("▲", ControllerButton.DPAD_UP.bit, snapshot, stringResource(R.string.pad_dpad_up))
-        PadHoldButton("◀", ControllerButton.DPAD_LEFT.bit, snapshot, stringResource(R.string.pad_dpad_left))
-        PadHoldButton("▼", ControllerButton.DPAD_DOWN.bit, snapshot, stringResource(R.string.pad_dpad_down))
-        PadHoldButton("▶", ControllerButton.DPAD_RIGHT.bit, snapshot, stringResource(R.string.pad_dpad_right))
     }
     state.lastRumble?.let { rumble ->
         Text(
@@ -151,7 +188,42 @@ internal fun PadPane(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
-    OutlinedButton(onClick = onLeave, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.pad_leave)) }
+}
+
+@Composable
+private fun PadFaceButtons(
+    snapshot: PadSnapshot,
+    buttonWidth: Dp,
+    buttonHeight: Dp,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            PadHoldButton("X", ControllerButton.X.bit, snapshot, buttonWidth, buttonHeight)
+            PadHoldButton("Y", ControllerButton.Y.bit, snapshot, buttonWidth, buttonHeight)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            PadHoldButton("A", ControllerButton.A.bit, snapshot, buttonWidth, buttonHeight)
+            PadHoldButton("B", ControllerButton.B.bit, snapshot, buttonWidth, buttonHeight)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            PadHoldButton("LB", ControllerButton.LEFT_SHOULDER.bit, snapshot, buttonWidth, buttonHeight)
+            PadHoldButton("RB", ControllerButton.RIGHT_SHOULDER.bit, snapshot, buttonWidth, buttonHeight)
+        }
+    }
+}
+
+@Composable
+private fun PadDpadCluster(
+    snapshot: PadSnapshot,
+    buttonWidth: Dp,
+    buttonHeight: Dp,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        PadHoldButton("▲", ControllerButton.DPAD_UP.bit, snapshot, buttonWidth, buttonHeight, stringResource(R.string.pad_dpad_up))
+        PadHoldButton("◀", ControllerButton.DPAD_LEFT.bit, snapshot, buttonWidth, buttonHeight, stringResource(R.string.pad_dpad_left))
+        PadHoldButton("▼", ControllerButton.DPAD_DOWN.bit, snapshot, buttonWidth, buttonHeight, stringResource(R.string.pad_dpad_down))
+        PadHoldButton("▶", ControllerButton.DPAD_RIGHT.bit, snapshot, buttonWidth, buttonHeight, stringResource(R.string.pad_dpad_right))
+    }
 }
 
 /**
@@ -161,28 +233,38 @@ internal fun PadPane(
  * applies the cubic curve itself and both ends must agree on what "half throw" means.
  */
 @Composable
-private fun PadStick(onMove: (x: Float, y: Float) -> Unit) {
+private fun PadStick(
+    stickSize: Dp = 130.dp,
+    onMove: (x: Float, y: Float) -> Unit,
+) {
     var knob by remember { mutableStateOf(Offset.Zero) }
     var dragging by remember { mutableStateOf(false) }
     val base = MaterialTheme.colorScheme.surfaceVariant
     val knobColor = MaterialTheme.colorScheme.primary
-    Box(Modifier.size(130.dp)) {
+    val stickLabel = stringResource(R.string.pad_analog_stick)
+    val maxThrow = stickSize * 0.46f
+    val knobRadius = stickSize * 0.21f
+    Box(
+        Modifier
+            .size(stickSize)
+            .semantics { contentDescription = stickLabel },
+    ) {
         Canvas(
             Modifier
                 .fillMaxSize()
-                .pointerInput(Unit) {
+                .pointerInput(stickSize) {
                     detectDragGestures(
                         onDragStart = { offset ->
                             dragging = true
                             val raw = offset - Offset(size.width / 2f, size.height / 2f)
-                            val max = 60.dp.toPx()
+                            val max = maxThrow.toPx()
                             val clamped = clampKnob(raw, max)
                             knob = clamped
                             emitStick(clamped, max, onMove)
                         },
                         onDrag = { change, dragAmount ->
                             change.consume()
-                            val max = 60.dp.toPx()
+                            val max = maxThrow.toPx()
                             knob = clampKnob(knob + Offset(dragAmount.x, dragAmount.y), max)
                             emitStick(knob, max, onMove)
                         },
@@ -192,10 +274,10 @@ private fun PadStick(onMove: (x: Float, y: Float) -> Unit) {
                 },
         ) {
             val center = Offset(size.width / 2f, size.height / 2f)
-            drawCircle(color = base, radius = 65.dp.toPx(), center = center)
+            drawCircle(color = base, radius = (stickSize / 2).toPx(), center = center)
             drawCircle(
                 color = knobColor.copy(alpha = if (dragging) 0.8f else 0.6f),
-                radius = 27.dp.toPx(),
+                radius = knobRadius.toPx(),
                 center = center + knob,
             )
         }
@@ -219,12 +301,22 @@ private fun emitStick(clamped: Offset, max: Float, onMove: (Float, Float) -> Uni
  * (A/B/X/Y/LB/RB are the hardware names and stay as-is); [spokenLabel] overrides it for TalkBack.
  */
 @Composable
-private fun PadHoldButton(label: String, bit: Long, snapshot: PadSnapshot, spokenLabel: String? = null) {
+private fun PadHoldButton(
+    label: String,
+    bit: Long,
+    snapshot: PadSnapshot,
+    buttonWidth: Dp,
+    buttonHeight: Dp,
+    spokenLabel: String? = null,
+) {
     var pressed by remember { mutableStateOf(false) }
     Box(
         Modifier
-            .size(width = 64.dp, height = 52.dp)
-            .then(if (spokenLabel != null) Modifier.semantics { contentDescription = spokenLabel } else Modifier)
+            .size(width = buttonWidth, height = buttonHeight)
+            .semantics {
+                role = Role.Button
+                if (spokenLabel != null) contentDescription = spokenLabel
+            }
             .clip(RoundedCornerShape(12.dp))
             .background(
                 if (pressed) MaterialTheme.colorScheme.primary

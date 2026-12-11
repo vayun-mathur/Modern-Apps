@@ -84,20 +84,11 @@ sealed interface MainRoute : NavKey {
 
 @Composable
 fun HubNavigation(
-    viewModel: GameHubViewModel
+    viewModel: GameHubViewModel,
 ) {
     val hasLoaded by viewModel.hasLoaded.collectAsStateWithLifecycle()
     val profile by viewModel.profileFlow.collectAsStateWithLifecycle()
-    // Keep initial Room flows subscribed while on MainRoute.Loading so every
-    // snapshot emits and populates the ViewModel before resolving to Dashboard.
-    viewModel.gamesFlow.collectAsStateWithLifecycle()
-    viewModel.statsFlow.collectAsStateWithLifecycle()
-    viewModel.totalXpFlow.collectAsStateWithLifecycle()
-    viewModel.allAchievementsFlow.collectAsStateWithLifecycle()
-    viewModel.unlockedAchievementsFlow.collectAsStateWithLifecycle()
-    viewModel.sessionsFlow.collectAsStateWithLifecycle()
-    viewModel.dailyStreaksFlow.collectAsStateWithLifecycle()
-    viewModel.recentActivityFlow.collectAsStateWithLifecycle()
+    collectInitialHubFlows(viewModel)
     // Dashboard is the start tab (the pager's page 0), so a fresh or
     // deep-linked launch with no tab named lands where it always did once
     // initial Room and installed-games data finishes loading.
@@ -106,26 +97,7 @@ fun HubNavigation(
         ready = hasLoaded,
         target = { MainRoute.Dashboard },
     )
-
-    // Home and Games show the same games (recentlyPlayed is a subset of the
-    // full list), so "hub-game-<id>" would have two live origins if both
-    // tabs were composed at once. The pager avoided that with settledPage;
-    // sibling routes are never composed together outside a tab-switch
-    // crossfade, and only the settled tab is on top, so each tab entry
-    // owns its morph keys (the default) with no pager page to compare.
-    val tabs = buildList<RouteTab<MainRoute>> {
-        add(RouteTab(MainRoute.Dashboard, stringResource(R.string.tab_home)) { IconDashboard() })
-        add(RouteTab(MainRoute.Games, stringResource(R.string.tab_games)) { IconSportsEsports() })
-        add(RouteTab(MainRoute.Achievements, stringResource(R.string.tab_achievements)) { IconEmojiEvents() })
-        add(RouteTab(MainRoute.Profile, stringResource(R.string.tab_profile)) {
-            AvatarIcon(symbol = profileTabAvatarSymbol(profile?.avatarSymbol))
-        })
-        // Dev-only: the Yuu avatar plaza is still experimental. R8 strips the
-        // block from release builds via the repo-wide BuildConfig.DEV_BUILD flag.
-        if (BuildConfig.DEV_BUILD) {
-            add(RouteTab(MainRoute.Yuu, stringResource(R.string.tab_yuu)) { IconEmoji() })
-        }
-    }
+    val tabs = rememberHubTabs(profile?.avatarSymbol)
 
     TabbedPagerScaffold(
         backStack = backStack,
@@ -136,38 +108,77 @@ fun HubNavigation(
             entry<MainRoute.Loading>(metadata = LoadingPage()) {
                 HubLoadingScreen()
             }
-            entry<MainRoute.Dashboard>(metadata = ListPage() + SiblingPage()) {
-                DashboardPage(
-                    viewModel = viewModel,
-                    onGameClick = { gameId -> backStack.add(MainRoute.GameDetail(gameId)) },
-                    onProfileClick = { backStack.reset(MainRoute.Profile) },
-                    onActivityClick = { backStack.add(MainRoute.Activity) },
-                    onGamesClick = { backStack.reset(MainRoute.Games) },
-                    onControllerClick = { backStack.add(MainRoute.PlayOnTv) },
-                )
-            }
-            entry<MainRoute.Games>(metadata = ListPage() + SiblingPage()) {
-                GamesListPage(
-                    viewModel = viewModel,
-                    onGameClick = { gameId -> backStack.add(MainRoute.GameDetail(gameId)) },
-                )
-            }
-            entry<MainRoute.Achievements>(metadata = SiblingPage()) {
-                AchievementsScreen(viewModel = viewModel)
-            }
-            entry<MainRoute.Profile>(metadata = SiblingPage()) {
-                ProfilePage(viewModel = viewModel)
-            }
-            if (BuildConfig.DEV_BUILD) {
-                entry<MainRoute.Yuu>(metadata = SiblingPage()) {
-                    YuuPage(
-                        viewModel = viewModel,
-                        onCreateYuu = { backStack.add(MainRoute.YuuEditorNew) },
-                        onEditYuu = { id -> backStack.add(MainRoute.YuuEditorEdit(id)) },
-                    )
-                }
-            }
+            tabEntries(viewModel, backStack)
             detailEntries(viewModel, backStack)
+        }
+    }
+}
+
+@Composable
+private fun collectInitialHubFlows(viewModel: GameHubViewModel) {
+    // Keep initial Room flows subscribed while on MainRoute.Loading so every
+    // snapshot emits and populates the ViewModel before resolving to Dashboard.
+    viewModel.gamesFlow.collectAsStateWithLifecycle()
+    viewModel.statsFlow.collectAsStateWithLifecycle()
+    viewModel.totalXpFlow.collectAsStateWithLifecycle()
+    viewModel.allAchievementsFlow.collectAsStateWithLifecycle()
+    viewModel.unlockedAchievementsFlow.collectAsStateWithLifecycle()
+    viewModel.sessionsFlow.collectAsStateWithLifecycle()
+    viewModel.dailyStreaksFlow.collectAsStateWithLifecycle()
+    viewModel.recentActivityFlow.collectAsStateWithLifecycle()
+}
+
+@Composable
+private fun rememberHubTabs(avatarSymbol: String?): List<RouteTab<MainRoute>> = buildList {
+    add(RouteTab(MainRoute.Dashboard, stringResource(R.string.tab_home)) { IconDashboard() })
+    add(RouteTab(MainRoute.Games, stringResource(R.string.tab_games)) { IconSportsEsports() })
+    add(RouteTab(MainRoute.Achievements, stringResource(R.string.tab_achievements)) { IconEmojiEvents() })
+    add(
+        RouteTab(MainRoute.Profile, stringResource(R.string.tab_profile)) {
+            AvatarIcon(symbol = profileTabAvatarSymbol(avatarSymbol))
+        },
+    )
+    // Dev-only: the Yuu avatar plaza is still experimental. R8 strips the
+    // block from release builds via the repo-wide BuildConfig.DEV_BUILD flag.
+    if (BuildConfig.DEV_BUILD) {
+        add(RouteTab(MainRoute.Yuu, stringResource(R.string.tab_yuu)) { IconEmoji() })
+    }
+}
+
+/** The top-level sibling tab destinations of the hub graph. */
+private fun com.vayunmathur.library.util.EntryProviderScope<MainRoute>.tabEntries(
+    viewModel: GameHubViewModel,
+    backStack: com.vayunmathur.library.util.NavBackStack<MainRoute>,
+) {
+    entry<MainRoute.Dashboard>(metadata = ListPage() + SiblingPage()) {
+        DashboardPage(
+            viewModel = viewModel,
+            onGameClick = { gameId -> backStack.add(MainRoute.GameDetail(gameId)) },
+            onProfileClick = { backStack.reset(MainRoute.Profile) },
+            onActivityClick = { backStack.add(MainRoute.Activity) },
+            onGamesClick = { backStack.reset(MainRoute.Games) },
+            onControllerClick = { backStack.add(MainRoute.PlayOnTv) },
+        )
+    }
+    entry<MainRoute.Games>(metadata = ListPage() + SiblingPage()) {
+        GamesListPage(
+            viewModel = viewModel,
+            onGameClick = { gameId -> backStack.add(MainRoute.GameDetail(gameId)) },
+        )
+    }
+    entry<MainRoute.Achievements>(metadata = SiblingPage()) {
+        AchievementsScreen(viewModel = viewModel)
+    }
+    entry<MainRoute.Profile>(metadata = SiblingPage()) {
+        ProfilePage(viewModel = viewModel)
+    }
+    if (BuildConfig.DEV_BUILD) {
+        entry<MainRoute.Yuu>(metadata = SiblingPage()) {
+            YuuPage(
+                viewModel = viewModel,
+                onCreateYuu = { backStack.add(MainRoute.YuuEditorNew) },
+                onEditYuu = { id -> backStack.add(MainRoute.YuuEditorEdit(id)) },
+            )
         }
     }
 }

@@ -28,6 +28,7 @@ import androidx.core.graphics.drawable.toBitmap
 import com.vayunmathur.games.hub.data.entities.HubGameEntity
 import com.vayunmathur.games.hub.util.GameIconResolver
 import com.vayunmathur.games.hub.util.formatPlaytime
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.CardDefaults
 import com.vayunmathur.library.ui.IconButton
@@ -74,7 +75,12 @@ fun GameCard(
             ) {
                 if (resolvedIcon != null) {
                     val bmp = remember(resolvedIcon) {
-                        try { resolvedIcon.toBitmap(96, 96) } catch (_: Exception) { null }
+                        try {
+                            resolvedIcon.toBitmap(96, 96)
+                        } catch (e: IllegalArgumentException) {
+                            Log.error("GameCard", "Failed to render icon bitmap for ${game.gameId}", e)
+                            null
+                        }
                     }
                     if (bmp != null) {
                         Image(bitmap = bmp.asImageBitmap(), contentDescription = game.displayName, modifier = Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)))

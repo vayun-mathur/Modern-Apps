@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.core.net.toUri
+import com.vayunmathur.library.log.Log
 
 /** What [GameLauncher.launchOrInstall] managed to do for a game. */
 enum class LaunchOutcome {
@@ -32,6 +33,7 @@ object GameLauncher {
     const val MODERN_APPS_STORE = "com.vayunmathur.appstore"
 
     fun launchOrInstall(context: Context, packageName: String): LaunchOutcome {
+        if (packageName.isBlank() || packageName == "unknown") return LaunchOutcome.UNAVAILABLE
         val launch = context.packageManager.getLaunchIntentForPackage(packageName)
         if (launch != null && tryStart(context, launch)) return LaunchOutcome.LAUNCHED
         val listing = storeListingIntent(packageName)
@@ -66,9 +68,11 @@ object GameLauncher {
         return try {
             context.startActivity(intent)
             true
-        } catch (_: ActivityNotFoundException) {
+        } catch (e: ActivityNotFoundException) {
+            Log.error("GameLauncher", "No activity found for $intent", e)
             false
-        } catch (_: SecurityException) {
+        } catch (e: SecurityException) {
+            Log.error("GameLauncher", "SecurityException launching $intent", e)
             false
         }
     }

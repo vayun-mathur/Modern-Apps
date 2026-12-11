@@ -265,4 +265,12 @@
     <string name="yuu_body_weight">Weight</string>
     <!-- Yuu pose gallery label. Noun -->
     <string name="yuu_pose">Pose</string>
+    <!-- LevelBadge: Spoken level label for TalkBack. %1$d = level number e.g. 4. Noun phrase -->
+    <string name="level_badge_cd">Level <xliff:g id="level" example="4">%1$d</xliff:g></string>
+    <!-- ControllerPadPane: Spoken label for the analog joystick canvas. Noun phrase -->
+    <string name="pad_analog_stick">Analog stick</string>
+    <!-- YuuEditorScreen: Spoken label for color swatch choices. %1$s = section label e.g. Hair color, %2$d = 1-based index -->
+    <string name="yuu_color_option"><xliff:g id="label" example="Hair color">%1$s</xliff:g> option <xliff:g id="index" example="1">%2$d</xliff:g></string>
+    <!-- YuuEditorScreen: Spoken label for 3D variant choices. %1$s = section label e.g. Face shape, %2$d = 1-based index -->
+    <string name="yuu_variant_option"><xliff:g id="label" example="Face shape">%1$s</xliff:g> style <xliff:g id="index" example="1">%2$d</xliff:g></string>
 </resources>

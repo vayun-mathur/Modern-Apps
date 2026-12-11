@@ -3,6 +3,7 @@ package com.vayunmathur.games.hub.ui.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -35,13 +36,14 @@ fun AchievementRow(
     showGameTag: Boolean = true,
     /** gameId -> registered display name; ids missing here resolve through [KnownGames]. */
     gameNames: Map<String, String> = emptyMap(),
+    cardPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
 ) {
     val isLocked = !item.isUnlocked
 
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
+            .padding(cardPadding),
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (item.isUnlocked) MaterialTheme.colorScheme.secondaryContainer

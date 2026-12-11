@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
@@ -42,6 +41,8 @@ import com.vayunmathur.library.ui.IconMoreVert
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.adaptiveGridCells
+import com.vayunmathur.library.ui.isExpandedWidth
 
 /**
  * The Yuu plaza: grid of named avatars with create / edit / duplicate / delete /
@@ -66,8 +67,9 @@ fun YuuScreen(
                 modifier = modifier.fillMaxSize().padding(padding),
             )
         } else {
+            val minCellSize = if (isExpandedWidth()) 160.dp else 120.dp
             LazyVerticalGrid(
-                columns = GridCells.Adaptive(120.dp),
+                columns = adaptiveGridCells(minCellSize),
                 modifier = modifier.fillMaxSize().padding(padding),
                 contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),

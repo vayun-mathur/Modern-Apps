@@ -8,11 +8,10 @@ import android.net.Uri
 import android.os.Binder
 import android.os.Process
 import com.vayunmathur.games.hub.data.GamesHubRepository
-import com.vayunmathur.games.hub.data.entities.ActivityEventEntity
+import com.vayunmathur.games.hub.intents.GamesHubIpcContract
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.sdk.games.GameHubContract
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 
 /** Games Hub Provider: a content provider implementation for games hub provider. */
@@ -20,8 +19,6 @@ open class GamesHubProvider : ContentProvider() {
 
     /** Shared constants and helpers for GamesHubProvider. */
     companion object {
-        private const val GAMES_PACKAGE_PREFIX = "com.vayunmathur.games"
-
         internal const val MILLIS_PER_SECOND = 1000L
 
         private const val CODE_GAMES = 1
@@ -73,13 +70,13 @@ open class GamesHubProvider : ContentProvider() {
     // The signature permission on this provider only proves "signed by the Modern Apps key",
     // which every app in the repo is. Narrow that to the games namespace as well.
     private fun enforceGamesCaller() {
-        if (Binder.getCallingUid() == Process.myUid()) return
-        val caller = callingPackage
-        if (caller != GAMES_PACKAGE_PREFIX && caller?.startsWith("$GAMES_PACKAGE_PREFIX.") != true) {
-            throw SecurityException("GamesHubProvider: caller $caller is outside the games namespace")
+        if (!GamesHubIpcContract.isAllowedCaller(Binder.getCallingUid(), Process.myUid(), callingPackage)) {
+            throw SecurityException("GamesHubProvider: caller $callingPackage is outside the games namespace")
         }
     }
 
+    // ContentProvider IPC overrides are synchronous Android Binder callbacks invoked on Binder
+    // worker threads; bridging them to suspend Room 3 DAOs requires runBlocking(Dispatchers.IO).
     override fun insert(uri: Uri, values: ContentValues?): Uri? {
         enforceGamesCaller()
         val v = values ?: return null
@@ -180,8 +177,15 @@ open class GamesHubProvider : ContentProvider() {
         }
     }
 
-    override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int = 0
-    override fun getType(uri: Uri): String? = null
+    override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int {
+        enforceGamesCaller()
+        return 0
+    }
+
+    override fun getType(uri: Uri): String? {
+        enforceGamesCaller()
+        return null
+    }
 }
 
 /** Games Hub Legacy Provider: a games hub provider implementation for games hub legacy provider. */

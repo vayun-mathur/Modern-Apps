@@ -1,16 +1,13 @@
 package com.vayunmathur.games.hub.ui.screens
 
-import android.graphics.drawable.Drawable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.games.hub.data.entities.HubGameEntity
 import com.vayunmathur.games.hub.domain.KnownGame
 import com.vayunmathur.games.hub.domain.KnownGames
-import com.vayunmathur.games.hub.util.GameIconResolver
 import com.vayunmathur.games.hub.util.GamesListActions
 import com.vayunmathur.games.hub.util.GamesListUiState
 import com.vayunmathur.games.hub.viewmodel.GameHubViewModel
@@ -26,9 +23,9 @@ fun GamesListPage(
     val games by viewModel.gamesFlow.collectAsStateWithLifecycle()
     val allAchievements by viewModel.allAchievementsFlow.collectAsStateWithLifecycle()
     val dailyStreaks by viewModel.dailyStreaksFlow.collectAsStateWithLifecycle()
-    val context = LocalContext.current
 
-    val iconCache = remember { mutableMapOf<String, Drawable?>() }
+    val packageNames = remember(games) { games.mapTo(mutableSetOf()) { it.packageName } }
+    val iconCache = rememberGameIcons(packageNames)
 
     // Checked off the main thread and again on every resume (see rememberInstalledGameIds).
     // Until the first check lands, registered games count as installed - they were when they
@@ -61,7 +58,7 @@ fun GamesListPage(
             override fun playGame(game: HubGameEntity) = openGame(game.packageName, game.displayName)
             override fun openSuggestedGame(game: KnownGame) = openGame(game.packageName, game.displayName)
         },
-        iconFor = { game -> iconCache.getOrPut(game.packageName) { GameIconResolver.resolveAppIcon(context, game.packageName) } },
+        iconFor = { game -> iconCache[game.packageName] },
         ownsGameMorphKeys = ownsGameMorphKeys,
         modifier = modifier,
     )

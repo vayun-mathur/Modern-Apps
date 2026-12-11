@@ -9,14 +9,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -28,13 +30,20 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -47,15 +56,16 @@ import com.vayunmathur.games.hub.data.entities.YUU_HAIR_COLORS
 import com.vayunmathur.games.hub.data.entities.YUU_MOUTH_COLORS
 import com.vayunmathur.games.hub.data.entities.YUU_SKIN_TONES
 import com.vayunmathur.games.hub.data.entities.YuuFaceConfig
+import com.vayunmathur.games.hub.data.entities.decodeYuuConfig
 import com.vayunmathur.games.hub.data.entities.encode
 import com.vayunmathur.games.hub.ui.components.YuuPlaceholder
 import com.vayunmathur.games.hub.ui.components.YuuPoseGallery
 import com.vayunmathur.games.hub.ui.yuu.EDITOR_SURFACE_ID
-import com.vayunmathur.games.hub.ui.yuu.YuuSurfaceIds
-import com.vayunmathur.library.avatar.components.YuuAvatar3D
 import com.vayunmathur.games.hub.ui.yuu.YuuCategory
 import com.vayunmathur.games.hub.ui.yuu.YuuEditorActions
 import com.vayunmathur.games.hub.ui.yuu.YuuEditorUiState
+import com.vayunmathur.games.hub.ui.yuu.YuuSurfaceIds
+import com.vayunmathur.library.avatar.components.YuuAvatar3D
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.FilterChip
@@ -63,15 +73,18 @@ import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconSave
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedTextField
+import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Slider
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.R as UiR
+import com.vayunmathur.library.ui.isCompactHeight
+import com.vayunmathur.library.ui.isExpandedWidth
+import com.vayunmathur.library.ui.isMediumWidth
 
 /**
- * Wii-style Yuu creator with a fixed, non-scrolling layout: preview zone (with icon
- * steppers overlaid for the active category's numeric tweaks), a compact name+save
- * row, the category rail, then the option-picker zone which is the ONLY scrollable
- * area. Fully local draft state until [YuuEditorActions.onSave].
+ * Wii-style Yuu creator with a fixed, non-scrolling layout: preview zone (with sliders
+ * overlaid for the active category's numeric tweaks), category rail, then the option-picker
+ * zone which is the ONLY scrollable area. Switches to a side-by-side two-pane layout on wide
+ * tablets/desktops and short landscape windows. Draft state survives rotation and process death.
  */
 @Composable
 fun YuuEditorScreen(
@@ -79,14 +92,18 @@ fun YuuEditorScreen(
     actions: YuuEditorActions,
     modifier: Modifier = Modifier,
 ) {
-    val draft = remember(state.editingId, state.initialConfig) {
+    val draft = rememberSaveable(state.editingId, state.initialConfig, saver = YuuDraft.Saver) {
         YuuDraft.from(state.initialConfig)
     }
-    var name by remember(state.editingId, state.initialName) {
+    var name by rememberSaveable(state.editingId, state.initialName) {
         mutableStateOf(state.initialName)
     }
-    var category by remember { mutableStateOf(YuuCategory.Face) }
-    var nameError by remember { mutableStateOf(false) }
+    var category by rememberSaveable { mutableStateOf(YuuCategory.Face) }
+    var nameError by rememberSaveable { mutableStateOf(false) }
+
+    val expanded = isExpandedWidth()
+    val twoPane = expanded || (isMediumWidth() && isCompactHeight())
+    val variantColumns = if (expanded) 5 else 4
 
     val save = {
         if (name.isBlank()) {
@@ -120,83 +137,142 @@ fun YuuEditorScreen(
             IconButton(onClick = save) { IconSave() }
         },
     ) { padding ->
-        Column(
-            modifier = modifier.fillMaxSize().padding(padding).padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            // Zone 1: 3D preview with overlay steppers for the active category,
-            // plus the pose gallery. Compact: wider aspect + height cap so the
-            // option zone below gets room.
-            Card(modifier = Modifier.fillMaxWidth()) {
+        if (twoPane) {
+            Row(
+                modifier = modifier.fillMaxSize().padding(padding).padding(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                YuuPreviewCard(
+                    draft = draft,
+                    name = name,
+                    category = category,
+                    constrainedHeight = false,
+                    modifier = Modifier.weight(0.45f).fillMaxHeight(),
+                )
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.weight(0.55f).fillMaxHeight(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Box(
-                        modifier = Modifier.fillMaxWidth()
-                            .heightIn(max = 180.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        YuuAvatar3D(
-                            configJson = draft.toConfig().encode(),
-                            poseId = draft.poseId,
-                            surfaceId = EDITOR_SURFACE_ID,
-                            modifier = Modifier.fillMaxWidth(0.6f).aspectRatio(PREVIEW_ASPECT).padding(6.dp),
-                            fallback = {
-                                YuuPlaceholder(
-                                    name = name.ifBlank { "…" },
-                                    modifier = Modifier.fillMaxSize(),
-                                )
-                            },
-                            // Drag-to-rotate lives inside YuuAvatar3D
-                            // (enableDragRotate): the gesture overlay floats over
-                            // the surface, under this stepper overlay, so the
-                            // avatar stays where left and IconButtons keep working.
-                            enableDragRotate = true,
-                        )
-                        // Stepper overlay shares PREVIEW_ASPECT with the avatar so
-                        // the rows bottom-anchor over the surface on both the 3D
-                        // and placeholder paths.
-                        PreviewSteppers(
-                            category = category,
-                            draft = draft,
-                            modifier = Modifier.fillMaxWidth().aspectRatio(PREVIEW_ASPECT),
-                        )
-                    }
-                    SectionLabel(stringResource(R.string.yuu_pose))
-                    YuuPoseGallery(
-                        selectedPoseId = draft.poseId,
-                        onSelect = { draft.poseId = it },
-                        modifier = Modifier.fillMaxWidth(),
+                    YuuCategoryRail(category = category, onSelect = { category = it })
+                    YuuOptionsZone(
+                        category = category,
+                        draft = draft,
+                        columns = variantColumns,
+                        modifier = Modifier.fillMaxWidth().weight(1f),
                     )
                 }
             }
-            // Zone 2: category rail (never scrolls the screen).
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(YuuCategory.entries) { cat ->
-                    FilterChip(
-                        selected = category == cat,
-                        onClick = { category = cat },
-                        label = { Text(stringResource(cat.labelRes())) },
-                    )
-                }
-            }
-            // Zone 3: the ONLY scrollable area — the option picker.
+        } else {
             Column(
-                modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
+                modifier = modifier.fillMaxSize().padding(padding).padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                when (category) {
-                    YuuCategory.Face -> FacePanel(draft)
-                    YuuCategory.Body -> BodyPanel(draft)
-                    YuuCategory.Hair -> HairPanel(draft)
-                    YuuCategory.Eyes -> EyesPanel(draft)
-                    YuuCategory.Brows -> BrowsPanel(draft)
-                    YuuCategory.Nose -> NosePanel(draft)
-                    YuuCategory.Mouth -> MouthPanel(draft)
-                    YuuCategory.Extras -> ExtrasPanel(draft)
-                }
+                YuuPreviewCard(
+                    draft = draft,
+                    name = name,
+                    category = category,
+                    constrainedHeight = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                YuuCategoryRail(category = category, onSelect = { category = it })
+                YuuOptionsZone(
+                    category = category,
+                    draft = draft,
+                    columns = variantColumns,
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                )
             }
+        }
+    }
+}
+
+@Composable
+private fun YuuPreviewCard(
+    draft: YuuDraft,
+    name: String,
+    category: YuuCategory,
+    constrainedHeight: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Card(modifier = modifier) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            val previewBoxModifier = if (constrainedHeight) {
+                Modifier.fillMaxWidth().heightIn(max = 180.dp)
+            } else {
+                Modifier.fillMaxWidth().weight(1f, fill = true)
+            }
+            Box(
+                modifier = previewBoxModifier,
+                contentAlignment = Alignment.Center,
+            ) {
+                YuuAvatar3D(
+                    configJson = draft.toConfig().encode(),
+                    poseId = draft.poseId,
+                    surfaceId = EDITOR_SURFACE_ID,
+                    modifier = Modifier.fillMaxWidth(0.6f).aspectRatio(PREVIEW_ASPECT).padding(6.dp),
+                    fallback = {
+                        YuuPlaceholder(
+                            name = name.ifBlank { "…" },
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    },
+                    enableDragRotate = true,
+                )
+                PreviewSteppers(
+                    category = category,
+                    draft = draft,
+                    modifier = Modifier.fillMaxWidth().aspectRatio(PREVIEW_ASPECT),
+                )
+            }
+            SectionLabel(stringResource(R.string.yuu_pose))
+            YuuPoseGallery(
+                selectedPoseId = draft.poseId,
+                onSelect = { draft.poseId = it },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun YuuCategoryRail(
+    category: YuuCategory,
+    onSelect: (YuuCategory) -> Unit,
+) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        items(YuuCategory.entries) { cat ->
+            FilterChip(
+                selected = category == cat,
+                onClick = { onSelect(cat) },
+                label = { Text(stringResource(cat.labelRes())) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun YuuOptionsZone(
+    category: YuuCategory,
+    draft: YuuDraft,
+    columns: Int,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier.verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        when (category) {
+            YuuCategory.Face -> FacePanel(draft, columns)
+            YuuCategory.Body -> BodyPanel(draft)
+            YuuCategory.Hair -> HairPanel(draft, columns)
+            YuuCategory.Eyes -> EyesPanel(draft, columns)
+            YuuCategory.Brows -> BrowsPanel(draft, columns)
+            YuuCategory.Nose -> NosePanel(draft, columns)
+            YuuCategory.Mouth -> MouthPanel(draft, columns)
+            YuuCategory.Extras -> ExtrasPanel(draft, columns)
         }
     }
 }
@@ -294,6 +370,11 @@ private class YuuDraft private constructor(
     )
 
     companion object {
+        val Saver: Saver<YuuDraft, String> = Saver(
+            save = { it.toConfig().encode() },
+            restore = { from(it.decodeYuuConfig()) },
+        )
+
         fun from(c: YuuFaceConfig) = YuuDraft(
             c.faceShape, c.skinTone, c.earSize, c.bodyHeight, c.bodyWeight,
             c.hairStyle, c.hairColor,
@@ -306,11 +387,6 @@ private class YuuDraft private constructor(
     }
 }
 
-/**
- * Tweak sliders overlaid on the preview, one per numeric tweak of the active
- * category. Sliders bind directly to the draft field (0..1), replacing the
- * old icon steppers — continuous control instead of ±0.1 taps.
- */
 @Composable
 private fun PreviewSteppers(
     category: YuuCategory,
@@ -321,8 +397,7 @@ private fun PreviewSteppers(
         YuuCategory.Face -> listOf(
             TweakSpec(R.string.yuu_ear_size, { draft.earSize }, { draft.earSize = it }),
         )
-        YuuCategory.Body -> emptyList()
-        YuuCategory.Hair -> emptyList()
+        YuuCategory.Body, YuuCategory.Hair, YuuCategory.Extras -> emptyList()
         YuuCategory.Eyes -> listOf(
             TweakSpec(R.string.yuu_eye_size, { draft.eyeSize }, { draft.eyeSize = it }),
             TweakSpec(R.string.yuu_eye_spacing, { draft.eyeSpacing }, { draft.eyeSpacing = it }),
@@ -340,7 +415,6 @@ private fun PreviewSteppers(
             TweakSpec(R.string.yuu_mouth_size, { draft.mouthSize }, { draft.mouthSize = it }),
             TweakSpec(R.string.yuu_mouth_height, { draft.mouthHeight }, { draft.mouthHeight = it }),
         )
-        YuuCategory.Extras -> emptyList()
     }
     if (rows.isEmpty()) return
     Column(
@@ -389,17 +463,21 @@ private class TweakSpec(
 
 @Composable
 private fun SectionLabel(text: String) {
-    Text(text, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+    Text(
+        text,
+        style = MaterialTheme.typography.labelMedium,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier.semantics { heading() },
+    )
 }
 
 @Composable
 private fun VariantGrid(
     count: Int,
     selected: Int,
+    columns: Int,
     render: @Composable (Int, Boolean) -> Unit,
 ) {
-    // Non-lazy fixed grid inside the scrollable option zone: lays out rows directly.
-    val columns = 4
     val rows = (count + columns - 1) / columns
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         repeat(rows) { row ->
@@ -419,16 +497,18 @@ private fun VariantGrid(
 
 @Composable
 private fun VariantCell(
-    selected: Boolean,
+    isSelected: Boolean,
     onClick: () -> Unit,
     content: @Composable () -> Unit,
 ) {
     Card(
         onClick = onClick,
-        border = if (selected) {
+        border = if (isSelected) {
             BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
         } else null,
-        modifier = Modifier.aspectRatio(1f),
+        modifier = Modifier
+            .aspectRatio(1f)
+            .semantics { selected = isSelected },
     ) {
         Box(modifier = Modifier.fillMaxSize().padding(6.dp), contentAlignment = Alignment.Center) {
             content()
@@ -436,24 +516,27 @@ private fun VariantCell(
     }
 }
 
-/**
- * Live-3D variant cell: renders the full draft config with one field
- * overridden, keyed by a stable cell id. Over the live-surface cap it shows
- * the placeholder (see [YuuSurfaceIds]).
- */
 @Composable
 private fun VariantCell3D(
     cellId: Int,
+    sectionLabel: String,
+    index: Int,
     config: YuuFaceConfig,
-    selected: Boolean,
+    isSelected: Boolean,
     onClick: () -> Unit,
 ) {
+    val spokenLabel = stringResource(R.string.yuu_variant_option, sectionLabel, index + 1)
     Card(
         onClick = onClick,
-        border = if (selected) {
+        border = if (isSelected) {
             BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
         } else null,
-        modifier = Modifier.aspectRatio(1f),
+        modifier = Modifier
+            .aspectRatio(1f)
+            .semantics {
+                selected = isSelected
+                contentDescription = spokenLabel
+            },
     ) {
         Box(modifier = Modifier.fillMaxSize().padding(6.dp), contentAlignment = Alignment.Center) {
             if (YuuSurfaceIds.isLive(cellId)) {
@@ -481,46 +564,64 @@ private fun VariantCell3D(
 
 @Composable
 private fun ColorSwatches(
+    sectionLabel: String,
     colors: List<Long>,
-    selected: Long,
+    selectedColor: Long,
     onSelect: (Long) -> Unit,
 ) {
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(colors) { argb ->
-            val active = argb == selected
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        itemsIndexed(colors) { index, argb ->
+            val active = argb == selectedColor
+            val spokenLabel = stringResource(R.string.yuu_color_option, sectionLabel, index + 1)
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
-                    .background(Color(argb))
-                    .clickable { onSelect(argb) }
-                    .then(
-                        if (active) {
-                            Modifier.background(
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
-                                CircleShape,
-                            )
-                        } else Modifier
-                    ),
-            )
+                    .clickable(onClick = { onSelect(argb) })
+                    .semantics(mergeDescendants = true) {
+                        role = Role.RadioButton
+                        selected = active
+                        contentDescription = spokenLabel
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(Color(argb))
+                        .then(
+                            if (active) {
+                                Modifier.background(
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
+                                    CircleShape,
+                                )
+                            } else Modifier,
+                        ),
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun FacePanel(d: YuuDraft) {
+private fun FacePanel(d: YuuDraft, columns: Int) {
+    val shapeLabel = stringResource(R.string.yuu_face_shape)
+    val toneLabel = stringResource(R.string.yuu_skin_tone)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionLabel(stringResource(R.string.yuu_face_shape))
-        VariantGrid(count = YuuFaceConfig.FACE_SHAPES, selected = d.faceShape) { i, sel ->
+        SectionLabel(shapeLabel)
+        VariantGrid(count = YuuFaceConfig.FACE_SHAPES, selected = d.faceShape, columns = columns) { i, sel ->
             VariantCell3D(
                 cellId = YuuSurfaceIds.forVariant(0, i),
+                sectionLabel = shapeLabel,
+                index = i,
                 config = d.toConfig().copy(faceShape = i),
-                selected = sel,
+                isSelected = sel,
                 onClick = { d.faceShape = i },
             )
         }
-        SectionLabel(stringResource(R.string.yuu_skin_tone))
-        ColorSwatches(YUU_SKIN_TONES, d.skinTone) { d.skinTone = it }
+        SectionLabel(toneLabel)
+        ColorSwatches(toneLabel, YUU_SKIN_TONES, d.skinTone) { d.skinTone = it }
     }
 }
 
@@ -533,65 +634,80 @@ private fun BodyPanel(d: YuuDraft) {
 }
 
 @Composable
-private fun HairPanel(d: YuuDraft) {
+private fun HairPanel(d: YuuDraft, columns: Int) {
+    val styleLabel = stringResource(R.string.yuu_hair_style)
+    val colorLabel = stringResource(R.string.yuu_hair_color)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionLabel(stringResource(R.string.yuu_hair_style))
-        VariantGrid(count = YuuFaceConfig.HAIR_STYLES, selected = d.hairStyle) { i, sel ->
+        SectionLabel(styleLabel)
+        VariantGrid(count = YuuFaceConfig.HAIR_STYLES, selected = d.hairStyle, columns = columns) { i, sel ->
             VariantCell3D(
                 cellId = YuuSurfaceIds.forVariant(1, i),
+                sectionLabel = styleLabel,
+                index = i,
                 config = d.toConfig().copy(hairStyle = i),
-                selected = sel,
+                isSelected = sel,
                 onClick = { d.hairStyle = i },
             )
         }
-        SectionLabel(stringResource(R.string.yuu_hair_color))
-        ColorSwatches(YUU_HAIR_COLORS, d.hairColor) { d.hairColor = it }
+        SectionLabel(colorLabel)
+        ColorSwatches(colorLabel, YUU_HAIR_COLORS, d.hairColor) { d.hairColor = it }
     }
 }
 
 @Composable
-private fun EyesPanel(d: YuuDraft) {
+private fun EyesPanel(d: YuuDraft, columns: Int) {
+    val styleLabel = stringResource(R.string.yuu_eye_style)
+    val colorLabel = stringResource(R.string.yuu_eye_color)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionLabel(stringResource(R.string.yuu_eye_style))
-        VariantGrid(count = YuuFaceConfig.EYE_STYLES, selected = d.eyeStyle) { i, sel ->
+        SectionLabel(styleLabel)
+        VariantGrid(count = YuuFaceConfig.EYE_STYLES, selected = d.eyeStyle, columns = columns) { i, sel ->
             VariantCell3D(
                 cellId = YuuSurfaceIds.forVariant(2, i),
+                sectionLabel = styleLabel,
+                index = i,
                 config = d.toConfig().copy(eyeStyle = i),
-                selected = sel,
+                isSelected = sel,
                 onClick = { d.eyeStyle = i },
             )
         }
-        SectionLabel(stringResource(R.string.yuu_eye_color))
-        ColorSwatches(YUU_EYE_COLORS, d.eyeColor) { d.eyeColor = it }
+        SectionLabel(colorLabel)
+        ColorSwatches(colorLabel, YUU_EYE_COLORS, d.eyeColor) { d.eyeColor = it }
     }
 }
 
 @Composable
-private fun BrowsPanel(d: YuuDraft) {
+private fun BrowsPanel(d: YuuDraft, columns: Int) {
+    val styleLabel = stringResource(R.string.yuu_brow_style)
+    val colorLabel = stringResource(R.string.yuu_brow_color)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionLabel(stringResource(R.string.yuu_brow_style))
-        VariantGrid(count = YuuFaceConfig.BROW_STYLES, selected = d.browStyle) { i, sel ->
+        SectionLabel(styleLabel)
+        VariantGrid(count = YuuFaceConfig.BROW_STYLES, selected = d.browStyle, columns = columns) { i, sel ->
             VariantCell3D(
                 cellId = YuuSurfaceIds.forVariant(3, i),
+                sectionLabel = styleLabel,
+                index = i,
                 config = d.toConfig().copy(browStyle = i),
-                selected = sel,
+                isSelected = sel,
                 onClick = { d.browStyle = i },
             )
         }
-        SectionLabel(stringResource(R.string.yuu_brow_color))
-        ColorSwatches(YUU_HAIR_COLORS, d.browColor) { d.browColor = it }
+        SectionLabel(colorLabel)
+        ColorSwatches(colorLabel, YUU_HAIR_COLORS, d.browColor) { d.browColor = it }
     }
 }
 
 @Composable
-private fun NosePanel(d: YuuDraft) {
+private fun NosePanel(d: YuuDraft, columns: Int) {
+    val styleLabel = stringResource(R.string.yuu_nose_style)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionLabel(stringResource(R.string.yuu_nose_style))
-        VariantGrid(count = YuuFaceConfig.NOSE_STYLES, selected = d.noseStyle) { i, sel ->
+        SectionLabel(styleLabel)
+        VariantGrid(count = YuuFaceConfig.NOSE_STYLES, selected = d.noseStyle, columns = columns) { i, sel ->
             VariantCell3D(
                 cellId = YuuSurfaceIds.forVariant(4, i),
+                sectionLabel = styleLabel,
+                index = i,
                 config = d.toConfig().copy(noseStyle = i),
-                selected = sel,
+                isSelected = sel,
                 onClick = { d.noseStyle = i },
             )
         }
@@ -599,100 +715,102 @@ private fun NosePanel(d: YuuDraft) {
 }
 
 @Composable
-private fun MouthPanel(d: YuuDraft) {
+private fun MouthPanel(d: YuuDraft, columns: Int) {
+    val styleLabel = stringResource(R.string.yuu_mouth_style)
+    val colorLabel = stringResource(R.string.yuu_mouth_color)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionLabel(stringResource(R.string.yuu_mouth_style))
-        VariantGrid(count = YuuFaceConfig.MOUTH_STYLES, selected = d.mouthStyle) { i, sel ->
+        SectionLabel(styleLabel)
+        VariantGrid(count = YuuFaceConfig.MOUTH_STYLES, selected = d.mouthStyle, columns = columns) { i, sel ->
             VariantCell3D(
                 cellId = YuuSurfaceIds.forVariant(5, i),
+                sectionLabel = styleLabel,
+                index = i,
                 config = d.toConfig().copy(mouthStyle = i),
-                selected = sel,
+                isSelected = sel,
                 onClick = { d.mouthStyle = i },
             )
         }
-        SectionLabel(stringResource(R.string.yuu_mouth_color))
-        ColorSwatches(YUU_MOUTH_COLORS, d.mouthColor) { d.mouthColor = it }
+        SectionLabel(colorLabel)
+        ColorSwatches(colorLabel, YUU_MOUTH_COLORS, d.mouthColor) { d.mouthColor = it }
     }
 }
 
 @Composable
-private fun ExtrasPanel(d: YuuDraft) {
+private fun ExtrasPanel(d: YuuDraft, columns: Int) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionLabel(stringResource(R.string.yuu_glasses))
-        VariantGrid(count = YuuFaceConfig.GLASSES_STYLES + 1, selected = d.glassesStyle) { i, sel ->
-            if (i == 0) {
-                VariantCell(sel, onClick = { d.glassesStyle = i }) {
-                    Text(stringResource(UiR.string.none))
-                }
-            } else {
-                VariantCell3D(
-                    cellId = YuuSurfaceIds.forVariant(6, i),
-                    config = d.toConfig().copy(glassesStyle = i),
-                    selected = sel,
-                    onClick = { d.glassesStyle = i },
-                )
-            }
-        }
-        SectionLabel(stringResource(R.string.yuu_beard))
-        VariantGrid(count = YuuFaceConfig.BEARD_STYLES + 1, selected = d.beardStyle) { i, sel ->
-            if (i == 0) {
-                VariantCell(sel, onClick = { d.beardStyle = i }) {
-                    Text(stringResource(UiR.string.none))
-                }
-            } else {
-                VariantCell3D(
-                    cellId = YuuSurfaceIds.forVariant(7, i),
-                    config = d.toConfig().copy(beardStyle = i),
-                    selected = sel,
-                    onClick = { d.beardStyle = i },
-                )
-            }
-        }
-        SectionLabel(stringResource(R.string.yuu_mole))
-        VariantGrid(count = YuuFaceConfig.MOLE_STYLES + 1, selected = d.moleStyle) { i, sel ->
-            if (i == 0) {
-                VariantCell(sel, onClick = { d.moleStyle = i }) {
-                    Text(stringResource(UiR.string.none))
-                }
-            } else {
-                VariantCell3D(
-                    cellId = YuuSurfaceIds.forVariant(8, i),
-                    config = d.toConfig().copy(moleStyle = i),
-                    selected = sel,
-                    onClick = { d.moleStyle = i },
-                )
-            }
-        }
-        SectionLabel(stringResource(R.string.yuu_wrinkles))
-        VariantGrid(count = YuuFaceConfig.WRINKLE_STYLES + 1, selected = d.wrinkleStyle) { i, sel ->
-            if (i == 0) {
-                VariantCell(sel, onClick = { d.wrinkleStyle = i }) {
-                    Text(stringResource(UiR.string.none))
-                }
-            } else {
-                VariantCell3D(
-                    cellId = YuuSurfaceIds.forVariant(9, i),
-                    config = d.toConfig().copy(wrinkleStyle = i),
-                    selected = sel,
-                    onClick = { d.wrinkleStyle = i },
-                )
-            }
-        }
-        SectionLabel(stringResource(R.string.yuu_blush))
-        VariantGrid(count = YuuFaceConfig.BLUSH_STYLES + 1, selected = d.blushStyle) { i, sel ->
-            if (i == 0) {
-                VariantCell(sel, onClick = { d.blushStyle = i }) {
-                    Text(stringResource(UiR.string.none))
-                }
-            } else {
-                VariantCell3D(
-                    cellId = YuuSurfaceIds.forVariant(10, i),
-                    config = d.toConfig().copy(blushStyle = i),
-                    selected = sel,
-                    onClick = { d.blushStyle = i },
-                )
-            }
-        }
+        OptionalVariantSection(
+            label = stringResource(R.string.yuu_glasses),
+            count = YuuFaceConfig.GLASSES_STYLES,
+            selected = d.glassesStyle,
+            columns = columns,
+            panelBase = 6,
+            configFor = { d.toConfig().copy(glassesStyle = it) },
+            onSelect = { d.glassesStyle = it },
+        )
+        OptionalVariantSection(
+            label = stringResource(R.string.yuu_beard),
+            count = YuuFaceConfig.BEARD_STYLES,
+            selected = d.beardStyle,
+            columns = columns,
+            panelBase = 7,
+            configFor = { d.toConfig().copy(beardStyle = it) },
+            onSelect = { d.beardStyle = it },
+        )
+        OptionalVariantSection(
+            label = stringResource(R.string.yuu_mole),
+            count = YuuFaceConfig.MOLE_STYLES,
+            selected = d.moleStyle,
+            columns = columns,
+            panelBase = 8,
+            configFor = { d.toConfig().copy(moleStyle = it) },
+            onSelect = { d.moleStyle = it },
+        )
+        OptionalVariantSection(
+            label = stringResource(R.string.yuu_wrinkles),
+            count = YuuFaceConfig.WRINKLE_STYLES,
+            selected = d.wrinkleStyle,
+            columns = columns,
+            panelBase = 9,
+            configFor = { d.toConfig().copy(wrinkleStyle = it) },
+            onSelect = { d.wrinkleStyle = it },
+        )
+        OptionalVariantSection(
+            label = stringResource(R.string.yuu_blush),
+            count = YuuFaceConfig.BLUSH_STYLES,
+            selected = d.blushStyle,
+            columns = columns,
+            panelBase = 10,
+            configFor = { d.toConfig().copy(blushStyle = it) },
+            onSelect = { d.blushStyle = it },
+        )
     }
 }
 
+@Composable
+private fun OptionalVariantSection(
+    label: String,
+    count: Int,
+    selected: Int,
+    columns: Int,
+    panelBase: Int,
+    configFor: (Int) -> YuuFaceConfig,
+    onSelect: (Int) -> Unit,
+) {
+    SectionLabel(label)
+    VariantGrid(count = count + 1, selected = selected, columns = columns) { i, sel ->
+        if (i == 0) {
+            VariantCell(isSelected = sel, onClick = { onSelect(i) }) {
+                Text(stringResource(UiR.string.none))
+            }
+        } else {
+            VariantCell3D(
+                cellId = YuuSurfaceIds.forVariant(panelBase, i),
+                sectionLabel = label,
+                index = i - 1,
+                config = configFor(i),
+                isSelected = sel,
+                onClick = { onSelect(i) },
+            )
+        }
+    }
+}

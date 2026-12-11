@@ -4,18 +4,19 @@ import android.content.Context
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.VibratorManager
-import androidx.datastore.preferences.core.byteArrayPreferencesKey
-import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.preferencesDataStore
 import com.vayunmathur.e2ee.Pqc
-import com.vayunmathur.library.log.Log
+import com.vayunmathur.games.hub.data.HubPrefs
 import com.vayunmathur.games.hub.ui.screens.ControllerPadState
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.sdk.controller.ClientState
 import com.vayunmathur.sdk.controller.ControllerClient
 import com.vayunmathur.sdk.controller.ControllerDiscovery
 import com.vayunmathur.sdk.controller.ControllerHostInfo
 import com.vayunmathur.sdk.controller.RumbleFeedback
-import java.util.UUID
+import java.io.IOException
+import java.security.GeneralSecurityException
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -26,15 +27,11 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 
 private const val TAG = "PlayOnTvSession"
-
-private val Context.controllerStore by preferencesDataStore(name = "hub_controller")
 
 /**
  * The hub's "Play on TV" session: the phone side of the generic controller protocol.
@@ -45,50 +42,49 @@ private val Context.controllerStore by preferencesDataStore(name = "hub_controll
  * duration alongside.
  *
  * Secrets follow the same rule as the kart TV host: the per-TV device keys live in their own
- * `hub_controller` DataStore file, NOT in the shared `datastore_default`. A restored backup must not silently inherit this phone's pairings.
- * Sealing to the TV's bundle is plain `Pqc.encryptTo` (the cast `SecretSealing` shape, without
- * depending on `:cast:protocol`); the phone holds no long-term PQC identity of its own — the
- * session secret is fresh per connection and the device key is the only thing persisted.
+ * `hub_controller` DataStore owned by [HubPrefs], NOT in the shared `datastore_default`. A
+ * restored backup must not silently inherit this phone's pairings. Sealing to the TV's bundle is
+ * plain `Pqc.encryptTo` (the cast `SecretSealing` shape, without depending on `:cast:protocol`);
+ * the phone holds no long-term PQC identity of its own — the session secret is fresh per
+ * connection and the device key is the only thing persisted.
  */
-class PlayOnTvSession(context: Context) {
+class PlayOnTvSession internal constructor(
+    context: Context,
+    internal val senderId: String,
+    initialDeviceKeys: Map<String, ByteArray>,
+    private val prefs: HubPrefs = HubPrefs(context),
+) {
 
     private val appContext = context.applicationContext
 
     private val discovery = ControllerDiscovery(appContext)
 
-    /**
-     * This phone's stable sender id. The TV keys remembered devices by it, so a fresh id every
-     * screen-open would force the pair-code path every time. Read synchronously: a single
-     * DataStore file read, once per screen open, off the composition hot path (the screen
-     * `remember`s the session, which blocks composition for ~ms only on a cold file read).
-     */
-    internal val senderId: String = runBlocking(Dispatchers.IO) {
-        val stored = appContext.controllerStore.data
-            .map { it[byteArrayPreferencesKey(KEY_SENDER)] }
-            .first()?.takeIf { it.isNotEmpty() }?.toString(Charsets.UTF_8)
-        if (stored != null) return@runBlocking stored
-        val fresh = UUID.randomUUID().toString()
-        runCatching {
-            appContext.controllerStore.edit {
-                it[byteArrayPreferencesKey(KEY_SENDER)] = fresh.toByteArray(Charsets.UTF_8)
-            }
-        }
-        fresh
-    }
+    private val deviceKeys = ConcurrentHashMap<String, ByteArray>(initialDeviceKeys)
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     private val client = ControllerClient(
         senderId = senderId,
         senderName = Build.MODEL ?: "Phone",
         sealToBundle = { bundle, secret ->
-            runCatching { Pqc.encryptTo(bundle, secret) }.getOrNull()
+            try {
+                Pqc.encryptTo(bundle, secret)
+            } catch (e: GeneralSecurityException) {
+                Log.error(TAG, "PQC sealing failed", e)
+                null
+            } catch (e: IllegalArgumentException) {
+                Log.error(TAG, "PQC sealing failed", e)
+                null
+            } catch (e: IllegalStateException) {
+                Log.error(TAG, "PQC sealing failed", e)
+                null
+            }
         },
         loadDeviceKey = { hostId -> loadDeviceKey(hostId) },
         saveDeviceKey = { hostId, key -> saveDeviceKey(hostId, key) },
     )
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-
-    private val _lastRumble = MutableStateFlow<RumbleFeedback?>(null)
+    private val lastRumbleFlow = MutableStateFlow<RumbleFeedback?>(null)
 
     /** The pad state the screen renders. Collect with the lifecycle. */
     val state: StateFlow<ControllerPadState> = combine(
@@ -96,7 +92,7 @@ class PlayOnTvSession(context: Context) {
         discovery.hosts,
         discovery.localNetworkBlocked,
         client.lobby,
-        _lastRumble,
+        lastRumbleFlow,
     ) { clientState, hosts, blocked, lobby, rumble ->
         ControllerPadState(
             clientState = clientState,
@@ -111,7 +107,7 @@ class PlayOnTvSession(context: Context) {
 
     init {
         client.onRumble = { rumble ->
-            _lastRumble.value = rumble
+            lastRumbleFlow.value = rumble
             playRumble(rumble)
         }
         startDiscovery()
@@ -160,56 +156,83 @@ class PlayOnTvSession(context: Context) {
     fun close() {
         discoverJob?.cancel()
         discoverJob = null
-        runCatching { client.close() }
+        try {
+            client.close()
+        } catch (e: IOException) {
+            Log.error(TAG, "ControllerClient close failed", e)
+        } catch (e: IllegalStateException) {
+            Log.error(TAG, "ControllerClient close failed", e)
+        }
         scope.cancel()
     }
 
     private fun startDiscovery() {
         discoverJob?.cancel()
         discoverJob = scope.launch(Dispatchers.IO) {
-            discovery.discover().collectLatest { /* hosts accumulate in discovery.hosts */ }
+            try {
+                discovery.discover().collectLatest { /* hosts accumulate in discovery.hosts */ }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: SecurityException) {
+                Log.error(TAG, "Controller discovery failed", e)
+            } catch (e: IOException) {
+                Log.error(TAG, "Controller discovery failed", e)
+            } catch (e: IllegalStateException) {
+                Log.error(TAG, "Controller discovery failed", e)
+            }
         }
     }
 
     private fun playRumble(rumble: RumbleFeedback) {
         // minSdk is 31 (S), so VibratorManager is always available.
-        val manager = runCatching {
-            appContext.getSystemService(VibratorManager::class.java)
-        }.getOrNull() ?: return
-        val vibrator = runCatching { manager.defaultVibrator }.getOrNull() ?: return
-        val duration = rumble.durationMs.coerceIn(1, 1_000).toLong()
-        val amplitude = (rumble.highFreq.coerceIn(0f, 1f) * 255).toInt().coerceIn(1, 255)
-        runCatching {
+        val manager = appContext.getSystemService(VibratorManager::class.java) ?: return
+        val vibrator = manager.defaultVibrator
+        val duration = rumble.durationMs.coerceIn(1, MAX_RUMBLE_MS).toLong()
+        val amplitude = (rumble.highFreq.coerceIn(0f, 1f) * MAX_AMPLITUDE)
+            .toInt()
+            .coerceIn(1, MAX_AMPLITUDE)
+        try {
             vibrator.vibrate(VibrationEffect.createOneShot(duration, amplitude))
-        }.onFailure { e -> Log.status(TAG, "rumble failed", e) }
-    }
-
-    private fun loadDeviceKey(hostId: String): ByteArray? =
-        runCatching {
-            runBlocking(Dispatchers.IO) {
-                appContext.controllerStore.data
-                    .map { it[byteArrayPreferencesKey(deviceKeyName(hostId))] }
-                    .first()
-            }
-        }.getOrNull()
-
-    private fun saveDeviceKey(hostId: String, key: ByteArray) {
-        // Fire-and-forget: pairing already succeeded; persistence only affects the NEXT session.
-        CoroutineScope(Dispatchers.IO).launch {
-            runCatching {
-                // Refuse to persist a degenerate key: an empty key proves nothing and would
-                // wedge the next session into the no-code path against a TV that forgot us.
-                if (key.isEmpty()) return@launch
-                appContext.controllerStore.edit {
-                    it[byteArrayPreferencesKey(deviceKeyName(hostId))] = key
-                }
-            }
+        } catch (e: SecurityException) {
+            Log.error(TAG, "Rumble vibration failed", e)
+        } catch (e: IllegalArgumentException) {
+            Log.error(TAG, "Rumble vibration failed", e)
+        } catch (e: IllegalStateException) {
+            Log.error(TAG, "Rumble vibration failed", e)
         }
     }
 
-    private fun deviceKeyName(hostId: String): String = "hub_device_$hostId"
+    private fun loadDeviceKey(hostId: String): ByteArray? = deviceKeys[hostId]?.copyOf()
 
-    private companion object {
-        const val KEY_SENDER = "hub_sender_id"
+    private fun saveDeviceKey(hostId: String, key: ByteArray) {
+        // Refuse to persist a degenerate key: an empty key proves nothing and would
+        // wedge the next session into the no-code path against a TV that forgot us.
+        if (hostId.isBlank() || key.isEmpty()) return
+        deviceKeys[hostId] = key.copyOf()
+        scope.launch(Dispatchers.IO) {
+            prefs.saveDeviceKey(hostId, key)
+        }
+    }
+
+    /** Factory methods for creating a [PlayOnTvSession] off the main thread. */
+    companion object {
+        private const val MAX_RUMBLE_MS = 1_000
+        private const val MAX_AMPLITUDE = 255
+
+        /**
+         * Loads the persisted sender id and device keys on [Dispatchers.IO] and
+         * constructs a ready [PlayOnTvSession] without blocking the main thread.
+         */
+        suspend fun create(context: Context): PlayOnTvSession = withContext(Dispatchers.IO) {
+            val prefs = HubPrefs(context)
+            val senderId = prefs.getOrCreateSenderId()
+            val keys = prefs.loadAllDeviceKeys()
+            PlayOnTvSession(
+                context = context,
+                senderId = senderId,
+                initialDeviceKeys = keys,
+                prefs = prefs,
+            )
+        }
     }
 }

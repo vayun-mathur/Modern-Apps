@@ -6,6 +6,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -15,6 +18,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.games.hub.R
 import com.vayunmathur.games.hub.data.entities.HubGameEntity
@@ -32,7 +38,11 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.ScaffoldSearch
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.adaptiveGridCells
+import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.library.util.sharedContainer
+
+private val GAMES_GRID_MIN_CELL = 320.dp
 
 /** Kinds of game sort. */
 enum class GameSort { LAST_PLAYED, MOST_PLAYED, NAME, COMPLETION }
@@ -59,10 +69,17 @@ fun GamesListScreen(
     var search by rememberSaveable { mutableStateOf("") }
     var sort by rememberSaveable { mutableStateOf(GameSort.LAST_PLAYED) }
     var showSortMenu by remember { mutableStateOf(false) }
+    val expanded = isExpandedWidth()
 
     val query = search.trim()
     val filteredSorted = remember(state.games, query, sort, state.achievementProgressByGame) {
-        val list = if (query.isEmpty()) state.games else state.games.filter { it.displayName.contains(query, true) || it.gameId.contains(query, true) }
+        val list = if (query.isEmpty()) {
+            state.games
+        } else {
+            state.games.filter {
+                it.displayName.contains(query, true) || it.gameId.contains(query, true)
+            }
+        }
         when (sort) {
             GameSort.LAST_PLAYED -> list.sortedByDescending { it.lastPlayedAt ?: 0L }
             GameSort.MOST_PLAYED -> list.sortedByDescending { it.totalPlaytimeMs }
@@ -107,47 +124,101 @@ fun GamesListScreen(
             }
         },
     ) { padding ->
-        LazyColumn(modifier = modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (filteredSorted.isEmpty() && query.isNotEmpty()) {
-                item {
-                    Text(
-                        text = stringResource(R.string.no_matching_games),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 32.dp),
-                    )
+        if (expanded) {
+            LazyVerticalGrid(
+                columns = adaptiveGridCells(GAMES_GRID_MIN_CELL),
+                modifier = modifier.fillMaxSize().padding(padding),
+                contentPadding = PaddingValues(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (filteredSorted.isEmpty() && query.isNotEmpty()) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        NoMatchingGamesText()
+                    }
                 }
-            }
-            // First run: nothing has registered yet. Rather than a bare sentence, offer every
-            // first-party game (the manifest <queries> list) with Play or Install.
-            if (state.games.isEmpty() && query.isEmpty()) {
-                item {
-                    Text(
-                        text = stringResource(R.string.no_games_registered_yet_install),
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
-                    )
+                if (state.games.isEmpty() && query.isEmpty()) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        FirstRunGamesPromptText()
+                    }
+                    gridItems(state.suggestedGames, key = { "suggested-${it.gameId}" }) { game ->
+                        DiscoverGameCard(
+                            game = game,
+                            isInstalled = game.gameId in state.installedGameIds,
+                            onOpen = { actions.openSuggestedGame(game) },
+                        )
+                    }
                 }
-                items(state.suggestedGames, key = { "suggested-${it.gameId}" }) { game ->
-                    DiscoverGameCard(
+                gridItems(filteredSorted, key = { it.gameId }) { game ->
+                    GameCard(
                         game = game,
                         isInstalled = game.gameId in state.installedGameIds,
-                        onOpen = { actions.openSuggestedGame(game) },
+                        modifier = if (!ownsGameMorphKeys) Modifier
+                        else Modifier.sharedContainer("hub-game-${game.gameId}"),
+                        achievementProgress = state.achievementProgressByGame[game.gameId],
+                        dailyStreak = state.dailyStreakByGame[game.gameId],
+                        iconDrawable = iconFor(game),
+                        onClick = { actions.openGame(game.gameId) },
+                        onPlay = { actions.playGame(game) },
                     )
                 }
             }
-            items(filteredSorted, key = { it.gameId }) { game ->
-                GameCard(
-                    game = game, isInstalled = game.gameId in state.installedGameIds,
-                    modifier = if (!ownsGameMorphKeys) Modifier
-                    else Modifier.sharedContainer("hub-game-${game.gameId}"),
-                    achievementProgress = state.achievementProgressByGame[game.gameId],
-                    dailyStreak = state.dailyStreakByGame[game.gameId],
-                    iconDrawable = iconFor(game),
-                    onClick = { actions.openGame(game.gameId) },
-                    onPlay = { actions.playGame(game) }
-                )
+        } else {
+            LazyColumn(
+                modifier = modifier.fillMaxSize().padding(padding),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (filteredSorted.isEmpty() && query.isNotEmpty()) {
+                    item { NoMatchingGamesText() }
+                }
+                // First run: nothing has registered yet. Rather than a bare sentence, offer every
+                // first-party game (the manifest <queries> list) with Play or Install.
+                if (state.games.isEmpty() && query.isEmpty()) {
+                    item { FirstRunGamesPromptText() }
+                    items(state.suggestedGames, key = { "suggested-${it.gameId}" }) { game ->
+                        DiscoverGameCard(
+                            game = game,
+                            isInstalled = game.gameId in state.installedGameIds,
+                            onOpen = { actions.openSuggestedGame(game) },
+                        )
+                    }
+                }
+                items(filteredSorted, key = { it.gameId }) { game ->
+                    GameCard(
+                        game = game,
+                        isInstalled = game.gameId in state.installedGameIds,
+                        modifier = if (!ownsGameMorphKeys) Modifier
+                        else Modifier.sharedContainer("hub-game-${game.gameId}"),
+                        achievementProgress = state.achievementProgressByGame[game.gameId],
+                        dailyStreak = state.dailyStreakByGame[game.gameId],
+                        iconDrawable = iconFor(game),
+                        onClick = { actions.openGame(game.gameId) },
+                        onPlay = { actions.playGame(game) },
+                    )
+                }
             }
         }
     }
+}
+
+@Composable
+private fun NoMatchingGamesText() {
+    Text(
+        text = stringResource(R.string.no_matching_games),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier
+            .padding(top = 32.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+    )
+}
+
+@Composable
+private fun FirstRunGamesPromptText() {
+    Text(
+        text = stringResource(R.string.no_games_registered_yet_install),
+        style = MaterialTheme.typography.bodyMedium,
+        modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
+    )
 }

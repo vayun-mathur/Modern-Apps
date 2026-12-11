@@ -18,16 +18,19 @@ import com.vayunmathur.games.hub.R
 import com.vayunmathur.games.hub.ui.components.ActivityItemCard
 import com.vayunmathur.games.hub.viewmodel.GameHubViewModel
 import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.IconNavigation
 import com.vayunmathur.library.util.NavBackStack
+
+private val ACTIVITY_MAX_WIDTH = 840.dp
 
 @Composable
 fun ActivityFeedScreen(
     viewModel: GameHubViewModel,
     modifier: Modifier = Modifier,
     backStack: NavBackStack<MainRoute>? = null,
-    onGameClick: ((String) -> Unit)? = null
+    onGameClick: ((String) -> Unit)? = null,
 ) {
     val activity by viewModel.allActivityFlow.collectAsStateWithLifecycle()
     val games by viewModel.gamesFlow.collectAsStateWithLifecycle()
@@ -43,8 +46,23 @@ fun ActivityFeedScreen(
                 modifier = modifier.fillMaxSize().padding(padding),
             )
         } else {
-            LazyColumn(modifier = modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(activity, key = { it.id }) { event -> ActivityItemCard(event = event, onGameClick = onGameClick, gameNames = gameNames) }
+            DesktopMaxWidthContainer(
+                modifier = modifier.padding(padding),
+                maxWidth = ACTIVITY_MAX_WIDTH,
+            ) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    items(activity, key = { it.id }) { event ->
+                        ActivityItemCard(
+                            event = event,
+                            onGameClick = onGameClick,
+                            gameNames = gameNames,
+                        )
+                    }
+                }
             }
         }
     }

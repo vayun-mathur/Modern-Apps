@@ -12,18 +12,22 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.games.hub.R
 import com.vayunmathur.games.hub.domain.KnownGames
 import com.vayunmathur.library.ui.Button
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.OutlinedTextField
@@ -84,18 +88,30 @@ fun ControllerPad(
     modifier: Modifier = Modifier,
 ) {
     val isSeated = state.clientState == ClientState.JOINED
-    Column(
-        modifier = modifier
-            .then(if (isSeated) Modifier else Modifier.verticalScroll(rememberScrollState()))
-            .padding(Spacing.md),
-        verticalArrangement = Arrangement.spacedBy(Spacing.md),
-    ) {
-        when (state.clientState) {
-            ClientState.IDLE, ClientState.CONNECTING, ClientState.FAILED ->
-                DiscoveryPane(state, onConnect, onRescan)
-            ClientState.AWAITING_CODE -> PinPane(onProveCode)
-            ClientState.PAIRED -> NamePane(state, onJoin)
-            ClientState.JOINED -> PadPane(state, onInput, onLeave)
+    if (isSeated) {
+        Column(
+            modifier = modifier.padding(Spacing.md),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+        ) {
+            PadPane(state, onInput, onLeave)
+        }
+    } else {
+        DesktopMaxWidthContainer(modifier = modifier) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(Spacing.md),
+                verticalArrangement = Arrangement.spacedBy(Spacing.md),
+            ) {
+                when (state.clientState) {
+                    ClientState.IDLE, ClientState.CONNECTING, ClientState.FAILED ->
+                        DiscoveryPane(state, onConnect, onRescan)
+                    ClientState.AWAITING_CODE -> PinPane(onProveCode)
+                    ClientState.PAIRED -> NamePane(state, onJoin)
+                    ClientState.JOINED -> Unit
+                }
+            }
         }
     }
 }
@@ -111,6 +127,7 @@ private fun DiscoveryPane(
             stringResource(R.string.pad_connect_failed),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
     }
     if (state.localNetworkBlocked) {
@@ -118,6 +135,7 @@ private fun DiscoveryPane(
             stringResource(R.string.pad_local_network_blocked),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
     }
     if (state.hosts.isEmpty() && !state.localNetworkBlocked) {
@@ -125,6 +143,7 @@ private fun DiscoveryPane(
             stringResource(R.string.pad_looking),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
     }
     state.hosts.forEach { host ->
@@ -152,7 +171,9 @@ private fun DiscoveryPane(
                 if (host.capacity > 0) {
                     Text(
                         stringResource(
-                            R.string.pad_lobby_count, host.playerCount, host.capacity,
+                            R.string.pad_lobby_count,
+                            host.playerCount,
+                            host.capacity,
                         ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -184,12 +205,14 @@ private fun DiscoveryPane(
             }
         }
     }
-    OutlinedButton(onClick = onRescan, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.pad_rescan)) }
+    OutlinedButton(onClick = onRescan, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.pad_rescan))
+    }
 }
 
 @Composable
 private fun PinPane(onProveCode: (String) -> Unit) {
-    var code by remember { mutableStateOf("") }
+    var code by rememberSaveable { mutableStateOf("") }
     val submit = { if (ControllerPairCode.isWellFormed(code)) onProveCode(code) }
     Text(
         pluralStringResource(R.plurals.pad_pin_prompt, ControllerPairCode.DIGITS, ControllerPairCode.DIGITS),
@@ -217,12 +240,13 @@ private fun PinPane(onProveCode: (String) -> Unit) {
 @Composable
 private fun NamePane(state: ControllerPadState, onJoin: (String) -> Unit) {
     val defaultName = stringResource(R.string.player)
-    var name by remember { mutableStateOf(defaultName) }
+    var name by rememberSaveable { mutableStateOf(defaultName) }
     val seats = state.lobby.slots.size
     val submit = { onJoin(name.trim().ifBlank { defaultName }) }
     Text(
         pluralStringResource(R.plurals.pad_paired_seats_taken, seats, seats),
         style = MaterialTheme.typography.bodyMedium,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
     )
     OutlinedTextField(
         value = name,

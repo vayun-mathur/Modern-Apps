@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -19,11 +20,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -48,6 +51,7 @@ import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.CardDefaults
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.FilterChip
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconEdit
@@ -56,6 +60,9 @@ import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
+import com.vayunmathur.library.ui.isExpandedWidth
+
+private val PROFILE_MAX_WIDTH = 1040.dp
 
 private data class AvatarOption(val symbol: String, @StringRes val labelRes: Int)
 
@@ -86,9 +93,10 @@ fun ProfileScreen(
     actions: ProfileActions,
     modifier: Modifier = Modifier,
 ) {
-    var showEditDialog by remember { mutableStateOf(false) }
-    var editName by remember { mutableStateOf("") }
-    var selectedAvatar by remember { mutableStateOf<String?>(null) }
+    var showEditDialog by rememberSaveable { mutableStateOf(false) }
+    var editName by rememberSaveable { mutableStateOf("") }
+    var selectedAvatar by rememberSaveable { mutableStateOf<String?>(null) }
+    val expanded = isExpandedWidth()
 
     // Initialised from saved state when the dialog is opened (see the edit
     // IconButton below); while open, editName is purely local so clearing the
@@ -99,87 +107,174 @@ fun ProfileScreen(
         actions = {
             IconButton(onClick = {
                 editName = state.playerName ?: ""
-                selectedAvatar = if (state.avatarSymbol == "sports_esports") "stadia_controller" else state.avatarSymbol
+                selectedAvatar =
+                    if (state.avatarSymbol == "sports_esports") "stadia_controller" else state.avatarSymbol
                 showEditDialog = true
             }) { IconEdit() }
         },
     ) { padding ->
-        LazyColumn(modifier = modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            item {
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(24.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        if (BuildConfig.DEV_BUILD && state.profileYuu != null) {
-                            YuuAvatar3D(
-                                configJson = state.profileYuu.config.encode(),
-                                poseId = state.profileYuu.config.poseId,
-                                surfaceId = PROFILE_SURFACE_ID,
-                                modifier = Modifier.size(96.dp),
-                                fallback = {
-                                    AvatarBadge(symbol = state.avatarSymbol, large = true)
-                                },
+        DesktopMaxWidthContainer(
+            modifier = modifier.padding(padding),
+            maxWidth = PROFILE_MAX_WIDTH,
+        ) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                item {
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier.padding(24.dp).fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            if (BuildConfig.DEV_BUILD && state.profileYuu != null) {
+                                YuuAvatar3D(
+                                    configJson = state.profileYuu.config.encode(),
+                                    poseId = state.profileYuu.config.poseId,
+                                    surfaceId = PROFILE_SURFACE_ID,
+                                    modifier = Modifier.size(96.dp),
+                                    fallback = {
+                                        AvatarBadge(symbol = state.avatarSymbol, large = true)
+                                    },
+                                )
+                                YuuPoseGallery(
+                                    selectedPoseId = state.profileYuu.config.poseId,
+                                    onSelect = actions::updateProfilePose,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            } else {
+                                AvatarBadge(symbol = state.avatarSymbol, large = true)
+                            }
+                            Text(
+                                text = state.playerName ?: stringResource(R.string.player),
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
-                            YuuPoseGallery(
-                                selectedPoseId = state.profileYuu.config.poseId,
-                                onSelect = actions::updateProfilePose,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        } else {
-                            AvatarBadge(symbol = state.avatarSymbol, large = true)
+                            // Level and title are shown once, in XpProgressBar's "Level N • <title>"
+                            // header; separate title and "Level N" lines repeated both (#ux-audit).
+                            XpProgressBar(totalXp = state.totalXp, modifier = Modifier.fillMaxWidth())
                         }
-                        Text(
-                            text = state.playerName ?: stringResource(R.string.player),
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        // Level and title are shown once, in XpProgressBar's "Level N • <title>"
-                        // header; separate title and "Level N" lines repeated both (#ux-audit).
-                        XpProgressBar(totalXp = state.totalXp, modifier = Modifier.fillMaxWidth())
                     }
                 }
-            }
-            item { Text(stringResource(R.string.stats), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
-            item {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    StatCard(label = stringResource(R.string.playtime), value = formatPlaytime(state.stats.totalPlaytimeMs), modifier = Modifier.weight(1f))
-                    StatCard(label = stringResource(R.string.sessions), value = "${state.stats.totalSessions}", modifier = Modifier.weight(1f))
+                item {
+                    Text(
+                        stringResource(R.string.stats),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.semantics { heading() },
+                    )
                 }
-            }
-            item {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    StatCard(label = stringResource(R.string.achievements_for), value = "${state.stats.totalAchievementsUnlocked}/${state.stats.totalAchievements}", modifier = Modifier.weight(1f))
-                    StatCard(label = stringResource(R.string.tab_games), value = "${state.stats.totalGames}", modifier = Modifier.weight(1f))
+                if (expanded) {
+                    item {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            StatCard(
+                                label = stringResource(R.string.playtime),
+                                value = formatPlaytime(state.stats.totalPlaytimeMs),
+                                modifier = Modifier.weight(1f),
+                            )
+                            StatCard(
+                                label = stringResource(R.string.sessions),
+                                value = "${state.stats.totalSessions}",
+                                modifier = Modifier.weight(1f),
+                            )
+                            StatCard(
+                                label = stringResource(R.string.achievements_for),
+                                value = "${state.stats.totalAchievementsUnlocked}/${state.stats.totalAchievements}",
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                    item {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            StatCard(
+                                label = stringResource(R.string.tab_games),
+                                value = "${state.stats.totalGames}",
+                                modifier = Modifier.weight(1f),
+                            )
+                            StatCard(
+                                label = stringResource(R.string.xp_2),
+                                value = "${state.totalXp}",
+                                modifier = Modifier.weight(1f),
+                            )
+                            StatCard(
+                                label = stringResource(R.string.best_streak),
+                                value = "${state.stats.longestStreak}d",
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                } else {
+                    item {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            StatCard(
+                                label = stringResource(R.string.playtime),
+                                value = formatPlaytime(state.stats.totalPlaytimeMs),
+                                modifier = Modifier.weight(1f),
+                            )
+                            StatCard(
+                                label = stringResource(R.string.sessions),
+                                value = "${state.stats.totalSessions}",
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                    item {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            StatCard(
+                                label = stringResource(R.string.achievements_for),
+                                value = "${state.stats.totalAchievementsUnlocked}/${state.stats.totalAchievements}",
+                                modifier = Modifier.weight(1f),
+                            )
+                            StatCard(
+                                label = stringResource(R.string.tab_games),
+                                value = "${state.stats.totalGames}",
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                    item {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            StatCard(
+                                label = stringResource(R.string.xp_2),
+                                value = "${state.totalXp}",
+                                modifier = Modifier.weight(1f),
+                            )
+                            StatCard(
+                                label = stringResource(R.string.best_streak),
+                                value = "${state.stats.longestStreak}d",
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
                 }
-            }
-            item {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    StatCard(label = stringResource(R.string.xp_2), value = "${state.totalXp}", modifier = Modifier.weight(1f))
-                    StatCard(label = stringResource(R.string.best_streak), value = "${state.stats.longestStreak}d", modifier = Modifier.weight(1f))
+                item {
+                    Text(
+                        stringResource(R.string.level_table),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.semantics { heading() },
+                    )
                 }
-            }
-            item { Text(stringResource(R.string.level_table), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold) }
-            items((1..maxOf(state.level + 2, 10)).toList(), key = { it }) { lvl ->
-                val lvlXp = XpLevelCalculator.xpForLevel(lvl)
-                val isCurrent = lvl == state.level
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = if (isCurrent) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-                    else CardDefaults.cardColors()
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.level_2, lvl, XpLevelCalculator.title(lvl), if (isCurrent) stringResource(R.string.you) else ""),
-                            fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Text(stringResource(R.string.xp, lvlXp), style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                val levels = (1..maxOf(state.level + 2, 10)).toList()
+                if (expanded) {
+                    items(levels.chunked(2), key = { row -> row.joinToString("-") }) { pair ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            for (lvl in pair) {
+                                LevelTableRow(lvl = lvl, isCurrent = lvl == state.level, modifier = Modifier.weight(1f))
+                            }
+                            if (pair.size == 1) Spacer(Modifier.weight(1f))
+                        }
+                    }
+                } else {
+                    items(levels, key = { it }) { lvl ->
+                        LevelTableRow(lvl = lvl, isCurrent = lvl == state.level, modifier = Modifier.fillMaxWidth())
                     }
                 }
             }
@@ -221,7 +316,9 @@ fun ProfileScreen(
                             items(avatarOptions, key = { it.symbol }) { option ->
                                 FilterChip(
                                     selected = selectedAvatar == option.symbol,
-                                    onClick = { selectedAvatar = if (selectedAvatar == option.symbol) null else option.symbol },
+                                    onClick = {
+                                        selectedAvatar = if (selectedAvatar == option.symbol) null else option.symbol
+                                    },
                                     label = { Text(stringResource(option.labelRes)) },
                                     leadingIcon = { AvatarIcon(symbol = option.symbol) },
                                 )
@@ -232,7 +329,48 @@ fun ProfileScreen(
                 confirmButton = {
                     Button(onClick = saveProfile) { Text(stringResource(UiR.string.save)) }
                 },
-                dismissButton = { TextButton(onClick = closeDialog) { Text(stringResource(UiR.string.cancel)) } }
+                dismissButton = { TextButton(onClick = closeDialog) { Text(stringResource(UiR.string.cancel)) } },
+            )
+        }
+    }
+}
+
+@Composable
+private fun LevelTableRow(
+    lvl: Int,
+    isCurrent: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val lvlXp = XpLevelCalculator.xpForLevel(lvl)
+    Card(
+        modifier = modifier,
+        colors = if (isCurrent) {
+            CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+        } else {
+            CardDefaults.cardColors()
+        },
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(
+                    R.string.level_2,
+                    lvl,
+                    XpLevelCalculator.title(lvl),
+                    if (isCurrent) stringResource(R.string.you) else "",
+                ),
+                fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                stringResource(R.string.xp, lvlXp),
+                style = MaterialTheme.typography.labelSmall,
+                maxLines = 1,
             )
         }
     }

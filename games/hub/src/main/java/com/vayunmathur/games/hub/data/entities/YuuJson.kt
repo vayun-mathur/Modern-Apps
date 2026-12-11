@@ -1,5 +1,6 @@
 package com.vayunmathur.games.hub.data.entities
 
+import com.vayunmathur.library.log.Log
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -15,11 +16,16 @@ private val yuuJson = Json { ignoreUnknownKeys = true }
 fun YuuFaceConfig.encode(): String = yuuJson.encodeToString(this)
 
 fun String.decodeYuuConfig(): YuuFaceConfig =
-    if (isBlank()) YuuFaceConfig.DEFAULT
-    else try {
-        yuuJson.decodeFromString<YuuFaceConfig>(this)
-    } catch (_: SerializationException) {
+    if (isBlank()) {
         YuuFaceConfig.DEFAULT
-    } catch (_: IllegalArgumentException) {
-        YuuFaceConfig.DEFAULT
+    } else {
+        try {
+            yuuJson.decodeFromString<YuuFaceConfig>(this)
+        } catch (e: SerializationException) {
+            Log.error("YuuJson", "Corrupt YuuFaceConfig JSON; falling back to default", e)
+            YuuFaceConfig.DEFAULT
+        } catch (e: IllegalArgumentException) {
+            Log.error("YuuJson", "Invalid YuuFaceConfig payload; falling back to default", e)
+            YuuFaceConfig.DEFAULT
+        }
     }

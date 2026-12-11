@@ -6,6 +6,7 @@ import com.vayunmathur.games.hub.data.GamesHubRepository
 import com.vayunmathur.games.hub.data.entities.AchievementProgressEntity
 import com.vayunmathur.games.hub.data.entities.ActivityEventEntity
 import com.vayunmathur.games.hub.domain.KnownGames
+import com.vayunmathur.games.hub.intents.GamesHubIpcContract
 import com.vayunmathur.sdk.games.GameHubContract
 
 internal suspend fun GamesHubProvider.updateProgressItem(
@@ -38,18 +39,24 @@ internal suspend fun GamesHubProvider.updateProgressItem(
 }
 
 internal fun progressGameId(uri: Uri, v: ContentValues): String? =
-    uri.pathSegments.getOrNull(1)
-        ?: v.getAsString(GameHubContract.AchievementProgressCols.GAME_ID)
-        ?: v.getAsString("game_id")
+    GamesHubIpcContract.optionalValidId(
+        uri.pathSegments.getOrNull(1)
+            ?: v.getAsString(GameHubContract.AchievementProgressCols.GAME_ID)
+            ?: v.getAsString("game_id"),
+    )
 
 internal fun progressAchievementId(uri: Uri, v: ContentValues): String? =
-    uri.pathSegments.lastOrNull()?.takeIf { it != "progress" }
-        ?: v.getAsString(GameHubContract.AchievementProgressCols.ACHIEVEMENT_ID)
-        ?: v.getAsString("achievement_id")
+    GamesHubIpcContract.optionalValidId(
+        uri.pathSegments.lastOrNull()?.takeIf { it != "progress" }
+            ?: v.getAsString(GameHubContract.AchievementProgressCols.ACHIEVEMENT_ID)
+            ?: v.getAsString("achievement_id"),
+    )
 
 internal fun progressValue(v: ContentValues): Int =
-    v.getAsInteger(GameHubContract.AchievementProgressCols.PROGRESS)
-        ?: v.getAsInteger("progress") ?: 0
+    GamesHubIpcContract.sanitizeNonNegativeInt(
+        v.getAsInteger(GameHubContract.AchievementProgressCols.PROGRESS)
+            ?: v.getAsInteger("progress"),
+    )
 
 internal fun mergeUpdateProgress(
     existing: AchievementProgressEntity?,
@@ -84,7 +91,7 @@ internal suspend fun GamesHubProvider.updateSession(
     repo: GamesHubRepository,
     database: com.vayunmathur.games.hub.data.GamesHubDatabase,
 ): Int {
-    val sessionId = uri.pathSegments.lastOrNull() ?: return 0
+    val sessionId = GamesHubIpcContract.optionalValidId(uri.pathSegments.lastOrNull()) ?: return 0
     val existing = repo.sessions.getSessionById(sessionId) ?: return 0
     // Idempotent end: a repeated update (game-side retry, double lifecycle
     // callback, process-death replay) must not add playtime or log completion
