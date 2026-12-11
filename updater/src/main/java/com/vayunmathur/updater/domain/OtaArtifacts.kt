@@ -12,12 +12,27 @@ package com.vayunmathur.updater.domain
  * is laid out so `payload.bin` is reachable without the whole archive.
  */
 object OtaArtifacts {
+    private val SAFE_SEGMENT_PATTERN = Regex("^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 
-    fun incremental(device: String, from: String, to: String, streaming: Boolean): String =
-        "$device${suffix(streaming)}-incremental-$from-$to.zip"
+    /**
+     * True when [value] is a single safe URL/file path segment: ASCII alphanumerics plus `.`, `_`,
+     * `-`, bounded in length, with no traversal (`..`), slashes, query/fragment delimiters, or
+     * whitespace.
+     */
+    fun isSafePathSegment(value: String): Boolean = SAFE_SEGMENT_PATTERN.matches(value) && !value.contains("..")
 
-    fun full(device: String, to: String, streaming: Boolean): String =
-        "$device${suffix(streaming)}-ota_update-$to.zip"
+    fun incremental(
+        device: String,
+        from: String,
+        to: String,
+        streaming: Boolean,
+    ): String = "$device${suffix(streaming)}-incremental-$from-$to.zip"
+
+    fun full(
+        device: String,
+        to: String,
+        streaming: Boolean,
+    ): String = "$device${suffix(streaming)}-ota_update-$to.zip"
 
     private fun suffix(streaming: Boolean) = if (streaming) "-streaming" else ""
 }

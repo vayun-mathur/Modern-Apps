@@ -10,14 +10,12 @@ private const val TAG = "SystemBuild"
  * The build this device is running, and where its updates come from.
  *
  * Both come from system properties via reflection on `android.os.SystemProperties`, which is
- * hidden API. The updater is a privileged system app so the read succeeds, but each is guarded
- * anyway: a failure here should degrade to "cannot check for updates", never crash a background
- * job.
+ * hidden API (no public/stubbable accessor). The updater is a privileged system app so the read
+ * succeeds, and each read fails soft to `""` / `0` so a failure degrades to "cannot check for
+ * updates" rather than crashing a background job.
  */
-@SuppressLint("PrivateApi") // Hidden SystemProperties has no public/stubbable accessor;
-// every read fails soft to ""/0 (see class doc).
+@SuppressLint("PrivateApi")
 object SystemBuild {
-
     /**
      * Where the OTA server lives.
      *
@@ -29,7 +27,9 @@ object SystemBuild {
      * The default is only a fallback for a build that forgot to set the property.
      */
     fun otaServer(): String =
-        stringProperty("ro.maos.ota.server").ifEmpty { "https://ota.maproj.org" }
+        stringProperty("ro.maos.ota.server")
+            .trim()
+            .ifEmpty { "https://ota.maproj.org" }
             .trimEnd('/')
 
     /** e.g. `shiba`. The OTA metadata and artifacts are named per device. */
@@ -60,14 +60,17 @@ object SystemBuild {
         return UpdateComparison.CurrentBuild(build, date)
     }
 
-    private fun stringProperty(key: String): String = runCatching {
-        val cls = Class.forName("android.os.SystemProperties")
-        cls.getMethod("get", String::class.java).invoke(null, key) as? String ?: ""
-    }.onFailure { Log.status(TAG, "SystemProperties.get($key) failed", it) }.getOrDefault("")
+    private fun stringProperty(key: String): String =
+        runCatching {
+            val cls = Class.forName("android.os.SystemProperties")
+            cls.getMethod("get", String::class.java).invoke(null, key) as? String ?: ""
+        }.onFailure { Log.status(TAG, "SystemProperties.get($key) failed", it) }.getOrDefault("")
 
-    private fun longProperty(key: String): Long = runCatching {
-        val cls = Class.forName("android.os.SystemProperties")
-        cls.getMethod("getLong", String::class.java, Long::class.javaPrimitiveType)
-            .invoke(null, key, 0L) as? Long ?: 0L
-    }.onFailure { Log.status(TAG, "SystemProperties.getLong($key) failed", it) }.getOrDefault(0L)
+    private fun longProperty(key: String): Long =
+        runCatching {
+            val cls = Class.forName("android.os.SystemProperties")
+            cls
+                .getMethod("getLong", String::class.java, Long::class.javaPrimitiveType)
+                .invoke(null, key, 0L) as? Long ?: 0L
+        }.onFailure { Log.status(TAG, "SystemProperties.getLong($key) failed", it) }.getOrDefault(0L)
 }

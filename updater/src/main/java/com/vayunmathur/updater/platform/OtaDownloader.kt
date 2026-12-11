@@ -2,9 +2,10 @@ package com.vayunmathur.updater.platform
 
 import android.content.Context
 import android.os.storage.StorageManager
-import com.vayunmathur.library.log.Log
 import androidx.core.content.getSystemService
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.DataStoreUtils
+import com.vayunmathur.updater.domain.OtaArtifacts
 import com.vayunmathur.updater.domain.OtaDownloadPlan
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -14,6 +15,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.UUID
 import javax.net.ssl.HttpsURLConnection
 import kotlin.coroutines.coroutineContext
 
@@ -28,6 +30,9 @@ private const val PROGRESS_INTERVAL_MS = 500L
 
 /** 416 Range Not Satisfiable. `HttpURLConnection` has no constant for it. */
 private const val HTTP_RANGE_NOT_SATISFIABLE = 416
+
+/** Prefix length of `"bytes "` in `Content-Range` headers. */
+private const val BYTES_PREFIX_LENGTH = 6
 
 /**
  * Fetches an OTA package to `/data/ota_package/update.zip`.
@@ -47,7 +52,6 @@ private const val HTTP_RANGE_NOT_SATISFIABLE = 416
  * [OtaInstaller] has run `RecoverySystem.verifyPackage` over it.
  */
 object OtaDownloader {
-
     /** Where update_engine can reach it. See the class doc. */
     val UPDATE_PATH = File("/data/ota_package/update.zip")
 
@@ -62,13 +66,17 @@ object OtaDownloader {
     /** Download outcome: staged package, no published artifact, or failure. */
     sealed interface Result {
         /** Package downloaded; [incremental] says whether it patches the current build. */
-        data class Downloaded(val incremental: Boolean) : Result
+        data class Downloaded(
+            val incremental: Boolean,
+        ) : Result
 
         /** Neither artifact is published for this build. Ordinary, not an error. */
         data object NotFound : Result
 
         /** Download failed; [reason] describes the transfer failure. */
-        data class Failed(val reason: String) : Result
+        data class Failed(
+            val reason: String,
+        ) : Result
     }
 
     /**
@@ -88,32 +96,33 @@ object OtaDownloader {
         currentBuild: String,
         targetBuild: String,
         onProgress: (bytes: Long, total: Long) -> Unit,
-    ): Result = withContext(Dispatchers.IO) {
-        val store = DataStoreUtils.getInstance(context)
-        val artifacts = OtaDownloadPlan.artifacts(device, currentBuild, targetBuild)
-        val failedIncremental = store.getStringAwait(UpdaterPreferences.FAILED_INCREMENTAL)
-        val incremental = artifacts.incremental.takeIf { it != null && it != failedIncremental }
+    ): Result =
+        withContext(Dispatchers.IO) {
+            val store = DataStoreUtils.getInstance(context)
+            val artifacts = OtaDownloadPlan.artifacts(device, currentBuild, targetBuild)
+            val failedIncremental = store.getStringAwait(UpdaterPreferences.FAILED_INCREMENTAL)
+            val incremental = artifacts.incremental.takeIf { it != null && it != failedIncremental }
 
-        try {
-            updateFile().parentFile?.mkdirs()
-            val remembered = store.getStringAwait(UpdaterPreferences.DOWNLOAD_FILE)
-            // Only a partial file whose artifact we can still name is worth resuming.
-            val target = resolveTarget(remembered, incremental, artifacts.full)
-            if (!target.resumable) updateFile().delete()
+            try {
+                updateFile().parentFile?.mkdirs()
+                val remembered = store.getStringAwait(UpdaterPreferences.DOWNLOAD_FILE)
+                // Only a partial file whose artifact we can still name is worth resuming.
+                val target = resolveTarget(remembered, incremental, artifacts.full)
+                if (!target.resumable) updateFile().delete()
 
-            return@withContext when (val request = requestArtifact(artifacts, target)) {
-                is ArtifactRequest.Complete -> Result.Downloaded(request.wanted == artifacts.incremental)
-                ArtifactRequest.NotFound -> Result.NotFound
-                is ArtifactRequest.Stream -> streamResult(context, store, request, artifacts, onProgress)
+                return@withContext when (val request = requestArtifact(artifacts, target)) {
+                    is ArtifactRequest.Complete -> Result.Downloaded(request.wanted == artifacts.incremental)
+                    ArtifactRequest.NotFound -> Result.NotFound
+                    is ArtifactRequest.Stream -> streamResult(context, store, request, artifacts, onProgress)
+                }
+            } catch (e: CancellationException) {
+                // The partial file and the remembered name both stay, so the next run resumes.
+                throw e
+            } catch (e: Exception) {
+                Log.status(TAG, "download failed", e)
+                Result.Failed("the update could not be downloaded")
             }
-        } catch (e: CancellationException) {
-            // The partial file and the remembered name both stay, so the next run resumes.
-            throw e
-        } catch (e: Exception) {
-            Log.status(TAG, "download failed", e)
-            Result.Failed("the update could not be downloaded")
         }
-    }
 
     /** Stream an open artifact body and map the outcome onto [Result]. */
     private suspend fun streamResult(
@@ -123,10 +132,16 @@ object OtaDownloader {
         artifacts: OtaDownloadPlan.Artifacts,
         onProgress: (bytes: Long, total: Long) -> Unit,
     ): Result {
-        val outcome = stream(
-            context, store, request.connection, request.code,
-            request.wanted, request.offset, onProgress,
-        )
+        val outcome =
+            stream(
+                context = context,
+                store = store,
+                connection = request.connection,
+                code = request.code,
+                fileName = request.wanted,
+                requestedOffset = request.offset,
+                onProgress = onProgress,
+            )
         return when (outcome) {
             is Stream.Error -> Result.Failed(outcome.reason)
             Stream.Ok -> Result.Downloaded(request.wanted == artifacts.incremental)
@@ -134,15 +149,20 @@ object OtaDownloader {
     }
 
     /** Which artifact to request and from what byte offset. */
-    private data class DownloadTarget(val wanted: String, val offset: Long, val resumable: Boolean)
+    private data class DownloadTarget(
+        val wanted: String,
+        val offset: Long,
+        val resumable: Boolean,
+    )
 
     private fun resolveTarget(
         remembered: String?,
         incremental: String?,
         full: String,
     ): DownloadTarget {
-        val resumable = remembered != null && (remembered == incremental || remembered == full)
-        val wanted = if (resumable) remembered!! else incremental ?: full
+        val resumableName = remembered?.takeIf { it == incremental || it == full }
+        val wanted = resumableName ?: incremental ?: full
+        val resumable = resumableName != null
         val offset = if (resumable) updateFile().length() else 0L
         return DownloadTarget(wanted, offset, resumable)
     }
@@ -150,7 +170,9 @@ object OtaDownloader {
     /** An open connection plus the request it answers, after 416/404 handling. */
     private sealed interface ArtifactRequest {
         /** The server says the resumed file is already complete — no body to stream. */
-        data class Complete(val wanted: String) : ArtifactRequest
+        data class Complete(
+            val wanted: String,
+        ) : ArtifactRequest
 
         /** Neither artifact is published for this build. Ordinary, not an error. */
         data object NotFound : ArtifactRequest
@@ -174,36 +196,9 @@ object OtaDownloader {
         // will catch the file if it is not in fact whole, so trusting this costs nothing —
         // but only when we actually sent a Range (offset > 0) and any Content-Range total agrees.
         val first = open(target.wanted, target.offset)
-        val firstCode = try {
-            first.responseCode
-        } catch (e: Throwable) {
-            first.disconnect()
-            throw e
-        }
+        val firstCode = first.disconnectOnFailure { responseCode }
         if (firstCode == HTTP_RANGE_NOT_SATISFIABLE && target.offset > 0L) {
-            val completeSize = parseUnsatisfiedRangeTotal(first.getHeaderField("Content-Range"))
-            first.disconnect()
-            if (completeSize == null || completeSize == target.offset) {
-                Log.status(TAG, "${target.wanted} was already downloaded")
-                return ArtifactRequest.Complete(target.wanted)
-            }
-            // Local partial file is larger than (or does not match) the server artifact;
-            // restart cleanly from byte 0 rather than claiming a corrupt file is complete.
-            Log.status(TAG, "${target.wanted} size mismatch (local=${target.offset}, server=$completeSize); restarting")
-            updateFile().delete()
-            val retry = open(target.wanted, 0L)
-            val retryCode = try {
-                retry.responseCode
-            } catch (e: Throwable) {
-                retry.disconnect()
-                throw e
-            }
-            if (retryCode == HttpURLConnection.HTTP_NOT_FOUND) {
-                retry.errorStream?.close()
-                retry.disconnect()
-                return ArtifactRequest.NotFound
-            }
-            return ArtifactRequest.Stream(retry, retryCode, target.wanted, 0L)
+            return handleUnsatisfiedRange(first, target)
         }
         val fallback = maybeFallbackToFull(first, firstCode, artifacts, target)
         if (fallback != null) return fallback
@@ -213,6 +208,33 @@ object OtaDownloader {
             return ArtifactRequest.NotFound
         }
         return ArtifactRequest.Stream(first, firstCode, target.wanted, target.offset)
+    }
+
+    private fun handleUnsatisfiedRange(
+        first: HttpsURLConnection,
+        target: DownloadTarget,
+    ): ArtifactRequest {
+        val completeSize = parseUnsatisfiedRangeTotal(first.getHeaderField("Content-Range"))
+        first.disconnect()
+        if (completeSize == null || completeSize == target.offset) {
+            Log.status(TAG, "${target.wanted} was already downloaded")
+            return ArtifactRequest.Complete(target.wanted)
+        }
+        // Local partial file is larger than (or does not match) the server artifact;
+        // restart cleanly from byte 0 rather than claiming a corrupt file is complete.
+        Log.status(
+            TAG,
+            "${target.wanted} size mismatch (local=${target.offset}, server=$completeSize); restarting",
+        )
+        updateFile().delete()
+        val retry = open(target.wanted, 0L)
+        val retryCode = retry.disconnectOnFailure { responseCode }
+        if (retryCode == HttpURLConnection.HTTP_NOT_FOUND) {
+            retry.errorStream?.close()
+            retry.disconnect()
+            return ArtifactRequest.NotFound
+        }
+        return ArtifactRequest.Stream(retry, retryCode, target.wanted, 0L)
     }
 
     /**
@@ -232,12 +254,7 @@ object OtaDownloader {
         Log.status(TAG, "${target.wanted} is not published; falling back to ${artifacts.full}")
         updateFile().delete()
         val retry = open(artifacts.full, 0L)
-        val retryCode = try {
-            retry.responseCode
-        } catch (e: Throwable) {
-            retry.disconnect()
-            throw e
-        }
+        val retryCode = retry.disconnectOnFailure { responseCode }
         if (retryCode == HttpURLConnection.HTTP_NOT_FOUND) {
             retry.errorStream?.close()
             retry.disconnect()
@@ -246,20 +263,47 @@ object OtaDownloader {
         return ArtifactRequest.Stream(retry, retryCode, artifacts.full, 0L)
     }
 
+    private inline fun <T> HttpsURLConnection.disconnectOnFailure(block: HttpsURLConnection.() -> T): T {
+        var succeeded = false
+        try {
+            val result = block()
+            succeeded = true
+            return result
+        } finally {
+            if (!succeeded) disconnect()
+        }
+    }
+
     /** Forget the staged package entirely, so the next run starts clean rather than resuming. */
     suspend fun discard(context: Context) {
-        updateFile().delete()
+        withContext(Dispatchers.IO) {
+            updateFile().delete()
+        }
         DataStoreUtils.getInstance(context).setString(UpdaterPreferences.DOWNLOAD_FILE, "")
     }
 
-    private fun open(fileName: String, offset: Long): HttpsURLConnection {
+    private fun open(
+        fileName: String,
+        offset: Long,
+    ): HttpsURLConnection {
+        require(OtaArtifacts.isSafePathSegment(fileName)) {
+            "refusing unsafe OTA artifact name: $fileName"
+        }
         val url = "${SystemBuild.otaServer()}/$fileName"
         connectionOverride?.let { return it(url, offset) }
-        // HTTPS only. The signature check is the real boundary, but there is no reason to let a
-        // gigabyte of anything arrive over a connection nobody authenticated.
-        val connection = URL(url).openConnection() as HttpsURLConnection
+        // HTTPS only, and never following redirects off the configured origin. The signature check
+        // is the real boundary, but there is no reason to let a gigabyte of anything arrive over a
+        // connection nobody authenticated or from an unexpected host.
+        val parsed = URL(url)
+        require(parsed.protocol.equals("https", ignoreCase = true)) {
+            "refusing a non-HTTPS OTA URL"
+        }
+        val connection =
+            parsed.openConnection() as? HttpsURLConnection
+                ?: throw IllegalArgumentException("refusing a non-HTTPS OTA URL")
         connection.connectTimeout = CONNECT_TIMEOUT_MS
         connection.readTimeout = READ_TIMEOUT_MS
+        connection.instanceFollowRedirects = false
         connection.requestMethod = "GET"
         connection.useCaches = false
         if (offset > 0L) connection.setRequestProperty("Range", "bytes=$offset-")
@@ -268,9 +312,13 @@ object OtaDownloader {
 
     private sealed interface Stream {
         data object Ok : Stream
-        data class Error(val reason: String) : Stream
+
+        data class Error(
+            val reason: String,
+        ) : Stream
     }
 
+    @Suppress("LongParameterList")
     private suspend fun stream(
         context: Context,
         store: DataStoreUtils,
@@ -281,8 +329,9 @@ object OtaDownloader {
         onProgress: (bytes: Long, total: Long) -> Unit,
     ): Stream {
         try {
-            val append = appendModeFor(code, requestedOffset)
-                ?: return Stream.Error("the OTA server returned HTTP $code")
+            val append =
+                appendModeFor(code, requestedOffset)
+                    ?: return Stream.Error("the OTA server returned HTTP $code")
             if (append) {
                 val rangeStart = parsePartialRangeStart(connection.getHeaderField("Content-Range"))
                 if (rangeStart != null && rangeStart != requestedOffset) {
@@ -295,7 +344,12 @@ object OtaDownloader {
 
             // contentLengthLong is the REMAINING bytes on a 206, not the file size.
             val remaining = connection.contentLengthLong
-            val total = if (remaining >= 0) offset + remaining else -1L
+            val total =
+                if (remaining >= 0L && remaining <= Long.MAX_VALUE - offset) {
+                    offset + remaining
+                } else {
+                    -1L
+                }
             if (total > 0) allocate(context, total - offset)
 
             // Recorded before the first byte lands: a crash mid-download must leave the name of
@@ -318,11 +372,15 @@ object OtaDownloader {
      * The server ignoring the Range and sending the whole file means what we have is not
      * a prefix of what is arriving, so start over.
      */
-    private fun appendModeFor(code: Int, requestedOffset: Long): Boolean? = when (code) {
-        HttpURLConnection.HTTP_PARTIAL -> if (requestedOffset > 0L) true else null
-        HttpURLConnection.HTTP_OK -> false
-        else -> null
-    }
+    private fun appendModeFor(
+        code: Int,
+        requestedOffset: Long,
+    ): Boolean? =
+        when (code) {
+            HttpURLConnection.HTTP_PARTIAL -> if (requestedOffset > 0L) true else null
+            HttpURLConnection.HTTP_OK -> false
+            else -> null
+        }
 
     /** Parses `<total>` from `Content-Range: bytes * /<total>` on a 416 response, or null. */
     private fun parseUnsatisfiedRangeTotal(header: String?): Long? {
@@ -337,7 +395,7 @@ object OtaDownloader {
     private fun parsePartialRangeStart(header: String?): Long? {
         val value = header?.trim() ?: return null
         if (!value.startsWith("bytes ", ignoreCase = true)) return null
-        val rest = value.substring(6).trim()
+        val rest = value.substring(BYTES_PREFIX_LENGTH).trim()
         val dash = rest.indexOf('-')
         if (dash <= 0) return null
         return rest.substring(0, dash).trim().toLongOrNull()
@@ -402,21 +460,24 @@ object OtaDownloader {
      * overload would quietly defeat it. If reflection fails we simply do not pre-allocate, and
      * the write reports the real problem if there is one.
      */
-    private fun allocate(context: Context, bytes: Long) {
+    private fun allocate(
+        context: Context,
+        bytes: Long,
+    ) {
         runCatching {
             val storage = context.getSystemService<StorageManager>() ?: return
             val uuid = storage.getUuidForPath(updateFile())
-            val flag = StorageManager::class.java
-                .getField("FLAG_ALLOCATE_AGGRESSIVE")
-                .getInt(null)
+            val flag =
+                StorageManager::class.java
+                    .getField("FLAG_ALLOCATE_AGGRESSIVE")
+                    .getInt(null)
             StorageManager::class.java
                 .getMethod(
                     "allocateBytes",
-                    java.util.UUID::class.java,
+                    UUID::class.java,
                     Long::class.javaPrimitiveType,
                     Int::class.javaPrimitiveType,
-                )
-                .invoke(storage, uuid, bytes, flag)
+                ).invoke(storage, uuid, bytes, flag)
         }.onFailure { Log.status(TAG, "could not reserve $bytes bytes; continuing anyway", it) }
     }
 }

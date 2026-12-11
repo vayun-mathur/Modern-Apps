@@ -8,11 +8,12 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
-import com.vayunmathur.library.log.Log
 import androidx.core.app.ServiceCompat
 import androidx.core.content.getSystemService
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.DataStoreUtils
 import com.vayunmathur.updater.R
+import com.vayunmathur.updater.domain.OtaArtifacts
 import com.vayunmathur.updater.domain.OtaDownloadPlan
 import com.vayunmathur.updater.domain.OtaPackageValidation
 import com.vayunmathur.updater.notifications.UpdateNotifications
@@ -22,17 +23,20 @@ import com.vayunmathur.updater.platform.OtaInstaller
 import com.vayunmathur.updater.platform.RebootReceiver
 import com.vayunmathur.updater.platform.SystemBuild
 import com.vayunmathur.updater.platform.UpdaterPreferences
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import java.io.IOException
 
 private const val TAG = "UpdateInstallService"
 
 /** Held for the whole run: an FGS keeps the process alive, but not the CPU. */
 private const val WAKE_LOCK_TAG = "updater:install"
+private const val PERCENT_SCALE = 100
 
 /**
  * Runs one update from download to written slot.
@@ -48,7 +52,6 @@ private const val WAKE_LOCK_TAG = "updater:install"
  * rearranging this file.
  */
 class UpdateInstallService : Service() {
-
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var job: Job? = null
     private var wakeLock: PowerManager.WakeLock? = null
@@ -60,7 +63,11 @@ class UpdateInstallService : Service() {
         UpdateNotifications.ensureChannels(this)
     }
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    override fun onStartCommand(
+        intent: Intent?,
+        flags: Int,
+        startId: Int,
+    ): Int {
         // Checked before entering the foreground so a duplicate start does not re-post the
         // progress notification for work it is about to discard. Applying two payloads at once
         // is rejected by update_engine anyway, and a second download would fight the first over
@@ -77,8 +84,8 @@ class UpdateInstallService : Service() {
 
         val build = intent?.getStringExtra(EXTRA_BUILD)
         val buildDate = intent?.getLongExtra(EXTRA_BUILD_DATE, 0L) ?: 0L
-        if (build.isNullOrEmpty() || buildDate <= 0L) {
-            Log.status(TAG, "started without a target build")
+        if (build.isNullOrEmpty() || buildDate <= 0L || !OtaArtifacts.isSafePathSegment(build)) {
+            Log.status(TAG, "started without a valid target build")
             stopSelf(startId)
             return START_NOT_STICKY
         }
@@ -88,21 +95,33 @@ class UpdateInstallService : Service() {
             return START_NOT_STICKY
         }
 
-        job = scope.launch {
-            try {
-                run(build, buildDate)
-            } finally {
-                releaseWakeLock()
-                // STOP_FOREGROUND_REMOVE: the progress notification has been replaced by a
-                // terminal one, and leaving the ongoing copy behind would show an update
-                // permanently stuck at whatever percent it reached.
-                ServiceCompat.stopForeground(this@UpdateInstallService, ServiceCompat.STOP_FOREGROUND_REMOVE)
-                // Unconditional, not stopSelf(startId): a duplicate start ignored above carries
-                // a newer startId, so this start's id is no longer the most recent and
-                // stopSelf(startId) would be a no-op, stranding a foreground service.
-                stopSelf()
+        job =
+            scope.launch {
+                try {
+                    run(build, buildDate)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: IOException) {
+                    Log.error(TAG, "update install I/O failure", e)
+                    fail(getString(R.string.error_install_failed))
+                } catch (e: SecurityException) {
+                    Log.error(TAG, "update install permission failure", e)
+                    fail(getString(R.string.error_install_failed))
+                } finally {
+                    releaseWakeLock()
+                    // STOP_FOREGROUND_REMOVE: the progress notification has been replaced by a
+                    // terminal one, and leaving the ongoing copy behind would show an update
+                    // permanently stuck at whatever percent it reached.
+                    ServiceCompat.stopForeground(
+                        this@UpdateInstallService,
+                        ServiceCompat.STOP_FOREGROUND_REMOVE,
+                    )
+                    // Unconditional, not stopSelf(startId): a duplicate start ignored above carries
+                    // a newer startId, so this start's id is no longer the most recent and
+                    // stopSelf(startId) would be a no-op, stranding a foreground service.
+                    stopSelf()
+                }
             }
-        }
         return START_NOT_STICKY
     }
 
@@ -116,17 +135,23 @@ class UpdateInstallService : Service() {
      * Android 15 can time a foreground service out. Stopping cleanly leaves the `.part` file in
      * place, so the next run resumes rather than starting the gigabyte again.
      */
-    override fun onTimeout(startId: Int, fgsType: Int) {
+    override fun onTimeout(
+        startId: Int,
+        fgsType: Int,
+    ) {
         Log.status(TAG, "foreground service timed out (type $fgsType)")
         job?.cancel()
-        stopSelf(startId)
+        stopSelf()
     }
 
-    private suspend fun run(build: String, buildDate: Long) {
+    private suspend fun run(
+        build: String,
+        buildDate: Long,
+    ) {
         UpdateNotifications.clearResult(this)
         val current = SystemBuild.current()
         val device = SystemBuild.device()
-        if (current == null || device.isEmpty()) {
+        if (current == null || device.isEmpty() || !OtaArtifacts.isSafePathSegment(device)) {
             fail(getString(R.string.error_unknown_build))
             return
         }
@@ -140,21 +165,27 @@ class UpdateInstallService : Service() {
         device: String,
     ): Boolean? {
         UpdateNotifications.updateProgress(this, getString(R.string.notify_downloading), 0)
-        val downloaded = OtaDownloader.download(
-            context = this,
-            device = device,
-            currentBuild = currentBuild,
-            targetBuild = build,
-        ) { bytes, total ->
-            val percent = if (total > 0) ((bytes * 100) / total).toInt() else -1
-            UpdateNotifications.updateProgress(this, getString(R.string.notify_downloading), percent)
-        }
+        val downloaded =
+            OtaDownloader.download(
+                context = this,
+                device = device,
+                currentBuild = currentBuild,
+                targetBuild = build,
+            ) { bytes, total ->
+                val percent = if (total > 0) ((bytes * PERCENT_SCALE) / total).toInt() else -1
+                UpdateNotifications.updateProgress(
+                    this,
+                    getString(R.string.notify_downloading),
+                    percent,
+                )
+            }
         return when (downloaded) {
             is OtaDownloader.Result.Downloaded -> downloaded.incremental
             OtaDownloader.Result.NotFound -> {
                 fail(getString(R.string.error_no_package))
                 null
             }
+
             is OtaDownloader.Result.Failed -> {
                 fail(downloaded.reason)
                 null
@@ -170,22 +201,32 @@ class UpdateInstallService : Service() {
         incremental: Boolean,
     ) {
         UpdateNotifications.updateProgress(this, getString(R.string.notify_verifying), 0)
-        val result = OtaInstaller.install(
-            packageFile = OtaDownloader.updateFile(),
-            expected = OtaPackageValidation.Expected(
-                buildDateUtcSeconds = buildDate,
-                targetBuild = build,
-                device = device,
-                currentBuild = currentBuild,
-                currentFingerprint = SystemBuild.fingerprint(),
-            ),
-            onVerifyProgress = { percent ->
-                UpdateNotifications.updateProgress(this, getString(R.string.notify_verifying), percent)
-            },
-            onApplyProgress = { percent ->
-                UpdateNotifications.updateProgress(this, getString(R.string.notify_installing), percent)
-            },
-        )
+        val result =
+            OtaInstaller.install(
+                packageFile = OtaDownloader.updateFile(),
+                expected =
+                    OtaPackageValidation.Expected(
+                        buildDateUtcSeconds = buildDate,
+                        targetBuild = build,
+                        device = device,
+                        currentBuild = currentBuild,
+                        currentFingerprint = SystemBuild.fingerprint(),
+                    ),
+                onVerifyProgress = { percent ->
+                    UpdateNotifications.updateProgress(
+                        this,
+                        getString(R.string.notify_verifying),
+                        percent,
+                    )
+                },
+                onApplyProgress = { percent ->
+                    UpdateNotifications.updateProgress(
+                        this,
+                        getString(R.string.notify_installing),
+                        percent,
+                    )
+                },
+            )
 
         when (result) {
             OtaInstaller.Result.Applied -> {
@@ -205,7 +246,8 @@ class UpdateInstallService : Service() {
                 if (incremental && result.initializationFailure) {
                     val artifacts = OtaDownloadPlan.artifacts(device, currentBuild, build)
                     artifacts.incremental?.let {
-                        DataStoreUtils.getInstance(this)
+                        DataStoreUtils
+                            .getInstance(this)
                             .setString(UpdaterPreferences.FAILED_INCREMENTAL, it)
                     }
                 }
@@ -223,34 +265,36 @@ class UpdateInstallService : Service() {
     // Broad catch is deliberate: startForeground throws undocumented RuntimeExceptions
     // (not just SecurityException) when the platform refuses a background start.
     @Suppress("TooGenericExceptionCaught")
-    private fun enterForeground(): Boolean = try {
-        acquireWakeLock()
-        ServiceCompat.startForeground(
-            this,
-            UpdateNotifications.ID_PROGRESS,
-            UpdateNotifications.progress(this, getString(R.string.notify_preparing), -1),
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
-            } else {
-                0
-            },
-        )
-        true
-    } catch (e: Exception) {
-        Log.error(TAG, "could not enter the foreground", e)
-        releaseWakeLock()
-        false
-    }
+    private fun enterForeground(): Boolean =
+        try {
+            acquireWakeLock()
+            ServiceCompat.startForeground(
+                this,
+                UpdateNotifications.ID_PROGRESS,
+                UpdateNotifications.progress(this, getString(R.string.notify_preparing), -1),
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+                } else {
+                    0
+                },
+            )
+            true
+        } catch (e: Exception) {
+            Log.error(TAG, "could not enter the foreground", e)
+            releaseWakeLock()
+            false
+        }
 
     @Synchronized
     private fun acquireWakeLock() {
         if (wakeLock != null) return
-        wakeLock = getSystemService<PowerManager>()
-            ?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, WAKE_LOCK_TAG)
-            ?.apply {
-                setReferenceCounted(false)
-                acquire(WAKE_LOCK_TIMEOUT_MS)
-            }
+        wakeLock =
+            getSystemService<PowerManager>()
+                ?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, WAKE_LOCK_TAG)
+                ?.apply {
+                    setReferenceCounted(false)
+                    acquire(WAKE_LOCK_TIMEOUT_MS)
+                }
     }
 
     @Synchronized
@@ -267,18 +311,24 @@ class UpdateInstallService : Service() {
         /** A backstop only. The lock is released in a `finally`; this covers a hard kill. */
         private const val WAKE_LOCK_TIMEOUT_MS = 6 * 60 * 60 * 1000L
 
-        fun start(context: Context, build: String, buildDateUtcSeconds: Long) {
-            val intent = Intent(context, UpdateInstallService::class.java)
-                .putExtra(EXTRA_BUILD, build)
-                .putExtra(EXTRA_BUILD_DATE, buildDateUtcSeconds)
+        fun start(
+            context: Context,
+            build: String,
+            buildDateUtcSeconds: Long,
+        ) {
+            val intent =
+                Intent(context, UpdateInstallService::class.java)
+                    .putExtra(EXTRA_BUILD, build)
+                    .putExtra(EXTRA_BUILD_DATE, buildDateUtcSeconds)
             context.startForegroundService(intent)
         }
 
-        private fun restartIntent(context: Context): PendingIntent = PendingIntent.getBroadcast(
-            context,
-            0,
-            Intent(context, RebootReceiver::class.java),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
+        private fun restartIntent(context: Context): PendingIntent =
+            PendingIntent.getBroadcast(
+                context,
+                0,
+                Intent(context, RebootReceiver::class.java),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
     }
 }

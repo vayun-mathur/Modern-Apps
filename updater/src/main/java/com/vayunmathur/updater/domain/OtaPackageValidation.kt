@@ -14,7 +14,6 @@ package com.vayunmathur.updater.domain
  * next step writes to a system partition.
  */
 object OtaPackageValidation {
-
     /** What the client already knows, independently of the package. */
     data class Expected(
         /** From the server metadata line. */
@@ -32,21 +31,42 @@ object OtaPackageValidation {
     /** Validation outcome for a signature-verified OTA package. */
     sealed interface Result {
         /** Safe to apply. [payloadOffset] and [incremental] are needed to do it. */
-        data class Valid(val payloadOffset: Long, val incremental: Boolean) : Result
+        data class Valid(
+            val payloadOffset: Long,
+            val incremental: Boolean,
+        ) : Result
 
         /** Package must not be applied; [reason] explains which check failed. */
-        data class Rejected(val reason: String) : Result
+        data class Rejected(
+            val reason: String,
+        ) : Result
     }
 
-    fun validate(metadata: OtaPackageMetadata, expected: Expected): Result {
+    fun validate(
+        metadata: OtaPackageMetadata,
+        expected: Expected,
+    ): Result {
+        checkExpected(expected)?.let { return it }
         checkServerAgreement(metadata, expected)?.let { return it }
         checkDevice(metadata, expected)?.let { return it }
         checkIncrementalSource(metadata, expected)?.let { return it }
-        val offset = metadata.payloadOffset()
-            ?: return Result.Rejected("payload offset missing")
+        val offset =
+            metadata.payloadOffset()
+                ?: return Result.Rejected("payload offset missing")
         val incremental = metadata.preBuildIncremental != null || metadata.preBuildFingerprint != null
         return Result.Valid(payloadOffset = offset, incremental = incremental)
     }
+
+    private fun checkExpected(expected: Expected): Result.Rejected? =
+        when {
+            expected.buildDateUtcSeconds <= 0L ->
+                Result.Rejected("expected build timestamp is invalid")
+            expected.targetBuild.isBlank() ->
+                Result.Rejected("expected target build is blank")
+            expected.device.isBlank() ->
+                Result.Rejected("expected device name is blank")
+            else -> null
+        }
 
     private fun checkServerAgreement(
         metadata: OtaPackageMetadata,
@@ -96,17 +116,16 @@ object OtaPackageValidation {
         // An incremental is a patch against one exact source build. Applying one to a different
         // starting point produces a corrupt system that may still boot far enough to matter.
         // Both fields are optional — a full package declares neither — but if either is present
-        // it must match.
-        if (metadata.preBuildIncremental != null &&
-            metadata.preBuildIncremental != expected.currentBuild
-        ) {
+        // it must match a non-blank running identity.
+        val preBuild = metadata.preBuildIncremental
+        if (preBuild != null && (expected.currentBuild.isBlank() || preBuild != expected.currentBuild)) {
             return Result.Rejected(
-                "incremental patches from ${metadata.preBuildIncremental}, " +
-                    "this is ${expected.currentBuild}",
+                "incremental patches from $preBuild, this is ${expected.currentBuild}",
             )
         }
-        if (metadata.preBuildFingerprint != null &&
-            metadata.preBuildFingerprint != expected.currentFingerprint
+        val preFingerprint = metadata.preBuildFingerprint
+        if (preFingerprint != null &&
+            (expected.currentFingerprint.isBlank() || preFingerprint != expected.currentFingerprint)
         ) {
             return Result.Rejected("incremental source fingerprint mismatch")
         }

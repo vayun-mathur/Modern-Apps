@@ -12,12 +12,16 @@
     <string name="build_unknown">Current build unknown</string>
 
     <string name="check_now">Check now</string>
+    <string name="loading_status">Loading update status…</string>
+    <string name="update_preferences">Update preferences</string>
 
     <string name="auto_install">Install updates automatically</string>
     <string name="auto_install_desc">Install in the background and restart when idle</string>
 
     <string name="metered_allowed">Use mobile data</string>
     <string name="metered_allowed_desc">Allow downloads on metered networks (1+ GB)</string>
+
+    <string name="error_save_preferences">Could not save update preferences</string>
 
     <!-- Notification channel: the ongoing progress of a download and installation. -->
     <string name="channel_progress">Installing updates</string>
@@ -48,4 +52,5 @@
     <!-- Failure reasons, shown in the notification body. -->
     <string name="error_unknown_build">Could not identify current build</string>
     <string name="error_no_package">No update package for this build</string>
+    <string name="error_install_failed">Could not finish installing the update</string>
 </resources>

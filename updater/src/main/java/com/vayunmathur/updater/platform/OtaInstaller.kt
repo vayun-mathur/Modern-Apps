@@ -23,6 +23,9 @@ private const val TAG = "OtaInstaller"
 private const val ENTRY_METADATA = "META-INF/com/android/metadata"
 private const val ENTRY_PAYLOAD_PROPERTIES = "payload_properties.txt"
 private const val ENTRY_CARE_MAP = "care_map.pb"
+private const val PERCENT_SCALE = 100
+private const val MAX_TEXT_ENTRY_BYTES = 1L * 1024L * 1024L
+private const val MAX_CARE_MAP_BYTES = 64L * 1024L * 1024L
 
 /**
  * Where update_engine looks for the care map, matching the reference implementation.
@@ -45,7 +48,6 @@ private val CARE_MAP_PATH = File("/data/ota_package/care_map.pb")
  * thing standing between a hostile zip and a system partition.
  */
 object OtaInstaller {
-
     /** Test seam: replaces `RecoverySystem.verifyPackage`. True means verified. Null means real. */
     internal var signatureCheckOverride: ((File, (Int) -> Unit) -> Boolean)? = null
 
@@ -58,8 +60,15 @@ object OtaInstaller {
             onStatusUpdate: (status: Int, percent: Float) -> Unit,
             onPayloadApplicationComplete: (errorCode: Int) -> Unit,
         ): Boolean
-        fun applyPayload(url: String, offset: Long, headers: Array<String>)
+
+        fun applyPayload(
+            url: String,
+            offset: Long,
+            headers: Array<String>,
+        )
+
         fun cancel()
+
         fun unbind(): Boolean
     }
 
@@ -68,18 +77,30 @@ object OtaInstaller {
 
     private class RealPayloadEngine : PayloadEngine {
         private val engine = UpdateEngine()
+
         override fun bind(
             onStatusUpdate: (Int, Float) -> Unit,
             onPayloadApplicationComplete: (Int) -> Unit,
-        ): Boolean = engine.bind(object : UpdateEngineCallback() {
-            override fun onStatusUpdate(status: Int, percent: Float) =
-                onStatusUpdate(status, percent)
-            override fun onPayloadApplicationComplete(errorCode: Int) =
-                onPayloadApplicationComplete(errorCode)
-        })
-        override fun applyPayload(url: String, offset: Long, headers: Array<String>) =
-            engine.applyPayload(url, offset, 0L, headers)
+        ): Boolean =
+            engine.bind(
+                object : UpdateEngineCallback() {
+                    override fun onStatusUpdate(
+                        status: Int,
+                        percent: Float,
+                    ) = onStatusUpdate(status, percent)
+
+                    override fun onPayloadApplicationComplete(errorCode: Int) = onPayloadApplicationComplete(errorCode)
+                },
+            )
+
+        override fun applyPayload(
+            url: String,
+            offset: Long,
+            headers: Array<String>,
+        ) = engine.applyPayload(url, offset, 0L, headers)
+
         override fun cancel() = engine.cancel()
+
         override fun unbind(): Boolean = engine.unbind()
     }
 
@@ -107,31 +128,42 @@ object OtaInstaller {
         expected: OtaPackageValidation.Expected,
         onVerifyProgress: (percent: Int) -> Unit,
         onApplyProgress: (percent: Int) -> Unit,
-    ): Result {
-        // ---- THE SECURITY BOUNDARY. Nothing below reads the package until this passes. ----
-        val verification = verifySignature(packageFile, onVerifyProgress)
-        if (verification != null) return verification
+    ): Result =
+        withContext(Dispatchers.IO) {
+            val canonicalFile =
+                runCatching { packageFile.canonicalFile }
+                    .onFailure { Log.error(TAG, "could not canonicalize ${packageFile.name}", it) }
+                    .getOrNull()
+                    ?: return@withContext Result.Failed("the package could not be read")
+            if (!canonicalFile.isFile) {
+                return@withContext Result.Failed("the package could not be read")
+            }
 
-        // ---- Only now is the package trusted enough to read. ----
-        val contents = readContents(packageFile)
-            ?: return abort(packageFile, "the package could not be read")
+            // ---- THE SECURITY BOUNDARY. Nothing below reads the package until this passes. ----
+            val verification = verifySignature(canonicalFile, onVerifyProgress)
+            if (verification != null) return@withContext verification
 
-        val validation = OtaPackageValidation.validate(contents.metadata, expected)
-        if (validation is OtaPackageValidation.Result.Rejected) {
-            return abort(packageFile, validation.reason)
+            // ---- Only now is the package trusted enough to read. ----
+            val contents =
+                readContents(canonicalFile)
+                    ?: return@withContext abort(canonicalFile, "the package could not be read")
+
+            val validation = OtaPackageValidation.validate(contents.metadata, expected)
+            if (validation is OtaPackageValidation.Result.Rejected) {
+                return@withContext abort(canonicalFile, validation.reason)
+            }
+            val valid = validation as OtaPackageValidation.Result.Valid
+
+            val properties = PayloadProperties.parse(contents.payloadProperties.asSequence())
+            if (properties is PayloadProperties.Result.Rejected) {
+                return@withContext abort(canonicalFile, "payload properties: ${properties.reason}")
+            }
+            val headers = (properties as PayloadProperties.Result.Parsed).headers
+
+            copyCareMap(canonicalFile)
+
+            applyPayload(canonicalFile, valid.payloadOffset, headers, onApplyProgress)
         }
-        val valid = validation as OtaPackageValidation.Result.Valid
-
-        val properties = PayloadProperties.parse(contents.payloadProperties.asSequence())
-        if (properties is PayloadProperties.Result.Rejected) {
-            return abort(packageFile, "payload properties: ${properties.reason}")
-        }
-        val headers = (properties as PayloadProperties.Result.Parsed).headers
-
-        copyCareMap(packageFile)
-
-        return applyPayload(packageFile, valid.payloadOffset, headers, onApplyProgress)
-    }
 
     /**
      * Runs the signature check. Returns null when it passed, or the failure to report.
@@ -144,19 +176,19 @@ object OtaInstaller {
      * not become an accidental pass.
      */
     @Suppress("TooGenericExceptionCaught")
-    private suspend fun verifySignature(
+    private fun verifySignature(
         packageFile: File,
         onProgress: (percent: Int) -> Unit,
-    ): Result.Failed? = withContext(Dispatchers.IO) {
+    ): Result.Failed? {
         signatureCheckOverride?.let { check ->
-            return@withContext if (check(packageFile, onProgress)) {
+            return if (check(packageFile, onProgress)) {
                 null
             } else {
                 packageFile.delete()
                 Result.Failed("the update package failed signature verification")
             }
         }
-        try {
+        return try {
             RecoverySystem.verifyPackage(
                 packageFile,
                 RecoverySystem.ProgressListener { progress -> onProgress(progress) },
@@ -178,7 +210,10 @@ object OtaInstaller {
         }
     }
 
-    private fun abort(packageFile: File, reason: String): Result.Failed {
+    private fun abort(
+        packageFile: File,
+        reason: String,
+    ): Result.Failed {
         Log.error(TAG, "rejecting ${packageFile.name}: $reason")
         packageFile.delete()
         return Result.Failed(reason)
@@ -192,28 +227,38 @@ object OtaInstaller {
     // Broad catch is deliberate: zip reads and metadata parsing throw undocumented
     // RuntimeExceptions (not just IOException), all meaning "unreadable package".
     @Suppress("TooGenericExceptionCaught")
-    private fun readContents(packageFile: File): Contents? = try {
-        ZipFile(packageFile).use { zip ->
-            val metadataEntry = zip.getEntry(ENTRY_METADATA)
-            val propertiesEntry = zip.getEntry(ENTRY_PAYLOAD_PROPERTIES)
-            if (metadataEntry == null || propertiesEntry == null) {
-                Log.error(TAG, "package is missing $ENTRY_METADATA or $ENTRY_PAYLOAD_PROPERTIES")
-                null
-            } else {
-                Contents(
-                    metadata = zip.getInputStream(metadataEntry).bufferedReader().use { reader ->
-                        OtaPackageMetadata.parse(reader.readLines().asSequence())
-                    },
-                    payloadProperties = zip.getInputStream(propertiesEntry)
-                        .bufferedReader()
-                        .use { it.readLines() },
-                )
+    private fun readContents(packageFile: File): Contents? =
+        try {
+            ZipFile(packageFile).use { zip ->
+                val metadataEntry = zip.getEntry(ENTRY_METADATA)
+                val propertiesEntry = zip.getEntry(ENTRY_PAYLOAD_PROPERTIES)
+                if (metadataEntry == null || propertiesEntry == null) {
+                    Log.error(TAG, "package is missing $ENTRY_METADATA or $ENTRY_PAYLOAD_PROPERTIES")
+                    null
+                } else if (
+                    metadataEntry.size > MAX_TEXT_ENTRY_BYTES ||
+                    propertiesEntry.size > MAX_TEXT_ENTRY_BYTES
+                ) {
+                    Log.error(TAG, "package metadata or properties entry exceeds size limit")
+                    null
+                } else {
+                    Contents(
+                        metadata =
+                            zip.getInputStream(metadataEntry).bufferedReader().use { reader ->
+                                OtaPackageMetadata.parse(reader.readLines().asSequence())
+                            },
+                        payloadProperties =
+                            zip
+                                .getInputStream(propertiesEntry)
+                                .bufferedReader()
+                                .use { it.readLines() },
+                    )
+                }
             }
+        } catch (e: Exception) {
+            Log.error(TAG, "could not read ${packageFile.name}", e)
+            null
         }
-    } catch (e: Exception) {
-        Log.error(TAG, "could not read ${packageFile.name}", e)
-        null
-    }
 
     /** Owner read/write only — the direct-file equivalent of `Context.MODE_PRIVATE`. */
     private fun restrictToOwner(file: File) {
@@ -229,9 +274,9 @@ object OtaInstaller {
      * Failure is logged and ignored: the care map only tells update_engine which blocks it can
      * skip verifying, so its absence makes the apply slower rather than wrong.
      *
-     * Owner-only afterwards (the MODE_PRIVATE equivalent for a direct file): update_engine is a
-     * privileged system service that reads /data/ota_package under its own SELinux domain, so
-     * world-readable is unnecessary exposure for a staged system image.
+     * Owner-only immediately on creation (the MODE_PRIVATE equivalent for a direct file):
+     * update_engine is a privileged system service that reads /data/ota_package under its own
+     * SELinux domain, so world-readable is unnecessary exposure for a staged system image.
      */
     private fun copyCareMap(packageFile: File) {
         runCatching {
@@ -241,13 +286,25 @@ object OtaInstaller {
                     Log.status(TAG, "$ENTRY_CARE_MAP missing; continuing without it")
                     return
                 }
-                zip.getInputStream(entry).use { input ->
-                    (careMapPathOverride ?: CARE_MAP_PATH).outputStream().use { output -> input.copyTo(output) }
+                if (entry.size > MAX_CARE_MAP_BYTES) {
+                    Log.status(TAG, "$ENTRY_CARE_MAP exceeds size limit; continuing without it")
+                    return
                 }
-                restrictToOwner(careMapPathOverride ?: CARE_MAP_PATH)
+                val dest = careMapPathOverride ?: CARE_MAP_PATH
+                zip.getInputStream(entry).use { input ->
+                    dest.outputStream().use { output ->
+                        restrictToOwner(dest)
+                        input.copyTo(output)
+                    }
+                }
             }
         }.onFailure { Log.status(TAG, "could not stage the care map; continuing without it", it) }
     }
+
+    private data class PayloadRunResult(
+        val result: Result,
+        val deletePackage: Boolean,
+    )
 
     /**
      * Hands the payload to update_engine and waits for it to finish.
@@ -261,9 +318,10 @@ object OtaInstaller {
      * An exception from the call itself means the opposite: the request was *rejected* and
      * never started, so no completion callback will ever arrive and the continuation has to be
      * resumed here or this suspends forever.
+     *
+     * Broad catch is deliberate: the update_engine binder binding throws undocumented
+     * RuntimeExceptions (not just SecurityException) when unavailable.
      */
-    // Broad catch is deliberate: the update_engine binder binding throws undocumented
-    // RuntimeExceptions (not just SecurityException) when unavailable.
     @Suppress("TooGenericExceptionCaught")
     private suspend fun applyPayload(
         packageFile: File,
@@ -271,25 +329,33 @@ object OtaInstaller {
         headers: List<String>,
         onProgress: (percent: Int) -> Unit,
     ): Result {
-        val engine = try {
-            payloadEngineOverride?.invoke() ?: RealPayloadEngine()
-        } catch (e: Exception) {
-            // The constructor binds to the update_engine binder and throws when it is
-            // unavailable - which is what a non-privileged build looks like from here.
-            Log.error(TAG, "update_engine is unavailable", e)
-            return Result.Failed("the system update service is unavailable")
+        val engine =
+            try {
+                payloadEngineOverride?.invoke() ?: RealPayloadEngine()
+            } catch (e: Exception) {
+                // The constructor binds to the update_engine binder and throws when it is
+                // unavailable - which is what a non-privileged build looks like from here.
+                Log.error(TAG, "update_engine is unavailable", e)
+                return Result.Failed("the system update service is unavailable")
+            }
+        val runResult =
+            try {
+                awaitPayload(engine, packageFile, payloadOffset, headers, onProgress)
+            } finally {
+                // Deliberately here rather than inside the callback. The reference unbinds on the
+                // calling thread after the completion arrives (Service.java:134), not from within
+                // the binder callback, and unbinding from the callback thread risks deadlocking
+                // against the same binder we are being called on. `finally` also covers
+                // cancellation, which would otherwise leave the callback registered against a
+                // service that outlives this object.
+                runCatching {
+                    if (!engine.unbind()) Log.status(TAG, "could not unbind update_engine")
+                }.onFailure { Log.status(TAG, "could not unbind update_engine", it) }
+            }
+        if (runResult.deletePackage) {
+            packageFile.delete()
         }
-        return try {
-            awaitPayload(engine, packageFile, payloadOffset, headers, onProgress)
-        } finally {
-            // Deliberately here rather than inside the callback. The reference unbinds on the
-            // calling thread after the completion arrives (Service.java:134), not from within
-            // the binder callback, and unbinding from the callback thread risks deadlocking
-            // against the same binder we are being called on. `finally` also covers
-            // cancellation, which would otherwise leave the callback registered against a
-            // service that outlives this object.
-            runCatching { if (!engine.unbind()) Log.status(TAG, "could not unbind update_engine") }
-        }
+        return runResult.result
     }
 
     // Broad catch is deliberate: bind() crosses the binder and throws undocumented
@@ -304,76 +370,91 @@ object OtaInstaller {
         payloadOffset: Long,
         headers: List<String>,
         onProgress: (percent: Int) -> Unit,
-    ): Result = suspendCancellableCoroutine { continuation ->
+    ): PayloadRunResult =
+        suspendCancellableCoroutine { continuation ->
+            val resumed = AtomicBoolean(false)
 
-        val resumed = AtomicBoolean(false)
-
-        // percent is 0..1 here, not 0..100.
-        val onStatusUpdate: (Int, Float) -> Unit = { _, percent ->
-            onProgress((percent * 100).toInt().coerceIn(0, 100))
-        }
-        val onComplete: (Int) -> Unit = { errorCode ->
-            continuation.finish(
-                resumed,
-                when (val outcome = UpdateEngineOutcome.of(errorCode)) {
-                    UpdateEngineOutcome.Outcome.Applied -> {
-                        // Whatever happened, the 1-2 GB staged package has served its
-                        // purpose and must not be left behind or resumed from.
-                        packageFile.delete()
-                        Result.Applied
-                    }
-
-                    is UpdateEngineOutcome.Outcome.Failed -> {
-                        Log.error(TAG, "apply failed: ${outcome.reason} (${outcome.code})")
-                        packageFile.delete()
-                        Result.Failed(
-                            outcome.reason,
-                            outcome.retryable,
-                            outcome.initializationFailure,
-                        )
-                    }
-                },
-            )
-        }
-
-        // A throw reports the same unavailable-service condition as a `false` return.
-        val bound =
-            try {
-                engine.bind(onStatusUpdate, onComplete)
-            } catch (e: Exception) {
-                Log.error(TAG, "could not bind update_engine", e)
-                false
+            // percent is 0..1 here, not 0..100.
+            val onStatusUpdate: (Int, Float) -> Unit = { _, percent ->
+                onProgress((percent * PERCENT_SCALE).toInt().coerceIn(0, PERCENT_SCALE))
             }
-        if (!bound) {
-            continuation.finish(resumed, Result.Failed("could not attach to the system update service"))
-            return@suspendCancellableCoroutine
-        }
-        continuation.invokeOnCancellation { runCatching { engine.cancel() } }
+            val onComplete: (Int) -> Unit = { errorCode ->
+                continuation.finish(resumed, classifyEngineOutcome(errorCode))
+            }
 
-        // Broad catch is deliberate: a rejected payload throws undocumented
-        // RuntimeExceptions, and no completion callback follows a rejection.
-        @Suppress("TooGenericExceptionCaught")
-        try {
-            // Owner-only, never world-readable: update_engine is a privileged system
-            // service that opens /data/ota_package under its own SELinux domain, so it
-            // does not need other-read on the staged package (see copyCareMap).
-            restrictToOwner(packageFile)
-            engine.applyPayload(
-                "file://${packageFile.absolutePath}",
-                payloadOffset,
-                headers.toTypedArray(),
-            )
-        } catch (e: Exception) {
-            // Rejected outright — most often because a payload is already applied and awaiting
-            // a reboot. No completion callback follows a rejection.
-            Log.error(TAG, "update_engine refused the payload", e)
-            continuation.finish(resumed, Result.Failed("the system update service refused the update"))
+            // A throw reports the same unavailable-service condition as a `false` return.
+            val bound =
+                try {
+                    engine.bind(onStatusUpdate, onComplete)
+                } catch (e: Exception) {
+                    Log.error(TAG, "could not bind update_engine", e)
+                    false
+                }
+            if (!bound) {
+                continuation.finish(
+                    resumed,
+                    PayloadRunResult(
+                        Result.Failed("could not attach to the system update service"),
+                        deletePackage = false,
+                    ),
+                )
+                return@suspendCancellableCoroutine
+            }
+            continuation.invokeOnCancellation {
+                runCatching { engine.cancel() }
+                    .onFailure { Log.status(TAG, "could not cancel update_engine", it) }
+            }
+
+            // Broad catch is deliberate: a rejected payload throws undocumented
+            // RuntimeExceptions, and no completion callback follows a rejection.
+            @Suppress("TooGenericExceptionCaught")
+            try {
+                // Owner-only, never world-readable: update_engine is a privileged system
+                // service that opens /data/ota_package under its own SELinux domain, so it
+                // does not need other-read on the staged package (see copyCareMap).
+                restrictToOwner(packageFile)
+                engine.applyPayload(
+                    "file://${packageFile.path}",
+                    payloadOffset,
+                    headers.toTypedArray(),
+                )
+            } catch (e: Exception) {
+                // Rejected outright — most often because a payload is already applied and awaiting
+                // a reboot. No completion callback follows a rejection.
+                Log.error(TAG, "update_engine refused the payload", e)
+                continuation.finish(
+                    resumed,
+                    PayloadRunResult(
+                        Result.Failed("the system update service refused the update"),
+                        deletePackage = false,
+                    ),
+                )
+            }
         }
-    }
+
+    private fun classifyEngineOutcome(errorCode: Int): PayloadRunResult =
+        when (val outcome = UpdateEngineOutcome.of(errorCode)) {
+            UpdateEngineOutcome.Outcome.Applied ->
+                PayloadRunResult(Result.Applied, deletePackage = true)
+
+            is UpdateEngineOutcome.Outcome.Failed -> {
+                Log.error(TAG, "apply failed: ${outcome.reason} (${outcome.code})")
+                PayloadRunResult(
+                    Result.Failed(
+                        outcome.reason,
+                        outcome.retryable,
+                        outcome.initializationFailure,
+                    ),
+                    deletePackage = true,
+                )
+            }
+        }
 
     /** Completion can race cancellation or duplicate callbacks, and resuming twice throws. */
-    private fun CancellableContinuation<Result>.finish(resumed: AtomicBoolean, result: Result) {
+    private fun CancellableContinuation<PayloadRunResult>.finish(
+        resumed: AtomicBoolean,
+        result: PayloadRunResult,
+    ) {
         if (resumed.compareAndSet(false, true) && isActive) resume(result)
     }
 }
-

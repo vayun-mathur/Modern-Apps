@@ -35,11 +35,12 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/updater/domain/UpdateEngineOutcome.kt
 - com/vayunmathur/updater/domain/AutoInstallPolicy.kt
 ### platform/ — check, download, install, reboot
-- com/vayunmathur/updater/platform/UpdateChecker.kt
+- com/vayunmathur/updater/platform/UpdaterApplication.kt — WorkManager on-demand `Configuration.Provider` with a JobScheduler id range disjoint from `IdleReboot`
+- com/vayunmathur/updater/platform/UpdateChecker.kt — HTTPS-only (no redirects), bounded single-line metadata fetch with safe device-segment checks
 - com/vayunmathur/updater/platform/UpdateCheckWorker.kt
-- com/vayunmathur/updater/platform/OtaDownloader.kt
-- com/vayunmathur/updater/platform/OtaInstaller.kt
-- com/vayunmathur/updater/platform/UpdaterViewModel.kt
+- com/vayunmathur/updater/platform/OtaDownloader.kt — HTTPS-only (no redirects), safe artifact-segment checks, resumable range download to `/data/ota_package/update.zip`
+- com/vayunmathur/updater/platform/OtaInstaller.kt — IO-dispatched `RecoverySystem.verifyPackage` before metadata/property reads, canonical package path, care-map staging, and `UpdateEngine` apply
+- com/vayunmathur/updater/platform/UpdaterViewModel.kt — loads running build on IO + DataStore preferences (recovering via `DataStoreUtils` corruption handler), preserves check failure across process death via `SavedStateHandle`, and surfaces preference persistence errors via `AppMessages`
 - com/vayunmathur/updater/platform/UpdaterPreferences.kt
 - com/vayunmathur/updater/platform/SystemBuild.kt
 - com/vayunmathur/updater/platform/IdleReboot.kt
@@ -49,8 +50,8 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/updater/service/UpdateInstallService.kt
 - com/vayunmathur/updater/notifications/UpdateNotifications.kt
 ### ui/ — updater surface
-- com/vayunmathur/updater/ui/UpdaterLoadingScreen.kt — stateless startup loading screen for `Route.Loading` (System update top bar, scaffold refresh indicator, empty content area)
-- com/vayunmathur/updater/ui/UpdaterScreen.kt
+- com/vayunmathur/updater/ui/UpdaterLoadingScreen.kt — stateless startup loading screen for `Route.Loading` (System update top bar, scaffold refresh indicator, TalkBack polite loading announcement, empty content area)
+- com/vayunmathur/updater/ui/UpdaterScreen.kt — adaptive single-column (`DesktopMaxWidthContainer`) on compact/portrait windows and two-pane status + preferences layout on expanded/landscape-medium windows, with TalkBack headings, polite live regions on status/errors, and >=48dp touch targets
 
 ## Verify (this module only)
 ```

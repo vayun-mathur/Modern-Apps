@@ -5,9 +5,9 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import com.vayunmathur.library.log.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.LiveUpdateSupport
 import com.vayunmathur.library.util.ensureNotificationChannel
 import com.vayunmathur.updater.MainActivity
@@ -24,13 +24,13 @@ private const val TAG = "UpdateNotifications"
  * before the service can legally start.
  */
 object UpdateNotifications {
-
     const val CHANNEL_PROGRESS = "updater_progress"
     private const val CHANNEL_RESULT = "updater_result"
 
     /** Reused for every progress update so the notification is replaced, not stacked. */
     const val ID_PROGRESS = 1
     private const val ID_RESULT = 2
+
     /** Notification progress scale: percent. */
     private const val MAX_PROGRESS = 100
 
@@ -61,19 +61,25 @@ object UpdateNotifications {
      * platform supports it (see [LiveUpdateSupport]: style is 36.0, the promotion
      * request is 36.1). Below 36 it is the same determinate bar as before.
      */
-    fun progress(context: Context, title: String, percent: Int): Notification {
+    fun progress(
+        context: Context,
+        title: String,
+        percent: Int,
+    ): Notification {
         val indeterminate = percent < 0
-        val builder = NotificationCompat.Builder(context, CHANNEL_PROGRESS)
-            .setContentTitle(title)
-            .setSmallIcon(android.R.drawable.stat_sys_download)
-            .setCategory(NotificationCompat.CATEGORY_PROGRESS)
-            // Promotion requires a colorized notification with a content title.
-            .setColorized(true)
-            .setOngoing(true)
-            // Without this every progress edit re-alerts, several times a second.
-            .setOnlyAlertOnce(true)
-            .setContentIntent(openApp(context))
-            .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
+        val builder =
+            NotificationCompat
+                .Builder(context, CHANNEL_PROGRESS)
+                .setContentTitle(title)
+                .setSmallIcon(android.R.drawable.stat_sys_download)
+                .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+                // Promotion requires a colorized notification with a content title.
+                .setColorized(true)
+                .setOngoing(true)
+                // Without this every progress edit re-alerts, several times a second.
+                .setOnlyAlertOnce(true)
+                .setContentIntent(openApp(context))
+                .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
 
         if (LiveUpdateSupport.isStyleSupported()) {
             // Compat progress is in whole-percentage units (one segment of 100).
@@ -84,11 +90,11 @@ object UpdateNotifications {
             } else {
                 val clamped = percent.coerceIn(0, MAX_PROGRESS)
                 builder.setStyle(
-                    NotificationCompat.ProgressStyle()
+                    NotificationCompat
+                        .ProgressStyle()
                         .setProgressSegments(
                             listOf(NotificationCompat.ProgressStyle.Segment(MAX_PROGRESS)),
-                        )
-                        .setProgress(clamped),
+                        ).setProgress(clamped),
                 )
                 builder.setShortCriticalText("$clamped%")
             }
@@ -102,7 +108,11 @@ object UpdateNotifications {
         return builder.build()
     }
 
-    fun updateProgress(context: Context, title: String, percent: Int) {
+    fun updateProgress(
+        context: Context,
+        title: String,
+        percent: Int,
+    ) {
         post(context, ID_PROGRESS, progress(context, title, percent))
     }
 
@@ -112,11 +122,16 @@ object UpdateNotifications {
      * Not ongoing and not silent: this is the one moment the user has something to decide, and
      * the reboot otherwise waits for the device to be idle for half an hour.
      */
-    fun rebootPending(context: Context, build: String, restart: PendingIntent) {
+    fun rebootPending(
+        context: Context,
+        build: String,
+        restart: PendingIntent,
+    ) {
         post(
             context,
             ID_RESULT,
-            NotificationCompat.Builder(context, CHANNEL_RESULT)
+            NotificationCompat
+                .Builder(context, CHANNEL_RESULT)
                 .setContentTitle(context.getString(R.string.notify_reboot_title))
                 .setContentText(context.getString(R.string.notify_reboot_text, build))
                 .setSmallIcon(android.R.drawable.stat_sys_download_done)
@@ -135,11 +150,15 @@ object UpdateNotifications {
      * date, so the user would never learn that the metered toggle is the thing standing in the
      * way.
      */
-    fun updateAvailable(context: Context, build: String) {
+    fun updateAvailable(
+        context: Context,
+        build: String,
+    ) {
         post(
             context,
             ID_RESULT,
-            NotificationCompat.Builder(context, CHANNEL_RESULT)
+            NotificationCompat
+                .Builder(context, CHANNEL_RESULT)
                 .setContentTitle(context.getString(R.string.notify_available_title))
                 .setContentText(context.getString(R.string.notify_available_text, build))
                 .setSmallIcon(android.R.drawable.stat_sys_download_done)
@@ -150,11 +169,15 @@ object UpdateNotifications {
     }
 
     /** [reason] is shown verbatim; see the same decision in the settings screen. */
-    fun failed(context: Context, reason: String) {
+    fun failed(
+        context: Context,
+        reason: String,
+    ) {
         post(
             context,
             ID_RESULT,
-            NotificationCompat.Builder(context, CHANNEL_RESULT)
+            NotificationCompat
+                .Builder(context, CHANNEL_RESULT)
                 .setContentTitle(context.getString(R.string.notify_failed_title))
                 .setContentText(reason)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(reason))
@@ -166,17 +189,26 @@ object UpdateNotifications {
     }
 
     fun clearResult(context: Context) {
-        NotificationManagerCompat.from(context).cancel(ID_RESULT)
+        try {
+            NotificationManagerCompat.from(context).cancel(ID_RESULT)
+        } catch (e: SecurityException) {
+            Log.status(TAG, "cannot cancel notification $ID_RESULT", e)
+        }
     }
 
-    private fun openApp(context: Context): PendingIntent = PendingIntent.getActivity(
-        context,
-        0,
-        Intent(context, MainActivity::class.java),
-        PendingIntent.FLAG_IMMUTABLE,
-    )
+    private fun openApp(context: Context): PendingIntent =
+        PendingIntent.getActivity(
+            context,
+            0,
+            Intent(context, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
 
-    private fun post(context: Context, id: Int, notification: Notification) {
+    private fun post(
+        context: Context,
+        id: Int,
+        notification: Notification,
+    ) {
         try {
             NotificationManagerCompat.from(context).notify(id, notification)
         } catch (e: SecurityException) {
