@@ -96,7 +96,12 @@ fun AddonCard(
                 ) {
                     if (row.isDefault) IconStar() else IconStarBorder()
                 }
-                Switch(checked = entity.enabled, onCheckedChange = { onToggle() })
+                val enableLabel = stringResource(R.string.enable_addon_named, entity.name)
+                Switch(
+                    checked = entity.enabled,
+                    onCheckedChange = { onToggle() },
+                    modifier = Modifier.semantics { contentDescription = enableLabel },
+                )
             }
             entity.lastError?.let { error ->
                 TextButton(onClick = onOpenDetail, modifier = Modifier.fillMaxWidth()) {

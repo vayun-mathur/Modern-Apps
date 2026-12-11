@@ -1,6 +1,7 @@
 package com.vayunmathur.uniflix.platform
 
 import android.app.Application
+import android.net.Uri
 import android.os.Build
 import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
@@ -22,10 +23,8 @@ import com.vayunmathur.uniflix.data.UniflixRepository
 import com.vayunmathur.uniflix.domain.AddonKind
 import com.vayunmathur.uniflix.domain.JsPluginManifest
 import com.vayunmathur.uniflix.domain.ManifestError
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.async
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -37,243 +36,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.jsonObject
+import kotlinx.coroutines.withContext
 import java.time.Instant
-
-private val configJsonFormat = Json { ignoreUnknownKeys = true }
-
-private const val MAX_CONFIG_ENTRIES = 64
-private const val MAX_CONFIG_KEY_CHARS = 128
-private const val MAX_CONFIG_VALUE_CHARS = 262_144
-private const val MAX_CONFIG_JSON_CHARS = 524_288
-
-/** Keys a plugin-supplied config merge must never write (JS prototype-pollution names). */
-private val FORBIDDEN_CONFIG_KEYS = setOf("__proto__", "__definegetter__", "__definesetter__", "constructor", "prototype")
-
-/** True when a plugin-supplied config entry is safe to persist. */
-internal fun isPersistableConfigEntry(key: String, value: String): Boolean =
-    key.isNotBlank() && key.length <= MAX_CONFIG_KEY_CHARS &&
-        key.lowercase() !in FORBIDDEN_CONFIG_KEYS &&
-        key.none { it.code < 0x20 || it.code == 0x7F } &&
-        value.length <= MAX_CONFIG_VALUE_CHARS && value.none { it.code == 0 }
-
-/** Merges [updates] into config JSON. Blank keys drop; a blank *value* deletes its key instead of storing
- * `""` — plugins emit `""` to clear (revoked tokens, `saveSession` padding), and every reader treats `""`
- * as absent (`configKeys` keeps only non-blank values, JS reads fields as falsy, UI maps missing to `""`). */
-internal fun mergeConfigJson(configJson: String, updates: Map<String, String>): String {
-    val base = runCatching {
-        configJsonFormat.parseToJsonElement(configJson).jsonObject
-    }.getOrDefault(JsonObject(emptyMap()))
-    val merged = base.toMutableMap()
-    for ((key, value) in updates) {
-        if (!isPersistableConfigEntry(key, value)) continue
-        if (value.isBlank()) {
-            merged.remove(key)
-            continue
-        }
-        if (key !in merged && merged.size >= MAX_CONFIG_ENTRIES) continue
-        merged[key] = JsonPrimitive(value)
-        if (JsonObject(merged).toString().length > MAX_CONFIG_JSON_CHARS) merged.remove(key)
-    }
-    return JsonObject(merged).toString()
-}
-
-/** Serialized best-effort persistence for plugin session saves (`__usaveconfig` / resolve `session`).
- * [save] only enqueues (the JS callback is synchronous); the read-merge-write runs under a per-addon mutex
- * against the *current* stored config, and a save for a deleted addon drops instead of resurrecting its row.
- * Ordering/epoch: [mergeNow] enqueues on the same queue as [save] and awaits, so execution order matches
- * enqueue order — queued mid-call saves run before a sign-in's final merge, never after it. [save] captures
- * the sign-out epoch at enqueue and drops if [signOutNow] bumped it before execution; [mergeNow] is not
- * epoch-filtered, so a sign-in merging after a sign-out during its flight still lands (it postdates it). */
-internal class AddonConfigSaver(
-    private val dbId: Long,
-    private val loadConfig: suspend () -> String?,
-    private val saveConfig: suspend (String) -> Unit,
-    private val scope: CoroutineScope = sharedScope,
-) {
-    /** Enqueues a merge; never throws into the JS call that reported the save. */
-    fun save(updates: Map<String, String>) {
-        val filtered = withoutArkoseKeys(updates.filterKeys { it.isNotBlank() })
-        if (filtered.isEmpty()) return
-        val epoch = epochFor(dbId).get()
-        scope.launch { runCatching { mergeLocked(filtered, epoch) } }
-    }
-
-    /** Bumps the epoch, then enqueues removal of [keys] behind queued saves and awaits it; an executing
-     * save finishes first, then loses its session keys. Credentials/options kept; gone addon drops. */
-    suspend fun signOutNow(keys: Set<String>) {
-        epochFor(dbId).incrementAndGet()
-        if (keys.isEmpty()) return
-        scope.async {
-            mutexFor(dbId).withLock {
-                val current = loadConfig() ?: return@withLock
-                saveConfig(removeConfigKeys(current, keys))
-            }
-        }.await()
-    }
-
-    /** Final merge queued behind prior [save]s (see class doc); drops when the addon is gone. */
-    suspend fun mergeNow(updates: Map<String, String>) {
-        val filtered = withoutArkoseKeys(updates.filterKeys { it.isNotBlank() })
-        if (filtered.isEmpty()) return
-        scope.async { mergeLocked(filtered) }.await()
-    }
-
-    /** Write primitive: one read-merge-write under the mutex; epoch-stale queued saves drop. */
-    private suspend fun mergeLocked(updates: Map<String, String>, capturedEpoch: Long? = null) {
-        mutexFor(dbId).withLock {
-            if (capturedEpoch != null && capturedEpoch != epochFor(dbId).get()) return
-            val current = loadConfig() ?: return
-            saveConfig(mergeConfigJson(current, updates))
-        }
-    }
-
-    /** Shared constants and helpers for AddonConfigSaver. */
-    companion object {
-        private val mutexes = java.util.concurrent.ConcurrentHashMap<Long, Mutex>()
-        private val epochs = java.util.concurrent.ConcurrentHashMap<Long, java.util.concurrent.atomic.AtomicLong>()
-        private val sharedScope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
-
-        private fun mutexFor(dbId: Long): Mutex = mutexes.computeIfAbsent(dbId) { Mutex() }
-
-        private fun epochFor(dbId: Long) = epochs.computeIfAbsent(dbId) { java.util.concurrent.atomic.AtomicLong() }
-    }
-}
-
-/** Builds the repository-backed [AddonConfigSaver] for one installed addon. */
-internal fun addonConfigSaver(repository: UniflixRepository, dbId: Long): AddonConfigSaver =
-    AddonConfigSaver(
-        dbId = dbId,
-        loadConfig = { repository.addonById(dbId)?.configJson },
-        saveConfig = { merged -> repository.setAddonConfig(dbId, merged) },
-    )
-
-/** Reads one string field from a config JSON object string, or null. */
-internal fun configString(configJson: String, key: String): String? =
-    runCatching {
-        configJsonFormat.parseToJsonElement(configJson).jsonObject[key]
-            ?.let { (it as? JsonPrimitive)?.content }
-    }.getOrNull()
-
-/** Returns [configJson] with [keys] removed; other keys (credentials, options) are kept. */
-internal fun removeConfigKeys(configJson: String, keys: Set<String>): String {
-    val base = runCatching {
-        configJsonFormat.parseToJsonElement(configJson).jsonObject
-    }.getOrDefault(JsonObject(emptyMap()))
-    return JsonObject(base.filterKeys { it !in keys }).toString()
-}
-
-/**
- * The plugin's own error text for the UI/badge, verbatim except [secrets]
- * redacted and a 280-char cap. JS plugins deliberately surface the server's
- * reply (status + body excerpt); mapping that through `friendlyError` would
- * replace it with a generic string and hide why sign-in failed, so JS-addon
- * failures use this instead. URL-addon failures keep `friendlyError`.
- */
-internal fun pluginErrorText(
-    error: Throwable?,
-    vararg secrets: String,
-    fallback: String = "Addon failed.",
-): String {
-    var text = error?.message?.trim().orEmpty()
-    if (text.isBlank()) text = fallback
-    // Longest first so a short secret cannot partially unmask a longer one.
-    for (secret in secrets.filter { it.isNotBlank() }.sortedByDescending { it.length }) {
-        text = text.replace(secret, "•••")
-    }
-    return if (text.length > 280) text.take(277).trimEnd() + "…" else text
-}
-
-/**
- * Session-secret values stored in [configJson] that a server reply could
- * quote back into an error message (cookie values, access/refresh/master
- * tokens, assertions, HMAC keys, API keys, passwords). [pluginErrorText]
- * callers pass these alongside any freshly typed credentials so a quoted
- * token never persists in `lastError` or a log line. Values under 4 chars
- * are skipped: they would redact common substrings, not secrets. Keys are
- * the session-key set plus any key whose name marks it secret-bearing, so
- * plugin-specific session keys (e.g. Max's `anonToken`) are covered too.
- */
-internal fun configSecretValues(configJson: String): List<String> = runCatching {
-    configJsonFormat.parseToJsonElement(configJson).jsonObject.entries.mapNotNull { (key, value) ->
-        val text = (value as? JsonPrimitive)?.content ?: return@mapNotNull null
-        val lower = key.lowercase()
-        val secretKey = key in ADDON_SESSION_KEYS || key == "password" ||
-            listOf("token", "cookie", "password", "secret", "assertion", "hmac", "apikey", "api_key", "session")
-                .any { it in lower }
-        if (secretKey && text.length >= 4) text else null
-    }
-}.getOrDefault(emptyList())
-
-/** Every string value stored in [configJson], for export-time redaction. */
-internal fun configAllValues(configJson: String): List<String> = runCatching {
-    configJsonFormat.parseToJsonElement(configJson).jsonObject.values
-        .mapNotNull { (it as? JsonPrimitive)?.content }
-        .filter { it.length >= 4 }
-}.getOrDefault(emptyList())
-
-/**
- * Redacted diagnostic block for one addon, safe to paste into a bug report.
- *
- * Contains only: plugin id and version (for a JS plugin, re-read from the
- * `jsSource` header so a stale stored version cannot mislead), whether the
- * addon is signed in (a boolean — never which session key, and never any
- * config key or value), the stored [AddonEntity.lastError], the UniFlix app
- * version, the device model and Android version, and [timestampIso].
- *
- * The stored error was already redacted by [pluginErrorText] when it was
- * written; it is redacted again here with every stored config value (not
- * only the known secret keys) as defence in depth, so a server reply that
- * quoted a credential, cookie, token or any other config value back into
- * the error text cannot leak through the export either. The username is
- * redacted the same way. No username, password, cookie, token, config JSON
- * or catalog (TMDB) data is ever included.
- */
-internal fun buildAddonDiagnostics(
-    entity: AddonEntity,
-    appVersion: String,
-    deviceModel: String,
-    androidRelease: String,
-    androidSdk: Int,
-    timestampIso: String,
-): String {
-    val header = if (entity.kind == AddonKind.JS && entity.jsSource.isNotBlank()) {
-        runCatching { JsPluginManifest.parse(entity.jsSource) }.getOrNull()
-    } else {
-        null
-    }
-    val pluginId = header?.id ?: entity.addonId
-    val pluginVersion = header?.version ?: entity.version
-    val secrets = (
-        configSecretValues(entity.configJson) +
-            configAllValues(entity.configJson) +
-            listOfNotNull(configString(entity.configJson, "username"))
-        )
-        .filter { it.length >= 4 }
-        .distinct()
-        .sortedByDescending { it.length }
-    var lastError = entity.lastError?.trim().orEmpty()
-    for (secret in secrets) {
-        lastError = lastError.replace(secret, "•••")
-    }
-    return buildString {
-        appendLine("UniFlix diagnostics")
-        appendLine("Timestamp: $timestampIso")
-        appendLine("App version: ${appVersion.ifBlank { "unknown" }}")
-        appendLine(
-            "Device: ${deviceModel.ifBlank { "unknown" }} " +
-                "(Android ${androidRelease.ifBlank { "unknown" }}, SDK $androidSdk)",
-        )
-        appendLine("Plugin ID: $pluginId")
-        appendLine("Plugin version: ${pluginVersion.ifBlank { "unknown" }}")
-        appendLine("Plugin type: ${entity.kind}")
-        appendLine("Signed in: ${isAddonSignedIn(entity.configJson)}")
-        appendLine("Last error: ${lastError.ifBlank { "none" }}")
-    }.trimEnd()
-}
 
 /** One addon row in the manager: entity plus whether it is the default. */
 data class AddonRow(
@@ -343,14 +107,16 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             importMutex.withLock {
                 adding = true
-                runCatching {
+                try {
                     val (base, manifest) = AddonStreamProvider.fetchManifest(url)
                     // Atomic install/update by plugin id in one DAO
                     // transaction; never a stale whole-entity upsert.
                     val result = repository.installAddon(
                         AddonEntity(
-                            manifestUrl = "$base/manifest.json", baseUrl = base,
-                            addonId = manifest.id, name = manifest.name,
+                            manifestUrl = "$base/manifest.json",
+                            baseUrl = base,
+                            addonId = manifest.id,
+                            name = manifest.name,
                             version = manifest.version,
                             updatedAt = System.currentTimeMillis(),
                         ),
@@ -368,11 +134,46 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
                             else -> string(R.string.addon_added, manifest.name)
                         },
                     )
-                }.onFailure {
-                    Log.error(TAG, "Add addon failed: ${it.message}", it)
-                    AppMessages.show(getApplication<Application>().friendlyError(it))
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (
+                    @Suppress("TooGenericExceptionCaught")
+                    e: Throwable,
+                ) {
+                    Log.error(TAG, "Add addon failed: ${e.message}", e)
+                    AppMessages.show(getApplication<Application>().friendlyError(e))
+                } finally {
+                    adding = false
                 }
-                adding = false
+            }
+        }
+    }
+
+    /**
+     * Reads a user-picked `.js` plugin file from [uri] on [Dispatchers.IO]
+     * inside [viewModelScope] (surviving dialog dismissal without an unmanaged
+     * scope), enforces the size cap, and installs it.
+     */
+    fun importJsFromUri(uri: Uri) {
+        viewModelScope.launch {
+            importMutex.withLock {
+                adding = true
+                try {
+                    val source = withContext(Dispatchers.IO) {
+                        readBoundedJsPluginText(getApplication(), uri)
+                    }
+                    installJsPluginLocked(source)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (
+                    @Suppress("TooGenericExceptionCaught")
+                    e: Throwable,
+                ) {
+                    Log.error(TAG, "Import plugin failed: ${e.message}", e)
+                    AppMessages.show(getApplication<Application>().friendlyError(e))
+                } finally {
+                    adding = false
+                }
             }
         }
     }
@@ -383,36 +184,49 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             importMutex.withLock {
                 adding = true
-                runCatching {
-                    val manifest = JsPluginManifest.parse(source)
-                    // Atomic install/update by plugin id: re-import replaces
-                    // source in place (config, enabled, priority, dbId kept).
-                    val result = repository.installAddon(
-                        AddonEntity(
-                            manifestUrl = "js:${manifest.id}", baseUrl = "",
-                            addonId = manifest.id, name = manifest.name,
-                            version = manifest.version, kind = AddonKind.JS,
-                            jsSource = source,
-                            updatedAt = System.currentTimeMillis(),
-                        ),
-                    )
-                    AppMessages.show(
-                        when {
-                            !result.created && manifest.version.isNotBlank() ->
-                                string(R.string.addon_updated_versioned, manifest.name, manifest.version)
-                            !result.created -> string(R.string.addon_updated, manifest.name)
-                            manifest.version.isNotBlank() ->
-                                string(R.string.addon_added_versioned, manifest.name, manifest.version)
-                            else -> string(R.string.addon_added, manifest.name)
-                        },
-                    )
-                }.onFailure {
-                    Log.error(TAG, "Add plugin failed: ${it.message}", it)
-                    AppMessages.show(getApplication<Application>().friendlyError(it))
+                try {
+                    installJsPluginLocked(source)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (
+                    @Suppress("TooGenericExceptionCaught")
+                    e: Throwable,
+                ) {
+                    Log.error(TAG, "Add plugin failed: ${e.message}", e)
+                    AppMessages.show(getApplication<Application>().friendlyError(e))
+                } finally {
+                    adding = false
                 }
-                adding = false
             }
         }
+    }
+
+    private suspend fun installJsPluginLocked(source: String) {
+        val manifest = JsPluginManifest.parse(source)
+        // Atomic install/update by plugin id: re-import replaces
+        // source in place (config, enabled, priority, dbId kept).
+        val result = repository.installAddon(
+            AddonEntity(
+                manifestUrl = "js:${manifest.id}",
+                baseUrl = "",
+                addonId = manifest.id,
+                name = manifest.name,
+                version = manifest.version,
+                kind = AddonKind.JS,
+                jsSource = source,
+                updatedAt = System.currentTimeMillis(),
+            ),
+        )
+        AppMessages.show(
+            when {
+                !result.created && manifest.version.isNotBlank() ->
+                    string(R.string.addon_updated_versioned, manifest.name, manifest.version)
+                !result.created -> string(R.string.addon_updated, manifest.name)
+                manifest.version.isNotBlank() ->
+                    string(R.string.addon_added_versioned, manifest.name, manifest.version)
+                else -> string(R.string.addon_added, manifest.name)
+            },
+        )
     }
 
     fun remove(row: AddonRow) {
@@ -447,20 +261,16 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
     fun moveUp(rows: List<AddonRow>, row: AddonRow) {
         val index = rows.indexOfFirst { it.entity.dbId == row.entity.dbId }
         if (index <= 0) return
-        swap(rows[index - 1], row)
+        val upper = rows[index - 1]
+        viewModelScope.launch { repository.swapAddonPriorities(upper.entity.dbId, row.entity.dbId) }
     }
 
     /** Swaps priorities with the neighbor below. */
     fun moveDown(rows: List<AddonRow>, row: AddonRow) {
         val index = rows.indexOfFirst { it.entity.dbId == row.entity.dbId }
         if (index < 0 || index >= rows.lastIndex) return
-        swap(row, rows[index + 1])
-    }
-
-    private fun swap(upper: AddonRow, lower: AddonRow) {
-        viewModelScope.launch {
-            repository.swapAddonPriorities(upper.entity.dbId, lower.entity.dbId)
-        }
+        val lower = rows[index + 1]
+        viewModelScope.launch { repository.swapAddonPriorities(row.entity.dbId, lower.entity.dbId) }
     }
 
     /** Re-fetches every installed manifest; per-addon failures land on that row's badge. */
@@ -484,11 +294,17 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
                                 // the addon was deleted mid-refresh — not
                                 // refreshed, and it must stay deleted.
                                 val updated = repository.updateAddonManifestIdentity(
-                                    row.entity.dbId, row.entity.manifestUrl, base, manifest.id,
-                                    manifest.name, manifest.version, System.currentTimeMillis(),
+                                    row.entity.dbId,
+                                    row.entity.manifestUrl,
+                                    base,
+                                    manifest.id,
+                                    manifest.name,
+                                    manifest.version,
+                                    System.currentTimeMillis(),
                                 )
                                 if (updated == 1) refreshed++
                             }.onFailure {
+                                if (it is CancellationException) throw it
                                 failures++
                                 // A badge-write failure must not abort the
                                 // loop or skip the remaining addons.
@@ -527,8 +343,13 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
                     runCatching {
                         val (base, manifest) = AddonStreamProvider.fetchManifest(row.entity.manifestUrl)
                         val updated = repository.updateAddonManifestIdentity(
-                            row.entity.dbId, row.entity.manifestUrl, base, manifest.id,
-                            manifest.name, manifest.version, System.currentTimeMillis(),
+                            row.entity.dbId,
+                            row.entity.manifestUrl,
+                            base,
+                            manifest.id,
+                            manifest.name,
+                            manifest.version,
+                            System.currentTimeMillis(),
                         )
                         if (updated == 1) {
                             AppMessages.show(string(R.string.addon_refreshed, manifest.name))
@@ -537,6 +358,7 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
                             AppMessages.show(string(R.string.addon_no_longer_installed, manifest.name))
                         }
                     }.onFailure {
+                        if (it is CancellationException) throw it
                         val message = getApplication<Application>().friendlyError(it)
                         runCatching { repository.setAddonError(row.entity.dbId, message) }
                         AppMessages.show(message)
@@ -554,16 +376,25 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
             testJsPlugin(row)
             return
         }
-        viewModelScope.launch { testingDbId = row.entity.dbId; runCatching {
+        viewModelScope.launch {
+            testingDbId = row.entity.dbId
+            try {
                 AddonStreamProvider.fetchManifest(row.entity.manifestUrl)
                 repository.setAddonError(row.entity.dbId, null)
                 AppMessages.show(string(R.string.addon_reachable, row.entity.name))
-            }.onFailure {
-                val message = getApplication<Application>().friendlyError(it)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (
+                @Suppress("TooGenericExceptionCaught")
+                e: Throwable,
+            ) {
+                val message = getApplication<Application>().friendlyError(e)
                 repository.setAddonError(row.entity.dbId, message)
-                if (it !is ManifestError) Log.error(TAG, "Test addon failed: ${it.message}", it)
+                if (e !is ManifestError) Log.error(TAG, "Test addon failed: ${e.message}", e)
                 AppMessages.show(message)
-            }; testingDbId = null
+            } finally {
+                testingDbId = null
+            }
         }
     }
 
@@ -573,7 +404,9 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
      * persistently on the row badge (`lastError`, redacted like sign-in).
      */
     private fun testJsPlugin(row: AddonRow) {
-        viewModelScope.launch { testingDbId = row.entity.dbId; runCatching {
+        viewModelScope.launch {
+            testingDbId = row.entity.dbId
+            try {
                 val manifest = JsPluginManifest.parse(row.entity.jsSource)
                 val provider = JsStreamProvider(
                     manifest = manifest,
@@ -588,22 +421,32 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 repository.setAddonError(row.entity.dbId, null)
                 AppMessages.show(string(R.string.addon_works, row.entity.name, result.detail))
-            }.onFailure {
+            } catch (e: CancellationException) {
+                throw e
+            } catch (
+                @Suppress("TooGenericExceptionCaught")
+                e: Throwable,
+            ) {
                 // An Arkose marker from a probe (no credentials context, no
                 // dialog here) becomes the named guidance BEFORE any
                 // persistence: the raw marker JSON must never reach lastError.
-                val message = if (parseArkoseChallenge(it.message) != null) {
+                val message = if (parseArkoseChallenge(e.message) != null) {
                     string(R.string.arkose_needs_security_check)
                 } else {
-                    pluginErrorText(it, *configSecretValues(row.entity.configJson).toTypedArray(),
-                        fallback = string(R.string.addon_failed_no_message))
+                    pluginErrorText(
+                        e,
+                        *configSecretValues(row.entity.configJson).toTypedArray(),
+                        fallback = string(R.string.addon_failed_no_message),
+                    )
                 }
                 repository.setAddonError(row.entity.dbId, message)
                 // Redacted text only, no throwable: the raw message/stack
                 // can quote a server reply echoing a stored session secret.
                 Log.error(TAG, "Test plugin failed: $message")
                 AppMessages.show(message)
-            }; testingDbId = null
+            } finally {
+                testingDbId = null
+            }
         }
     }
 
@@ -696,79 +539,113 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             signingInDbId = dbId
             var storedConfigJson = "{}"
-            runCatching {
+            try {
                 val entity = repository.addonById(dbId) ?: error("Addon not found")
                 storedConfigJson = entity.configJson
-                var providerConfig =
-                    mergeConfigJson(entity.configJson, mapOf("username" to username, "password" to password))
-                if (arkoseToken != null && arkoseSiteKey != null) {
-                    // Transient only: handed to this login() call, never persisted below.
-                    providerConfig = mergeConfigJson(
-                        providerConfig, mapOf("arkoseToken" to arkoseToken, "arkoseSiteKey" to arkoseSiteKey),
-                    )
-                }
-                val manifest = JsPluginManifest.parse(entity.jsSource)
-                val saver = addonConfigSaver(repository, dbId)
-                val provider = JsStreamProvider(
-                    manifest = manifest,
-                    displayName = entity.name,
-                    configJson = providerConfig,
-                    network = NetworkClientBridge,
-                    // Mid-call saves persist like resolve; the Arkose token is stripped, the site key may persist.
-                    onSaveConfig = { updates -> saver.save(withoutArkoseKeys(updates)) },
+                performPluginSignIn(entity, username, password, arkoseToken, arkoseSiteKey)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (
+                @Suppress("TooGenericExceptionCaught")
+                e: Throwable,
+            ) {
+                handleSignInFailure(
+                    dbId = dbId,
+                    username = username,
+                    password = password,
+                    arkoseToken = arkoseToken,
+                    storedConfigJson = storedConfigJson,
+                    isTv = isTv,
+                    error = e,
                 )
-                val session = provider.login()
-                // Merge (never overwrite the stale snapshot); strip the token, keep credentials + session.
-                saver.mergeNow(
-                    mapOf("username" to username, "password" to password) +
-                        withoutArkoseKeys(session),
-                )
-                if (arkoseChallenge?.dbId == dbId) arkoseChallenge = null
-                repository.setAddonError(dbId, null)
-                AppMessages.show(string(R.string.signed_in_to, entity.name))
-            }.onFailure {
-                // Intercept the challenge marker only when no token was
-                // supplied this attempt. A retried login that fails — even
-                // if it somehow re-throws the marker — falls through to the
-                // plugin's named rejected/expired text shown verbatim below.
-                val challenge = if (arkoseToken == null) parseArkoseChallenge(it.message) else null
-                if (challenge != null) {
-                    if (isTv) {
-                        val message = string(R.string.arkose_tv_phone_sign_in)
-                        repository.setAddonError(dbId, message)
-                        AppMessages.show(message)
-                    } else {
-                        arkoseChallenge = ArkoseChallengeRequest(
-                            dbId = dbId,
-                            siteKey = challenge.siteKey,
-                            apiDomain = challenge.apiDomain,
-                            username = username,
-                            password = password,
-                            blob = challenge.blob,
-                            language = challenge.language,
-                        )
-                        repository.setAddonError(dbId, null)
-                    }
-                    signingInDbId = null
-                    return@launch
-                }
-                // Verbatim plugin/server text, persisted on the row badge
-                // (lastError) as well as shown, so it survives the message.
-                // Redact the typed credentials, the one-shot Arkose token,
-                // AND every session secret already stored in the config: a
-                // server reply quoting its own issued token/cookie back
-                // must not persist either.
-                val secrets = listOf(username, password) +
-                    listOfNotNull(arkoseToken) + configSecretValues(storedConfigJson)
-                val message = pluginErrorText(
-                    it, *secrets.toTypedArray(),
-                    fallback = string(R.string.addon_failed_no_message),
-                )
-                repository.setAddonError(dbId, message)
-                Log.error(TAG, "Addon sign-in failed: $message")
-                AppMessages.show(message)
+            } finally {
+                signingInDbId = null
             }
-            signingInDbId = null
         }
+    }
+
+    private suspend fun performPluginSignIn(
+        entity: AddonEntity,
+        username: String,
+        password: String,
+        arkoseToken: String?,
+        arkoseSiteKey: String?,
+    ) {
+        var providerConfig =
+            mergeConfigJson(entity.configJson, mapOf("username" to username, "password" to password))
+        if (arkoseToken != null && arkoseSiteKey != null) {
+            // Transient only: handed to this login() call, never persisted below.
+            providerConfig = mergeConfigJson(
+                providerConfig,
+                mapOf("arkoseToken" to arkoseToken, "arkoseSiteKey" to arkoseSiteKey),
+            )
+        }
+        val manifest = JsPluginManifest.parse(entity.jsSource)
+        val saver = addonConfigSaver(repository, entity.dbId)
+        val provider = JsStreamProvider(
+            manifest = manifest,
+            displayName = entity.name,
+            configJson = providerConfig,
+            network = NetworkClientBridge,
+            // Mid-call saves persist like resolve; the Arkose token is stripped, the site key may persist.
+            onSaveConfig = { updates -> saver.save(withoutArkoseKeys(updates)) },
+        )
+        val session = provider.login()
+        // Merge (never overwrite the stale snapshot); strip the token, keep credentials + session.
+        saver.mergeNow(
+            mapOf("username" to username, "password" to password) + withoutArkoseKeys(session),
+        )
+        if (arkoseChallenge?.dbId == entity.dbId) arkoseChallenge = null
+        repository.setAddonError(entity.dbId, null)
+        AppMessages.show(string(R.string.signed_in_to, entity.name))
+    }
+
+    private suspend fun handleSignInFailure(
+        dbId: Long,
+        username: String,
+        password: String,
+        arkoseToken: String?,
+        storedConfigJson: String,
+        isTv: Boolean,
+        error: Throwable,
+    ) {
+        // Intercept the challenge marker only when no token was supplied this
+        // attempt. A retried login that fails — even if it somehow re-throws
+        // the marker — falls through to the plugin's named rejected/expired
+        // text shown verbatim below.
+        val challenge = if (arkoseToken == null) parseArkoseChallenge(error.message) else null
+        if (challenge != null) {
+            if (isTv) {
+                val message = string(R.string.arkose_tv_phone_sign_in)
+                repository.setAddonError(dbId, message)
+                AppMessages.show(message)
+            } else {
+                arkoseChallenge = ArkoseChallengeRequest(
+                    dbId = dbId,
+                    siteKey = challenge.siteKey,
+                    apiDomain = challenge.apiDomain,
+                    username = username,
+                    password = password,
+                    blob = challenge.blob,
+                    language = challenge.language,
+                )
+                repository.setAddonError(dbId, null)
+            }
+            return
+        }
+        // Verbatim plugin/server text, persisted on the row badge (lastError)
+        // as well as shown, so it survives the message. Redact typed
+        // credentials, the one-shot Arkose token, AND every session secret
+        // already stored in the config.
+        val secrets = listOf(username, password) +
+            listOfNotNull(arkoseToken) + configSecretValues(storedConfigJson)
+        val message = pluginErrorText(
+            error,
+            *secrets.toTypedArray(),
+            fallback = string(R.string.addon_failed_no_message),
+        )
+        repository.setAddonError(dbId, message)
+        Log.error(TAG, "Addon sign-in failed: $message")
+        AppMessages.show(message)
     }
 }

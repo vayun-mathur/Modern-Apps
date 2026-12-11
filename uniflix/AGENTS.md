@@ -64,7 +64,8 @@ Watch/Detail link to the addon manager.
 - com/vayunmathur/uniflix/data/TmdbApi.kt, TmdbImageUrl.kt, UniflixTransport.kt — keyless TMDB proxy client, image URLs, NetworkClient bridge (`NetworkClientBridge`)
 ### platform/ — ViewModels
 - com/vayunmathur/uniflix/platform/DetailViewModel.kt — registry injection + RegistryFactory
-- com/vayunmathur/uniflix/platform/AddonsViewModel.kt — manager state, sign-in/sign-out, `AddonConfigSaver`
+- com/vayunmathur/uniflix/platform/AddonsViewModel.kt — manager state, `.js` URI import (`importJsFromUri` on `viewModelScope` with 16 MiB cap), sign-in/sign-out
+- com/vayunmathur/uniflix/platform/AddonConfigStorage.kt — config JSON merge/bounds, `AddonConfigSaver`, redacted error/diagnostics builders
 - com/vayunmathur/uniflix/platform/AddonSessionState.kt — signed-in/session-key helpers (`isAddonSignedIn`, sign-in/sign-out key sets, diagnostics block)
 - com/vayunmathur/uniflix/platform/AddonArkoseChallenge.kt — Arkose marker parsing (`parseArkoseChallenge`, transient-key stripping)
 - com/vayunmathur/uniflix/platform/HomeViewModel.kt, BrowseViewModel.kt, SearchViewModel.kt, ListsViewModel.kt — catalog tab state; user lists are filed from phone and TV detail via `DetailViewModel.addToList`/`createListAndAdd` (idempotent per list/title/type, list deletion removes its items, phone ListsScreen renames lists; TV My List stays browse-and-open)
@@ -76,7 +77,7 @@ Watch/Detail link to the addon manager.
 - com/vayunmathur/uniflix/ui/AddonDetailScreen.kt — per-addon settings host
 - com/vayunmathur/uniflix/ui/ArkoseChallengeDialog.kt — phone WebView dialog for the Arkose security check (hosts the WebView, watchdog, per-challenge recreation)
 - com/vayunmathur/uniflix/ui/ArkoseChallengePage.kt — Arkose page HTML, `ArkoseBridge`, navigation confinement and user-agent/watchdog constants
-- com/vayunmathur/uniflix/ui/AddonDetailContent.kt, ListsContent.kt, ContinueWatchingContent.kt, DetailContent.kt — stateless screenshot slices (Detail notes are a host-supplied slot)
+- com/vayunmathur/uniflix/ui/AddonDetailContent.kt, ListsContent.kt, ContinueWatchingContent.kt, DetailContent.kt, DetailBodyPanes.kt — stateless screenshot slices (`DetailContent` and `ListsContent` switch to a two-pane / two-column layout at `Expanded` width; Detail notes are a host-supplied slot)
 - com/vayunmathur/uniflix/ui/AddonCredentialFields.kt — username/password sign-in fields (wide side-by-side or stacked) with autofill content types, used by AddonDetailContent
 - com/vayunmathur/uniflix/ui/AddonDialogEntries.kt — `DialogPage()` entry for `Route.AddAddonDialog`
 - com/vayunmathur/uniflix/ui/tv/TvAddonDialogEntries.kt — `DialogPage()` entry for `TvRoute.AddAddonDialog`

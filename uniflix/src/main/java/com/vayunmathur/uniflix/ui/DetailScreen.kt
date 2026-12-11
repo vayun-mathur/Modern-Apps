@@ -11,10 +11,13 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.Button
@@ -80,9 +83,13 @@ private fun NoteSection(
     val context = LocalContext.current
     val repository = remember(context) { UniflixRepository.get(context) }
     val notes by repository.notesFor(tmdbId, mediaType.name.lowercase()).collectAsState(initial = emptyList())
-    var draft by remember(tmdbId, mediaType) { mutableStateOf("") }
+    var draft by rememberSaveable(tmdbId, mediaType) { mutableStateOf("") }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.title_notes), style = MaterialTheme.typography.titleMedium)
+        Text(
+            stringResource(R.string.title_notes),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.semantics { heading() },
+        )
         OutlinedTextField(
             value = draft,
             onValueChange = { draft = it },

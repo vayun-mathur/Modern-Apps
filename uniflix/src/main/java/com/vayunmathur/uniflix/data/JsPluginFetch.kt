@@ -80,10 +80,36 @@ object NetworkClientBridge : NetworkBridge {
             readTimeoutMs = timeoutMs?.let { minOf(BRIDGE_READ_TIMEOUT_MS, it) }
                 ?: BRIDGE_READ_TIMEOUT_MS,
             callTimeoutMs = timeoutMs,
+            maxBodyBytes = MAX_FETCH_BYTES.toLong(),
         )
         return FetchResult(status = resp.status, bytes = resp.bytes, headers = resp.headers)
     }
 }
+
+private const val IPV6_ULA_MASK = 0xFE
+private const val IPV6_ULA_PREFIX = 0xFC
+private const val IPV4_PRIVATE_10 = 10
+private const val IPV4_LOOPBACK_127 = 127
+private const val IPV4_MULTICAST_START = 224
+private const val IPV4_PRIVATE_172 = 172
+private const val IPV4_PRIVATE_172_MIN = 16
+private const val IPV4_PRIVATE_172_MAX = 31
+private const val IPV4_PRIVATE_192 = 192
+private const val IPV4_PRIVATE_192_B = 168
+private const val IPV4_LINK_LOCAL_169 = 169
+private const val IPV4_LINK_LOCAL_B = 254
+private const val IPV4_CGNAT_100 = 100
+private const val IPV4_CGNAT_MIN = 64
+private const val IPV4_CGNAT_MAX = 127
+private const val IPV4_MAX_PARTS = 4
+private const val IPV4_MAX_OCTET = 255
+private const val BITS_PER_OCTET = 8
+private const val IPV4_TOP_SHIFT = 24
+private const val IPV4_SECOND_SHIFT = 16
+private const val OCTET_MASK = 0xFF
+private const val RADIX_HEX = 16
+private const val RADIX_OCTAL = 8
+private val LOCAL_HOST_SUFFIXES = listOf(".localhost", ".local", ".internal", ".home.arpa")
 
 internal fun validatePluginFetchUrl(url: String) {
     val uri = runCatching { java.net.URI(url) }.getOrElse {
@@ -94,15 +120,16 @@ internal fun validatePluginFetchUrl(url: String) {
     }
     val host = uri.host?.lowercase()?.trimEnd('.')
         ?: error("__ufetch: URL must have a host")
-    if (host == "localhost" || host.endsWith(".localhost") || host.endsWith(".local") ||
-        host.endsWith(".internal") || host.endsWith(".home.arpa")
-    ) {
+    if (isLocalHostName(host)) {
         error("__ufetch: local hosts are not allowed")
     }
     if (isNonPublicIpLiteral(host)) {
         error("__ufetch: non-public IP hosts are not allowed")
     }
 }
+
+private fun isLocalHostName(host: String): Boolean =
+    host == "localhost" || LOCAL_HOST_SUFFIXES.any { host.endsWith(it) }
 
 internal fun isNonPublicIpLiteral(host: String): Boolean {
     val h = host.removeSurrounding("[", "]")
@@ -121,24 +148,25 @@ internal fun isNonPublicIpLiteral(host: String): Boolean {
 private fun isNonPublicIpv6Literal(host: String): Boolean {
     val address = runCatching { java.net.InetAddress.getByName(host) }.getOrNull()
         ?: return true
-    if (address.isLoopbackAddress || address.isLinkLocalAddress ||
-        address.isSiteLocalAddress || address.isMulticastAddress ||
-        address.isAnyLocalAddress
-    ) {
+    val isSpecial = address.isLoopbackAddress || address.isLinkLocalAddress || address.isSiteLocalAddress
+    val isUnroutable = address.isMulticastAddress || address.isAnyLocalAddress
+    if (isSpecial || isUnroutable) {
         return true
     }
     // InetAddress.isSiteLocalAddress does not cover ULA (fc00::/7).
     val bytes = address.address
-    return bytes.isNotEmpty() && (bytes[0].toInt() and 0xFE) == 0xFC
+    return bytes.isNotEmpty() && (bytes[0].toInt() and IPV6_ULA_MASK) == IPV6_ULA_PREFIX
 }
 
 /** Non-public ranges for a 32-bit IPv4 address (most significant octet first). */
 private fun isNonPublicIpv4(ipv4: Long): Boolean {
-    val a = (ipv4 shr 24).toInt()
-    val b = (ipv4 shr 16).toInt() and 0xFF
-    return a == 0 || a == 10 || a == 127 || a >= 224 ||
-        (a == 172 && b in 16..31) || (a == 192 && b == 168) ||
-        (a == 169 && b == 254) || (a == 100 && b in 64..127)
+    val a = (ipv4 shr IPV4_TOP_SHIFT).toInt()
+    val b = (ipv4 shr IPV4_SECOND_SHIFT).toInt() and OCTET_MASK
+    return a == 0 || a == IPV4_PRIVATE_10 || a == IPV4_LOOPBACK_127 || a >= IPV4_MULTICAST_START ||
+        (a == IPV4_PRIVATE_172 && b in IPV4_PRIVATE_172_MIN..IPV4_PRIVATE_172_MAX) ||
+        (a == IPV4_PRIVATE_192 && b == IPV4_PRIVATE_192_B) ||
+        (a == IPV4_LINK_LOCAL_169 && b == IPV4_LINK_LOCAL_B) ||
+        (a == IPV4_CGNAT_100 && b in IPV4_CGNAT_MIN..IPV4_CGNAT_MAX)
 }
 
 /**
@@ -152,19 +180,22 @@ private fun isNonPublicIpv4(ipv4: Long): Boolean {
  */
 private fun parseInetAtonIpv4(host: String): Long? {
     val parts = host.split('.')
-    if (parts.size > 4) return null
+    if (parts.size > IPV4_MAX_PARTS) return null
     val values = parts.map { parseInetAtonPart(it) ?: return null }
     for (i in 0 until values.size - 1) {
-        if (values[i] > 255) return null
+        if (values[i] > IPV4_MAX_OCTET) return null
     }
-    val lastBits = 8 * (5 - values.size)
+    val lastBits = BITS_PER_OCTET * (IPV4_MAX_PARTS + 1 - values.size)
     if (values.last() >= (1L shl lastBits)) return null
     var address = values.last()
     for (i in 0 until values.size - 1) {
-        address = address or (values[i] shl (24 - 8 * i))
+        address = address or (values[i] shl (IPV4_TOP_SHIFT - BITS_PER_OCTET * i))
     }
     return address
 }
+
+private fun isHexDigit(ch: Char): Boolean =
+    ch in '0'..'9' || ch in 'a'..'f' || ch in 'A'..'F'
 
 /** One `inet_aton` part: `0x` hex, leading-`0` octal, else decimal. */
 private fun parseInetAtonPart(part: String): Long? {
@@ -172,14 +203,14 @@ private fun parseInetAtonPart(part: String): Long? {
     return when {
         part.startsWith("0x") || part.startsWith("0X") -> {
             val digits = part.substring(2)
-            if (digits.isEmpty() || digits.any { it !in '0'..'9' && it !in 'a'..'f' && it !in 'A'..'F' }) {
+            if (digits.isEmpty() || digits.any { !isHexDigit(it) }) {
                 null
             } else {
-                digits.toLongOrNull(16)
+                digits.toLongOrNull(RADIX_HEX)
             }
         }
         part.length > 1 && part[0] == '0' -> {
-            if (part.any { it !in '0'..'7' }) null else part.toLongOrNull(8)
+            if (part.any { it !in '0'..'7' }) null else part.toLongOrNull(RADIX_OCTAL)
         }
         else -> if (part.all { it.isDigit() }) part.toLongOrNull() else null
     }

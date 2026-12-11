@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -18,6 +19,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.DropdownMenu
@@ -116,8 +119,10 @@ internal fun WatchTopBar(
             overflow = TextOverflow.Ellipsis,
         )
 
+        val qualityLabel = selectedHeight?.let(::resolutionLabel) ?: stringResource(R.string.auto)
         PickerChip(
-            label = selectedHeight?.let(::resolutionLabel) ?: stringResource(R.string.auto),
+            label = qualityLabel,
+            contentDescription = stringResource(R.string.quality_picker_desc, qualityLabel),
             onClick = { resolutionMenu = true },
         ) {
             DropdownMenu(expanded = resolutionMenu, onDismissRequest = { resolutionMenu = false }) {
@@ -141,13 +146,22 @@ internal fun WatchTopBar(
         // Sidecars win: embedded manifest tracks are only offered when the
         // source carries no sidecar subtitles.
         val showEmbedded = subtitles.isEmpty() && embeddedTextTracks.isNotEmpty()
+        val subtitleLabel = when {
+            subtitles.isNotEmpty() ->
+                selectedSubtitle?.displayName?.ifBlank { selectedSubtitle.language } ?: "CC"
+            selectedEmbeddedTextTrack != null -> selectedEmbeddedTextTrack.displayName
+            else -> "CC"
+        }
+        val subtitleDescValue = when {
+            subtitles.isNotEmpty() ->
+                selectedSubtitle?.displayName?.ifBlank { selectedSubtitle.language }
+                    ?: stringResource(R.string.subtitles_off)
+            selectedEmbeddedTextTrack != null -> selectedEmbeddedTextTrack.displayName
+            else -> stringResource(R.string.subtitles_off)
+        }
         PickerChip(
-            label = when {
-                subtitles.isNotEmpty() ->
-                    selectedSubtitle?.displayName?.ifBlank { selectedSubtitle.language } ?: "CC"
-                selectedEmbeddedTextTrack != null -> selectedEmbeddedTextTrack.displayName
-                else -> "CC"
-            },
+            label = subtitleLabel,
+            contentDescription = stringResource(R.string.subtitles_picker_desc, subtitleDescValue),
             leadingIcon = { IconLanguage(tint = Color.White, modifier = Modifier.size(16.dp)) },
             onClick = { subtitleMenu = true },
         ) {
@@ -185,8 +199,10 @@ internal fun WatchTopBar(
         }
 
         if (audioTracks.size > 1) {
+            val audioLabel = selectedAudioTrack?.displayName ?: stringResource(R.string.audio)
             PickerChip(
-                label = selectedAudioTrack?.displayName ?: stringResource(R.string.audio),
+                label = audioLabel,
+                contentDescription = stringResource(R.string.audio_picker_desc, audioLabel),
                 leadingIcon = { IconVolumeUp(tint = Color.White, modifier = Modifier.size(16.dp)) },
                 onClick = { audioMenu = true },
             ) {
@@ -212,6 +228,7 @@ internal fun WatchTopBar(
         if (servers.size > 1) {
             PickerChip(
                 label = serverLabel,
+                contentDescription = stringResource(R.string.server_picker_desc, serverLabel),
                 onClick = { serverMenu = true },
             ) {
                 DropdownMenu(expanded = serverMenu, onDismissRequest = { serverMenu = false }) {
@@ -232,6 +249,7 @@ internal fun WatchTopBar(
 @Composable
 private fun PickerChip(
     label: String,
+    contentDescription: String,
     onClick: () -> Unit,
     leadingIcon: @Composable (() -> Unit)? = null,
     menu: @Composable () -> Unit,
@@ -239,6 +257,9 @@ private fun PickerChip(
     Box {
         Surface(
             onClick = onClick,
+            modifier = Modifier
+                .heightIn(min = 48.dp)
+                .semantics(mergeDescendants = true) { this.contentDescription = contentDescription },
             color = Color.Black.copy(alpha = 0.5f),
             shape = RoundedCornerShape(4.dp),
         ) {

@@ -75,6 +75,8 @@ object WidevineBridge {
         val drm = runCatching { android.media.MediaDrm(widevineUuid) }.getOrElse {
             throw IllegalStateException("Widevine CDM unavailable: ${it.message}")
         }
+        var openedSessionId: ByteArray? = null
+        var registered = false
         try {
             val level = runCatching { drm.getPropertyString("securityLevel") }.getOrDefault("")
             val systemId = runCatching {
@@ -83,6 +85,7 @@ object WidevineBridge {
             val sessionId = runCatching { drm.openSession() }.getOrElse {
                 throw IllegalStateException("Widevine CDM unavailable: ${it.message}")
             }
+            openedSessionId = sessionId
             // A provisioning request and a streaming key request are
             // different CDM byte strings (provisioning proves the device;
             // a key request asks for content keys). Return both, plus the
@@ -91,18 +94,17 @@ object WidevineBridge {
                 .getOrDefault(ByteArray(0))
             val keyRequest = runCatching {
                 drm.getKeyRequest(
-                    sessionId, null, "", android.media.MediaDrm.KEY_TYPE_STREAMING, null,
+                    sessionId,
+                    null,
+                    "",
+                    android.media.MediaDrm.KEY_TYPE_STREAMING,
+                    null,
                 ).data
             }.getOrElse {
                 throw IllegalStateException("Widevine key request failed: ${it.message}")
             }
-            // Keep the session open: a following __uwv_provide loads the
-            // key response into this session and __uwv_* crypto runs on
-            // it. The plugin closes it with __uwv_close, or the engine
-            // closes any session still open when the call returns.
-            sessions[sessionKey(sessionId)] = Session(drm, sessionId)
             val b64 = android.util.Base64.NO_WRAP
-            bridgeJson.encodeToString(
+            val encoded = bridgeJson.encodeToString(
                 WidevineResponse.serializer(),
                 WidevineResponse(
                     keyRequest = android.util.Base64.encodeToString(keyRequest, b64),
@@ -112,10 +114,19 @@ object WidevineBridge {
                     securityLevel = level,
                 ),
             )
-        } catch (e: Throwable) {
-            @Suppress("DEPRECATION")
-            runCatching { drm.release() }
-            throw e
+            // Keep the session open: a following __uwv_provide loads the
+            // key response into this session and __uwv_* crypto runs on
+            // it. Register only after encoding succeeds so a serialization
+            // failure cannot leave a released MediaDrm in the global map.
+            sessions[sessionKey(sessionId)] = Session(drm, sessionId)
+            registered = true
+            encoded
+        } finally {
+            if (!registered) {
+                openedSessionId?.let { sid -> runCatching { drm.closeSession(sid) } }
+                @Suppress("DEPRECATION")
+                runCatching { drm.release() }
+            }
         }
     }
 }

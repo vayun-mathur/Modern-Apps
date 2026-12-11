@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.image.compose.AsyncImage
@@ -21,11 +22,15 @@ import com.vayunmathur.uniflix.domain.MediaItem
 /** A poster card: artwork + title + year, opening detail on tap. */
 @Composable
 fun MediaCard(item: MediaItem, onOpen: () -> Unit, modifier: Modifier = Modifier) {
-    Card(modifier = modifier.clickable(onClick = onOpen)) {
+    Card(
+        modifier = modifier
+            .clickable(onClick = onOpen)
+            .semantics(mergeDescendants = true) {},
+    ) {
         Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             AsyncImage(
                 model = TmdbImageUrl.poster(item.posterPath),
-                contentDescription = item.title,
+                contentDescription = null,
                 modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f),
                 contentScale = ContentScale.Crop,
             )

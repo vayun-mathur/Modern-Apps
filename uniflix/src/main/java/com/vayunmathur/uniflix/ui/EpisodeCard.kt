@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.image.compose.AsyncImage
@@ -28,11 +29,16 @@ import com.vayunmathur.uniflix.domain.Episode
  */
 @Composable
 fun EpisodeCard(episode: Episode, onPlay: () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onPlay)) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onPlay)
+            .semantics(mergeDescendants = true) {},
+    ) {
         Box(modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f)) {
             AsyncImage(
                 model = TmdbImageUrl.still(episode.stillPath),
-                contentDescription = episode.name,
+                contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,
             )

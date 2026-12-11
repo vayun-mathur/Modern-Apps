@@ -6,15 +6,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.vayunmathur.library.ui.friendlyError
 import com.vayunmathur.library.util.AppMessages
+import com.vayunmathur.uniflix.R
 import com.vayunmathur.uniflix.platform.AddonsViewModel
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 private val JS_MIME_TYPES = arrayOf("text/javascript", "application/javascript", "text/plain")
 
@@ -32,26 +28,17 @@ fun AddonsScreen(
     val vm: AddonsViewModel = viewModel()
     val rows by vm.addons.collectAsState()
     val hasLoaded by vm.hasLoaded.collectAsState()
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val noFilePickerMessage = stringResource(R.string.no_file_picker)
 
     val importLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
     ) { uri: Uri? ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            runCatching {
-                val source = withContext(Dispatchers.IO) {
-                    context.contentResolver.openInputStream(uri)?.bufferedReader()?.readText()
-                        ?: error("Could not read file")
-                }
-                vm.addJsPlugin(source)
-            }.onFailure {
-                AppMessages.show(context.friendlyError(it))
-            }
-        }
+        if (uri != null) vm.importJsFromUri(uri)
     }
-    val importJs: () -> Unit = { importLauncher.launch(JS_MIME_TYPES) }
+    val importJs: () -> Unit = {
+        runCatching { importLauncher.launch(JS_MIME_TYPES) }
+            .onFailure { AppMessages.show(noFilePickerMessage) }
+    }
 
     AddonsContent(
         rows = rows,

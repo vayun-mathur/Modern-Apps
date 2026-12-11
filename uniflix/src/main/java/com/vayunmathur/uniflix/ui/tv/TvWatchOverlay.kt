@@ -14,6 +14,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
@@ -27,6 +30,7 @@ import com.vayunmathur.library.ui.IconPause
 import com.vayunmathur.library.ui.IconPlay
 import com.vayunmathur.library.ui.IconRotateLeft
 import com.vayunmathur.library.ui.IconRotateRight
+import com.vayunmathur.uniflix.R
 import com.vayunmathur.uniflix.ui.SKIP_MS
 import com.vayunmathur.uniflix.ui.WatchPlayerState
 import com.vayunmathur.uniflix.ui.formatWatchTime
@@ -87,20 +91,36 @@ internal fun TvWatchOverlay(
                 buffered = if (duration > 0) playerState.bufferedMs.toFloat() / duration else 0f,
                 active = true,
             )
+            val rewindLabel = stringResource(R.string.rewind_ten_seconds)
+            val forwardLabel = stringResource(R.string.forward_ten_seconds)
+            val playPauseLabel = stringResource(
+                if (playerState.isPlaying) R.string.pause else R.string.play,
+            )
             TvInitialFocus(playFocus)
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TvIconButton(onClick = { playerState.skipBy(-SKIP_MS) }, icon = { IconRotateLeft() })
+                TvIconButton(
+                    onClick = { playerState.skipBy(-SKIP_MS) },
+                    icon = { IconRotateLeft() },
+                    modifier = Modifier.semantics { contentDescription = rewindLabel },
+                )
                 TvIconButton(
                     onClick = { playerState.togglePlay() },
                     icon = { if (playerState.isPlaying) IconPause() else IconPlay() },
-                    modifier = Modifier.focusRequester(playFocus).padding(horizontal = 12.dp),
+                    modifier = Modifier
+                        .focusRequester(playFocus)
+                        .padding(horizontal = 12.dp)
+                        .semantics { contentDescription = playPauseLabel },
                     size = 64.dp,
                 )
-                TvIconButton(onClick = { playerState.skipBy(SKIP_MS) }, icon = { IconRotateRight() })
+                TvIconButton(
+                    onClick = { playerState.skipBy(SKIP_MS) },
+                    icon = { IconRotateRight() },
+                    modifier = Modifier.semantics { contentDescription = forwardLabel },
+                )
             }
             Row(
                 Modifier.fillMaxWidth(),

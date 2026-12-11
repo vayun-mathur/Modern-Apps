@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.friendlyError
 import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.uniflix.data.TmdbApi
@@ -16,6 +17,8 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+
+private const val TAG = "SearchViewModel"
 
 /** Multi-search state with a short debounce. */
 data class SearchUiState(
@@ -63,8 +66,12 @@ class SearchViewModel(app: Application) : AndroidViewModel(app) {
                 )
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Throwable) {
+            } catch (
+                @Suppress("TooGenericExceptionCaught")
+                e: Throwable,
+            ) {
                 state = state.copy(loading = false)
+                Log.error(TAG, "Search failed: ${e.message}", e)
                 AppMessages.show("Search failed: ${getApplication<Application>().friendlyError(e)}")
             }
         }
@@ -72,7 +79,8 @@ class SearchViewModel(app: Application) : AndroidViewModel(app) {
 
     fun loadMore() {
         val current = state
-        if (current.query.isBlank() || current.loading || current.loadingMore || !current.hasMore) return
+        val canLoadMore = current.query.isNotBlank() && current.hasMore && !current.loading && !current.loadingMore
+        if (!canLoadMore) return
         searchJob?.cancel()
         searchJob = viewModelScope.launch {
             state = state.copy(loadingMore = true)
@@ -89,8 +97,12 @@ class SearchViewModel(app: Application) : AndroidViewModel(app) {
                 )
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Throwable) {
+            } catch (
+                @Suppress("TooGenericExceptionCaught")
+                e: Throwable,
+            ) {
                 state = state.copy(loadingMore = false)
+                Log.error(TAG, "Search pagination failed: ${e.message}", e)
                 AppMessages.show("Search failed: ${getApplication<Application>().friendlyError(e)}")
             }
         }

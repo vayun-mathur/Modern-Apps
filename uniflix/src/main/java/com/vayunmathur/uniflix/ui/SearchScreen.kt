@@ -48,7 +48,7 @@ fun SearchScreen(
         // title above a separate search box in the content.
         search = ScaffoldSearch(query = state.query, onQueryChange = onQueryChange),
     ) { padding ->
-        DesktopMaxWidthContainer(Modifier.padding(padding)) {
+        DesktopMaxWidthContainer(Modifier.padding(padding), maxWidth = 1080.dp) {
             Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (state.loading) {
                     return@Column

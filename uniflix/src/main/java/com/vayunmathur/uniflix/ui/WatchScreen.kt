@@ -1,24 +1,15 @@
 package com.vayunmathur.uniflix.ui
 
-import android.content.Context
-import android.content.ContextWrapper
 import android.content.pm.ActivityInfo
 import android.view.WindowManager
-import androidx.activity.ComponentActivity
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -26,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,7 +25,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -43,14 +37,12 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.PlayerSurface
 import androidx.media3.ui.compose.SURFACE_TYPE_TEXTURE_VIEW
-import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.FadeVisibility
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconPause
 import com.vayunmathur.library.ui.IconPlay
-import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.uniflix.domain.MediaType
+import com.vayunmathur.uniflix.R
 import com.vayunmathur.uniflix.domain.SubtitleTrack
 import com.vayunmathur.uniflix.platform.DetailUiState
 import kotlinx.coroutines.delay
@@ -97,8 +89,8 @@ fun WatchScreen(
     var audioTouched by remember(source?.streamUrl, state.sourceAddonId) { mutableStateOf(false) }
     var selectedHeight by remember(source?.streamUrl) { mutableStateOf<Int?>(null) }
     var retryTicket by remember { mutableIntStateOf(0) }
-    var carriedPosition by remember { mutableStateOf<Long?>(null) }
-    var landscapeLocked by remember { mutableStateOf(true) }
+    var carriedPosition by rememberSaveable { mutableStateOf<Long?>(null) }
+    var landscapeLocked by rememberSaveable { mutableStateOf(true) }
 
     LaunchedEffect(state.detail?.tmdbId, season, episode) {
         carriedPosition = null
@@ -114,6 +106,7 @@ fun WatchScreen(
         selectedEmbeddedTextTrack = selectedEmbedded,
         onClearPosition = onClearPosition,
         selectedAudioTrack = selectedAudio,
+        sourceAddonId = state.sourceAddonId,
     )
     val player = playerState.player
 
@@ -156,7 +149,7 @@ fun WatchScreen(
     }
 
     DisposableEffect(Unit) {
-        val activity = context.findActivity()
+        val activity = context.findActivityOrNull() ?: return@DisposableEffect onDispose {}
         val window = activity.window
         val bars = WindowCompat.getInsetsController(window, window.decorView)
         bars.hide(WindowInsetsCompat.Type.systemBars())
@@ -210,34 +203,20 @@ fun WatchScreen(
         }
 
         if (playerState.cues.isNotEmpty()) {
-            Column(
+            WatchCueOverlay(
+                cues = playerState.cues,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(
-                        bottom = CUES_BOTTOM_LIFT_DP.dp,
-                        start = 16.dp,
-                        end = 16.dp,
-                    ),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                playerState.cues.forEach { cue ->
-                    cue.text?.let { text ->
-                        Text(
-                            text = text.toString(),
-                            color = Color.White,
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier
-                                .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(4.dp))
-                                .padding(horizontal = 8.dp, vertical = 2.dp),
-                        )
-                    }
-                }
-            }
+                    .padding(bottom = CUES_BOTTOM_LIFT_DP.dp, start = 16.dp, end = 16.dp),
+            )
         }
 
         if (loading && playerState.playerError == null) {
-            Text("Loading\u2026", color = Color.White, modifier = Modifier.align(Alignment.Center))
+            Text(
+                stringResource(R.string.loading),
+                color = Color.White,
+                modifier = Modifier.align(Alignment.Center).semantics { liveRegion = LiveRegionMode.Polite },
+            )
         }
 
         if (noAddons) {
@@ -315,9 +294,11 @@ fun WatchScreen(
                 )
 
                 if (player != null && !playerState.isBuffering) {
+                    val playPauseDesc = stringResource(if (playerState.isPlaying) R.string.pause else R.string.play)
                     IconButton(
                         onClick = { playerState.togglePlay() },
-                        modifier = Modifier.size(72.dp).align(Alignment.Center),
+                        modifier = Modifier.size(72.dp).align(Alignment.Center)
+                            .semantics { contentDescription = playPauseDesc },
                     ) {
                         if (playerState.isPlaying) {
                             IconPause(tint = Color.White, modifier = Modifier.size(56.dp))
@@ -327,7 +308,11 @@ fun WatchScreen(
                     }
                 }
                 if (playerState.isBuffering && player != null) {
-                    Text("Loading\u2026", color = Color.White, modifier = Modifier.align(Alignment.Center))
+                    Text(
+                        stringResource(R.string.loading),
+                        color = Color.White,
+                        modifier = Modifier.align(Alignment.Center).semantics { liveRegion = LiveRegionMode.Polite },
+                    )
                 }
 
                 if (player != null) {

@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.library.ui.DropdownMenu
@@ -23,7 +23,7 @@ fun SeasonDropdown(
     selectedSeason: Int,
     onSelect: (Int) -> Unit,
 ) {
-    var expanded by remember { mutableStateOf(false) }
+    var expanded by rememberSaveable { mutableStateOf(false) }
     // Season 0 (Specials) is a real season when TMDB reports it.
     val options = seasons
     val current = options.firstOrNull { it.seasonNumber == selectedSeason } ?: options.firstOrNull()

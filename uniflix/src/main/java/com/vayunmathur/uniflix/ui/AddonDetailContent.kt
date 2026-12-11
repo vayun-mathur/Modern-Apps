@@ -6,9 +6,11 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -20,6 +22,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
@@ -173,7 +177,14 @@ private fun AddonTogglesAndAccount(
 ) {
     val entity = row.entity
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .toggleable(
+                value = entity.enabled,
+                role = Role.Switch,
+                onValueChange = { onToggleEnabled(row) },
+            ),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -183,10 +194,17 @@ private fun AddonTogglesAndAccount(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        Switch(checked = entity.enabled, onCheckedChange = { onToggleEnabled(row) })
+        Switch(checked = entity.enabled, onCheckedChange = null)
     }
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .toggleable(
+                value = row.isDefault,
+                role = Role.Switch,
+                onValueChange = { onToggleDefault(row) },
+            ),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -196,7 +214,7 @@ private fun AddonTogglesAndAccount(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        Switch(checked = row.isDefault, onCheckedChange = { onToggleDefault(row) })
+        Switch(checked = row.isDefault, onCheckedChange = null)
     }
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -217,7 +235,11 @@ private fun AddonTogglesAndAccount(
         var password by remember(entity.dbId) { mutableStateOf("") }
         val signedIn = isAddonSignedIn(entity.configJson)
         val canSignIn = !signingIn && username.isNotBlank() && password.isNotBlank()
-        Text(stringResource(R.string.account), style = MaterialTheme.typography.titleMedium)
+        Text(
+            stringResource(R.string.account),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.semantics { heading() },
+        )
         Text(stringResource(if (signedIn) R.string.signed_in else R.string.not_signed_in))
         AddonCredentialFields(
             username = username,
@@ -245,7 +267,11 @@ private fun AddonTogglesAndAccount(
             var viewableId by remember(entity.configJson) {
                 mutableStateOf(configString(entity.configJson, "viewableId") ?: "")
             }
-            Text(stringResource(R.string.netflix_experimental), style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(R.string.netflix_experimental),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.semantics { heading() },
+            )
             OutlinedTextField(
                 value = viewableId,
                 onValueChange = { newValue ->
@@ -286,6 +312,7 @@ private fun AddonSettingsColumn(
             if (entity.kind == AddonKind.JS) R.string.addon_settings_advanced else R.string.addon_settings,
         ),
         style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier.semantics { heading() },
     )
     OutlinedTextField(
         value = configDraft,

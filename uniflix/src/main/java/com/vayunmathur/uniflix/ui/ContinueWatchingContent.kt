@@ -38,7 +38,7 @@ fun ContinueWatchingContent(
         isRefreshing = !hasLoaded,
         refreshEnabled = false,
     ) { padding ->
-        DesktopMaxWidthContainer(Modifier.padding(padding)) {
+        DesktopMaxWidthContainer(Modifier.padding(padding), maxWidth = 1080.dp) {
             if (!hasLoaded) return@DesktopMaxWidthContainer
             if (entries.isEmpty()) {
                 Text(stringResource(R.string.nothing_in_progress), modifier = Modifier.padding(16.dp))

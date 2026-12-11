@@ -120,6 +120,7 @@ fun TvWatchPage(
         },
         onClearPosition = { vm.clearPosition(type, tmdbId, season, episode) },
         selectedAudioTrack = selectedAudio,
+        sourceAddonId = state.sourceAddonId,
     )
     val player = playerState.player
 

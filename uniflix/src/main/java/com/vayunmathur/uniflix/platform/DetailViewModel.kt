@@ -136,6 +136,7 @@ fun interface RegistryFactory {
 
 /** Cap for [DetailUiState.resolveError], matching the `pluginErrorText` cap. */
 private const val MAX_RESOLVE_ERROR_CHARS = 280
+private const val ELLIPSIS_RESERVE_CHARS = 3
 
 /**
  * Caps detail-path error text like `pluginErrorText`: verbatim up to
@@ -144,7 +145,11 @@ private const val MAX_RESOLVE_ERROR_CHARS = 280
  * provider reasons keep their wording, only bounded in length.
  */
 internal fun capDetailErrorText(text: String): String =
-    if (text.length > MAX_RESOLVE_ERROR_CHARS) text.take(277).trimEnd() + "…" else text
+    if (text.length > MAX_RESOLVE_ERROR_CHARS) {
+        text.take(MAX_RESOLVE_ERROR_CHARS - ELLIPSIS_RESERVE_CHARS).trimEnd() + "…"
+    } else {
+        text
+    }
 /**
  * Resolve-failure text: a single addon keeps its (authored) reason, while
  * several failures list every provider's short reason so the viewer can tell
@@ -228,6 +233,7 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
 
     private var loadJob: Job? = null
     private var seasonJob: Job? = null
+    private var resolveJob: Job? = null
 
     /** Last detail this ViewModel loaded, kept for plugin resolution. */
     private var lastLoadedDetail: MediaDetail? = null
@@ -253,7 +259,11 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
             detail.title to detail.year
         } catch (e: CancellationException) {
             throw e
-        } catch (e: Throwable) {
+        } catch (
+            @Suppress("TooGenericExceptionCaught")
+            e: Throwable,
+        ) {
+            Log.status(TAG, "Catalog title fallback fetch failed for $mediaType:$tmdbId: ${e.message}")
             null
         }
     }
@@ -305,7 +315,36 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
     fun notesFor(tmdbId: Int, mediaType: MediaType) =
         repository.notesFor(tmdbId, mediaType.name.lowercase())
 
-    fun load(mediaType: MediaType, tmdbId: Int) {
+    private data class InitialSeasonResult(
+        val selectedSeason: Int,
+        val episodes: List<Episode>,
+        val error: Throwable?,
+    )
+
+    private suspend fun loadInitialSeason(
+        mediaType: MediaType,
+        tmdbId: Int,
+        detail: MediaDetail,
+        preferredSeason: Int?,
+    ): InitialSeasonResult {
+        if (mediaType != MediaType.TV) return InitialSeasonResult(1, emptyList(), null)
+        val savedSeason = preferredSeason?.takeIf { pref -> detail.seasons.any { it.seasonNumber == pref } }
+        val selectedSeason = savedSeason
+            ?: detail.seasons.firstOrNull { it.seasonNumber > 0 }?.seasonNumber
+            ?: detail.seasons.firstOrNull()?.seasonNumber ?: 1
+        return try {
+            InitialSeasonResult(selectedSeason, api.seasonEpisodes(tmdbId, selectedSeason), null)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (
+            @Suppress("TooGenericExceptionCaught")
+            e: Throwable,
+        ) {
+            InitialSeasonResult(selectedSeason, emptyList(), e)
+        }
+    }
+
+    fun load(mediaType: MediaType, tmdbId: Int, preferredSeason: Int? = null) {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             state = state.copy(loading = true)
@@ -319,32 +358,17 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
                 )
                 // Episodes are isolated from the detail itself: one
                 // season's fetch failing must not kill the whole page.
-                var seasonError: Throwable? = null
-                var selectedSeason = 1
-                val episodes = if (mediaType == MediaType.TV) {
-                    selectedSeason = detail.seasons.firstOrNull { it.seasonNumber > 0 }?.seasonNumber
-                        ?: detail.seasons.firstOrNull()?.seasonNumber ?: 1
-                    try {
-                        api.seasonEpisodes(tmdbId, selectedSeason)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Throwable) {
-                        seasonError = e
-                        emptyList()
-                    }
-                } else {
-                    emptyList()
-                }
+                val initialSeason = loadInitialSeason(mediaType, tmdbId, detail, preferredSeason)
                 currentCoroutineContext().ensureActive()
                 lastLoadedDetail = detail
                 state = state.copy(
                     loading = false,
                     detail = detail,
-                    episodes = episodes,
-                    selectedSeason = selectedSeason,
+                    episodes = initialSeason.episodes,
+                    selectedSeason = initialSeason.selectedSeason,
                     watchlisted = watchlisted,
                 )
-                seasonError?.let { error ->
+                initialSeason.error?.let { error ->
                     Log.error(TAG, "Season failed to load: ${error.message}", error)
                     AppMessages.show(
                         "Season failed to load: ${getApplication<Application>().friendlyError(error)}",
@@ -352,7 +376,10 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
                 }
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Throwable) {
+            } catch (
+                @Suppress("TooGenericExceptionCaught")
+                e: Throwable,
+            ) {
                 state = state.copy(loading = false)
                 Log.error(TAG, "Detail failed to load: ${e.message}", e)
                 AppMessages.show("Detail failed to load: ${getApplication<Application>().friendlyError(e)}")
@@ -369,7 +396,10 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
                 state = state.copy(selectedSeason = season, episodes = episodes)
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Throwable) {
+            } catch (
+                @Suppress("TooGenericExceptionCaught")
+                e: Throwable,
+            ) {
                 AppMessages.show("Season failed to load: ${getApplication<Application>().friendlyError(e)}")
                 Log.error(TAG, "Season failed to load: ${e.message}", e)
             }
@@ -454,7 +484,8 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
         isFallback: Boolean,
     ) {
         val generation = ++resolveGeneration
-        viewModelScope.launch {
+        resolveJob?.cancel()
+        resolveJob = viewModelScope.launch {
             state = state.copy(
                 resolving = true,
                 resolveError = null,
@@ -482,7 +513,6 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
                     state = state.copy(resolving = false, providerMissing = !isFallback)
                 }
                 is ResolutionResult.AllFailed -> {
-                    val failure = result.failuresByAddon.values.firstOrNull()
                     val message = allFailedMessage(
                         result.errorsByAddon,
                         result.failuresByAddon,
@@ -494,7 +524,7 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
                     } else {
                         state.copy(resolving = false, resolveError = message)
                     }
-                    Log.error(TAG, "Stream failed to resolve: ${failure?.message}")
+                    Log.error(TAG, "Stream failed to resolve: $message")
                     if (!isFallback) AppMessages.show("Stream failed to resolve: $message")
                 }
             }
@@ -510,7 +540,10 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
                 state = state.copy(servers = servers)
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Throwable) {
+            } catch (
+                @Suppress("TooGenericExceptionCaught")
+                e: Throwable,
+            ) {
                 Log.error(TAG, "Servers failed to load: ${e.message}", e)
             }
         }
@@ -538,7 +571,11 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
             repository.positionFor(watchKey(tmdbId, mediaType.name.lowercase(), season, episode))
         } catch (e: CancellationException) {
             throw e
-        } catch (e: Throwable) {
+        } catch (
+            @Suppress("TooGenericExceptionCaught")
+            e: Throwable,
+        ) {
+            Log.status(TAG, "Failed to read saved resume position: ${e.message}")
             0L
         }
     }

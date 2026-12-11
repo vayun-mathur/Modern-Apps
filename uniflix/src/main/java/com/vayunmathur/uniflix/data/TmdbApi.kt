@@ -1,5 +1,6 @@
 package com.vayunmathur.uniflix.data
 
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.network.RawResponse
 import com.vayunmathur.library.network.StaticMirror
 import com.vayunmathur.uniflix.domain.Episode
@@ -32,7 +33,9 @@ class TmdbApi {
 
     /** Static copy of [path] when present and fresh, else the proxy's answer. */
     private suspend fun catalogGet(path: String, maxAgeMs: Long): RawResponse {
-        val static = runCatching { uniflixGet("$STATIC_BASE$path.json") }.getOrNull()
+        val static = runCatching { uniflixGet("$STATIC_BASE$path.json") }
+            .onFailure { if (it is CancellationException) throw it }
+            .getOrNull()
         if (static != null && StaticMirror.accept(static, maxAgeMs, System.currentTimeMillis())) return static
         return uniflixGet(url(path))
     }
@@ -134,7 +137,11 @@ class TmdbApi {
             call()
         } catch (e: CancellationException) {
             throw e
-        } catch (e: Throwable) {
+        } catch (
+            @Suppress("TooGenericExceptionCaught")
+            e: Throwable,
+        ) {
+            Log.status("TmdbApi", "Best-effort recommendations fetch failed: ${e.message}")
             emptyList()
         }
 

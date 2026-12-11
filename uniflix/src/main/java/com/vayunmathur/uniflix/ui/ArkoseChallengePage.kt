@@ -4,7 +4,9 @@ import android.os.Handler
 import android.os.Looper
 import android.webkit.JavascriptInterface
 import androidx.annotation.Keep
+import com.vayunmathur.uniflix.data.isNonPublicIpLiteral
 import java.net.URI
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Pure page/bridge helpers for [ArkoseChallengeDialog]: the official-page
@@ -16,6 +18,20 @@ private fun isSafeArkoseValue(value: String): Boolean =
     value.isNotEmpty() && value.all {
         it in 'A'..'Z' || it in 'a'..'z' || it in '0'..'9' || it in "./:-"
     }
+
+/** Validates that [apiDomain] is a safe public HTTPS origin/base URL. */
+private fun isSafeArkoseApiDomain(apiDomain: String): Boolean {
+    if (!isSafeArkoseValue(apiDomain)) return false
+    val uri = runCatching { URI(apiDomain) }.getOrNull() ?: return false
+    if (!uri.scheme.equals("https", ignoreCase = true)) return false
+    val host = uri.host?.lowercase()?.trimEnd('.') ?: return false
+    if (host == "localhost" || host.endsWith(".localhost") || host.endsWith(".local") ||
+        host.endsWith(".internal") || host.endsWith(".home.arpa")
+    ) {
+        return false
+    }
+    return !isNonPublicIpLiteral(host)
+}
 
 /**
  * [value] as a double-quoted JavaScript string literal. Backslash, the quote
@@ -60,7 +76,7 @@ internal fun buildArkoseChallengeHtml(
     blob: String = "",
     language: String = "en-US",
 ): String? {
-    if (!isSafeArkoseValue(siteKey) || !isSafeArkoseValue(apiDomain)) return null
+    if (!isSafeArkoseValue(siteKey) || !isSafeArkoseApiDomain(apiDomain)) return null
     val blobLiteral = jsStringLiteral(blob)
     val scriptBase = apiDomain.trimEnd('/')
     val languageLiteral = jsStringLiteral(language.ifBlank { "en-US" })
@@ -112,6 +128,7 @@ internal fun isArkoseNavigationAllowed(url: String?, apiDomain: String): Boolean
     val uri = runCatching { URI(url) }.getOrNull() ?: return false
     val scheme = uri.scheme?.lowercase()
     if (scheme in setOf("data", "about", "blob", "javascript")) return true
+    if (scheme != "https") return false
     val allowedAuthority = runCatching { URI(apiDomain) }.getOrNull()?.authority ?: return false
     return uri.authority?.equals(allowedAuthority, ignoreCase = true) == true
 }
@@ -144,31 +161,45 @@ internal class ArkoseBridge(
     private val onPageError: (String) -> Unit = {},
 ) {
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val disposed = AtomicBoolean(false)
+
+    /** Cancels pending main-thread callbacks and ignores subsequent JS calls after WebView disposal. */
+    fun dispose() {
+        disposed.set(true)
+        mainHandler.removeCallbacksAndMessages(null)
+    }
+
+    private fun postIfActive(action: () -> Unit) {
+        if (disposed.get()) return
+        mainHandler.post {
+            if (!disposed.get()) action()
+        }
+    }
 
     @JavascriptInterface
     fun onToken(token: String) {
-        mainHandler.post { onToken(token) }
+        postIfActive { onToken(token) }
     }
 
     @JavascriptInterface
     fun onError(error: String) {
-        mainHandler.post { onError(error) }
+        postIfActive { onError(error) }
     }
 
     @JavascriptInterface
     fun onReady() {
-        mainHandler.post { onReady() }
+        postIfActive { onReady() }
     }
 
     @JavascriptInterface
     fun onHide() {
-        mainHandler.post { onHide() }
+        postIfActive { onHide() }
     }
 
     /** Non-terminal page/console error: never sets the dialog error state. */
     @JavascriptInterface
     fun onPageError(message: String) {
-        mainHandler.post { onPageError(message) }
+        postIfActive { onPageError(message) }
     }
 }
 

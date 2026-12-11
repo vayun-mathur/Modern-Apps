@@ -6,10 +6,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.res.stringResource
@@ -38,6 +42,12 @@ import com.vayunmathur.uniflix.platform.SearchViewModel
 @Composable
 fun TvSearchTab(onOpenDetail: (MediaItem) -> Unit) {
     val vm: SearchViewModel = viewModel()
+    var savedQuery by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(Unit) {
+        if (savedQuery.isNotBlank() && vm.state.query.isBlank()) {
+            vm.onQueryChange(savedQuery)
+        }
+    }
     val state = vm.state
     val fieldFocus = remember { FocusRequester() }
     val gridState = rememberLazyGridState()
@@ -56,7 +66,10 @@ fun TvSearchTab(onOpenDetail: (MediaItem) -> Unit) {
         TvScreenHeader(title = stringResource(UiR.string.search))
         TvTextField(
             value = state.query,
-            onValueChange = vm::onQueryChange,
+            onValueChange = {
+                savedQuery = it
+                vm.onQueryChange(it)
+            },
             placeholder = stringResource(UiR.string.search),
             modifier = Modifier.fillMaxWidth()
                 .padding(start = tvContentStart(), end = 48.dp, bottom = 8.dp),

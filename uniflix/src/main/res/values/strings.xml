@@ -131,4 +131,20 @@
     <string name="arkose_needs_security_check">Security check required — sign in again from Addons.</string>
     <string name="arkose_security_check_timed_out">Security check timed out. Try again.</string>
     <string name="arkose_tv_phone_sign_in">Security check required. Sign in on your phone first.</string>
+    <!-- Accessibility labels for player controls, addon toggles, and list actions. -->
+    <string name="rewind_ten_seconds">Rewind 10 seconds</string>
+    <string name="forward_ten_seconds">Forward 10 seconds</string>
+    <string name="seek_position">Playback position</string>
+    <string name="quality_picker_desc">Video quality: %1$s</string>
+    <string name="subtitles_picker_desc">Subtitles: %1$s</string>
+    <string name="audio_picker_desc">Audio track: %1$s</string>
+    <string name="server_picker_desc">Server: %1$s</string>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="enter_fullscreen">Enter fullscreen</string>
+    <string name="exit_fullscreen">Exit fullscreen</string>
+    <string name="enable_addon_named">Enable %1$s</string>
+    <string name="rename_list_named">Rename %1$s</string>
+    <string name="delete_list_named">Delete %1$s</string>
+    <string name="remove_item_named">Remove %1$s</string>
 </resources>

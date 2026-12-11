@@ -16,12 +16,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -64,7 +64,8 @@ import com.vayunmathur.uniflix.platform.DetailViewModel
 fun TvDetailPage(backStack: NavBackStack<TvRoute>, mediaType: String, tmdbId: Int) {
     val type = mediaTypeOf(mediaType)
     val vm: DetailViewModel = viewModel()
-    LaunchedEffect(tmdbId, mediaType) { vm.load(type, tmdbId) }
+    var savedSeason by rememberSaveable(tmdbId, mediaType) { mutableStateOf<Int?>(null) }
+    LaunchedEffect(tmdbId, mediaType) { vm.load(type, tmdbId, preferredSeason = savedSeason) }
     val state = vm.state
     val detail = state.detail
 
@@ -128,6 +129,10 @@ fun TvDetailPage(backStack: NavBackStack<TvRoute>, mediaType: String, tmdbId: In
             mediaType = mediaType,
             backStack = backStack,
             vm = vm,
+            onSelectSeason = { season ->
+                savedSeason = season
+                vm.selectSeason(tmdbId, season)
+            },
             gridRestorer = gridRestorer,
             modifier = Modifier.fillMaxHeight().weight(0.65f),
         )
@@ -226,6 +231,7 @@ private fun BodyPane(
     mediaType: String,
     backStack: NavBackStack<TvRoute>,
     vm: DetailViewModel,
+    onSelectSeason: (Int) -> Unit,
     gridRestorer: TvFocusRestorer,
     modifier: Modifier = Modifier,
 ) {
@@ -261,7 +267,7 @@ private fun BodyPane(
                 TvSeasonRow(
                     seasons = detail.seasons,
                     selectedSeason = state.selectedSeason,
-                    onSelectSeason = { season -> vm.selectSeason(tmdbId, season) },
+                    onSelectSeason = onSelectSeason,
                 )
             }
             if (state.episodes.isNotEmpty()) {

@@ -176,21 +176,21 @@ internal fun rememberWatchPlayerState(
         }
     }
 
-    val positionState = remember(source, ticket) { mutableLongStateOf(0L) }
-    val bufferedState = remember(source, ticket) { mutableLongStateOf(0L) }
-    val durationState = remember(source, ticket) { mutableLongStateOf(0L) }
-    val playingState = remember(source, ticket) { mutableStateOf(true) }
-    val bufferingState = remember(source, ticket) { mutableStateOf(true) }
+    val positionState = remember(source, sourceAddonId, ticket) { mutableLongStateOf(0L) }
+    val bufferedState = remember(source, sourceAddonId, ticket) { mutableLongStateOf(0L) }
+    val durationState = remember(source, sourceAddonId, ticket) { mutableLongStateOf(0L) }
+    val playingState = remember(source, sourceAddonId, ticket) { mutableStateOf(true) }
+    val bufferingState = remember(source, sourceAddonId, ticket) { mutableStateOf(true) }
     val draggingState = remember { mutableStateOf(false) }
-    val cuesState = remember(source, ticket) { mutableStateOf(emptyList<Cue>()) }
-    val heightsState = remember(source, ticket) { mutableStateOf(emptyList<Int>()) }
-    val textTracksState = remember(source, ticket) { mutableStateOf(emptyList<EmbeddedTextTrack>()) }
-    val errorState = remember(source, ticket) { mutableStateOf<String?>(null) }
-    val failureState = remember(source, ticket) { mutableStateOf<PlaybackFailure?>(null) }
-    val audioTracksState = remember(source, ticket) { mutableStateOf(emptyList<AudioTrackOption>()) }
-    val renderedState = remember(source, ticket) { mutableStateOf(false) }
-    val errorBeforeStartState = remember(source, ticket) { mutableStateOf(false) }
-    val endedState = remember(source, ticket) { mutableStateOf(false) }
+    val cuesState = remember(source, sourceAddonId, ticket) { mutableStateOf(emptyList<Cue>()) }
+    val heightsState = remember(source, sourceAddonId, ticket) { mutableStateOf(emptyList<Int>()) }
+    val textTracksState = remember(source, sourceAddonId, ticket) { mutableStateOf(emptyList<EmbeddedTextTrack>()) }
+    val errorState = remember(source, sourceAddonId, ticket) { mutableStateOf<String?>(null) }
+    val failureState = remember(source, sourceAddonId, ticket) { mutableStateOf<PlaybackFailure?>(null) }
+    val audioTracksState = remember(source, sourceAddonId, ticket) { mutableStateOf(emptyList<AudioTrackOption>()) }
+    val renderedState = remember(source, sourceAddonId, ticket) { mutableStateOf(false) }
+    val errorBeforeStartState = remember(source, sourceAddonId, ticket) { mutableStateOf(false) }
+    val endedState = remember(source, sourceAddonId, ticket) { mutableStateOf(false) }
 
     DisposableEffect(player) {
         if (player == null) return@DisposableEffect onDispose {}

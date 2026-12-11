@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -24,7 +24,7 @@ import com.vayunmathur.uniflix.data.TitleNote
  */
 @Composable
 fun TvDetailNotes(notes: List<TitleNote>, onAddNote: (String) -> Unit) {
-    var noteDraft by remember { mutableStateOf("") }
+    var noteDraft by rememberSaveable { mutableStateOf("") }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = stringResource(R.string.title_notes),

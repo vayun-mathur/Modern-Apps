@@ -108,6 +108,10 @@ class ArkoseChallengeDialogTest {
         assertNull(buildArkoseChallengeHtml("a b", "https://h.example/v2"))
         assertNull(buildArkoseChallengeHtml("", "https://h.example/v2"))
         assertNull(buildArkoseChallengeHtml("abc", ""))
+        assertNull(buildArkoseChallengeHtml("abc", "http://h.example/v2"))
+        assertNull(buildArkoseChallengeHtml("abc", "https://localhost/v2"))
+        assertNull(buildArkoseChallengeHtml("abc", "https://127.0.0.1/v2"))
+        assertNull(buildArkoseChallengeHtml("abc", "https://192.168.1.1/v2"))
     }
 
     @Test fun html_trimsTrailingSlashFromApiDomain() {
@@ -122,10 +126,26 @@ class ArkoseChallengeDialogTest {
         assertTrue(isArkoseNavigationAllowed("https://a4gds3vfh.hbomax.com/v2/page", domain))
         assertTrue(isArkoseNavigationAllowed("data:text/html,hi", domain))
         assertTrue(isArkoseNavigationAllowed(null, domain))
+        kotlin.test.assertFalse(isArkoseNavigationAllowed("http://a4gds3vfh.hbomax.com/v2/page", domain))
         kotlin.test.assertFalse(isArkoseNavigationAllowed("https://evil.example/phish", domain))
         kotlin.test.assertFalse(
             isArkoseNavigationAllowed("https://a4gds3vfh.hbomax.com.evil.example/", domain),
         )
+    }
+
+    @Test fun bridge_disposeDropsCallbacks() {
+        var tokenCalled = false
+        var errorCalled = false
+        val bridge = ArkoseBridge(
+            onToken = { tokenCalled = true },
+            onError = { errorCalled = true },
+        )
+        bridge.dispose()
+        bridge.onToken("tok-after-dispose")
+        bridge.onError("err-after-dispose")
+        org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        kotlin.test.assertFalse(tokenCalled)
+        kotlin.test.assertFalse(errorCalled)
     }
 
     @Test fun watchdog_budgetIsThirtySeconds() {

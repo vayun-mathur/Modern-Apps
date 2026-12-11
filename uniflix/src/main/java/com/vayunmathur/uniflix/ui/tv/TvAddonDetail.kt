@@ -9,26 +9,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vayunmathur.library.tv.TvButton
 import com.vayunmathur.library.tv.TvEmptyState
 import com.vayunmathur.library.tv.TvInitialFocus
 import com.vayunmathur.library.tv.TvScreenHeader
-import com.vayunmathur.library.ui.R as UiR
-import com.vayunmathur.library.ui.friendlyError
 import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.uniflix.R
 import com.vayunmathur.uniflix.platform.AddonsViewModel
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import com.vayunmathur.library.ui.R as UiR
 
 private val JS_MIME_TYPES = arrayOf("text/javascript", "application/javascript", "text/plain")
 
@@ -41,22 +35,11 @@ fun TvAddonDetailPage(backStack: NavBackStack<TvRoute>, addonDbId: Long) {
     val vm: AddonsViewModel = viewModel()
     val rows by vm.addons.collectAsState()
     val row = rows.firstOrNull { it.entity.dbId == addonDbId }
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val noFilePickerMessage = stringResource(R.string.no_file_picker)
     val updateLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
     ) { uri: Uri? ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            runCatching {
-                val source = withContext(Dispatchers.IO) {
-                    context.contentResolver.openInputStream(uri)?.bufferedReader()?.readText()
-                        ?: error("Could not read file")
-                }
-                vm.addJsPlugin(source)
-            }.onFailure { AppMessages.show(context.friendlyError(it)) }
-        }
+        if (uri != null) vm.importJsFromUri(uri)
     }
     val importJs: () -> Unit = {
         runCatching { updateLauncher.launch(JS_MIME_TYPES) }

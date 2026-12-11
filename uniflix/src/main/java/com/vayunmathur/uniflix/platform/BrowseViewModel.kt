@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.friendlyError
 import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.uniflix.data.TmdbApi
@@ -15,6 +16,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+
+private const val TAG = "BrowseViewModel"
 
 /** Discover grid state, shared shape for the Movies and Series hubs. */
 data class BrowseUiState(
@@ -60,8 +63,12 @@ class BrowseViewModel(app: Application) : AndroidViewModel(app) {
                 )
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Throwable) {
+            } catch (
+                @Suppress("TooGenericExceptionCaught")
+                e: Throwable,
+            ) {
                 movies = movies.copy(loading = false, hasLoaded = true)
+                Log.error(TAG, "Movies failed to load: ${e.message}", e)
                 AppMessages.show("Movies failed to load: ${getApplication<Application>().friendlyError(e)}")
             }
         }
@@ -84,8 +91,12 @@ class BrowseViewModel(app: Application) : AndroidViewModel(app) {
                 )
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Throwable) {
+            } catch (
+                @Suppress("TooGenericExceptionCaught")
+                e: Throwable,
+            ) {
                 movies = movies.copy(loadingMore = false)
+                Log.error(TAG, "More movies failed to load: ${e.message}", e)
                 AppMessages.show("Movies failed to load: ${getApplication<Application>().friendlyError(e)}")
             }
         }
@@ -106,8 +117,12 @@ class BrowseViewModel(app: Application) : AndroidViewModel(app) {
                 )
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Throwable) {
+            } catch (
+                @Suppress("TooGenericExceptionCaught")
+                e: Throwable,
+            ) {
                 series = series.copy(loading = false, hasLoaded = true)
+                Log.error(TAG, "Series failed to load: ${e.message}", e)
                 AppMessages.show("Series failed to load: ${getApplication<Application>().friendlyError(e)}")
             }
         }
@@ -130,8 +145,12 @@ class BrowseViewModel(app: Application) : AndroidViewModel(app) {
                 )
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Throwable) {
+            } catch (
+                @Suppress("TooGenericExceptionCaught")
+                e: Throwable,
+            ) {
                 series = series.copy(loadingMore = false)
+                Log.error(TAG, "More series failed to load: ${e.message}", e)
                 AppMessages.show("Series failed to load: ${getApplication<Application>().friendlyError(e)}")
             }
         }

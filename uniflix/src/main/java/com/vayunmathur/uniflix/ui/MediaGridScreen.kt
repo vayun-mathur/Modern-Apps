@@ -45,7 +45,7 @@ fun MediaGridScreen(
         isRefreshing = loading,
         refreshEnabled = false,
     ) { padding ->
-        DesktopMaxWidthContainer(Modifier.padding(padding)) {
+        DesktopMaxWidthContainer(Modifier.padding(padding), maxWidth = 1080.dp) {
             if (loading) {
                 return@DesktopMaxWidthContainer
             }

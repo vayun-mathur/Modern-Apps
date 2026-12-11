@@ -25,6 +25,7 @@ private suspend fun uniflixGetOnce(url: String, connectTimeoutMs: Long?): RawRes
             url,
             connectTimeoutMs = connectTimeoutMs,
             followRedirects = false,
+            maxBodyBytes = MAX_FETCH_BYTES.toLong(),
         )
 
 /**

@@ -90,7 +90,17 @@ private val SESSION_ID_PATTERN = Regex(""""sessionId"\s*:\s*"([^"]*)"""")
 private const val MAX_SAVE_CONFIG_ENTRIES = 64
 private const val MAX_SAVE_CONFIG_KEY_CHARS = 128
 private const val MAX_SAVE_CONFIG_VALUE_CHARS = 262_144
-private val FORBIDDEN_SAVE_CONFIG_KEYS = setOf("__proto__", "__definegetter__", "__definesetter__", "constructor", "prototype")
+private const val HTTP_MOVED_PERMANENTLY = 301
+private const val HTTP_FOUND = 302
+private const val HTTP_SEE_OTHER = 303
+private const val ARG_INDEX_THREE = 3
+private val FORBIDDEN_SAVE_CONFIG_KEYS = setOf(
+    "__proto__",
+    "__definegetter__",
+    "__definesetter__",
+    "constructor",
+    "prototype",
+)
 
 /**
  * Widevine CDM crypto-session operations for MSL-style key exchange.
@@ -134,7 +144,7 @@ internal class WasmTable(
         // (8 MiB) bounds that overrun, and the after-check prevents any
         // further JS/WASM work once it has happened.
         checkDeadline("module parse")
-        val parsed = Parser.parse(bytes)
+        val module = Parser.parse(bytes)
         checkDeadline("module instantiate")
         // Zero-import modules take the empty-imports path; the default memory
         // factory is ByteBufferMemory, the Android-preferred implementation.
@@ -146,7 +156,6 @@ internal class WasmTable(
         // and throws past MAX_WASM_INSTRUCTIONS, so a spinning module
         // fails the call instead of hanging the JS thread — QuickJS and
         // socket timeouts cannot interrupt a blocking host call.
-        val module = Parser.parse(bytes)
         val declaredInitialPages = runCatching {
             module.memorySection().map { it.getMemory(0).limits().initialPages() }.orElse(1)
         }.getOrDefault(1).coerceIn(1, MAX_WASM_MEMORY_PAGES)
@@ -162,6 +171,7 @@ internal class WasmTable(
                 }
             }
             .build()
+        checkDeadline("module instantiate")
         val id = nextId++
         instances[id] = instance
         return id
@@ -250,13 +260,9 @@ class JsPluginEngine(
 
     /** Calls `alternates(args)`; `[]` when the plugin does not define it. */
     suspend fun alternates(argsJson: String): String =
-        try {
-            call("alternates", argsJson)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            "[]"
-        }
+        runCatching { call("alternates", argsJson) }
+            .onFailure { if (it is CancellationException) throw it }
+            .getOrDefault("[]")
 
     private suspend fun call(function: String, argsJson: String?, optional: Boolean = false): String {
         val qjs = runCatching { QuickJs.create(JsEngineDispatcher) }.getOrElse {
@@ -277,53 +283,12 @@ class JsPluginEngine(
             val wasm = WasmTable(deadlineNanos)
             defineFetch(qjs, deadlineNanos)
             defineWasm(qjs, wasm)
-            defineCrypto(qjs, openWidevineSessions)
+            defineCrypto(qjs)
+            defineWidevineKeyRequest(qjs, openWidevineSessions)
+            defineWidevineCryptoOps(qjs, openWidevineSessions)
             defineSaveConfig(qjs)
             return withTimeout(timeoutMs) {
-                // Load and invoke share the one deadline: QuickJS's
-                // evaluation timeout is per-evaluate, so it is re-armed
-                // with only the remaining budget before each evaluation
-                // instead of a fresh full timeoutMs for the invoke.
-                qjs.evaluationTimeoutMillis = remainingMs(deadlineNanos).coerceAtLeast(1L)
-                runCatching {
-                    qjs.evaluate<Unit>(manifest.jsSource, "${manifest.id}.js")
-                }.getOrElse {
-                    throw mapError("failed to load: ${it.message}")
-                }
-                qjs.evaluationTimeoutMillis = remainingMs(deadlineNanos).coerceAtLeast(1L)
-                // Args travel as a JSON string literal parsed inside JS, so
-                // object literals never hit expression-position parsing and
-                // quoting is handled by the JSON encoding, not by hand.
-                //
-                // One sync IIFE per call: the async-constructor check rejects
-                // promise-returning plugin fns up front (quickjs-kt does not
-                // unwrap promise results on the JNI path), and the typeof
-                // check keeps non-string returns as JS errors with the fn
-                // name instead of converter failures.
-                val args = if (argsJson == null) {
-                    "undefined"
-                } else {
-                    "JSON.parse(${bridgeJson.encodeToString(argsJson)})"
-                }
-                val callBody = "if ($function.constructor.name === 'AsyncFunction') " +
-                    "throw new Error('$function() must be sync and return a JSON string (no promises)'); " +
-                    "var r = $function($args); " +
-                    "if (typeof r !== 'string') throw new Error('$function() must return a JSON string'); " +
-                    "return r;"
-                val expression = if (optional) {
-                    "(() => { if (typeof $function !== 'function') return ''; $callBody })()"
-                } else {
-                    "(() => { $callBody })()"
-                }
-                val raw = runCatching {
-                    qjs.evaluate<String>(expression, "${manifest.id}.js")
-                }.getOrElse {
-                    failCall(mapError(it))
-                }
-                if (raw.startsWith("Promise {")) {
-                    failCall(mapError("$function() must be sync and return a JSON string (no promises)"))
-                }
-                raw
+                evaluatePluginFunction(qjs, function, argsJson, optional, deadlineNanos)
             }
         } catch (e: TimeoutCancellationException) {
             qjs.interruptEvaluation()
@@ -340,6 +305,58 @@ class JsPluginEngine(
             openWidevineSessions.clear()
             runCatching { qjs.close() }
         }
+    }
+
+    private suspend fun evaluatePluginFunction(
+        qjs: QuickJs,
+        function: String,
+        argsJson: String?,
+        optional: Boolean,
+        deadlineNanos: Long,
+    ): String {
+        // Load and invoke share the one deadline: QuickJS's evaluation
+        // timeout is per-evaluate, so it is re-armed with only the remaining
+        // budget before each evaluation instead of a fresh full timeoutMs.
+        qjs.evaluationTimeoutMillis = remainingMs(deadlineNanos).coerceAtLeast(1L)
+        runCatching {
+            qjs.evaluate<Unit>(manifest.jsSource, "${manifest.id}.js")
+        }.getOrElse {
+            failCall(mapError("failed to load: ${it.message}"))
+        }
+        qjs.evaluationTimeoutMillis = remainingMs(deadlineNanos).coerceAtLeast(1L)
+        // Args travel as a JSON string literal parsed inside JS, so object
+        // literals never hit expression-position parsing and quoting is
+        // handled by the JSON encoding, not by hand.
+        //
+        // One sync IIFE per call: the async-constructor check rejects
+        // promise-returning plugin fns up front (quickjs-kt does not unwrap
+        // promise results on the JNI path), and the typeof check keeps
+        // non-string returns as JS errors with the fn name instead of
+        // converter failures.
+        val args = if (argsJson == null) {
+            "undefined"
+        } else {
+            "JSON.parse(${bridgeJson.encodeToString(argsJson)})"
+        }
+        val callBody = "if ($function.constructor.name === 'AsyncFunction') " +
+            "throw new Error('$function() must be sync and return a JSON string (no promises)'); " +
+            "var r = $function($args); " +
+            "if (typeof r !== 'string') throw new Error('$function() must return a JSON string'); " +
+            "return r;"
+        val expression = if (optional) {
+            "(() => { if (typeof $function !== 'function') return ''; $callBody })()"
+        } else {
+            "(() => { $callBody })()"
+        }
+        val raw = runCatching {
+            qjs.evaluate<String>(expression, "${manifest.id}.js")
+        }.getOrElse {
+            failCall(mapError(it))
+        }
+        if (raw.startsWith("Promise {")) {
+            failCall(mapError("$function() must be sync and return a JSON string (no promises)"))
+        }
+        return raw
     }
 
     /** Throws [t]; keeps throw sites out of the JS call path. */
@@ -494,14 +511,18 @@ class JsPluginEngine(
                 java.net.URI(currentUrl).host.equals(java.net.URI(nextUrl).host, ignoreCase = true)
             }.getOrDefault(false)
             if (!sameHost) currentHeaders = emptyMap()
-            if (res.status == 303 ||
-                ((res.status == 301 || res.status == 302) && currentMethod.equals("POST", ignoreCase = true))
-            ) {
+            if (shouldRewriteRedirectToGet(res.status, currentMethod)) {
                 currentMethod = "GET"
                 currentBody = null
             }
             currentUrl = nextUrl
         }
+    }
+
+    private fun shouldRewriteRedirectToGet(status: Int, method: String): Boolean {
+        val isPostToGet = (status == HTTP_MOVED_PERMANENTLY || status == HTTP_FOUND) &&
+            method.equals("POST", ignoreCase = true)
+        return status == HTTP_SEE_OTHER || isPostToGet
     }
 
     private fun defineSaveConfig(qjs: QuickJs) {
@@ -583,7 +604,7 @@ class JsPluginEngine(
         }
     }
 
-    private fun defineCrypto(qjs: QuickJs, openWidevineSessions: MutableList<ByteArray>) {
+    private fun defineCrypto(qjs: QuickJs) {
         // AES-CBC seal (encrypt) for provider access-token schemes that sign
         // requests by encrypting a timestamped token (PKCS5 padding).
         qjs.function("__uaescbc_seal") { args ->
@@ -598,7 +619,7 @@ class JsPluginEngine(
             val key = args.bytes(0, "__uaesgcm_open")
             val iv = args.bytes(1, "__uaesgcm_open")
             val aad = args.bytes(2, "__uaesgcm_open")
-            val ct = args.bytes(3, "__uaesgcm_open")
+            val ct = args.bytes(ARG_INDEX_THREE, "__uaesgcm_open")
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(GCM_TAG_BITS, iv))
             cipher.updateAAD(aad)
@@ -622,6 +643,9 @@ class JsPluginEngine(
             mac.init(SecretKeySpec(key, "HmacSHA256"))
             mac.doFinal(args.bytes(1, "__uhmac_sha256")).asUByteArray()
         }
+    }
+
+    private fun defineWidevineKeyRequest(qjs: QuickJs, openWidevineSessions: MutableList<ByteArray>) {
         // Widevine CDM bridge for providers whose entity auth is a CDM
         // challenge (Netflix MSL WidevineAppIdAuthData). Returns a JSON
         // string {keyRequest, provisionRequest, duid, sessionId,
@@ -629,7 +653,10 @@ class JsPluginEngine(
         // unavailable (e.g. unit tests without an injected fixture).
         qjs.function("__udrm_widevine_keyrequest") {
             if (openWidevineSessions.size >= MAX_WIDEVINE_SESSIONS_PER_CALL) {
-                error("__udrm_widevine_keyrequest: too many open CDM sessions (max $MAX_WIDEVINE_SESSIONS_PER_CALL per call)")
+                error(
+                    "__udrm_widevine_keyrequest: too many open CDM sessions " +
+                        "(max $MAX_WIDEVINE_SESSIONS_PER_CALL per call)",
+                )
             }
             val json = widevineKeyRequest()
             // Track the opened session so call() can close it at call end
@@ -637,25 +664,15 @@ class JsPluginEngine(
             // key response must not swallow the parse failure: the bridge
             // has already opened (and globally registered) the session, so
             // an untracked return would leak it for the process lifetime.
-            // Extract the session id leniently, close that session, and
-            // fail the binding instead of handing bad JSON to the plugin.
-            val parsed = try {
-                bridgeJson.decodeFromString(WidevineResponse.serializer(), json)
-            } catch (e: Exception) {
-                if (e is CancellationException) throw e
-                val sid = SESSION_ID_PATTERN.find(json)?.groupValues?.getOrNull(1)
-                if (!sid.isNullOrBlank()) {
-                    runCatching {
-                        widevineCrypto.closeSession(java.util.Base64.getDecoder().decode(sid))
-                    }
-                }
-                error("__udrm_widevine_keyrequest: malformed key response")
-            }
+            val parsed = parseWidevineResponseOrClose(json)
             if (parsed.sessionId.isNotBlank()) {
                 openWidevineSessions += java.util.Base64.getDecoder().decode(parsed.sessionId)
             }
             json
         }
+    }
+
+    private fun defineWidevineCryptoOps(qjs: QuickJs, openWidevineSessions: MutableList<ByteArray>) {
         // CDM sessions are usable only by the call that opened them: the
         // production bridge keeps sessions in a process-wide map, so
         // without this check a plugin could drive a session another
@@ -676,46 +693,64 @@ class JsPluginEngine(
             val sessionId = args.bytes(0, "__uwv_encrypt")
             requireOwnSession(sessionId, "__uwv_encrypt")
             widevineCrypto.encrypt(
-                sessionId, args.bytes(1, "__uwv_encrypt"),
-                args.bytes(2, "__uwv_encrypt"), args.bytes(3, "__uwv_encrypt"),
+                sessionId,
+                args.bytes(1, "__uwv_encrypt"),
+                args.bytes(2, "__uwv_encrypt"),
+                args.bytes(ARG_INDEX_THREE, "__uwv_encrypt"),
             ).asUByteArray()
         }
         qjs.function("__uwv_decrypt") { args ->
             val sessionId = args.bytes(0, "__uwv_decrypt")
             requireOwnSession(sessionId, "__uwv_decrypt")
             widevineCrypto.decrypt(
-                sessionId, args.bytes(1, "__uwv_decrypt"),
-                args.bytes(2, "__uwv_decrypt"), args.bytes(3, "__uwv_decrypt"),
+                sessionId,
+                args.bytes(1, "__uwv_decrypt"),
+                args.bytes(2, "__uwv_decrypt"),
+                args.bytes(ARG_INDEX_THREE, "__uwv_decrypt"),
             ).asUByteArray()
         }
         qjs.function("__uwv_sign") { args ->
             val sessionId = args.bytes(0, "__uwv_sign")
             requireOwnSession(sessionId, "__uwv_sign")
             widevineCrypto.sign(
-                sessionId, args.bytes(1, "__uwv_sign"), args.bytes(2, "__uwv_sign"),
+                sessionId,
+                args.bytes(1, "__uwv_sign"),
+                args.bytes(2, "__uwv_sign"),
             ).asUByteArray()
         }
         qjs.function("__uwv_verify") { args ->
             val sessionId = args.bytes(0, "__uwv_verify")
             requireOwnSession(sessionId, "__uwv_verify")
             widevineCrypto.verify(
-                sessionId, args.bytes(1, "__uwv_verify"),
-                args.bytes(2, "__uwv_verify"), args.bytes(3, "__uwv_verify"),
+                sessionId,
+                args.bytes(1, "__uwv_verify"),
+                args.bytes(2, "__uwv_verify"),
+                args.bytes(ARG_INDEX_THREE, "__uwv_verify"),
             )
         }
         qjs.function("__uwv_close") { args ->
             val sessionId = args.bytes(0, "__uwv_close")
             requireOwnSession(sessionId, "__uwv_close")
             widevineCrypto.closeSession(sessionId)
-            // One entry per open: a call may open the same session id
-            // twice (the host tracks opens, not unique ids), and each
-            // plugin close retires exactly one of them; any left over
-            // are closed by the call's finally block.
             val index = openWidevineSessions.indexOfFirst { it.contentEquals(sessionId) }
             if (index >= 0) openWidevineSessions.removeAt(index)
             true
         }
     }
+
+    private fun parseWidevineResponseOrClose(json: String): WidevineResponse =
+        runCatching {
+            bridgeJson.decodeFromString(WidevineResponse.serializer(), json)
+        }.getOrElse { e ->
+            if (e is CancellationException) throw e
+            val sid = SESSION_ID_PATTERN.find(json)?.groupValues?.getOrNull(1)
+            if (!sid.isNullOrBlank()) {
+                runCatching {
+                    widevineCrypto.closeSession(java.util.Base64.getDecoder().decode(sid))
+                }
+            }
+            error("__udrm_widevine_keyrequest: malformed key response")
+        }
 
     private fun Array<Any?>.int(index: Int, what: String): Int =
         (getOrNull(index) as? Number)?.toInt() ?: error("$what: numeric argument required")

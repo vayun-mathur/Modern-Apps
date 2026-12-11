@@ -4,13 +4,14 @@ import android.annotation.SuppressLint
 import android.view.ViewGroup
 import android.webkit.ConsoleMessage
 import android.webkit.CookieManager
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.webkit.RenderProcessGoneDetail
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -63,7 +65,7 @@ fun ArkoseChallengeDialog(
     blob: String = "",
     language: String = "en-US",
 ) {
-    var retryNonce by remember { mutableStateOf(0) }
+    var retryNonce by remember { mutableIntStateOf(0) }
     var completed by remember(siteKey, apiDomain, blob, language, retryNonce) {
         mutableStateOf(false)
     }
@@ -152,9 +154,12 @@ fun ArkoseChallengeDialog(
                     AndroidView(
                         modifier = Modifier.fillMaxWidth().height(420.dp),
                         onRelease = { released ->
+                            bridge.dispose()
                             runCatching {
                                 if (released is WebView) {
+                                    released.removeJavascriptInterface("ArkoseBridge")
                                     released.stopLoading()
+                                    released.loadUrl("about:blank")
                                     released.destroy()
                                 }
                             }
@@ -168,6 +173,9 @@ fun ArkoseChallengeDialog(
                                     )
                                     settings.javaScriptEnabled = true
                                     settings.domStorageEnabled = true
+                                    settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                                    settings.javaScriptCanOpenWindowsAutomatically = false
+                                    settings.setSupportMultipleWindows(false)
                                     @Suppress("DEPRECATION")
                                     settings.allowFileAccess = false
                                     settings.allowContentAccess = false
@@ -215,7 +223,10 @@ fun ArkoseChallengeDialog(
                                         override fun onRenderProcessGone(
                                             view: WebView?,
                                             detail: RenderProcessGoneDetail?,
-                                        ): Boolean = true
+                                        ): Boolean {
+                                            bridge.onError(unavailable)
+                                            return true
+                                        }
 
                                         override fun onReceivedError(
                                             view: WebView?,

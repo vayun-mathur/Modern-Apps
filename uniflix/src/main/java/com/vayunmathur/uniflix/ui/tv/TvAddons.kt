@@ -11,12 +11,11 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -36,19 +35,15 @@ import com.vayunmathur.library.tv.TvScreenHeader
 import com.vayunmathur.library.tv.TvTextField
 import com.vayunmathur.library.tv.tvFullWidth
 import com.vayunmathur.library.ui.IconAdd
-import com.vayunmathur.library.ui.friendlyError
 import com.vayunmathur.library.ui.IconRefresh
 import com.vayunmathur.library.ui.IconUpload
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.uniflix.R
 import com.vayunmathur.uniflix.domain.AddonKind
 import com.vayunmathur.uniflix.platform.AddonRow
-import com.vayunmathur.uniflix.platform.isAddonSignedIn
 import com.vayunmathur.uniflix.platform.AddonsViewModel
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import com.vayunmathur.uniflix.platform.isAddonSignedIn
+import com.vayunmathur.library.ui.R as UiR
 
 private val JS_MIME_TYPES = arrayOf("text/javascript", "application/javascript", "text/plain")
 
@@ -66,24 +61,11 @@ fun TvAddonsTab(
 ) {
     val rows by vm.addons.collectAsState()
     val hasLoaded by vm.hasLoaded.collectAsState()
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
 
     val importLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
     ) { uri: Uri? ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            runCatching {
-                val source = withContext(Dispatchers.IO) {
-                    context.contentResolver.openInputStream(uri)?.bufferedReader()?.readText()
-                        ?: error("Could not read file")
-                }
-                vm.addJsPlugin(source)
-            }.onFailure {
-                AppMessages.show(context.friendlyError(it))
-            }
-        }
+        if (uri != null) vm.importJsFromUri(uri)
     }
     val noFilePicker = stringResource(R.string.no_file_picker)
     val importJs: () -> Unit = {
@@ -213,7 +195,7 @@ internal fun TvAddAddonDialog(
     onConfirm: (String) -> Unit,
     onImportJs: () -> Unit,
 ) {
-    var url by remember { mutableStateOf("") }
+    var url by rememberSaveable { mutableStateOf("") }
     val urlFocus = remember { FocusRequester() }
     TvInitialFocus(urlFocus)
     TvDialog(
