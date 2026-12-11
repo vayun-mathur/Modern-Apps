@@ -21,11 +21,12 @@ fun LevelThumbnail(
             // Irregular layout (hex stagger, portal boards): normalize bounds to the canvas.
             val xs = levelData.cells.mapNotNull { positions[it]?.x }
             val ys = levelData.cells.mapNotNull { positions[it]?.y }
-            if (xs.isEmpty()) return@Canvas
-            val minX = xs.minOrNull()!!
-            val minY = ys.minOrNull()!!
-            val spanX = (xs.maxOrNull()!! - minX + 1f).coerceAtLeast(1f)
-            val spanY = (ys.maxOrNull()!! - minY + 1f).coerceAtLeast(1f)
+            val minX = xs.minOrNull() ?: return@Canvas
+            val maxX = xs.maxOrNull() ?: return@Canvas
+            val minY = ys.minOrNull() ?: return@Canvas
+            val maxY = ys.maxOrNull() ?: return@Canvas
+            val spanX = (maxX - minX + 1f).coerceAtLeast(1f)
+            val spanY = (maxY - minY + 1f).coerceAtLeast(1f)
             val cell = minOf(size.width / spanX, size.height / spanY)
             val offX = (size.width - spanX * cell) / 2f - minX * cell
             val offY = (size.height - spanY * cell) / 2f - minY * cell

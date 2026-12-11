@@ -56,9 +56,20 @@ fun BoardCellSemantics(
     val extendLabel = stringResource(R.string.board_action_extend_pipe)
     val finishLabel = stringResource(R.string.board_action_finish_pipe)
     val drawingLabel = stringResource(R.string.board_state_drawing)
+    val bridgeLabel = stringResource(R.string.board_feature_bridge)
+    val portalLabel = stringResource(R.string.board_feature_portal)
     Box(Modifier.size(boardSize), contentAlignment = AbsoluteAlignment.TopLeft) {
         for ((cell, rect) in geometry.cellRects) {
-            val description = cellDescription(cell, dots[cell], gameState.cellOwner[cell])
+            val description =
+                cellDescription(
+                    cell = cell,
+                    dotColor = dots[cell],
+                    owner = gameState.cellOwner[cell],
+                    isBridge = cell in geometry.levelData.bridges,
+                    isPortal = cell in geometry.levelData.portals,
+                    bridgeLabel = bridgeLabel,
+                    portalLabel = portalLabel,
+                )
             // Only a dot or an existing pipe can start a stroke — the same cells a
             // finger-down can begin on (startDraw ignores any other cell).
             val canStart = cell in dots || gameState.cellOwner[cell] != null
@@ -122,15 +133,23 @@ private fun cellDescription(
     cell: CellPos,
     dotColor: Int?,
     owner: Int?,
+    isBridge: Boolean,
+    isPortal: Boolean,
+    bridgeLabel: String,
+    portalLabel: String,
 ): String {
     val row = cell.row + 1
     val col = cell.col + 1
-    return when {
-        dotColor != null -> stringResource(R.string.board_cell_dot, row, col, colorLetter(dotColor))
-        owner != null -> stringResource(R.string.board_cell_pipe, row, col, colorLetter(owner))
-        else -> stringResource(R.string.board_cell_empty, row, col)
-    }
+    val base =
+        when {
+            dotColor != null -> stringResource(R.string.board_cell_dot, row, col, colorLetter(dotColor))
+            owner != null -> stringResource(R.string.board_cell_pipe, row, col, colorLetter(owner))
+            else -> stringResource(R.string.board_cell_empty, row, col)
+        }
+    val withBridge =
+        if (isBridge) stringResource(R.string.board_cell_with_feature, base, bridgeLabel) else base
+    return if (isPortal) stringResource(R.string.board_cell_with_feature, withBridge, portalLabel) else withBridge
 }
 
 /** The letter colour-blind mode draws for [colorIndex]. */
-internal fun colorLetter(colorIndex: Int): String = ('A' + (colorIndex % 26)).toString()
+internal fun colorLetter(colorIndex: Int): String = ('A' + colorIndex.mod(26)).toString()

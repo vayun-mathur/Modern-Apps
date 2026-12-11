@@ -1,13 +1,24 @@
 package com.vayunmathur.games.pipes.data
 
 import android.content.Context
+import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.float
-import kotlinx.serialization.json.int
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.floatOrNull
 import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
+import java.io.IOException
+
+private const val TAG = "LevelPack"
 
 /** Immutable value describing cell pos; carries row, col. */
 data class CellPos(
@@ -75,20 +86,59 @@ data class LevelPack(
                 "packs/wrap.json",
             )
 
-        var packs: List<LevelPack> = listOf()
-            private set
+        private val loadLock = Any()
+        private val _packsFlow = MutableStateFlow<List<LevelPack>>(emptyList())
 
+        /** Observable pack list; starts empty until [ensureLoaded] or [init] finishes. */
+        val packsFlow: StateFlow<List<LevelPack>> = _packsFlow.asStateFlow()
+
+        /** Snapshot of loaded packs. */
+        val packs: List<LevelPack>
+            get() = _packsFlow.value
+
+        /** Loads every bundled pack on [Dispatchers.IO] if not already loaded. */
+        suspend fun ensureLoaded(context: Context): List<LevelPack> {
+            val existing = _packsFlow.value
+            if (existing.isNotEmpty()) return existing
+            val appContext = context.applicationContext ?: context
+            return withContext(Dispatchers.IO) {
+                synchronized(loadLock) {
+                    val current = _packsFlow.value
+                    if (current.isNotEmpty()) {
+                        current
+                    } else {
+                        loadAllPacks(appContext).also { _packsFlow.value = it }
+                    }
+                }
+            }
+        }
+
+        /** Synchronously loads every bundled pack (used by unit tests and offline tools). */
         fun init(context: Context) {
-            packs =
-                PACK_FILES.map { filename ->
-                    packFromJson(
+            val appContext = context.applicationContext ?: context
+            synchronized(loadLock) {
+                _packsFlow.value = loadAllPacks(appContext)
+            }
+        }
+
+        private fun loadAllPacks(context: Context): List<LevelPack> =
+            PACK_FILES.mapNotNull { filename ->
+                try {
+                    val raw =
                         context.assets
                             .open(filename)
                             .bufferedReader()
-                            .readText(),
-                    )
+                            .use { it.readText() }
+                    parsePackJson(raw).also { parsed ->
+                        if (parsed == null) {
+                            Log.error(TAG, "Skipping malformed level pack asset: $filename")
+                        }
+                    }
+                } catch (e: IOException) {
+                    Log.error(TAG, "Failed to read level pack asset: $filename", e)
+                    null
                 }
-        }
+            }
     }
 }
 
@@ -153,21 +203,37 @@ fun LevelData.isCustomTopology(): Boolean {
     return false
 }
 
-private fun packFromJson(json: String): LevelPack {
-    val obj = Json.parseToJsonElement(json).jsonObject
-    val name = obj["name"]!!.jsonPrimitive.content
-    val shape = obj["shape"]!!.jsonPrimitive.content
-    val levels = obj["levels"]!!.jsonArray.map { levelFromJson(it.jsonObject) }
-    return LevelPack(name, shape, levels)
-}
+/** Non-throwing JSON decoder for a single [LevelPack]; returns `null` when malformed. */
+internal fun parsePackJson(json: String): LevelPack? =
+    try {
+        val obj = Json.parseToJsonElement(json) as? JsonObject ?: return null
+        val name = (obj["name"] as? JsonPrimitive)?.contentOrNull ?: return null
+        val shape = (obj["shape"] as? JsonPrimitive)?.contentOrNull ?: return null
+        val levelsArray = obj["levels"] as? JsonArray ?: return null
+        val levels =
+            levelsArray.mapNotNull { element ->
+                (element as? JsonObject)?.let(::levelFromJson)
+            }
+        LevelPack(name, shape, levels)
+    } catch (e: SerializationException) {
+        Log.error(TAG, "Failed to decode level pack JSON", e)
+        null
+    } catch (e: IllegalArgumentException) {
+        Log.error(TAG, "Invalid level pack JSON structure", e)
+        null
+    }
 
-private fun levelFromJson(json: kotlinx.serialization.json.JsonObject): LevelData {
-    val id = json["id"]!!.jsonPrimitive.content
-    val rows = json["rows"]!!.jsonPrimitive.int
-    val cols = json["cols"]!!.jsonPrimitive.int
+private fun packFromJson(json: String): LevelPack? = parsePackJson(json)
+
+private fun levelFromJson(json: JsonObject): LevelData? {
+    val id = (json["id"] as? JsonPrimitive)?.contentOrNull ?: return null
+    val rows = (json["rows"] as? JsonPrimitive)?.intOrNull ?: return null
+    val cols = (json["cols"] as? JsonPrimitive)?.intOrNull ?: return null
+    val optimalMoves = (json["optimalMoves"] as? JsonPrimitive)?.intOrNull ?: return null
+    val endpoints = endpointsFromJson(json) ?: return null
     // "grid": "hex" derives odd-r six-neighbour adjacency + staggered centers, so hex packs only
     // declare cells + endpoints. Anything else is square with an optional explicit adjacency.
-    val grid = json["grid"]?.jsonPrimitive?.content ?: "square"
+    val grid = (json["grid"] as? JsonPrimitive)?.contentOrNull ?: "square"
     val cells = cellsFromJson(json, rows, cols)
     val adjacency = adjacencyFromJson(json, cells, grid)
     // Portals as paired cells: "portals": [[[r,c],[r,c]], ...]. Each pair is bidirectional.
@@ -178,15 +244,11 @@ private fun levelFromJson(json: kotlinx.serialization.json.JsonObject): LevelDat
     val extraEdges = pairsFromJson(json, "extraEdges")
     val fullAdjacency = mergedAdjacency(adjacency, cells, portals, extraEdges)
     val renderPositions = renderPositionsFromJson(json, cells, grid)
-    val endpoints = endpointsFromJson(json)
     val bridges =
-        json["bridges"]
-            ?.jsonArray
-            ?.map {
-                val arr = it.jsonArray
-                CellPos(arr[0].jsonPrimitive.int, arr[1].jsonPrimitive.int)
-            }?.toSet() ?: emptySet()
-    val optimalMoves = json["optimalMoves"]!!.jsonPrimitive.int
+        (json["bridges"] as? JsonArray)
+            ?.mapNotNull(::cellFromElement)
+            ?.toSet()
+            ?: emptySet()
     return LevelData(
         id,
         rows,
@@ -202,49 +264,55 @@ private fun levelFromJson(json: kotlinx.serialization.json.JsonObject): LevelDat
     )
 }
 
+private fun cellFromElement(element: JsonElement): CellPos? {
+    val arr = element as? JsonArray ?: return null
+    if (arr.size < 2) return null
+    val row = (arr[0] as? JsonPrimitive)?.intOrNull ?: return null
+    val col = (arr[1] as? JsonPrimitive)?.intOrNull ?: return null
+    return CellPos(row, col)
+}
+
+private fun cellFromKey(key: String): CellPos? {
+    val parts = key.split(",")
+    if (parts.size != 2) return null
+    val row = parts[0].toIntOrNull() ?: return null
+    val col = parts[1].toIntOrNull() ?: return null
+    return CellPos(row, col)
+}
+
 /** Declared cells, or the full rows x cols rectangle when omitted. */
 private fun cellsFromJson(
-    json: kotlinx.serialization.json.JsonObject,
+    json: JsonObject,
     rows: Int,
     cols: Int,
 ): Set<CellPos> =
-    json["cells"]
-        ?.jsonArray
-        ?.map {
-            val arr = it.jsonArray
-            CellPos(arr[0].jsonPrimitive.int, arr[1].jsonPrimitive.int)
-        }?.toSet() ?: rectangularCells(rows, cols)
+    (json["cells"] as? JsonArray)
+        ?.mapNotNull(::cellFromElement)
+        ?.toSet()
+        ?: rectangularCells(rows, cols)
 
 /** Declared adjacency, or the grid-derived adjacency when omitted. */
 private fun adjacencyFromJson(
-    json: kotlinx.serialization.json.JsonObject,
+    json: JsonObject,
     cells: Set<CellPos>,
     grid: String,
 ): Map<CellPos, List<CellPos>> =
-    json["adjacency"]
-        ?.jsonObject
-        ?.map { (key, value) ->
-            val parts = key.split(",")
-            val cell = CellPos(parts[0].toInt(), parts[1].toInt())
-            val neighbors =
-                value.jsonArray.map {
-                    val arr = it.jsonArray
-                    CellPos(arr[0].jsonPrimitive.int, arr[1].jsonPrimitive.int)
-                }
+    (json["adjacency"] as? JsonObject)
+        ?.entries
+        ?.mapNotNull { (key, value) ->
+            val cell = cellFromKey(key) ?: return@mapNotNull null
+            val neighbors = (value as? JsonArray)?.mapNotNull(::cellFromElement) ?: return@mapNotNull null
             cell to neighbors
-        }?.toMap() ?: if (grid == "hex") computeHexAdjacency(cells) else computeAdjacency(cells)
+        }?.toMap()
+        ?: if (grid == "hex") computeHexAdjacency(cells) else computeAdjacency(cells)
 
 /** Bidirectional cell pairs declared under [key] ("portals" / "extraEdges"). */
 private fun pairsFromJson(
-    json: kotlinx.serialization.json.JsonObject,
+    json: JsonObject,
     key: String,
 ): List<Pair<CellPos, CellPos>> =
-    json[key]?.jsonArray?.flatMap { pair ->
-        val ends =
-            pair.jsonArray.map { c ->
-                val arr = c.jsonArray
-                CellPos(arr[0].jsonPrimitive.int, arr[1].jsonPrimitive.int)
-            }
+    (json[key] as? JsonArray)?.flatMap { pair ->
+        val ends = (pair as? JsonArray)?.mapNotNull(::cellFromElement).orEmpty()
         if (ends.size == 2) listOf(ends[0] to ends[1], ends[1] to ends[0]) else emptyList()
     } ?: emptyList()
 
@@ -269,29 +337,30 @@ private fun mergedAdjacency(
 
 /** Declared render positions, or hex-derived ones for hex grids. */
 private fun renderPositionsFromJson(
-    json: kotlinx.serialization.json.JsonObject,
+    json: JsonObject,
     cells: Set<CellPos>,
     grid: String,
 ): Map<CellPos, RenderPos>? =
-    json["renderPositions"]
-        ?.jsonObject
-        ?.map { (key, value) ->
-            val parts = key.split(",")
-            val cell = CellPos(parts[0].toInt(), parts[1].toInt())
-            val posObj = value.jsonObject
-            val pos = RenderPos(posObj["x"]!!.jsonPrimitive.float, posObj["y"]!!.jsonPrimitive.float)
-            cell to pos
-        }?.toMap() ?: if (grid == "hex") hexRenderPositions(cells) else null
+    (json["renderPositions"] as? JsonObject)
+        ?.entries
+        ?.mapNotNull { (key, value) ->
+            val cell = cellFromKey(key) ?: return@mapNotNull null
+            val posObj = value as? JsonObject ?: return@mapNotNull null
+            val x = (posObj["x"] as? JsonPrimitive)?.floatOrNull ?: return@mapNotNull null
+            val y = (posObj["y"] as? JsonPrimitive)?.floatOrNull ?: return@mapNotNull null
+            cell to RenderPos(x, y)
+        }?.toMap()
+        ?: if (grid == "hex") hexRenderPositions(cells) else null
 
 /** Endpoint pairs, colour defaulting to declaration order. */
-private fun endpointsFromJson(json: kotlinx.serialization.json.JsonObject): List<EndpointPair> =
-    json["endpoints"]!!.jsonArray.mapIndexed { index, endpoint ->
-        val epObj = endpoint.jsonObject
-        val colorIndex = epObj["color"]?.jsonPrimitive?.intOrNull ?: index
-        val epCells =
-            epObj["cells"]!!.jsonArray.map { c ->
-                val arr = c.jsonArray
-                CellPos(arr[0].jsonPrimitive.int, arr[1].jsonPrimitive.int)
-            }
+private fun endpointsFromJson(json: JsonObject): List<EndpointPair>? {
+    val array = json["endpoints"] as? JsonArray ?: return null
+    return array.mapIndexed { index, endpoint ->
+        val epObj = endpoint as? JsonObject ?: return null
+        val colorIndex = (epObj["color"] as? JsonPrimitive)?.intOrNull ?: index
+        val cellsArray = epObj["cells"] as? JsonArray ?: return null
+        val epCells = cellsArray.mapNotNull(::cellFromElement)
+        if (epCells.size != cellsArray.size) return null
         EndpointPair(colorIndex, epCells)
     }
+}

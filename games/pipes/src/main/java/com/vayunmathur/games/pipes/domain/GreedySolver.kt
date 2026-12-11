@@ -1,6 +1,7 @@
 package com.vayunmathur.games.pipes.domain
 
 import com.vayunmathur.games.pipes.data.CellPos
+import com.vayunmathur.games.pipes.data.EndpointPair
 import com.vayunmathur.games.pipes.data.LevelData
 
 /**
@@ -48,40 +49,74 @@ object GreedySolver {
     fun evaluate(
         cells: Set<CellPos>,
         adjacency: Map<CellPos, List<CellPos>>,
-        endpoints: List<com.vayunmathur.games.pipes.data.EndpointPair>,
+        endpoints: List<EndpointPair>,
         rows: Int = (cells.maxOfOrNull { it.row } ?: -1) + 1,
         cols: Int = (cells.maxOfOrNull { it.col } ?: -1) + 1,
     ): GreedyResult {
         if (cells.isEmpty() || endpoints.isEmpty() || endpoints.any { it.cells.size != 2 }) {
             return GreedyResult(0, cells.size, 0, endpoints.size, false, emptyMap())
         }
-        val colorOf = HashMap<CellPos, Int>()
-        val partnerOf = HashMap<CellPos, CellPos>()
-        endpoints.forEachIndexed { index, pair ->
-            colorOf[pair.cells[0]] = index
-            colorOf[pair.cells[1]] = index
-            partnerOf[pair.cells[0]] = pair.cells[1]
-            partnerOf[pair.cells[1]] = pair.cells[0]
+        return GreedyEvaluator(cells, adjacency, endpoints, rows, cols).run()
+    }
+
+    private class GreedyEvaluator(
+        private val cells: Set<CellPos>,
+        private val adjacency: Map<CellPos, List<CellPos>>,
+        private val endpoints: List<EndpointPair>,
+        private val rows: Int,
+        private val cols: Int,
+    ) {
+        private val partnerOf = HashMap<CellPos, CellPos>()
+        private val assignment = HashMap<CellPos, Int>()
+        private val degree = HashMap<CellPos, Int>()
+        private val edges = mutableSetOf<Set<CellPos>>()
+
+        init {
+            endpoints.forEachIndexed { index, pair ->
+                assignment[pair.cells[0]] = index
+                assignment[pair.cells[1]] = index
+                partnerOf[pair.cells[0]] = pair.cells[1]
+                partnerOf[pair.cells[1]] = pair.cells[0]
+            }
+            cells.forEach { degree[it] = 0 }
         }
-        val assignment = HashMap<CellPos, Int>(colorOf)
-        val degree = HashMap<CellPos, Int>()
-        cells.forEach { degree[it] = 0 }
-        val edges = mutableSetOf<Set<CellPos>>()
 
-        fun isEndpoint(cell: CellPos) = cell in partnerOf
+        fun run(): GreedyResult {
+            var guard = cells.size * 4 + 16
+            while (guard-- > 0) {
+                if (assignment.size == cells.size && frontiers().isEmpty()) break
+                if (!corridorMove() && !frontierMove()) break
+            }
+            val completed =
+                endpoints.indices.count { index ->
+                    flowConnects(index, endpoints[index].cells[0], endpoints[index].cells[1], assignment, edges)
+                }
+            val solved =
+                assignment.size == cells.size &&
+                    completed == endpoints.size &&
+                    cells.all { cell -> (degree[cell] ?: 0) == required(cell) }
+            return GreedyResult(
+                filledCells = assignment.size,
+                totalCells = cells.size,
+                completedFlows = completed,
+                flowCount = endpoints.size,
+                solved = solved,
+                assignment = assignment.toMap(),
+            )
+        }
 
-        fun required(cell: CellPos) = if (isEndpoint(cell)) 1 else 2
+        private fun required(cell: CellPos) = if (cell in partnerOf) 1 else 2
 
-        fun isOpen(cell: CellPos) = cell in assignment && (degree[cell] ?: 0) < required(cell)
+        private fun isOpen(cell: CellPos) = cell in assignment && (degree[cell] ?: 0) < required(cell)
 
-        fun isEdge(cell: CellPos): Boolean =
+        private fun isEdge(cell: CellPos): Boolean =
             cell.row == 0 ||
                 cell.col == 0 ||
                 cell.row == rows - 1 ||
                 cell.col == cols - 1 ||
                 (adjacency[cell] ?: emptyList()).size < 4
 
-        fun connect(
+        private fun connect(
             a: CellPos,
             b: CellPos,
         ) {
@@ -90,106 +125,93 @@ object GreedySolver {
             degree[b] = (degree[b] ?: 0) + 1
         }
 
-        fun frontiers(): List<CellPos> =
+        private fun frontiers(): List<CellPos> =
             assignment.keys
-                .filter { isOpen(it) }
+                .filter(::isOpen)
                 .sortedWith(compareBy({ if (isEdge(it)) 0 else 1 }, { assignment[it] ?: 0 }, { it.row }, { it.col }))
 
-        fun candidates(frontier: CellPos): List<CellPos> {
-            val color = assignment.getValue(frontier)
+        private fun candidates(frontier: CellPos): List<CellPos> {
+            val color = assignment[frontier] ?: return emptyList()
             return (adjacency[frontier] ?: emptyList())
-                .filter { next ->
-                    when {
-                        next == frontier -> false
-                        setOf(frontier, next) in edges -> false
-                        next !in assignment -> true
-                        // Partner endpoint, or the same flow's other open end meeting in the middle.
-                        assignment[next] == color && isOpen(next) -> true
-                        else -> false
-                    }
-                }.sortedWith(compareBy({ it.row }, { it.col }))
+                .filter { next -> isValidCandidate(frontier, next, color) }
+                .sortedWith(compareBy({ it.row }, { it.col }))
         }
 
-        fun contested(
+        private fun isValidCandidate(
+            frontier: CellPos,
+            next: CellPos,
+            color: Int,
+        ): Boolean =
+            when {
+                next == frontier -> false
+                setOf(frontier, next) in edges -> false
+                next !in assignment -> true
+                // Partner endpoint, or the same flow's other open end meeting in the middle.
+                assignment[next] == color && isOpen(next) -> true
+                else -> false
+            }
+
+        private fun contested(
             cell: CellPos,
             excluding: CellPos,
             openFrontiers: List<CellPos>,
         ): Boolean = openFrontiers.any { other -> other != excluding && cell in (adjacency[other] ?: emptyList()) }
 
-        fun corridorMove(): Boolean {
-            val open = frontiers()
-            val openSet = open.toSet()
+        private fun corridorMove(): Boolean {
+            val openSet = frontiers().toSet()
             val emptyCells = cells.filter { it !in assignment }.sortedWith(compareBy({ it.row }, { it.col }))
             for (cell in emptyCells) {
-                val openNeighbours =
-                    (adjacency[cell] ?: emptyList()).filter { it in openSet }
-                val stillPossible =
-                    (adjacency[cell] ?: emptyList()).filter { next ->
-                        next !in assignment || next in openSet
-                    }
-                if (stillPossible.size == 2 && openNeighbours.size == 2) {
-                    val colors = openNeighbours.map { assignment.getValue(it) }.distinct()
-                    if (colors.size == 1) {
-                        assignment[cell] = colors.single()
-                        connect(cell, openNeighbours[0])
-                        connect(cell, openNeighbours[1])
-                        return true
-                    }
-                }
+                if (tryFillCorridorCell(cell, openSet)) return true
             }
             return false
         }
 
-        fun frontierMove(): Boolean {
+        private fun tryFillCorridorCell(
+            cell: CellPos,
+            openSet: Set<CellPos>,
+        ): Boolean {
+            val neighbours = adjacency[cell] ?: emptyList()
+            val openNeighbours = neighbours.filter { it in openSet }
+            val stillPossible = neighbours.count { next -> next !in assignment || next in openSet }
+            if (stillPossible != 2 || openNeighbours.size != 2) return false
+            val color = assignment[openNeighbours[0]] ?: return false
+            if (assignment[openNeighbours[1]] != color) return false
+            assignment[cell] = color
+            connect(cell, openNeighbours[0])
+            connect(cell, openNeighbours[1])
+            return true
+        }
+
+        private fun frontierMove(): Boolean {
             val open = frontiers()
             for (frontier in open) {
-                val options = candidates(frontier)
-                if (options.isEmpty()) continue
-                val color = assignment.getValue(frontier)
-                val closing = options.filter { it in assignment }
-                if (closing.isNotEmpty()) {
-                    val target = closing.first()
-                    connect(frontier, target)
-                    return true
-                }
-                val uncontested = options.filter { !contested(it, frontier, open) }
-                val chosen =
-                    when {
-                        options.size == 1 -> options.single()
-                        uncontested.size == 1 -> uncontested.single()
-                        else -> continue
-                    }
-                assignment[chosen] = color
-                connect(frontier, chosen)
-                return true
+                if (tryAdvanceFrontier(frontier, open)) return true
             }
             return false
         }
 
-        var guard = cells.size * 4 + 16
-        while (guard-- > 0) {
-            if (assignment.size == cells.size && frontiers().isEmpty()) break
-            if (corridorMove()) continue
-            if (frontierMove()) continue
-            break
-        }
-
-        val completed =
-            endpoints.indices.count { index ->
-                flowConnects(index, endpoints[index].cells[0], endpoints[index].cells[1], assignment, edges)
+        private fun tryAdvanceFrontier(
+            frontier: CellPos,
+            open: List<CellPos>,
+        ): Boolean {
+            val options = candidates(frontier)
+            if (options.isEmpty()) return false
+            val color = assignment[frontier] ?: return false
+            val closing = options.firstOrNull { it in assignment }
+            if (closing != null) {
+                connect(frontier, closing)
+                return true
             }
-        val solved =
-            assignment.size == cells.size &&
-                completed == endpoints.size &&
-                cells.all { cell -> (degree[cell] ?: 0) == required(cell) }
-        return GreedyResult(
-            filledCells = assignment.size,
-            totalCells = cells.size,
-            completedFlows = completed,
-            flowCount = endpoints.size,
-            solved = solved,
-            assignment = assignment.toMap(),
-        )
+            val chosen =
+                if (options.size == 1) {
+                    options.single()
+                } else {
+                    options.filter { !contested(it, frontier, open) }.singleOrNull()
+                } ?: return false
+            assignment[chosen] = color
+            connect(frontier, chosen)
+            return true
+        }
     }
 
     /** Walks colour [color]'s drawn edges from [start]; true when the walk ends at [goal]. */
@@ -202,7 +224,10 @@ object GreedySolver {
     ): Boolean {
         val neighbours = HashMap<CellPos, MutableList<CellPos>>()
         for (edge in edges) {
-            val (a, b) = edge.toList().let { it[0] to it[1] }
+            if (edge.size != 2) continue
+            val pair = edge.toList()
+            val a = pair[0]
+            val b = pair[1]
             if (assignment[a] != color || assignment[b] != color) continue
             neighbours.getOrPut(a) { mutableListOf() } += b
             neighbours.getOrPut(b) { mutableListOf() } += a

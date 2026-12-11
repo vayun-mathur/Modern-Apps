@@ -7,6 +7,7 @@ import com.vayunmathur.games.pipes.data.CellPos
 import com.vayunmathur.games.pipes.data.CompletedLevelsRepository
 import com.vayunmathur.games.pipes.data.LevelData
 import com.vayunmathur.games.pipes.data.LevelPack
+import com.vayunmathur.games.pipes.data.PipesPrefs
 import com.vayunmathur.games.pipes.data.ProgressRepository
 import com.vayunmathur.games.pipes.domain.BoardEdits
 import com.vayunmathur.games.pipes.domain.BoardState
@@ -15,14 +16,15 @@ import com.vayunmathur.games.pipes.domain.DailyLevels
 import com.vayunmathur.games.pipes.domain.ProgressCodec
 import com.vayunmathur.games.pipes.domain.SavedProgress
 import com.vayunmathur.games.pipes.domain.StrokeRules
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.AchievementsManager
 import com.vayunmathur.library.util.DailyChallengeStore
 import com.vayunmathur.library.util.DailyStreakReporter
-import com.vayunmathur.library.util.DataStoreUtils
 import com.vayunmathur.library.util.LevelStats
 import com.vayunmathur.library.util.LevelStatsRepository
 import com.vayunmathur.library.work.DailyPuzzleReminder
 import com.vayunmathur.library.work.DailyReminderSettings
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -33,6 +35,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.IOException
 
 /** The board position the screens draw; the pure model lives in domain/. */
 typealias PipesGameState = BoardState
@@ -60,28 +63,42 @@ class PipesViewModel(
     application: Application,
 ) : AndroidViewModel(application),
     PipesActions {
+    private val backgroundExceptionHandler =
+        CoroutineExceptionHandler { _, throwable ->
+            Log.error(TAG, "Background Pipes ViewModel task failed", throwable)
+        }
+
     val repository: CompletedLevelsRepository = CompletedLevelsRepository(application)
 
     private val progress = ProgressRepository(application)
 
-    val achievementsManager: AchievementsManager =
+    private val prefs = PipesPrefs(application)
+
+    private val pipesAchievementsManager: PipesAchievementsManager =
         run {
             val json =
-                application.assets
-                    .open("achievements.json")
-                    .bufferedReader()
-                    .use { it.readText() }
-            PipesAchievementsManager(application, json, repository)
+                try {
+                    application.assets
+                        .open("achievements.json")
+                        .bufferedReader()
+                        .use { it.readText() }
+                } catch (e: IOException) {
+                    Log.error(TAG, "Failed to read achievements.json; disabling achievement list", e)
+                    "[]"
+                }
+            PipesAchievementsManager(application, json, repository, viewModelScope)
         }
+
+    val achievementsManager: AchievementsManager = pipesAchievementsManager
+
+    /** Bundled level packs, loaded asynchronously off the main thread. */
+    val packs: StateFlow<List<LevelPack>> = LevelPack.packsFlow
 
     private val _uiState = MutableStateFlow(PipesUiState())
     val uiState: StateFlow<PipesUiState> = _uiState.asStateFlow()
 
-    private val _levelStats =
-        MutableStateFlow<Map<String, LevelStats>>(repository.getLevelStats())
+    private val _levelStats = MutableStateFlow<Map<String, LevelStats>>(emptyMap())
     val levelStats: StateFlow<Map<String, LevelStats>> = _levelStats.asStateFlow()
-
-    private val ds = DataStoreUtils.getInstance(application)
 
     // ---- Daily challenge ----
 
@@ -100,7 +117,7 @@ class PipesViewModel(
     private val _dailyPack = MutableStateFlow<LevelPack?>(null)
     val dailyPack: StateFlow<LevelPack?> = _dailyPack.asStateFlow()
 
-    private val _dailyStats = MutableStateFlow(dailyRepository.getLevelStats())
+    private val _dailyStats = MutableStateFlow<Map<String, LevelStats>>(emptyMap())
     val dailyStats: StateFlow<Map<String, LevelStats>> = _dailyStats.asStateFlow()
 
     val dailyStreak: StateFlow<Long> =
@@ -115,12 +132,13 @@ class PipesViewModel(
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     val colorblind: StateFlow<Boolean> =
-        ds
-            .booleanFlow(KEY_COLORBLIND)
-            .stateIn(viewModelScope, SharingStarted.Eagerly, ds.getBoolean(KEY_COLORBLIND, false))
+        prefs.colorblindFlow
+            .stateIn(viewModelScope, SharingStarted.Eagerly, prefs.getColorblind())
 
     fun setColorblind(value: Boolean) {
-        viewModelScope.launch(Dispatchers.IO) { ds.setBoolean(KEY_COLORBLIND, value) }
+        viewModelScope.launch(Dispatchers.IO + backgroundExceptionHandler) {
+            prefs.setColorblind(value)
+        }
     }
 
     private val reminderSettings = DailyReminderSettings(application, DAILY_KEY_PREFIX)
@@ -134,7 +152,7 @@ class PipesViewModel(
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DailyPuzzleReminder.DEFAULT_MINUTES_OF_DAY)
 
     fun setReminderEnabled(enabled: Boolean) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + backgroundExceptionHandler) {
             reminderSettings.setEnabled(enabled)
             rescheduleReminder(enabled, reminderMinutesOfDay.value)
         }
@@ -144,7 +162,7 @@ class PipesViewModel(
         hour: Int,
         minute: Int,
     ) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + backgroundExceptionHandler) {
             val minutes = (hour * 60 + minute).toLong()
             reminderSettings.setMinutesOfDay(minutes)
             rescheduleReminder(reminderEnabled.value, minutes)
@@ -166,18 +184,28 @@ class PipesViewModel(
     }
 
     init {
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO + backgroundExceptionHandler) {
+            LevelPack.ensureLoaded(application)
+            val loadedStats = repository.getLevelStats()
+            _levelStats.update { current -> loadedStats + current }
+            val loadedDaily = dailyRepository.getLevelStats()
+            _dailyStats.update { current -> loadedDaily + current }
             achievementsManager.checkExistingAchievements()
         }
     }
 
+    override fun onCleared() {
+        super.onCleared()
+        pipesAchievementsManager.shutdown()
+    }
+
     /**
-     * Picks the day's pack off the main thread — deliberately not in `LevelPack.init()`, which runs
-     * synchronously in `onCreate`. Only runs when the player opens the daily; the pack-list card
-     * derives its progress from the level IDs alone.
+     * Picks the day's pack off the main thread. Ensures the bundled packs are loaded first
+     * so opening the daily right after a cold start never races with pack initialization.
      */
     fun refreshDaily() {
-        viewModelScope.launch(Dispatchers.Default) {
+        viewModelScope.launch(Dispatchers.Default + backgroundExceptionHandler) {
+            LevelPack.ensureLoaded(getApplication())
             val today = dailyStore.todayEpochDay()
             if (_dailyDay.value == today && _dailyPack.value != null) return@launch
             _dailyDay.value = today
@@ -219,7 +247,12 @@ class PipesViewModel(
             return
         }
         // Resume where the player left this level (Back, level arrows, process death).
-        val saved = progress.load(levelData.id)?.let { ProgressCodec.decode(it, levelData) }
+        val rawSaved = progress.load(levelData.id)
+        val saved = rawSaved?.let { ProgressCodec.decode(it, levelData) }
+        if (rawSaved != null && saved == null) {
+            Log.status(TAG, "Discarding unreadable saved progress for level ${levelData.id}")
+            progress.clear(levelData.id)
+        }
         _uiState.value =
             PipesUiState(
                 packIndex = packIndex,
@@ -272,9 +305,10 @@ class PipesViewModel(
                 endpointColor to listOf(cell)
             } else {
                 val ownerColor = base.cellOwner[cell] ?: return
-                val idx = base.paths[ownerColor]?.indexOf(cell) ?: -1
+                val ownerPath = base.paths[ownerColor] ?: return
+                val idx = ownerPath.indexOf(cell)
                 if (idx < 0) return
-                ownerColor to base.paths.getValue(ownerColor).take(idx + 1)
+                ownerColor to ownerPath.take(idx + 1)
             }
         _uiState.update {
             it.copy(
@@ -342,7 +376,7 @@ class PipesViewModel(
         if (!counts) return
 
         if (newPath.size >= 2) {
-            viewModelScope.launch(Dispatchers.IO) {
+            viewModelScope.launch(Dispatchers.IO + backgroundExceptionHandler) {
                 repository.incrementTotalPipesPlaced()
                 achievementsManager.onProgressUpdated("pipes_1000", repository.getTotalPipesPlaced())
             }
@@ -370,7 +404,7 @@ class PipesViewModel(
             return
         }
 
-        viewModelScope.launch {
+        viewModelScope.launch(backgroundExceptionHandler) {
             val refreshed =
                 withContext(Dispatchers.IO) {
                     repository.updateBestScore(level.id, moves)
@@ -400,7 +434,7 @@ class PipesViewModel(
         optimalMoves: Int,
     ) {
         val day = _dailyDay.value
-        viewModelScope.launch {
+        viewModelScope.launch(backgroundExceptionHandler) {
             val refreshed =
                 withContext(Dispatchers.IO) {
                     dailyRepository.updateBestScore(levelId, moves)
@@ -429,36 +463,44 @@ class PipesViewModel(
     fun getCurrentMoves(): Int = _uiState.value.history.size
 
     override fun onUndo() {
-        val s = _uiState.value
-        if (s.history.isEmpty() || s.isLevelWon) return
+        var changed = false
         _uiState.update {
-            it.copy(
-                gameState = it.history.last(),
-                history = it.history.dropLast(1),
-                activeColor = null,
-                activePath = emptyList(),
-                preDrawState = null,
-                leftStart = false,
-            )
+            if (it.history.isEmpty() || it.isLevelWon) {
+                it
+            } else {
+                changed = true
+                it.copy(
+                    gameState = it.history.last(),
+                    history = it.history.dropLast(1),
+                    activeColor = null,
+                    activePath = emptyList(),
+                    preDrawState = null,
+                    leftStart = false,
+                )
+            }
         }
-        persistProgress()
+        if (changed) persistProgress()
     }
 
     override fun onRestart() {
-        val s = _uiState.value
-        if (s.history.isEmpty() || s.isLevelWon || s.packIndex == NO_PACK_INDEX) return
+        var changed = false
         _uiState.update {
-            it.copy(
-                gameState = PipesGameState(),
-                history = emptyList(),
-                isLevelWon = false,
-                activeColor = null,
-                activePath = emptyList(),
-                preDrawState = null,
-                leftStart = false,
-            )
+            if (it.history.isEmpty() || it.isLevelWon || it.packIndex == NO_PACK_INDEX) {
+                it
+            } else {
+                changed = true
+                it.copy(
+                    gameState = PipesGameState(),
+                    history = emptyList(),
+                    isLevelWon = false,
+                    activeColor = null,
+                    activePath = emptyList(),
+                    preDrawState = null,
+                    leftStart = false,
+                )
+            }
         }
-        persistProgress()
+        if (changed) persistProgress()
     }
 
     fun dismissAchievementNotification() {
@@ -467,7 +509,9 @@ class PipesViewModel(
 
     /** Shared constants and helpers for PipesViewModel. */
     companion object {
-        const val KEY_COLORBLIND = "pipes_colorblind"
+        private const val TAG = "PipesViewModel"
+
+        const val KEY_COLORBLIND = PipesPrefs.KEY_COLORBLIND
 
         /** Namespace shared by the daily-challenge store and its reminder. */
         const val DAILY_KEY_PREFIX = "pipes_daily"
@@ -478,6 +522,6 @@ class PipesViewModel(
         const val DAILY_PACK_INDEX = -2
 
         /** Sentinel [PipesUiState.packIndex] for "no level loaded". */
-        private const val NO_PACK_INDEX = -1
+        const val NO_PACK_INDEX = -1
     }
 }

@@ -91,41 +91,74 @@ object ProgressCodec {
         level: LevelData,
     ): BoardState? {
         val colors = level.endpoints.map { it.colorIndex }.toSet()
-        val paths =
-            obj.getValue("p").jsonObject.mapKeys { it.key.toInt() }.mapValues { (_, v) ->
-                v.jsonArray.map { it.jsonPrimitive.int }.chunked(2) { (r, c) -> CellPos(r, c) }
-            }
-        for ((color, path) in paths) {
-            if (color !in colors || path.size < 2 || path.any { it !in level.cells }) return null
-            if (path.toSet().size != path.size) return null
-            if (path.zipWithNext().any { (a, b) -> b !in level.adjacency[a].orEmpty() }) return null
-            val foreignDots = level.endpoints.filter { it.colorIndex != color }.flatMap { it.cells }
-            if (path.any { it in foreignDots }) return null
-            // Every step must be one live play could have drawn. Adjacency alone lets a
-            // line corner on a bridge, which StrokeRules forbids (a pipe runs straight
-            // through a crossing): restored unchecked, such a line can join its dots
-            // and fill the board, so the save reads as solved while undrawable.
-            for (i in 1 until path.size) {
-                if (!StrokeRules.isValidStep(level, color, path.subList(0, i), path[i])) return null
-            }
+        val paths = decodePaths(obj.getValue("p").jsonObject) ?: return null
+        val allPathsValid = paths.all { (color, path) -> isValidSavedPath(level, color, path, colors) }
+        if (!allPathsValid || !hasValidCoverage(level, paths)) return null
+        val bridgeOwners = decodeBridgeOwners(obj["o"]?.jsonObject) ?: return null
+        return BoardState(paths, BoardEdits.owners(level, paths, bridgeOwners))
+    }
+
+    private fun decodePaths(pathsObj: JsonObject): Map<Int, List<CellPos>>? {
+        val out = LinkedHashMap<Int, List<CellPos>>(pathsObj.size)
+        for ((key, value) in pathsObj) {
+            val color = key.toIntOrNull() ?: return null
+            val coords = value.jsonArray.map { it.jsonPrimitive.int }
+            if (coords.size % 2 != 0) return null
+            out[color] = coords.chunked(2) { (r, c) -> CellPos(r, c) }
         }
-        // BoardState's invariant is one line per cell outside a bridge (two at a bridge,
-        // the under-pipe owning it). BoardStatus.isSolved trusts that invariant — it only
-        // counts owners and checks each pair is joined — so lines that share a cell would
-        // restore as a board that reads as solved while its pipes overlap.
+        return out
+    }
+
+    private fun isValidSavedPath(
+        level: LevelData,
+        color: Int,
+        path: List<CellPos>,
+        colors: Set<Int>,
+    ): Boolean {
+        if (color !in colors || path.size < 2 || path.any { it !in level.cells }) return false
+        if (path.toSet().size != path.size) return false
+        if (path.zipWithNext().any { (a, b) -> b !in level.adjacency[a].orEmpty() }) return false
+        val foreignDots =
+            level.endpoints
+                .filter { it.colorIndex != color }
+                .flatMap { it.cells }
+                .toSet()
+        if (path.any { it in foreignDots }) return false
+        // Every step must be one live play could have drawn. Adjacency alone lets a
+        // line corner on a bridge, which StrokeRules forbids (a pipe runs straight
+        // through a crossing): restored unchecked, such a line can join its dots
+        // and fill the board, so the save reads as solved while undrawable.
+        return (1 until path.size).all { i ->
+            StrokeRules.isValidStep(level, color, path.subList(0, i), path[i])
+        }
+    }
+
+    // BoardState's invariant is one line per cell outside a bridge (two at a bridge,
+    // the under-pipe owning it). BoardStatus.isSolved trusts that invariant — it only
+    // counts owners and checks each pair is joined — so lines that share a cell would
+    // restore as a board that reads as solved while its pipes overlap.
+    private fun hasValidCoverage(
+        level: LevelData,
+        paths: Map<Int, List<CellPos>>,
+    ): Boolean {
         val coverCounts =
             paths.values
                 .flatten()
                 .groupingBy { it }
                 .eachCount()
-        if (coverCounts.any { (cell, count) -> count > 1 && (cell !in level.bridges || count > 2) }) {
-            return null
+        return coverCounts.none { (cell, count) -> count > 1 && (cell !in level.bridges || count > 2) }
+    }
+
+    private fun decodeBridgeOwners(ownersObj: JsonObject?): Map<CellPos, Int>? {
+        if (ownersObj == null) return emptyMap()
+        val out = LinkedHashMap<CellPos, Int>(ownersObj.size)
+        for ((key, value) in ownersObj) {
+            val parts = key.split(",")
+            if (parts.size != 2) return null
+            val row = parts[0].toIntOrNull() ?: return null
+            val col = parts[1].toIntOrNull() ?: return null
+            out[CellPos(row, col)] = value.jsonPrimitive.int
         }
-        val bridgeOwners =
-            obj["o"]?.jsonObject.orEmpty().entries.associate { (k, v) ->
-                val (r, c) = k.split(",").map { it.toInt() }
-                CellPos(r, c) to v.jsonPrimitive.int
-            }
-        return BoardState(paths, BoardEdits.owners(level, paths, bridgeOwners))
+        return out
     }
 }

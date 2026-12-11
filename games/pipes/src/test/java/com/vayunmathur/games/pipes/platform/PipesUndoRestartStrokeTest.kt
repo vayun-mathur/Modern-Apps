@@ -2,7 +2,6 @@ package com.vayunmathur.games.pipes.platform
 
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
-import com.vayunmathur.games.pipes.data.CellPos
 import com.vayunmathur.games.pipes.data.LevelPack
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -23,15 +22,19 @@ class PipesUndoRestartStrokeTest {
         val level = vm.uiState.value.levelData!!
         val ep = level.endpoints.first()
         val start = ep.cells.first()
-        val neighbor = level.adjacency[start]!!.first { n ->
-            level.endpoints.none { it.colorIndex != ep.colorIndex && n in it.cells }
-        }
+        val neighbor =
+            level.adjacency[start]!!.first { n ->
+                level.endpoints.none { it.colorIndex != ep.colorIndex && n in it.cells }
+            }
 
         // Commit one real move so history is non-empty.
         vm.startDraw(start)
         vm.extendPath(neighbor)
         vm.commitDraw()
-        assertTrue(vm.uiState.value.history.isNotEmpty())
+        assertTrue(
+            vm.uiState.value.history
+                .isNotEmpty(),
+        )
 
         // Start a second stroke (leaving leftStart = true and preDrawState != null), then undo.
         vm.startDraw(start)
@@ -52,6 +55,9 @@ class PipesUndoRestartStrokeTest {
         assertNull(vm.uiState.value.preDrawState)
         assertFalse(vm.uiState.value.leftStart)
         assertNull(vm.uiState.value.activeColor)
-        assertTrue(vm.uiState.value.gameState.paths.isEmpty())
+        assertTrue(
+            vm.uiState.value.gameState.paths
+                .isEmpty(),
+        )
     }
 }

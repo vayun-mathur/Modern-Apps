@@ -2,11 +2,12 @@ package com.vayunmathur.games.pipes.data
 
 import android.content.Context
 import androidx.core.content.edit
+import com.vayunmathur.library.log.Log
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 
 /**
  * Unfinished boards, one encoded string per level id, so Back, the level arrows and
@@ -19,7 +20,13 @@ class ProgressRepository(
 ) {
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    fun load(levelId: String): String? = prefs.getString(key(levelId), null)
+    fun load(levelId: String): String? =
+        try {
+            prefs.getString(key(levelId), null)
+        } catch (e: ClassCastException) {
+            Log.error(TAG, "Corrupt saved progress entry for $levelId; ignoring", e)
+            null
+        }
 
     fun save(
         levelId: String,
@@ -41,10 +48,25 @@ class ProgressRepository(
         }
     }
 
-    private fun recent(): List<String> =
-        runCatching {
-            Json.parseToJsonElement(prefs.getString(ORDER_KEY, null) ?: "[]").jsonArray.map { it.jsonPrimitive.content }
-        }.getOrDefault(emptyList())
+    private fun recent(): List<String> {
+        val raw =
+            try {
+                prefs.getString(ORDER_KEY, null)
+            } catch (e: ClassCastException) {
+                Log.error(TAG, "Corrupt progress recency entry; resetting order", e)
+                return emptyList()
+            } ?: return emptyList()
+        return try {
+            val array = Json.parseToJsonElement(raw) as? JsonArray ?: return emptyList()
+            array.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+        } catch (e: SerializationException) {
+            Log.error(TAG, "Failed to parse progress recency order; resetting order", e)
+            emptyList()
+        } catch (e: IllegalArgumentException) {
+            Log.error(TAG, "Invalid progress recency order; resetting order", e)
+            emptyList()
+        }
+    }
 
     private fun encodeOrder(ids: List<String>) = JsonArray(ids.map { JsonPrimitive(it) }).toString()
 
@@ -52,6 +74,7 @@ class ProgressRepository(
 
     /** Shared constants and helpers for ProgressRepository. */
     companion object {
+        private const val TAG = "ProgressRepository"
         const val PREFS_NAME = "pipes_progress"
         private const val ORDER_KEY = "order"
         private const val MAX_LEVELS = 30

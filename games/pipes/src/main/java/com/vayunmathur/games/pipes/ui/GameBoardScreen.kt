@@ -15,7 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,12 +34,18 @@ import com.vayunmathur.games.pipes.platform.PipesActions
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.ConfirmDialog
+import com.vayunmathur.library.ui.DesktopContentMaxWidth
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.WindowWidthClass
+import com.vayunmathur.library.ui.currentWindowWidthClass
 import com.vayunmathur.library.ui.game.LevelPickerBox
 import com.vayunmathur.library.ui.game.MovesBox
+import com.vayunmathur.library.ui.isCompactHeight
+import com.vayunmathur.library.ui.paneContentMargin
 import com.vayunmathur.library.ui.R as UiR
 
 /**
@@ -55,13 +61,16 @@ fun GameBoardScreen(
     onLevelChange: (Int) -> Unit,
     onBackToPacks: () -> Unit = onBack,
 ) {
-    var showRestartConfirm by remember(state.levelData.id) { mutableStateOf(false) }
+    var showRestartConfirm by rememberSaveable(state.levelData.id) { mutableStateOf(false) }
     if (showRestartConfirm && state.canUndo && !state.isLevelWon) {
         RestartConfirmDialog(
             onConfirm = { actions.onRestart() },
             onDismiss = { showRestartConfirm = false },
         )
     }
+    val widthClass = currentWindowWidthClass()
+    val compactHeight = isCompactHeight()
+    val contentMargin = paneContentMargin()
     AppScaffold(title = "", onNavigateBack = onBack) { innerPadding ->
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             val infoBoxes = @Composable {
@@ -78,47 +87,13 @@ fun GameBoardScreen(
                 )
             }
             val actionButtons = @Composable {
-                if (!state.isLevelWon) {
-                    Button(
-                        onClick = { actions.onUndo() },
-                        enabled = state.canUndo,
-                    ) {
-                        Text(
-                            text = stringResource(UiR.string.undo),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    Button(
-                        onClick = { showRestartConfirm = true },
-                        enabled = state.canUndo,
-                    ) {
-                        Text(
-                            text = stringResource(UiR.string.restart),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                } else if (state.levelIndex < state.maxLevelIndex) {
-                    Button(
-                        onClick = { onLevelChange(state.levelIndex + 1) },
-                    ) {
-                        Text(
-                            text = stringResource(UiR.string.next_level),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                } else {
-                    // Last level of the pack: Undo/Restart are gone, so never leave this row empty.
-                    Button(onClick = onBackToPacks) {
-                        Text(
-                            text = stringResource(R.string.back_to_packs),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
+                GameActionButtons(
+                    state = state,
+                    onUndo = actions::onUndo,
+                    onRequestRestart = { showRestartConfirm = true },
+                    onLevelChange = onLevelChange,
+                    onBackToPacks = onBackToPacks,
+                )
             }
             val status = @Composable { StatusLine(state) }
             val board = @Composable { boardModifier: Modifier ->
@@ -135,56 +110,163 @@ fun GameBoardScreen(
                     modifier = boardModifier,
                 )
             }
-            BoxWithConstraints(modifier = Modifier.fillMaxSize().padding(innerPadding).padding(16.dp)) {
-                if (maxWidth > maxHeight) {
-                    Row(
-                        modifier = Modifier.fillMaxSize(),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(modifier = Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                            board(Modifier.fillMaxSize())
-                        }
-                        Column(
-                            modifier =
-                                Modifier
-                                    .widthIn(max = LANDSCAPE_PANEL_MAX_WIDTH_DP.dp)
-                                    .verticalScroll(rememberScrollState()),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(16.dp),
-                        ) {
-                            infoBoxes()
-                            status()
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { actionButtons() }
-                        }
-                    }
+            BoxWithConstraints(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .padding(horizontal = contentMargin, vertical = 16.dp),
+            ) {
+                val sideBySide =
+                    maxWidth > maxHeight ||
+                        widthClass == WindowWidthClass.Expanded ||
+                        compactHeight
+                val isWidePanel = widthClass == WindowWidthClass.Expanded || maxWidth >= WIDE_LAYOUT_MIN_DP.dp
+                if (sideBySide) {
+                    SideBySideGameLayout(
+                        isWidePanel = isWidePanel,
+                        board = board,
+                        infoBoxes = infoBoxes,
+                        status = status,
+                        actionButtons = actionButtons,
+                    )
                 } else {
-                    Column(
-                        modifier = Modifier.fillMaxSize(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceAround,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            infoBoxes()
-                        }
-                        Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            board(Modifier.fillMaxSize())
-                        }
-                        status()
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceEvenly,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            actionButtons()
-                        }
-                    }
+                    StackedGameLayout(
+                        board = board,
+                        infoBoxes = infoBoxes,
+                        status = status,
+                        actionButtons = actionButtons,
+                    )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun SideBySideGameLayout(
+    isWidePanel: Boolean,
+    board: @Composable (Modifier) -> Unit,
+    infoBoxes: @Composable () -> Unit,
+    status: @Composable () -> Unit,
+    actionButtons: @Composable () -> Unit,
+) {
+    val panelModifier =
+        if (isWidePanel) {
+            Modifier.widthIn(min = WIDE_PANEL_MIN_WIDTH_DP.dp, max = WIDE_PANEL_MAX_WIDTH_DP.dp)
+        } else {
+            Modifier.widthIn(max = LANDSCAPE_PANEL_MAX_WIDTH_DP.dp)
+        }
+    DesktopMaxWidthContainer(
+        maxWidth = GAME_WIDE_MAX_WIDTH_DP.dp,
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            horizontalArrangement = Arrangement.spacedBy(if (isWidePanel) 24.dp else 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(modifier = Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                board(Modifier.fillMaxSize())
+            }
+            Column(
+                modifier = panelModifier.verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                infoBoxes()
+                status()
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { actionButtons() }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StackedGameLayout(
+    board: @Composable (Modifier) -> Unit,
+    infoBoxes: @Composable () -> Unit,
+    status: @Composable () -> Unit,
+    actionButtons: @Composable () -> Unit,
+) {
+    DesktopMaxWidthContainer(
+        maxWidth = DesktopContentMaxWidth,
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceAround,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                infoBoxes()
+            }
+            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                board(Modifier.fillMaxSize())
+            }
+            status()
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                actionButtons()
+            }
+        }
+    }
+}
+
+@Composable
+private fun GameActionButtons(
+    state: GameBoardUiState,
+    onUndo: () -> Unit,
+    onRequestRestart: () -> Unit,
+    onLevelChange: (Int) -> Unit,
+    onBackToPacks: () -> Unit,
+) {
+    if (!state.isLevelWon) {
+        Button(
+            onClick = onUndo,
+            enabled = state.canUndo,
+        ) {
+            Text(
+                text = stringResource(UiR.string.undo),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Button(
+            onClick = onRequestRestart,
+            enabled = state.canUndo,
+        ) {
+            Text(
+                text = stringResource(UiR.string.restart),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    } else if (state.levelIndex < state.maxLevelIndex) {
+        Button(
+            onClick = { onLevelChange(state.levelIndex + 1) },
+        ) {
+            Text(
+                text = stringResource(UiR.string.next_level),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    } else {
+        // Last level of the pack: Undo/Restart are gone, so never leave this row empty.
+        Button(onClick = onBackToPacks) {
+            Text(
+                text = stringResource(R.string.back_to_packs),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -238,3 +320,7 @@ private fun RestartConfirmDialog(
 }
 
 private const val LANDSCAPE_PANEL_MAX_WIDTH_DP = 260
+private const val WIDE_PANEL_MIN_WIDTH_DP = 240
+private const val WIDE_PANEL_MAX_WIDTH_DP = 320
+private const val WIDE_LAYOUT_MIN_DP = 840
+private const val GAME_WIDE_MAX_WIDTH_DP = 1120

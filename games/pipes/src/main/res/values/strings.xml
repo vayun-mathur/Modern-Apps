@@ -38,4 +38,24 @@
     <string name="board_action_finish_pipe">Finish pipe</string>
     <!-- BoardCellSemantics: TalkBack state of every cell while a pipe stroke is being built between Start and Finish. Noun phrase -->
     <string name="board_state_drawing">Pipe in progress</string>
+    <!-- BoardCellSemantics: TalkBack label appending a board feature (bridge or portal) to a cell description -->
+    <string name="board_cell_with_feature"><xliff:g id="cell" example="Row 2, column 3, empty">%1$s</xliff:g>, <xliff:g id="feature" example="bridge">%2$s</xliff:g></string>
+    <!-- BoardCellSemantics: TalkBack feature name for a bridge crossing cell. Noun -->
+    <string name="board_feature_bridge">bridge</string>
+    <!-- BoardCellSemantics: TalkBack feature name for a portal teleport cell. Noun -->
+    <string name="board_feature_portal">portal</string>
+    <!-- PackListScreen: TalkBack label for a pack card's completion counter -->
+    <string name="pack_progress_description"><xliff:g id="completed" example="10">%1$d</xliff:g> of <xliff:g id="total" example="30">%2$d</xliff:g> levels completed</string>
+    <!-- LevelScreen: TalkBack label for an unsolved level card -->
+    <string name="level_card_unsolved">Level <xliff:g id="number" example="1">%1$d</xliff:g></string>
+    <!-- LevelScreen: TalkBack label for a completed level card -->
+    <string name="level_card_completed">Level <xliff:g id="number" example="1">%1$d</xliff:g>, completed</string>
+    <!-- LevelScreen: TalkBack label for a level card solved in optimal moves -->
+    <string name="level_card_optimal">Level <xliff:g id="number" example="1">%1$d</xliff:g>, optimal score</string>
+    <!-- DailyLevelScreen: TalkBack label for an unsolved daily level card -->
+    <string name="daily_level_card_unsolved">Daily level <xliff:g id="number" example="1">%1$d</xliff:g></string>
+    <!-- DailyLevelScreen: TalkBack label for a completed daily level card -->
+    <string name="daily_level_card_completed">Daily level <xliff:g id="number" example="1">%1$d</xliff:g>, completed</string>
+    <!-- DailyLevelScreen: TalkBack label for a daily level card solved in optimal moves -->
+    <string name="daily_level_card_optimal">Daily level <xliff:g id="number" example="1">%1$d</xliff:g>, optimal score</string>
 </resources>

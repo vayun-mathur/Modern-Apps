@@ -148,7 +148,7 @@ fun GameBoard(
 
             for ((colorIndex, path) in displayPaths) {
                 if (path.isEmpty()) continue
-                val color = PIPE_COLORS[colorIndex % PIPE_COLORS.size]
+                val color = PIPE_COLORS[colorIndex.mod(PIPE_COLORS.size)]
 
                 for (i in path.indices) {
                     val cell = path[i]
@@ -199,7 +199,7 @@ fun GameBoard(
                             bridge in path && (owner == null || c != owner)
                         }?.key
                 if (over != null) {
-                    drawBridgeHump(rect, PIPE_COLORS[over % PIPE_COLORS.size])
+                    drawBridgeHump(rect, PIPE_COLORS[over.mod(PIPE_COLORS.size)])
                 }
             }
 
@@ -208,7 +208,7 @@ fun GameBoard(
             }
 
             for (ep in levelData.endpoints) {
-                val color = PIPE_COLORS[ep.colorIndex % PIPE_COLORS.size]
+                val color = PIPE_COLORS[ep.colorIndex.mod(PIPE_COLORS.size)]
                 for (cell in ep.cells) {
                     val rect = cellRects[cell] ?: continue
                     drawEndpointBall(rect, color)

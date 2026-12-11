@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import com.vayunmathur.games.pipes.Route
-import com.vayunmathur.games.pipes.data.LevelPack
 import com.vayunmathur.games.pipes.domain.DailyLevels
 import com.vayunmathur.games.pipes.platform.DailyProgress
 import com.vayunmathur.games.pipes.platform.PackProgress
@@ -17,6 +16,7 @@ fun PackScreen(
     viewModel: PipesViewModel,
     onOpenGameCenter: () -> Unit,
 ) {
+    val packs by viewModel.packs.collectAsState()
     val levelStats by viewModel.levelStats.collectAsState()
     val dailyCompleted by viewModel.dailyCompleted.collectAsState()
     val dailyDay by viewModel.dailyDay.collectAsState()
@@ -30,7 +30,7 @@ fun PackScreen(
                 streak = dailyStreak,
             ),
         packs =
-            LevelPack.packs.map { pack ->
+            packs.map { pack ->
                 PackProgress(
                     name = pack.name,
                     shape = pack.shape,
@@ -45,5 +45,6 @@ fun PackScreen(
         onOpenPack = { backStack.add(Route.LevelSelector(it)) },
         onOpenSettings = { backStack.add(Route.Settings) },
         onOpenGameCenter = onOpenGameCenter,
+        isLoading = packs.isEmpty(),
     )
 }

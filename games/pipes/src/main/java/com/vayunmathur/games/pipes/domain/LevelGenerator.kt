@@ -189,6 +189,7 @@ object LevelGenerator {
         grid: String = "square",
         difficulty: PipesDifficulty = PipesDifficulty.STANDARD,
     ): GeneratedPipesLevel? {
+        if (cells.isEmpty()) return null
         val rows = cells.maxOf { it.row } + 1
         val cols = cells.maxOf { it.col } + 1
         // Anti-greedy gates only apply where the real solver does: square boards. Custom
@@ -202,50 +203,84 @@ object LevelGenerator {
             // first attempt (rejection sampling reaches deep into the attempt range).
             val random = Random(seed * 1_000_003L + attempt)
             val carved = carveCover(cells, adjacency, random, earlyStopProb, difficulty) ?: continue
-            // Difficulty shaping: winding paths (turns) are what make a board fun to trace;
-            // near-straight carves are rejected before paying for the uniqueness proof.
-            if (turnRate(carved) < difficulty.minTurnRate) continue
-            // A carve already breaking the short-pair floor cannot be repaired by splitting
-            // (splitting only ever makes paths shorter); regenerate instead.
-            if (shortPairViolation(carved)) continue
-            // Cheap anti-greedy gate before the uniqueness proof: edge endpoints are what the
-            // greedy edge strategy feeds on, so a mostly-edge carve can never pass below.
-            if (isSquare && interiorEndpointFraction(carved, cells) < difficulty.minInteriorEndpointFraction) continue
+            if (!passesPreSplitGates(carved, cells, isSquare, difficulty)) continue
             val paths = splitUntilUniquelySolvable(carved, cells, maxFlows, adjacency, random) ?: continue
-            val endpoints =
-                paths.mapIndexed { index, path ->
-                    EndpointPair(index, listOf(path.first(), path.last()))
-                }
             val level =
-                LevelData(
+                buildLevelData(
                     id = id,
                     rows = rows,
                     cols = cols,
                     cells = cells,
                     adjacency = adjacency,
                     renderPositions = renderPositions,
-                    endpoints = endpoints,
+                    paths = paths,
                     bridges = bridges,
-                    optimalMoves = endpoints.size,
                     portals = portals,
                     grid = grid,
                 )
             val metrics = metricsOf(paths, level)
-            if (isSquare) {
-                // Acceptance: the finished level must resist the greedy simulator and keep
-                // its interior / decoy structure after splitting, not just in the raw carve.
-                if (metrics.greedyFraction > difficulty.maxGreedyFraction) continue
-                if (metrics.interiorEndpointFraction < difficulty.minInteriorEndpointFraction) continue
-                if (metrics.decoyAdjacencies < difficulty.minDecoyAdjacencies) continue
+            if (passesPostSplitGates(metrics, isSquare, difficulty)) {
+                return GeneratedPipesLevel(level, metrics)
             }
-            return GeneratedPipesLevel(level, metrics)
         }
         return null
     }
 
+    private fun passesPreSplitGates(
+        carved: List<List<CellPos>>,
+        cells: Set<CellPos>,
+        isSquare: Boolean,
+        difficulty: PipesDifficulty,
+    ): Boolean =
+        turnRate(carved) >= difficulty.minTurnRate &&
+            !shortPairViolation(carved) &&
+            (!isSquare || interiorEndpointFraction(carved, cells) >= difficulty.minInteriorEndpointFraction)
+
+    private fun passesPostSplitGates(
+        metrics: PipesLevelMetrics,
+        isSquare: Boolean,
+        difficulty: PipesDifficulty,
+    ): Boolean =
+        !isSquare ||
+            (
+                metrics.greedyFraction <= difficulty.maxGreedyFraction &&
+                    metrics.interiorEndpointFraction >= difficulty.minInteriorEndpointFraction &&
+                    metrics.decoyAdjacencies >= difficulty.minDecoyAdjacencies
+            )
+
+    private fun buildLevelData(
+        id: String,
+        rows: Int,
+        cols: Int,
+        cells: Set<CellPos>,
+        adjacency: Map<CellPos, List<CellPos>>,
+        renderPositions: Map<CellPos, com.vayunmathur.games.pipes.data.RenderPos>?,
+        paths: List<List<CellPos>>,
+        bridges: Set<CellPos>,
+        portals: Map<CellPos, CellPos>,
+        grid: String,
+    ): LevelData {
+        val endpoints =
+            paths.mapIndexed { index, path ->
+                EndpointPair(index, listOf(path.first(), path.last()))
+            }
+        return LevelData(
+            id = id,
+            rows = rows,
+            cols = cols,
+            cells = cells,
+            adjacency = adjacency,
+            renderPositions = renderPositions,
+            endpoints = endpoints,
+            bridges = bridges,
+            optimalMoves = endpoints.size,
+            portals = portals,
+            grid = grid,
+        )
+    }
+
     private fun isEdgeCell(
         cell: CellPos,
-        cells: Set<CellPos>,
         adjacency: Map<CellPos, List<CellPos>>,
     ): Boolean {
         val maxDegree = adjacency.values.maxOfOrNull { it.size } ?: 4
@@ -259,7 +294,7 @@ object LevelGenerator {
         val adjacency = computeAdjacency(cells)
         val ends = paths.flatMap { listOf(it.first(), it.last()) }
         if (ends.isEmpty()) return 0.0
-        return ends.count { !isEdgeCell(it, cells, adjacency) }.toDouble() / ends.size
+        return ends.count { !isEdgeCell(it, adjacency) }.toDouble() / ends.size
     }
 
     private fun decoyAdjacencies(
@@ -442,7 +477,7 @@ object LevelGenerator {
             // before declaring the whole carve a failure.
             for (retry in 0 until 8) {
                 val remaining = unmarked.toMutableSet()
-                val start = pickStart(remaining, adjacency, random, cells, difficulty)
+                val start = pickStart(remaining, adjacency, random, difficulty)
                 val path = mutableListOf(start)
                 remaining.remove(start)
 
@@ -458,7 +493,6 @@ object LevelGenerator {
                                         current,
                                         path,
                                         completedCells,
-                                        cells,
                                         adjacency,
                                         random,
                                         difficulty,
@@ -502,34 +536,38 @@ object LevelGenerator {
         current: CellPos,
         path: List<CellPos>,
         completedCells: Set<CellPos>,
-        cells: Set<CellPos>,
         adjacency: Map<CellPos, List<CellPos>>,
         random: Random,
         difficulty: PipesDifficulty,
     ): Double {
         var score = random.nextDouble()
-        if (difficulty.edgeAvoidance == 0.0 &&
-            difficulty.awayFromStartWeight == 0.0 &&
-            difficulty.interfaceWeight == 0.0
-        ) {
-            return score
-        }
-        if (isEdgeCell(candidate, cells, adjacency)) score -= difficulty.edgeAvoidance
+        if (!hasWeightedCarve(difficulty)) return score
+        if (isEdgeCell(candidate, adjacency)) score -= difficulty.edgeAvoidance
         val start = path.first()
         val awayNow = kotlin.math.abs(current.row - start.row) + kotlin.math.abs(current.col - start.col)
         val awayNext = kotlin.math.abs(candidate.row - start.row) + kotlin.math.abs(candidate.col - start.col)
         if (awayNext > awayNow) score += difficulty.awayFromStartWeight
         if ((adjacency[candidate] ?: emptyList()).any { it in completedCells }) score += difficulty.interfaceWeight
-        val rows = path.map { it.row }
-        val cols = path.map { it.col }
-        if (candidate.row < (rows.minOrNull() ?: candidate.row) ||
-            candidate.row > (rows.maxOrNull() ?: candidate.row) ||
-            candidate.col < (cols.minOrNull() ?: candidate.col) ||
-            candidate.col > (cols.maxOrNull() ?: candidate.col)
-        ) {
-            score += 0.5
-        }
+        if (expandsBoundingBox(candidate, path)) score += 0.5
         return score
+    }
+
+    private fun hasWeightedCarve(difficulty: PipesDifficulty): Boolean =
+        difficulty.edgeAvoidance != 0.0 ||
+            difficulty.awayFromStartWeight != 0.0 ||
+            difficulty.interfaceWeight != 0.0
+
+    private fun expandsBoundingBox(
+        candidate: CellPos,
+        path: List<CellPos>,
+    ): Boolean {
+        val minRow = path.minOfOrNull { it.row } ?: candidate.row
+        val maxRow = path.maxOfOrNull { it.row } ?: candidate.row
+        val minCol = path.minOfOrNull { it.col } ?: candidate.col
+        val maxCol = path.maxOfOrNull { it.col } ?: candidate.col
+        val outsideRow = candidate.row < minRow || candidate.row > maxRow
+        val outsideCol = candidate.col < minCol || candidate.col > maxCol
+        return outsideRow || outsideCol
     }
 
     /** Prefers a start whose removal keeps the rest connected, so a flow never strands a region. */
@@ -537,7 +575,6 @@ object LevelGenerator {
         unmarked: Set<CellPos>,
         adjacency: Map<CellPos, List<CellPos>>,
         random: Random,
-        cells: Set<CellPos> = unmarked,
         difficulty: PipesDifficulty = PipesDifficulty.CASUAL,
     ): CellPos {
         val candidates =
@@ -545,7 +582,7 @@ object LevelGenerator {
                 .sortedWith(compareBy({ it.row }, { it.col }))
                 .map { cell ->
                     var score = random.nextDouble()
-                    if (difficulty.edgeAvoidance > 0.0 && !isEdgeCell(cell, cells, adjacency)) {
+                    if (difficulty.edgeAvoidance > 0.0 && !isEdgeCell(cell, adjacency)) {
                         score += difficulty.edgeAvoidance
                     }
                     cell to score

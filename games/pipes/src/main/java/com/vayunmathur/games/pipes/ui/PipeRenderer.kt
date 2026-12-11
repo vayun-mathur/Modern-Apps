@@ -212,8 +212,8 @@ fun DrawScope.drawColorLabel(
     center: Offset = cellRect.center,
     textScale: Float = 0.5f,
 ) {
-    val letter = ('A' + (colorIndex % 26)).toString()
-    val onColor = PIPE_COLORS[colorIndex % PIPE_COLORS.size]
+    val letter = ('A' + colorIndex.mod(26)).toString()
+    val onColor = PIPE_COLORS[colorIndex.mod(PIPE_COLORS.size)]
     // Pick black/white text for contrast against the flow color.
     val luminance = 0.299f * onColor.red + 0.587f * onColor.green + 0.114f * onColor.blue
     val textColor = if (luminance > 0.6f) android.graphics.Color.BLACK else android.graphics.Color.WHITE

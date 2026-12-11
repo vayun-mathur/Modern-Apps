@@ -5,7 +5,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import com.vayunmathur.games.pipes.Route
-import com.vayunmathur.games.pipes.data.LevelPack
 import com.vayunmathur.games.pipes.domain.BoardStatus
 import com.vayunmathur.games.pipes.platform.GameBoardUiState
 import com.vayunmathur.games.pipes.platform.PipesGameState
@@ -22,6 +21,7 @@ fun GameScreen(
     packIndex: Int,
     levelIndex: Int,
 ) {
+    val packs by viewModel.packs.collectAsState()
     val uiState by viewModel.uiState.collectAsState()
     val packStats by viewModel.levelStats.collectAsState()
     val dailyStats by viewModel.dailyStats.collectAsState()
@@ -30,7 +30,7 @@ fun GameScreen(
     val isDaily = packIndex == PipesViewModel.DAILY_PACK_INDEX
     // A restored back stack can carry a pack index this build no longer
     // has; treat it like a not-yet-loaded pack instead of crashing.
-    val levels = if (isDaily) dailyPack?.levels else LevelPack.packs.getOrNull(packIndex)?.levels
+    val levels = if (isDaily) dailyPack?.levels else packs.getOrNull(packIndex)?.levels
     val levelStats = if (isDaily) dailyStats else packStats
     LaunchedEffect(isDaily) { if (isDaily) viewModel.refreshDaily() }
     LaunchedEffect(packIndex, levelIndex, levels) { viewModel.loadLevel(packIndex, levelIndex) }
@@ -39,16 +39,20 @@ fun GameScreen(
         AppScaffold(
             title = "",
             onNavigateBack = { backStack.pop() },
-            isRefreshing = isDaily && dailyPack == null,
+            isRefreshing = (isDaily && dailyPack == null) || (!isDaily && packs.isEmpty()),
+            refreshEnabled = false,
         ) {}
         return
     }
-    val isReady = uiState.packIndex == packIndex && uiState.levelIndex == levelIndex && uiState.levelData != null
-    val currentLevelStats = levelStats[levelData.id]
+    val activeLevelData =
+        uiState.levelData.takeIf { uiState.packIndex == packIndex && uiState.levelIndex == levelIndex }
+    val isReady = activeLevelData != null
+    val resolvedLevelData = activeLevelData ?: levelData
+    val currentLevelStats = levelStats[resolvedLevelData.id]
     GameBoardScreen(
         state =
             GameBoardUiState(
-                levelData = if (isReady) uiState.levelData!! else levelData,
+                levelData = resolvedLevelData,
                 levelIndex = levelIndex,
                 maxLevelIndex = levels.lastIndex,
                 gameState = if (isReady) uiState.gameState else PipesGameState(),
@@ -71,7 +75,7 @@ fun GameScreen(
                     isReady &&
                         !uiState.isLevelWon &&
                         uiState.activeColor == null &&
-                        BoardStatus.needsFill(levelData, uiState.gameState),
+                        BoardStatus.needsFill(resolvedLevelData, uiState.gameState),
             ),
         actions = viewModel,
         onBack = { backStack.pop() },
