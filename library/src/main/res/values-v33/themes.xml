@@ -15,7 +15,11 @@
          suppress anything on current Android). The background is the window background, so the
          first app frame continues from the splash with no colour jump. -->
     <style name="Theme.General.Base" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowSoftInputMode">stateUnchanged</item>
+        <!-- adjustNothing keeps ViewRootImpl from auto-resolving adjustUnspecified to adjustPan
+             on pure-Compose windows (which have no View scroll containers) and panning the root
+             view on top of Compose's own WindowInsets.ime padding. WindowInsets.Type.ime() and
+             WindowInsetsAnimation still dispatch normally on API 30+ (minSdk is 31). -->
+        <item name="android:windowSoftInputMode">stateUnchanged|adjustNothing</item>
         <item name="android:windowSplashScreenBackground">?android:attr/colorBackground</item>
         <item name="android:windowSplashScreenIconBackgroundColor">@android:color/transparent</item>
         <item name="android:windowSplashScreenAnimationDuration">0</item>
