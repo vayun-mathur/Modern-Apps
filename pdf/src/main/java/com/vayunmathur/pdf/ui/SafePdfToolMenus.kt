@@ -6,8 +6,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.library.ui.DropdownMenu
 import com.vayunmathur.library.ui.DropdownMenuItem
@@ -28,10 +31,16 @@ internal fun MarkupMenuButton(
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        IconButton({ expanded = true }) {
+        IconButton(
+            onClick = { expanded = true },
+            modifier = Modifier.semantics { selected = active },
+        ) {
             markup.icon()(
-                if (active) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.onSurfaceVariant,
+                if (active) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
             )
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
@@ -39,12 +48,18 @@ internal fun MarkupMenuButton(
                 DropdownMenuItem(
                     leadingIcon = {
                         kind.icon()(
-                            if (active && kind == markup) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                            if (active && kind == markup) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
                         )
                     },
                     text = { Text(kind.label(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    onClick = { expanded = false; onMarkup(kind) },
+                    onClick = {
+                        expanded = false
+                        onMarkup(kind)
+                    },
                 )
             }
         }
@@ -61,10 +76,16 @@ internal fun ShapeMenuButton(
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        IconButton({ expanded = true }) {
+        IconButton(
+            onClick = { expanded = true },
+            modifier = Modifier.semantics { selected = active },
+        ) {
             shape.icon()(
-                if (active) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.onSurfaceVariant,
+                if (active) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
             )
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
@@ -72,12 +93,18 @@ internal fun ShapeMenuButton(
                 DropdownMenuItem(
                     leadingIcon = {
                         kind.icon()(
-                            if (active && kind == shape) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                            if (active && kind == shape) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
                         )
                     },
                     text = { Text(kind.label(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    onClick = { expanded = false; onShape(kind) },
+                    onClick = {
+                        expanded = false
+                        onShape(kind)
+                    },
                 )
             }
         }
@@ -91,19 +118,39 @@ internal fun LinesMenuButton(
     tool: EditTool,
     onTool: (EditTool) -> Unit,
 ) {
-    val lineTools = listOf(
-        Triple<EditTool, @Composable (Color) -> Unit, Int>(EditTool.LINE, { t -> IconLine(tint = t) }, R.string.tool_line),
-        Triple<EditTool, @Composable (Color) -> Unit, Int>(EditTool.POLYLINE, { t -> IconPolyline(tint = t) }, R.string.tool_polyline),
-        Triple<EditTool, @Composable (Color) -> Unit, Int>(EditTool.BEZIER, { t -> IconBezier(tint = t) }, R.string.tool_bezier),
-    )
+    val lineTools =
+        listOf(
+            Triple<EditTool, @Composable (Color) -> Unit, Int>(
+                EditTool.LINE,
+                { t -> IconLine(tint = t) },
+                R.string.tool_line,
+            ),
+            Triple<EditTool, @Composable (Color) -> Unit, Int>(
+                EditTool.POLYLINE,
+                { t -> IconPolyline(tint = t) },
+                R.string.tool_polyline,
+            ),
+            Triple<EditTool, @Composable (Color) -> Unit, Int>(
+                EditTool.BEZIER,
+                { t -> IconBezier(tint = t) },
+                R.string.tool_bezier,
+            ),
+        )
     val active = tool == EditTool.LINE || tool == EditTool.POLYLINE || tool == EditTool.BEZIER
-    val currentIcon: @Composable (Color) -> Unit = lineTools.firstOrNull { it.first == tool }?.second ?: { t -> IconLine(tint = t) }
+    val currentIcon: @Composable (Color) -> Unit =
+        lineTools.firstOrNull { it.first == tool }?.second ?: { t -> IconLine(tint = t) }
     var expanded by remember { mutableStateOf(false) }
     Box {
-        IconButton({ expanded = true }) {
+        IconButton(
+            onClick = { expanded = true },
+            modifier = Modifier.semantics { selected = active },
+        ) {
             currentIcon(
-                if (active) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.onSurfaceVariant,
+                if (active) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
             )
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
@@ -111,29 +158,41 @@ internal fun LinesMenuButton(
                 DropdownMenuItem(
                     leadingIcon = {
                         icon(
-                            if (tool == t) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                            if (tool == t) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
                         )
                     },
                     text = { Text(stringResource(labelRes), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    onClick = { expanded = false; onTool(t) },
+                    onClick = {
+                        expanded = false
+                        onTool(t)
+                    },
                 )
             }
         }
     }
 }
 
-/** Single toolbar icon button with selected-state tint. */
+/** Single toolbar icon button with selected-state tint and accessibility selection state. */
 @Composable
 internal fun ToolButton(
     icon: @Composable (tint: Color) -> Unit,
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    IconButton(onClick) {
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier.semantics { this.selected = selected },
+    ) {
         icon(
-            if (selected) MaterialTheme.colorScheme.primary
-            else MaterialTheme.colorScheme.onSurfaceVariant,
+            if (selected) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
         )
     }
 }

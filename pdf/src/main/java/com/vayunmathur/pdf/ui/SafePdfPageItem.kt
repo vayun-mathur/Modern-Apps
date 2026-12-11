@@ -113,7 +113,7 @@ internal fun SafePdfPageItem(
     ) { cw, ch, scale ->
         // Non-null inside the overlay slot: SafePdfPageCanvas only invokes it once the page
         // has been decoded.
-        val decoded = current!!
+        val decoded = current ?: return@SafePdfPageCanvas
 
         fun toPage(o: Offset) = Offset(o.x / scale, (ch - o.y) / scale)
 

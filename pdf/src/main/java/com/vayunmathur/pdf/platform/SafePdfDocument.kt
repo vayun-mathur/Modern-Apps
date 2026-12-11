@@ -350,6 +350,9 @@ class SafePdfDocument private constructor(
         /** Chunk size of the spool copy used when no descriptor is available. */
         private const val READ_CHUNK_BYTES = 64 * 1024
 
+        /** Disk-safety ceiling when spooling a descriptor-less stream into cacheDir. */
+        private const val MAX_SPOOL_BYTES = 512L * 1024 * 1024
+
         // Negative results of PdfNative.openDocumentFd (see fdopen.rs).
         private const val FD_NEEDS_PASSWORD = -1L
         private const val FD_NOT_PDF = -3L
@@ -379,41 +382,56 @@ class SafePdfDocument private constructor(
          * Preferred path: the provider's own descriptor. Where a provider
          * offers none, the stream is spooled to a cache file in
          * [READ_CHUNK_BYTES] chunks — memory stays O(chunk) at any file
-         * size — and that file's descriptor is used. There is deliberately
-         * no size cap: no path here materialises the file in the heap.
+         * size — and that file's descriptor is used. Direct descriptor opens
+         * have no size cap; the fallback cache spool caps disk growth at
+         * [MAX_SPOOL_BYTES].
          */
         internal fun acquireDocumentFd(context: Context, uri: Uri): DocumentFd? {
             runCatching {
                 context.contentResolver.openFileDescriptor(uri, "r")?.let { return DocumentFd(it, null) }
+            }.onFailure { err ->
+                if (err is CancellationException) throw err
             }
             return runCatching {
-                val spool = File.createTempFile("pdf-open-", ".pdf", context.cacheDir)
-                try {
-                    val copied = context.contentResolver.openInputStream(uri)?.use { input ->
-                        FileOutputStream(spool).use { out ->
-                            val chunk = ByteArray(READ_CHUNK_BYTES)
-                            while (true) {
-                                val n = input.read(chunk)
-                                if (n < 0) break
-                                out.write(chunk, 0, n)
-                            }
-                        }
-                        true
-                    } ?: false
-                    if (!copied) {
-                        runCatching { spool.delete() }
-                        return null
-                    }
-                    DocumentFd(
-                        ParcelFileDescriptor.open(spool, ParcelFileDescriptor.MODE_READ_ONLY),
-                        spool,
-                    )
-                } catch (t: Throwable) {
-                    runCatching { spool.delete() }
-                    throw t
-                }
+                spoolStreamToDocumentFd(context, uri)
+            }.onFailure { err ->
+                if (err is CancellationException) throw err
+                Log.status(TAG, "Failed to acquire descriptor for $uri", err)
             }.getOrNull()
         }
+
+        private fun spoolStreamToDocumentFd(context: Context, uri: Uri): DocumentFd? {
+            val spool = File.createTempFile("pdf-open-", ".pdf", context.cacheDir)
+            var handedOff = false
+            try {
+                val copied = copyUriToSpool(context, uri, spool)
+                if (!copied) return null
+                val pfd = ParcelFileDescriptor.open(spool, ParcelFileDescriptor.MODE_READ_ONLY)
+                handedOff = true
+                return DocumentFd(pfd, spool)
+            } finally {
+                if (!handedOff) runCatching { spool.delete() }
+            }
+        }
+
+        private fun copyUriToSpool(context: Context, uri: Uri, spool: File): Boolean =
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                FileOutputStream(spool).use { out ->
+                    val chunk = ByteArray(READ_CHUNK_BYTES)
+                    var total = 0L
+                    while (true) {
+                        val n = input.read(chunk)
+                        if (n < 0) break
+                        total += n
+                        if (total > MAX_SPOOL_BYTES) {
+                            Log.status(TAG, "Spool stream exceeded $MAX_SPOOL_BYTES bytes for $uri")
+                            return@use false
+                        }
+                        out.write(chunk, 0, n)
+                    }
+                    true
+                }
+            } ?: false
 
         /**
          * Open [uri] and classify the outcome from that one descriptor open:

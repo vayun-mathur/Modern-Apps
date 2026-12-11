@@ -33,6 +33,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ocr.OcrEngine
@@ -187,11 +190,18 @@ internal fun SafePdfPageViewer(
                     text = stringResource(R.string.loading),
                     modifier = Modifier.align(Alignment.Center),
                 )
-                is LoadState.Error -> ErrorState(
-                    title = stringResource(
-                        if (loadState.notPdf) R.string.safe_pdf_not_a_pdf else R.string.safe_pdf_error,
-                    ),
-                )
+                is LoadState.Error -> Box(
+                    Modifier
+                        .fillMaxSize()
+                        .semantics { liveRegion = LiveRegionMode.Polite },
+                ) {
+                    ErrorState(
+                        title =
+                            stringResource(
+                                if (loadState.notPdf) R.string.safe_pdf_not_a_pdf else R.string.safe_pdf_error,
+                            ),
+                    )
+                }
                 is LoadState.Loaded -> Column(Modifier.fillMaxWidth()) {
                     val composed = window
                     if (!composed.isEmpty()) {

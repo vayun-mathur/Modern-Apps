@@ -98,4 +98,44 @@
     <string name="tool_line">Line</string>
     <string name="tool_polyline">Polyline</string>
     <string name="tool_bezier">Bézier curve</string>
+
+    <!-- Accessibility & error feedback -->
+    <string name="case_sensitive_search">Case-sensitive search</string>
+    <string name="previous_match">Previous match</string>
+    <string name="next_match">Next match</string>
+    <string name="no_matches">No matches</string>
+    <string name="search_match_position">Match <xliff:g id="current" example="1">%1$d</xliff:g> of <xliff:g id="total" example="5">%2$d</xliff:g></string>
+    <string name="page_indicator">Page <xliff:g id="current" example="1">%1$d</xliff:g> of <xliff:g id="total" example="10">%2$d</xliff:g></string>
+    <string name="enter_edit_mode">Edit PDF</string>
+    <string name="exit_edit_mode">Exit edit mode</string>
+    <string name="apply_redactions">Apply redactions</string>
+    <string name="discard_drawing">Discard drawing</string>
+    <string name="finish_drawing">Finish drawing</string>
+    <string name="color_orange">Orange</string>
+    <string name="color_yellow">Yellow</string>
+    <string name="color_cyan">Cyan</string>
+    <string name="color_indigo">Indigo</string>
+    <string name="color_purple">Purple</string>
+    <string name="color_magenta">Magenta</string>
+    <string name="color_black">Black</string>
+    <string name="color_gray">Gray</string>
+    <string name="color_white">White</string>
+    <string name="scan_options">Scan options</string>
+    <string name="capture_photo">Take photo</string>
+    <string name="capture_add_page">Capture new page</string>
+    <string name="captured_page_number">Captured page <xliff:g id="number" example="1">%1$d</xliff:g></string>
+    <string name="camera_error">Camera unavailable</string>
+    <string name="capture_error">Couldn\'t capture photo</string>
+    <string name="crop_load_error">Couldn\'t load image</string>
+    <string name="crop_corner_top_left">Top-left crop handle</string>
+    <string name="crop_corner_top_right">Top-right crop handle</string>
+    <string name="crop_corner_bottom_right">Bottom-right crop handle</string>
+    <string name="crop_corner_bottom_left">Bottom-left crop handle</string>
+    <string name="append_page_menu">Add PDF or image</string>
+    <string name="remove_page_number">Remove page <xliff:g id="number" example="1">%1$d</xliff:g></string>
+    <string name="append_pdf_error">Couldn\'t append PDF</string>
+    <string name="append_image_error">Couldn\'t append image</string>
+    <string name="image_stamp_error">Couldn\'t add image</string>
+    <string name="open_link">Open link <xliff:g id="url" example="https://example.com">%1$s</xliff:g></string>
+    <string name="go_to_page">Go to page <xliff:g id="number" example="1">%1$d</xliff:g></string>
 </resources>

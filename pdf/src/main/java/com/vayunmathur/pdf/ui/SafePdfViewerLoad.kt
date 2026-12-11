@@ -11,11 +11,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import com.vayunmathur.library.ocr.OcrEngine
 import com.vayunmathur.pdf.platform.PdfStateStore
 import com.vayunmathur.pdf.platform.SafeOutlineItem
 import com.vayunmathur.pdf.platform.SafePdfDocument
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 
 /** Document load outputs owned by the screen's load effect. */
 internal class SafePdfDocumentBundle(
@@ -38,7 +43,7 @@ internal fun rememberSafePdfDocument(
     state: SafePdfViewerState,
     onBack: () -> Unit,
 ): SafePdfDocumentBundle {
-    // Password handling for encrypted PDFs.
+    // Password handling for encrypted PDFs — intentionally kept in memory only (never SavedState).
     var password by remember(uri) { mutableStateOf<String?>(null) }
     var passwordAttempt by remember(uri) { mutableIntStateOf(0) }
     var needsPassword by remember(uri) { mutableStateOf(false) }
@@ -48,23 +53,25 @@ internal fun rememberSafePdfDocument(
         value = LoadState.Loading
         // One descriptor open classifies opened / encrypted / failed; a
         // failed open never re-reads the file to ask about encryption.
-        value = when (val outcome = SafePdfDocument.openOutcome(context, uri, password)) {
-            is SafePdfDocument.OpenOutcome.Opened -> {
-                needsPassword = false
-                LoadState.Loaded(outcome.document)
+        value =
+            when (val outcome = SafePdfDocument.openOutcome(context, uri, password)) {
+                is SafePdfDocument.OpenOutcome.Opened -> {
+                    needsPassword = false
+                    LoadState.Loaded(outcome.document)
+                }
+                is SafePdfDocument.OpenOutcome.NeedsPassword -> {
+                    needsPassword = true
+                    pwError = outcome.rejected
+                    LoadState.Loading
+                }
+                is SafePdfDocument.OpenOutcome.Failed -> LoadState.Error(notPdf = outcome.notPdf)
             }
-            is SafePdfDocument.OpenOutcome.NeedsPassword -> {
-                needsPassword = true
-                pwError = outcome.rejected
-                LoadState.Loading
-            }
-            is SafePdfDocument.OpenOutcome.Failed -> LoadState.Error(notPdf = outcome.notPdf)
-        }
     }
     val document = (loadState as? LoadState.Loaded)?.document
     DisposableEffect(document) { onDispose { document?.close() } }
 
     if (needsPassword) {
+        // Deliberately remember (never rememberSaveable): never persist PDF passwords.
         var pwInput by remember { mutableStateOf("") }
         SafePdfPasswordPrompt(
             pwInput = pwInput,
@@ -100,7 +107,11 @@ internal fun rememberSafePdfDocument(
     var redactionsProbed by remember(document) { mutableStateOf(false) }
     LaunchedEffect(state.editMode) { if (state.editMode) redactionsProbed = true }
     val hasRedactions by produceState(
-        false, redactionsProbed, state.undoStack.size, state.redoStack.size, state.pageMgrVersion,
+        false,
+        redactionsProbed,
+        state.undoStack.size,
+        state.redoStack.size,
+        state.pageMgrVersion,
     ) {
         if (redactionsProbed) value = document?.hasRedactions() ?: false
     }
@@ -129,26 +140,36 @@ internal fun SafePdfScreenEffects(
             return@LaunchedEffect
         }
         delay(250)
-        state.matches = doc.search(state.query, state.caseSensitive).map { m ->
-            m.page to androidx.compose.ui.geometry.Rect(m.x0, m.y0, m.x1, m.y1)
-        }
-        state.matchIndex = 0
+        val results =
+            doc.search(state.query, state.caseSensitive).map { m ->
+                m.page to androidx.compose.ui.geometry.Rect(m.x0, m.y0, m.x1, m.y1)
+            }
+        state.matches = results
+        state.matchIndex =
+            if (results.isEmpty()) 0 else state.matchIndex.coerceIn(0, results.lastIndex)
     }
 
     LaunchedEffect(state.matchIndex, state.matches) {
-        state.matches.getOrNull(state.matchIndex)?.let { scroll.scrollToPage(it.first, zoom.zoom) }
-    }
-
-    // Restore last-read page, then persist the current page as it changes.
-    LaunchedEffect(document) {
-        if (document != null) {
-            val p = PdfStateStore.restoreSafePage(context, uri)
-            if (p > 0) runCatching { scroll.scrollToPage(p, zoom.zoom) }
+        val target = state.matches.getOrNull(state.matchIndex)
+        if (target != null) {
+            scroll.scrollToPage(target.first, zoom.zoom)
         }
     }
-    LaunchedEffect(document) {
+
+    // Restore last-read page off-main once viewport geometry is ready, then persist changes.
+    // Waiting for scroll.isReady() prevents a pre-layout restore from silently no-oping
+    // and prevents an immediate page-0 emission from overwriting the saved page.
+    LaunchedEffect(document, uri) {
         if (document == null) return@LaunchedEffect
-        androidx.compose.runtime.snapshotFlow { scroll.currentPage() }
-            .collect { PdfStateStore.saveSafePage(context, uri, it) }
+        val savedPage = withContext(Dispatchers.IO) { PdfStateStore.restoreSafePage(context, uri) }
+        snapshotFlow { scroll.isReady() }.first { it }
+        if (savedPage > 0) {
+            scroll.scrollToPage(savedPage, zoom.zoom)
+        }
+        snapshotFlow { scroll.currentPage() }
+            .distinctUntilChanged()
+            .collect { page ->
+                withContext(Dispatchers.IO) { PdfStateStore.saveSafePage(context, uri, page) }
+            }
     }
 }

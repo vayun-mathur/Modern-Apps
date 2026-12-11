@@ -11,9 +11,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -22,8 +26,8 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.TextField
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.pdf.R
+import com.vayunmathur.library.ui.R as UiR
 
 /** Password gate for encrypted PDFs. */
 @Composable
@@ -43,17 +47,24 @@ internal fun SafePdfPasswordPrompt(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                if (pwError) Text(stringResource(R.string.incorrect_password), color = MaterialTheme.colorScheme.error)
+                if (pwError) {
+                    Text(
+                        text = stringResource(R.string.incorrect_password),
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
+                    )
+                }
                 TextField(
                     value = pwInput,
                     onValueChange = onPwInput,
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Password,
-                        imeAction = ImeAction.Done,
-                    ),
+                    keyboardOptions =
+                        KeyboardOptions(
+                            keyboardType = KeyboardType.Password,
+                            imeAction = ImeAction.Done,
+                        ),
                     keyboardActions = KeyboardActions(onDone = { if (canOpen) onOpen() }),
                     placeholder = { Text(stringResource(R.string.password)) },
                 )
@@ -76,7 +87,7 @@ internal fun SafePdfPendingDialogs(
     launchers: SafePdfLauncherSet,
 ) {
     state.pendingNote?.let { (page, pt) ->
-        var noteText by remember(page, pt) { mutableStateOf("") }
+        var noteText by rememberSaveable(page, pt.x, pt.y) { mutableStateOf("") }
         val trimmed = noteText.trim()
         com.vayunmathur.library.ui.AlertDialog(
             onDismissRequest = { state.pendingNote = null },
@@ -103,7 +114,7 @@ internal fun SafePdfPendingDialogs(
     }
 
     state.pendingCallout?.let { (page, a, b) ->
-        var calloutText by remember(page, a, b) { mutableStateOf("") }
+        var calloutText by rememberSaveable(page, a.x, a.y, b.x, b.y) { mutableStateOf("") }
         val trimmed = calloutText.trim()
         val submitCallout = {
             if (trimmed.isNotEmpty()) state.createCallout(document, page, a, b, trimmed)
@@ -147,6 +158,7 @@ internal fun SafePdfPendingDialogs(
     }
 
     if (state.showEncrypt) {
+        // Deliberately remember (never rememberSaveable): never persist PDF passwords.
         var pw by remember { mutableStateOf("") }
         val canSave = pw.isNotEmpty()
         val submitEncrypt = {
@@ -167,10 +179,11 @@ internal fun SafePdfPendingDialogs(
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Password,
-                            imeAction = ImeAction.Done,
-                        ),
+                        keyboardOptions =
+                            KeyboardOptions(
+                                keyboardType = KeyboardType.Password,
+                                imeAction = ImeAction.Done,
+                            ),
                         keyboardActions = KeyboardActions(onDone = { submitEncrypt() }),
                         placeholder = { Text(stringResource(R.string.password)) },
                     )

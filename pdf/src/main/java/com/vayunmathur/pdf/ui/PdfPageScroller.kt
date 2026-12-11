@@ -3,6 +3,7 @@ package com.vayunmathur.pdf.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -20,11 +21,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.FadeVisibility
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.pdf.R
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.roundToInt
@@ -73,6 +78,7 @@ internal fun PdfPageScroller(
         } else {
             scroll.currentPage() + 1
         }
+    val pageDesc = stringResource(R.string.page_indicator, currentPage, pageCount)
 
     Box(
         Modifier
@@ -87,11 +93,12 @@ internal fun PdfPageScroller(
                     .offset { IntOffset(0, thumbOffsetPx.roundToInt()) },
         ) {
             Box(
-                contentAlignment = Alignment.Center,
+                contentAlignment = Alignment.CenterEnd,
                 modifier =
                     Modifier
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                         .padding(end = 8.dp)
-                        .background(Color(0xCC000000), MaterialTheme.shapes.large)
+                        .semantics { contentDescription = pageDesc }
                         .pointerInput(scroll, pageCount) {
                             try {
                                 detectVerticalDragGestures(
@@ -108,15 +115,22 @@ internal fun PdfPageScroller(
                             } finally {
                                 dragging = false
                             }
-                        }.padding(horizontal = 12.dp, vertical = 6.dp)
-                        .onSizeChanged { thumbHeightPx = it.height },
+                        }.onSizeChanged { thumbHeightPx = it.height },
             ) {
-                Text(
-                    text = "$currentPage / $pageCount",
-                    color = Color.White,
-                    style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1,
-                )
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier =
+                        Modifier
+                            .background(Color(0xCC000000), MaterialTheme.shapes.large)
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                ) {
+                    Text(
+                        text = "$currentPage / $pageCount",
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                    )
+                }
             }
         }
     }

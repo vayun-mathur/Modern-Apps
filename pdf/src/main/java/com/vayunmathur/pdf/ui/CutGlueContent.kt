@@ -20,6 +20,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Alignment
@@ -29,11 +30,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.DropdownMenu
 import com.vayunmathur.library.ui.DropdownMenuItem
 import com.vayunmathur.library.ui.EmptyState
@@ -49,6 +53,7 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Motion
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.adaptiveGridCells
+import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.library.ui.itemMotion
 import com.vayunmathur.library.ui.rememberReorderableLazyGridState
 import com.vayunmathur.library.ui.reorderGridDragHandle
@@ -79,7 +84,9 @@ fun CutGlueContent(
      */
     initialPages: Map<Long, SafePdfPage> = emptyMap(),
 ) {
-    var menuOpen by remember { mutableStateOf(false) }
+    var menuOpen by rememberSaveable { mutableStateOf(false) }
+    val expanded = isExpandedWidth()
+    val appendMenuDesc = stringResource(R.string.append_page_menu)
 
     // Rendered pages cached by stable page key. Appends/reorders/removes then
     // reuse already-rendered pages instead of re-rendering every visible
@@ -87,9 +94,10 @@ fun CutGlueContent(
     val pageCache = remember { mutableStateMapOf<Long, SafePdfPage>().apply { putAll(initialPages) } }
 
     val gridState = rememberLazyGridState()
-    val reorderState = rememberReorderableLazyGridState(gridState) { from, to ->
-        if (from.index < pageKeys.size && to.index < pageKeys.size) onMove(from.index, to.index)
-    }
+    val reorderState =
+        rememberReorderableLazyGridState(gridState) { from, to ->
+            if (from.index < pageKeys.size && to.index < pageKeys.size) onMove(from.index, to.index)
+        }
 
     AppScaffold(
         title = stringResource(R.string.cut_glue),
@@ -101,7 +109,10 @@ fun CutGlueContent(
         },
         floatingActionButton = {
             Box {
-                FloatingActionButton(onClick = { menuOpen = true }) { IconAdd() }
+                FloatingActionButton(
+                    onClick = { menuOpen = true },
+                    modifier = Modifier.semantics { contentDescription = appendMenuDesc },
+                ) { IconAdd() }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     DropdownMenuItem(
                         leadingIcon = { IconImage() },
@@ -112,7 +123,10 @@ fun CutGlueContent(
                                 overflow = TextOverflow.Ellipsis,
                             )
                         },
-                        onClick = { menuOpen = false; onAppendImage() },
+                        onClick = {
+                            menuOpen = false
+                            onAppendImage()
+                        },
                     )
                     DropdownMenuItem(
                         leadingIcon = { IconShapeRectOutline() },
@@ -123,7 +137,10 @@ fun CutGlueContent(
                                 overflow = TextOverflow.Ellipsis,
                             )
                         },
-                        onClick = { menuOpen = false; onAppendPdf() },
+                        onClick = {
+                            menuOpen = false
+                            onAppendPdf()
+                        },
                     )
                 }
             }
@@ -131,29 +148,36 @@ fun CutGlueContent(
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
             if (pageKeys.isEmpty()) {
-                EmptyState(title = stringResource(R.string.tap_to_append_a_pdf_or_image))
+                DesktopMaxWidthContainer(contentAlignment = Alignment.Center) {
+                    EmptyState(title = stringResource(R.string.tap_to_append_a_pdf_or_image))
+                }
             } else {
                 LazyVerticalGrid(
-                    columns = adaptiveGridCells(100.dp),
+                    columns = adaptiveGridCells(if (expanded) 150.dp else 100.dp),
                     state = gridState,
-                    contentPadding = PaddingValues(start = 8.dp, top = 8.dp, end = 8.dp, bottom = 88.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    contentPadding =
+                        PaddingValues(
+                            start = if (expanded) 16.dp else 8.dp,
+                            top = if (expanded) 16.dp else 8.dp,
+                            end = if (expanded) 16.dp else 8.dp,
+                            bottom = 88.dp,
+                        ),
+                    horizontalArrangement = Arrangement.spacedBy(if (expanded) 12.dp else 6.dp),
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     items(pageKeys, key = { it }) { key ->
                         val index = pageKeys.indexOf(key)
                         val motion = itemMotion(Motion.reorder())
-                        // The page being dragged follows the finger, so it cannot also be placed by
-                        // the grid's own animation; the rest slide aside on the reorder spec.
-                        val itemModifier = if (reorderState.draggingKey == key) {
-                            Modifier.zIndex(1f).graphicsLayer {
-                                val translation = reorderState.draggingItemTranslation
-                                translationX = translation.x
-                                translationY = translation.y
+                        val itemModifier =
+                            if (reorderState.draggingKey == key) {
+                                Modifier.zIndex(1f).graphicsLayer {
+                                    val translation = reorderState.draggingItemTranslation
+                                    translationX = translation.x
+                                    translationY = translation.y
+                                }
+                            } else {
+                                motion
                             }
-                        } else {
-                            motion
-                        }
                         ComposePageThumb(
                             renderPage = renderPage,
                             pageKey = key,
@@ -165,11 +189,12 @@ fun CutGlueContent(
                                     onDelete(index)
                                 }
                             },
-                            modifier = itemModifier.reorderGridDragHandle(
-                                reorderState = reorderState,
-                                key = key,
-                                itemCount = pageKeys.size,
-                            ),
+                            modifier =
+                                itemModifier.reorderGridDragHandle(
+                                    reorderState = reorderState,
+                                    key = key,
+                                    itemCount = pageKeys.size,
+                                ),
                         )
                     }
                 }
@@ -187,10 +212,12 @@ private fun ComposePageThumb(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // Render each page once and cache it by its stable key. Reorders and appends
-    // then reuse the cached render instead of re-rendering every visible thumb.
+    val removePageDesc = stringResource(R.string.remove_page_number, (index + 1).coerceAtLeast(1))
     val page by produceState<SafePdfPage?>(cache[pageKey], pageKey) {
-        cache[pageKey]?.let { value = it; return@produceState }
+        cache[pageKey]?.let {
+            value = it
+            return@produceState
+        }
         if (index >= 0) {
             val rendered = renderPage(index)
             if (rendered != null) cache[pageKey] = rendered
@@ -216,10 +243,6 @@ private fun ComposePageThumb(
                 Text(stringResource(R.string.loading), modifier = Modifier.align(Alignment.Center))
             } else {
                 Canvas(Modifier.fillMaxSize()) {
-                    // drawSafePage only drains its save/saveLayer levels on the normal path, so
-                    // a throwing primitive would leave them open and corrupt the sibling
-                    // thumbnails drawn after this one. Anchor on the entry count and restore to
-                    // it either way, as SafePdfPageCanvas does for the reader.
                     val base = drawContext.canvas.nativeCanvas.saveCount
                     try {
                         drawSafePage(current)
@@ -233,9 +256,11 @@ private fun ComposePageThumb(
         }
         IconButton(
             onClick = onDelete,
-            modifier = Modifier.align(Alignment.TopEnd)
-                .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
+            modifier =
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape)
+                    .semantics { contentDescription = removePageDesc },
         ) { IconDelete(tint = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
-

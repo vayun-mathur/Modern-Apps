@@ -16,6 +16,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.log.Log
@@ -72,7 +75,11 @@ fun SafePdfPageCanvas(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.align(Alignment.Center).padding(16.dp),
+                    modifier =
+                        Modifier
+                            .align(Alignment.Center)
+                            .padding(16.dp)
+                            .semantics { liveRegion = LiveRegionMode.Polite },
                 )
             } else {
                 Text(stringResource(R.string.loading), modifier = Modifier.align(Alignment.Center))
