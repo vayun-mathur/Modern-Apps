@@ -19,7 +19,11 @@ import kotlinx.coroutines.flow.update
 internal fun SolitaireViewModel.draggedCards(sourceId: String): List<Card> {
     val state = uiStateInternal.value
     return when {
-        sourceId == "waste" -> state.klondike?.waste?.lastOrNull()?.let { listOf(it) } ?: emptyList()
+        sourceId == "waste" ->
+            state.klondike
+                ?.waste
+                ?.lastOrNull()
+                ?.let { listOf(it) } ?: emptyList()
         // Only Klondike lets a card come back down off a foundation.
         sourceId.startsWith(FOUNDATION_PREFIX) && state.gameMode == GameMode.KLONDIKE ->
             klondikeFoundationTop(state, sourceId)?.let { listOf(it) } ?: emptyList()
@@ -29,17 +33,32 @@ internal fun SolitaireViewModel.draggedCards(sourceId: String): List<Card> {
     }
 }
 
-private fun klondikeFoundationTop(state: SolitaireUiState, sourceId: String): Card? {
+private fun klondikeFoundationTop(
+    state: SolitaireUiState,
+    sourceId: String,
+): Card? {
     val fi = sourceId.removePrefix(FOUNDATION_PREFIX).toIntOrNull() ?: return null
-    return state.klondike?.foundations?.getOrNull(fi)?.lastOrNull()
+    return state.klondike
+        ?.foundations
+        ?.getOrNull(fi)
+        ?.lastOrNull()
 }
 
-private fun freeCellDragCards(state: SolitaireUiState, sourceId: String): List<Card> {
+private fun freeCellDragCards(
+    state: SolitaireUiState,
+    sourceId: String,
+): List<Card> {
     val ci = sourceId.removePrefix("freecell_").toIntOrNull() ?: return emptyList()
-    return state.freeCell?.freeCells?.getOrNull(ci)?.let { listOf(it) } ?: emptyList()
+    return state.freeCell
+        ?.freeCells
+        ?.getOrNull(ci)
+        ?.let { listOf(it) } ?: emptyList()
 }
 
-private fun tableauDragCards(state: SolitaireUiState, sourceId: String): List<Card> {
+private fun tableauDragCards(
+    state: SolitaireUiState,
+    sourceId: String,
+): List<Card> {
     val parts = sourceId.removePrefix("tableau_").split("_")
     val col = parts.getOrNull(0)?.toIntOrNull() ?: return emptyList()
     val idx = parts.getOrNull(1)?.toIntOrNull() ?: return emptyList()
@@ -47,12 +66,24 @@ private fun tableauDragCards(state: SolitaireUiState, sourceId: String): List<Ca
     return if (idx in faceUp.indices) faceUp.subList(idx, faceUp.size) else emptyList()
 }
 
-private fun tableauFaceUp(state: SolitaireUiState, col: Int): List<Card>? = when (state.gameMode) {
-    GameMode.KLONDIKE -> state.klondike?.tableauPiles?.getOrNull(col)?.faceUp
-    GameMode.SPIDER -> state.spider?.tableauPiles?.getOrNull(col)?.faceUp
-    GameMode.FREECELL -> state.freeCell?.tableauPiles?.getOrNull(col)
-    else -> null
-}
+private fun tableauFaceUp(
+    state: SolitaireUiState,
+    col: Int,
+): List<Card>? =
+    when (state.gameMode) {
+        GameMode.KLONDIKE ->
+            state.klondike
+                ?.tableauPiles
+                ?.getOrNull(col)
+                ?.faceUp
+        GameMode.SPIDER ->
+            state.spider
+                ?.tableauPiles
+                ?.getOrNull(col)
+                ?.faceUp
+        GameMode.FREECELL -> state.freeCell?.tableauPiles?.getOrNull(col)
+        else -> null
+    }
 
 /** A foundation only ever accepts a drag that carries the single top card. */
 internal fun SolitaireViewModel.isSingleCardDrag(sourceId: String): Boolean = draggedCards(sourceId).size == 1
@@ -90,14 +121,18 @@ internal fun SolitaireViewModel.tryMoveByDragImpl(
  * candidates in order lets [tryMoveByDrag] fall through to the first that accepts the
  * move instead of silently discarding it (issue #628).
  */
-internal fun SolitaireViewModel.candidateDropTargets(dropOffset: Offset, cardSize: IntSize): List<String> {
+internal fun SolitaireViewModel.candidateDropTargets(
+    dropOffset: Offset,
+    cardSize: IntSize,
+): List<String> {
     if (cardSize.width > 0 && cardSize.height > 0) {
         val w = cardSize.width.toFloat()
         val h = cardSize.height.toFloat()
         val cardRect = Rect(dropOffset.x - w / 2f, dropOffset.y - h / 2f, dropOffset.x + w / 2f, dropOffset.y + h / 2f)
-        val overlapping = dropTargets
-            .mapNotNull { (id, rect) -> overlapArea(cardRect, rect).takeIf { it > 0f }?.let { id to it } }
-            .sortedByDescending { it.second }
+        val overlapping =
+            dropTargets
+                .mapNotNull { (id, rect) -> overlapArea(cardRect, rect).takeIf { it > 0f }?.let { id to it } }
+                .sortedByDescending { it.second }
         if (overlapping.isNotEmpty()) return overlapping.map { it.first }
     }
     // Fallback for a zero-size card: any rect containing the centre point.
@@ -118,7 +153,11 @@ internal fun SolitaireViewModel.autoMoveImpl(sourceId: String) {
  * Starts a drag from [sourceId], deriving the carried cards from current state.
  * Returns false (and starts nothing) when that source holds no card.
  */
-internal fun SolitaireViewModel.startDragImpl(sourceId: String, startPos: Offset, cardSize: IntSize): Boolean {
+internal fun SolitaireViewModel.startDragImpl(
+    sourceId: String,
+    startPos: Offset,
+    cardSize: IntSize,
+): Boolean {
     val range = sourceRange(sourceId)
     // Cards still in the air cannot be picked up: the hand would grab cards the
     // player cannot see where they are drawn. Other flights keep flying.
@@ -126,15 +165,16 @@ internal fun SolitaireViewModel.startDragImpl(sourceId: String, startPos: Offset
         dragInfoInternal.value = null
         return false
     }
-    dragInfoInternal.value = DragInfo(
-        cards = range.cards,
-        sourceId = sourceId,
-        offset = startPos,
-        startPos = startPos,
-        cardSize = cardSize,
-        pileId = range.pileId,
-        startIndex = range.start,
-    )
+    dragInfoInternal.value =
+        DragInfo(
+            cards = range.cards,
+            sourceId = sourceId,
+            offset = startPos,
+            startPos = startPos,
+            cardSize = cardSize,
+            pileId = range.pileId,
+            startIndex = range.start,
+        )
     return true
 }
 
@@ -148,7 +188,10 @@ internal fun SolitaireViewModel.updateDragImpl(offset: Offset) {
  * Either way the stack is handed from the drag to a flight in the same update, so the cards
  * are hidden in their pile until that flight lands and reappear there exactly once.
  */
-internal fun SolitaireViewModel.endDragImpl(dropOffset: Offset, cardSize: IntSize) {
+internal fun SolitaireViewModel.endDragImpl(
+    dropOffset: Offset,
+    cardSize: IntSize,
+) {
     val info = dragInfoInternal.value ?: return
     // Use the cardSize recorded at drag start (finger owns that card), with the
     // current drop size as fallback so call sites lacking a size still resolve.
@@ -196,4 +239,16 @@ internal fun SolitaireViewModel.cancelDragImpl() {
 private fun SolitaireViewModel.returnCarriedCards(info: DragInfo) {
     if (sourceRange(info.sourceId) != info.range) return
     launchReturnFlight(info.range, info.offset, info.startPos, info.cardSize)
+}
+
+internal fun overlapArea(
+    a: Rect,
+    b: Rect,
+): Float {
+    val left = maxOf(a.left, b.left)
+    val right = minOf(a.right, b.right)
+    val top = maxOf(a.top, b.top)
+    val bottom = minOf(a.bottom, b.bottom)
+    if (left >= right || top >= bottom) return 0f
+    return (right - left) * (bottom - top)
 }

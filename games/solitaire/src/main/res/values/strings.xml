@@ -92,4 +92,25 @@
     <string name="suit_diamonds">Diamonds</string>
     <string name="suit_spades">Spades</string>
     <string name="suit_clubs">Clubs</string>
+
+    <!-- KlondikeBoard / PyramidBoard: Spoken label of the face-down stock pile showing cards remaining. Noun phrase -->
+    <plurals name="stock_cards_left">
+        <item quantity="one">Stock, <xliff:g id="count" example="1">%1$d</xliff:g> card left</item>
+        <item quantity="other">Stock, <xliff:g id="count" example="24">%1$d</xliff:g> cards left</item>
+    </plurals>
+    <!-- KlondikeBoard / PyramidBoard: Spoken label when stock is empty and cannot be recycled. Noun phrase -->
+    <string name="stock_empty">Empty stock</string>
+    <!-- KlondikeBoard / PyramidBoard: Spoken label for an empty waste pile. Noun phrase -->
+    <string name="waste_empty">Empty waste pile</string>
+    <!-- SpiderBoard: Spoken label of the Spider stock deal stack showing deals remaining. Noun phrase -->
+    <plurals name="spider_stock_deals_left">
+        <item quantity="one">Deal from stock, <xliff:g id="count" example="1">%1$d</xliff:g> deal left</item>
+        <item quantity="other">Deal from stock, <xliff:g id="count" example="5">%1$d</xliff:g> deals left</item>
+    </plurals>
+    <!-- FoundationSlot: Spoken label for an empty suit foundation slot. %1$s = suit name. Noun phrase -->
+    <string name="foundation_empty_suit">Empty <xliff:g id="suit" example="Hearts">%1$s</xliff:g> foundation</string>
+    <!-- FreeCellSlot: Spoken label for an empty free cell slot. %1$d = 1-based slot number. Noun phrase -->
+    <string name="freecell_empty">Empty free cell <xliff:g id="number" example="1">%1$d</xliff:g></string>
+    <!-- TableauColumn / FreeCellTableauColumn: Spoken label for an empty tableau column. %1$d = 1-based column number. Noun phrase -->
+    <string name="tableau_empty">Empty column <xliff:g id="number" example="1">%1$d</xliff:g></string>
 </resources>

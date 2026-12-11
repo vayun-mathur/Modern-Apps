@@ -14,30 +14,43 @@ import kotlinx.coroutines.flow.update
 
 fun SolitaireViewModel.newFreeCellGame() = newFreeCellGameImpl()
 
-fun SolitaireViewModel.freeCellMoveToFreeCell(fromColumn: Int, cellIndex: Int) =
-    freeCellMoveToFreeCellImpl(fromColumn, cellIndex)
+fun SolitaireViewModel.freeCellMoveToFreeCell(
+    fromColumn: Int,
+    cellIndex: Int,
+) = freeCellMoveToFreeCellImpl(fromColumn, cellIndex)
 
-fun SolitaireViewModel.freeCellMoveFromFreeCell(cellIndex: Int, toColumn: Int) =
-    freeCellMoveFromFreeCellImpl(cellIndex, toColumn)
+fun SolitaireViewModel.freeCellMoveFromFreeCell(
+    cellIndex: Int,
+    toColumn: Int,
+) = freeCellMoveFromFreeCellImpl(cellIndex, toColumn)
 
-fun SolitaireViewModel.freeCellMoveFreeCellToFoundation(cellIndex: Int, foundationIndex: Int) =
-    freeCellMoveFreeCellToFoundationImpl(cellIndex, foundationIndex)
+fun SolitaireViewModel.freeCellMoveFreeCellToFoundation(
+    cellIndex: Int,
+    foundationIndex: Int,
+) = freeCellMoveFreeCellToFoundationImpl(cellIndex, foundationIndex)
 
-fun SolitaireViewModel.freeCellMoveTableauToFoundation(fromColumn: Int, foundationIndex: Int) =
-    freeCellMoveTableauToFoundationImpl(fromColumn, foundationIndex)
+fun SolitaireViewModel.freeCellMoveTableauToFoundation(
+    fromColumn: Int,
+    foundationIndex: Int,
+) = freeCellMoveTableauToFoundationImpl(fromColumn, foundationIndex)
 
-fun SolitaireViewModel.freeCellMoveTableauToTableau(fromColumn: Int, cardIndex: Int, toColumn: Int) =
-    freeCellMoveTableauToTableauImpl(fromColumn, cardIndex, toColumn)
+fun SolitaireViewModel.freeCellMoveTableauToTableau(
+    fromColumn: Int,
+    cardIndex: Int,
+    toColumn: Int,
+) = freeCellMoveTableauToTableauImpl(fromColumn, cardIndex, toColumn)
 
 /** A new game on a solver-proven deal (see SolitaireDealSource). */
 internal fun SolitaireViewModel.newFreeCellGameImpl() = startNewDeal(GameMode.FREECELL, GameConfig())
 
-internal fun SolitaireViewModel.freeCellMoveToFreeCellImpl(fromColumn: Int, cellIndex: Int) {
+internal fun SolitaireViewModel.freeCellMoveToFreeCellImpl(
+    fromColumn: Int,
+    cellIndex: Int,
+) {
     val state = uiStateInternal.value.freeCell ?: return
-    if (state.isWon) return
+    if (state.isWon || fromColumn !in state.tableauPiles.indices || cellIndex !in state.freeCells.indices) return
     val pile = state.tableauPiles[fromColumn]
-    if (pile.isEmpty()) return
-    if (state.freeCells[cellIndex] != null) return
+    if (pile.isEmpty() || state.freeCells[cellIndex] != null) return
     saveHistory()
     val card = pile.last()
     val newPiles = state.tableauPiles.toMutableList()
@@ -45,17 +58,23 @@ internal fun SolitaireViewModel.freeCellMoveToFreeCellImpl(fromColumn: Int, cell
     val newCells = state.freeCells.toMutableList()
     newCells[cellIndex] = card
     uiStateInternal.update {
-        it.copy(freeCell = state.copy(
-            tableauPiles = newPiles,
-            freeCells = newCells,
-            moveCount = state.moveCount + 1
-        ))
+        it.copy(
+            freeCell =
+                state.copy(
+                    tableauPiles = newPiles,
+                    freeCells = newCells,
+                    moveCount = state.moveCount + 1,
+                ),
+        )
     }
 }
 
-internal fun SolitaireViewModel.freeCellMoveFromFreeCellImpl(cellIndex: Int, toColumn: Int) {
+internal fun SolitaireViewModel.freeCellMoveFromFreeCellImpl(
+    cellIndex: Int,
+    toColumn: Int,
+) {
     val state = uiStateInternal.value.freeCell ?: return
-    if (state.isWon) return
+    if (state.isWon || cellIndex !in state.freeCells.indices || toColumn !in state.tableauPiles.indices) return
     val card = state.freeCells[cellIndex] ?: return
     val pile = state.tableauPiles[toColumn]
     if (!canPlaceOnFreeCellTableau(card, pile)) return
@@ -65,17 +84,23 @@ internal fun SolitaireViewModel.freeCellMoveFromFreeCellImpl(cellIndex: Int, toC
     val newCells = state.freeCells.toMutableList()
     newCells[cellIndex] = null
     uiStateInternal.update {
-        it.copy(freeCell = state.copy(
-            tableauPiles = newPiles,
-            freeCells = newCells,
-            moveCount = state.moveCount + 1
-        ))
+        it.copy(
+            freeCell =
+                state.copy(
+                    tableauPiles = newPiles,
+                    freeCells = newCells,
+                    moveCount = state.moveCount + 1,
+                ),
+        )
     }
 }
 
-internal fun SolitaireViewModel.freeCellMoveFreeCellToFoundationImpl(cellIndex: Int, foundationIndex: Int) {
+internal fun SolitaireViewModel.freeCellMoveFreeCellToFoundationImpl(
+    cellIndex: Int,
+    foundationIndex: Int,
+) {
     val state = uiStateInternal.value.freeCell ?: return
-    if (state.isWon) return
+    if (state.isWon || cellIndex !in state.freeCells.indices || foundationIndex !in state.foundations.indices) return
     val card = state.freeCells[cellIndex] ?: return
     if (!canPlaceOnFoundation(card, state.foundations[foundationIndex], foundationIndex)) return
     saveHistory()
@@ -84,18 +109,28 @@ internal fun SolitaireViewModel.freeCellMoveFreeCellToFoundationImpl(cellIndex: 
     val newFoundations = state.foundations.toMutableList()
     newFoundations[foundationIndex] = newFoundations[foundationIndex] + card
     uiStateInternal.update {
-        it.copy(freeCell = state.copy(
-            freeCells = newCells,
-            foundations = newFoundations,
-            moveCount = state.moveCount + 1
-        ))
+        it.copy(
+            freeCell =
+                state.copy(
+                    freeCells = newCells,
+                    foundations = newFoundations,
+                    moveCount = state.moveCount + 1,
+                ),
+        )
     }
     checkFreeCellWin()
 }
 
-internal fun SolitaireViewModel.freeCellMoveTableauToFoundationImpl(fromColumn: Int, foundationIndex: Int) {
+internal fun SolitaireViewModel.freeCellMoveTableauToFoundationImpl(
+    fromColumn: Int,
+    foundationIndex: Int,
+) {
     val state = uiStateInternal.value.freeCell ?: return
-    if (state.isWon) return
+    val invalidIndex =
+        state.isWon ||
+            fromColumn !in state.tableauPiles.indices ||
+            foundationIndex !in state.foundations.indices
+    if (invalidIndex) return
     val pile = state.tableauPiles[fromColumn]
     if (pile.isEmpty()) return
     val card = pile.last()
@@ -106,43 +141,69 @@ internal fun SolitaireViewModel.freeCellMoveTableauToFoundationImpl(fromColumn: 
     val newFoundations = state.foundations.toMutableList()
     newFoundations[foundationIndex] = newFoundations[foundationIndex] + card
     uiStateInternal.update {
-        it.copy(freeCell = state.copy(
-            tableauPiles = newPiles,
-            foundations = newFoundations,
-            moveCount = state.moveCount + 1
-        ))
+        it.copy(
+            freeCell =
+                state.copy(
+                    tableauPiles = newPiles,
+                    foundations = newFoundations,
+                    moveCount = state.moveCount + 1,
+                ),
+        )
     }
     checkFreeCellWin()
 }
 
-internal fun SolitaireViewModel.freeCellMoveTableauToTableauImpl(fromColumn: Int, cardIndex: Int, toColumn: Int) {
+internal fun SolitaireViewModel.freeCellMoveTableauToTableauImpl(
+    fromColumn: Int,
+    cardIndex: Int,
+    toColumn: Int,
+) {
     val state = uiStateInternal.value.freeCell ?: return
-    if (state.isWon || fromColumn == toColumn) return
-    if (fromColumn !in state.tableauPiles.indices || toColumn !in state.tableauPiles.indices) return
+    val invalidColumn =
+        state.isWon ||
+            fromColumn == toColumn ||
+            fromColumn !in state.tableauPiles.indices ||
+            toColumn !in state.tableauPiles.indices
+    if (invalidColumn) return
     val fromPile = state.tableauPiles[fromColumn]
-    if (cardIndex < 0 || cardIndex >= fromPile.size) return
+    if (cardIndex !in fromPile.indices) return
     val movingCards = fromPile.subList(cardIndex, fromPile.size)
-    if (!isFreeCellSequence(movingCards)) return
     val toPile = state.tableauPiles[toColumn]
-    if (movingCards.size > 1 && movingCards.size > freeCellMaxMove(state, fromColumn, toColumn)) return
-    if (!canPlaceOnFreeCellTableau(movingCards.first(), toPile)) return
+    if (!canMoveFreeCellRun(state, movingCards, fromColumn, toColumn, toPile)) return
     saveHistory()
     val newPiles = state.tableauPiles.toMutableList()
     newPiles[fromColumn] = fromPile.subList(0, cardIndex)
     newPiles[toColumn] = toPile + movingCards
     uiStateInternal.update {
-        it.copy(freeCell = state.copy(
-            tableauPiles = newPiles,
-            moveCount = state.moveCount + 1
-        ))
+        it.copy(
+            freeCell =
+                state.copy(
+                    tableauPiles = newPiles,
+                    moveCount = state.moveCount + 1,
+                ),
+        )
     }
+}
+
+private fun SolitaireViewModel.canMoveFreeCellRun(
+    state: FreeCellState,
+    movingCards: List<Card>,
+    fromColumn: Int,
+    toColumn: Int,
+    toPile: List<Card>,
+): Boolean {
+    if (!isFreeCellSequence(movingCards)) return false
+    if (movingCards.size > 1 && movingCards.size > freeCellMaxMove(state, fromColumn, toColumn)) return false
+    return canPlaceOnFreeCellTableau(movingCards.first(), toPile)
 }
 
 internal fun SolitaireViewModel.isFreeCellSequence(cards: List<Card>): Boolean =
     cards.zipWithNext().all { (a, b) -> a.alternatesColorWith(b) && a.isOneHigherThan(b) }
 
-internal fun SolitaireViewModel.canPlaceOnFreeCellTableau(card: Card, pile: List<Card>): Boolean =
-    pile.isEmpty() || (card.alternatesColorWith(pile.last()) && pile.last().isOneHigherThan(card))
+internal fun SolitaireViewModel.canPlaceOnFreeCellTableau(
+    card: Card,
+    pile: List<Card>,
+): Boolean = pile.isEmpty() || (card.alternatesColorWith(pile.last()) && pile.last().isOneHigherThan(card))
 
 internal fun SolitaireViewModel.checkFreeCellWin() {
     val state = uiStateInternal.value.freeCell ?: return
@@ -152,47 +213,69 @@ internal fun SolitaireViewModel.checkFreeCellWin() {
     }
 }
 
-internal fun SolitaireViewModel.handleFreeCellDropImpl(sourceId: String, targetId: String) {
+internal fun SolitaireViewModel.handleFreeCellDropImpl(
+    sourceId: String,
+    targetId: String,
+) {
     when {
         targetId.startsWith("freecell_") -> {
-            val ci = targetId.removePrefix("freecell_").toInt()
-            // A free cell holds one card, so only a single-card drag may land
-            // here; otherwise a stack drag would move the pile's top card,
-            // which the player never grabbed.
-            if (isSingleCardDrag(sourceId) && sourceId.startsWith("tableau_")) {
-                val col = sourceId.removePrefix("tableau_").substringBefore("_").toInt()
-                freeCellMoveToFreeCell(col, ci)
-            }
+            val ci = targetId.removePrefix("freecell_").toIntOrNull() ?: return
+            dropOntoFreeCell(sourceId, ci)
         }
         targetId.startsWith("foundation_") -> {
-            val fi = targetId.removePrefix("foundation_").toInt()
-            if (isSingleCardDrag(sourceId)) {
-                when {
-                    sourceId.startsWith("freecell_") -> {
-                        val ci = sourceId.removePrefix("freecell_").toInt()
-                        freeCellMoveFreeCellToFoundation(ci, fi)
-                    }
-                    sourceId.startsWith("tableau_") -> {
-                        val col = sourceId.removePrefix("tableau_").substringBefore("_").toInt()
-                        freeCellMoveTableauToFoundation(col, fi)
-                    }
-                }
-            }
+            val fi = targetId.removePrefix("foundation_").toIntOrNull() ?: return
+            dropOntoFreeCellFoundation(sourceId, fi)
         }
         targetId.startsWith("tableau_") -> {
-            val toCol = targetId.removePrefix("tableau_").toInt()
-            when {
-                sourceId.startsWith("freecell_") -> {
-                    val ci = sourceId.removePrefix("freecell_").toInt()
-                    freeCellMoveFromFreeCell(ci, toCol)
-                }
-                sourceId.startsWith("tableau_") -> {
-                    val parts = sourceId.removePrefix("tableau_").split("_")
-                    val fromCol = parts[0].toInt()
-                    val cardIdx = parts.getOrNull(1)?.toInt() ?: return
-                    freeCellMoveTableauToTableau(fromCol, cardIdx, toCol)
-                }
-            }
+            val toCol = targetId.removePrefix("tableau_").toIntOrNull() ?: return
+            dropOntoFreeCellTableau(sourceId, toCol)
+        }
+    }
+}
+
+private fun SolitaireViewModel.dropOntoFreeCell(
+    sourceId: String,
+    cellIndex: Int,
+) {
+    // A free cell holds one card, so only a single-card drag may land
+    // here; otherwise a stack drag would move the pile's top card,
+    // which the player never grabbed.
+    if (!isSingleCardDrag(sourceId) || !sourceId.startsWith("tableau_")) return
+    val col = sourceId.removePrefix("tableau_").substringBefore("_").toIntOrNull() ?: return
+    freeCellMoveToFreeCell(col, cellIndex)
+}
+
+private fun SolitaireViewModel.dropOntoFreeCellFoundation(
+    sourceId: String,
+    foundationIndex: Int,
+) {
+    if (!isSingleCardDrag(sourceId)) return
+    when {
+        sourceId.startsWith("freecell_") -> {
+            val ci = sourceId.removePrefix("freecell_").toIntOrNull() ?: return
+            freeCellMoveFreeCellToFoundation(ci, foundationIndex)
+        }
+        sourceId.startsWith("tableau_") -> {
+            val col = sourceId.removePrefix("tableau_").substringBefore("_").toIntOrNull() ?: return
+            freeCellMoveTableauToFoundation(col, foundationIndex)
+        }
+    }
+}
+
+private fun SolitaireViewModel.dropOntoFreeCellTableau(
+    sourceId: String,
+    toCol: Int,
+) {
+    when {
+        sourceId.startsWith("freecell_") -> {
+            val ci = sourceId.removePrefix("freecell_").toIntOrNull() ?: return
+            freeCellMoveFromFreeCell(ci, toCol)
+        }
+        sourceId.startsWith("tableau_") -> {
+            val parts = sourceId.removePrefix("tableau_").split("_")
+            val fromCol = parts.getOrNull(0)?.toIntOrNull() ?: return
+            val cardIdx = parts.getOrNull(1)?.toIntOrNull() ?: return
+            freeCellMoveTableauToTableau(fromCol, cardIdx, toCol)
         }
     }
 }
@@ -215,17 +298,23 @@ internal fun SolitaireViewModel.resolveFreeCellAutoMoveTarget(sourceId: String):
     val origin = freeCellMoveOrigin(sourceId)
     if (cards.isEmpty() || origin == null) return null
     val single = cards.size == SINGLE_CARD
-    val foundation = if (single) {
-        state.foundations.indices.firstOrNull { fi -> canPlaceOnFoundation(cards.first(), state.foundations[fi], fi) }
-    } else {
-        null
-    }
-    val column = state.tableauPiles.indices.firstOrNull { toCol ->
-        toCol != origin.fromCol && isViableTableauTarget(state, cards, origin, toCol)
-    }
+    val foundation =
+        if (single) {
+            state.foundations.indices.firstOrNull { fi ->
+                canPlaceOnFoundation(cards.first(), state.foundations[fi], fi)
+            }
+        } else {
+            null
+        }
+    val column =
+        state.tableauPiles.indices.firstOrNull { toCol ->
+            toCol != origin.fromCol && isViableTableauTarget(state, cards, origin, toCol)
+        }
     // Empty free cell — last resort for a single card off a tableau column.
-    val cell = state.freeCells.indexOfFirst { it == null }
-        .takeIf { it >= 0 && single && origin.fromCol != null }
+    val cell =
+        state.freeCells
+            .indexOfFirst { it == null }
+            .takeIf { it >= 0 && single && origin.fromCol != null }
     return when {
         foundation != null -> "foundation_$foundation"
         column != null -> "tableau_$column"
@@ -234,7 +323,11 @@ internal fun SolitaireViewModel.resolveFreeCellAutoMoveTarget(sourceId: String):
     }
 }
 
-private data class FreeCellMoveOrigin(val fromCol: Int?, val fromIdx: Int, val fromCell: Int?)
+private data class FreeCellMoveOrigin(
+    val fromCol: Int?,
+    val fromIdx: Int,
+    val fromCell: Int?,
+)
 
 private fun freeCellMoveOrigin(sourceId: String): FreeCellMoveOrigin? {
     if (sourceId.startsWith("tableau_")) {
@@ -263,7 +356,7 @@ private fun isLoneCardChurn(
 ): Boolean {
     if (toPile.isNotEmpty() || origin.fromCol == null) return false
     if (cards.size != SINGLE_CARD) return false
-    return state.tableauPiles[origin.fromCol].size == SINGLE_CARD
+    return state.tableauPiles.getOrNull(origin.fromCol)?.size == SINGLE_CARD
 }
 
 /**
@@ -274,11 +367,16 @@ private fun isLoneCardChurn(
  * auto-move target resolution, so a target is only ever resolved to when the
  * move it names would actually be accepted.
  */
-private fun freeCellMaxMove(state: FreeCellState, fromColumn: Int, toColumn: Int): Int {
+private fun freeCellMaxMove(
+    state: FreeCellState,
+    fromColumn: Int,
+    toColumn: Int,
+): Int {
     val emptyFreeCells = state.freeCells.count { it == null }
-    val emptyColumns = state.tableauPiles.indices.count {
-        it != fromColumn && it != toColumn && state.tableauPiles[it].isEmpty()
-    }
+    val emptyColumns =
+        state.tableauPiles.indices.count {
+            it != fromColumn && it != toColumn && state.tableauPiles[it].isEmpty()
+        }
     return (1 + emptyFreeCells) * (1 shl emptyColumns)
 }
 

@@ -25,6 +25,9 @@ _Install: ./install games/solitaire (dev by default)._
 - com/vayunmathur/games/solitaire/data/GameState.kt
 - com/vayunmathur/games/solitaire/data/CardModels.kt
 - com/vayunmathur/games/solitaire/data/CardColorScheme.kt
+- com/vayunmathur/games/solitaire/data/SolitairePrefs.kt — single SharedPreferences owner (`solitaire_settings` + `solitaire_in_progress`) with corruption recovery
+- com/vayunmathur/games/solitaire/data/InProgressGame.kt — full-encode progress codec + unfinished-game persistence
+- com/vayunmathur/games/solitaire/data/SolitaireDeckValidation.kt — physical deck integrity checks for saved snapshots
 - com/vayunmathur/games/solitaire/data/SolitaireStatsRepository.kt
 - com/vayunmathur/games/solitaire/data/SolitaireSettingsRepository.kt
 ### domain/ — pure Kotlin: deals, solvers, seed tables (no Android)
@@ -35,6 +38,7 @@ _Install: ./install games/solitaire (dev by default)._
 - com/vayunmathur/games/solitaire/domain/KlondikeSolver.kt, FreeCellSolver.kt, SpiderSolver.kt, PyramidSolver.kt
 ### platform/ — ViewModel + per-variant rules
 - com/vayunmathur/games/solitaire/platform/SolitaireViewModel.kt
+- com/vayunmathur/games/solitaire/platform/SolitaireSessionOps.kt — async hydration, debounced IO persistence, achievements teardown, timer/history/win helpers
 - com/vayunmathur/games/solitaire/platform/SolitaireUiContract.kt
 - com/vayunmathur/games/solitaire/platform/SolitaireKlondikeOps.kt
 - com/vayunmathur/games/solitaire/platform/SolitaireFreeCellOps.kt

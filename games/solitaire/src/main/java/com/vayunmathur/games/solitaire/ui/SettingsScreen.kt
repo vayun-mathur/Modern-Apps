@@ -14,10 +14,11 @@ fun SettingsScreen(
     onBack: () -> Unit,
 ) {
     // Pre-resolved because Choice's `label` is a plain lambda, not composable.
-    val schemeLabels = mapOf(
-        CardColorScheme.TWO_COLOUR to stringResource(R.string.card_colors_two),
-        CardColorScheme.FOUR_COLOUR to stringResource(R.string.card_colors_four),
-    )
+    val schemeLabels =
+        mapOf(
+            CardColorScheme.TWO_COLOUR to stringResource(R.string.card_colors_two),
+            CardColorScheme.FOUR_COLOUR to stringResource(R.string.card_colors_four),
+        )
     SettingsPage(
         title = stringResource(UiR.string.settings),
         onNavigateBack = onBack,
@@ -27,7 +28,7 @@ fun SettingsScreen(
                 title = stringResource(R.string.card_colors),
                 selected = cardColorScheme,
                 options = CardColorScheme.entries,
-                label = { schemeLabels.getValue(it) },
+                label = { schemeLabels[it] ?: it.name },
                 onSelect = onCardColorSchemeChange,
             )
         }

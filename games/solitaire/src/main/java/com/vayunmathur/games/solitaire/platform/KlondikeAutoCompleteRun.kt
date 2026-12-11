@@ -17,7 +17,10 @@ import kotlinx.coroutines.flow.update
  * overlay cannot pop mid-flight. Flights already in the air keep flying.
  */
 internal fun SolitaireViewModel.requestAutoCompleteImpl() {
-    if (autoCompleteRunningInternal.value) { skipAutoCompleteToEnd(); return }
+    if (autoCompleteRunningInternal.value) {
+        skipAutoCompleteToEnd()
+        return
+    }
     val state = uiStateInternal.value.klondike ?: return
     if (!canKlondikeAutoComplete(state)) return
     saveHistory()
@@ -63,24 +66,29 @@ private fun SolitaireViewModel.takeAutoCompleteStep(): StepOutcome {
 /** Launches the fast flight for [step]; false when its card was never laid out. */
 private fun SolitaireViewModel.flyHop(step: AutoCompleteStep.ToFoundation): Boolean {
     val from = cardPositions[step.card] ?: return false
-    val flight = launchFlight(
-        cards = listOf(step.card),
-        from = from,
-        targetId = "$FOUNDATION_PREFIX${step.foundationIndex}",
-        cardSize = lastCardSize,
-        fast = true,
-    ) ?: return false
+    val flight =
+        launchFlight(
+            cards = listOf(step.card),
+            from = from,
+            targetId = "$FOUNDATION_PREFIX${step.foundationIndex}",
+            cardSize = lastCardSize,
+            fast = true,
+        ) ?: return false
     autoCompleteFlightId = flight.id
     return true
 }
 
 /** Where a hop's card sits before the hop, as a pile range. */
-private fun hopSource(state: KlondikeState, step: AutoCompleteStep.ToFoundation): PileRange =
+private fun hopSource(
+    state: KlondikeState,
+    step: AutoCompleteStep.ToFoundation,
+): PileRange =
     if (step.sourceId == WASTE) {
         PileRange(WASTE, state.waste.lastIndex, listOf(step.card))
     } else {
         val col = step.sourceId.removePrefix(TABLEAU_PREFIX).substringBefore("_")
-        PileRange("$TABLEAU_PREFIX$col", step.sourceId.substringAfterLast("_").toInt(), listOf(step.card))
+        val index = step.sourceId.substringAfterLast("_").toIntOrNull() ?: 0
+        PileRange("$TABLEAU_PREFIX$col", index, listOf(step.card))
     }
 
 /**

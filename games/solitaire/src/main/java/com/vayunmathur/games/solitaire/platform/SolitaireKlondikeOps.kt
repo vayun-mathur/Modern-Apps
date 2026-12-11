@@ -1,6 +1,5 @@
 package com.vayunmathur.games.solitaire.platform
 
-import androidx.compose.ui.geometry.Rect
 import com.vayunmathur.games.solitaire.data.Card
 import com.vayunmathur.games.solitaire.data.DrawMode
 import com.vayunmathur.games.solitaire.data.GameConfig
@@ -18,17 +17,21 @@ import kotlinx.coroutines.flow.update
 
 fun SolitaireViewModel.newKlondikeGame(config: GameConfig) = newKlondikeGameImpl(config)
 
-fun SolitaireViewModel.klondikeMoveWasteToTableau(columnIndex: Int) =
-    klondikeMoveWasteToTableauImpl(columnIndex)
+fun SolitaireViewModel.klondikeMoveWasteToTableau(columnIndex: Int) = klondikeMoveWasteToTableauImpl(columnIndex)
 
 fun SolitaireViewModel.klondikeMoveWasteToFoundation(foundationIndex: Int) =
     klondikeMoveWasteToFoundationImpl(foundationIndex)
 
-fun SolitaireViewModel.klondikeMoveTableauToFoundation(fromColumn: Int, foundationIndex: Int) =
-    klondikeMoveTableauToFoundationImpl(fromColumn, foundationIndex)
+fun SolitaireViewModel.klondikeMoveTableauToFoundation(
+    fromColumn: Int,
+    foundationIndex: Int,
+) = klondikeMoveTableauToFoundationImpl(fromColumn, foundationIndex)
 
-fun SolitaireViewModel.klondikeMoveTableauToTableau(fromColumn: Int, cardIndex: Int, toColumn: Int) =
-    klondikeMoveTableauToTableauImpl(fromColumn, cardIndex, toColumn)
+fun SolitaireViewModel.klondikeMoveTableauToTableau(
+    fromColumn: Int,
+    cardIndex: Int,
+    toColumn: Int,
+) = klondikeMoveTableauToTableauImpl(fromColumn, cardIndex, toColumn)
 
 fun SolitaireViewModel.tryMoveByDrag(
     sourceId: String,
@@ -49,30 +52,36 @@ internal fun SolitaireViewModel.drawFromStockImpl() {
         if (state.redealsRemaining <= 0) return
         saveHistory()
         uiStateInternal.update {
-            it.copy(klondike = state.copy(
-                stock = state.waste.reversed(),
-                waste = emptyList(),
-                redealsRemaining = remainingAfterRecycle(state.redealsRemaining),
-                moveCount = state.moveCount + 1
-            ))
+            it.copy(
+                klondike =
+                    state.copy(
+                        stock = state.waste.reversed(),
+                        waste = emptyList(),
+                        redealsRemaining = remainingAfterRecycle(state.redealsRemaining),
+                        moveCount = state.moveCount + 1,
+                    ),
+            )
         }
     } else {
         saveHistory()
-    val drawCount = if (state.drawMode == DrawMode.DRAW_THREE) 3 else 1
+        val drawCount = if (state.drawMode == DrawMode.DRAW_THREE) 3 else 1
         val drawn = state.stock.takeLast(drawCount).reversed()
         uiStateInternal.update {
-            it.copy(klondike = state.copy(
-                stock = state.stock.dropLast(drawCount),
-                waste = state.waste + drawn,
-                moveCount = state.moveCount + 1
-            ))
+            it.copy(
+                klondike =
+                    state.copy(
+                        stock = state.stock.dropLast(drawCount),
+                        waste = state.waste + drawn,
+                        moveCount = state.moveCount + 1,
+                    ),
+            )
         }
     }
 }
 
 internal fun SolitaireViewModel.klondikeMoveWasteToTableauImpl(columnIndex: Int) {
     val state = uiStateInternal.value.klondike ?: return
-    if (state.isWon || state.waste.isEmpty()) return
+    if (state.isWon || state.waste.isEmpty() || columnIndex !in state.tableauPiles.indices) return
     val card = state.waste.last()
     val pile = state.tableauPiles[columnIndex]
     if (!canPlaceOnKlondikeTableau(card, pile)) return
@@ -80,36 +89,47 @@ internal fun SolitaireViewModel.klondikeMoveWasteToTableauImpl(columnIndex: Int)
     val newPiles = state.tableauPiles.toMutableList()
     newPiles[columnIndex] = pile.copy(faceUp = pile.faceUp + card)
     uiStateInternal.update {
-        it.copy(klondike = state.copy(
-            waste = state.waste.dropLast(1),
-            tableauPiles = newPiles,
-            moveCount = state.moveCount + 1
-        ))
+        it.copy(
+            klondike =
+                state.copy(
+                    waste = state.waste.dropLast(1),
+                    tableauPiles = newPiles,
+                    moveCount = state.moveCount + 1,
+                ),
+        )
     }
     checkKlondikeWin()
 }
 
 internal fun SolitaireViewModel.klondikeMoveWasteToFoundationImpl(foundationIndex: Int) {
     val state = uiStateInternal.value.klondike ?: return
-    if (state.isWon || state.waste.isEmpty()) return
+    if (state.isWon || state.waste.isEmpty() || foundationIndex !in state.foundations.indices) return
     val card = state.waste.last()
     if (!canPlaceOnFoundation(card, state.foundations[foundationIndex], foundationIndex)) return
     saveHistory()
     val newFoundations = state.foundations.toMutableList()
     newFoundations[foundationIndex] = newFoundations[foundationIndex] + card
     uiStateInternal.update {
-        it.copy(klondike = state.copy(
-            waste = state.waste.dropLast(1),
-            foundations = newFoundations,
-            moveCount = state.moveCount + 1
-        ))
+        it.copy(
+            klondike =
+                state.copy(
+                    waste = state.waste.dropLast(1),
+                    foundations = newFoundations,
+                    moveCount = state.moveCount + 1,
+                ),
+        )
     }
     checkKlondikeWin()
 }
 
-internal fun SolitaireViewModel.klondikeMoveTableauToFoundationImpl(fromColumn: Int, foundationIndex: Int) {
+internal fun SolitaireViewModel.klondikeMoveTableauToFoundationImpl(
+    fromColumn: Int,
+    foundationIndex: Int,
+) {
     val state = uiStateInternal.value.klondike ?: return
-    if (state.isWon) return
+    if (state.isWon || fromColumn !in state.tableauPiles.indices || foundationIndex !in state.foundations.indices) {
+        return
+    }
     val pile = state.tableauPiles[fromColumn]
     if (pile.faceUp.isEmpty()) return
     val card = pile.faceUp.last()
@@ -121,16 +141,23 @@ internal fun SolitaireViewModel.klondikeMoveTableauToFoundationImpl(fromColumn: 
     val newFoundations = state.foundations.toMutableList()
     newFoundations[foundationIndex] = newFoundations[foundationIndex] + card
     uiStateInternal.update {
-        it.copy(klondike = state.copy(
-            tableauPiles = newPiles,
-            foundations = newFoundations,
-            moveCount = state.moveCount + 1
-        ))
+        it.copy(
+            klondike =
+                state.copy(
+                    tableauPiles = newPiles,
+                    foundations = newFoundations,
+                    moveCount = state.moveCount + 1,
+                ),
+        )
     }
     checkKlondikeWin()
 }
 
-internal fun SolitaireViewModel.klondikeMoveTableauToTableauImpl(fromColumn: Int, cardIndex: Int, toColumn: Int) {
+internal fun SolitaireViewModel.klondikeMoveTableauToTableauImpl(
+    fromColumn: Int,
+    cardIndex: Int,
+    toColumn: Int,
+) {
     val state = uiStateInternal.value.klondike ?: return
     if (state.isWon || fromColumn == toColumn) return
     if (fromColumn !in state.tableauPiles.indices || toColumn !in state.tableauPiles.indices) return
@@ -146,10 +173,13 @@ internal fun SolitaireViewModel.klondikeMoveTableauToTableauImpl(fromColumn: Int
     newPiles[fromColumn] = autoFlip(fromPile.copy(faceUp = fromPile.faceUp.subList(0, cardIndex)))
     newPiles[toColumn] = toPile.copy(faceUp = toPile.faceUp + movingCards)
     uiStateInternal.update {
-        it.copy(klondike = state.copy(
-            tableauPiles = newPiles,
-            moveCount = state.moveCount + 1
-        ))
+        it.copy(
+            klondike =
+                state.copy(
+                    tableauPiles = newPiles,
+                    moveCount = state.moveCount + 1,
+                ),
+        )
     }
 }
 
@@ -159,7 +189,10 @@ internal fun SolitaireViewModel.klondikeMoveTableauToTableauImpl(fromColumn: Int
  * A normal move: one history entry (so undo restores it) and one move counted. Klondike
  * here keeps no score, so there is no foundation-to-tableau penalty to apply.
  */
-internal fun SolitaireViewModel.klondikeMoveFoundationToTableauImpl(foundationIndex: Int, toColumn: Int) {
+internal fun SolitaireViewModel.klondikeMoveFoundationToTableauImpl(
+    foundationIndex: Int,
+    toColumn: Int,
+) {
     val state = uiStateInternal.value.klondike ?: return
     if (state.isWon || !canMoveKlondikeFoundationToTableau(state, foundationIndex, toColumn)) return
     val card = state.foundations[foundationIndex].last()
@@ -169,16 +202,23 @@ internal fun SolitaireViewModel.klondikeMoveFoundationToTableauImpl(foundationIn
     val newPiles = state.tableauPiles.toMutableList()
     newPiles[toColumn] = newPiles[toColumn].let { it.copy(faceUp = it.faceUp + card) }
     uiStateInternal.update {
-        it.copy(klondike = state.copy(
-            foundations = newFoundations,
-            tableauPiles = newPiles,
-            moveCount = state.moveCount + 1
-        ))
+        it.copy(
+            klondike =
+                state.copy(
+                    foundations = newFoundations,
+                    tableauPiles = newPiles,
+                    moveCount = state.moveCount + 1,
+                ),
+        )
     }
 }
 
 /** Whether the top of foundation [foundationIndex] may come down onto column [toColumn]. Pure. */
-fun canMoveKlondikeFoundationToTableau(state: KlondikeState, foundationIndex: Int, toColumn: Int): Boolean {
+fun canMoveKlondikeFoundationToTableau(
+    state: KlondikeState,
+    foundationIndex: Int,
+    toColumn: Int,
+): Boolean {
     val card = state.foundations.getOrNull(foundationIndex)?.lastOrNull() ?: return false
     val pile = state.tableauPiles.getOrNull(toColumn) ?: return false
     return canPlaceCardOnKlondikeTableau(card, pile)
@@ -188,8 +228,10 @@ fun canMoveKlondikeFoundationToTableau(state: KlondikeState, foundationIndex: In
 private fun remainingAfterRecycle(redealsRemaining: Int): Int =
     if (redealsRemaining == Int.MAX_VALUE) Int.MAX_VALUE else redealsRemaining - 1
 
-internal fun SolitaireViewModel.canPlaceOnKlondikeTableau(card: Card, pile: TableauPile): Boolean =
-    canPlaceCardOnKlondikeTableau(card, pile)
+internal fun SolitaireViewModel.canPlaceOnKlondikeTableau(
+    card: Card,
+    pile: TableauPile,
+): Boolean = canPlaceCardOnKlondikeTableau(card, pile)
 
 /**
  * A movable Klondike run: descending by one rank with alternating colours
@@ -203,11 +245,15 @@ internal fun SolitaireViewModel.isKlondikeSequence(cards: List<Card>): Boolean =
     cards.zipWithNext().all { (a, b) -> a.alternatesColorWith(b) && a.isOneHigherThan(b) }
 
 /** Klondike tableau rule: a King on an empty column, else alternate colour one rank lower. Pure. */
-fun canPlaceCardOnKlondikeTableau(card: Card, pile: TableauPile): Boolean = when {
-    pile.faceUp.isEmpty() && pile.faceDown.isEmpty() -> card.rank == Rank.KING
-    pile.faceUp.isEmpty() -> false
-    else -> pile.faceUp.last().isOneHigherThan(card) && card.alternatesColorWith(pile.faceUp.last())
-}
+fun canPlaceCardOnKlondikeTableau(
+    card: Card,
+    pile: TableauPile,
+): Boolean =
+    when {
+        pile.faceUp.isEmpty() && pile.faceDown.isEmpty() -> card.rank == Rank.KING
+        pile.faceUp.isEmpty() -> false
+        else -> pile.faceUp.last().isOneHigherThan(card) && card.alternatesColorWith(pile.faceUp.last())
+    }
 
 internal fun SolitaireViewModel.canPlaceOnFoundation(
     card: Card,
@@ -221,13 +267,18 @@ private fun canPlaceCardOnFoundation(
     foundation: List<Card>,
     foundationIndex: Int,
 ): Boolean =
-    if (foundation.isEmpty()) card.rank == Rank.ACE && card.suit == Suit.entries[foundationIndex]
-    else card.suit == foundation.last().suit && card.isOneHigherThan(foundation.last())
+    if (foundation.isEmpty()) {
+        card.rank == Rank.ACE && card.suit == Suit.entries.getOrNull(foundationIndex)
+    } else {
+        card.suit == foundation.last().suit && card.isOneHigherThan(foundation.last())
+    }
 
 internal fun SolitaireViewModel.autoFlip(pile: TableauPile): TableauPile =
-    if (pile.faceUp.isEmpty() && pile.faceDown.isNotEmpty())
+    if (pile.faceUp.isEmpty() && pile.faceDown.isNotEmpty()) {
         pile.copy(faceDown = pile.faceDown.dropLast(1), faceUp = listOf(pile.faceDown.last()))
-    else pile
+    } else {
+        pile
+    }
 
 internal fun SolitaireViewModel.checkKlondikeWin() {
     val state = uiStateInternal.value.klondike ?: return
@@ -237,35 +288,51 @@ internal fun SolitaireViewModel.checkKlondikeWin() {
     }
 }
 
-internal fun SolitaireViewModel.handleKlondikeDropImpl(sourceId: String, targetId: String) {
+internal fun SolitaireViewModel.handleKlondikeDropImpl(
+    sourceId: String,
+    targetId: String,
+) {
     when {
         targetId.startsWith("foundation_") -> {
-            val fi = targetId.removePrefix("foundation_").toInt()
-            if (isSingleCardDrag(sourceId)) {
-                when {
-                    sourceId == "waste" -> klondikeMoveWasteToFoundation(fi)
-                    sourceId.startsWith("tableau_") -> {
-                        val col = sourceId.removePrefix("tableau_").substringBefore("_").toInt()
-                        klondikeMoveTableauToFoundation(col, fi)
-                    }
-                }
-            }
+            val fi = targetId.removePrefix("foundation_").toIntOrNull() ?: return
+            dropOntoKlondikeFoundation(sourceId, fi)
         }
         targetId.startsWith("tableau_") -> {
-            val toCol = targetId.removePrefix("tableau_").toInt()
-            when {
-                sourceId == "waste" -> klondikeMoveWasteToTableau(toCol)
-                sourceId.startsWith(FOUNDATION_PREFIX) -> {
-                    val fi = sourceId.removePrefix(FOUNDATION_PREFIX).toIntOrNull() ?: return
-                    klondikeMoveFoundationToTableauImpl(fi, toCol)
-                }
-                sourceId.startsWith("tableau_") -> {
-                    val parts = sourceId.removePrefix("tableau_").split("_")
-                    val fromCol = parts[0].toInt()
-                    val cardIdx = parts.getOrNull(1)?.toInt() ?: return
-                    klondikeMoveTableauToTableau(fromCol, cardIdx, toCol)
-                }
-            }
+            val toCol = targetId.removePrefix("tableau_").toIntOrNull() ?: return
+            dropOntoKlondikeTableau(sourceId, toCol)
+        }
+    }
+}
+
+private fun SolitaireViewModel.dropOntoKlondikeFoundation(
+    sourceId: String,
+    foundationIndex: Int,
+) {
+    if (!isSingleCardDrag(sourceId)) return
+    when {
+        sourceId == "waste" -> klondikeMoveWasteToFoundation(foundationIndex)
+        sourceId.startsWith("tableau_") -> {
+            val col = sourceId.removePrefix("tableau_").substringBefore("_").toIntOrNull() ?: return
+            klondikeMoveTableauToFoundation(col, foundationIndex)
+        }
+    }
+}
+
+private fun SolitaireViewModel.dropOntoKlondikeTableau(
+    sourceId: String,
+    toCol: Int,
+) {
+    when {
+        sourceId == "waste" -> klondikeMoveWasteToTableau(toCol)
+        sourceId.startsWith(FOUNDATION_PREFIX) -> {
+            val fi = sourceId.removePrefix(FOUNDATION_PREFIX).toIntOrNull() ?: return
+            klondikeMoveFoundationToTableauImpl(fi, toCol)
+        }
+        sourceId.startsWith("tableau_") -> {
+            val parts = sourceId.removePrefix("tableau_").split("_")
+            val fromCol = parts.getOrNull(0)?.toIntOrNull() ?: return
+            val cardIdx = parts.getOrNull(1)?.toIntOrNull() ?: return
+            klondikeMoveTableauToTableau(fromCol, cardIdx, toCol)
         }
     }
 }
@@ -295,12 +362,16 @@ internal fun SolitaireViewModel.resolveKlondikeAutoMoveTarget(sourceId: String):
             if (canPlaceOnFoundation(cards.first(), state.foundations[fi], fi)) return "foundation_$fi"
         }
     }
-    return state.tableauPiles.indices.firstOrNull { toCol ->
-        toCol != origin.fromCol && isViableKlondikeTarget(state, cards, origin, toCol)
-    }?.let { "tableau_$it" }
+    return state.tableauPiles.indices
+        .firstOrNull { toCol ->
+            toCol != origin.fromCol && isViableKlondikeTarget(state, cards, origin, toCol)
+        }?.let { "tableau_$it" }
 }
 
-private data class KlondikeMoveOrigin(val fromCol: Int?, val fromIdx: Int)
+private data class KlondikeMoveOrigin(
+    val fromCol: Int?,
+    val fromIdx: Int,
+)
 
 private fun klondikeMoveOrigin(sourceId: String): KlondikeMoveOrigin? {
     if (sourceId == "waste") return KlondikeMoveOrigin(fromCol = null, fromIdx = 0)
@@ -322,7 +393,10 @@ private fun isLoneKingShuffle(
 ): Boolean {
     if (toPile.faceUp.isNotEmpty() || toPile.faceDown.isNotEmpty()) return false
     if (origin.fromCol == null || origin.fromIdx != 0) return false
-    return state.tableauPiles[origin.fromCol].faceDown.isEmpty()
+    return state.tableauPiles
+        .getOrNull(origin.fromCol)
+        ?.faceDown
+        ?.isEmpty() == true
 }
 
 private fun SolitaireViewModel.isViableKlondikeTarget(
@@ -338,13 +412,4 @@ private fun SolitaireViewModel.isViableKlondikeTarget(
     if (!isKlondikeSequence(cards)) return false
     // Skip shuffling a lone King between empty columns — it accomplishes nothing.
     return !isLoneKingShuffle(state, origin, toPile)
-}
-
-internal fun overlapArea(a: Rect, b: Rect): Float {
-    val left = maxOf(a.left, b.left)
-    val right = minOf(a.right, b.right)
-    val top = maxOf(a.top, b.top)
-    val bottom = minOf(a.bottom, b.bottom)
-    if (left >= right || top >= bottom) return 0f
-    return (right - left) * (bottom - top)
 }

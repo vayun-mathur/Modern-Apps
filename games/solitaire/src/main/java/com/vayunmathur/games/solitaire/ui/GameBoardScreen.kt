@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -14,11 +15,17 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.games.solitaire.R
 import com.vayunmathur.games.solitaire.data.GameMode
@@ -33,11 +40,33 @@ import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.game.formatDuration
+import com.vayunmathur.library.ui.isCompactHeight
 import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.library.ui.R as UiR
 
+private val SolitaireCompactHeightBoardMaxWidth = 560.dp
 private val SolitaireCompactBoardMaxWidth = 640.dp
-private val SolitaireExpandedBoardMaxWidth = 720.dp
+private val SolitaireExpandedSevenColMaxWidth = 760.dp
+private val SolitaireExpandedEightColMaxWidth = 840.dp
+private val SolitaireExpandedTenColMaxWidth = 960.dp
+private val BoardContainerPaddingAllowance = 16.dp
+private val ActionButtonMinHeight = 48.dp
+
+private fun boardMaxWidthFor(
+    mode: GameMode,
+    expandedWidth: Boolean,
+    compactHeight: Boolean,
+): Dp =
+    when {
+        compactHeight -> SolitaireCompactHeightBoardMaxWidth
+        !expandedWidth -> SolitaireCompactBoardMaxWidth
+        else ->
+            when (mode) {
+                GameMode.SPIDER -> SolitaireExpandedTenColMaxWidth
+                GameMode.FREECELL -> SolitaireExpandedEightColMaxWidth
+                GameMode.KLONDIKE, GameMode.PYRAMID -> SolitaireExpandedSevenColMaxWidth
+            }
+    }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -47,20 +76,22 @@ fun GameBoardScreen(
     actions: SolitaireActions,
     onExit: () -> Unit,
 ) {
-    val activeGame = when (mode) {
-        GameMode.KLONDIKE -> state.klondike?.let { Triple(it.isWon, it.moveCount, it.elapsedSeconds) }
-        GameMode.SPIDER -> state.spider?.let { Triple(it.isWon, it.moveCount, it.elapsedSeconds) }
-        GameMode.FREECELL -> state.freeCell?.let { Triple(it.isWon, it.moveCount, it.elapsedSeconds) }
-        GameMode.PYRAMID -> state.pyramid?.let { Triple(it.isWon, it.moveCount, it.elapsedSeconds) }
-    }
+    val activeGame =
+        when (mode) {
+            GameMode.KLONDIKE -> state.klondike?.let { Triple(it.isWon, it.moveCount, it.elapsedSeconds) }
+            GameMode.SPIDER -> state.spider?.let { Triple(it.isWon, it.moveCount, it.elapsedSeconds) }
+            GameMode.FREECELL -> state.freeCell?.let { Triple(it.isWon, it.moveCount, it.elapsedSeconds) }
+            GameMode.PYRAMID -> state.pyramid?.let { Triple(it.isWon, it.moveCount, it.elapsedSeconds) }
+        }
     val isWon = activeGame?.first == true
     val moveCount = activeGame?.second ?: 0
     val elapsed = activeGame?.third ?: 0
     val modeName = mode.displayName()
     val timeText = formatDuration(elapsed)
-    // Wide windows get a slightly larger readable board; the container below
-    // letterboxes anything past 720dp so cards never stretch absurdly wide.
-    val boardMaxWidth = if (isExpandedWidth()) SolitaireExpandedBoardMaxWidth else SolitaireCompactBoardMaxWidth
+    val timeDescription = "${stringResource(UiR.string.time)}: $timeText"
+    // Wide windows scale by column count (7 / 8 / 10 columns) while short landscape
+    // windows keep cards compact so two rows stay reachable without heavy scrolling.
+    val boardMaxWidth = boardMaxWidthFor(mode, isExpandedWidth(), isCompactHeight())
     AppScaffold(
         title = modeName,
         actions = {
@@ -69,7 +100,10 @@ fun GameBoardScreen(
                 style = MaterialTheme.typography.titleMedium,
                 maxLines = 1,
                 softWrap = false,
-                modifier = Modifier.padding(end = 16.dp),
+                modifier =
+                    Modifier
+                        .padding(end = 16.dp)
+                        .semantics { contentDescription = timeDescription },
             )
             Text(
                 "${stringResource(R.string.moves)}: $moveCount",
@@ -80,7 +114,7 @@ fun GameBoardScreen(
             )
         },
     ) { innerPadding ->
-        var confirmGiveUp by remember(mode) { mutableStateOf(false) }
+        var confirmGiveUp by rememberSaveable(mode) { mutableStateOf(false) }
         val giveUp = {
             // Giving up records a loss, so confirm while the game is still
             // winnable; a finished board has nothing left to lose.
@@ -92,7 +126,10 @@ fun GameBoardScreen(
             }
         }
         Box(Modifier.fillMaxSize()) {
-            DesktopMaxWidthContainer(modifier = Modifier.padding(innerPadding)) {
+            DesktopMaxWidthContainer(
+                modifier = Modifier.padding(innerPadding),
+                maxWidth = boardMaxWidth + BoardContainerPaddingAllowance,
+            ) {
                 Column(
                     Modifier
                         .fillMaxSize()
@@ -104,77 +141,96 @@ fun GameBoardScreen(
                         onUndo = { actions.undo() },
                         onGiveUp = giveUp,
                         undoEnabled = state.history.isNotEmpty() && !isWon,
+                        modifier =
+                            Modifier
+                                .align(Alignment.CenterHorizontally)
+                                .widthIn(max = boardMaxWidth)
+                                .fillMaxWidth(),
                     )
                     when (mode) {
-                        GameMode.KLONDIKE -> state.klondike?.let {
-                            KlondikeBoard(
-                                it,
-                                actions,
-                                Modifier
-                                    .align(Alignment.CenterHorizontally)
-                                    .widthIn(max = boardMaxWidth)
-                                    .fillMaxWidth(),
-                            )
-                            // Offering the button locks nothing: the board stays fully
-                            // playable. It stays up mid-run as the skip switch (draining
-                            // foundations can otherwise hide it under the player's tap),
-                            // and any tap on the board mid-run stops the run instead.
-                            val autoCompleteRunning by actions.autoCompleteRunning.collectAsState()
-                            // Offered only when the run can actually finish (stock draws and
-                            // recycles under the pass limit included); keyed on the board, not
-                            // the ticking timer.
-                            val canAutoComplete = remember(
-                                it.stock,
-                                it.waste,
-                                it.tableauPiles,
-                                it.foundations,
-                                it.redealsRemaining,
-                                it.drawMode,
-                                it.isWon,
-                            ) { canKlondikeAutoComplete(it) }
-                            if (canAutoComplete || autoCompleteRunning) {
-                                Button(
-                                    onClick = { actions.klondikeAutoComplete() },
-                                    modifier = Modifier.align(Alignment.CenterHorizontally),
-                                ) {
-                                    Text(
-                                        stringResource(if (autoCompleteRunning) R.string.skip else R.string.auto_complete),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
+                        GameMode.KLONDIKE ->
+                            state.klondike?.let {
+                                KlondikeBoard(
+                                    it,
+                                    actions,
+                                    Modifier
+                                        .align(Alignment.CenterHorizontally)
+                                        .widthIn(max = boardMaxWidth)
+                                        .fillMaxWidth(),
+                                )
+                                // Offering the button locks nothing: the board stays fully
+                                // playable. It stays up mid-run as the skip switch (draining
+                                // foundations can otherwise hide it under the player's tap),
+                                // and any tap on the board mid-run stops the run instead.
+                                val autoCompleteRunning by actions.autoCompleteRunning.collectAsState()
+                                // Offered only when the run can actually finish (stock draws and
+                                // recycles under the pass limit included); keyed on the board, not
+                                // the ticking timer.
+                                val canAutoComplete =
+                                    remember(
+                                        it.stock,
+                                        it.waste,
+                                        it.tableauPiles,
+                                        it.foundations,
+                                        it.redealsRemaining,
+                                        it.drawMode,
+                                        it.isWon,
+                                    ) { canKlondikeAutoComplete(it) }
+                                if (canAutoComplete || autoCompleteRunning) {
+                                    Box(
+                                        modifier =
+                                            Modifier
+                                                .align(Alignment.CenterHorizontally)
+                                                .semantics { liveRegion = LiveRegionMode.Polite },
+                                    ) {
+                                        Button(
+                                            onClick = { actions.klondikeAutoComplete() },
+                                            modifier = Modifier.heightIn(min = ActionButtonMinHeight),
+                                        ) {
+                                            Text(
+                                                stringResource(
+                                                    if (autoCompleteRunning) R.string.skip else R.string.auto_complete,
+                                                ),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                    }
                                 }
                             }
-                        }
-                        GameMode.SPIDER -> state.spider?.let {
-                            SpiderBoard(
-                                it,
-                                actions,
-                                Modifier
-                                    .align(Alignment.CenterHorizontally)
-                                    .widthIn(max = boardMaxWidth)
-                                    .fillMaxWidth(),
-                            )
-                        }
-                        GameMode.FREECELL -> state.freeCell?.let {
-                            FreeCellBoard(
-                                it,
-                                actions,
-                                Modifier
-                                    .align(Alignment.CenterHorizontally)
-                                    .widthIn(max = boardMaxWidth)
-                                    .fillMaxWidth(),
-                            )
-                        }
-                        GameMode.PYRAMID -> state.pyramid?.let {
-                            PyramidBoard(
-                                it,
-                                actions,
-                                Modifier
-                                    .align(Alignment.CenterHorizontally)
-                                    .widthIn(max = boardMaxWidth)
-                                    .fillMaxWidth(),
-                            )
-                        }
+                        GameMode.SPIDER ->
+                            state.spider?.let {
+                                SpiderBoard(
+                                    it,
+                                    actions,
+                                    Modifier
+                                        .align(Alignment.CenterHorizontally)
+                                        .widthIn(max = boardMaxWidth)
+                                        .fillMaxWidth(),
+                                )
+                            }
+                        GameMode.FREECELL ->
+                            state.freeCell?.let {
+                                FreeCellBoard(
+                                    it,
+                                    actions,
+                                    Modifier
+                                        .align(Alignment.CenterHorizontally)
+                                        .widthIn(max = boardMaxWidth)
+                                        .fillMaxWidth(),
+                                )
+                            }
+                        GameMode.PYRAMID ->
+                            state.pyramid?.let {
+                                PyramidBoard(
+                                    it,
+                                    actions,
+                                    Modifier
+                                        .align(Alignment.CenterHorizontally)
+                                        .widthIn(max = boardMaxWidth)
+                                        .fillMaxWidth(),
+                                )
+                            }
                     }
                 }
             }

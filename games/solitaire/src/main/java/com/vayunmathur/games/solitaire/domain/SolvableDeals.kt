@@ -17,52 +17,68 @@ import kotlin.random.Random
  * `SPIDER__4SUIT`, ...), which are already frozen by the persisted stats keys.
  */
 object SolvableDeals {
-
     const val ASSET_NAME = "solvable_deals.bin"
 
     private val SPIDER_SUIT_OPTIONS = listOf(1, 2, 4)
 
     /** The stats variant for a config: `<draw>_<difficulty>`, `<n>SUIT`, `STANDARD`, `RELAXED`/`ORIGINAL`. */
-    fun variant(mode: GameMode, config: GameConfig): String = when (mode) {
-        GameMode.KLONDIKE -> "${config.drawMode.name}_${config.klondikeDifficulty.name}"
-        GameMode.SPIDER -> "${config.spiderSuits}SUIT"
-        GameMode.FREECELL -> "STANDARD"
-        GameMode.PYRAMID -> if (config.relaxed) "RELAXED" else "ORIGINAL"
-    }
+    fun variant(
+        mode: GameMode,
+        config: GameConfig,
+    ): String =
+        when (mode) {
+            GameMode.KLONDIKE -> "${config.drawMode.name}_${config.klondikeDifficulty.name}"
+            GameMode.SPIDER -> "${config.spiderSuits}SUIT"
+            GameMode.FREECELL -> "STANDARD"
+            GameMode.PYRAMID -> if (config.relaxed) "RELAXED" else "ORIGINAL"
+        }
 
-    fun tableKey(mode: GameMode, config: GameConfig): String = "${mode.name}__${variant(mode, config)}"
+    fun tableKey(
+        mode: GameMode,
+        config: GameConfig,
+    ): String = "${mode.name}__${variant(mode, config)}"
 
     /** Every config the New Game dialog can produce: 8 Klondike, 3 Spider, FreeCell, 2 Pyramid. */
-    val allConfigs: List<Pair<GameMode, GameConfig>> = buildList {
-        for (draw in DrawMode.entries) {
-            for (difficulty in KLONDIKE_DIFFICULTY_ORDER) {
-                add(GameMode.KLONDIKE to GameConfig(drawMode = draw, klondikeDifficulty = difficulty))
+    val allConfigs: List<Pair<GameMode, GameConfig>> =
+        buildList {
+            for (draw in DrawMode.entries) {
+                for (difficulty in KLONDIKE_DIFFICULTY_ORDER) {
+                    add(GameMode.KLONDIKE to GameConfig(drawMode = draw, klondikeDifficulty = difficulty))
+                }
             }
+            for (suits in SPIDER_SUIT_OPTIONS) add(GameMode.SPIDER to GameConfig(spiderSuits = suits))
+            add(GameMode.FREECELL to GameConfig())
+            add(GameMode.PYRAMID to GameConfig(relaxed = true))
+            add(GameMode.PYRAMID to GameConfig(relaxed = false))
         }
-        for (suits in SPIDER_SUIT_OPTIONS) add(GameMode.SPIDER to GameConfig(spiderSuits = suits))
-        add(GameMode.FREECELL to GameConfig())
-        add(GameMode.PYRAMID to GameConfig(relaxed = true))
-        add(GameMode.PYRAMID to GameConfig(relaxed = false))
-    }
-
 }
 
 /** Decoded seed tables, keyed by [SolvableDeals.tableKey]. */
-class SolvableDealTables(private val tables: Map<String, IntArray>) {
-
-    fun seeds(mode: GameMode, config: GameConfig): IntArray? =
-        tables[SolvableDeals.tableKey(mode, config)]?.takeIf { it.isNotEmpty() }
+class SolvableDealTables(
+    private val tables: Map<String, IntArray>,
+) {
+    fun seeds(
+        mode: GameMode,
+        config: GameConfig,
+    ): IntArray? = tables[SolvableDeals.tableKey(mode, config)]?.takeIf { it.isNotEmpty() }
 
     /** A uniformly random proven seed for the config, or null if it has no table. */
-    fun pick(mode: GameMode, config: GameConfig, random: Random): Long? =
-        seeds(mode, config)?.let { it[random.nextInt(it.size)].toLong() }
+    fun pick(
+        mode: GameMode,
+        config: GameConfig,
+        random: Random,
+    ): Long? = seeds(mode, config)?.let { it[random.nextInt(it.size)].toLong() }
 
     /**
      * The same proven seed on every device for a given [epochDay] (days since
      * 1970-01-01), for a daily or shared deal. Consecutive days are scattered
      * across the table by a fixed 64-bit mix, so they do not walk it in order.
      */
-    fun seedForDay(mode: GameMode, config: GameConfig, epochDay: Long): Long? =
+    fun seedForDay(
+        mode: GameMode,
+        config: GameConfig,
+        epochDay: Long,
+    ): Long? =
         seeds(mode, config)?.let { table ->
             table[Math.floorMod(mix64(epochDay xor DAILY_SALT), table.size.toLong()).toInt()].toLong()
         }
@@ -81,10 +97,11 @@ class SolvableDealTables(private val tables: Map<String, IntArray>) {
             repeat(count) {
                 val key = String(CharArray(reader.byte()) { reader.byte().toChar() })
                 var seed = 0
-                tables[key] = IntArray(reader.varint()) {
-                    seed += reader.varint()
-                    seed
-                }
+                tables[key] =
+                    IntArray(reader.varint()) {
+                        seed += reader.varint()
+                        seed
+                    }
             }
             return SolvableDealTables(tables)
         }
@@ -106,7 +123,10 @@ class SolvableDealTables(private val tables: Map<String, IntArray>) {
             return out.toByteArray()
         }
 
-        private fun writeVarint(out: ByteArrayOutputStream, value: Int) {
+        private fun writeVarint(
+            out: ByteArrayOutputStream,
+            value: Int,
+        ) {
             var v = value
             while (v >= VARINT_HIGH) {
                 out.write((v and VARINT_LOW) or VARINT_HIGH)
@@ -122,15 +142,21 @@ class SolvableDealTables(private val tables: Map<String, IntArray>) {
         private const val VARINT_SHIFT = 7
     }
 
-    private class Reader(private val bytes: ByteArray) {
+    private class Reader(
+        private val bytes: ByteArray,
+    ) {
         private var pos = 0
 
-        fun byte(): Int = bytes[pos++].toInt() and 0xFF
+        fun byte(): Int {
+            require(pos < bytes.size) { "truncated solvable-deal table" }
+            return bytes[pos++].toInt() and 0xFF
+        }
 
         fun varint(): Int {
             var result = 0
             var shift = 0
             while (true) {
+                require(shift < Int.SIZE_BITS) { "corrupt varint in solvable-deal table" }
                 val b = byte()
                 result = result or ((b and VARINT_LOW) shl shift)
                 if (b < VARINT_HIGH) return result

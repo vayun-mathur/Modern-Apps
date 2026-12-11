@@ -1,7 +1,13 @@
 package com.vayunmathur.games.solitaire.ui
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.games.solitaire.R
 import com.vayunmathur.library.ui.MaterialTheme
@@ -26,17 +32,22 @@ fun WinOverlay(
         playAgainLabel = stringResource(UiR.string.new_game),
         backLabel = stringResource(UiR.string.back),
     ) {
-        Text(
-            "${stringResource(UiR.string.time)}: ${formatDuration(elapsedSeconds)}",
-            style = MaterialTheme.typography.titleMedium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            "${stringResource(R.string.moves)}: $moveCount",
-            style = MaterialTheme.typography.titleMedium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        ) {
+            Text(
+                "${stringResource(UiR.string.time)}: ${formatDuration(elapsedSeconds)}",
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                "${stringResource(R.string.moves)}: $moveCount",
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }

@@ -1,8 +1,8 @@
 package com.vayunmathur.games.solitaire.platform
 
 import com.vayunmathur.games.solitaire.data.Card
-import com.vayunmathur.games.solitaire.data.GameConfig
 import com.vayunmathur.games.solitaire.data.FULL_SUIT_SIZE
+import com.vayunmathur.games.solitaire.data.GameConfig
 import com.vayunmathur.games.solitaire.data.GameMode
 import com.vayunmathur.games.solitaire.data.Rank
 import com.vayunmathur.games.solitaire.data.SPIDER_TABLEAU_COUNT
@@ -16,8 +16,11 @@ import kotlinx.coroutines.flow.update
 
 fun SolitaireViewModel.newSpiderGame(config: GameConfig) = newSpiderGameImpl(config)
 
-fun SolitaireViewModel.spiderMoveCards(fromColumn: Int, cardIndex: Int, toColumn: Int) =
-    spiderMoveCardsImpl(fromColumn, cardIndex, toColumn)
+fun SolitaireViewModel.spiderMoveCards(
+    fromColumn: Int,
+    cardIndex: Int,
+    toColumn: Int,
+) = spiderMoveCardsImpl(fromColumn, cardIndex, toColumn)
 
 /** A new game on a solver-proven deal for [config] (see SolitaireDealSource). */
 internal fun SolitaireViewModel.newSpiderGameImpl(config: GameConfig) = startNewDeal(GameMode.SPIDER, config)
@@ -34,16 +37,23 @@ internal fun SolitaireViewModel.dealSpiderStockImpl() {
         newPiles[i] = pile.copy(faceUp = pile.faceUp + group[i])
     }
     uiStateInternal.update {
-        it.copy(spider = state.copy(
-            tableauPiles = newPiles,
-            stockGroups = state.stockGroups.drop(1),
-            moveCount = state.moveCount + 1
-        ))
+        it.copy(
+            spider =
+                state.copy(
+                    tableauPiles = newPiles,
+                    stockGroups = state.stockGroups.drop(1),
+                    moveCount = state.moveCount + 1,
+                ),
+        )
     }
     checkSpiderCompletedSuits()
 }
 
-internal fun SolitaireViewModel.spiderMoveCardsImpl(fromColumn: Int, cardIndex: Int, toColumn: Int) {
+internal fun SolitaireViewModel.spiderMoveCardsImpl(
+    fromColumn: Int,
+    cardIndex: Int,
+    toColumn: Int,
+) {
     val state = uiStateInternal.value.spider ?: return
     if (state.isWon || fromColumn == toColumn) return
     if (fromColumn !in state.tableauPiles.indices || toColumn !in state.tableauPiles.indices) return
@@ -58,10 +68,13 @@ internal fun SolitaireViewModel.spiderMoveCardsImpl(fromColumn: Int, cardIndex: 
     newPiles[fromColumn] = autoFlip(fromPile.copy(faceUp = fromPile.faceUp.subList(0, cardIndex)))
     newPiles[toColumn] = toPile.copy(faceUp = toPile.faceUp + movingCards)
     uiStateInternal.update {
-        it.copy(spider = state.copy(
-            tableauPiles = newPiles,
-            moveCount = state.moveCount + 1
-        ))
+        it.copy(
+            spider =
+                state.copy(
+                    tableauPiles = newPiles,
+                    moveCount = state.moveCount + 1,
+                ),
+        )
     }
     checkSpiderCompletedSuits()
 }
@@ -69,11 +82,18 @@ internal fun SolitaireViewModel.spiderMoveCardsImpl(fromColumn: Int, cardIndex: 
 internal fun SolitaireViewModel.isSpiderSequence(cards: List<Card>): Boolean =
     cards.zipWithNext().all { (a, b) -> a.suit == b.suit && a.isOneHigherThan(b) }
 
-internal fun SolitaireViewModel.canPlaceOnSpiderTableau(card: Card, pile: TableauPile): Boolean = when {
-    pile.faceUp.isEmpty() && pile.faceDown.isEmpty() -> true
-    pile.faceUp.isEmpty() -> false
-    else -> pile.faceUp.last().rank.value == card.rank.value + 1
-}
+internal fun SolitaireViewModel.canPlaceOnSpiderTableau(
+    card: Card,
+    pile: TableauPile,
+): Boolean =
+    when {
+        pile.faceUp.isEmpty() && pile.faceDown.isEmpty() -> true
+        pile.faceUp.isEmpty() -> false
+        else ->
+            pile.faceUp
+                .last()
+                .rank.value == card.rank.value + 1
+    }
 
 internal fun SolitaireViewModel.checkSpiderCompletedSuits() {
     val state = uiStateInternal.value.spider ?: return
@@ -83,7 +103,8 @@ internal fun SolitaireViewModel.checkSpiderCompletedSuits() {
         while (newPiles[i].faceUp.size >= FULL_SUIT_SIZE) {
             val pile = newPiles[i]
             val lastSuit = pile.faceUp.takeLast(FULL_SUIT_SIZE)
-            if (isSpiderSequence(lastSuit) && lastSuit.first().rank == Rank.KING &&
+            if (isSpiderSequence(lastSuit) &&
+                lastSuit.first().rank == Rank.KING &&
                 lastSuit.last().rank == Rank.ACE
             ) {
                 newPiles[i] = autoFlip(pile.copy(faceUp = pile.faceUp.dropLast(FULL_SUIT_SIZE)))
@@ -94,11 +115,12 @@ internal fun SolitaireViewModel.checkSpiderCompletedSuits() {
         }
     }
     if (completed != state.completedSuits) {
-        val newState = state.copy(
-            tableauPiles = newPiles,
-            completedSuits = completed,
-            isWon = completed >= TOTAL_SPIDER_SUITS,
-        )
+        val newState =
+            state.copy(
+                tableauPiles = newPiles,
+                completedSuits = completed,
+                isWon = completed >= TOTAL_SPIDER_SUITS,
+            )
         uiStateInternal.update { it.copy(spider = newState) }
         if (newState.isWon) {
             onGameWon(GameMode.SPIDER, state.elapsedSeconds, state.usedUndo)
@@ -106,11 +128,14 @@ internal fun SolitaireViewModel.checkSpiderCompletedSuits() {
     }
 }
 
-internal fun SolitaireViewModel.handleSpiderDropImpl(sourceId: String, targetId: String) {
+internal fun SolitaireViewModel.handleSpiderDropImpl(
+    sourceId: String,
+    targetId: String,
+) {
     if (!targetId.startsWith("tableau_") || !sourceId.startsWith("tableau_")) return
-    val toCol = targetId.removePrefix("tableau_").toInt()
+    val toCol = targetId.removePrefix("tableau_").toIntOrNull() ?: return
     val parts = sourceId.removePrefix("tableau_").split("_")
-    val fromCol = parts[0].toInt()
-    val cardIdx = parts.getOrNull(1)?.toInt() ?: return
+    val fromCol = parts.getOrNull(0)?.toIntOrNull() ?: return
+    val cardIdx = parts.getOrNull(1)?.toIntOrNull() ?: return
     spiderMoveCards(fromCol, cardIdx, toCol)
 }

@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -40,23 +41,30 @@ fun KlondikeBoard(
             ) {
                 // Stock
                 if (state.stock.isNotEmpty()) {
+                    val stockDescription =
+                        pluralStringResource(R.plurals.stock_cards_left, state.stock.size, state.stock.size)
                     CardBack(
-                        modifier = Modifier.clickable { actions.drawFromStock() },
+                        modifier =
+                            Modifier
+                                .clickable(role = Role.Button) { actions.drawFromStock() }
+                                .semantics { contentDescription = stockDescription },
                         cardWidth = cardWidth,
                         cardHeight = cardHeight,
                     )
                 } else {
                     // Empty stock: show the passes still to come, like Pyramid's ↻ (#911).
                     val passesLeft = klondikePassesLeft(state)
-                    val description = when (passesLeft) {
-                        null -> ""
-                        UNLIMITED_PASSES -> stringResource(R.string.passes_unlimited)
-                        else -> pluralStringResource(R.plurals.stock_passes_left, passesLeft, passesLeft)
-                    }
+                    val description =
+                        when (passesLeft) {
+                            null -> stringResource(R.string.stock_empty)
+                            UNLIMITED_PASSES -> stringResource(R.string.passes_unlimited)
+                            else -> pluralStringResource(R.plurals.stock_passes_left, passesLeft, passesLeft)
+                        }
                     EmptySlot(
-                        modifier = Modifier
-                            .clickable(enabled = passesLeft != null) { actions.drawFromStock() }
-                            .semantics { if (description.isNotEmpty()) contentDescription = description },
+                        modifier =
+                            Modifier
+                                .clickable(enabled = passesLeft != null, role = Role.Button) { actions.drawFromStock() }
+                                .semantics { contentDescription = description },
                         label = klondikeStockLabel(passesLeft),
                         cardWidth = cardWidth,
                         cardHeight = cardHeight,
@@ -98,7 +106,12 @@ fun KlondikeBoard(
                         }
                     }
                 } else {
-                    EmptySlot(cardWidth = cardWidth, cardHeight = cardHeight)
+                    val emptyWasteLabel = stringResource(R.string.waste_empty)
+                    EmptySlot(
+                        modifier = Modifier.semantics { contentDescription = emptyWasteLabel },
+                        cardWidth = cardWidth,
+                        cardHeight = cardHeight,
+                    )
                 }
 
                 Spacer(Modifier.weight(1f))
