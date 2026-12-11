@@ -10,6 +10,8 @@ import androidx.annotation.StringRes
 import androidx.core.net.toUri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import com.vayunmathur.library.network.NetworkClient
+import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.library.ui.IconAlbum
 import com.vayunmathur.library.ui.IconGroup
@@ -90,6 +92,12 @@ class MainActivity : MaFragmentActivity() {
     }
 
     override fun onCreateBeforeContent() {
+        // The basemap's tile ranges are this app's only network traffic and
+        // they go to our own archive host, so the narrowest bundle applies.
+        // Every other map host inits this before its renderer starts; without
+        // it the renderer's bridge ran on the uninitialised (system-trust,
+        // unpooled-default) client state instead of the pinned pooled one.
+        NetworkClient.init(this, TrustBundle.FIRST_PARTY)
         updateWidgetPreviews(PhotoGlanceWidgetReceiver::class)
         ImageLoader.init(this)
     }

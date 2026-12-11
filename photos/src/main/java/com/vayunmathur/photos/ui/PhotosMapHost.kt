@@ -37,6 +37,7 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.ConnectivityMonitor
 import com.vayunmathur.photos.data.Photo
+import com.vayunmathur.photos.domain.framedCameraPosition
 import com.vayunmathur.photos.platform.GalleryViewModel
 import com.vayunmathur.photos.platform.ImageLoader
 import com.vayunmathur.photos.platform.PhotoMapViewModel
@@ -94,6 +95,9 @@ class PhotosMapState internal constructor(val cameraState: CameraState) {
 
     /** True once the Map tab has been shown; the host composes from then on. */
     var everOpened: Boolean by mutableStateOf(false)
+
+    /** True once the camera has been framed on the located photos for this process. */
+    var initialFramingDone: Boolean by mutableStateOf(false)
 }
 
 /**
@@ -137,6 +141,23 @@ fun PhotosMapHost(
     val generatedClusters by photoMapViewModel.generatedClusters.collectAsState()
 
     val dpsize = LocalWindowInfo.current.containerDpSize
+
+    // Open framed on the located photos, once per process. The library
+    // default camera is the whole world at (0, 0), whose low-zoom tiles are
+    // the largest bodies in the archive: a cold open on it streamed the
+    // whole planet before anything recognisable appeared. A direct jump
+    // (not animateTo) keeps the renderer from fetching every intermediate
+    // zoom on the way. Later photo syncs do not reframe — the camera is
+    // the user's from here on.
+    LaunchedEffect(positions, dpsize) {
+        if (state.initialFramingDone) return@LaunchedEffect
+        val points = positions.map { (gps, _) -> GeoPoint(gps.second, gps.first) }
+        framedCameraPosition(points, dpsize.width.value.toDouble(), dpsize.height.value.toDouble())
+            ?.let { framed ->
+                cameraState.position = framed
+                state.initialFramingDone = true
+            }
+    }
 
     // Driven by camera movement rather than a fixed 200 ms tick, so an idle map
     // does no work. Projection is pure maths over immutable captured values,

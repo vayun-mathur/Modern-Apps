@@ -32,7 +32,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 
 ## Key files
 ### Root — entry + navigation
-- com/vayunmathur/photos/MainActivity.kt — entry, pushPhoto, relock logic
+- com/vayunmathur/photos/MainActivity.kt — entry, pushPhoto, relock logic; inits `NetworkClient` (FIRST_PARTY) for the basemap tile bridge
 - com/vayunmathur/photos/Route.kt — sealed `Route` incl. dialog destinations
 - com/vayunmathur/photos/Navigation.kt — nav graph + dialog entries
 ### data/ — Room, preferences, + edit-document model
@@ -76,6 +76,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/photos/data/BitmapExtensions.kt
 ### domain/ — OCR, motion-photo and face-grouping logic (pure)
 - com/vayunmathur/photos/domain/PhotoOcr.kt
+- com/vayunmathur/photos/domain/PhotoMapFraming.kt — camera framing on the located photos for the map's first open
 - com/vayunmathur/photos/domain/MotionPhotoXmp.kt — GCamera MicroVideo XMP parsing (clip length from EOF) for JPEG and AVIF motion photos
 - com/vayunmathur/photos/domain/MotionPhotoViewer.kt — viewer media decision: a motion photo renders its still until its extracted clip is actually playing (plain videos always take the video branch)
 - com/vayunmathur/photos/domain/AvifMotionPhoto.kt — ISOBMFF XMP-item parsing + trailer extraction for AVIF motion photos
@@ -108,7 +109,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/photos/ui/AlbumDetailScreen.kt
 - com/vayunmathur/photos/ui/PeoplePage.kt
 - com/vayunmathur/photos/ui/MapPage.kt — the Map route's overlay only (scaffold-free bottom bar + selected-cluster strip; a scaffold's full-size surface would absorb every gesture before it reaches the basemap below); the basemap is the persistent host below
-- com/vayunmathur/photos/ui/PhotosMapHost.kt — the one persistent basemap (`PhotosMapState` + `PhotosMapHost`), composed by `Navigation.kt` behind a transparent-container `MainNavigation` from the first Map visit on, so tab switches never dispose its surface; `photosMapInputGate` on the host lets gestures through only while the Map route is on top and swallows them while covered
+- com/vayunmathur/photos/ui/PhotosMapHost.kt — the one persistent basemap (`PhotosMapState` + `PhotosMapHost`), composed by `Navigation.kt` behind a transparent-container `MainNavigation` from the first Map visit on, so tab switches never dispose its surface; `photosMapInputGate` on the host lets gestures through only while the Map route is on top and swallows them while covered; the camera frames on the located photos once on first open (`domain/PhotoMapFraming`)
 - com/vayunmathur/photos/ui/TrashPage.kt
 - com/vayunmathur/photos/ui/TrashScreen.kt — stateless trash grid (preview seam)
 - com/vayunmathur/photos/ui/RememberAlbumMoveLauncher.kt — MANAGE_MEDIA + MediaStore write-request launcher for album dialog routes
