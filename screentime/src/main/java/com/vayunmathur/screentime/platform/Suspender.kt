@@ -2,11 +2,15 @@ package com.vayunmathur.screentime.platform
 
 import android.annotation.SuppressLint
 import android.content.Context
-import androidx.core.content.edit
 import com.vayunmathur.library.log.Log
+import com.vayunmathur.screentime.data.ScreenTimePrefs
 import java.lang.reflect.Method
 
 private const val TAG = "ScreenTimeSuspender"
+
+// PrivateApi is a false positive here: setPackagesSuspended is a @SystemApi on a public
+// class with no public SDK accessor; reflection is feature-gated and failure-degrading,
+// and the platform still enforces SUSPEND_APPS (held via the SYSTEM_WELLBEING role).
 
 /**
  * Pauses and unpauses apps by package name.
@@ -27,17 +31,16 @@ private const val TAG = "ScreenTimeSuspender"
  * unconditional: reconcile recomputes the full paused set every time, so a stale suspend
  * cannot survive a rule change, a reboot, or a timer deletion.
  */
-// PrivateApi is a false positive here: setPackagesSuspended is a @SystemApi on a public
-// class with no public SDK accessor; reflection is feature-gated and failure-degrading,
-// and the platform still enforces SUSPEND_APPS (held via the SYSTEM_WELLBEING role).
 @SuppressLint("PrivateApi")
-class Suspender(private val context: Context) {
-
+class Suspender(
+    private val context: Context,
+) {
     private val pm = context.packageManager
+    private val prefs = ScreenTimePrefs(context)
 
     /** Pause [packages], unpausing everything else we previously paused. */
     fun sync(packages: Set<String>) {
-        val previously = trackedPaused()
+        val previously = prefs.suspendedPackages()
         val toPause = (packages - previously).toTypedArray()
         val toResume = (previously - packages).toTypedArray()
         if (toPause.isNotEmpty()) setSuspended(toPause, true)
@@ -45,9 +48,12 @@ class Suspender(private val context: Context) {
     }
 
     /** Every package we currently hold paused. */
-    fun pausedNow(): Set<String> = trackedPaused()
+    fun pausedNow(): Set<String> = prefs.suspendedPackages()
 
-    private fun setSuspended(packages: Array<String>, suspended: Boolean) {
+    private fun setSuspended(
+        packages: Array<String>,
+        suspended: Boolean,
+    ) {
         val method = setSuspendedMethod ?: return
         runCatching {
             // 5-arg overload: (String[], boolean, PersistableBundle, PersistableBundle,
@@ -62,34 +68,21 @@ class Suspender(private val context: Context) {
                 Log.status(TAG, "setPackagesSuspended failed for $failed (suspended=$suspended)")
             }
             val succeeded = packages.toSet() - failed
-            if (suspended) rememberPaused(succeeded) else forgetPaused(succeeded)
+            if (suspended) {
+                prefs.setSuspendedPackages(prefs.suspendedPackages() + succeeded)
+            } else {
+                prefs.setSuspendedPackages(prefs.suspendedPackages() - succeeded)
+            }
         }.onFailure { Log.status(TAG, "could not set suspended=$suspended for ${packages.toList()}", it) }
     }
 
-    private val prefs
-        get() = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-
-    private fun trackedPaused(): Set<String> =
-        prefs.getStringSet(KEY_PAUSED, emptySet()) ?: emptySet()
-
-    private fun rememberPaused(packages: Set<String>) {
-        prefs.edit { putStringSet(KEY_PAUSED, trackedPaused() + packages) }
-    }
-
-    private fun forgetPaused(packages: Set<String>) {
-        prefs.edit { putStringSet(KEY_PAUSED, trackedPaused() - packages) }
-    }
-
     private companion object {
-        const val PREFS = "screentime_suspended"
-        const val KEY_PAUSED = "paused"
-
         val setSuspendedMethod: Method? by lazy {
             runCatching {
                 android.content.pm.PackageManager::class.java.getMethod(
                     "setPackagesSuspended",
                     Array<String>::class.java,
-                    Boolean::class.javaPrimitiveType!!,
+                    Boolean::class.java,
                     android.os.PersistableBundle::class.java,
                     android.os.PersistableBundle::class.java,
                     Class.forName("android.content.pm.SuspendDialogInfo"),

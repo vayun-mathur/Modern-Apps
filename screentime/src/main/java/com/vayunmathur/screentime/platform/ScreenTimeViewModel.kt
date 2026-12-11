@@ -6,12 +6,16 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.util.AppMessages
+import com.vayunmathur.screentime.R
 import com.vayunmathur.screentime.data.AppTimer
 import com.vayunmathur.screentime.data.PausedApps
 import com.vayunmathur.screentime.data.ScreenTimeRules
 import com.vayunmathur.screentime.data.WindDownSchedule
-import java.time.LocalDate
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,6 +32,9 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.LocalDate
+
+private const val TAG = "ScreenTimeViewModel"
 
 /** One launchable app with its usage over the selected range and its timer, if any. */
 data class TimedApp(
@@ -37,7 +44,7 @@ data class TimedApp(
     val timer: AppTimer?,
 ) {
     /** Whole minutes, truncated; prefer [usedMillis] for display so sub-minute use shows. */
-    val usedMinutes: Long get() = usedMillis / 60_000L
+    val usedMinutes: Long get() = usedMillis / MILLIS_PER_MINUTE
 }
 
 /** Everything the Screen Time dashboard draws. */
@@ -63,7 +70,7 @@ data class ScreenTimeUiState(
     val installedLoaded: Boolean = false,
 ) {
     /** Whole minutes, truncated; prefer [totalMillis] for display. */
-    val totalMinutes: Long get() = totalMillis / 60_000L
+    val totalMinutes: Long get() = totalMillis / MILLIS_PER_MINUTE
 }
 
 /** Everything the per-app details screen draws. */
@@ -81,66 +88,75 @@ data class AppDetailsUiState(
 )
 
 /** ViewModel backing the screen-time dashboard and app-details state. */
-class ScreenTimeViewModel(app: Application) : AndroidViewModel(app) {
-
+class ScreenTimeViewModel(
+    app: Application,
+    private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
+) : AndroidViewModel(app) {
     private val rules = ScreenTimeRules.get(app)
     private val history = UsageHistory(app)
     private val installed = MutableStateFlow<List<Pair<String, String>>>(emptyList())
     private val installedLoaded = MutableStateFlow(false)
     private val usageLoaded = MutableStateFlow(false)
     private val hasUsageAccess = MutableStateFlow(false)
-    private val period = MutableStateFlow(UsagePeriod.Week)
-    private val anchorDate = MutableStateFlow(LocalDate.now())
+    private val period = MutableStateFlow(restorePeriod(savedStateHandle))
+    private val anchorDate = MutableStateFlow(restoreAnchorDate(savedStateHandle))
     private val rangeHistory = MutableStateFlow(UsageHistoryData())
 
-    private val detailPackage = MutableStateFlow<String?>(null)
+    private val detailPackage = MutableStateFlow<String?>(savedStateHandle.get<String>(KEY_DETAIL_PACKAGE))
     private val detailHistory = MutableStateFlow(UsageHistoryData())
 
-    val state: StateFlow<ScreenTimeUiState> = combine(
-        deferredRules { it.allTimers },
-        deferredRules { it.pausedApps },
-        deferredRules { it.windDownSchedule },
-        installed,
-        installedLoaded,
-        hasUsageAccess,
-        period,
-        anchorDate,
-        rangeHistory,
-        usageLoaded,
-    ) { flows ->
-        @Suppress("UNCHECKED_CAST")
-        val timerList = flows[0] as List<AppTimer>
-        val paused = flows[1] as PausedApps
-        val windDown = flows[2] as WindDownSchedule
-        @Suppress("UNCHECKED_CAST")
-        val apps = flows[3] as List<Pair<String, String>>
-        val appsLoaded = flows[4] as Boolean
-        val access = flows[5] as Boolean
-        val periodValue = flows[6] as UsagePeriod
-        val anchor = flows[7] as LocalDate
-        val hist = flows[8] as UsageHistoryData
-        val usageReady = flows[9] as Boolean
-        val byPackage = timerList.associateBy { it.packageName }
-        // Keep timed apps even at 0 ms; keep used-but-untimed apps even under a minute.
-        val timed = apps.mapNotNull { (pkg, label) ->
-            val millis = hist.perApp[pkg] ?: 0L
-            if (millis == 0L && byPackage[pkg] == null) null
-            else TimedApp(pkg, label, millis, byPackage[pkg])
-        }.sortedByDescending { it.usedMillis }
-        ScreenTimeUiState(
-            period = periodValue,
-            anchorDate = anchor,
-            chart = hist.bars,
-            totalMillis = hist.totalMillis,
-            averageMillis = hist.averageMillis,
-            apps = timed,
-            paused = paused,
-            windDown = windDown,
-            loading = !(appsLoaded && usageReady),
-            hasUsageAccess = access,
-            installedLoaded = appsLoaded,
-        )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ScreenTimeUiState())
+    val state: StateFlow<ScreenTimeUiState> =
+        combine(
+            deferredRules { it.allTimers },
+            deferredRules { it.pausedApps },
+            deferredRules { it.windDownSchedule },
+            installed,
+            installedLoaded,
+            hasUsageAccess,
+            period,
+            anchorDate,
+            rangeHistory,
+            usageLoaded,
+        ) { flows ->
+            @Suppress("UNCHECKED_CAST")
+            val timerList = flows[0] as List<AppTimer>
+            val paused = flows[1] as PausedApps
+            val windDown = flows[2] as WindDownSchedule
+
+            @Suppress("UNCHECKED_CAST")
+            val apps = flows[3] as List<Pair<String, String>>
+            val appsLoaded = flows[4] as Boolean
+            val access = flows[5] as Boolean
+            val periodValue = flows[6] as UsagePeriod
+            val anchor = flows[7] as LocalDate
+            val hist = flows[8] as UsageHistoryData
+            val usageReady = flows[9] as Boolean
+            val byPackage = timerList.associateBy { it.packageName }
+            // Keep timed apps even at 0 ms; keep used-but-untimed apps even under a minute.
+            val timed =
+                apps
+                    .mapNotNull { (pkg, label) ->
+                        val millis = hist.perApp[pkg] ?: 0L
+                        if (millis == 0L && byPackage[pkg] == null) {
+                            null
+                        } else {
+                            TimedApp(pkg, label, millis, byPackage[pkg])
+                        }
+                    }.sortedByDescending { it.usedMillis }
+            ScreenTimeUiState(
+                period = periodValue,
+                anchorDate = anchor,
+                chart = hist.bars,
+                totalMillis = hist.totalMillis,
+                averageMillis = hist.averageMillis,
+                apps = timed,
+                paused = paused,
+                windDown = windDown,
+                loading = !(appsLoaded && usageReady),
+                hasUsageAccess = access,
+                installedLoaded = appsLoaded,
+            )
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ScreenTimeUiState())
 
     private val _hasLoaded = MutableStateFlow(false)
 
@@ -150,44 +166,48 @@ class ScreenTimeViewModel(app: Application) : AndroidViewModel(app) {
      * empty or usage access is denied), so [Route.Loading] never resolves to a
      * premature empty or no-access state.
      */
-    val hasLoaded: StateFlow<Boolean> = merge(
-        _hasLoaded,
-        state.filter { !it.loading }.map { true }.onEach { _hasLoaded.value = true },
-    ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), false)
+    val hasLoaded: StateFlow<Boolean> =
+        merge(
+            _hasLoaded,
+            state.filter { !it.loading }.map { true }.onEach { _hasLoaded.value = true },
+        ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), false)
 
-    val detailState: StateFlow<AppDetailsUiState> = combine(
-        detailPackage,
-        detailHistory,
-        deferredRules { it.allTimers },
-        deferredRules { it.pausedApps },
-        installed,
-        period,
-        anchorDate,
-        hasUsageAccess,
-    ) { flows ->
-        val pkg = flows[0] as String?
-        val hist = flows[1] as UsageHistoryData
-        @Suppress("UNCHECKED_CAST")
-        val timerList = flows[2] as List<AppTimer>
-        val paused = flows[3] as PausedApps
-        @Suppress("UNCHECKED_CAST")
-        val apps = flows[4] as List<Pair<String, String>>
-        val periodValue = flows[5] as UsagePeriod
-        val anchor = flows[6] as LocalDate
-        val access = flows[7] as Boolean
-        AppDetailsUiState(
-            packageName = pkg,
-            label = apps.firstOrNull { it.first == pkg }?.second,
-            period = periodValue,
-            anchorDate = anchor,
-            chart = hist.bars,
-            totalMillis = hist.totalMillis,
-            averageMillis = hist.averageMillis,
-            timerMinutes = timerList.firstOrNull { it.packageName == pkg }?.dailyLimitMinutes,
-            appPaused = pkg != null && pkg in paused.pausedPackages,
-            hasUsageAccess = access,
-        )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), AppDetailsUiState())
+    val detailState: StateFlow<AppDetailsUiState> =
+        combine(
+            detailPackage,
+            detailHistory,
+            deferredRules { it.allTimers },
+            deferredRules { it.pausedApps },
+            installed,
+            period,
+            anchorDate,
+            hasUsageAccess,
+        ) { flows ->
+            val pkg = flows[0] as String?
+            val hist = flows[1] as UsageHistoryData
+
+            @Suppress("UNCHECKED_CAST")
+            val timerList = flows[2] as List<AppTimer>
+            val paused = flows[3] as PausedApps
+
+            @Suppress("UNCHECKED_CAST")
+            val apps = flows[4] as List<Pair<String, String>>
+            val periodValue = flows[5] as UsagePeriod
+            val anchor = flows[6] as LocalDate
+            val access = flows[7] as Boolean
+            AppDetailsUiState(
+                packageName = pkg,
+                label = apps.firstOrNull { it.first == pkg }?.second,
+                period = periodValue,
+                anchorDate = anchor,
+                chart = hist.bars,
+                totalMillis = hist.totalMillis,
+                averageMillis = hist.averageMillis,
+                timerMinutes = timerList.firstOrNull { it.packageName == pkg }?.dailyLimitMinutes,
+                appPaused = pkg != null && pkg in paused.pausedPackages,
+                hasUsageAccess = access,
+            )
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), AppDetailsUiState())
 
     init {
         viewModelScope.launch {
@@ -210,7 +230,7 @@ class ScreenTimeViewModel(app: Application) : AndroidViewModel(app) {
         refresh()
         if (!shouldReconcile(lastReconcileMs, nowMs, RECONCILE_THROTTLE_MS)) return
         lastReconcileMs = nowMs
-        viewModelScope.launch { reconcile() }
+        launchIoMutation("resume reconcile failed", notifyUser = false) { reconcile() }
     }
 
     /** Re-reads permission state and usage history; called on resume and after mutations. */
@@ -241,38 +261,45 @@ class ScreenTimeViewModel(app: Application) : AndroidViewModel(app) {
     /** Switches the chart between the week and day spans. */
     fun setPeriod(newPeriod: UsagePeriod) {
         if (period.value == newPeriod) return
+        val today = LocalDate.now()
         period.value = newPeriod
-        anchorDate.value = LocalDate.now()
+        anchorDate.value = today
+        savedStateHandle[KEY_PERIOD] = newPeriod.name
+        savedStateHandle[KEY_ANCHOR_DATE] = today.toString()
         refresh()
     }
 
     /** Steps the shown week/day backward or forward, never past today. */
     fun stepAnchor(forward: Boolean) {
-        val delta = if (period.value == UsagePeriod.Day) 1L else 7L
+        val delta = if (period.value == UsagePeriod.Day) 1L else DAYS_PER_WEEK
         val next = if (forward) anchorDate.value.plusDays(delta) else anchorDate.value.minusDays(delta)
         val today = LocalDate.now()
-        anchorDate.value = if (next.isAfter(today)) today else next
+        val clamped = if (next.isAfter(today)) today else next
+        anchorDate.value = clamped
+        savedStateHandle[KEY_ANCHOR_DATE] = clamped.toString()
         refresh()
     }
 
     /** Points the details screen at [packageName] and loads its series. */
     fun openDetail(packageName: String?) {
         detailPackage.value = packageName
+        savedStateHandle[KEY_DETAIL_PACKAGE] = packageName
         refresh()
     }
 
-    fun setTimer(packageName: String, minutes: Int?) {
-        viewModelScope.launch {
+    fun setTimer(
+        packageName: String,
+        minutes: Int?,
+    ) {
+        launchIoMutation("failed to update timer for $packageName") {
             if (minutes == null) {
                 rules.timer(packageName)?.let { rules.delete(it) }
                 // Deleting the row is not enough: the platform observer stays armed and
                 // the spent mark stays set, so re-adding a timer later the same day can
                 // pause the app instantly on stale state. Clean up both off the main
                 // thread before reconciling.
-                withContext(Dispatchers.IO) {
-                    AppTimers(getApplication()).unregister(packageName)
-                    SpentState(getApplication()).clear(packageName)
-                }
+                AppTimers(getApplication()).unregister(packageName)
+                SpentState(getApplication()).clear(packageName)
             } else {
                 rules.upsert(AppTimer(packageName, minutes))
                 // A changed limit is a new budget for today: the spent mark was
@@ -282,17 +309,18 @@ class ScreenTimeViewModel(app: Application) : AndroidViewModel(app) {
                 // over the new limit is enforced again immediately. Keeping the
                 // stale mark would leave a raised timer paused until midnight
                 // with no observer armed, unlike delete-then-re-add, which clears.
-                withContext(Dispatchers.IO) {
-                    SpentState(getApplication()).clear(packageName)
-                }
+                SpentState(getApplication()).clear(packageName)
             }
             reconcile()
             refresh()
         }
     }
 
-    fun setAppPaused(packageName: String, paused: Boolean) {
-        viewModelScope.launch {
+    fun setAppPaused(
+        packageName: String,
+        paused: Boolean,
+    ) {
+        launchIoMutation("failed to update pause state for $packageName") {
             val current = rules.pausedNow()
             val next = current.pausedPackages.toMutableSet()
             if (paused) next.add(packageName) else next.remove(packageName)
@@ -309,7 +337,7 @@ class ScreenTimeViewModel(app: Application) : AndroidViewModel(app) {
         grayscale: Boolean? = null,
         doNotDisturb: Boolean? = null,
     ) {
-        viewModelScope.launch {
+        launchIoMutation("failed to update wind-down schedule") {
             val current = rules.windDownNow()
             rules.setWindDown(
                 current.copy(
@@ -325,9 +353,29 @@ class ScreenTimeViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    @Suppress("TooGenericExceptionCaught")
+    private fun launchIoMutation(
+        errorMessage: String,
+        notifyUser: Boolean = true,
+        block: suspend () -> Unit,
+    ) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.error(TAG, errorMessage, e)
+                if (notifyUser) {
+                    AppMessages.show(getApplication<Application>().getString(R.string.screentime_save_failed))
+                }
+            }
+        }
+    }
+
     private suspend fun reconcile() {
         lastReconcileMs = System.currentTimeMillis()
-        withContext(Dispatchers.IO) { Coordinator(getApplication()).reconcile() }
+        Coordinator(getApplication()).reconcile()
     }
 
     private suspend fun loadLaunchableApps(): List<Pair<String, String>> =
@@ -338,9 +386,9 @@ class ScreenTimeViewModel(app: Application) : AndroidViewModel(app) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 pm.queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(0))
             } else {
-                @Suppress("DEPRECATION") pm.queryIntentActivities(intent, 0)
-            }
-                .mapNotNull { it.activityInfo?.applicationInfo }
+                @Suppress("DEPRECATION")
+                pm.queryIntentActivities(intent, 0)
+            }.mapNotNull { it.activityInfo?.applicationInfo }
                 .distinctBy { it.packageName }
                 .filter { it.packageName != self }
                 .map { it.packageName to it.label(pm) }
@@ -361,9 +409,35 @@ class ScreenTimeViewModel(app: Application) : AndroidViewModel(app) {
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
         const val RECONCILE_THROTTLE_MS = 30_000L
+        const val DAYS_PER_WEEK = 7L
+
+        const val KEY_PERIOD = "period"
+        const val KEY_ANCHOR_DATE = "anchor_date"
+        const val KEY_DETAIL_PACKAGE = "detail_package"
+
+        fun restorePeriod(handle: SavedStateHandle): UsagePeriod =
+            handle
+                .get<String>(KEY_PERIOD)
+                ?.let { name -> UsagePeriod.entries.firstOrNull { it.name == name } }
+                ?: UsagePeriod.Week
+
+        fun restoreAnchorDate(handle: SavedStateHandle): LocalDate {
+            val today = LocalDate.now()
+            val saved =
+                handle
+                    .get<String>(KEY_ANCHOR_DATE)
+                    ?.let { raw -> runCatching { LocalDate.parse(raw) }.getOrNull() }
+                    ?: return today
+            return if (saved.isAfter(today)) today else saved
+        }
     }
 }
 
+private const val MILLIS_PER_MINUTE = 60_000L
+
 /** Whether a throttled reconcile is due; a backwards clock (time change) is always due. */
-internal fun shouldReconcile(lastMs: Long, nowMs: Long, throttleMs: Long): Boolean =
-    lastMs == 0L || nowMs < lastMs || nowMs - lastMs >= throttleMs
+internal fun shouldReconcile(
+    lastMs: Long,
+    nowMs: Long,
+    throttleMs: Long,
+): Boolean = lastMs == 0L || nowMs < lastMs || nowMs - lastMs >= throttleMs

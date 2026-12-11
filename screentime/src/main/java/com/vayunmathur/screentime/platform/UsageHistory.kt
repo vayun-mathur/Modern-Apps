@@ -3,8 +3,8 @@ package com.vayunmathur.screentime.platform
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
-import com.vayunmathur.library.log.Log
 import androidx.core.content.getSystemService
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.screentime.domain.HourBuckets
 import java.time.LocalDate
 import java.time.ZoneId
@@ -18,7 +18,10 @@ private const val TAG = "ScreenTimeHistory"
 enum class UsagePeriod { Week, Day }
 
 /** One bar in the usage chart: an axis label and the foreground time it represents. */
-data class UsageBar(val label: String, val millis: Long)
+data class UsageBar(
+    val label: String,
+    val millis: Long,
+)
 
 /**
  * A computed usage series for a period plus the roll-ups the header shows.
@@ -46,26 +49,37 @@ data class UsageHistoryData(
  * Everything returns zeros when the usage-stats op is not held (see [UsageAccess]); the caller
  * renders that as the permission prompt, never as an empty chart.
  */
-class UsageHistory(private val context: Context) {
-
+class UsageHistory(
+    private val context: Context,
+) {
     private val usage = context.getSystemService<UsageStatsManager>()
     private val zone: ZoneId get() = ZoneId.systemDefault()
 
     /** Aggregate series across all packages for [period] anchored at [anchor]. */
-    fun aggregate(period: UsagePeriod, anchor: LocalDate): UsageHistoryData =
+    fun aggregate(
+        period: UsagePeriod,
+        anchor: LocalDate,
+    ): UsageHistoryData =
         when (period) {
             UsagePeriod.Week -> week(anchor, forPackage = null)
             UsagePeriod.Day -> day(anchor, forPackage = null)
         }
 
     /** Per-package series for [period] anchored at [anchor]. [perApp] is left empty. */
-    fun forPackage(period: UsagePeriod, anchor: LocalDate, packageName: String): UsageHistoryData =
+    fun forPackage(
+        period: UsagePeriod,
+        anchor: LocalDate,
+        packageName: String,
+    ): UsageHistoryData =
         when (period) {
             UsagePeriod.Week -> week(anchor, forPackage = packageName)
             UsagePeriod.Day -> day(anchor, forPackage = packageName)
         }
 
-    private fun week(anchor: LocalDate, forPackage: String?): UsageHistoryData {
+    private fun week(
+        anchor: LocalDate,
+        forPackage: String?,
+    ): UsageHistoryData {
         val usage = usage ?: return UsageHistoryData()
         if (!UsageAccess.isGranted(context)) return UsageHistoryData()
         val monday = anchor.minusDays((anchor.dayOfWeek.value - 1).toLong())
@@ -83,12 +97,13 @@ class UsageHistory(private val context: Context) {
             }
             elapsedDays++
             val stats = aggregateDay(usage, day)
-            val dayMillis = if (forPackage != null) {
-                stats[forPackage] ?: 0L
-            } else {
-                stats.forEach { (pkg, ms) -> perApp[pkg] = (perApp[pkg] ?: 0L) + ms }
-                stats.values.sum()
-            }
+            val dayMillis =
+                if (forPackage != null) {
+                    stats[forPackage] ?: 0L
+                } else {
+                    stats.forEach { (pkg, ms) -> perApp[pkg] = (perApp[pkg] ?: 0L) + ms }
+                    stats.values.sum()
+                }
             total += dayMillis
             bars.add(UsageBar(label, dayMillis))
         }
@@ -96,11 +111,23 @@ class UsageHistory(private val context: Context) {
         return UsageHistoryData(bars, total, average, if (forPackage == null) perApp else emptyMap())
     }
 
-    private fun day(anchor: LocalDate, forPackage: String?): UsageHistoryData {
+    private fun day(
+        anchor: LocalDate,
+        forPackage: String?,
+    ): UsageHistoryData {
         val usage = usage ?: return UsageHistoryData()
         if (!UsageAccess.isGranted(context)) return UsageHistoryData()
-        val dayStart = anchor.atStartOfDay(zone).toInstant().toEpochMilli()
-        val dayEnd = anchor.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+        val dayStart =
+            anchor
+                .atStartOfDay(zone)
+                .toInstant()
+                .toEpochMilli()
+        val dayEnd =
+            anchor
+                .plusDays(1)
+                .atStartOfDay(zone)
+                .toInstant()
+                .toEpochMilli()
         val now = System.currentTimeMillis()
         val end = min(dayEnd, now)
 
@@ -109,14 +136,20 @@ class UsageHistory(private val context: Context) {
             // Query one day back so a session that crossed midnight (resumed
             // yesterday, paused today) is seen; buildIntervals clips it to
             // [dayStart, end).
-            val queryStart = anchor.minusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+            val queryStart =
+                anchor
+                    .minusDays(1)
+                    .atStartOfDay(zone)
+                    .toInstant()
+                    .toEpochMilli()
             // One package can hold several activities in the foreground at once
             // (multi-window, picture-in-picture), so its per-class intervals
             // overlap; union them per package before bucketing or the overlap
             // is summed twice and an hour bar can exceed the hour itself.
-            val intervals = unionForegroundByPackage(
-                foregroundIntervals(usage, queryStart, dayStart, end),
-            )
+            val intervals =
+                unionForegroundByPackage(
+                    foregroundIntervals(usage, queryStart, dayStart, end),
+                )
             for ((pkg, from, to) in intervals) {
                 if (forPackage != null && pkg != forPackage) continue
                 HourBuckets.addInterval(hours, dayStart, dayEnd, from, to)
@@ -125,23 +158,38 @@ class UsageHistory(private val context: Context) {
         val bars = (0 until HOURS_PER_DAY).map { UsageBar(hourLabel(it), hours[it]) }
 
         // Per-app totals for the day list come from the aggregate query (matches "used").
-        val perApp = if (forPackage == null && end > dayStart) {
-            aggregateDay(usage, anchor)
-        } else {
-            emptyMap()
-        }
+        val perApp =
+            if (forPackage == null && end > dayStart) {
+                aggregateDay(usage, anchor)
+            } else {
+                emptyMap()
+            }
         val total = if (forPackage != null) hours.sum() else perApp.values.sum()
         val average = total / HOURS_PER_DAY
         return UsageHistoryData(bars, total, average, perApp)
     }
 
     /** Per-package foreground millis for a single calendar day, dropping zero entries. */
-    private fun aggregateDay(usage: UsageStatsManager, day: LocalDate): Map<String, Long> {
-        val start = day.atStartOfDay(zone).toInstant().toEpochMilli()
-        val end = min(day.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli(), System.currentTimeMillis())
+    private fun aggregateDay(
+        usage: UsageStatsManager,
+        day: LocalDate,
+    ): Map<String, Long> {
+        val start =
+            day
+                .atStartOfDay(zone)
+                .toInstant()
+                .toEpochMilli()
+        val nextDayStart =
+            day
+                .plusDays(1)
+                .atStartOfDay(zone)
+                .toInstant()
+                .toEpochMilli()
+        val end = min(nextDayStart, System.currentTimeMillis())
         if (end <= start) return emptyMap()
         return runCatching {
-            usage.queryAndAggregateUsageStats(start, end)
+            usage
+                .queryAndAggregateUsageStats(start, end)
                 .mapValues { (_, stats) -> stats.totalTimeInForeground }
                 .filterValues { it > 0 }
         }.getOrElse {
@@ -151,41 +199,50 @@ class UsageHistory(private val context: Context) {
     }
 
     /** Reconstructs (package, startMs, endMs) foreground intervals from the event stream. */
-    @Suppress("DEPRECATION") // MOVE_TO_* still fires on some builds; handled alongside ACTIVITY_*.
     private fun foregroundIntervals(
         usage: UsageStatsManager,
         queryStart: Long,
         start: Long,
         end: Long,
     ): List<Triple<String, Long, Long>> {
-        val events = runCatching { usage.queryEvents(queryStart, end) }.getOrElse {
-            Log.status(TAG, "no usage events; is PACKAGE_USAGE_STATS granted?", it)
-            return emptyList()
-        } ?: return emptyList()
+        val events =
+            runCatching { usage.queryEvents(queryStart, end) }.getOrElse {
+                Log.status(TAG, "no usage events; is PACKAGE_USAGE_STATS granted?", it)
+                return emptyList()
+            } ?: return emptyList()
         val raw = ArrayList<FgEvent>()
         val event = UsageEvents.Event()
         while (events.hasNextEvent()) {
             events.getNextEvent(event)
-            val pkg = event.packageName ?: continue
-            val isResume = when (event.eventType) {
-                UsageEvents.Event.MOVE_TO_FOREGROUND, UsageEvents.Event.ACTIVITY_RESUMED -> true
-                UsageEvents.Event.MOVE_TO_BACKGROUND,
-                UsageEvents.Event.ACTIVITY_PAUSED,
-                UsageEvents.Event.ACTIVITY_STOPPED,
-                -> false
-                else -> continue
-            }
-            raw.add(FgEvent(pkg, event.className.orEmpty(), isResume, event.timeStamp))
+            toFgEvent(event)?.let(raw::add)
         }
         return buildIntervals(raw, start, end)
     }
 
-    private fun hourLabel(hour: Int): String = when {
-        hour == MIDNIGHT_HOUR -> "12 AM"
-        hour == NOON_HOUR -> "12 PM"
-        hour < NOON_HOUR -> "$hour AM"
-        else -> "${hour - NOON_HOUR} PM"
+    @Suppress("DEPRECATION") // MOVE_TO_* still fires on some builds; handled alongside ACTIVITY_*.
+    private fun toFgEvent(event: UsageEvents.Event): FgEvent? {
+        val pkg = event.packageName ?: return null
+        val isResume =
+            when (event.eventType) {
+                UsageEvents.Event.MOVE_TO_FOREGROUND,
+                UsageEvents.Event.ACTIVITY_RESUMED,
+                -> true
+                UsageEvents.Event.MOVE_TO_BACKGROUND,
+                UsageEvents.Event.ACTIVITY_PAUSED,
+                UsageEvents.Event.ACTIVITY_STOPPED,
+                -> false
+                else -> return null
+            }
+        return FgEvent(pkg, event.className.orEmpty(), isResume, event.timeStamp)
     }
+
+    private fun hourLabel(hour: Int): String =
+        when {
+            hour == MIDNIGHT_HOUR -> "12 AM"
+            hour == NOON_HOUR -> "12 PM"
+            hour < NOON_HOUR -> "$hour AM"
+            else -> "${hour - NOON_HOUR} PM"
+        }
 
     private companion object {
         const val HOURS_PER_DAY = 24

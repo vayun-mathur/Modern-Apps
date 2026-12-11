@@ -3,15 +3,16 @@ package com.vayunmathur.screentime.platform
 import android.app.PendingIntent
 import android.app.usage.UsageStatsManager
 import android.content.Context
-import androidx.core.content.edit
-import com.vayunmathur.library.log.Log
 import androidx.core.content.getSystemService
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.screentime.data.AppTimer
+import com.vayunmathur.screentime.data.ScreenTimePrefs
 import java.time.Duration
 import java.time.LocalDate
 import java.time.ZoneId
 
 private const val TAG = "ScreenTimeTimers"
+private const val MILLIS_PER_MINUTE = 60_000L
 
 /**
  * Self-imposed per-app caps, timed by the platform's usage tracker.
@@ -29,9 +30,11 @@ private const val TAG = "ScreenTimeTimers"
  * re-registering mid-day - after a reboot, or after the user edits the timer - resumes against
  * time already spent rather than handing back a fresh budget.
  */
-class AppTimers(private val context: Context) {
-
+class AppTimers(
+    private val context: Context,
+) {
     private val usage = context.getSystemService<UsageStatsManager>()
+    private val prefs = ScreenTimePrefs(context)
 
     /** Register an observer for every timed app, replacing any previous registration. */
     fun sync(timers: List<AppTimer>) {
@@ -39,12 +42,12 @@ class AppTimers(private val context: Context) {
         val desiredPackages = timers.map { it.packageName }.toSet()
         // Unregister observers for timers that were removed or became spent so stale
         // platform observers cannot fire later in the day.
-        val stale = registeredPackages() - desiredPackages
+        val stale = prefs.registeredObserverPackages() - desiredPackages
         for (packageName in stale) unregister(packageName)
         for (timer in timers) {
             register(usage, timer.packageName, timer.dailyLimitMinutes)
         }
-        rememberRegistered(desiredPackages)
+        prefs.setRegisteredObserverPackages(desiredPackages)
     }
 
     fun unregister(packageName: String) {
@@ -52,21 +55,14 @@ class AppTimers(private val context: Context) {
         val method = unregisterMethod ?: return
         runCatching { method.invoke(usage, observerId(packageName)) }
             .onFailure { Log.status(TAG, "could not unregister the observer for $packageName", it) }
-        rememberRegistered(registeredPackages() - packageName)
+        prefs.setRegisteredObserverPackages(prefs.registeredObserverPackages() - packageName)
     }
 
-    private fun registeredPackages(): Set<String> =
-        context.applicationContext
-            .getSharedPreferences(OBSERVER_PREFS, Context.MODE_PRIVATE)
-            .getStringSet(KEY_REGISTERED, emptySet()) ?: emptySet()
-
-    private fun rememberRegistered(packages: Set<String>) {
-        context.applicationContext
-            .getSharedPreferences(OBSERVER_PREFS, Context.MODE_PRIVATE)
-            .edit { putStringSet(KEY_REGISTERED, packages) }
-    }
-
-    private fun register(usage: UsageStatsManager, packageName: String, minutes: Int) {
+    private fun register(
+        usage: UsageStatsManager,
+        packageName: String,
+        minutes: Int,
+    ) {
         val method = registerMethod ?: return
         val usedMs = timeUsedToday(packageName).toMillis()
         val remainingMs = remainingMillis(minutes, usedMs)
@@ -76,12 +72,13 @@ class AppTimers(private val context: Context) {
             TimerReachedReceiver.enforceNow(context, packageName)
             return
         }
-        val pending = PendingIntent.getBroadcast(
-            context,
-            observerId(packageName),
-            TimerReachedReceiver.intent(context, packageName),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
+        val pending =
+            PendingIntent.getBroadcast(
+                context,
+                observerId(packageName),
+                TimerReachedReceiver.intent(context, packageName),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
         runCatching {
             // Remaining budget only, at millis precision: registering the full
             // minutes would hand a partially-used app a fresh full budget.
@@ -104,13 +101,19 @@ class AppTimers(private val context: Context) {
      */
     fun timeUsedToday(packageName: String): Duration {
         val usage = usage ?: return Duration.ZERO
-        val midnight = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        val stats = runCatching {
-            usage.queryAndAggregateUsageStats(midnight, System.currentTimeMillis())
-        }.getOrElse {
-            Log.status(TAG, "no usage stats; is PACKAGE_USAGE_STATS granted?", it)
-            return Duration.ZERO
-        }
+        val midnight =
+            LocalDate
+                .now()
+                .atStartOfDay(ZoneId.systemDefault())
+                .toInstant()
+                .toEpochMilli()
+        val stats =
+            runCatching {
+                usage.queryAndAggregateUsageStats(midnight, System.currentTimeMillis())
+            }.getOrElse {
+                Log.status(TAG, "no usage stats; is PACKAGE_USAGE_STATS granted?", it)
+                return Duration.ZERO
+            }
         return Duration.ofMillis(stats[packageName]?.totalTimeInForeground ?: 0L)
     }
 
@@ -122,13 +125,19 @@ class AppTimers(private val context: Context) {
      */
     fun totalUsedToday(): Duration {
         val usage = usage ?: return Duration.ZERO
-        val midnight = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        val stats = runCatching {
-            usage.queryAndAggregateUsageStats(midnight, System.currentTimeMillis())
-        }.getOrElse {
-            Log.status(TAG, "no usage stats; is PACKAGE_USAGE_STATS granted?", it)
-            return Duration.ZERO
-        }
+        val midnight =
+            LocalDate
+                .now()
+                .atStartOfDay(ZoneId.systemDefault())
+                .toInstant()
+                .toEpochMilli()
+        val stats =
+            runCatching {
+                usage.queryAndAggregateUsageStats(midnight, System.currentTimeMillis())
+            }.getOrElse {
+                Log.status(TAG, "no usage stats; is PACKAGE_USAGE_STATS granted?", it)
+                return Duration.ZERO
+            }
         return Duration.ofMillis(stats.values.sumOf { it.totalTimeInForeground })
     }
 
@@ -145,9 +154,15 @@ class AppTimers(private val context: Context) {
     fun usageTodayByPackage(): Map<String, Long>? {
         val usage = usage ?: return null
         if (!UsageAccess.isGranted(context)) return null
-        val midnight = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val midnight =
+            LocalDate
+                .now()
+                .atStartOfDay(ZoneId.systemDefault())
+                .toInstant()
+                .toEpochMilli()
         return runCatching {
-            usage.queryAndAggregateUsageStats(midnight, System.currentTimeMillis())
+            usage
+                .queryAndAggregateUsageStats(midnight, System.currentTimeMillis())
                 .mapValues { (_, stats) -> stats.totalTimeInForeground }
                 .filterValues { it > 0 }
         }.getOrElse {
@@ -165,15 +180,12 @@ class AppTimers(private val context: Context) {
     private fun observerId(packageName: String): Int = packageName.hashCode()
 
     private companion object {
-        const val OBSERVER_PREFS = "screentime_observers"
-        const val KEY_REGISTERED = "registered"
-
         val registerMethod: java.lang.reflect.Method? by lazy {
             systemApi(
                 "registerAppUsageObserver",
-                Int::class.javaPrimitiveType!!,
+                Int::class.java,
                 Array<String>::class.java,
-                Long::class.javaPrimitiveType!!,
+                Long::class.java,
                 java.util.concurrent.TimeUnit::class.java,
                 PendingIntent::class.java,
             )
@@ -182,11 +194,14 @@ class AppTimers(private val context: Context) {
         val unregisterMethod: java.lang.reflect.Method? by lazy {
             systemApi(
                 "unregisterAppUsageObserver",
-                Int::class.javaPrimitiveType!!,
+                Int::class.java,
             )
         }
 
-        fun systemApi(name: String, vararg params: Class<*>): java.lang.reflect.Method? =
+        fun systemApi(
+            name: String,
+            vararg params: Class<*>,
+        ): java.lang.reflect.Method? =
             runCatching { UsageStatsManager::class.java.getMethod(name, *params) }
                 .onFailure { Log.status(TAG, "UsageStatsManager.$name is unreachable", it) }
                 .getOrNull()
@@ -200,5 +215,7 @@ const val EXTRA_PACKAGE_NAME = "com.vayunmathur.screentime.extra.PACKAGE_NAME"
  * Budget left today: `limitMinutes * 60_000 - usedMs`, floored at 0.
  * Millis precision so a partially-used app does not regain whole minutes.
  */
-internal fun remainingMillis(limitMinutes: Int, usedMs: Long): Long =
-    (limitMinutes.toLong() * 60_000L - usedMs).coerceAtLeast(0L)
+internal fun remainingMillis(
+    limitMinutes: Int,
+    usedMs: Long,
+): Long = (limitMinutes.toLong() * MILLIS_PER_MINUTE - usedMs).coerceAtLeast(0L)

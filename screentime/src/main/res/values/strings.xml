@@ -103,4 +103,23 @@
     <string name="save">Save</string>
     <!-- Dialog button that discards the change. Verb. -->
     <string name="cancel">Cancel</string>
+
+    <!-- Error feedback shown when usage-access Settings cannot be opened. -->
+    <string name="dashboard_no_access_unavailable">Usage access settings are unavailable on this device.</string>
+    <!-- Error feedback shown when saving a timer, pause, or wind-down change fails. -->
+    <string name="screentime_save_failed">Could not save screen time changes.</string>
+
+    <!-- Accessibility: chart description when no usage bars are present. -->
+    <string name="a11y_chart_empty">Usage chart: no usage data.</string>
+    <!-- Accessibility: chart summary with peak bar label, peak duration, and average duration. -->
+    <string name="a11y_chart_summary">Usage chart. Peak %1$s: %2$s. Average: %3$s.</string>
+    <!-- Accessibility: chart summary when bars exist but all usage values are zero. -->
+    <string name="a11y_chart_zero">Usage chart: no recorded usage in this period.</string>
+    <!-- Accessibility: click action label for an app usage row. -->
+    <string name="a11y_open_app_details">open app details</string>
+    <!-- Accessibility: click action labels for the date range stepper. -->
+    <string name="a11y_previous_week">view previous week</string>
+    <string name="a11y_next_week">view next week</string>
+    <string name="a11y_previous_day">view previous day</string>
+    <string name="a11y_next_day">view next day</string>
 </resources>

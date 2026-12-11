@@ -14,6 +14,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -31,11 +35,15 @@ import java.time.LocalDate
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun PeriodToggle(period: UsagePeriod, onSetPeriod: (UsagePeriod) -> Unit) {
+internal fun PeriodToggle(
+    period: UsagePeriod,
+    onSetPeriod: (UsagePeriod) -> Unit,
+) {
     SingleChoiceSegmentedButtonRow(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         SegmentedButton(
             selected = period == UsagePeriod.Week,
@@ -63,20 +71,37 @@ internal fun PeriodToggle(period: UsagePeriod, onSetPeriod: (UsagePeriod) -> Uni
 }
 
 @Composable
-internal fun RangeStepper(period: UsagePeriod, anchor: LocalDate, onStep: (Boolean) -> Unit) {
+internal fun RangeStepper(
+    period: UsagePeriod,
+    anchor: LocalDate,
+    onStep: (Boolean) -> Unit,
+) {
     val today = LocalDate.now()
-    val canForward = if (period == UsagePeriod.Day) {
-        anchor.isBefore(today)
-    } else {
-        weekStart(anchor).isBefore(weekStart(today))
-    }
+    val canForward =
+        if (period == UsagePeriod.Day) {
+            anchor.isBefore(today)
+        } else {
+            weekStart(anchor).isBefore(weekStart(today))
+        }
+    val backLabel =
+        stringResource(
+            if (period == UsagePeriod.Day) R.string.a11y_previous_day else R.string.a11y_previous_week,
+        )
+    val forwardLabel =
+        stringResource(
+            if (period == UsagePeriod.Day) R.string.a11y_next_day else R.string.a11y_next_week,
+        )
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        StepButton(enabled = true, forward = false, onStep = onStep)
+        StepButton(enabled = true, forward = false, actionLabel = backLabel, onStep = onStep)
         Column(
-            modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .padding(horizontal = 4.dp)
+                    .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             if (period == UsagePeriod.Day && anchor == today) {
@@ -97,22 +122,33 @@ internal fun RangeStepper(period: UsagePeriod, anchor: LocalDate, onStep: (Boole
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        StepButton(enabled = canForward, forward = true, onStep = onStep)
+        StepButton(enabled = canForward, forward = true, actionLabel = forwardLabel, onStep = onStep)
     }
 }
 
 @Composable
-private fun StepButton(enabled: Boolean, forward: Boolean, onStep: (Boolean) -> Unit) {
-    val tint = if (enabled) {
-        MaterialTheme.colorScheme.onSurfaceVariant
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
-    }
+private fun StepButton(
+    enabled: Boolean,
+    forward: Boolean,
+    actionLabel: String,
+    onStep: (Boolean) -> Unit,
+) {
+    val tint =
+        if (enabled) {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
+        }
     Box(
-        modifier = Modifier
-            .size(48.dp)
-            .clip(CircleShape)
-            .then(if (enabled) Modifier.clickable { onStep(forward) } else Modifier),
+        modifier =
+            Modifier
+                .size(48.dp)
+                .clip(CircleShape)
+                .clickable(
+                    enabled = enabled,
+                    role = Role.Button,
+                    onClickLabel = actionLabel,
+                ) { onStep(forward) },
         contentAlignment = Alignment.Center,
     ) {
         if (forward) IconArrowForward(tint = tint) else IconBack(tint = tint)

@@ -68,3 +68,25 @@ internal fun WindDownEntry(viewModel: ScreenTimeViewModel) {
         onDndChange = { viewModel.setWindDown(doNotDisturb = it) },
     )
 }
+
+/** Routes a validated external [route] onto [backStack] without stacking duplicate details. */
+internal fun applyExternalRoute(
+    backStack: NavBackStack<Route>,
+    route: Route,
+    hasLoaded: Boolean,
+) {
+    val root = if (hasLoaded) Route.Dashboard else Route.Loading
+    when (route) {
+        Route.Loading -> Unit
+        Route.Dashboard -> backStack.reset(root)
+        Route.WindDown -> backStack.reset(root, Route.WindDown)
+        is Route.AppDetails ->
+            when {
+                backStack.last() == route -> Unit
+                backStack.last() is Route.AppDetails -> backStack.setLast(route)
+                else -> backStack.add(route)
+            }
+        // A dialog destination is never an external entry point.
+        is Route.AppTimerPickerDialog -> Unit
+    }
+}

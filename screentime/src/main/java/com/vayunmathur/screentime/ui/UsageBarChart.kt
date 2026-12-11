@@ -14,9 +14,13 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.screentime.R
 import com.vayunmathur.screentime.platform.UsageBar
 import kotlin.math.max
 
@@ -44,12 +48,26 @@ fun UsageBarChart(
     val topGutter = with(density) { 10.dp.toPx() }
     val bottomGutter = with(density) { 22.dp.toPx() }
     val barWidth = with(density) { 7.dp.toPx() }
+    val peak = bars.maxByOrNull { it.millis }
+    val chartDescription =
+        when {
+            bars.isEmpty() -> stringResource(R.string.a11y_chart_empty)
+            peak == null || peak.millis <= 0L -> stringResource(R.string.a11y_chart_zero)
+            else ->
+                stringResource(
+                    R.string.a11y_chart_summary,
+                    peak.label,
+                    formatStat(peak.millis),
+                    formatStat(averageMillis),
+                )
+        }
 
     Canvas(
         modifier
             .fillMaxWidth()
             .height(220.dp)
-            .padding(horizontal = 8.dp),
+            .padding(horizontal = 8.dp)
+            .semantics { contentDescription = chartDescription },
     ) {
         if (bars.isEmpty()) return@Canvas
         val niceMax = max(bars.maxOf { it.millis }, averageMillis).coerceAtLeast(1L)
@@ -59,11 +77,12 @@ fun UsageBarChart(
         val plotHeight = plotBottom - plotTop
         val plotWidth = size.width - plotLeft
 
-        val labelPaint = Paint().apply {
-            color = labelColor.toArgb()
-            textSize = axisTextPx
-            isAntiAlias = true
-        }
+        val labelPaint =
+            Paint().apply {
+                color = labelColor.toArgb()
+                textSize = axisTextPx
+                isAntiAlias = true
+            }
 
         // Horizontal grid + Y labels at 0, 1/3, 2/3, full.
         for (t in 0..3) {

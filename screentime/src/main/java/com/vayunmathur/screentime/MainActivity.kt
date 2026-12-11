@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.xr.ui.SpatialAppHost
+import com.vayunmathur.screentime.intents.ScreenTimeEntryIntent
 import com.vayunmathur.screentime.platform.ScreenTimeViewModel
 
 /**
@@ -22,7 +23,6 @@ import com.vayunmathur.screentime.platform.ScreenTimeViewModel
  * it is a system-triggered surface shown over the app being opened.
  */
 class MainActivity : MaActivity() {
-
     private val viewModel: ScreenTimeViewModel by viewModels()
 
     private var initialRoute: Route = Route.Dashboard
@@ -58,31 +58,15 @@ class MainActivity : MaActivity() {
 
     /** Intent actions and extras for launching [MainActivity] screens. */
     companion object {
-        const val EXTRA_DETAILS_PACKAGE = "com.vayunmathur.screentime.extra.DETAILS_PACKAGE"
+        const val EXTRA_DETAILS_PACKAGE = ScreenTimeEntryIntent.EXTRA_DETAILS_PACKAGE
 
-        const val ACTION_DASHBOARD = "com.vayunmathur.screentime.action.DASHBOARD"
-        const val ACTION_APP_DETAILS = "com.vayunmathur.screentime.action.APP_DETAILS"
-        const val ACTION_BEDTIME_SETTINGS = "android.settings.BEDTIME_SETTINGS"
-
-        // String literal, not Intent.ACTION_SHOW_SUSPENDED_APP_DETAILS: the constant is absent
-        // from this SDK's Intent, and the action string is stable platform surface.
+        const val ACTION_DASHBOARD = ScreenTimeEntryIntent.ACTION_DASHBOARD
+        const val ACTION_APP_DETAILS = ScreenTimeEntryIntent.ACTION_APP_DETAILS
+        const val ACTION_BEDTIME_SETTINGS = ScreenTimeEntryIntent.ACTION_BEDTIME_SETTINGS
         const val ACTION_SHOW_SUSPENDED_APP_DETAILS =
-            "android.intent.action.SHOW_SUSPENDED_APP_DETAILS"
+            ScreenTimeEntryIntent.ACTION_SHOW_SUSPENDED_APP_DETAILS
 
         /** The route an entry intent names; the dashboard is the default landing. */
-        fun routeFor(intent: Intent?): Route = when (intent?.action) {
-            ACTION_BEDTIME_SETTINGS -> Route.WindDown
-            ACTION_APP_DETAILS -> Route.AppDetails(detailsPackage(intent) ?: "")
-            ACTION_SHOW_SUSPENDED_APP_DETAILS -> Route.AppDetails(detailsPackage(intent) ?: "")
-            else -> detailsPackage(intent)?.let { Route.AppDetails(it) } ?: Route.Dashboard
-        }
-
-        private fun detailsPackage(intent: Intent?): String? {
-            intent ?: return null
-            if (intent.action == ACTION_SHOW_SUSPENDED_APP_DETAILS) {
-                intent.data?.schemeSpecificPart?.removePrefix("package:")?.let { return it }
-            }
-            return intent.getStringExtra(EXTRA_DETAILS_PACKAGE)
-        }
+        fun routeFor(intent: Intent?): Route = ScreenTimeEntryIntent.parse(intent)
     }
 }

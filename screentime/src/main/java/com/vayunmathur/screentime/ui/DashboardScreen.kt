@@ -1,41 +1,42 @@
 package com.vayunmathur.screentime.ui
 
-import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.provider.Settings
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
+import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.ui.LazyListScaffold
-import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.SettingsRow
 import com.vayunmathur.library.ui.SettingsSection
-import com.vayunmathur.library.ui.Surface
-import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.screentime.R
 import com.vayunmathur.screentime.platform.ScreenTimeUiState
-import com.vayunmathur.screentime.platform.TimedApp
 import com.vayunmathur.screentime.platform.UsagePeriod
+
+private val WIDE_DASHBOARD_MIN_WIDTH = 720.dp
+private val WIDE_DASHBOARD_MAX_WIDTH = 1120.dp
 
 /** Actions the dashboard can take. */
 data class DashboardActions(
@@ -47,51 +48,170 @@ data class DashboardActions(
 /** The week/day usage chart plus a most-used-first app list. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DashboardScreen(state: ScreenTimeUiState, actions: DashboardActions) {
+fun DashboardScreen(
+    state: ScreenTimeUiState,
+    actions: DashboardActions,
+    selectedPackageName: String? = null,
+) {
     val context = LocalContext.current
+    val unavailableMessage = stringResource(R.string.dashboard_no_access_unavailable)
     val openUsageAccess = {
-        // Some images ship a Settings build with no usage-access activity; a missing
-        // handler must not crash the dashboard.
-        try {
-            context.startActivity(
+        // Some images ship a Settings build with no usage-access activity;
+        // ExternalIntents surfaces a clear message instead of crashing.
+        ExternalIntents.launch(
+            context = context,
+            intent =
                 Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            )
-        } catch (_: ActivityNotFoundException) {
-            // No settings screen to open on this image; the empty dashboard remains.
-        }
+            failureMessage = unavailableMessage,
+        )
+        Unit
     }
     val topUsed = remember(state.apps) { state.apps.maxOfOrNull { it.usedMillis } ?: 0L }
 
-    LazyListScaffold(
-        title = stringResource(R.string.app_name),
-        horizontalPadding = 0.dp,
-        isRefreshing = state.loading,
-    ) {
-        item { PeriodToggle(state.period, actions.onSetPeriod) }
-
-        if (state.hasUsageAccess) {
-            item { UsageCard(state, actions.onStep) }
+    if (!isExpandedWidth()) {
+        LazyListScaffold(
+            title = stringResource(R.string.app_name),
+            horizontalPadding = 0.dp,
+            isRefreshing = state.loading,
+        ) {
+            singleColumnDashboardItems(
+                state = state,
+                actions = actions,
+                topUsed = topUsed,
+                selectedPackageName = selectedPackageName,
+                openUsageAccess = openUsageAccess,
+            )
         }
+        return
+    }
 
-        when {
-            state.loading -> {
-                // First load: empty list under the scaffold refresh indicator, no premature empty/no-access state.
-            }
-            !state.hasUsageAccess -> item {
-                SettingsSection {
-                    SettingsRow(
-                        title = stringResource(R.string.dashboard_no_access_title),
-                        supportingText = stringResource(R.string.dashboard_no_access_hint),
-                        onClick = { openUsageAccess() },
-                    )
-                    SettingsRow(
-                        title = stringResource(R.string.dashboard_no_access_action),
-                        onClick = { openUsageAccess() },
+    AppScaffold(
+        title = stringResource(R.string.app_name),
+        isRefreshing = state.loading,
+    ) { pad ->
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            if (maxWidth >= WIDE_DASHBOARD_MIN_WIDTH) {
+                WideDashboardContent(
+                    state = state,
+                    actions = actions,
+                    topUsed = topUsed,
+                    selectedPackageName = selectedPackageName,
+                    openUsageAccess = openUsageAccess,
+                    contentPadding = pad,
+                )
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = pad,
+                ) {
+                    singleColumnDashboardItems(
+                        state = state,
+                        actions = actions,
+                        topUsed = topUsed,
+                        selectedPackageName = selectedPackageName,
+                        openUsageAccess = openUsageAccess,
                     )
                 }
             }
-            state.apps.isEmpty() -> item {
+        }
+    }
+}
+
+@Composable
+private fun WideDashboardContent(
+    state: ScreenTimeUiState,
+    actions: DashboardActions,
+    topUsed: Long,
+    selectedPackageName: String?,
+    openUsageAccess: () -> Unit,
+    contentPadding: PaddingValues,
+) {
+    val dir = LocalLayoutDirection.current
+    val startPad = contentPadding.calculateStartPadding(dir)
+    val endPad = contentPadding.calculateEndPadding(dir)
+    val topPad = contentPadding.calculateTopPadding()
+    val bottomPad = contentPadding.calculateBottomPadding()
+
+    DesktopMaxWidthContainer(maxWidth = WIDE_DASHBOARD_MAX_WIDTH) {
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(start = startPad + 16.dp, end = endPad + 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(24.dp),
+        ) {
+            Column(
+                modifier =
+                    Modifier
+                        .weight(0.46f)
+                        .fillMaxHeight()
+                        .verticalScroll(rememberScrollState())
+                        .padding(top = topPad + 4.dp, bottom = bottomPad + 16.dp),
+            ) {
+                PeriodToggle(state.period, actions.onSetPeriod)
+                if (state.hasUsageAccess) {
+                    UsageCard(state, actions.onStep)
+                } else if (!state.loading) {
+                    NoAccessSection(openUsageAccess)
+                }
+            }
+            LazyColumn(
+                modifier = Modifier.weight(0.54f).fillMaxHeight(),
+                contentPadding = PaddingValues(top = topPad + 8.dp, bottom = bottomPad + 16.dp),
+            ) {
+                dashboardAppListItems(
+                    state = state,
+                    topUsed = topUsed,
+                    selectedPackageName = selectedPackageName,
+                    onOpenApp = actions.onOpenApp,
+                    includeNoAccess = false,
+                    openUsageAccess = openUsageAccess,
+                )
+            }
+        }
+    }
+}
+
+private fun LazyListScope.singleColumnDashboardItems(
+    state: ScreenTimeUiState,
+    actions: DashboardActions,
+    topUsed: Long,
+    selectedPackageName: String?,
+    openUsageAccess: () -> Unit,
+) {
+    item { PeriodToggle(state.period, actions.onSetPeriod) }
+    if (state.hasUsageAccess) {
+        item { UsageCard(state, actions.onStep) }
+    }
+    dashboardAppListItems(
+        state = state,
+        topUsed = topUsed,
+        selectedPackageName = selectedPackageName,
+        onOpenApp = actions.onOpenApp,
+        includeNoAccess = true,
+        openUsageAccess = openUsageAccess,
+    )
+}
+
+private fun LazyListScope.dashboardAppListItems(
+    state: ScreenTimeUiState,
+    topUsed: Long,
+    selectedPackageName: String?,
+    onOpenApp: (String) -> Unit,
+    includeNoAccess: Boolean,
+    openUsageAccess: () -> Unit,
+) {
+    when {
+        state.loading -> {
+            // First load: empty list under the scaffold refresh indicator, no premature empty/no-access state.
+        }
+        !state.hasUsageAccess ->
+            if (includeNoAccess) {
+                item { NoAccessSection(openUsageAccess) }
+            }
+        state.apps.isEmpty() ->
+            item {
                 SettingsSection {
                     if (!state.installedLoaded) {
                         SettingsRow(
@@ -106,157 +226,17 @@ fun DashboardScreen(state: ScreenTimeUiState, actions: DashboardActions) {
                     }
                 }
             }
-        }
-
-        items(state.apps.size, key = { state.apps[it].packageName }) { index ->
-            val app = state.apps[index]
-            val paused = app.packageName in state.paused.pausedPackages
-            AppUsageRow(
-                app = app,
-                topUsed = topUsed,
-                paused = paused,
-                onClick = { actions.onOpenApp(app.packageName) },
-            )
-        }
     }
-}
 
-@Composable
-private fun UsageCard(state: ScreenTimeUiState, onStep: (Boolean) -> Unit) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
-        shape = MaterialTheme.shapes.largeIncreased,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-    ) {
-        Column(Modifier.fillMaxWidth().padding(vertical = 16.dp)) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                StatColumn(
-                    label = stringResource(R.string.stat_total),
-                    value = formatStat(state.totalMillis),
-                    modifier = Modifier.weight(1f),
-                )
-                Box(
-                    Modifier
-                        .width(1.dp)
-                        .height(48.dp)
-                        .background(MaterialTheme.colorScheme.outlineVariant),
-                )
-                StatColumn(
-                    label = if (state.period == UsagePeriod.Week) {
-                        stringResource(R.string.stat_daily_average)
-                    } else {
-                        stringResource(R.string.stat_hourly_average)
-                    },
-                    value = formatStat(state.averageMillis),
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            Spacer(Modifier.height(12.dp))
-            UsageBarChart(
-                bars = state.chart,
-                averageMillis = state.averageMillis,
-                labelEvery = if (state.period == UsagePeriod.Week) 1 else 4,
-            )
-            Spacer(Modifier.height(8.dp))
-            RangeStepper(state.period, state.anchorDate, onStep)
-        }
-    }
-}
-
-@Composable
-private fun StatColumn(label: String, value: String, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier.padding(horizontal = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-@Composable
-private fun AppUsageRow(app: TimedApp, topUsed: Long, paused: Boolean, onClick: () -> Unit) {
-    val fraction = if (topUsed > 0L) app.usedMillis.toFloat() / topUsed.toFloat() else 0f
-    val statusParts = buildList {
-        if (paused) add(stringResource(R.string.dashboard_app_paused))
-        app.timer?.let {
-            add(stringResource(R.string.dashboard_app_timer, formatMinutes(it.dailyLimitMinutes.toLong())))
-        }
-    }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        AppIconImage(
-            packageName = app.packageName,
-            modifier = Modifier.size(40.dp).clip(CircleShape),
-        )
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = app.label,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = formatStat(app.usedMillis),
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                )
-            }
-            if (statusParts.isNotEmpty()) {
-                Text(
-                    text = statusParts.joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Spacer(Modifier.height(6.dp))
-            UsageProgressBar(fraction)
-        }
-    }
-}
-
-@Composable
-private fun UsageProgressBar(fraction: Float) {
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .height(6.dp)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-    ) {
-        Box(
-            Modifier
-                .fillMaxWidth(fraction.coerceIn(0f, 1f))
-                .height(6.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary),
+    items(state.apps.size, key = { state.apps[it].packageName }) { index ->
+        val app = state.apps[index]
+        val paused = app.packageName in state.paused.pausedPackages
+        AppUsageRow(
+            app = app,
+            topUsed = topUsed,
+            paused = paused,
+            selected = app.packageName == selectedPackageName,
+            onClick = { onOpenApp(app.packageName) },
         )
     }
 }

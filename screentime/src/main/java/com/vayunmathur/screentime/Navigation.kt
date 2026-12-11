@@ -18,6 +18,7 @@ import com.vayunmathur.screentime.ui.DashboardActions
 import com.vayunmathur.screentime.ui.DashboardScreen
 import com.vayunmathur.screentime.ui.ScreenTimeLoadingScreen
 import com.vayunmathur.screentime.ui.WindDownEntry
+import com.vayunmathur.screentime.ui.applyExternalRoute
 
 /** Navigation host for Screen Time: the dashboard and everything it opens. */
 @Composable
@@ -28,34 +29,22 @@ fun Navigation(
     onExternalRouteConsumed: () -> Unit = {},
 ) {
     val hasLoaded by viewModel.hasLoaded.collectAsStateWithLifecycle()
-    val backStack = rememberLoadingNavBackStack<Route>(
-        loading = Route.Loading,
-        ready = hasLoaded,
-        target = { Route.Dashboard },
-        extra = if (initialRoute == Route.Dashboard || initialRoute == Route.Loading) {
-            emptyList()
-        } else {
-            listOf(initialRoute)
-        },
-    )
+    val backStack =
+        rememberLoadingNavBackStack<Route>(
+            loading = Route.Loading,
+            ready = hasLoaded,
+            target = { Route.Dashboard },
+            extra =
+                if (initialRoute == Route.Dashboard || initialRoute == Route.Loading) {
+                    emptyList()
+                } else {
+                    listOf(initialRoute)
+                },
+        )
 
     LaunchedEffect(externalRoute) {
         val route = externalRoute ?: return@LaunchedEffect
-        when (route) {
-            Route.Loading -> Unit
-            Route.Dashboard -> backStack.reset(if (hasLoaded) Route.Dashboard else Route.Loading)
-            Route.WindDown -> backStack.reset(
-                if (hasLoaded) Route.Dashboard else Route.Loading,
-                Route.WindDown,
-            )
-            is Route.AppDetails -> when {
-                backStack.last() == route -> Unit
-                backStack.last() is Route.AppDetails -> backStack.setLast(route)
-                else -> backStack.add(route)
-            }
-            // A dialog destination is never an external entry point.
-            is Route.AppTimerPickerDialog -> Unit
-        }
+        applyExternalRoute(backStack, route, hasLoaded)
         onExternalRouteConsumed()
     }
 
@@ -69,13 +58,18 @@ fun Navigation(
         }
         entry<Route.Dashboard>(metadata = ListPage()) {
             val state by viewModel.state.collectAsStateWithLifecycle()
+            val selectedPackage = (backStack.backStack.lastOrNull() as? Route.AppDetails)?.packageName
             DashboardScreen(
                 state = state,
-                actions = DashboardActions(
-                    onSetPeriod = viewModel::setPeriod,
-                    onStep = viewModel::stepAnchor,
-                    onOpenApp = { packageName -> backStack.add(Route.AppDetails(packageName)) },
-                ),
+                actions =
+                    DashboardActions(
+                        onSetPeriod = viewModel::setPeriod,
+                        onStep = viewModel::stepAnchor,
+                        onOpenApp = { packageName ->
+                            backStack.pushOrReplace(Route.AppDetails(packageName))
+                        },
+                    ),
+                selectedPackageName = selectedPackage,
             )
         }
         entry<Route.AppDetails>(metadata = ListDetailPage() + DetailPage()) { route ->
@@ -89,4 +83,3 @@ fun Navigation(
         }
     }
 }
-

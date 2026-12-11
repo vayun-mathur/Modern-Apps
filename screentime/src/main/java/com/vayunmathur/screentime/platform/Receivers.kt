@@ -4,6 +4,9 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.vayunmathur.library.log.Log
+import com.vayunmathur.screentime.intents.ScreenTimeEntryIntent
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -12,46 +15,89 @@ import kotlinx.coroutines.launch
 private const val TAG = "ScreenTimeReceiver"
 
 /**
+ * Shared process-scoped coroutine scope for Screen Time broadcast receivers.
+ *
+ * Avoids allocating an unmanaged [CoroutineScope] on every broadcast delivery while
+ * isolating failures per job via [SupervisorJob].
+ */
+private val receiverScope =
+    CoroutineScope(
+        SupervisorJob() +
+            Dispatchers.IO +
+            CoroutineExceptionHandler { _, throwable ->
+                Log.error(TAG, "uncaught receiver coroutine failure", throwable)
+            },
+    )
+
+// Broad catch is deliberate: onReceive/enforceNow must not throw, and the coordinator path
+// throws undocumented RuntimeExceptions (not just SQLiteException). CancellationException is
+// always rethrown so structured cancellation is preserved.
+@Suppress("TooGenericExceptionCaught")
+private fun BroadcastReceiver.launchAsync(
+    context: Context,
+    failureMessage: String,
+    block: suspend (Context) -> Unit,
+) {
+    val app = context.applicationContext
+    val pending = goAsync()
+    receiverScope.launch {
+        try {
+            block(app)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.error(TAG, failureMessage, e)
+        } finally {
+            pending?.finish()
+        }
+    }
+}
+
+/**
  * Fired by `UsageStatsService` when an app has spent its timer budget.
  *
  * The platform delivers the `PendingIntent` registered with the observer, so this is the
  * moment the timer is actually reached rather than the moment it was set.
  */
 class TimerReachedReceiver : BroadcastReceiver() {
-
-    // Broad catch is deliberate: onReceive must not throw, and the coordinator path
-    // throws undocumented RuntimeExceptions (not just SQLiteException).
-    @Suppress("TooGenericExceptionCaught")
-    override fun onReceive(context: Context, intent: Intent) {
-        val packageName = intent.getStringExtra(EXTRA_PACKAGE_NAME) ?: run {
-            Log.status(TAG, "timer callback with no package")
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
+        val packageName = intent.getStringExtra(EXTRA_PACKAGE_NAME)
+        if (packageName == null || !ScreenTimeEntryIntent.isValidPackageName(packageName)) {
+            Log.status(TAG, "timer callback with missing or invalid package")
             return
         }
-        val app = context.applicationContext
-        val pending = goAsync()
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-            try {
-                Coordinator(app).onTimerReached(packageName)
-            } catch (e: Exception) {
-                Log.error(TAG, "could not enforce the timer for $packageName", e)
-            } finally {
-                pending?.finish()
-            }
+        launchAsync(context, "could not enforce the timer for $packageName") { app ->
+            Coordinator(app).onTimerReached(packageName)
         }
     }
 
     /** Intent factory for [TimerReachedReceiver]. */
     companion object {
-        fun intent(context: Context, packageName: String): Intent =
+        fun intent(
+            context: Context,
+            packageName: String,
+        ): Intent =
             Intent(context, TimerReachedReceiver::class.java)
                 .putExtra(EXTRA_PACKAGE_NAME, packageName)
 
         /** Enforce immediately, for an app already over budget when the observer is armed. */
-        fun enforceNow(context: Context, packageName: String) {
+        @Suppress("TooGenericExceptionCaught")
+        fun enforceNow(
+            context: Context,
+            packageName: String,
+        ) {
             val app = context.applicationContext
-            CoroutineScope(Dispatchers.IO).launch {
-                runCatching { Coordinator(app).onTimerReached(packageName) }
-                    .onFailure { Log.error(TAG, "could not enforce $packageName", it) }
+            receiverScope.launch {
+                try {
+                    Coordinator(app).onTimerReached(packageName)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.error(TAG, "could not enforce $packageName", e)
+                }
             }
         }
     }
@@ -59,21 +105,12 @@ class TimerReachedReceiver : BroadcastReceiver() {
 
 /** Fired at each wind-down boundary. Re-arms the next one through [Coordinator]. */
 class ScheduleReceiver : BroadcastReceiver() {
-
-    // Broad catch is deliberate: onReceive must not throw, and the coordinator path
-    // throws undocumented RuntimeExceptions (not just SQLiteException).
-    @Suppress("TooGenericExceptionCaught")
-    override fun onReceive(context: Context, intent: Intent) {
-        val app = context.applicationContext
-        val pending = goAsync()
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-            try {
-                Coordinator(app).reconcile()
-            } catch (e: Exception) {
-                Log.error(TAG, "schedule reconcile failed", e)
-            } finally {
-                pending?.finish()
-            }
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
+        launchAsync(context, "schedule reconcile failed") { app ->
+            Coordinator(app).reconcile()
         }
     }
 
@@ -92,29 +129,23 @@ class ScheduleReceiver : BroadcastReceiver() {
  * state, re-arms observers and re-arms alarms (including next-midnight).
  */
 class TimeChangedReceiver : BroadcastReceiver() {
-
-    @Suppress("TooGenericExceptionCaught")
-    override fun onReceive(context: Context, intent: Intent) {
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
         if (intent.action !in TIME_CHANGE_ACTIONS) return
-        val app = context.applicationContext
-        val pending = goAsync()
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-            try {
-                Coordinator(app).reconcile()
-            } catch (e: Exception) {
-                Log.error(TAG, "time-change reconcile failed", e)
-            } finally {
-                pending?.finish()
-            }
+        launchAsync(context, "time-change reconcile failed") { app ->
+            Coordinator(app).reconcile()
         }
     }
 
     private companion object {
-        val TIME_CHANGE_ACTIONS = setOf(
-            Intent.ACTION_TIME_CHANGED,
-            Intent.ACTION_TIMEZONE_CHANGED,
-            Intent.ACTION_DATE_CHANGED,
-        )
+        val TIME_CHANGE_ACTIONS =
+            setOf(
+                Intent.ACTION_TIME_CHANGED,
+                Intent.ACTION_TIMEZONE_CHANGED,
+                Intent.ACTION_DATE_CHANGED,
+            )
     }
 }
 
@@ -131,28 +162,18 @@ class TimeChangedReceiver : BroadcastReceiver() {
  * re-arming and observer/suspender sync replaces rather than adds.
  */
 class BootReceiver : BroadcastReceiver() {
-
-    // Broad catch is deliberate: onReceive must not throw, and the coordinator path
-    // throws undocumented RuntimeExceptions (not just SQLiteException).
-    @Suppress("TooGenericExceptionCaught")
-    override fun onReceive(context: Context, intent: Intent) {
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED &&
             intent.action != Intent.ACTION_LOCKED_BOOT_COMPLETED &&
             intent.action != Intent.ACTION_MY_PACKAGE_REPLACED
         ) {
             return
         }
-        val app = context.applicationContext
-        val pending = goAsync()
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-            try {
-                Coordinator(app).reconcile()
-            } catch (e: Exception) {
-                Log.error(TAG, "boot reconcile failed", e)
-            } finally {
-                pending?.finish()
-            }
+        launchAsync(context, "boot reconcile failed") { app ->
+            Coordinator(app).reconcile()
         }
     }
 }
-

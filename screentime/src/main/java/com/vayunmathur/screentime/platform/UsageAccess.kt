@@ -3,8 +3,8 @@ package com.vayunmathur.screentime.platform
 import android.app.AppOpsManager
 import android.content.Context
 import android.os.Process
-import com.vayunmathur.library.log.Log
 import androidx.core.content.getSystemService
+import com.vayunmathur.library.log.Log
 
 private const val TAG = "ScreenTimeUsageAccess"
 
@@ -22,7 +22,6 @@ private const val TAG = "ScreenTimeUsageAccess"
  * dashboard can tell "denied - needs a Settings visit" apart from "granted but empty".
  */
 object UsageAccess {
-
     /** The usage-stats op state after [ensure] ran; denied means the user must grant it. */
     enum class Status { GRANTED, DENIED }
 
@@ -30,26 +29,31 @@ object UsageAccess {
         val appOps = context.getSystemService<AppOpsManager>() ?: return Status.DENIED
         val uid = Process.myUid()
         val pkg = context.packageName
-        val mode = runCatching {
-            appOps.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, uid, pkg)
-        }.getOrElse {
-            Log.status(TAG, "could not check the usage-stats op", it)
-            return Status.DENIED
-        }
+        val mode =
+            runCatching {
+                @Suppress("DEPRECATION")
+                appOps.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, uid, pkg)
+            }.getOrElse {
+                Log.status(TAG, "could not check the usage-stats op", it)
+                return Status.DENIED
+            }
         if (mode == AppOpsManager.MODE_ALLOWED) return Status.GRANTED
-        val granted = runCatching {
-            val setUidMode = AppOpsManager::class.java.getMethod(
-                "setUidMode",
-                String::class.java,
-                Int::class.javaPrimitiveType!!,
-                Int::class.javaPrimitiveType!!,
-            )
-            setUidMode.invoke(appOps, AppOpsManager.OPSTR_GET_USAGE_STATS, uid, AppOpsManager.MODE_ALLOWED)
-            appOps.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, uid, pkg)
-        }.getOrElse {
-            Log.status(TAG, "could not self-grant the usage-stats op", it)
-            return Status.DENIED
-        }
+        val granted =
+            runCatching {
+                val setUidMode =
+                    AppOpsManager::class.java.getMethod(
+                        "setUidMode",
+                        String::class.java,
+                        Int::class.java,
+                        Int::class.java,
+                    )
+                setUidMode.invoke(appOps, AppOpsManager.OPSTR_GET_USAGE_STATS, uid, AppOpsManager.MODE_ALLOWED)
+                @Suppress("DEPRECATION")
+                appOps.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, uid, pkg)
+            }.getOrElse {
+                Log.status(TAG, "could not self-grant the usage-stats op", it)
+                return Status.DENIED
+            }
         return if (granted == AppOpsManager.MODE_ALLOWED) Status.GRANTED else Status.DENIED
     }
 
@@ -57,6 +61,7 @@ object UsageAccess {
     fun isGranted(context: Context): Boolean {
         val appOps = context.getSystemService<AppOpsManager>() ?: return false
         return runCatching {
+            @Suppress("DEPRECATION")
             appOps.unsafeCheckOpNoThrow(
                 AppOpsManager.OPSTR_GET_USAGE_STATS,
                 Process.myUid(),

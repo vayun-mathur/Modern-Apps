@@ -1,10 +1,17 @@
 package com.vayunmathur.screentime.ui
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.LazyListScaffold
+import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.screentime.R
 import com.vayunmathur.screentime.platform.UsagePeriod
 
@@ -20,12 +27,27 @@ fun ScreenTimeLoadingScreen(
     period: UsagePeriod,
     onSetPeriod: (UsagePeriod) -> Unit,
 ) {
-    LazyListScaffold(
+    if (!isExpandedWidth()) {
+        LazyListScaffold(
+            title = stringResource(R.string.app_name),
+            horizontalPadding = 0.dp,
+            isRefreshing = true,
+            refreshEnabled = false,
+        ) {
+            item { PeriodToggle(period, onSetPeriod) }
+        }
+        return
+    }
+
+    AppScaffold(
         title = stringResource(R.string.app_name),
-        horizontalPadding = 0.dp,
         isRefreshing = true,
         refreshEnabled = false,
-    ) {
-        item { PeriodToggle(period, onSetPeriod) }
+    ) { pad ->
+        DesktopMaxWidthContainer {
+            Column(Modifier.fillMaxSize().padding(pad)) {
+                PeriodToggle(period, onSetPeriod)
+            }
+        }
     }
 }

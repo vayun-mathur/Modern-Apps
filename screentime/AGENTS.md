@@ -23,14 +23,16 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - Metadata previews live in `src/screenshotTest/kotlin/com/vayunmathur/screentime/ui/MetadataPreviews.kt` — verify live timer/pause enforcement on device
 
 ## Key files
-### data/ + domain/ — rules + buckets
+### data/ + domain/ — rules, prefs + buckets
 - com/vayunmathur/screentime/data/ScreenTimeDatabase.kt
+- com/vayunmathur/screentime/data/ScreenTimePrefs.kt — single SharedPreferences owner (`screentime_spent`, `screentime_observers`, `screentime_suspended`, `screentime_winddown_applied`) with `ClassCastException` corruption recovery
 - com/vayunmathur/screentime/data/Rules.kt
 - com/vayunmathur/screentime/data/Migrations.kt
 - com/vayunmathur/screentime/domain/HourBuckets.kt
 - com/vayunmathur/screentime/domain/ScreentimeUsageSummary.kt — aggregates-only assistant summary (today's total + top 5 apps, capped/truncated)
-### intents/ — assistant IPC
+### intents/ — validated IPC & assistant contracts
 - com/vayunmathur/screentime/intents/GetUsageIntent.kt — validated `screentime_get_usage` contract (signature-guarded, NoDisplay)
+- com/vayunmathur/screentime/intents/ScreenTimeEntryIntent.kt — validated entry-intent parser for exported Settings aliases and suspended-app details (`package:` scheme + Android package grammar validation)
 ### platform/ — coordination, enforcement, and receivers
 - com/vayunmathur/screentime/platform/Coordinator.kt
 - com/vayunmathur/screentime/platform/ScreenTimeViewModel.kt
@@ -47,8 +49,9 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/screentime/Navigation.kt
 - com/vayunmathur/screentime/ui/NavigationEntries.kt
 - com/vayunmathur/screentime/ui/ScreenTimeLoadingScreen.kt — stateless startup loading screen for `Route.Loading` (dashboard top app bar, Week/Day toggle, scaffold refresh indicator, clean empty body)
-- com/vayunmathur/screentime/ui/DashboardScreen.kt
-- com/vayunmathur/screentime/ui/AppDetailsScreen.kt
+- com/vayunmathur/screentime/ui/DashboardScreen.kt — adaptive dashboard (single-column phone / list pane, side-by-side chart + app list on Expanded widths)
+- com/vayunmathur/screentime/ui/DashboardSections.kt — internal usage summary card, no-access prompt, and app usage row components
+- com/vayunmathur/screentime/ui/AppDetailsScreen.kt — adaptive per-app usage chart + timer/pause controls (side-by-side on Expanded widths)
 - com/vayunmathur/screentime/ui/dialogs/AppTimerPickerDialog.kt — stateless timer picker for the Route.AppTimerPickerDialog destination
 - com/vayunmathur/screentime/ui/FrictionScreen.kt
 - com/vayunmathur/screentime/ui/WindDownScreen.kt
