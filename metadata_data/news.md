@@ -1,4 +1,4 @@
-A news reader that fetches articles directly from publishers - no account, no server of ours
+A news reader fetching articles directly from publishers, with no account
 
 Features:
 - News from built-in sources (BBC, The Guardian, Al Jazeera, TechCrunch, ProPublica, El País, NPR, DW, Ars Technica, The Verge, Hacker News), each fetched from its own sitemap or feed

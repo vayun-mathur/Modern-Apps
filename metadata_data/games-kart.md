@@ -1,4 +1,4 @@
-A kart racer for your phone: race cups against AI drivers, or host a LAN race and let friends join from their phones
+A kart racer for your phone: race AI drivers or host a local LAN race
 
 Features:
 - Race cups of four tracks against AI drivers with on-screen touch controls
