@@ -1,11 +1,25 @@
 package com.vayunmathur.web.ui
 
+import android.app.DownloadManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Environment
+import android.webkit.URLUtil
 import android.webkit.WebSettings
 import android.webkit.WebView
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.ui.ExternalIntents
+import com.vayunmathur.library.util.AppMessages
+import com.vayunmathur.web.R
+import com.vayunmathur.web.platform.BrowserUtils
 import com.vayunmathur.web.platform.WebViewModel
+import com.vayunmathur.web.platform.addDownload
 import com.vayunmathur.web.platform.updateStorageFootprint
+
+private const val TAG = "WebViewSettings"
 
 /**
  * Forwards the system light/dark setting to page content as `prefers-color-scheme`.
@@ -113,17 +127,17 @@ internal fun applyWebViewSettings(
 
     // Geolocation DB persists across loads
     settings.setGeolocationEnabled(true)
-    try {
-        @Suppress("DEPRECATION")
+    @Suppress("DEPRECATION")
+    runCatching {
         settings.setGeolocationDatabasePath(webView.context.filesDir.absolutePath)
-    } catch (_: Exception) {}
+    }.onFailure { Log.status(TAG, "setGeolocationDatabasePath failed", it) }
 
     settings.setSupportMultipleWindows(true)
 
-    try {
+    runCatching {
         android.webkit.CookieManager.getInstance()
             .setAcceptThirdPartyCookies(webView, !isPrivateTab && !viewModel.blockThirdPartyCookies)
-    } catch (_: Exception) {}
+    }.onFailure { Log.status(TAG, "setAcceptThirdPartyCookies failed", it) }
 
     settings.userAgentString = if (viewModel.desktopMode) {
         "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
@@ -156,8 +170,8 @@ internal fun WebView.evalJsForStorageInfo(
             }catch(e){return JSON.stringify({hasLS:false,hasIDB:false,hasSW:false,est:0});}
         })();"""
     ) { json ->
-        try {
-            if (json == null) return@evaluateJavascript
+        runCatching {
+            if (json == null) return@runCatching
             var s = json.trim()
             if (s.startsWith("\"") && s.endsWith("\"")) {
                 s = s.substring(1, s.length - 1).replace("\\\"", "\"").replace("\\\\", "\\")
@@ -167,7 +181,7 @@ internal fun WebView.evalJsForStorageInfo(
             val hasSW = s.contains("\"hasSW\":true")
             val est = Regex("\"est\":(\\d+)").find(s)?.groupValues?.get(1)?.toLongOrNull() ?: 0L
             vm.updateStorageFootprint(origin, cookieCount, hasLS, hasIDB, hasSW, est, isPrivateTab)
-        } catch (_: Exception) {}
+        }.onFailure { Log.status(TAG, "evalJsForStorageInfo parse failed", it) }
     }
 }
 
@@ -176,4 +190,54 @@ internal fun linkUrlFromHitTest(hitType: Int?, extra: String?): String? = when (
     WebView.HitTestResult.SRC_ANCHOR_TYPE,
     WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE -> extra?.takeIf { it.isNotBlank() }
     else -> null
+}
+
+/** Metadata supplied by WebView's DownloadListener for [enqueueBrowserDownload]. */
+internal data class BrowserDownloadRequest(
+    val url: String,
+    val userAgent: String,
+    val contentDisposition: String?,
+    val mimeType: String,
+    val contentLength: Long,
+)
+
+/** Enqueues a validated web download via DownloadManager, falling back to an external VIEW intent with user feedback. */
+internal fun enqueueBrowserDownload(
+    ctx: Context,
+    viewModel: WebViewModel,
+    isPrivateTab: Boolean,
+    download: BrowserDownloadRequest,
+) {
+    if (!BrowserUtils.isWebUrl(download.url)) return
+    val fileName = BrowserUtils.sanitizeDownloadFileName(
+        URLUtil.guessFileName(download.url, download.contentDisposition, download.mimeType),
+    )
+    Log.dev(WEB_VIEW_BROWSER_TAG, "Download: $fileName ${download.url}")
+    viewModel.addDownload(download.url, fileName, download.mimeType, download.contentLength, isPrivateTab)
+    runCatching {
+        val dm = checkNotNull(ctx.getSystemService(DownloadManager::class.java)) {
+            "DownloadManager unavailable"
+        }
+        val request = DownloadManager.Request(Uri.parse(download.url)).apply {
+            setMimeType(download.mimeType)
+            addRequestHeader("User-Agent", download.userAgent)
+            setDescription("Downloading $fileName")
+            setTitle(fileName)
+            setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+            setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
+        }
+        dm.enqueue(request)
+    }.onFailure { e ->
+        Log.error(WEB_VIEW_BROWSER_TAG, "Download enqueue failed", e)
+        val fallback = Intent(Intent.ACTION_VIEW, Uri.parse(download.url)).apply {
+            addCategory(Intent.CATEGORY_BROWSABLE)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        runCatching {
+            ExternalIntents.launch(ctx, fallback, ctx.getString(R.string.download_failed))
+        }.onFailure { fallbackErr ->
+            Log.error(WEB_VIEW_BROWSER_TAG, "Download fallback failed", fallbackErr)
+            AppMessages.show(ctx.getString(R.string.download_failed))
+        }
+    }
 }

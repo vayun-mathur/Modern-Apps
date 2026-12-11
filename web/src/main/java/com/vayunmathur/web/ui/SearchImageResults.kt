@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.image.compose.AsyncImage
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.ErrorState
 import com.vayunmathur.library.ui.friendlyError
@@ -41,7 +42,9 @@ import com.vayunmathur.web.data.WebSearchRepository
 import com.vayunmathur.web.data.WebSearchResponse
 import com.vayunmathur.web.platform.ContentFilters
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Image-result grid for [SearchResultsPage].
@@ -66,11 +69,14 @@ fun SearchImageResults(
         loading = true
         failure = null
         scope.launch {
-            try {
+            runCatching {
+                val safeSearch = withContext(Dispatchers.IO) {
+                    ContentFilters.filterSearchResults(context)
+                }
                 val res = WebSearchRepository.search(
                     query = query,
                     kind = WebSearchKind.IMAGES,
-                    safeSearch = ContentFilters.filterSearchResults(context),
+                    safeSearch = safeSearch,
                     page = requestedPage,
                 )
                 val fetched = res.images.orEmpty()
@@ -83,9 +89,9 @@ fun SearchImageResults(
                 }
                 imgPage = requestedPage
                 loading = false
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
+            }.onFailure { e ->
+                if (e is CancellationException) throw e
+                Log.status("SearchImageResults", "image search failed", e)
                 failure = context.friendlyError(e)
                 loading = false
             }
@@ -117,9 +123,10 @@ fun SearchImageResults(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             itemsIndexed(items, key = { index, item -> "$index:${item.imageUrl}:${item.title}" }) { _, item ->
+                val fallbackDesc = stringResource(R.string.search_tab_images)
                 AsyncImage(
                     model = item.thumbnail.ifBlank { item.imageUrl },
-                    contentDescription = item.title,
+                    contentDescription = item.title.ifBlank { fallbackDesc },
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .aspectRatio(1f)

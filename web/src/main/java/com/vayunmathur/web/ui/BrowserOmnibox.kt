@@ -19,6 +19,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.Card
@@ -30,6 +32,7 @@ import com.vayunmathur.library.ui.IconSearch
 import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.web.R
 import com.vayunmathur.web.platform.BrowserUtils
 import com.vayunmathur.web.ui.components.SiteIcon
@@ -97,7 +100,9 @@ internal fun OmniboxSuggestions(
                         stringResource(R.string.bookmarks),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                        modifier = Modifier
+                            .padding(horizontal = 16.dp, vertical = 6.dp)
+                            .semantics { heading() },
                     )
                 }
                 items(filteredBookmarks, key = { "bm-${it.id}" }) { bm ->
@@ -131,7 +136,10 @@ internal fun OmniboxSuggestions(
                         stringResource(R.string.history),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp).padding(top = if (filteredBookmarks.isNotEmpty()) 12.dp else 0.dp)
+                        modifier = Modifier
+                            .padding(horizontal = 16.dp, vertical = 6.dp)
+                            .padding(top = if (filteredBookmarks.isNotEmpty()) 12.dp else 0.dp)
+                            .semantics { heading() },
                     )
                 }
                 items(filteredHistory, key = { "h-${it.id}" }) { h ->
@@ -178,12 +186,19 @@ internal fun QuickAccess(
         )
         return
     }
+    val expanded = isExpandedWidth()
     LazyColumn(
         modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         if (bookmarks.isNotEmpty()) {
-            item { Text(stringResource(R.string.bookmarks), style = MaterialTheme.typography.titleMedium) }
+            item {
+                Text(
+                    stringResource(R.string.bookmarks),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.semantics { heading() },
+                )
+            }
             item {
                 androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(end = 16.dp)) {
                     items(bookmarks, key = { it.id }) { bm ->
@@ -207,24 +222,53 @@ internal fun QuickAccess(
             }
         }
         if (history.isNotEmpty()) {
-            item { Text(stringResource(R.string.recent), style = MaterialTheme.typography.titleMedium) }
-            items(history, key = { it.id }) { entry ->
-                Row(
-                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onOpenUrl(entry.url) }.padding(12.dp),
-                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
-                ) {
-                    SiteIcon(
-                        icon = faviconFor(entry.url),
-                        label = entry.title.ifBlank { BrowserUtils.hostFromUrl(entry.url) },
-                        modifier = Modifier.size(36.dp),
-                    )
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(entry.title.ifBlank { entry.url }, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
-                        Text(BrowserUtils.prettyUrl(entry.url), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            item {
+                Text(
+                    stringResource(R.string.recent),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.semantics { heading() },
+                )
+            }
+            if (expanded) {
+                items(history.chunked(2), key = { pair -> pair.joinToString("-") { it.id.toString() } }) { pair ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        QuickAccessHistoryRow(pair[0], faviconFor, onOpenUrl, Modifier.weight(1f))
+                        if (pair.size > 1) {
+                            QuickAccessHistoryRow(pair[1], faviconFor, onOpenUrl, Modifier.weight(1f))
+                        } else {
+                            Spacer(Modifier.weight(1f))
+                        }
                     }
                 }
+            } else {
+                items(history, key = { it.id }) { entry ->
+                    QuickAccessHistoryRow(entry, faviconFor, onOpenUrl, Modifier.fillMaxWidth())
+                }
             }
+        }
+    }
+}
+
+@Composable
+private fun QuickAccessHistoryRow(
+    entry: com.vayunmathur.web.data.HistoryEntry,
+    faviconFor: (String) -> android.graphics.Bitmap?,
+    onOpenUrl: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.clip(RoundedCornerShape(12.dp)).clickable { onOpenUrl(entry.url) }.padding(12.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        SiteIcon(
+            icon = faviconFor(entry.url),
+            label = entry.title.ifBlank { BrowserUtils.hostFromUrl(entry.url) },
+            modifier = Modifier.size(36.dp),
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(entry.title.ifBlank { entry.url }, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
+            Text(BrowserUtils.prettyUrl(entry.url), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

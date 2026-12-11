@@ -3,7 +3,7 @@ package com.vayunmathur.web
 import com.vayunmathur.library.util.NavKey
 import kotlinx.serialization.Serializable
 
-// SCREENSHOT COVERAGE EXCEPTION: SearchImages: image results own a live paginated network fetch; no stateless slice for Layoutlib
+// SCREENSHOT COVERAGE EXCEPTION: SearchImages: live paginated network fetch; no stateless Layoutlib slice
 /** Contract for route. */
 @Serializable
 sealed interface Route : NavKey {

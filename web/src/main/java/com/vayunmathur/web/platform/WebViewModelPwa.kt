@@ -1,6 +1,8 @@
 package com.vayunmathur.web.platform
 
 import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.util.AppMessages
+import com.vayunmathur.web.R
 import com.vayunmathur.web.data.InstalledSite
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -22,7 +24,7 @@ fun WebViewModel.installAsPwa(
     onResult: (Boolean) -> Unit = {},
 ) {
     scope.launch {
-        try {
+        runCatching {
             val origin = BrowserUtils.originFromUrl(url)
             val id = PwaHelper.shortcutId(url)
             val title = PwaHelper.displayTitle(pwaInfo, tabs.find { it.id == tabId }?.title ?: "", url)
@@ -48,15 +50,23 @@ fun WebViewModel.installAsPwa(
                 faviconUrl = entry.faviconUrl,
             )
             onResult(accepted)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
+        }.onFailure { e ->
+            if (e is CancellationException) throw e
             Log.error(TAG, "installAsPwa failed", e)
+            AppMessages.show(context.getString(R.string.pwa_install_failed))
             onResult(false)
         }
     }
 }
 
 fun WebViewModel.removeInstalledSite(id: String) {
-    scope.launch { repository.installed.deleteById(id) }
+    scope.launch {
+        runCatching {
+            repository.installed.deleteById(id)
+        }.onFailure { e ->
+            if (e is CancellationException) throw e
+            Log.error(TAG, "removeInstalledSite failed", e)
+            AppMessages.show(context.getString(R.string.pwa_remove_failed))
+        }
+    }
 }

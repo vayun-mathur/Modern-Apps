@@ -5,7 +5,10 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.core.net.toUri
+import com.vayunmathur.library.log.Log
 import java.net.URISyntaxException
+
+private const val TAG = "ExternalIntents"
 
 private const val URI_PERMISSION_GRANT_FLAGS =
     Intent.FLAG_GRANT_READ_URI_PERMISSION or
@@ -36,11 +39,14 @@ fun openExternalUri(context: Context, url: String, loadFallback: (String) -> Uni
         } else {
             Intent(Intent.ACTION_VIEW, url.toUri())
         }
-    } catch (_: URISyntaxException) {
+    } catch (e: URISyntaxException) {
+        Log.status(TAG, "malformed external URI", e)
         return false
     }
 
-    if (isBlockedExternalScheme(intent.data?.scheme)) return false
+    if (isBlockedExternalScheme(intent.data?.scheme) || intent.`package` == context.packageName) {
+        return false
+    }
 
     // Harden against web content targeting arbitrary internal components or granting URI access.
     intent.addCategory(Intent.CATEGORY_BROWSABLE)
@@ -52,9 +58,11 @@ fun openExternalUri(context: Context, url: String, loadFallback: (String) -> Uni
     try {
         context.startActivity(intent)
         return true
-    } catch (_: ActivityNotFoundException) {
+    } catch (e: ActivityNotFoundException) {
+        Log.status(TAG, "no activity for external URI", e)
         return handleExternalFallback(context, intent, loadFallback)
-    } catch (_: SecurityException) {
+    } catch (e: SecurityException) {
+        Log.status(TAG, "external URI launch refused", e)
         return handleExternalFallback(context, intent, loadFallback)
     }
 }
@@ -79,9 +87,11 @@ private fun handleExternalFallback(
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             )
             true
-        } catch (_: ActivityNotFoundException) {
+        } catch (e: ActivityNotFoundException) {
+            Log.status(TAG, "no store app for package $pkg", e)
             false
-        } catch (_: SecurityException) {
+        } catch (e: SecurityException) {
+            Log.status(TAG, "store fallback refused for $pkg", e)
             false
         }
     }

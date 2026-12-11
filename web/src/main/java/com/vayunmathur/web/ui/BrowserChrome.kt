@@ -18,15 +18,22 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.vayunmathur.library.ui.DesktopContentMaxWidth
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.IconMoreVert
 import com.vayunmathur.library.ui.IconButton
@@ -38,6 +45,7 @@ import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TopAppBar
 import com.vayunmathur.library.ui.TopAppBarDefaults
+import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.web.R
 import com.vayunmathur.web.platform.SearchEngine
 
@@ -104,19 +112,32 @@ internal fun BrowserChrome(
         } else {
             Modifier
         }
+        val expanded = isExpandedWidth()
+        val tabSwitcherDesc = if (tabCount > 0) {
+            pluralStringResource(R.plurals.tab_switcher_desc, tabCount, tabCount)
+        } else {
+            stringResource(R.string.tab_switcher_open)
+        }
         Column(barModifier) {
             // The progress bar belongs against the web content, so it moves to the
             // far side of the toolbar when the toolbar moves to the bottom.
             if (atBottom) PageProgress(progress)
             TopAppBar(
                 title = {
-                    DisplayOnlyAddressPill(
-                        fullUrl = omniboxText,
-                        searchEngine = searchEngine,
-                        enabled = controlsEnabled,
-                        onClick = onOmniboxClick,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    val pillModifier = if (expanded) {
+                        Modifier.widthIn(max = DesktopContentMaxWidth).fillMaxWidth()
+                    } else {
+                        Modifier.fillMaxWidth()
+                    }
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        DisplayOnlyAddressPill(
+                            fullUrl = omniboxText,
+                            searchEngine = searchEngine,
+                            enabled = controlsEnabled,
+                            onClick = onOmniboxClick,
+                            modifier = pillModifier,
+                        )
+                    }
                 },
                 actions = {
                     // A true circle of ChromeControlHeight diameter, not a
@@ -129,6 +150,10 @@ internal fun BrowserChrome(
                         modifier = Modifier
                             .size(ChromeControlHeight)
                             .clip(CircleShape)
+                            .semantics {
+                                role = Role.Button
+                                contentDescription = tabSwitcherDesc
+                            }
                             .clickable(enabled = controlsEnabled, onClick = onTabSwitcherClick)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
@@ -179,6 +204,11 @@ private fun DisplayOnlyAddressPill(
     // 48 dp the bodyMedium text plus the field's internal vertical
     // padding genuinely fits inside the pill, Vanadium-style, instead
     // of being clipped by a container shorter than its own content.
+    val addressBarDescription = if (fullUrl.isNotBlank()) {
+        stringResource(R.string.address_bar_with_url, fullUrl)
+    } else {
+        stringResource(R.string.address_bar)
+    }
     Box(modifier = modifier) {
         OutlinedTextField(
             value = fullUrl,
@@ -203,6 +233,10 @@ private fun DisplayOnlyAddressPill(
             Modifier
                 .matchParentSize()
                 .clip(RoundedCornerShape(28.dp))
+                .semantics {
+                    role = Role.Button
+                    contentDescription = addressBarDescription
+                }
                 .clickable(enabled = enabled, onClick = onClick)
         )
     }

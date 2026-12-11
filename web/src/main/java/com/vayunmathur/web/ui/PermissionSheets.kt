@@ -5,18 +5,21 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -48,7 +51,8 @@ fun PermissionPromptSheet(
     onGrant: (List<SitePermissionType>) -> Unit,
     onDeny: () -> Unit,
 ) {
-    var selected by remember(origin, types) { mutableStateOf(types.toSet()) }
+    var selectedKeys by rememberSaveable(origin, types) { mutableStateOf(types.map { it.key }) }
+    val selected = types.filter { it.key in selectedKeys }.toSet()
 
     AlertDialog(
         onDismissRequest = onDeny,
@@ -66,7 +70,25 @@ fun PermissionPromptSheet(
                     overflow = TextOverflow.Ellipsis,
                 )
                 types.forEach { t ->
-                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val checked = t in selected
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .toggleable(
+                                value = checked,
+                                role = Role.Checkbox,
+                                onValueChange = { isChecked ->
+                                    selectedKeys = if (isChecked) {
+                                        (selectedKeys + t.key).distinct()
+                                    } else {
+                                        selectedKeys - t.key
+                                    }
+                                },
+                            )
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         when (t) {
                             SitePermissionType.CAMERA -> IconCamera()
                             SitePermissionType.MICROPHONE -> IconMic()
@@ -81,9 +103,7 @@ fun PermissionPromptSheet(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
                         )
-                        Checkbox(checked = t in selected, onCheckedChange = { checked ->
-                            selected = if (checked) selected + t else selected - t
-                        })
+                        Checkbox(checked = checked, onCheckedChange = null)
                     }
                 }
                 Text(stringResource(R.string.your_choice_is_saved_per_site_change_it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

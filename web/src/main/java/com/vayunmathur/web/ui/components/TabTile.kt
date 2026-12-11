@@ -19,6 +19,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.Card
@@ -74,9 +78,16 @@ fun TabTile(
         tab.title.isNotBlank() -> tab.title
         else -> BrowserUtils.prettyUrl(tab.url).ifBlank { newTabLabel }
     }
+    val activeTabDesc = stringResource(R.string.active_tab)
+    val closeTabDesc = stringResource(R.string.close_tab_named, displayTitle)
     Card(
         onClick = onSwitch,
-        modifier = modifier.aspectRatio(1f),
+        modifier = modifier
+            .aspectRatio(1f)
+            .semantics {
+                selected = isActive
+                if (isActive) stateDescription = activeTabDesc
+            },
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
             containerColor = if (isActive) {
@@ -111,7 +122,10 @@ fun TabTile(
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.labelLarge,
                 )
-                IconButton(onClick = onClose) {
+                IconButton(
+                    onClick = onClose,
+                    modifier = Modifier.semantics { contentDescription = closeTabDesc },
+                ) {
                     IconClose(Modifier.size(18.dp))
                 }
             }

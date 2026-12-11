@@ -136,4 +136,28 @@
         <item quantity="one">1 blocked on this page</item>
         <item quantity="other">%1$d blocked on this page</item>
     </plurals>
+    <string name="download_failed">Download failed</string>
+    <string name="open_failed">Could not open link</string>
+    <string name="bookmark_save_failed">Could not save bookmark</string>
+    <string name="bookmark_delete_failed">Could not delete bookmark</string>
+    <string name="folder_create_failed">Could not create folder</string>
+    <string name="folder_delete_failed">Could not delete folder</string>
+    <string name="history_clear_failed">Could not clear history</string>
+    <string name="site_data_clear_failed">Could not clear site data</string>
+    <string name="downloads_clear_failed">Could not clear downloads</string>
+    <string name="pwa_install_failed">Could not install app</string>
+    <string name="pwa_remove_failed">Could not remove app</string>
+    <string name="address_bar">Address bar</string>
+    <string name="address_bar_with_url">Address bar: %1$s</string>
+    <string name="tab_switcher_open">Switch tabs</string>
+    <plurals name="tab_switcher_desc">
+        <item quantity="one">1 open tab, switch tabs</item>
+        <item quantity="other">%1$d open tabs, switch tabs</item>
+    </plurals>
+    <string name="close_tab_named">Close tab %1$s</string>
+    <string name="active_tab">Active tab</string>
+    <string name="clear_address">Clear address</string>
+    <string name="close_address_bar">Close address bar</string>
+    <string name="clear_site_data_for">Clear data for %1$s</string>
+    <string name="remove_installed_app">Remove %1$s</string>
 </resources>

@@ -10,7 +10,10 @@ import android.widget.FrameLayout
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.findActivity
+
+private const val TAG = "WebFullscreenHost"
 
 /**
  * Hosts HTML5 fullscreen video (e.g. YouTube fullscreen) for a WebView.
@@ -53,9 +56,9 @@ class WebFullscreenHost(private val activityFrom: () -> Activity?) {
         val activity = activityFrom()
         (activity?.window?.decorView as? ViewGroup)?.removeView(view)
         customView = null
-        try {
+        runCatching {
             customViewCallback?.onCustomViewHidden()
-        } catch (_: Exception) {}
+        }.onFailure { Log.status(TAG, "onCustomViewHidden callback failed", it) }
         customViewCallback = null
         activity?.let { it.requestedOrientation = previousOrientation }
         isFullscreen = false

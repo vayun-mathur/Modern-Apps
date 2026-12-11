@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.EmptyState
@@ -105,5 +106,8 @@ private fun formatDownloadTime(millis: Long): String {
                     char(' '); hour(); char(':'); minute()
                 },
             )
-    } catch (_: Exception) { "" }
+    } catch (e: IllegalArgumentException) {
+        Log.status("DownloadsContent", "invalid download timestamp $millis", e)
+        ""
+    }
 }

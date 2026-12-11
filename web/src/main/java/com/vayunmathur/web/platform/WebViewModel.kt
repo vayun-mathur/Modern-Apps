@@ -24,10 +24,11 @@ import com.vayunmathur.web.data.HistoryEntry
 import com.vayunmathur.web.data.InstalledSite
 import com.vayunmathur.web.data.SitePermission
 import com.vayunmathur.web.data.TabThumbnailStore
+import com.vayunmathur.web.data.WebPrefs
+import com.vayunmathur.web.data.WebPrefsSnapshot
 import com.vayunmathur.web.data.WebStores
 import com.vayunmathur.web.data.ShieldSetting
 import com.vayunmathur.web.data.StorageInfo
-import com.vayunmathur.web.domain.ShieldLevel
 import com.vayunmathur.web.domain.ShieldsSettings
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -40,27 +41,26 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.Json
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 
 private const val TAG = "WebViewModel"
-internal const val P_SAVED_TABS = "web_saved_tabs"
-internal const val P_ACTIVE_TAB = "web_active_tab_id"
-internal const val P_CACHE_MODE = "web_cache_mode"
-internal const val P_JS_ENABLED = "web_js_enabled"
-internal const val P_BLOCK_THIRD_PARTY = "web_block_third_party"
-internal const val P_DESKTOP_MODE = "web_desktop_mode"
-internal const val P_SEARCH_ENGINE = "web_search_engine"
-internal const val P_SHIELD_LEVEL = "web_shield_level"
-internal const val P_SHIELD_TRACKERS = "web_shield_trackers"
-internal const val P_SHIELD_COSMETIC = "web_shield_cosmetic"
-internal const val P_SHIELD_FINGERPRINT = "web_shield_fingerprint"
-internal const val P_SHIELD_HTTPS = "web_shield_https"
-internal const val P_LOCAL_NETWORK_DENIED = "web_local_network_denied"
-internal const val P_SEARCH_BAR_BOTTOM = "web_search_bar_bottom"
+internal const val P_SAVED_TABS = WebPrefs.KEY_SAVED_TABS
+internal const val P_ACTIVE_TAB = WebPrefs.KEY_ACTIVE_TAB
+internal const val P_CACHE_MODE = WebPrefs.KEY_CACHE_MODE
+internal const val P_JS_ENABLED = WebPrefs.KEY_JS_ENABLED
+internal const val P_BLOCK_THIRD_PARTY = WebPrefs.KEY_BLOCK_THIRD_PARTY
+internal const val P_DESKTOP_MODE = WebPrefs.KEY_DESKTOP_MODE
+internal const val P_SEARCH_ENGINE = WebPrefs.KEY_SEARCH_ENGINE
+internal const val P_SHIELD_LEVEL = WebPrefs.KEY_SHIELD_LEVEL
+internal const val P_SHIELD_TRACKERS = WebPrefs.KEY_SHIELD_TRACKERS
+internal const val P_SHIELD_COSMETIC = WebPrefs.KEY_SHIELD_COSMETIC
+internal const val P_SHIELD_FINGERPRINT = WebPrefs.KEY_SHIELD_FINGERPRINT
+internal const val P_SHIELD_HTTPS = WebPrefs.KEY_SHIELD_HTTPS
+internal const val P_LOCAL_NETWORK_DENIED = WebPrefs.KEY_LOCAL_NETWORK_DENIED
+internal const val P_SEARCH_BAR_BOTTOM = WebPrefs.KEY_SEARCH_BAR_BOTTOM
 
 /** View model for the web screen: holds UI state and handles its actions. */
 class WebViewModel(
@@ -276,8 +276,6 @@ class WebViewModel(
     // PWA / installed site detection per tab
     val pwaInfos = mutableStateMapOf<String, PwaInfo>()
 
-    internal val json = Json { ignoreUnknownKeys = true }
-
     /**
      * Resolves a tab's live WebView. `BrowserPage` owns the pool, so tab-lifecycle code here
      * has no other way to reach the view it needs to draw before a tab stops being active.
@@ -289,11 +287,10 @@ class WebViewModel(
 
     init {
         viewModelScope.launch {
-            try {
+            runCatching {
                 restorePersistedState()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
+            }.onFailure { e ->
+                if (e is CancellationException) throw e
                 Log.error(TAG, "Failed to load prefs", e)
                 withContext(Dispatchers.Main) {
                     ensureBlankTab()
@@ -306,79 +303,29 @@ class WebViewModel(
     }
 
     /**
-     * Reads prefs and the saved tab set off the main thread, then applies them on Main.
-     * Throws on corrupt prefs or JSON; the caller falls back to a blank tab.
+     * Reads prefs and the saved tab set off the main thread via [WebPrefs], then applies on Main.
      */
     private suspend fun restorePersistedState() {
-        val snapshot = withContext(Dispatchers.IO) { readPersistedSnapshot() }
+        val snapshot = withContext(Dispatchers.IO) {
+            WebPrefs.readSnapshot(context, savedTabsKey, activeTabKey, incognito)
+        }
         withContext(Dispatchers.Main) { applyPersistedSnapshot(snapshot) }
     }
 
-    private data class PersistedSnapshot(
-        val savedTabs: String?,
-        val activeId: String?,
-        val cacheModeName: String?,
-        val searchEngineName: String?,
-        val js: Boolean,
-        val blockThird: Boolean,
-        val desktop: Boolean,
-        val lanDenied: Boolean,
-        val barAtBottom: Boolean,
-        val savedShields: ShieldsSettings,
-    )
-
-    private fun readPersistedSnapshot(): PersistedSnapshot {
-        val sp = context.getSharedPreferences("web_prefs", Context.MODE_PRIVATE)
-        // Incognito windows never restore persisted tabs - they start fresh and private.
-        val defaults = ShieldsSettings.AGGRESSIVE_DEFAULTS
-        return PersistedSnapshot(
-            savedTabs = if (incognito) null else sp.getString(savedTabsKey, null),
-            activeId = if (incognito) null else sp.getString(activeTabKey, null),
-            cacheModeName = sp.getString(P_CACHE_MODE, null),
-            searchEngineName = sp.getString(P_SEARCH_ENGINE, null),
-            js = sp.getBoolean(P_JS_ENABLED, true),
-            blockThird = sp.getBoolean(P_BLOCK_THIRD_PARTY, false),
-            desktop = sp.getBoolean(P_DESKTOP_MODE, false),
-            lanDenied = sp.getBoolean(P_LOCAL_NETWORK_DENIED, false),
-            barAtBottom = sp.getBoolean(P_SEARCH_BAR_BOTTOM, true),
-            savedShields = ShieldsSettings(
-                level = sp.getString(P_SHIELD_LEVEL, null)
-                    ?.let { runCatching { ShieldLevel.valueOf(it) }.getOrNull() }
-                    ?: defaults.level,
-                blockTrackers = sp.getBoolean(P_SHIELD_TRACKERS, true),
-                cosmeticFiltering = sp.getBoolean(P_SHIELD_COSMETIC, true),
-                fingerprintProtection = sp.getBoolean(P_SHIELD_FINGERPRINT, true),
-                httpsUpgrade = sp.getBoolean(P_SHIELD_HTTPS, true),
-            ),
-        )
-    }
-
-    private fun applyPersistedSnapshot(snapshot: PersistedSnapshot) {
-        shields = snapshot.savedShields
-        restoreScalarPrefs(
-            snapshot.cacheModeName,
-            snapshot.searchEngineName,
-            snapshot.js,
-            snapshot.blockThird,
-            snapshot.desktop,
-            snapshot.lanDenied,
-            snapshot.barAtBottom,
-        )
+    private fun applyPersistedSnapshot(snapshot: WebPrefsSnapshot) {
+        shields = snapshot.shields
+        restoreScalarPrefs(snapshot)
 
         // Capture tabs created before restore finished,
         // e.g. from an external intent arriving early.
         val preExisting = tabs.toList()
         val preExistingActive = activeTabId
-        val decodedSaved: List<BrowserTab>? = snapshot.savedTabs?.let { saved ->
-            runCatching { json.decodeFromString<List<BrowserTab>>(saved) }
-                .getOrNull()
-                ?.takeIf { it.isNotEmpty() }
-        }
-        mergeRestoredTabs(decodedSaved, preExisting, preExistingActive, snapshot.activeId)
+        val decodedSaved = snapshot.savedTabs.takeIf { it.isNotEmpty() }
+        mergeRestoredTabs(decodedSaved, preExisting, preExistingActive, snapshot.activeTabId)
         if (tabs.isEmpty()) {
             ensureBlankTab()
         } else {
-            migrateLegacyTabs(snapshot.activeId)
+            migrateLegacyTabs(snapshot.activeTabId)
         }
         decodedSaved?.forEach { restoredTabIds.add(it.id) }
 
@@ -515,28 +462,20 @@ class WebViewModel(
         }
     }
 
-    private fun restoreScalarPrefs(
-        cacheModeName: String?,
-        searchEngineName: String?,
-        js: Boolean,
-        blockThird: Boolean,
-        desktop: Boolean,
-        lanDenied: Boolean,
-        barAtBottom: Boolean,
-    ) {
-        cacheModeName?.let {
+    private fun restoreScalarPrefs(snapshot: WebPrefsSnapshot) {
+        snapshot.cacheModeName?.let {
             runCatching { CacheMode.valueOf(it) }.getOrNull()?.let { cm -> cacheMode = cm }
         }
-        searchEngineName?.let {
+        snapshot.searchEngineName?.let {
             runCatching { SearchEngine.valueOf(it) }.getOrNull()?.let { se ->
                 searchEngine = SearchEngine.effective(se)
             }
         }
-        jsEnabled = js
-        blockThirdPartyCookies = blockThird
-        desktopMode = desktop
-        localNetworkDenied = lanDenied
-        searchBarAtBottom = barAtBottom
+        jsEnabled = snapshot.jsEnabled
+        blockThirdPartyCookies = snapshot.blockThirdPartyCookies
+        desktopMode = snapshot.desktopMode
+        localNetworkDenied = snapshot.localNetworkDenied
+        searchBarAtBottom = snapshot.searchBarAtBottom
     }
 
     // ---- Brave Shields (see WebViewModelShields.kt) ----

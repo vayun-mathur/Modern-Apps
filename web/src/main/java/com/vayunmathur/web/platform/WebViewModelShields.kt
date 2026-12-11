@@ -1,12 +1,16 @@
 package com.vayunmathur.web.platform
 
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.web.data.ShieldSetting
 import com.vayunmathur.web.domain.EffectiveShields
 import com.vayunmathur.web.domain.ShieldsSettings
 import com.vayunmathur.web.platform.shields.FarblingConfig
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicInteger
+
+private const val TAG = "WebViewModelShields"
 
 // ---- Brave Shields ----
 
@@ -41,17 +45,29 @@ fun WebViewModel.updateSiteShields(host: String, settings: ShieldsSettings) {
     // Mirror immediately so the next request sees it without waiting for Room.
     if (settings.isEmpty) shieldOverrides.remove(normalized) else shieldOverrides[normalized] = settings
     scope.launch {
-        if (settings.isEmpty) {
-            repository.shields.deleteHost(normalized)
-        } else {
-            repository.shields.upsert(ShieldSetting.from(normalized, settings))
+        runCatching {
+            if (settings.isEmpty) {
+                repository.shields.deleteHost(normalized)
+            } else {
+                repository.shields.upsert(ShieldSetting.from(normalized, settings))
+            }
+        }.onFailure { e ->
+            if (e is CancellationException) throw e
+            Log.error(TAG, "updateSiteShields failed", e)
         }
     }
 }
 
 fun WebViewModel.clearSiteShields() {
     shieldOverrides.clear()
-    scope.launch { repository.shields.clearAll() }
+    scope.launch {
+        runCatching {
+            repository.shields.clearAll()
+        }.onFailure { e ->
+            if (e is CancellationException) throw e
+            Log.error(TAG, "clearSiteShields failed", e)
+        }
+    }
 }
 
 /** Called from the render thread on every blocked request; coalesces UI updates. */

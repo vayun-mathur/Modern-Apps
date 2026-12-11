@@ -13,9 +13,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.ExternalIntents
+import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.web.R
 import com.vayunmathur.web.domain.ShieldsSettings
 import com.vayunmathur.web.platform.BrowserTab
@@ -234,7 +236,7 @@ internal fun BrowserContent(
     val history by viewModel.history.collectAsStateWithLifecycle()
     Column(modifier.fillMaxSize()) {
         if (isNewTabActive) {
-            DesktopMaxWidthContainer {
+            DesktopMaxWidthContainer(maxWidth = if (isExpandedWidth()) 960.dp else 720.dp) {
                 QuickAccess(
                     bookmarks = bookmarks.take(12),
                     history = history.take(8),

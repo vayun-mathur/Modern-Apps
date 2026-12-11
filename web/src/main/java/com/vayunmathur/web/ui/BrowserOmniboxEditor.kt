@@ -20,6 +20,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,6 +28,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -79,7 +82,7 @@ internal fun OmniboxEditor(
         // reset the internal scroll offset, so mid-URL edits were impossible
         // and dragging the cursor left never scrolled. External changes
         // (tab switch) still reset via the LaunchedEffect below.
-        var fieldValue by remember {
+        var fieldValue by rememberSaveable(stateSaver = TextFieldValue.Saver) {
             mutableStateOf(TextFieldValue(viewModel.searchDraft, TextRange(viewModel.searchDraft.length)))
         }
         LaunchedEffect(viewModel.searchDraft) {
@@ -118,10 +121,14 @@ internal fun OmniboxEditor(
                 leadingIcon = { IconSearch() },
                 trailingIcon = if (fieldValue.text.isNotEmpty()) {
                     {
-                        IconButton(onClick = {
-                            fieldValue = TextFieldValue("")
-                            viewModel.searchDraft = ""
-                        }) { IconClose() }
+                        val clearDesc = stringResource(R.string.clear_address)
+                        IconButton(
+                            onClick = {
+                                fieldValue = TextFieldValue("")
+                                viewModel.searchDraft = ""
+                            },
+                            modifier = Modifier.semantics { contentDescription = clearDesc },
+                        ) { IconClose() }
                     }
                 } else null,
                 shape = RoundedCornerShape(28.dp),
@@ -139,7 +146,11 @@ internal fun OmniboxEditor(
             )
         }
         val dismissOmnibox: @Composable () -> Unit = {
-            IconButton(onClick = onDismiss) { IconClose() }
+            val closeDesc = stringResource(R.string.close_address_bar)
+            IconButton(
+                onClick = onDismiss,
+                modifier = Modifier.semantics { contentDescription = closeDesc },
+            ) { IconClose() }
         }
         val suggestions: @Composable (androidx.compose.foundation.layout.PaddingValues) -> Unit = { paddingValues ->
             OmniboxSuggestions(

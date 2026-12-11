@@ -1,15 +1,17 @@
 package com.vayunmathur.web.ui
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -17,17 +19,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.HorizontalDivider
-import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.ModalBottomSheet
 import com.vayunmathur.library.ui.RadioButton
 import com.vayunmathur.library.ui.R as UiR
-import com.vayunmathur.library.ui.Switch
+import com.vayunmathur.library.ui.SettingsSwitchRow
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.util.NavBackStack
@@ -81,6 +85,7 @@ fun ShieldsPanel(
                     style = MaterialTheme.typography.titleMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { heading() },
                 )
                 Text(
                     if (effective.level == ShieldLevel.OFF) {
@@ -95,26 +100,33 @@ fun ShieldsPanel(
 
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
 
-            ShieldLevel.entries.forEach { level ->
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable { update { it.copy(level = level) } }
-                        .padding(horizontal = 24.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    RadioButton(
-                        selected = effective.level == level,
-                        onClick = { update { it.copy(level = level) } },
-                    )
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(level.titleRes), style = MaterialTheme.typography.bodyMedium)
-                        Text(
-                            stringResource(level.descriptionRes),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Column(Modifier.fillMaxWidth().selectableGroup()) {
+                ShieldLevel.entries.forEach { level ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .selectable(
+                                selected = effective.level == level,
+                                role = Role.RadioButton,
+                                onClick = { update { it.copy(level = level) } },
+                            )
+                            .padding(horizontal = 24.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(
+                            selected = effective.level == level,
+                            onClick = null,
                         )
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(level.titleRes), style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                stringResource(level.descriptionRes),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
             }
@@ -166,10 +178,11 @@ private fun ShieldToggle(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
 ) {
-    ListItem(
-        headlineContent = { Text(stringResource(titleRes)) },
-        supportingContent = { Text(stringResource(descriptionRes)) },
-        trailingContent = { Switch(checked = checked, onCheckedChange = onCheckedChange) },
+    SettingsSwitchRow(
+        title = stringResource(titleRes),
+        supportingText = stringResource(descriptionRes),
+        checked = checked,
+        onCheckedChange = onCheckedChange,
     )
 }
 

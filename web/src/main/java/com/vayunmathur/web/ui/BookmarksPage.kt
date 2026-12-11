@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -95,7 +96,7 @@ internal fun BookmarksScreen(
     onRequestDeleteBookmark: (Bookmark) -> Unit = {},
     onRequestDeleteFolder: (BookmarkFolder) -> Unit = {},
 ) {
-    var selectedFolder by remember { mutableStateOf<Long?>(null) }
+    var selectedFolder by rememberSaveable { mutableStateOf<Long?>(null) }
 
     // A folder deleted through its dialog route no longer exists; fall back
     // to the unfiled list instead of filtering on a stale folder id.

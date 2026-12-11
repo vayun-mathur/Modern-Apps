@@ -3,6 +3,7 @@ package com.vayunmathur.web.platform
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.DownloadManager
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -40,18 +41,23 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.webkit.WebSettingsCompat
+import androidx.webkit.WebViewFeature
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.ui.openAppSettings
 import com.vayunmathur.library.ui.rememberMultiplePermissionRequest
 import com.vayunmathur.library.ui.rememberPermissionRequest
 import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.web.R
+import com.vayunmathur.web.data.WebPrefs
 import com.vayunmathur.web.domain.EffectiveShields
 import com.vayunmathur.web.domain.ShieldsSettings
 import com.vayunmathur.web.platform.shields.FarblingConfig
@@ -61,6 +67,8 @@ import com.vayunmathur.web.ui.LinkContextMenu
 import com.vayunmathur.web.ui.WebFullscreenHost
 import com.vayunmathur.web.ui.applySystemDarkMode
 import com.vayunmathur.web.ui.linkUrlFromHitTest
+
+private const val TAG = "PwaBrowser"
 
 /**
  * Mutable wiring for the PWA WebView clients. Lives outside composition so the
@@ -93,6 +101,7 @@ internal fun PwaBrowser(
     initialUrl: String,
     title: String?,
     modifier: Modifier = Modifier,
+    acceptThirdPartyCookies: Boolean? = null,
 ) {
     val context = LocalContext.current
     val activity = context as? ComponentActivity
@@ -100,9 +109,9 @@ internal fun PwaBrowser(
         PwaChromeDeps(context, WebFullscreenHost(context))
     }
 
-    var currentTitle by remember { mutableStateOf(title ?: "") }
+    var currentTitle by rememberSaveable(title) { mutableStateOf(title ?: "") }
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
-    var linkMenuUrl by remember { mutableStateOf<String?>(null) }
+    var linkMenuUrl by rememberSaveable { mutableStateOf<String?>(null) }
     deps.onTitle = { currentTitle = it }
     deps.webViewRef = webViewRef
 
@@ -128,7 +137,7 @@ internal fun PwaBrowser(
         AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = { ctx ->
-                createPwaWebView(ctx, initialUrl, deps) { url -> linkMenuUrl = url }
+                createPwaWebView(ctx, initialUrl, deps, acceptThirdPartyCookies) { url -> linkMenuUrl = url }
                     .also { webViewRef = it }
             },
             update = { wv ->
@@ -287,6 +296,7 @@ private fun createPwaWebView(
     ctx: Context,
     initialUrl: String,
     deps: PwaChromeDeps,
+    acceptThirdPartyCookies: Boolean?,
     onLongPressLink: (String) -> Unit,
 ): WebView = WebView(ctx).apply {
     layoutParams = ViewGroup.LayoutParams(
@@ -295,7 +305,8 @@ private fun createPwaWebView(
     )
     val cookieManager = CookieManager.getInstance()
     cookieManager.setAcceptCookie(true)
-    cookieManager.setAcceptThirdPartyCookies(this, shouldAcceptPwaThirdPartyCookies(ctx))
+    val acceptThirdParty = acceptThirdPartyCookies ?: shouldAcceptPwaThirdPartyCookies(ctx)
+    cookieManager.setAcceptThirdPartyCookies(this, acceptThirdParty)
 
     applyPwaWebSettings(this, ctx)
 
@@ -309,7 +320,7 @@ private fun createPwaWebView(
         }
         false
     }
-    runCatching { enableSafeBrowsing(settings) }
+    enableSafeBrowsing(settings)
 
     setDownloadListener(DownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
         enqueuePwaDownload(ctx, url, userAgent, contentDisposition, mimeType)
@@ -329,12 +340,8 @@ private fun createPwaWebView(
  * global block-third-party setting; the PWA window must honour the same pref instead of
  * hardcoding acceptance.
  */
-internal fun shouldAcceptPwaThirdPartyCookies(context: Context): Boolean {
-    val blocked = context
-        .getSharedPreferences("web_prefs", Context.MODE_PRIVATE)
-        .getBoolean(P_BLOCK_THIRD_PARTY, false)
-    return !blocked
-}
+internal fun shouldAcceptPwaThirdPartyCookies(context: Context): Boolean =
+    !WebPrefs.blockThirdPartyCookies(context)
 
 // Installed sites are web apps: JavaScript is required for them to run at all,
 // and Shields filtering still applies to every request they make.
@@ -387,7 +394,7 @@ private fun enqueuePwaDownload(
     if (!BrowserUtils.isWebUrl(url)) return
     val fileName = BrowserUtils.sanitizeDownloadFileName(URLUtil.guessFileName(url, contentDisposition, mimeType))
     runCatching {
-        val dm = ctx.getSystemService(DownloadManager::class.java)
+        val dm = checkNotNull(ctx.getSystemService(DownloadManager::class.java)) { "DownloadManager unavailable" }
         val request = DownloadManager.Request(url.toUri()).apply {
             setMimeType(mimeType)
             addRequestHeader("User-Agent", userAgent)
@@ -397,12 +404,17 @@ private fun enqueuePwaDownload(
             setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
         }
         dm.enqueue(request)
-    }.onFailure {
+    }.onFailure { e ->
+        Log.error(TAG, "PWA download enqueue failed", e)
+        val fallback = Intent(Intent.ACTION_VIEW, url.toUri()).apply {
+            addCategory(Intent.CATEGORY_BROWSABLE)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
         runCatching {
-            ctx.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).apply {
-                addCategory(Intent.CATEGORY_BROWSABLE)
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            })
+            ExternalIntents.launch(ctx, fallback, ctx.getString(R.string.download_failed))
+        }.onFailure { fallbackErr ->
+            Log.error(TAG, "PWA download fallback failed", fallbackErr)
+            AppMessages.show(ctx.getString(R.string.download_failed))
         }
     }
 }
@@ -533,12 +545,24 @@ private fun handlePwaGeolocationPrompt(
     }
     deps.pendingGeoCallback?.let { (prevOrigin, prevCb) -> prevCb.invoke(prevOrigin, false, false) }
     deps.pendingGeoCallback = origin to callback
-    deps.locationLauncher?.launch(
-        arrayOf(
-            Manifest.permission.ACCESS_FINE_LOCATION,
-            Manifest.permission.ACCESS_COARSE_LOCATION,
-        ),
-    )
+    val launcher = deps.locationLauncher
+    if (launcher == null) {
+        callback.invoke(origin, false, false)
+        deps.pendingGeoCallback = null
+        return
+    }
+    try {
+        launcher.launch(
+            arrayOf(
+                Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION,
+            ),
+        )
+    } catch (e: ActivityNotFoundException) {
+        Log.error(TAG, "location permission activity missing", e)
+        callback.invoke(origin, false, false)
+        deps.pendingGeoCallback = null
+    }
 }
 
 private fun handlePwaPermissionRequest(deps: PwaChromeDeps, request: PermissionRequest) {
@@ -581,19 +605,10 @@ private fun hasMediaPermissions(context: Context, needsCamera: Boolean, needsMic
     return cameraOk && micOk
 }
 
-/**
- * Enables Safe Browsing through AndroidX WebKit when the device supports it.
- * Reflection keeps the call working on WebView versions that predate the API.
- */
+/** Enables Safe Browsing through AndroidX WebKit when the device supports it. */
 private fun enableSafeBrowsing(settings: WebSettings) {
-    val feature = Class.forName("androidx.webkit.WebViewFeature")
-    val isSupported = feature.getMethod("isFeatureSupported", String::class.java)
-        .invoke(null, "SAFE_BROWSING_ENABLE") as Boolean
-    if (!isSupported) return
-    val compat = Class.forName("androidx.webkit.WebSettingsCompat")
-    compat.getMethod(
-        "setSafeBrowsingEnabled",
-        WebSettings::class.java,
-        Boolean::class.javaPrimitiveType,
-    ).invoke(null, settings, true)
+    if (WebViewFeature.isFeatureSupported(WebViewFeature.SAFE_BROWSING_ENABLE)) {
+        runCatching { WebSettingsCompat.setSafeBrowsingEnabled(settings, true) }
+            .onFailure { Log.status(TAG, "setSafeBrowsingEnabled failed", it) }
+    }
 }

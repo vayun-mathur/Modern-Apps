@@ -2,8 +2,8 @@ package com.vayunmathur.web.ui
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.ActivityNotFoundException
 import android.content.pm.PackageManager
-import android.net.Uri
 import com.vayunmathur.library.log.Log
 import android.view.ViewGroup
 import android.webkit.CookieManager
@@ -35,7 +35,6 @@ import com.vayunmathur.web.platform.shields.ShieldsWebViewClient
 import com.vayunmathur.web.platform.BrowserUtils
 import com.vayunmathur.web.platform.WebPermissions
 import com.vayunmathur.web.platform.WebViewModel
-import com.vayunmathur.web.platform.addDownload
 import com.vayunmathur.web.platform.denyGeolocation
 import com.vayunmathur.web.platform.getCurrentUrl
 import com.vayunmathur.web.platform.grantGeolocation
@@ -165,9 +164,15 @@ fun WebViewBrowser(
             requestSystemLocation = { origin, callback ->
                 pendingGeoCallback?.let { (prevOrigin, prevCb) -> prevCb.invoke(prevOrigin, false, false) }
                 pendingGeoCallback = origin to callback
-                locationPermissionLauncher.launch(
-                    arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
-                )
+                try {
+                    locationPermissionLauncher.launch(
+                        arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+                    )
+                } catch (e: ActivityNotFoundException) {
+                    Log.error(WEB_VIEW_BROWSER_TAG, "location permission activity missing", e)
+                    callback.invoke(origin, false, false)
+                    pendingGeoCallback = null
+                }
             },
         )
     }
@@ -224,41 +229,18 @@ fun WebViewBrowser(
                 }
 
                 setDownloadListener(DownloadListener { url, userAgent, contentDisposition, mimeType, contentLength ->
-                    if (!BrowserUtils.isWebUrl(url)) return@DownloadListener
-                    val fileName = BrowserUtils.sanitizeDownloadFileName(
-                        android.webkit.URLUtil.guessFileName(url, contentDisposition, mimeType),
+                    enqueueBrowserDownload(
+                        ctx = ctx,
+                        viewModel = viewModel,
+                        isPrivateTab = isPrivateTab,
+                        download = BrowserDownloadRequest(
+                            url = url,
+                            userAgent = userAgent,
+                            contentDisposition = contentDisposition,
+                            mimeType = mimeType,
+                            contentLength = contentLength,
+                        ),
                     )
-                    Log.dev(WEB_VIEW_BROWSER_TAG, "Download: $fileName $url")
-                    viewModel.addDownload(url, fileName, mimeType, contentLength, isPrivateTab)
-                    runCatching {
-                        val dm = ctx.getSystemService(android.app.DownloadManager::class.java)
-                        val request = android.app.DownloadManager.Request(Uri.parse(url)).apply {
-                            setMimeType(mimeType)
-                            addRequestHeader("User-Agent", userAgent)
-                            setDescription("Downloading $fileName")
-                            setTitle(fileName)
-                            setNotificationVisibility(
-                                android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED,
-                            )
-                            setDestinationInExternalPublicDir(
-                                android.os.Environment.DIRECTORY_DOWNLOADS,
-                                fileName,
-                            )
-                        }
-                        dm.enqueue(request)
-                    }.onFailure { e ->
-                        Log.error(WEB_VIEW_BROWSER_TAG, "Download enqueue failed", e)
-                        runCatching {
-                            val fallback = android.content.Intent(
-                                android.content.Intent.ACTION_VIEW,
-                                Uri.parse(url),
-                            ).apply {
-                                addCategory(android.content.Intent.CATEGORY_BROWSABLE)
-                                addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                            }
-                            ctx.startActivity(fallback)
-                        }
-                    }
                 })
 
                 webViewClient = createBrowserWebViewClient(ctx, tabId, viewModel, isPrivateTab)

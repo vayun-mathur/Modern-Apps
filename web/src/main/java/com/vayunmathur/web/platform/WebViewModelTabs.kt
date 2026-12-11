@@ -2,14 +2,14 @@
 
 package com.vayunmathur.web.platform
 
-import android.content.Context
-import androidx.core.content.edit
 import android.content.pm.PackageManager
 import com.vayunmathur.library.log.Log
 import androidx.core.content.ContextCompat
 import com.vayunmathur.web.data.StorageInfo
 import com.vayunmathur.web.data.TabThumbnailStore
+import com.vayunmathur.web.data.WebPrefs
 import com.vayunmathur.web.domain.LocalNetwork
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlin.uuid.Uuid
@@ -35,13 +35,18 @@ fun WebViewModel.onTabUrlChange(tabId: String, url: String) {
         val origin = BrowserUtils.originFromUrl(url)
         val host = BrowserUtils.hostFromUrl(url)
         scope.launch {
-            val existing = repository.storage.byOrigin(origin)
-            val info = if (existing == null) {
-                StorageInfo(origin = origin, host = host, lastSeen = System.currentTimeMillis())
-            } else {
-                existing.copy(lastSeen = System.currentTimeMillis(), host = host)
+            runCatching {
+                val existing = repository.storage.byOrigin(origin)
+                val info = if (existing == null) {
+                    StorageInfo(origin = origin, host = host, lastSeen = System.currentTimeMillis())
+                } else {
+                    existing.copy(lastSeen = System.currentTimeMillis(), host = host)
+                }
+                repository.storage.upsert(info)
+            }.onFailure { e ->
+                if (e is CancellationException) throw e
+                Log.error(TAG, "record origin storage failed", e)
             }
-            repository.storage.upsert(info)
         }
     }
 }
@@ -282,8 +287,10 @@ fun WebViewModel.clearLocalNetworkPrompt(denied: Boolean) {
     localNetworkDenied = true
     scope.launch(Dispatchers.IO) {
         runCatching {
-            context.getSharedPreferences("web_prefs", Context.MODE_PRIVATE)
-                .edit { putBoolean(P_LOCAL_NETWORK_DENIED, true) }
-        }.onFailure { Log.error(TAG, "persist local network denial failed", it) }
+            WebPrefs.writeLocalNetworkDenied(context, true)
+        }.onFailure { e ->
+            if (e is CancellationException) throw e
+            Log.error(TAG, "persist local network denial failed", e)
+        }
     }
 }

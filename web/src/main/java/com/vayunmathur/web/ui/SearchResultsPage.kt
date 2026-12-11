@@ -9,11 +9,14 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.ErrorState
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
@@ -34,7 +37,9 @@ import com.vayunmathur.web.data.WebSearchResponse
 import com.vayunmathur.web.platform.ContentFilters
 import com.vayunmathur.web.platform.SearchEngine
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Native search results page for the self-hosted engine ([SearchEngine.SELF_HOSTED]).
@@ -71,8 +76,18 @@ fun SearchResultsPage(
     modifier: Modifier = Modifier,
     initialKind: WebSearchKind = WebSearchKind.TEXT,
 ) {
+    var savedKindName by rememberSaveable(query) { mutableStateOf(initialKind.name) }
+    val restoredKind = WebSearchKind.entries.firstOrNull { it.name == savedKindName } ?: initialKind
     val backStack = remember(query) {
-        NavBackStack(arrayOf(searchRouteFor(query, initialKind)))
+        NavBackStack(arrayOf(searchRouteFor(query, restoredKind)))
+    }
+    LaunchedEffect(backStack.backStack.lastOrNull()) {
+        val current = when (backStack.backStack.lastOrNull()) {
+            is Route.SearchImages -> WebSearchKind.IMAGES
+            is Route.SearchNews -> WebSearchKind.NEWS
+            else -> WebSearchKind.TEXT
+        }
+        savedKindName = current.name
     }
     val states = remember(query) { SearchKindStates() }
     SwipeRouteHost(
@@ -92,7 +107,7 @@ fun SearchResultsPage(
                 }
             }
             entry<Route.SearchImages>(metadata = SiblingPage()) {
-                DesktopMaxWidthContainer {
+                DesktopMaxWidthContainer(maxWidth = 1120.dp) {
                     // SearchImageResults owns its own paginated fetch (the grid needs
                     // append semantics the shared response does not have).
                     SearchImageResults(query = query, onOpenResult = onOpenResult)
@@ -144,11 +159,14 @@ private fun SearchKindResults(
         state.loading = true
         state.failure = null
         scope.launch {
-            try {
+            runCatching {
+                val safeSearch = withContext(Dispatchers.IO) {
+                    ContentFilters.filterSearchResults(context)
+                }
                 val res = WebSearchRepository.search(
                     query = query,
                     kind = kind,
-                    safeSearch = ContentFilters.filterSearchResults(context),
+                    safeSearch = safeSearch,
                     page = requestedPage,
                 )
                 state.response = if (requestedPage > 1 && state.response?.query == res.query) {
@@ -158,9 +176,9 @@ private fun SearchKindResults(
                 }
                 state.page = requestedPage
                 state.loading = false
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
+            }.onFailure { e ->
+                if (e is CancellationException) throw e
+                Log.status("SearchResultsPage", "search failed for $kind", e)
                 state.failure = context.friendlyError(e)
                 state.loading = false
                 messenger.show(searchFailedText)

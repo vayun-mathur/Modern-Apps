@@ -13,7 +13,10 @@ import androidx.core.net.toUri
  */
 
 /** Builds the pseudo-URL stored in a tab for a native self-hosted search. */
-fun nativeSearchUrl(query: String, kind: com.vayunmathur.web.data.WebSearchKind = com.vayunmathur.web.data.WebSearchKind.TEXT): String =
+fun nativeSearchUrl(
+    query: String,
+    kind: com.vayunmathur.web.data.WebSearchKind = com.vayunmathur.web.data.WebSearchKind.TEXT,
+): String =
     "search://results?q=" + Uri.encode(query) + "&kind=" + kind.param
 
 /** The search kind a native search URL deep-links to (Text when absent/unknown). */

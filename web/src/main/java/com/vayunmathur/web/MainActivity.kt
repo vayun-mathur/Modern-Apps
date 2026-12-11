@@ -21,9 +21,10 @@ import com.vayunmathur.library.xr.ui.SpatialAppHost
 import com.vayunmathur.web.data.FaviconStore
 import com.vayunmathur.library.image.fetchers.HttpImageFetcher
 import com.vayunmathur.web.data.TabThumbnailStore
+import com.vayunmathur.web.data.WebPrefs
 import com.vayunmathur.web.data.WebRepository
-import com.vayunmathur.web.platform.BrowserTab
-import com.vayunmathur.web.platform.BrowserUtils
+import com.vayunmathur.web.intents.extractMainExternalUrl
+import com.vayunmathur.web.intents.parseMainIntent
 import com.vayunmathur.web.platform.shields.ShieldsEngine
 import com.vayunmathur.web.platform.shields.ShieldsServiceWorkerClient
 import com.vayunmathur.web.platform.WebViewModel
@@ -34,7 +35,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.Json
 
 /** Main Activity: a ma activity implementation for main activity. */
 class MainActivity : MaActivity() {
@@ -50,7 +50,9 @@ class MainActivity : MaActivity() {
         // shared image pipeline; the fetch function is built here from
         // NetworkClient so no library-to-library edge is needed (#884).
         ImageLoader.setDefault(
-            ImageLoader.Builder(this).remote { data, _ -> HttpImageFetcher.fetch(data, NetworkClient::getBytes) }.build(),
+            ImageLoader.Builder(this)
+                .remote { data, _ -> HttpImageFetcher.fetch(data, NetworkClient::getBytes) }
+                .build(),
         )
         // Parses ~8 MB of filter lists off the main thread. Shields fail open until it lands.
         lifecycleScope.launch(Dispatchers.IO) { ShieldsEngine.load(applicationContext) }
@@ -60,26 +62,36 @@ class MainActivity : MaActivity() {
         TabThumbnailStore.init(applicationContext)
         FaviconStore.init(applicationContext)
 
-        // Each task (window) carries its own window id + incognito flag so it keeps an independent tab set.
-        val windowId = intent?.getStringExtra(EXTRA_WINDOW_ID) ?: WebViewModel.DEFAULT_WINDOW_ID
-        val incognito = intent?.getBooleanExtra(EXTRA_INCOGNITO, false) ?: false
+        // Each task (window) carries its own validated window id + incognito flag for an independent tab set.
+        val launchRequest = parseMainIntent(intent)
 
         // Reap tab-sets left behind by windows the user has since closed (swiped from Recents).
         pruneClosedWindowTabs()
 
         lifecycleScope.launch(Dispatchers.IO) {
-            val repository = WebRepository.get(applicationContext)
-            val factory = WebViewModelFactory(
-                repository = repository,
-                context = applicationContext,
-                windowId = windowId,
-                incognito = incognito,
-                initialShieldSettings = repository.shields.all(),
-            )
-            withContext(Dispatchers.Main) {
-                factoryState = factory
-                readyState.value = true
-                if (externalUrlState.value == null) handleIntentUrl(intent)
+            runCatching {
+                val repository = WebRepository.get(applicationContext)
+                val initialShields = runCatching { repository.shields.all() }
+                    .onFailure { e ->
+                        if (e is CancellationException) throw e
+                        Log.error("MainActivity", "initial shield settings read failed", e)
+                    }
+                    .getOrDefault(emptyList())
+                val factory = WebViewModelFactory(
+                    repository = repository,
+                    context = applicationContext,
+                    windowId = launchRequest.windowId,
+                    incognito = launchRequest.incognito,
+                    initialShieldSettings = initialShields,
+                )
+                withContext(Dispatchers.Main) {
+                    factoryState = factory
+                    readyState.value = true
+                    if (externalUrlState.value == null) handleIntentUrl(intent)
+                }
+            }.onFailure { e ->
+                if (e is CancellationException) throw e
+                Log.error("MainActivity", "startup repository init failed", e)
             }
         }
     }
@@ -88,10 +100,11 @@ class MainActivity : MaActivity() {
     override fun Content() {
         OfflineAware {
             Box(Modifier.fillMaxSize()) {
-                if (!readyState.value || factoryState == null) {
+                val factory = factoryState
+                if (!readyState.value || factory == null) {
                     WebLoadingScreen()
                 } else {
-                    AppRoot(factoryState!!, externalUrlState.value) {
+                    AppRoot(factory, externalUrlState.value) {
                         externalUrlState.value = null
                     }
                 }
@@ -125,25 +138,8 @@ class MainActivity : MaActivity() {
     }
 
     private fun handleIntentUrl(intent: Intent?) {
-        intent ?: return
-        val raw = when (intent.action) {
-            Intent.ACTION_VIEW -> intent.dataString
-            Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)
-            else -> null
-        } ?: return
-
-        val url = extractHttpUrl(raw) ?: return
+        val url = extractMainExternalUrl(intent) ?: return
         externalUrlState.value = url
-    }
-
-    private fun extractHttpUrl(text: String): String? {
-        val trimmed = text.trim()
-        if (BrowserUtils.isWebUrl(trimmed)) {
-            val match = Regex("https?://\\S+", RegexOption.IGNORE_CASE).find(trimmed)
-            return match?.value ?: trimmed.substringBefore(" ")
-        }
-        Regex("https?://\\S+", RegexOption.IGNORE_CASE).find(trimmed)?.let { return it.value }
-        return null
     }
 
     /**
@@ -152,11 +148,8 @@ class MainActivity : MaActivity() {
      * swipes a window out of Recents those keys would otherwise linger forever.
      */
     private fun pruneClosedWindowTabs() {
-        // Must mirror WebViewModel's namespaced key format: "<P_SAVED_TABS>_<windowId>" etc.
-        val savedTabsPrefix = "web_saved_tabs_"
-        val activeTabPrefix = "web_active_tab_id_"
         lifecycleScope.launch(Dispatchers.IO) {
-            try {
+            runCatching {
                 val am = getSystemService(ACTIVITY_SERVICE) as? android.app.ActivityManager ?: return@launch
                 val liveWindowIds = am.appTasks.mapNotNull { task ->
                     val base = runCatching { task.taskInfo?.baseIntent }.getOrNull()
@@ -164,40 +157,10 @@ class MainActivity : MaActivity() {
                         ?: base?.data?.takeIf { it.scheme == "web-window" }?.host
                 }.toSet()
 
-                val sp = getSharedPreferences("web_prefs", MODE_PRIVATE)
-                val editor = sp.edit()
-                val removedKeys = mutableSetOf<String>()
-                for (key in sp.all.keys) {
-                    val windowId = when {
-                        key.startsWith(savedTabsPrefix) -> key.removePrefix(savedTabsPrefix)
-                        key.startsWith(activeTabPrefix) -> key.removePrefix(activeTabPrefix)
-                        else -> null
-                    } ?: continue
-                    if (windowId !in liveWindowIds) {
-                        editor.remove(key)
-                        removedKeys.add(key)
-                    }
-                }
-                if (removedKeys.isNotEmpty()) editor.apply()
-
-                // Whatever tab sets survived the prune are the only tabs that can still be
-                // shown, so every other thumbnail file is unreachable.
-                val json = Json { ignoreUnknownKeys = true }
-                val liveTabIds = sp.all
-                    .filterKeys { it == "web_saved_tabs" || it.startsWith(savedTabsPrefix) }
-                    .filterKeys { it !in removedKeys }
-                    .values
-                    .filterIsInstance<String>()
-                    .flatMap { saved ->
-                        runCatching { json.decodeFromString<List<BrowserTab>>(saved) }
-                            .getOrDefault(emptyList())
-                            .map { it.id }
-                    }
-                    .toSet()
+                val liveTabIds = WebPrefs.pruneClosedWindows(applicationContext, liveWindowIds)
                 TabThumbnailStore.retainOnly(liveTabIds)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
+            }.onFailure { e ->
+                if (e is CancellationException) throw e
                 Log.error("MainActivity", "pruneClosedWindowTabs failed", e)
             }
         }

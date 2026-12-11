@@ -76,7 +76,12 @@ object TabThumbnailStore {
         scope.launch {
             runCatching {
                 file.parentFile?.mkdirs()
-                file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.WEBP_LOSSY, QUALITY, it) }
+                val tmp = File(file.parentFile, "${file.name}.tmp")
+                tmp.outputStream().use { bitmap.compress(Bitmap.CompressFormat.WEBP_LOSSY, QUALITY, it) }
+                if (!tmp.renameTo(file)) {
+                    tmp.copyTo(file, overwrite = true)
+                    tmp.delete()
+                }
             }.onFailure { Log.status(TAG, "thumbnail write failed", it) }
         }
     }

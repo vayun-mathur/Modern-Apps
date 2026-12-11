@@ -13,7 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -179,7 +179,7 @@ internal fun InstallAppDialog(
     val pwa = tabId?.let { viewModel.getPwaInfo(it) }
     val fallbackTitle = tabId?.let { viewModel.getTabTitle(it).ifBlank { activeTab?.title ?: "" } } ?: ""
     val defaultTitle = PwaHelper.displayTitle(pwa, fallbackTitle, url)
-    var draftTitle by remember(url, defaultTitle) { mutableStateOf(defaultTitle) }
+    var draftTitle by rememberSaveable(url, defaultTitle) { mutableStateOf(defaultTitle) }
 
     val submitInstall: () -> Unit = {
         val finalTitle = draftTitle.trim()

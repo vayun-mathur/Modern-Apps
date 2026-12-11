@@ -6,6 +6,7 @@ import android.webkit.WebView
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.ConfirmDialog
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.SingleChoiceDialog
@@ -128,9 +129,14 @@ private fun ClearBrowsingDataDialogHost(
         dismissLabel = stringResource(UiR.string.cancel),
         destructive = true,
         onConfirm = {
-            try { CookieManager.getInstance().removeAllCookies(null); CookieManager.getInstance().flush() } catch (_: Exception) {}
-            try { WebStorage.getInstance().deleteAllData() } catch (_: Exception) {}
-            try { WebView(context).apply { clearCache(true); destroy() } } catch (_: Exception) {}
+            runCatching {
+                CookieManager.getInstance().removeAllCookies(null)
+                CookieManager.getInstance().flush()
+            }.onFailure { Log.error("WebDialogEntries", "clear cookies failed", it) }
+            runCatching { WebStorage.getInstance().deleteAllData() }
+                .onFailure { Log.error("WebDialogEntries", "clear web storage failed", it) }
+            runCatching { WebView(context).apply { clearCache(true); destroy() } }
+                .onFailure { Log.error("WebDialogEntries", "clear web cache failed", it) }
             viewModel.clearHistory()
             viewModel.clearAllDownloads()
             viewModel.clearAllSiteData()

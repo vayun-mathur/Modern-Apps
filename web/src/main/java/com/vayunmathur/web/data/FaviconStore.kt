@@ -25,6 +25,9 @@ private const val QUALITY = 90
 /** Long edge of a stored icon, in pixels. Sites serve up to 256px; nothing here renders that big. */
 private const val ICON_MAX_DIM = 64
 
+/** Upper bound on the in-memory favicon cache so long sessions never leak unbounded bitmaps. */
+private const val MAX_MEMORY_ENTRIES = 200
+
 /**
  * Site icons, keyed by host.
  *
@@ -79,17 +82,29 @@ object FaviconStore {
         if (!BrowserUtils.isWebUrl(url)) return
         val host = BrowserUtils.hostFromUrl(url).lowercase()
         if (host.isBlank()) return
-        cache[host] = icon
+        putInMemoryCache(host, icon)
         scope.launch {
             val scaled = runCatching { downscale(icon) }.getOrDefault(icon)
-            if (scaled !== icon) withContext(Dispatchers.Main) { cache[host] = scaled }
+            if (scaled !== icon) withContext(Dispatchers.Main) { putInMemoryCache(host, scaled) }
             if (isPrivate) return@launch
             val file = fileFor(host) ?: return@launch
             runCatching {
                 file.parentFile?.mkdirs()
-                file.outputStream().use { scaled.compress(Bitmap.CompressFormat.WEBP_LOSSY, QUALITY, it) }
+                val tmp = File(file.parentFile, "${file.name}.tmp")
+                tmp.outputStream().use { scaled.compress(Bitmap.CompressFormat.WEBP_LOSSY, QUALITY, it) }
+                if (!tmp.renameTo(file)) {
+                    tmp.copyTo(file, overwrite = true)
+                    tmp.delete()
+                }
             }.onFailure { Log.status(TAG, "favicon write failed", it) }
         }
+    }
+
+    private fun putInMemoryCache(host: String, bitmap: Bitmap?) {
+        if (cache.size >= MAX_MEMORY_ENTRIES && !cache.containsKey(host)) {
+            cache.keys.firstOrNull()?.let { cache.remove(it) }
+        }
+        cache[host] = bitmap
     }
 
     private fun loadFromDisk(host: String) {
@@ -105,7 +120,7 @@ object FaviconStore {
             withContext(Dispatchers.Main) {
                 // A page may have reported its icon while the read was in flight; that is
                 // newer than anything on disk, so it wins.
-                if (!cache.containsKey(host)) cache[host] = bitmap
+                if (!cache.containsKey(host)) putInMemoryCache(host, bitmap)
                 loading.remove(host)
             }
         }

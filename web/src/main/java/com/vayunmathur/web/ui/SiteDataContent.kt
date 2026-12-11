@@ -1,13 +1,17 @@
 package com.vayunmathur.web.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -15,22 +19,25 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.CardDefaults
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconClose
 import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.IconNavigation
-import com.vayunmathur.library.ui.LazyListScaffold
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
-import com.vayunmathur.library.ui.TopAppBar
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.web.R
 import com.vayunmathur.web.data.SitePermission
@@ -53,44 +60,57 @@ fun SiteDataContent(
     onClearStorage: (String) -> Unit = {},
     onRevokePermission: (String, SitePermissionType) -> Unit = { _, _ -> },
 ) {
-    LazyListScaffold(
-        horizontalPadding = 12.dp,
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+    AppScaffold(
+        title = stringResource(R.string.site_data),
         isRefreshing = !hasLoaded,
         refreshEnabled = false,
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.site_data)) },
-                navigationIcon = { IconNavigation(onNavigateBack) },
-                actions = {
-                    if (storages.isNotEmpty() || permissions.isNotEmpty()) {
-                        IconButton(onClick = onClearAll) { IconDelete() }
-                    }
-                },
-            )
+        navigationIcon = { IconNavigation(onNavigateBack) },
+        actions = {
+            if (storages.isNotEmpty() || permissions.isNotEmpty()) {
+                IconButton(onClick = onClearAll) { IconDelete() }
+            }
         },
-    ) {
-        if (hasLoaded && storages.isEmpty() && permissions.isEmpty()) {
-            item {
+    ) { paddingValues ->
+        DesktopMaxWidthContainer(modifier = Modifier.padding(paddingValues)) {
+            if (!hasLoaded && storages.isEmpty() && permissions.isEmpty()) {
+                Box(Modifier.fillMaxSize())
+            } else if (storages.isEmpty() && permissions.isEmpty()) {
                 EmptyState(
                     title = stringResource(R.string.no_site_data_yet_cookies_localstorage_in),
-                    modifier = Modifier.fillParentMaxSize(),
+                    modifier = Modifier.fillMaxSize(),
                 )
-            }
-        }
-        if (storages.isNotEmpty()) {
-            item { Text(stringResource(R.string.storage), style = MaterialTheme.typography.titleMedium) }
-            items(storages, key = { "storage-${it.id}" }) { info ->
-                StorageInfoCard(info, onClearStorage)
-            }
-        }
-        if (permissions.isNotEmpty()) {
-            item {
-                Spacer(Modifier.height(8.dp))
-                Text(stringResource(R.string.permissions), style = MaterialTheme.typography.titleMedium)
-            }
-            items(permissions, key = { "perm-${it.id}" }) { perm ->
-                PermissionInfoCard(perm, onRevokePermission)
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    if (storages.isNotEmpty()) {
+                        item {
+                            Text(
+                                stringResource(R.string.storage),
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.semantics { heading() },
+                            )
+                        }
+                        items(storages, key = { "storage-${it.id}" }) { info ->
+                            StorageInfoCard(info, onClearStorage)
+                        }
+                    }
+                    if (permissions.isNotEmpty()) {
+                        item {
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                stringResource(R.string.permissions),
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.semantics { heading() },
+                            )
+                        }
+                        items(permissions, key = { "perm-${it.id}" }) { perm ->
+                            PermissionInfoCard(perm, onRevokePermission)
+                        }
+                    }
+                }
             }
         }
     }
@@ -98,6 +118,7 @@ fun SiteDataContent(
 
 @Composable
 private fun StorageInfoCard(info: StorageInfo, onClearStorage: (String) -> Unit) {
+    val clearDesc = stringResource(R.string.clear_site_data_for, info.host)
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
@@ -109,7 +130,10 @@ private fun StorageInfoCard(info: StorageInfo, onClearStorage: (String) -> Unit)
                     Text(info.host, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(info.origin, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                IconButton(onClick = { onClearStorage(info.origin) }) { IconClose() }
+                IconButton(
+                    onClick = { onClearStorage(info.origin) },
+                    modifier = Modifier.semantics { contentDescription = clearDesc },
+                ) { IconClose() }
             }
             @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

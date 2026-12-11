@@ -4,7 +4,7 @@
 
 _Install: ./install web (dev by default)._
 - Gradle: :web / dir: web/
-- Package roots present: ui, data, domain, platform
+- Package roots present: ui, data, domain, platform, intents
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
 - Deps: :library:room, :library:image, :library:network, :library:xr
 - Metadata: metadata_data/web.md (present)
@@ -36,7 +36,8 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/web/MainActivity.kt
 - com/vayunmathur/web/Navigation.kt
 - com/vayunmathur/web/Route.kt
-### data/ — Room (bookmarks/history/tabs/permissions)
+### data/ — Room (bookmarks/history/tabs/permissions) + preferences
+- com/vayunmathur/web/data/WebPrefs.kt — single owner of `web_prefs.xml` (settings + serialized tabs) with per-key corruption recovery
 - com/vayunmathur/web/data/WebDatabase.kt — `DB_NAME` + `webDbConfigs()` (backup passphrase config; mints the passphrase on a fresh restore target)
 - com/vayunmathur/web/data/WebRepository.kt
 - com/vayunmathur/web/data/Bookmark.kt
@@ -46,6 +47,8 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/web/data/FaviconStore.kt
 - com/vayunmathur/web/data/ShieldSetting.kt
 - com/vayunmathur/web/data/SitePermission.kt
+### intents/ — validated exported entry contracts
+- com/vayunmathur/web/intents/BrowserLaunchIntent.kt — `parseMainIntent` / `extractMainExternalUrl` / `parsePwaIntent` validating exported `MainActivity` and `PwaActivity` intents (window id charset, `http(s)` URL extraction, sanitized PWA titles)
 ### domain/ + domain/shields/ — pure LAN policy + shields rules (no Android)
 - com/vayunmathur/web/domain/LanPolicy.kt
 - com/vayunmathur/web/domain/LocalNetwork.kt

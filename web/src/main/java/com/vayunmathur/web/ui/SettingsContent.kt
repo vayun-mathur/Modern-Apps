@@ -8,6 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
@@ -65,7 +67,14 @@ fun SettingsContent(
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 item {
-                    Text(stringResource(R.string.general), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
+                    Text(
+                        stringResource(R.string.general),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .padding(horizontal = 16.dp, vertical = 12.dp)
+                            .semantics { heading() },
+                    )
                 }
                 item {
                     SettingsRow(
@@ -128,7 +137,14 @@ fun SettingsContent(
                 }
                 item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
                 item {
-                    Text(stringResource(R.string.privacy_data), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
+                    Text(
+                        stringResource(R.string.privacy_data),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .padding(horizontal = 16.dp, vertical = 12.dp)
+                            .semantics { heading() },
+                    )
                 }
                 item {
                     SettingsRow(

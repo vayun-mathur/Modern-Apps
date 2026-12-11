@@ -16,7 +16,12 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import com.vayunmathur.library.network.NetworkClient
+import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.DynamicTheme
+import com.vayunmathur.web.data.WebPrefs
+import com.vayunmathur.web.intents.parsePwaIntent
 import com.vayunmathur.web.platform.shields.ShieldsEngine
 import com.vayunmathur.web.platform.shields.ShieldsServiceWorkerClient
 
@@ -41,26 +46,37 @@ class PwaActivity : ComponentActivity() {
 
     private val initialUrlState = mutableStateOf<String?>(null)
     private val titleState = mutableStateOf<String?>(null)
+    private val acceptThirdPartyCookiesState = mutableStateOf<Boolean?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // A pinned shortcut can be the process entry point without MainActivity ever running.
+        NetworkClient.init(applicationContext, TrustBundle.SYSTEM)
         // Installed sites get the same shields as the browser; loading is a no-op if the
         // engine is already up in this process.
-        lifecycleScope.launch(Dispatchers.IO) { ShieldsEngine.load(applicationContext) }
-        // A pinned shortcut can be the process entry point without MainActivity ever running.
+        lifecycleScope.launch(Dispatchers.IO) {
+            val acceptThirdParty = !WebPrefs.blockThirdPartyCookies(applicationContext)
+            withContext(Dispatchers.Main) { acceptThirdPartyCookiesState.value = acceptThirdParty }
+            ShieldsEngine.load(applicationContext)
+        }
         ShieldsServiceWorkerClient.registerOnce(applicationContext)
-        handleIntent(intent)
+        if (!handleIntent(intent)) {
+            finish()
+            return
+        }
         setContent {
             DynamicTheme {
                 val url = initialUrlState.value
-                if (url.isNullOrBlank()) {
+                val acceptThirdParty = acceptThirdPartyCookiesState.value
+                if (url.isNullOrBlank() || acceptThirdParty == null) {
                     Box(Modifier.fillMaxSize())
                 } else {
                     PwaBrowser(
                         initialUrl = url,
                         title = titleState.value,
-                        modifier = Modifier.fillMaxSize()
+                        acceptThirdPartyCookies = acceptThirdParty,
+                        modifier = Modifier.fillMaxSize(),
                     )
                 }
             }
@@ -69,20 +85,16 @@ class PwaActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
         handleIntent(intent)
     }
 
-    private fun handleIntent(intent: Intent?) {
-        intent ?: return
-        val urlFromExtra = intent.getStringExtra(EXTRA_URL)
-        val urlFromData = intent.dataString ?: intent.getStringExtra(Intent.EXTRA_TEXT)
-        // This activity is exported (pinned shortcuts), so the extra is sender-controlled:
-        // run it through the same fail-closed extractor as intent data instead of trusting
-        // it verbatim. Our own shortcuts carry clean https URLs, which pass through unchanged.
-        val url = BrowserUtils.extractHttpUrl(urlFromExtra ?: urlFromData ?: "") ?: return
-        initialUrlState.value = url
-        titleState.value = intent.getStringExtra(EXTRA_TITLE)
-        labelRecentsEntry(url, titleState.value)
+    private fun handleIntent(intent: Intent?): Boolean {
+        val launch = parsePwaIntent(intent) ?: return false
+        initialUrlState.value = launch.url
+        titleState.value = launch.title
+        labelRecentsEntry(launch.url, launch.title)
+        return true
     }
 
     /**

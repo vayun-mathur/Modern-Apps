@@ -3,9 +3,15 @@ package com.vayunmathur.web.platform
 import android.net.Uri
 import android.webkit.CookieManager
 import android.webkit.WebStorage
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.util.AppMessages
+import com.vayunmathur.web.R
 import com.vayunmathur.web.data.DownloadEntry
 import com.vayunmathur.web.data.StorageInfo
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+
+private const val TAG = "WebViewModelSiteData"
 
 // ---- File chooser ----
 
@@ -44,40 +50,52 @@ fun WebViewModel.updateStorageFootprint(
     // screen, settings count); a private visit must not create or refresh one.
     if (isPrivateTab || incognito) return
     scope.launch {
-        val existing = repository.storage.byOrigin(origin)
-        val info = if (existing != null) {
-            existing.copy(
-                cookieCount = cookieCount,
-                hasLocalStorage = hasLocalStorage || existing.hasLocalStorage,
-                hasIndexedDb = hasIndexedDb || existing.hasIndexedDb,
-                hasServiceWorker = hasServiceWorker || existing.hasServiceWorker,
-                estimatedBytes = if (estBytes > 0) estBytes else existing.estimatedBytes,
-                lastSeen = System.currentTimeMillis()
-            )
-        } else {
-            StorageInfo(
-                origin = origin,
-                host = BrowserUtils.hostFromUrl(origin),
-                cookieCount = cookieCount,
-                hasLocalStorage = hasLocalStorage,
-                hasIndexedDb = hasIndexedDb,
-                hasServiceWorker = hasServiceWorker,
-                estimatedBytes = estBytes,
-                lastSeen = System.currentTimeMillis()
-            )
+        runCatching {
+            val existing = repository.storage.byOrigin(origin)
+            val info = if (existing != null) {
+                existing.copy(
+                    cookieCount = cookieCount,
+                    hasLocalStorage = hasLocalStorage || existing.hasLocalStorage,
+                    hasIndexedDb = hasIndexedDb || existing.hasIndexedDb,
+                    hasServiceWorker = hasServiceWorker || existing.hasServiceWorker,
+                    estimatedBytes = if (estBytes > 0) estBytes else existing.estimatedBytes,
+                    lastSeen = System.currentTimeMillis()
+                )
+            } else {
+                StorageInfo(
+                    origin = origin,
+                    host = BrowserUtils.hostFromUrl(origin),
+                    cookieCount = cookieCount,
+                    hasLocalStorage = hasLocalStorage,
+                    hasIndexedDb = hasIndexedDb,
+                    hasServiceWorker = hasServiceWorker,
+                    estimatedBytes = estBytes,
+                    lastSeen = System.currentTimeMillis()
+                )
+            }
+            repository.storage.upsert(info)
+        }.onFailure { e ->
+            if (e is CancellationException) throw e
+            Log.error(TAG, "updateStorageFootprint failed", e)
         }
-        repository.storage.upsert(info)
     }
 }
 
 fun WebViewModel.clearSiteData(origin: String) {
     scope.launch {
-        repository.storage.deleteOrigin(origin)
-        repository.permissions.deleteOrigin(origin)
-        // The rows above are only this app's bookkeeping: the cookies and DOM storage
-        // themselves live in the WebView profile and survive a DB-only clear, so the next
-        // visit re-reports the same footprint and the row comes back.
-        runCatching { originStateClearer.clear(origin) }
+        runCatching {
+            repository.storage.deleteOrigin(origin)
+            repository.permissions.deleteOrigin(origin)
+            // The rows above are only this app's bookkeeping: the cookies and DOM storage
+            // themselves live in the WebView profile and survive a DB-only clear, so the next
+            // visit re-reports the same footprint and the row comes back.
+            runCatching { originStateClearer.clear(origin) }
+                .onFailure { Log.status(TAG, "origin WebView state clear failed", it) }
+        }.onFailure { e ->
+            if (e is CancellationException) throw e
+            Log.error(TAG, "clearSiteData failed", e)
+            AppMessages.show(context.getString(R.string.site_data_clear_failed))
+        }
     }
 }
 
@@ -118,11 +136,18 @@ object WebViewCookieClearer : OriginStateClearer {
 
 fun WebViewModel.clearAllSiteData() {
     scope.launch {
-        repository.storage.clearAll()
-        repository.permissions.clearAll()
-        // Same as clearSiteData(origin): wipe the live WebView cookies and DOM storage
-        // too, otherwise every site stays logged in and repopulates on the next visit.
-        runCatching { originStateClearer.clearAll() }
+        runCatching {
+            repository.storage.clearAll()
+            repository.permissions.clearAll()
+            // Same as clearSiteData(origin): wipe the live WebView cookies and DOM storage
+            // too, otherwise every site stays logged in and repopulates on the next visit.
+            runCatching { originStateClearer.clearAll() }
+                .onFailure { Log.status(TAG, "clearAll WebView state failed", it) }
+        }.onFailure { e ->
+            if (e is CancellationException) throw e
+            Log.error(TAG, "clearAllSiteData failed", e)
+            AppMessages.show(context.getString(R.string.site_data_clear_failed))
+        }
     }
 }
 
@@ -140,11 +165,24 @@ fun WebViewModel.addDownload(
     // suppressed for a private tab, mirroring recordHistoryVisit.
     if (isPrivateTab || incognito) return
     scope.launch {
-        val entry = DownloadEntry(url = url, fileName = fileName, mimeType = mime, contentLength = length)
-        repository.downloads.upsert(entry)
+        runCatching {
+            val entry = DownloadEntry(url = url, fileName = fileName, mimeType = mime, contentLength = length)
+            repository.downloads.upsert(entry)
+        }.onFailure { e ->
+            if (e is CancellationException) throw e
+            Log.error(TAG, "addDownload failed", e)
+        }
     }
 }
 
 fun WebViewModel.clearAllDownloads() {
-    scope.launch { repository.downloads.clearAll() }
+    scope.launch {
+        runCatching {
+            repository.downloads.clearAll()
+        }.onFailure { e ->
+            if (e is CancellationException) throw e
+            Log.error(TAG, "clearAllDownloads failed", e)
+            AppMessages.show(context.getString(R.string.downloads_clear_failed))
+        }
+    }
 }

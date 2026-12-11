@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -21,6 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.rememberPermissionRequest
 import com.vayunmathur.web.Route
 import com.vayunmathur.library.util.NavBackStack
@@ -102,8 +104,8 @@ fun BrowserPage(
     }
 
     var showMenu by remember { mutableStateOf(false) }
-    var showInstallDialog by remember { mutableStateOf(false) }
-    var linkContextMenuUrl by remember { mutableStateOf<String?>(null) }
+    var showInstallDialog by rememberSaveable { mutableStateOf(false) }
+    var linkContextMenuUrl by rememberSaveable { mutableStateOf<String?>(null) }
     val searchFocusRequester = remember { FocusRequester() }
     // Activity-wide: fullscreen video survives tab switches until dismissed.
     val fullscreenHost = remember(context) { WebFullscreenHost(context) }
@@ -122,7 +124,11 @@ fun BrowserPage(
         if (viewModel.omniboxFocused) {
             // Let the new Scaffold compose before requesting focus
             kotlinx.coroutines.delay(100)
-            try { searchFocusRequester.requestFocus() } catch (_: Exception) {}
+            try {
+                searchFocusRequester.requestFocus()
+            } catch (e: IllegalStateException) {
+                Log.status("BrowserPage", "omnibox focus request skipped", e)
+            }
             keyboardController?.show()
         }
     }

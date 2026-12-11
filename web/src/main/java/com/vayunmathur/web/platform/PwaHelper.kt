@@ -297,7 +297,7 @@ object PwaHelper {
     suspend fun loadIconBitmap(context: Context, iconUrl: String?): Bitmap? {
         if (iconUrl.isNullOrBlank()) return null
         return withContext(Dispatchers.IO) {
-            try {
+            runCatching {
                 val loader = ImageLoader.get(context)
                 val req = ImageRequest.Builder(context)
                     .data(iconUrl)
@@ -305,14 +305,12 @@ object PwaHelper {
                     .size(ICON_BITMAP_SIZE)
                     .build()
                 val result = loader.execute(req)
-                val bitmap = (result as? ImageResult.Success)?.bitmap ?: return@withContext null
+                val bitmap = (result as? ImageResult.Success)?.bitmap ?: return@runCatching null
                 bitmap.copy(Bitmap.Config.ARGB_8888, false) ?: bitmap
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
+            }.onFailure { e ->
+                if (e is CancellationException) throw e
                 Log.status(TAG, "loadIconBitmap failed $iconUrl", e)
-                null
-            }
+            }.getOrNull()
         }
     }
 
@@ -350,7 +348,7 @@ object PwaHelper {
     ): Boolean {
         if (!isPinSupported(context)) return false
         return withContext(Dispatchers.Main) {
-            try {
+            runCatching {
                 val id = shortcutId(url)
                 val intent = createPwaIntent(context, url, title)
                 val shortLabel = title.takeIf { it.isNotBlank() }?.take(SHORT_LABEL_LENGTH)
@@ -376,12 +374,10 @@ object PwaHelper {
                     .build()
 
                 ShortcutManagerCompat.requestPinShortcut(context, info, null)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
+            }.onFailure { e ->
+                if (e is CancellationException) throw e
                 Log.error(TAG, "requestPinShortcut failed", e)
-                false
-            }
+            }.getOrDefault(false)
         }
     }
 }
