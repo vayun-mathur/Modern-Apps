@@ -8,12 +8,12 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
-import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.IOException
 
 /**
  * Journey test: launches kart, taps Start Race, and asserts the race HUD stays
@@ -31,7 +31,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class GamePlayTest {
-
     @Test
     fun play_startRace_raceHudStays() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -41,9 +40,11 @@ class GamePlayTest {
 
         grantAllRequestedPermissions(instrumentation.uiAutomation, targetContext.packageManager, packageName)
 
-        val intent = targetContext.packageManager.getLaunchIntentForPackage(packageName)
-        assertNotNull("no launcher intent for $packageName", intent)
-        intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
+        val intent =
+            requireNotNull(targetContext.packageManager.getLaunchIntentForPackage(packageName)) {
+                "no launcher intent for $packageName"
+            }
+        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
         targetContext.startActivity(intent)
 
         // Past the permission screen: the gate wall never appears and the
@@ -52,16 +53,20 @@ class GamePlayTest {
             "permission gate is showing; grants did not clear it",
             device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS),
         )
-        val home = device.wait(Until.findObject(By.text(START_RACE_LABEL)), CONTENT_TIMEOUT_MS)
-        assertNotNull("kart garage never appeared; the app may have crashed on launch", home)
+        val home =
+            requireNotNull(device.wait(Until.findObject(By.text(START_RACE_LABEL)), CONTENT_TIMEOUT_MS)) {
+                "kart garage never appeared; the app may have crashed on launch"
+            }
         // Play action: start the race; the countdown runs into the race HUD.
-        home!!.click()
+        home.click()
         // Race board is showing: the lap readout paints once racing starts.
-        val board = device.wait(Until.findObject(By.text(RACE_LAP_FIRST)), CONTENT_TIMEOUT_MS)
-        assertNotNull("race HUD never appeared; tapping start may not have begun the race", board)
+        val board =
+            requireNotNull(device.wait(Until.findObject(By.text(RACE_LAP_FIRST)), CONTENT_TIMEOUT_MS)) {
+                "race HUD never appeared; tapping start may not have begun the race"
+            }
         // One interaction: tap the lap readout itself (a no-op on static HUD
         // text) and confirm the race screen is still there.
-        board!!.click()
+        board.click()
         assertNotNull(
             "race HUD left after tapping it; the app may have crashed on interaction",
             device.wait(Until.findObject(By.text(RACE_LAP_FIRST)), CONTENT_TIMEOUT_MS),
@@ -75,11 +80,12 @@ class GamePlayTest {
         packageManager: PackageManager,
         packageName: String,
     ) {
-        val info = try {
-            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
+        val info =
+            try {
+                packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+            } catch (e: PackageManager.NameNotFoundException) {
+                throw AssertionError("package $packageName not installed", e)
+            }
         for (permission in info.requestedPermissions.orEmpty()) {
             try {
                 uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
@@ -113,9 +119,10 @@ class GamePlayTest {
          * have no pm-grantable permission, but the shell can flip their appops.
          * Ignored where the appop does not exist; the gate assertion reports it.
          */
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-        )
+        private val SPECIAL_ACCESS_COMMANDS =
+            arrayOf(
+                "appops set %s SCHEDULE_EXACT_ALARM allow",
+                "appops set %s USE_FULL_SCREEN_INTENT allow",
+            )
     }
 }

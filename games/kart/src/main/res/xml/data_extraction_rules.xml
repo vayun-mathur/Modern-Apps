@@ -1,16 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Kart. Audited state: filesDir/datastore/settings.preferences_pb, holding the
-  current cup, the lifetime won counter and the best lap. No
-  SharedPreferences, no Room database, nothing written to external storage.
-  Back everything up; it is a few KB of pure user progress.
+  Kart. Audited state:
+  - filesDir/datastore/settings.preferences_pb (KartDataStore): current cup,
+    lifetime race wins, and best lap. Pure user progress — backed up.
+  - filesDir/datastore/kart_identity.preferences_pb (KartPairingStore) and
+    shared_prefs/kart_host.xml (legacy host prefs): ML-KEM device identity,
+    stable host id, and paired device keys. Excluded from both cloud backup
+    and device transfer so another device cannot silently inherit this
+    device's LAN host identity.
   SCOPE: kart declares android:backupAgent=".platform.AppBackupAgent" and does
   NOT set android:fullBackupOnly, so Android uses key/value backup and the
-  <cloud-backup> section below is NOT consulted. Cloud content is exactly
-  AppBackupAgent's datastoreNames = ["settings"], which is
-  the same data this file would have sent. <device-transfer> IS governed here,
-  and these rules become the cloud control too if the backupAgent is ever
-  removed.
+  <cloud-backup> section below is NOT consulted unless the backupAgent is
+  removed. <device-transfer> IS governed here.
 -->
 <data-extraction-rules>
     <cloud-backup>
@@ -19,6 +20,8 @@
         <include domain="database" path="." />
         <include domain="sharedpref" path="." />
         <include domain="external" path="." />
+        <exclude domain="file" path="datastore/kart_identity.preferences_pb" />
+        <exclude domain="sharedpref" path="kart_host.xml" />
     </cloud-backup>
     <device-transfer>
         <include domain="root" path="." />
@@ -26,5 +29,7 @@
         <include domain="database" path="." />
         <include domain="sharedpref" path="." />
         <include domain="external" path="." />
+        <exclude domain="file" path="datastore/kart_identity.preferences_pb" />
+        <exclude domain="sharedpref" path="kart_host.xml" />
     </device-transfer>
 </data-extraction-rules>

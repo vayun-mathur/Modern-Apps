@@ -2,8 +2,10 @@ package com.vayunmathur.games.kart.platform
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.SystemClock
 import android.util.Base64
 import androidx.core.content.edit
+import com.vayunmathur.games.kart.domain.LanSanitizer
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.sdk.controller.ControllerAdvertiser
 import com.vayunmathur.sdk.controller.ControllerContract
@@ -12,21 +14,30 @@ import com.vayunmathur.sdk.controller.ControllerInput
 import com.vayunmathur.sdk.controller.ControllerSocket
 import com.vayunmathur.sdk.controller.LanGameBeacon
 import com.vayunmathur.sdk.controller.LobbyState
-import java.io.IOException
-import java.net.ServerSocket
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import java.io.IOException
+import java.net.ServerSocket
+import java.net.Socket
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 
 private const val TAG = "KartHost"
 private const val PREFS = "kart_host"
 private const val KEY_HOST_ID = "host_id"
+private const val DEVICE_KEY_PREFIX = "device_"
+private const val ACCEPT_WINDOW_MS = 1_000L
 
 /** The one track the engine ships, named in the beacon when no cup label is loaded yet. */
 private const val DEFAULT_TRACK = "Sunset Oval"
@@ -46,19 +57,11 @@ private const val DEFAULT_TRACK = "Sunset Oval"
  *
  * Key material is injectable: [publicBundle] is the ML-KEM+ML-DSA bundle from `:library:e2ee-p2p`
  * (`PqcIdentity.publicBundle`), [unsealSecret] opens a sealed session secret with the KEM private
- * half. The session channel stays sealed and encrypted exactly as the
- * coded flow left it; only the human code ritual is gone. When
- * [pairingStore] is present, the host id lives in the same non-backed-up
- * file as the identity, so a restored backup cannot silently inherit this
- * phone's identity; without it (tests) they fall back to private prefs.
- * Either way the host id is a stable id minted once.
+ * half. Device keys are preloaded on [Dispatchers.IO] during [start] and cached in memory so
+ * [ControllerHost]'s synchronous key callbacks never block on disk I/O.
  *
  * PQC stays behind the lambdas deliberately: this module never touches the native library
  * directly, and tests construct a `KartHost` with fake keys.
- *
- * Construction is synchronous (the lobby/idle flows exist from `init`), but the [ControllerHost]
- * itself is built in [start] once the suspend host id resolves — before that the lobby reads
- * empty and handshakes cannot arrive because nothing is advertised yet.
  */
 class KartHost(
     private val context: Context,
@@ -68,16 +71,22 @@ class KartHost(
     /** The track/mode label for the beacon, e.g. the loaded cup's name. Read at advertise time. */
     private val trackName: () -> String = { DEFAULT_TRACK },
 ) {
-    private val prefs: SharedPreferences =
+    private val prefs: SharedPreferences by lazy {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    }
 
+    private val deviceKeys = ConcurrentHashMap<String, ByteArray>()
+
+    @Volatile
     private var inner: ControllerHost? = null
 
     private val _lobby = MutableStateFlow(LobbyState(gameId = "kart"))
+
     /** Mirrors the inner host's lobby once [start] builds it; empty before that. */
     val lobby: StateFlow<LobbyState> = _lobby.asStateFlow()
 
     private val _inputs = MutableStateFlow<Map<String, ControllerInput>>(emptyMap())
+
     /** Mirrors the inner host's inputs once [start] builds it; empty before that. */
     val inputs: StateFlow<Map<String, ControllerInput>> = _inputs.asStateFlow()
 
@@ -92,31 +101,47 @@ class KartHost(
     fun latestInputs(): Map<String, ControllerInput> = inner?.inputs?.value ?: _inputs.value
 
     private val advertiser = ControllerAdvertiser(context)
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val exceptionHandler =
+        CoroutineExceptionHandler { _, throwable ->
+            Log.error(TAG, "Unhandled error in KartHost coroutine", throwable)
+        }
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + exceptionHandler)
+
+    @Volatile
     private var server: ServerSocket? = null
-    private var started = false
+    private val started = AtomicBoolean(false)
+    private val stopped = AtomicBoolean(false)
 
     /** Identity of the live broadcast, so [refreshBeacon] can rebuild it. Null until bound. */
+    @Volatile
     private var broadcastHostId: String? = null
+
+    @Volatile
     private var broadcastPort: Int = 0
 
     /**
-     * Resolve the host id, build the [ControllerHost], and start advertising + accepting. Safe to
+     * Resolve the host id, preload remembered device keys off the main thread,
+     * build the [ControllerHost], and start advertising + accepting. Safe to
      * call repeatedly; the second call is a no-op rather than a second lobby.
      */
     suspend fun start() {
-        if (started) return
-        started = true
-        val hostId = pairingStore?.deviceId() ?: legacyHostId()
-        val host = ControllerHost(
-            gameId = "kart",
-            hostId = hostId,
-            providePublicBundle = publicBundle,
-            unsealSecret = unsealSecret,
-            loadDeviceKey = ::loadDeviceKey,
-            saveDeviceKey = ::saveDeviceKey,
-            openJoin = true,
-        )
+        if (stopped.get() || !started.compareAndSet(false, true)) return
+        val hostId =
+            withContext(Dispatchers.IO) {
+                preloadDeviceKeys()
+                pairingStore?.deviceId() ?: legacyHostId()
+            }
+        if (stopped.get()) return
+        val host =
+            ControllerHost(
+                gameId = "kart",
+                hostId = hostId,
+                providePublicBundle = publicBundle,
+                unsealSecret = unsealSecret,
+                loadDeviceKey = ::loadDeviceKey,
+                saveDeviceKey = ::saveDeviceKey,
+                openJoin = true,
+            )
         inner = host
         scope.launch {
             host.lobby.collect {
@@ -131,7 +156,12 @@ class KartHost(
     }
 
     fun stop() {
-        runCatching { server?.close() }
+        stopped.set(true)
+        try {
+            server?.close()
+        } catch (e: IOException) {
+            Log.error(TAG, "Error closing lobby server socket", e)
+        }
         server = null
         broadcastHostId = null
         broadcastPort = 0
@@ -147,75 +177,187 @@ class KartHost(
      * No-ops until the socket is bound.
      */
     fun refreshBeacon() {
+        if (stopped.get()) return
         val hostId = broadcastHostId ?: return
         val port = broadcastPort.takeIf { it > 0 } ?: return
         val lobby = latestLobby()
+        val hostName =
+            LanSanitizer.sanitizeDisplayName(
+                android.os.Build.MODEL ?: "Phone",
+                fallback = "Phone",
+            )
+        val track = LanSanitizer.sanitizeTrackName(trackName(), fallback = DEFAULT_TRACK)
         advertiser.advertise(
-            friendlyName = android.os.Build.MODEL ?: "Phone",
+            friendlyName = hostName,
             deviceId = hostId,
             port = port,
             gameId = "kart",
-            beacon = LanGameBeacon(
-                hostId = hostId,
-                hostName = android.os.Build.MODEL ?: "Phone",
-                gameId = "kart",
-                // NSD supplies the endpoint on resolve; the TXT side of the
-                // beacon never carries an address.
-                hostAddress = "",
-                port = port,
-                playerCount = lobby.slots.size,
-                capacity = ControllerContract.MAX_PLAYERS,
-                track = trackName(),
-                open = !lobby.racing && lobby.slots.size < ControllerContract.MAX_PLAYERS,
-            ),
+            beacon =
+                LanGameBeacon(
+                    hostId = hostId,
+                    hostName = hostName,
+                    gameId = "kart",
+                    // NSD supplies the endpoint on resolve; the TXT side of the
+                    // beacon never carries an address.
+                    hostAddress = "",
+                    port = port,
+                    playerCount = lobby.slots.size,
+                    capacity = ControllerContract.MAX_PLAYERS,
+                    track = track,
+                    open = !lobby.racing && lobby.slots.size < ControllerContract.MAX_PLAYERS,
+                ),
         )
     }
 
-    private fun acceptLoop(hostId: String, host: ControllerHost) {
-        val server = try {
-            ServerSocket(0).also { this.server = it }
-        } catch (e: IOException) {
-            Log.status(TAG, "cannot bind a lobby port", e)
-            return
-        }
-        broadcastHostId = hostId
-        broadcastPort = server.localPort
-        refreshBeacon()
-        Log.status(TAG, "lobby open on port ${server.localPort}")
-        while (true) {
-            val accepted = try {
-                server.accept()
-            } catch (_: Exception) {
+    private suspend fun acceptLoop(
+        hostId: String,
+        host: ControllerHost,
+    ) {
+        val boundServer =
+            try {
+                ServerSocket(0).also { this.server = it }
+            } catch (e: IOException) {
+                Log.status(TAG, "cannot bind a lobby port", e)
+                return
+            } catch (e: SecurityException) {
+                Log.error(TAG, "permission denied binding lobby port", e)
                 return
             }
-            val socket = ControllerSocket()
-            socket.attach(accepted)
-            host.accept(socket)
+        broadcastHostId = hostId
+        broadcastPort = boundServer.localPort
+        refreshBeacon()
+        Log.status(TAG, "lobby open on port ${boundServer.localPort}")
+        val acceptTimestamps = ArrayDeque<Long>()
+        try {
+            while (currentCoroutineContext().isActive && !stopped.get() && !boundServer.isClosed) {
+                val accepted =
+                    try {
+                        boundServer.accept()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: IOException) {
+                        if (!stopped.get() && !boundServer.isClosed) {
+                            Log.error(TAG, "lobby accept failed", e)
+                        }
+                        return
+                    } catch (e: SecurityException) {
+                        Log.error(TAG, "lobby accept blocked by security policy", e)
+                        return
+                    }
+                handleAcceptedSocket(accepted, host, acceptTimestamps)
+            }
+        } finally {
+            try {
+                boundServer.close()
+            } catch (e: IOException) {
+                Log.error(TAG, "Error closing lobby server socket on loop exit", e)
+            }
         }
     }
 
-    private fun legacyHostId(): String = prefs.getString(KEY_HOST_ID, null) ?: run {
-        val fresh = java.util.UUID.randomUUID().toString()
-        prefs.edit { putString(KEY_HOST_ID, fresh) }
-        fresh
-    }
-
-    private fun loadDeviceKey(senderId: String): ByteArray? {
-        pairingStore?.let {
-            return runBlocking(Dispatchers.IO) { it.deviceKey(senderId) }
+    private fun handleAcceptedSocket(
+        accepted: Socket,
+        host: ControllerHost,
+        acceptTimestamps: ArrayDeque<Long>,
+    ) {
+        val nowMs = SystemClock.uptimeMillis()
+        while (acceptTimestamps.isNotEmpty() && nowMs - acceptTimestamps.first() >= ACCEPT_WINDOW_MS) {
+            acceptTimestamps.removeFirst()
         }
-        return prefs.getString(deviceKeyOf(senderId), null)?.let {
-            runCatching { Base64.decode(it, Base64.NO_WRAP) }.getOrNull()
-        }
-    }
-
-    private fun saveDeviceKey(senderId: String, key: ByteArray) {
-        pairingStore?.let {
-            runBlocking(Dispatchers.IO) { it.remember(senderId, key) }
+        val lobbyState = latestLobby()
+        if (acceptTimestamps.size >= LanSanitizer.MAX_ACCEPTS_PER_SECOND || lobbyState.racing) {
+            Log.status(TAG, "shedding inbound lobby socket (rate limit or race in progress)")
+            closeQuietly(accepted)
             return
         }
-        prefs.edit { putString(deviceKeyOf(senderId), Base64.encodeToString(key, Base64.NO_WRAP)) }
+        acceptTimestamps.addLast(nowMs)
+        val socket = ControllerSocket()
+        try {
+            socket.attach(accepted)
+        } catch (e: IOException) {
+            Log.error(TAG, "Failed attaching accepted controller socket", e)
+            closeQuietly(accepted)
+            return
+        }
+        host.accept(socket)
     }
 
-    private fun deviceKeyOf(senderId: String): String = "device_$senderId"
+    private fun closeQuietly(socket: Socket) {
+        try {
+            socket.close()
+        } catch (e: IOException) {
+            Log.error(TAG, "Error closing rejected socket", e)
+        }
+    }
+
+    private suspend fun preloadDeviceKeys() {
+        val store = pairingStore
+        if (store != null) {
+            deviceKeys.putAll(store.loadAllDeviceKeys())
+            return
+        }
+        prefs.all.entries
+            .asSequence()
+            .filter { it.key.startsWith(DEVICE_KEY_PREFIX) }
+            .mapNotNull { (key, value) -> decodeLegacyDeviceKey(key, value) }
+            .take(LanSanitizer.MAX_DEVICE_KEYS)
+            .forEach { (senderId, bytes) -> deviceKeys[senderId] = bytes }
+    }
+
+    private fun decodeLegacyDeviceKey(
+        key: String,
+        value: Any?,
+    ): Pair<String, ByteArray>? {
+        val senderId = LanSanitizer.sanitizeSenderId(key.removePrefix(DEVICE_KEY_PREFIX)) ?: return null
+        val encoded = value as? String ?: return null
+        val decoded =
+            try {
+                Base64.decode(encoded, Base64.NO_WRAP)
+            } catch (e: IllegalArgumentException) {
+                Log.error(TAG, "Ignoring corrupt device key in legacy prefs", e)
+                null
+            }
+        return decoded?.takeIf { it.isNotEmpty() }?.let { senderId to it }
+    }
+
+    private fun legacyHostId(): String =
+        prefs.getString(KEY_HOST_ID, null)?.takeIf { it.isNotBlank() } ?: run {
+            val fresh =
+                java.util.UUID
+                    .randomUUID()
+                    .toString()
+            prefs.edit { putString(KEY_HOST_ID, fresh) }
+            fresh
+        }
+
+    private fun loadDeviceKey(senderId: String): ByteArray? {
+        val cleanId = LanSanitizer.sanitizeSenderId(senderId) ?: return null
+        return deviceKeys[cleanId]?.copyOf()
+    }
+
+    private fun saveDeviceKey(
+        senderId: String,
+        key: ByteArray,
+    ) {
+        val cleanId = LanSanitizer.sanitizeSenderId(senderId) ?: return
+        if (key.isEmpty()) return
+        if (!deviceKeys.containsKey(cleanId) && deviceKeys.size >= LanSanitizer.MAX_DEVICE_KEYS) {
+            Log.status(TAG, "device key cache full; ignoring new pairing key")
+            return
+        }
+        val keyCopy = key.copyOf()
+        deviceKeys[cleanId] = keyCopy
+        val store = pairingStore
+        if (store != null) {
+            scope.launch(Dispatchers.IO) {
+                store.remember(cleanId, keyCopy)
+            }
+            return
+        }
+        scope.launch(Dispatchers.IO) {
+            prefs.edit { putString(deviceKeyOf(cleanId), Base64.encodeToString(keyCopy, Base64.NO_WRAP)) }
+        }
+    }
+
+    private fun deviceKeyOf(senderId: String): String = "$DEVICE_KEY_PREFIX$senderId"
 }

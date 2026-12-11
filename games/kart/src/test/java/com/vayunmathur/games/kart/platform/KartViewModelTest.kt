@@ -2,16 +2,19 @@ package com.vayunmathur.games.kart.platform
 
 import android.app.Application
 import android.os.Looper
+import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
+import com.vayunmathur.games.kart.domain.KartRules
+import com.vayunmathur.games.kart.domain.TouchDriveState
 import com.vayunmathur.games.kart.util.KartNative
 import com.vayunmathur.sdk.controller.ControllerButton
 import com.vayunmathur.sdk.controller.ControllerInput
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -19,15 +22,21 @@ import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 class KartViewModelTest {
-
     private val app get() = ApplicationProvider.getApplicationContext<Application>()
 
     private fun pump(ms: Long) {
-        if (ms > 0) shadowOf(Looper.getMainLooper()).idleFor(ms, TimeUnit.MILLISECONDS)
-        else shadowOf(Looper.getMainLooper()).idle()
+        if (ms > 0) {
+            shadowOf(Looper.getMainLooper()).idleFor(ms, TimeUnit.MILLISECONDS)
+        } else {
+            shadowOf(Looper.getMainLooper()).idle()
+        }
     }
 
-    private fun await(desc: String, timeoutMs: Long = 15_000, cond: () -> Boolean) {
+    private fun await(
+        desc: String,
+        timeoutMs: Long = 15_000,
+        cond: () -> Boolean,
+    ) {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
             pump(0)
@@ -38,10 +47,15 @@ class KartViewModelTest {
         assertTrue(cond(), "timed out waiting for: $desc")
     }
 
-    @Test fun garageLoadsThenRaceRunsToResultsAndBack() {
+    @Test
+    fun garageLoadsThenRaceRunsToResultsAndBack() {
         val vm = KartViewModel(app)
         await("cup loads") { vm.uiState.value.cup != null }
-        assertEquals("Mushroom Cup", vm.uiState.value.cup?.name)
+        assertEquals(
+            "Mushroom Cup",
+            vm.uiState.value.cup
+                ?.name,
+        )
         assertEquals(0, vm.uiState.value.progress.currentCup)
         assertTrue(vm.racePhase.value is RacePhase.Lobby)
 
@@ -91,7 +105,11 @@ class KartViewModelTest {
             assertTrue(results.winner in results.order)
             assertTrue(results.order.isNotEmpty())
             await("next cup banked") { vm.uiState.value.progress.currentCup == 1 }
-            assertEquals("Flower Cup", vm.uiState.value.cup?.name)
+            assertEquals(
+                "Flower Cup",
+                vm.uiState.value.cup
+                    ?.name,
+            )
             vm.backToLobby()
             assertTrue(vm.racePhase.value is RacePhase.Lobby)
         }
@@ -101,31 +119,39 @@ class KartViewModelTest {
         val wasAvailable = KartNative.isAvailable
         KartNative.isAvailable = false
         try {
-            val vm = KartViewModel(app)
+            val handle = SavedStateHandle()
+            val vm = KartViewModel(app, handle)
             await("cup loads") { vm.uiState.value.cup != null }
             val cupBefore = vm.uiState.value.progress.currentCup
             val wonBefore = vm.uiState.value.progress.racesWon
             val bestBefore = vm.uiState.value.progress.bestLapMs
             vm.startRace()
+            val seatBefore = requireNotNull(vm.localPlayerId)
             pump(4_000)
             await("placeholder racing") { vm.racePhase.value is RacePhase.Racing }
             val racing = vm.racePhase.value as RacePhase.Racing
             assertEquals(3, racing.totalLaps)
             assertTrue(racing.order.isNotEmpty())
             // Drive the local seat flat-out through the public stick path.
-            vm.onLocalStick(requireNotNull(vm.localPlayerId), 0f, -1f)
+            vm.onLocalStick(seatBefore, 0f, -1f)
             // The AI field finishes a 3-lap race on virtual time even unaided.
             pump(300_000)
             await("results", 20_000) { vm.racePhase.value is RacePhase.Results }
             val results = vm.racePhase.value as RacePhase.Results
             assertTrue(results.winner in results.order)
-            val expectedCup = com.vayunmathur.games.kart.domain.KartRules.nextCup(cupBefore) ?: cupBefore
+            val expectedCup = KartRules.nextCup(cupBefore) ?: cupBefore
             await("cup banked") { vm.uiState.value.progress.currentCup == expectedCup }
+            // Process-death recovery: a fresh ViewModel sharing SavedStateHandle restores Results & seat.
+            val restored = KartViewModel(app, handle)
+            assertEquals(seatBefore, restored.localPlayerId)
+            assertEquals(results, restored.racePhase.value)
             // A placeholder race writes no lifetime stats, even though it banked the cup.
             assertEquals(wonBefore, vm.uiState.value.progress.racesWon)
             assertEquals(bestBefore, vm.uiState.value.progress.bestLapMs)
             vm.backToLobby()
             assertTrue(vm.racePhase.value is RacePhase.Lobby)
+            val afterLobby = KartViewModel(app, handle)
+            assertTrue(afterLobby.racePhase.value is RacePhase.Lobby)
             // Starting from the lobby again works after results.
             vm.startRace()
             await("countdown again") { vm.racePhase.value is RacePhase.Countdown }
@@ -141,19 +167,19 @@ class KartViewModelTest {
             val vm = KartViewModel(app)
             await("cup loads") { vm.uiState.value.cup != null }
             // Touch input before a race is dropped quietly.
-            vm.onTouchDrive(com.vayunmathur.games.kart.domain.TouchDriveState(gas = true))
+            vm.onTouchDrive(TouchDriveState(gas = true))
             vm.startRace()
             pump(4_000)
             await("placeholder racing") { vm.racePhase.value is RacePhase.Racing }
             val seat = requireNotNull(vm.localPlayerId)
-            vm.onTouchDrive(com.vayunmathur.games.kart.domain.TouchDriveState(gas = true))
+            vm.onTouchDrive(TouchDriveState(gas = true))
             pump(5_000)
             val racing = vm.racePhase.value
             assertTrue(racing is RacePhase.Racing, "phase=$racing")
-            val progress = (racing as RacePhase.Racing).lapProgress[seat] ?: 0f
+            val progress = racing.lapProgress[seat] ?: 0f
             assertTrue(progress > 0f, "local kart did not move under touch gas: $racing")
             // Releasing everything coasts: no crash, race still running or done.
-            vm.onTouchDrive(com.vayunmathur.games.kart.domain.TouchDriveState.RELEASED)
+            vm.onTouchDrive(TouchDriveState.RELEASED)
         } finally {
             KartNative.isAvailable = wasAvailable
         }
@@ -183,7 +209,7 @@ class KartViewModelTest {
         await("cup loads") { vm.uiState.value.cup != null }
         // Whatever cup a previous race banked, the garage mirrors the store exactly.
         val cupIndex = vm.uiState.value.progress.currentCup
-        assertEquals(com.vayunmathur.games.kart.domain.KartRules.cupAt(cupIndex), vm.uiState.value.cup)
+        assertEquals(KartRules.cupAt(cupIndex), vm.uiState.value.cup)
         // Lifetime counters mirror the store exactly (a sibling test may have banked wins).
         assertEquals(runBlocking { vm.dataStore.racesWon.first() }, vm.uiState.value.progress.racesWon)
         assertEquals(runBlocking { vm.dataStore.bestLapMs.first() }, vm.uiState.value.progress.bestLapMs)

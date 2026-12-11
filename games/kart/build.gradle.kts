@@ -53,6 +53,7 @@ rustNativeTests {
             "com.vayunmathur.games.kart.ui.KartGameScreenTest",
             "com.vayunmathur.games.kart.ui.KartRaceSurfaceTest",
             "com.vayunmathur.games.kart.ui.KartSurfaceViewTest",
+            "com.vayunmathur.games.kart.ui.KartWideLayoutAndA11yTest",
         )
     )
     // Shared-JVM polluters keep forkEvery = 1 in the same companion task:

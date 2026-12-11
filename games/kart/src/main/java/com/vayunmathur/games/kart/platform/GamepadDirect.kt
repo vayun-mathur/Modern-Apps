@@ -6,6 +6,7 @@ import android.os.SystemClock
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
+import com.vayunmathur.games.kart.domain.LanSanitizer
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.sdk.controller.AXIS_BRAKE
 import com.vayunmathur.sdk.controller.AXIS_COUNT
@@ -40,11 +41,11 @@ class GamepadDirect(
     private val onSeat: (playerId: String, name: String, present: Boolean) -> Unit,
     private val onInput: (ControllerInput) -> Unit,
 ) {
-
     private val inputManager: InputManager? =
         context.applicationContext.getSystemService(InputManager::class.java)
 
     private val lock = Any()
+
     /** deviceId → seat, so a disconnect frees exactly the seat its connect took. */
     private val seats = mutableMapOf<Int, String>()
     private val buttons = mutableMapOf<Int, Long>()
@@ -54,21 +55,25 @@ class GamepadDirect(
     /** Seats currently held by pads, for the race to snapshot at countdown end. */
     val playerIds: Set<String> get() = synchronized(lock) { seats.values.toSet() }
 
-    private val deviceListener = object : InputManager.InputDeviceListener {
-        override fun onInputDeviceAdded(deviceId: Int) {
-            addDevice(deviceId)
-        }
+    private val deviceListener =
+        object : InputManager.InputDeviceListener {
+            override fun onInputDeviceAdded(deviceId: Int) {
+                addDevice(deviceId)
+            }
 
-        override fun onInputDeviceRemoved(deviceId: Int) {
-            removeDevice(deviceId)
-        }
+            override fun onInputDeviceRemoved(deviceId: Int) {
+                removeDevice(deviceId)
+            }
 
-        override fun onInputDeviceChanged(deviceId: Int) {
-            val device = InputDevice.getDevice(deviceId)
-            if (device == null || !isGamepad(device)) removeDevice(deviceId)
-            else addDevice(deviceId)
+            override fun onInputDeviceChanged(deviceId: Int) {
+                val device = InputDevice.getDevice(deviceId)
+                if (device == null || !isGamepad(device)) {
+                    removeDevice(deviceId)
+                } else {
+                    addDevice(deviceId)
+                }
+            }
         }
-    }
 
     init {
         InputDevice.getDeviceIds().forEach { addDevice(it) }
@@ -99,12 +104,14 @@ class GamepadDirect(
         if (event.repeatCount > 0) return true
         val deviceId = event.deviceId
         when (event.action) {
-            KeyEvent.ACTION_DOWN -> synchronized(lock) {
-                buttons[deviceId] = (buttons[deviceId] ?: 0L) or bit
-            }
-            KeyEvent.ACTION_UP -> synchronized(lock) {
-                buttons[deviceId] = (buttons[deviceId] ?: 0L) and bit.inv()
-            }
+            KeyEvent.ACTION_DOWN ->
+                synchronized(lock) {
+                    buttons[deviceId] = (buttons[deviceId] ?: 0L) or bit
+                }
+            KeyEvent.ACTION_UP ->
+                synchronized(lock) {
+                    buttons[deviceId] = (buttons[deviceId] ?: 0L) and bit.inv()
+                }
             else -> return false
         }
         emit(deviceId, playerId)
@@ -132,29 +139,35 @@ class GamepadDirect(
             } ?: 0f
         }
         synchronized(lock) {
-            axesCache[event.deviceId] = floatArrayOf(
-                ranges(MotionEvent.AXIS_X),
-                ranges(MotionEvent.AXIS_Y),
-                ranges(MotionEvent.AXIS_Z),
-                ranges(MotionEvent.AXIS_RZ),
-                maxOf(ranges(MotionEvent.AXIS_RTRIGGER), ranges(MotionEvent.AXIS_GAS)),
-                maxOf(ranges(MotionEvent.AXIS_LTRIGGER), ranges(MotionEvent.AXIS_BRAKE)),
-            )
+            axesCache[event.deviceId] =
+                floatArrayOf(
+                    ranges(MotionEvent.AXIS_X),
+                    ranges(MotionEvent.AXIS_Y),
+                    ranges(MotionEvent.AXIS_Z),
+                    ranges(MotionEvent.AXIS_RZ),
+                    maxOf(ranges(MotionEvent.AXIS_RTRIGGER), ranges(MotionEvent.AXIS_GAS)),
+                    maxOf(ranges(MotionEvent.AXIS_LTRIGGER), ranges(MotionEvent.AXIS_BRAKE)),
+                )
         }
         emit(event.deviceId, playerId)
         return true
     }
 
-    private fun emit(deviceId: Int, playerId: String) {
-        val (pressed, axes) = synchronized(lock) {
-            (buttons[deviceId] ?: 0L) to
-                (axesCache[deviceId]?.copyOf() ?: FloatArray(AXIS_COUNT))
-        }
-        val seq = synchronized(lock) {
-            val next = (seqs[deviceId] ?: 0L) + 1
-            seqs[deviceId] = next
-            next
-        }
+    private fun emit(
+        deviceId: Int,
+        playerId: String,
+    ) {
+        val (pressed, axes) =
+            synchronized(lock) {
+                (buttons[deviceId] ?: 0L) to
+                    (axesCache[deviceId]?.copyOf() ?: FloatArray(AXIS_COUNT))
+            }
+        val seq =
+            synchronized(lock) {
+                val next = (seqs[deviceId] ?: 0L) + 1
+                seqs[deviceId] = next
+                next
+            }
         onInput(
             ControllerInput(
                 playerId = playerId,
@@ -173,35 +186,39 @@ class GamepadDirect(
         pressed: Long,
         negative: ControllerButton,
         positive: ControllerButton,
-    ): Int = when {
-        pressed and negative.bit != 0L || axis < -HAT_THRESHOLD -> -1
-        pressed and positive.bit != 0L || axis > HAT_THRESHOLD -> 1
-        else -> 0
-    }
+    ): Int =
+        when {
+            pressed and negative.bit != 0L || axis < -HAT_THRESHOLD -> -1
+            pressed and positive.bit != 0L || axis > HAT_THRESHOLD -> 1
+            else -> 0
+        }
 
     private fun addDevice(deviceId: Int): String? {
         val device = InputDevice.getDevice(deviceId) ?: return null
         if (!isGamepad(device)) return null
-        val (playerId, added) = synchronized(lock) {
-            seats[deviceId]?.let { return@synchronized it to false }
-            val id = "pad-$deviceId"
-            seats[deviceId] = id
-            id to true
-        }
+        val (playerId, added) =
+            synchronized(lock) {
+                seats[deviceId]?.let { return@synchronized it to false }
+                val id = "pad-$deviceId"
+                seats[deviceId] = id
+                id to true
+            }
         if (added) {
-            Log.status(TAG, "seated ${device.name} as $playerId")
-            onSeat(playerId, device.name, true)
+            val safeName = LanSanitizer.sanitizeDisplayName(device.name.orEmpty(), fallback = "")
+            Log.status(TAG, "seated $safeName as $playerId")
+            onSeat(playerId, safeName, true)
         }
         return playerId
     }
 
     private fun removeDevice(deviceId: Int) {
-        val playerId = synchronized(lock) {
-            buttons.remove(deviceId)
-            axesCache.remove(deviceId)
-            seqs.remove(deviceId)
-            seats.remove(deviceId)
-        } ?: return
+        val playerId =
+            synchronized(lock) {
+                buttons.remove(deviceId)
+                axesCache.remove(deviceId)
+                seqs.remove(deviceId)
+                seats.remove(deviceId)
+            } ?: return
         Log.status(TAG, "freed seat $playerId")
         onSeat(playerId, "", false)
     }
@@ -217,42 +234,43 @@ class GamepadDirect(
                 (device.sources and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK
 
         /** A hardware value inside the device's own noise floor is rest, not input. */
-        fun Float.zeroWithin(flat: Float): Float =
-            if (!this.isFinite() || kotlin.math.abs(this) <= flat) 0f else this
+        fun Float.zeroWithin(flat: Float): Float = if (!this.isFinite() || kotlin.math.abs(this) <= flat) 0f else this
 
         /** `KeyEvent` buttons onto the same bitmask the phones send. */
         fun keyCodeToBit(keyCode: Int): Long? = KEY_CODE_BITS[keyCode]
 
         /** Button key codes onto the same bitmask the phones send. */
-        private val KEY_CODE_BITS: Map<Int, Long> = mapOf(
-            KeyEvent.KEYCODE_BUTTON_A to ControllerButton.A.bit,
-            KeyEvent.KEYCODE_BUTTON_B to ControllerButton.B.bit,
-            KeyEvent.KEYCODE_BUTTON_X to ControllerButton.X.bit,
-            KeyEvent.KEYCODE_BUTTON_Y to ControllerButton.Y.bit,
-            KeyEvent.KEYCODE_BUTTON_L1 to ControllerButton.LEFT_SHOULDER.bit,
-            KeyEvent.KEYCODE_BUTTON_R1 to ControllerButton.RIGHT_SHOULDER.bit,
-            KeyEvent.KEYCODE_BUTTON_L2 to ControllerButton.LEFT_TRIGGER.bit,
-            KeyEvent.KEYCODE_BUTTON_R2 to ControllerButton.RIGHT_TRIGGER.bit,
-            KeyEvent.KEYCODE_BUTTON_START to ControllerButton.START.bit,
-            KeyEvent.KEYCODE_BUTTON_SELECT to ControllerButton.SELECT.bit,
-            KeyEvent.KEYCODE_BUTTON_THUMBL to ControllerButton.LEFT_STICK.bit,
-            KeyEvent.KEYCODE_BUTTON_THUMBR to ControllerButton.RIGHT_STICK.bit,
-            KeyEvent.KEYCODE_DPAD_UP to ControllerButton.DPAD_UP.bit,
-            KeyEvent.KEYCODE_DPAD_DOWN to ControllerButton.DPAD_DOWN.bit,
-            KeyEvent.KEYCODE_DPAD_LEFT to ControllerButton.DPAD_LEFT.bit,
-            KeyEvent.KEYCODE_DPAD_RIGHT to ControllerButton.DPAD_RIGHT.bit,
-        )
+        private val KEY_CODE_BITS: Map<Int, Long> =
+            mapOf(
+                KeyEvent.KEYCODE_BUTTON_A to ControllerButton.A.bit,
+                KeyEvent.KEYCODE_BUTTON_B to ControllerButton.B.bit,
+                KeyEvent.KEYCODE_BUTTON_X to ControllerButton.X.bit,
+                KeyEvent.KEYCODE_BUTTON_Y to ControllerButton.Y.bit,
+                KeyEvent.KEYCODE_BUTTON_L1 to ControllerButton.LEFT_SHOULDER.bit,
+                KeyEvent.KEYCODE_BUTTON_R1 to ControllerButton.RIGHT_SHOULDER.bit,
+                KeyEvent.KEYCODE_BUTTON_L2 to ControllerButton.LEFT_TRIGGER.bit,
+                KeyEvent.KEYCODE_BUTTON_R2 to ControllerButton.RIGHT_TRIGGER.bit,
+                KeyEvent.KEYCODE_BUTTON_START to ControllerButton.START.bit,
+                KeyEvent.KEYCODE_BUTTON_SELECT to ControllerButton.SELECT.bit,
+                KeyEvent.KEYCODE_BUTTON_THUMBL to ControllerButton.LEFT_STICK.bit,
+                KeyEvent.KEYCODE_BUTTON_THUMBR to ControllerButton.RIGHT_STICK.bit,
+                KeyEvent.KEYCODE_DPAD_UP to ControllerButton.DPAD_UP.bit,
+                KeyEvent.KEYCODE_DPAD_DOWN to ControllerButton.DPAD_DOWN.bit,
+                KeyEvent.KEYCODE_DPAD_LEFT to ControllerButton.DPAD_LEFT.bit,
+                KeyEvent.KEYCODE_DPAD_RIGHT to ControllerButton.DPAD_RIGHT.bit,
+            )
 
         /** Axis slots in [ControllerInput.axes], mirroring the SDK's fixed order. */
         @Suppress("unused")
-        fun axisSlotFor(motionAxis: Int): Int? = when (motionAxis) {
-            MotionEvent.AXIS_X -> AXIS_LEFT_X
-            MotionEvent.AXIS_Y -> AXIS_LEFT_Y
-            MotionEvent.AXIS_Z -> AXIS_RIGHT_X
-            MotionEvent.AXIS_RZ -> AXIS_RIGHT_Y
-            MotionEvent.AXIS_RTRIGGER -> AXIS_THROTTLE
-            MotionEvent.AXIS_LTRIGGER -> AXIS_BRAKE
-            else -> null
-        }
+        fun axisSlotFor(motionAxis: Int): Int? =
+            when (motionAxis) {
+                MotionEvent.AXIS_X -> AXIS_LEFT_X
+                MotionEvent.AXIS_Y -> AXIS_LEFT_Y
+                MotionEvent.AXIS_Z -> AXIS_RIGHT_X
+                MotionEvent.AXIS_RZ -> AXIS_RIGHT_Y
+                MotionEvent.AXIS_RTRIGGER -> AXIS_THROTTLE
+                MotionEvent.AXIS_LTRIGGER -> AXIS_BRAKE
+                else -> null
+            }
     }
 }

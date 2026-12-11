@@ -30,6 +30,8 @@
     </plurals>
     <!-- KartGameScreen: Shown during the countdown. Short phrase -->
     <string name="countdown_hint">Get ready…</string>
+    <!-- KartGameScreen: TalkBack live announcement for countdown ticks. %1$d = seconds left, %2$s = hint -->
+    <string name="countdown_announcement"><xliff:g id="seconds" example="3">%1$d</xliff:g>, <xliff:g id="hint" example="Get ready…">%2$s</xliff:g></string>
     <!-- KartGameScreen: Fallback display name for the local player. Noun -->
     <string name="driver_you">You</string>
     <!-- KartGameScreen: Display name for an AI rival kart. %1$s = rival id suffix, e.g. 0 -->
@@ -40,24 +42,44 @@
     <string name="race_lap">Lap <xliff:g id="current" example="2">%1$d</xliff:g> of <xliff:g id="total" example="3">%2$d</xliff:g></string>
     <!-- KartGameScreen: One standings row. %1$d = place, e.g. 1. %2$s = driver name -->
     <string name="race_place"><xliff:g id="place" example="1">%1$d</xliff:g>. <xliff:g id="name" example="You">%2$s</xliff:g></string>
+    <!-- KartGameScreen: TalkBack state description for a kart's lap progress bar. %1$d = percent 0..100 -->
+    <string name="race_lap_percent"><xliff:g id="percent" example="50">%1$d</xliff:g> percent of lap</string>
     <!-- KartGameScreen: Last completed lap time. %1$s = formatted time, e.g. 0:24.318 -->
     <string name="race_last_lap">Last lap <xliff:g id="time" example="0:24.318">%1$s</xliff:g></string>
     <!-- KartGameScreen: Best lap this race. %1$s = formatted time, e.g. 0:23.904 -->
     <string name="race_best_lap">Best lap <xliff:g id="time" example="0:23.904">%1$s</xliff:g></string>
     <!-- KartGameScreen: Touch steering, hold to steer left. Label -->
     <string name="touch_left">Left</string>
+    <!-- KartGameScreen: TalkBack description for touch steer-left control -->
+    <string name="touch_left_desc">Steer left</string>
     <!-- KartGameScreen: Touch steering, hold to steer right. Label -->
     <string name="touch_right">Right</string>
+    <!-- KartGameScreen: TalkBack description for touch steer-right control -->
+    <string name="touch_right_desc">Steer right</string>
     <!-- KartGameScreen: Touch pedal, hold to brake. Label -->
     <string name="touch_brake">Brake</string>
+    <!-- KartGameScreen: TalkBack description for touch brake pedal -->
+    <string name="touch_brake_desc">Brake</string>
     <!-- KartGameScreen: Touch button, hold to drift. Label -->
     <string name="touch_drift">Drift</string>
+    <!-- KartGameScreen: TalkBack description for touch drift control -->
+    <string name="touch_drift_desc">Drift</string>
     <!-- KartGameScreen: Touch button, tap to use the held item. Label -->
     <string name="touch_item">Item</string>
+    <!-- KartGameScreen: TalkBack description for touch item button -->
+    <string name="touch_item_desc">Use item</string>
     <!-- KartGameScreen: Touch pedal, hold to accelerate. Label -->
     <string name="touch_gas">Gas</string>
+    <!-- KartGameScreen: TalkBack description for touch gas pedal -->
+    <string name="touch_gas_desc">Accelerate</string>
+    <!-- KartGameScreen: TalkBack state when a touch driving control is held -->
+    <string name="touch_state_held">Held</string>
+    <!-- KartGameScreen: TalkBack state when a touch driving control is released -->
+    <string name="touch_state_released">Released</string>
     <!-- KartGameScreen: Results header. Noun phrase -->
     <string name="results_title">Final Standings</string>
+    <!-- KartGameScreen: TalkBack state description for the winning driver in Final Standings -->
+    <string name="results_winner_state">Winner</string>
     <!-- KartGameScreen: Back to the lobby from results. Verb phrase -->
     <string name="back_to_lobby">Back to Lobby</string>
 </resources>

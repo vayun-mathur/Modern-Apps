@@ -1,10 +1,13 @@
 // PACKAGE STRUCTURE EXCEPTION (JNI): FQN frozen for native RegisterNatives/symbol mangling
 // NOTE: file lives under platform/ but package is ...kart.util to match the native symbol
 @file:Suppress("InvalidPackageDeclaration")
+
 package com.vayunmathur.games.kart.util
 
+import com.vayunmathur.games.kart.domain.LanSanitizer
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.log.NativeLoader
+import com.vayunmathur.sdk.controller.ControllerContract
 
 /**
  * The engine bridge, shaped like `VoxelsNative.onMoveInput`.
@@ -29,23 +32,31 @@ object KartNative {
 
     /**
      * Load + init are one guarded unit: [NativeLoader.load] only loads, and
-     * `nativeInit` can fail with any `Throwable` (`UnsatisfiedLinkError` if a
-     * symbol is missing, `NoClassDefFoundError`/`LinkageError` from the JNI
-     * registration, ...), not just the two errors the hand-rolled guard used
-     * to catch. Any failure leaves [isAvailable] false so the game runs the
-     * placeholder race instead of poisoning this class's initializer. The
-     * `nativeInit` return value stays ignored, as before. Logging is
-     * `runCatching`-guarded for the same host-JVM reason as in [NativeLoader]:
-     * `Log` can throw on a plain JVM, and that must not escape class init.
+     * `nativeInit` can fail with a [LinkageError] (`UnsatisfiedLinkError`,
+     * `NoClassDefFoundError`) or [RuntimeException] from JNI registration.
+     * Any such failure leaves [isAvailable] false so the game runs the
+     * placeholder race instead of poisoning this class's initializer.
+     * Logging is guarded so a plain-JVM test environment where `Log` is
+     * unavailable cannot escape class init.
+     * JNI boundary: nativeInit may throw LinkageError or unchecked RuntimeException; all logged here.
      */
-    private fun initEngine(): Boolean = try {
-        nativeInit()
-        true
-    } catch (failure: Throwable) {
+    @Suppress("TooGenericExceptionCaught")
+    private fun initEngine(): Boolean =
+        try {
+            nativeInit()
+            true
+        } catch (failure: LinkageError) {
+            logInitFailure(failure)
+            false
+        } catch (failure: RuntimeException) {
+            logInitFailure(failure)
+            false
+        }
+
+    private fun logInitFailure(failure: Throwable) {
         runCatching {
             Log.error("KartNative", "libkart_engine init failed - running the placeholder race", failure)
         }
-        false
     }
 
     /**
@@ -54,16 +65,28 @@ object KartNative {
      */
     fun startRace(playerIds: List<String>) {
         if (!isAvailable) return
-        nativeStartRace(playerIds.joinToString(","))
+        val safeIds =
+            playerIds
+                .filter { LanSanitizer.isValidRemoteSeatId(it) }
+                .take(ControllerContract.MAX_PLAYERS)
+        nativeStartRace(safeIds.joinToString(","))
     }
 
     /** One player's control for this tick: throttle/steering/brake normalized, drift/item edges. */
-    fun onDriveInput(player: Int, throttle: Float, steering: Float, brake: Float) {
+    fun onDriveInput(
+        player: Int,
+        throttle: Float,
+        steering: Float,
+        brake: Float,
+    ) {
         if (!isAvailable) return
         nativeOnDriveInput(player, throttle, steering, brake)
     }
 
-    fun setDrift(player: Int, held: Boolean) {
+    fun setDrift(
+        player: Int,
+        held: Boolean,
+    ) {
         if (!isAvailable) return
         nativeSetDrift(player, held)
     }
@@ -82,7 +105,10 @@ object KartNative {
         nativeSurfaceCreated(surface)
     }
 
-    fun surfaceChanged(width: Int, height: Int) {
+    fun surfaceChanged(
+        width: Int,
+        height: Int,
+    ) {
         if (!isAvailable) return
         nativeSurfaceChanged(width, height)
     }
@@ -98,13 +124,33 @@ object KartNative {
     }
 
     private external fun nativeInit(): Boolean
+
     private external fun nativeStartRace(playerIdsCsv: String)
-    private external fun nativeOnDriveInput(player: Int, throttle: Float, steering: Float, brake: Float)
-    private external fun nativeSetDrift(player: Int, held: Boolean)
+
+    private external fun nativeOnDriveInput(
+        player: Int,
+        throttle: Float,
+        steering: Float,
+        brake: Float,
+    )
+
+    private external fun nativeSetDrift(
+        player: Int,
+        held: Boolean,
+    )
+
     private external fun nativeUseItem(player: Int)
+
     private external fun nativeGetStandingsJson(): String
+
     private external fun nativeSurfaceCreated(surface: android.view.Surface)
-    private external fun nativeSurfaceChanged(width: Int, height: Int)
+
+    private external fun nativeSurfaceChanged(
+        width: Int,
+        height: Int,
+    )
+
     private external fun nativeSurfaceDestroyed()
+
     private external fun nativeOnDestroy()
 }
