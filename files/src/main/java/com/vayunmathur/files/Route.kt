@@ -98,6 +98,18 @@ sealed interface Route : NavKey {
     ) : Route
 
     /**
+     * "Optimize space" confirmation for [count] uniformly-typed media files of
+     * [kind] (`IMAGES` or `VIDEOS`) totaling [totalBytes]. Confirming replaces
+     * the originals with AVIF/AV1 versions; dismissing changes nothing.
+     */
+    @Serializable
+    data class OptimizeSpaceDialog(
+        val count: Int,
+        val kind: String,
+        val totalBytes: Long,
+    ) : Route
+
+    /**
      * Notification-permission rationale dialog. Pushed once by the navigation layer when files
      * access is granted and the prompt has not been shown yet; either choice marks it shown.
      */
@@ -122,6 +134,7 @@ sealed interface Route : NavKey {
                 is PropertiesDialog,
                 EmptyTrashDialog,
                 is PermanentDeleteDialog,
+                is OptimizeSpaceDialog,
                 EnableNotificationsDialog,
                 -> true
             }

@@ -199,4 +199,39 @@
     <string name="cd_clear_clipboard">Clear clipboard</string>
     <string name="cd_current_folder">Current folder</string>
     <string name="cd_done_editing">Done editing</string>
+
+    <!-- Selection action: re-encode selected photos/videos to save space -->
+    <string name="optimize_space">Optimize space</string>
+    <!-- Confirm button in the optimize-space dialog -->
+    <string name="optimize">Optimize</string>
+    <!-- Optimize dialog body for photos. %1$d = count, %2$s = total size -->
+    <plurals name="optimize_images_message">
+        <item quantity="one">Convert %1$d photo (%2$s) to AVIF and delete the original? The AVIF copy keeps the same metadata and dates. This cannot be undone.</item>
+        <item quantity="other">Convert %1$d photos (%2$s) to AVIF and delete the originals? Each AVIF copy keeps the same metadata and dates. This cannot be undone.</item>
+    </plurals>
+    <!-- Optimize dialog body for videos. %1$d = count, %2$s = total size -->
+    <plurals name="optimize_videos_message">
+        <item quantity="one">Convert %1$d video (%2$s) to AV1 with Opus audio and delete the original? The copy keeps the same metadata and dates. This cannot be undone.</item>
+        <item quantity="other">Convert %1$d videos (%2$s) to AV1 with Opus audio and delete the originals? Each copy keeps the same metadata and dates. This cannot be undone.</item>
+    </plurals>
+    <!-- Optimize dialog body for audio files. %1$d = count, %2$s = total size -->
+    <plurals name="optimize_audio_message">
+        <item quantity="one">Convert %1$d audio file (%2$s) to Opus and delete the original? The Opus copy keeps the same metadata and dates. This cannot be undone.</item>
+        <item quantity="other">Convert %1$d audio files (%2$s) to Opus and delete the originals? Each Opus copy keeps the same metadata and dates. This cannot be undone.</item>
+    </plurals>
+    <!-- Snackbar: optimize background work has started -->
+    <string name="optimizing_started">Optimizing…</string>
+    <!-- Notification channel name for optimize foreground service -->
+    <string name="optimize_channel_name">Optimize Operations</string>
+    <!-- Foreground notification title while optimizing in progress -->
+    <string name="optimizing_space">Optimizing space…</string>
+    <!-- Snackbar after optimize completes. %1$d = converted count, %2$s = saved size -->
+    <plurals name="optimized_saved_n">
+        <item quantity="one">Optimized %1$d file, saved %2$s</item>
+        <item quantity="other">Optimized %1$d files, saved %2$s</item>
+    </plurals>
+    <!-- Snackbar when no selected file could be made smaller -->
+    <string name="optimize_nothing_to_save">Already optimized — nothing to save</string>
+    <!-- Snackbar when background optimizing fails -->
+    <string name="optimize_failed">Could not optimize files</string>
 </resources>

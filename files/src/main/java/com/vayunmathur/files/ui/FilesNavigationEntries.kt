@@ -11,6 +11,7 @@ import androidx.core.content.ContextCompat
 import com.vayunmathur.files.Route
 import com.vayunmathur.files.platform.FilesActions
 import com.vayunmathur.files.platform.FilesViewModel
+import com.vayunmathur.files.platform.optimizeKindForSelection
 import com.vayunmathur.library.util.EntryProviderScope
 import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.NavBackStack
@@ -40,6 +41,28 @@ internal fun FilesNavigationEffects(
         val pending = pendingPermanentDelete
         if (pending != null && backStack.backStack.lastOrNull() !is Route.PermanentDeleteDialog) {
             backStack.add(Route.PermanentDeleteDialog(pending.size))
+        }
+    }
+
+    // The "Optimize space" confirmation is likewise staged by the view model and
+    // pushed here, so the selection menu needs no navigation callback of its own.
+    val pendingOptimize by viewModel.pendingOptimize.collectAsState()
+    LaunchedEffect(pendingOptimize) {
+        val pending = pendingOptimize
+        if (pending != null &&
+            pending.isNotEmpty() &&
+            backStack.backStack.lastOrNull() !is Route.OptimizeSpaceDialog
+        ) {
+            val kind = optimizeKindForSelection(pending)
+            if (kind != null) {
+                backStack.add(
+                    Route.OptimizeSpaceDialog(
+                        count = pending.size,
+                        kind = kind.name,
+                        totalBytes = pending.sumOf { it.size ?: it.realFile?.length() ?: 0L },
+                    ),
+                )
+            }
         }
     }
 

@@ -108,6 +108,11 @@ abstract class FilesCoreModel(
     internal val trashSelectionState = MutableStateFlow<Set<FileBrowserItem>>(emptySet())
     val trashSelection: StateFlow<Set<FileBrowserItem>> = trashSelectionState.asStateFlow()
 
+    /** Selection staged for the "Optimize space" confirmation dialog, or null when none is staged. */
+    internal val pendingOptimizeState = MutableStateFlow<List<FileBrowserItem>?>(null)
+    val pendingOptimize: StateFlow<List<FileBrowserItem>?> =
+        pendingOptimizeState.asStateFlow()
+
     internal val pendingPermanentDeleteState = MutableStateFlow<List<FileBrowserItem>?>(null)
     val pendingPermanentDelete: StateFlow<List<FileBrowserItem>?> =
         pendingPermanentDeleteState.asStateFlow()

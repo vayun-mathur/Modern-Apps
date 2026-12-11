@@ -18,6 +18,7 @@ import com.vayunmathur.files.ui.dialogs.ArchiveDialog
 import com.vayunmathur.files.ui.dialogs.EmptyTrashDialog
 import com.vayunmathur.files.ui.dialogs.EnableNotificationsDialog
 import com.vayunmathur.files.ui.dialogs.NameDialog
+import com.vayunmathur.files.ui.dialogs.OptimizeSpaceDialog
 import com.vayunmathur.files.ui.dialogs.PermanentDeleteDialog
 import com.vayunmathur.files.ui.dialogs.PropertiesDialog
 import com.vayunmathur.files.ui.dialogs.RenameDialog
@@ -403,6 +404,15 @@ class MetadataPreviews {
     fun Preview17EnableNotificationsDialog() {
         DynamicTheme(darkTheme = true) {
             EnableNotificationsDialog(onConfirm = {}, onDismiss = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "19-optimize-space-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview19OptimizeSpaceDialog() {
+        DynamicTheme(darkTheme = true) {
+            OptimizeSpaceDialog(count = 3, kind = "IMAGES", totalBytes = 9_437_184, onConfirm = {}, onDismiss = {})
         }
     }
 

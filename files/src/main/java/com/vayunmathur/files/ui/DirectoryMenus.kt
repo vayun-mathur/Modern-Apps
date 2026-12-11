@@ -12,6 +12,7 @@ import com.vayunmathur.files.platform.FilesActions
 import com.vayunmathur.files.platform.FilesUiState
 import com.vayunmathur.files.platform.SortBy
 import com.vayunmathur.files.platform.ViewMode
+import com.vayunmathur.files.platform.optimizeKindForSelection
 import com.vayunmathur.library.ui.DropdownMenu
 import com.vayunmathur.library.ui.DropdownMenuItem
 import com.vayunmathur.library.ui.HorizontalDivider
@@ -29,6 +30,7 @@ import com.vayunmathur.library.ui.IconList
 import com.vayunmathur.library.ui.IconMoreVert
 import com.vayunmathur.library.ui.IconNewFile
 import com.vayunmathur.library.ui.IconNewFolder
+import com.vayunmathur.library.ui.IconPressure
 import com.vayunmathur.library.ui.IconSave
 import com.vayunmathur.library.ui.IconSearch
 import com.vayunmathur.library.ui.IconShare
@@ -188,6 +190,18 @@ internal fun DirectoryTopActions(
                     onClick = {
                         showSelectionOverflow = false
                         onArchive()
+                    },
+                )
+            }
+            // Only a uniform photo, video or audio selection can be optimized; mixed
+            // selections, folders and zip entries hide the item entirely.
+            if (optimizeKindForSelection(selectedPaths) != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.optimize_space)) },
+                    leadingIcon = { IconPressure() },
+                    onClick = {
+                        showSelectionOverflow = false
+                        actions.requestOptimizeSpace()
                     },
                 )
             }

@@ -184,6 +184,18 @@ interface BrowseViewActions {
     fun setSearchQuery(query: String) {}
 }
 
+/** "Optimize space": stage, confirm or dismiss the AVIF/AV1 replacement of a media selection. */
+interface OptimizeActions {
+    /** Stages the confirmation dialog for the current selection. No-op when it does not qualify. */
+    fun requestOptimizeSpace() {}
+
+    /** Confirms the staged dialog and enqueues the background replacement. */
+    fun confirmOptimizeSpace() {}
+
+    /** Dismisses the staged dialog without optimizing anything. */
+    fun dismissOptimizeSpace() {}
+}
+
 /** Clipboard (copy/cut/paste). */
 interface ClipboardActions {
     fun copySelection() {}
@@ -253,6 +265,7 @@ interface FilesActions :
     EditActions,
     ShareOpenActions,
     ArchiveActions,
+    OptimizeActions,
     BrowseViewActions,
     ClipboardActions,
     CreateActions,

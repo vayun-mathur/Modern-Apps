@@ -15,6 +15,7 @@ import com.vayunmathur.files.ui.dialogs.ArchiveDialog
 import com.vayunmathur.files.ui.dialogs.EmptyTrashDialog
 import com.vayunmathur.files.ui.dialogs.EnableNotificationsDialog
 import com.vayunmathur.files.ui.dialogs.NameDialog
+import com.vayunmathur.files.ui.dialogs.OptimizeSpaceDialog
 import com.vayunmathur.files.ui.dialogs.PermanentDeleteDialog
 import com.vayunmathur.files.ui.dialogs.PropertiesDialog
 import com.vayunmathur.files.ui.dialogs.RenameDialog
@@ -111,6 +112,21 @@ fun EntryProviderScope<Route>.filesDialogEntries(
             },
             onDismiss = {
                 actions.dismissPermanentDelete()
+                backStack.pop()
+            },
+        )
+    }
+    entry<Route.OptimizeSpaceDialog>(metadata = DialogPage()) { route ->
+        OptimizeSpaceDialog(
+            count = route.count,
+            kind = route.kind,
+            totalBytes = route.totalBytes,
+            onConfirm = {
+                actions.confirmOptimizeSpace()
+                backStack.pop()
+            },
+            onDismiss = {
+                actions.dismissOptimizeSpace()
                 backStack.pop()
             },
         )

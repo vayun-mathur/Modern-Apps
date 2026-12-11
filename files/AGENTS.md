@@ -15,11 +15,12 @@ _Install: ./install files (dev by default)._
 **Key features:**
 - Directory listing with breadcrumbs, grid/list items, properties dialogs, clipboard (cut/copy/paste) and home screen
 - Built-in text editor (`TextEditorActivity` + `TextEditorViewModel`); zip/unzip via workers with progress notifications
+- "Optimize space" for a uniform photo, video or audio selection in any folder/category listing: the selection overflow shows it only when every selected file is a photo, every one is a video, or every one is audio; confirming the `OptimizeSpaceDialog` route enqueues `OptimizeSpaceWorker` as expedited WorkManager work (foreground-service worker via WorkManager's `SystemForegroundService`, falling back to a regular request out of quota — no standalone Service), which writes an AVIF (photos, API 34+), AV1-in-MP4 with Opus audio (videos, WebM fallback when MP4 rejects Opus) or Opus (`.opus`, standalone audio) replacement beside the original, copies EXIF-style metadata for every kind (plus muxer location/rotation for videos), re-applies the original's filesystem creation/modification times, restores its MediaStore `DATE_ADDED`/`DATE_MODIFIED`/`DATE_TAKEN`, and only then deletes the original — a replacement that is not smaller is discarded and the original kept
 - SAF surfaces (`DocumentPickerActivity`, `StorageUris`) so other apps can pick files here
 - OpenAssistant name search (`files_search_files` via `intents/SearchFilesIntent`): filename text query over the MediaStore index, limit clamped to 10, returning name + folder label + size + modified only — no file contents and no full paths
 **Architecture / data-flow:** `ui/FilesShell` (permanent navigation sidebar on expanded windows, modal drawer on compact/medium) + directory pages → `platform/FilesViewModel` (+ `FilesUiContract`, backed by `data/FilesPrefs` with corruption recovery and `SavedStateHandle` for search state) → `platform/FilesListing` over SAF/MediaStore; long ops run in `ZipWorker`/`UnzipWorker` with `ProgressNotificationWorker` surfacing progress and `AppMessages` surfacing background failures. `Navigation.kt` starts on `Route.Loading` (`ui/FilesLoadingScreen`, `LoadingPage()` metadata) via `rememberLoadingNavBackStack` until `FilesViewModel.hasLoaded` flips true after the initial home load completes, then resolves in place to `Route.Home` while keeping the drawer and top app bar visible. `HomeScreen`, `TrashScreen`, `TextEditorActivity`, and `DocumentPickerActivity` cap body width via `DesktopMaxWidthContainer` on wide windows; `DirectoryBody` shows a 35%/65% parent-child split on expanded widths.
 **Exported IPC validation:** `intents/FilesEntryIntents.kt` validates every exported entry point (`TextEditorIntentContract`, `ShareIntoFilesIntentContract`, `DocumentPickerIntentContract`), rejecting app-private `file://` URIs (including via symlinks), unsupported schemes, and path-traversal titles; `TextEditorViewModel` enforces the same app-private URI guard as defense-in-depth. External file/app launches use `ExternalIntents.launch`.
-**Dialogs / search:** every dialog is a `Route` destination with `DialogPage()` metadata (`ArchiveDialog`, `RenameDialog`, `NewFolderDialog`, `NewFileDialog`, `PropertiesDialog`, `EmptyTrashDialog`, `PermanentDeleteDialog`, `EnableNotificationsDialog` — entries in `ui/FilesDialogEntries.kt`, identity in route args, stateless content under `ui/dialogs/`, results through the shared `FilesViewModel` actions/flows). The navigation layer pushes `PermanentDeleteDialog`/`EnableNotificationsDialog` when the view model calls for them. Screen-level search goes through the scaffold's `search` slot (`ScaffoldSearch` in `DirectoryScreenCore`); `DirectoryTitle` renders only breadcrumbs/category title.
+**Dialogs / search:** every dialog is a `Route` destination with `DialogPage()` metadata (`ArchiveDialog`, `RenameDialog`, `NewFolderDialog`, `NewFileDialog`, `PropertiesDialog`, `EmptyTrashDialog`, `PermanentDeleteDialog`, `EnableNotificationsDialog`, `OptimizeSpaceDialog` — entries in `ui/FilesDialogEntries.kt`, identity in route args, stateless content under `ui/dialogs/`, results through the shared `FilesViewModel` actions/flows). The navigation layer pushes `PermanentDeleteDialog`/`EnableNotificationsDialog` when the view model calls for them. Screen-level search goes through the scaffold's `search` slot (`ScaffoldSearch` in `DirectoryScreenCore`); `DirectoryTitle` renders only breadcrumbs/category title.
 **Entry points + reading order:** `Route` → `MainActivity.kt` → `Navigation.kt` → `ui/FilesShell.kt` → `platform/FilesViewModel.kt` → `platform/FilesListing.kt`.
 
 ## Android XR (same APK on headsets)
@@ -46,6 +47,11 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/files/platform/ZipWorker.kt
 - com/vayunmathur/files/platform/UnzipWorker.kt
 - com/vayunmathur/files/platform/ProgressNotificationWorker.kt
+- com/vayunmathur/files/platform/OptimizeSpace.kt — optimize eligibility + EXIF/filesystem/MediaStore date preservation
+- com/vayunmathur/files/platform/OptimizeSpaceWorker.kt — background AVIF/AV1 replacement worker
+- com/vayunmathur/files/platform/VideoAv1Transcoder.kt — MediaCodec AV1 transcoder; two-pass with Opus audio remux (WebM fallback)
+- com/vayunmathur/files/platform/AudioOpusTranscoder.kt — MediaCodec decode-to-Opus transcoder for standalone audio and video soundtracks
+- com/vayunmathur/files/platform/FilesOptimizeModel.kt — request/confirm/dismiss layer staging `pendingOptimize`
 - com/vayunmathur/files/platform/ArchiveLimits.kt
 ### intents/ — exported IPC validation & assistant name-search
 - com/vayunmathur/files/intents/FilesEntryIntents.kt
@@ -78,6 +84,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/files/ui/dialogs/EmptyTrashDialog.kt
 - com/vayunmathur/files/ui/dialogs/PermanentDeleteDialog.kt
 - com/vayunmathur/files/ui/dialogs/EnableNotificationsDialog.kt
+- com/vayunmathur/files/ui/dialogs/OptimizeSpaceDialog.kt — destructive-replace confirmation for optimize
 
 ## Verify (this module only)
 ```

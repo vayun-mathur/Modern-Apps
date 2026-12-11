@@ -25,5 +25,7 @@ dependencies {
     implementation(project(":library:xr"))
     // collectAsStateWithLifecycle in the directory binders (as in :auto).
     implementation(libs.androidx.lifecycle.runtime.compose)
+    // EXIF copy for AVIF optimization (same artifact :library:image already uses).
+    implementation(libs.androidx.exifinterface)
     testImplementation("androidx.work:work-testing:${libs.versions.workRuntimeKtx.get()}")
 }

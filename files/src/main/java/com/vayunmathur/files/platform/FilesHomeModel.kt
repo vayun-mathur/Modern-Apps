@@ -22,7 +22,7 @@ private const val TAG_HOME = "FilesHome"
 abstract class FilesHomeModel(
     application: Application,
     savedStateHandle: SavedStateHandle? = null,
-) : FilesShareModel(application, savedStateHandle),
+) : FilesOptimizeModel(application, savedStateHandle),
     HomeActions {
     internal val storageState = MutableStateFlow<StorageInfo?>(null)
     val storage: StateFlow<StorageInfo?> = storageState.asStateFlow()
