@@ -10,9 +10,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.DashboardSectionDivider
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.ErrorState
 import com.vayunmathur.library.ui.MaterialTheme
@@ -39,60 +43,68 @@ fun CommitsScreenContent(
         isRefreshing = browser == null && repoError == null,
         onRefresh = onRefresh,
     ) { padding ->
-        when {
-            browser == null && repoError != null -> {
-                Column(Modifier.fillMaxSize().padding(padding)) {
-                    ErrorState(
-                        title = "Couldn't load commits",
-                        message = repoError,
-                        retryLabel = "Retry",
-                        onRetry = onRefresh,
-                        modifier = Modifier.weight(1f),
+        DesktopMaxWidthContainer(modifier = Modifier.padding(padding)) {
+            when {
+                browser == null && repoError != null -> {
+                    Column(Modifier.fillMaxSize()) {
+                        ErrorState(
+                            title = "Couldn't load commits",
+                            message = repoError,
+                            retryLabel = "Retry",
+                            onRetry = onRefresh,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+
+                browser == null -> {
+                    Text(
+                        "Loading commits…",
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(Spacing.lg)
+                                .semantics { liveRegion = LiveRegionMode.Polite },
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-            }
 
-            browser == null -> {
-                Text(
-                    "Loading commits…",
-                    modifier = Modifier.fillMaxWidth().padding(padding).padding(Spacing.lg),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-
-            browser.commits.isEmpty() && repoError == null -> {
-                Column(Modifier.fillMaxSize().padding(padding)) {
-                    EmptyState(title = "No commits", modifier = Modifier.weight(1f))
+                browser.commits.isEmpty() && repoError == null -> {
+                    Column(Modifier.fillMaxSize()) {
+                        EmptyState(title = "No commits", modifier = Modifier.weight(1f))
+                    }
                 }
-            }
 
-            else -> {
-                LazyColumn(
-                    Modifier.fillMaxSize().padding(padding),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.xs),
-                    contentPadding = PaddingValues(bottom = Spacing.lg),
-                ) {
-                    repoError?.let { error ->
-                        item {
-                            ErrorCard(
-                                title = "Couldn't load commits",
-                                message = error,
-                                onRetry = onRefresh,
-                                modifier = Modifier.padding(horizontal = Spacing.lg),
-                            )
+                else -> {
+                    LazyColumn(
+                        Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+                        contentPadding = PaddingValues(bottom = Spacing.lg),
+                    ) {
+                        repoError?.let { error ->
+                            item {
+                                ErrorCard(
+                                    title = "Couldn't load commits",
+                                    message = error,
+                                    onRetry = onRefresh,
+                                    modifier = Modifier.padding(horizontal = Spacing.lg),
+                                )
+                            }
                         }
-                    }
-                    itemsIndexed(browser.commits, key = { _, commit -> commit.sha }) { index, commit ->
-                        if (index > 0) DashboardSectionDivider()
-                        CommitRow(commit = commit, onClick = { onOpenCommit(commit.sha) })
-                    }
-                    if (!browser.commitsExhausted && browser.commits.isNotEmpty()) {
-                        item {
-                            Button(
-                                onClick = onLoadMore,
-                                modifier = Modifier.fillMaxWidth()
-                                    .padding(horizontal = Spacing.lg, vertical = Spacing.md),
-                            ) { Text("Load more") }
+                        itemsIndexed(browser.commits, key = { _, commit -> commit.sha }) { index, commit ->
+                            if (index > 0) DashboardSectionDivider()
+                            CommitRow(commit = commit, onClick = { onOpenCommit(commit.sha) })
+                        }
+                        if (!browser.commitsExhausted && browser.commits.isNotEmpty()) {
+                            item {
+                                Button(
+                                    onClick = onLoadMore,
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+                                ) { Text("Load more") }
+                            }
                         }
                     }
                 }

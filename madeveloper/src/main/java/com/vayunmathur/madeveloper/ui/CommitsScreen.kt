@@ -16,7 +16,13 @@ fun CommitsScreen(
     val browser = viewModel.browser(repoName)
     LaunchedEffect(repoName, branch, browser?.branch) {
         viewModel.loadRepo(repoName)
-        if (browser != null && browser.commits.isEmpty()) viewModel.loadCommits(repoName, loadMore = false)
+        if (browser != null) {
+            if (branch.isNotBlank() && browser.branch != branch) {
+                viewModel.selectBranch(repoName, branch)
+            } else if (browser.commits.isEmpty()) {
+                viewModel.loadCommits(repoName, loadMore = false)
+            }
+        }
     }
     CommitsScreenContent(
         repoName = repoName,

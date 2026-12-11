@@ -10,12 +10,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.DashboardSection
 import com.vayunmathur.library.ui.DashboardSectionDivider
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.ui.IconGlobe
@@ -45,87 +47,92 @@ fun CommitScreenContent(
         subtitle = repoName,
         onNavigateBack = onBack,
     ) { padding ->
-        if (commit == null) {
-            Column(Modifier.fillMaxSize().padding(padding)) {
-                EmptyState(
-                    title = "Commit not loaded",
-                    message = "Load more commits or view on git host.",
-                    modifier = Modifier.weight(1f),
-                    action = {
-                        Button(onClick = { ExternalIntents.openUrl(context, gitHostUrl) }) {
-                            IconGlobe()
-                            Text("View on git host", modifier = Modifier.padding(start = Spacing.sm))
-                        }
-                    },
-                )
-            }
-        } else {
-            val relative = DevPresentation.relativeTimeLabel(commit.time, nowMillis)
-            val timeHeadline = relative.ifBlank { commit.time }.ifBlank { "Unknown time" }
-            val timeSubtext = commit.time.takeIf { it.isNotBlank() && it != timeHeadline }
-            Column(
-                Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(Spacing.md),
-            ) {
-                DashboardSection(
-                    title = "Commit",
-                    leadingIcon = { modifier, tint -> IconHistory(modifier, tint) },
+        DesktopMaxWidthContainer(modifier = Modifier.padding(padding)) {
+            if (commit == null) {
+                Column(Modifier.fillMaxSize()) {
+                    EmptyState(
+                        title = "Commit not loaded",
+                        message = "Load more commits or view on git host.",
+                        modifier = Modifier.weight(1f),
+                        action = {
+                            Button(onClick = { ExternalIntents.openUrl(context, gitHostUrl) }) {
+                                IconGlobe(Modifier.clearAndSetSemantics {})
+                                Text("View on git host", modifier = Modifier.padding(start = Spacing.sm))
+                            }
+                        },
+                    )
+                }
+            } else {
+                val relative = DevPresentation.relativeTimeLabel(commit.time, nowMillis)
+                val timeHeadline = relative.ifBlank { commit.time }.ifBlank { "Unknown time" }
+                val timeSubtext = commit.time.takeIf { it.isNotBlank() && it != timeHeadline }
+                Column(
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.md),
                 ) {
-                    Column(
-                        modifier = Modifier.padding(Spacing.lg),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    DashboardSection(
+                        title = "Commit",
+                        leadingIcon = { modifier, tint -> IconHistory(modifier, tint) },
                     ) {
-                        Text(
-                            commit.subject.ifBlank { commit.shortSha },
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                        Text(
-                            commit.sha,
-                            style = MaterialTheme.typography.bodySmall,
-                            fontFamily = FontFamily.Monospace,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    DashboardSectionDivider()
-                    ListItem(
-                        headlineContent = {
+                        Column(
+                            modifier = Modifier.padding(Spacing.lg),
+                            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                        ) {
                             Text(
-                                commit.author.ifBlank { "Unknown author" },
-                                maxLines = 1,
+                                commit.subject.ifBlank { commit.shortSha },
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            Text(
+                                commit.sha,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontFamily = FontFamily.Monospace,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                             )
-                        },
-                        supportingContent = { Text("Author") },
-                        leadingContent = { IconPerson() },
-                    )
-                    DashboardSectionDivider()
-                    ListItem(
-                        headlineContent = {
-                            Text(timeHeadline, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        },
-                        supportingContent = timeSubtext?.let {
-                            { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                        },
-                        leadingContent = { IconSchedule() },
-                    )
-                    if (commit.body.isNotBlank()) {
+                        }
                         DashboardSectionDivider()
-                        Text(
-                            commit.body,
-                            modifier = Modifier.padding(Spacing.lg),
-                            style = MaterialTheme.typography.bodyMedium,
+                        ListItem(
+                            headlineContent = {
+                                Text(
+                                    commit.author.ifBlank { "Unknown author" },
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
+                            supportingContent = { Text("Author") },
+                            leadingContent = { IconPerson(Modifier.clearAndSetSemantics {}) },
                         )
+                        DashboardSectionDivider()
+                        ListItem(
+                            headlineContent = {
+                                Text(timeHeadline, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            },
+                            supportingContent =
+                                timeSubtext?.let {
+                                    { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                                },
+                            leadingContent = { IconSchedule(Modifier.clearAndSetSemantics {}) },
+                        )
+                        if (commit.body.isNotBlank()) {
+                            DashboardSectionDivider()
+                            Text(
+                                commit.body,
+                                modifier = Modifier.padding(Spacing.lg),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
                     }
-                }
-                Button(
-                    onClick = { ExternalIntents.openUrl(context, gitHostUrl) },
-                    modifier = Modifier.fillMaxWidth()
-                        .padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.lg),
-                ) {
-                    IconGlobe()
-                    Text("View on git host", modifier = Modifier.padding(start = Spacing.sm))
+                    Button(
+                        onClick = { ExternalIntents.openUrl(context, gitHostUrl) },
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.lg),
+                    ) {
+                        IconGlobe(Modifier.clearAndSetSemantics {})
+                        Text("View on git host", modifier = Modifier.padding(start = Spacing.sm))
+                    }
                 }
             }
         }

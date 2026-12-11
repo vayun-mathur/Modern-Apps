@@ -1,8 +1,7 @@
 package com.vayunmathur.madeveloper.data
 
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.network.NetworkClient
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import com.vayunmathur.madeveloper.domain.CatalogApp
 import com.vayunmathur.madeveloper.domain.GitCommit
 import com.vayunmathur.madeveloper.domain.GitFile
@@ -13,10 +12,19 @@ import com.vayunmathur.madeveloper.domain.GitRepo
 import com.vayunmathur.madeveloper.domain.RepoDetail
 import com.vayunmathur.madeveloper.domain.TestsStatus
 import com.vayunmathur.madeveloper.domain.TreeEntry
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.IOException
 import java.net.URLEncoder
+import java.util.concurrent.ConcurrentHashMap
 
 /** A parsed payload plus provenance: [stale] means it came from the last-good disk cache. */
-data class LastGoodResult<T>(val value: T, val stale: Boolean, val fetchedAtMillis: Long?)
+data class LastGoodResult<T>(
+    val value: T,
+    val stale: Boolean,
+    val fetchedAtMillis: Long?,
+)
 
 /** Cached home payloads read from the local last-good disk store without network I/O. */
 data class CachedHomeData(
@@ -43,43 +51,80 @@ class GitHostRepository(
     // exercise it. The in-memory tree/file caches below stay as-is.
     private val lastGood: LastGoodStore? = null,
 ) {
-    private var treeCache: Map<String, List<TreeEntry>> = emptyMap()
-    private var fileCache: Map<String, GitFile> = emptyMap()
+    private val treeCache = ConcurrentHashMap<String, List<TreeEntry>>()
+    private val fileCache = ConcurrentHashMap<String, GitFile>()
 
     /**
      * Fetch [url] live, persisting the raw JSON under [key]; on any failure
      * serve the persisted last-good instead. Rethrows when no last-good
      * exists, so first-run outages still surface as errors.
      */
-    private suspend fun <T> fetchLastGood(key: String, url: String, parse: (String) -> T): LastGoodResult<T> {
-        return try {
+    private suspend fun <T> fetchLastGood(
+        key: String,
+        url: String,
+        parse: (String) -> T,
+    ): LastGoodResult<T> =
+        try {
             val text = fetchText(url)
-            val parsed = withContext(Dispatchers.IO) { parse(text) }
-            val now = System.currentTimeMillis()
-            lastGood?.write(key, text, now)
-            LastGoodResult(parsed, stale = false, fetchedAtMillis = now)
-        } catch (e: kotlinx.coroutines.CancellationException) {
+            withContext(Dispatchers.IO) {
+                val parsed = parse(text)
+                val now = System.currentTimeMillis()
+                lastGood?.write(key, text, now)
+                LastGoodResult(parsed, stale = false, fetchedAtMillis = now)
+            }
+        } catch (e: CancellationException) {
             throw e
-        } catch (e: Exception) {
-            val cached = lastGood?.read(key) ?: throw e
-            LastGoodResult(withContext(Dispatchers.IO) { parse(cached.text) }, stale = true, fetchedAtMillis = cached.fetchedAtMillis)
+        } catch (e: IOException) {
+            fallbackLastGood(key, parse, e)
+        } catch (e: IllegalArgumentException) {
+            fallbackLastGood(key, parse, e)
         }
-    }
+
+    private suspend fun <T> fallbackLastGood(
+        key: String,
+        parse: (String) -> T,
+        cause: Exception,
+    ): LastGoodResult<T> =
+        withContext(Dispatchers.IO) {
+            val cached = lastGood?.read(key) ?: throw cause
+            try {
+                runCatching { Log.status(TAG, "Serving cached '$key' after live fetch failure: ${cause.message}") }
+                LastGoodResult(parse(cached.text), stale = true, fetchedAtMillis = cached.fetchedAtMillis)
+            } catch (parseError: IllegalArgumentException) {
+                runCatching { Log.error(TAG, "Cached '$key' payload was corrupt", parseError) }
+                throw cause
+            }
+        }
 
     /** Reads any previously persisted home payloads from [lastGood] without hitting the network. */
-    suspend fun cachedHome(): CachedHomeData? = withContext(Dispatchers.IO) {
-        val store = lastGood ?: return@withContext null
-        val repos = store.read("repos")?.let { runCatching { GitParsers.parseRepos(it.text) }.getOrNull() }
-        val tests = store.read("tests")?.let { runCatching { GitParsers.parseTests(it.text) }.getOrNull() }
-        val issues = store.read("issues")?.let { runCatching { GitParsers.parseIssues(it.text) }.getOrNull() }
-        val prs = store.read("prs")?.let { runCatching { GitParsers.parsePrs(it.text) }.getOrNull() }
-        if (repos == null && tests == null && issues == null && prs == null) return@withContext null
-        CachedHomeData(
-            repos = repos.orEmpty(),
-            tests = tests,
-            issues = issues.orEmpty(),
-            prs = prs.orEmpty(),
-        )
+    suspend fun cachedHome(): CachedHomeData? =
+        withContext(Dispatchers.IO) {
+            val store = lastGood ?: return@withContext null
+            val repos = parseCached(store, "repos", GitParsers::parseRepos)
+            val tests = parseCached(store, "tests", GitParsers::parseTests)
+            val issues = parseCached(store, "issues", GitParsers::parseIssues)
+            val prs = parseCached(store, "prs", GitParsers::parsePrs)
+            if (listOf(repos, tests, issues, prs).all { it == null }) return@withContext null
+            CachedHomeData(
+                repos = repos.orEmpty(),
+                tests = tests,
+                issues = issues.orEmpty(),
+                prs = prs.orEmpty(),
+            )
+        }
+
+    private fun <T> parseCached(
+        store: LastGoodStore,
+        key: String,
+        parse: (String) -> T,
+    ): T? {
+        val entry = store.read(key) ?: return null
+        return try {
+            parse(entry.text)
+        } catch (e: IllegalArgumentException) {
+            runCatching { Log.status(TAG, "Ignoring malformed cached '$key'", e) }
+            null
+        }
     }
 
     /** Repositories from `GET /api/repos`. */
@@ -90,17 +135,25 @@ class GitHostRepository(
         fetchLastGood("repos", "$GIT_HOST/api/repos", GitParsers::parseRepos)
 
     /** Branches and recent commits from `GET /api/repos/<repo>`. */
-    suspend fun repo(name: String): RepoDetail = withContext(Dispatchers.IO) {
-        GitParsers.parseRepoDetail(fetchText("$GIT_HOST/api/repos/${enc(name)}"))
-    }
+    suspend fun repo(name: String): RepoDetail =
+        withContext(Dispatchers.IO) {
+            GitParsers.parseRepoDetail(fetchText("$GIT_HOST/api/repos/${enc(name)}"))
+        }
 
     /** One page of commits; [after] is the previous page's last sha. */
-    suspend fun commits(name: String, branch: String, limit: Int, after: String?): List<GitCommit> {
-        val query = buildString {
-            append("?branch=").append(enc(branch)).append("&limit=").append(limit)
-            if (!after.isNullOrBlank()) append("&after=").append(enc(after))
-        }
-        return withContext(Dispatchers.IO) { GitParsers.parseCommits(fetchText("$GIT_HOST/api/repos/${enc(name)}/commits$query")) }
+    suspend fun commits(
+        name: String,
+        branch: String,
+        limit: Int,
+        after: String?,
+    ): List<GitCommit> {
+        val query =
+            buildString {
+                append("?branch=").append(enc(branch)).append("&limit=").append(limit)
+                if (!after.isNullOrBlank()) append("&after=").append(enc(after))
+            }
+        val url = "$GIT_HOST/api/repos/${enc(name)}/commits$query"
+        return withContext(Dispatchers.IO) { GitParsers.parseCommits(fetchText(url)) }
     }
 
     /** CI status from `/tests.json`. */
@@ -128,28 +181,37 @@ class GitHostRepository(
     suspend fun catalog(): List<CatalogApp> = catalogResult().value
 
     /** Catalog with last-good provenance, for the stale indicator. */
-    suspend fun catalogResult(): LastGoodResult<List<CatalogApp>> = fetchLastGood(
-        "catalog",
-        "$FDROID_BASE/index-v2.json",
-    ) { text -> GitParsers.parseFdroidIndex(text, FDROID_BASE) }
+    suspend fun catalogResult(): LastGoodResult<List<CatalogApp>> =
+        fetchLastGood(
+            "catalog",
+            "$FDROID_BASE/index-v2.json",
+        ) { text -> GitParsers.parseFdroidIndex(text, FDROID_BASE) }
 
     /** Tree of [path] in [repo] on [branch]; cached per repo+branch+path. */
-    suspend fun tree(repo: String, branch: String, path: String): List<TreeEntry> {
+    suspend fun tree(
+        repo: String,
+        branch: String,
+        path: String,
+    ): List<TreeEntry> {
         val key = "$repo:$branch:$path"
         treeCache[key]?.let { return it }
         val url = "$GIT_HOST/api/repos/${enc(repo)}/tree?branch=${enc(branch)}&path=${enc(path)}"
         val entries = withContext(Dispatchers.IO) { GitParsers.parseTree(fetchText(url), path) }
-        treeCache = treeCache + (key to entries)
+        treeCache[key] = entries
         return entries
     }
 
     /** File at [path] in [repo] on [branch]; cached per repo+branch+path. */
-    suspend fun file(repo: String, branch: String, path: String): GitFile {
+    suspend fun file(
+        repo: String,
+        branch: String,
+        path: String,
+    ): GitFile {
         val key = "$repo:$branch:$path"
         fileCache[key]?.let { return it }
         val url = "$GIT_HOST/api/repos/${enc(repo)}/file?branch=${enc(branch)}&path=${enc(path)}"
         val file = withContext(Dispatchers.IO) { GitParsers.parseFile(fetchText(url)) }
-        fileCache = fileCache + (key to file)
+        fileCache[key] = file
         return file
     }
 
@@ -157,6 +219,7 @@ class GitHostRepository(
 
     /** Hosts and endpoints this app talks to. */
     companion object {
+        private const val TAG = "GitHostRepository"
         const val GIT_HOST = "https://git.maproj.org"
         const val FDROID_BASE = "https://static.maproj.org/fdroid/repo"
         const val DEV_WS_URL = "wss://api.maproj.org/dev/ws"
@@ -171,7 +234,7 @@ class GitHostRepository(
 private suspend fun fetchViaNetwork(url: String): String {
     val headers = mapOf("Accept" to "application/json", "User-Agent" to "MADeveloper/1.0")
     val response = NetworkClient.performRequest(url, headers = headers)
-    if (!response.isSuccess) throw java.io.IOException("HTTP " + response.status + " for " + url)
+    if (!response.isSuccess) throw IOException("HTTP " + response.status + " for " + url)
     return response.body
 }
 

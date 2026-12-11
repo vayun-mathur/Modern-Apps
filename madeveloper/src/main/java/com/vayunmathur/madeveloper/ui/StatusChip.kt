@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.IconCheckCircle
@@ -19,26 +21,37 @@ import com.vayunmathur.madeveloper.domain.CiStatus
 
 /** Small pill showing a CI/install status in its semantic container colour. */
 @Composable
-fun StatusChip(label: String, status: CiStatus, modifier: Modifier = Modifier) {
+fun StatusChip(
+    label: String,
+    status: CiStatus,
+    modifier: Modifier = Modifier,
+) {
     val colors = MaterialTheme.colorScheme
-    val container = when (status) {
-        CiStatus.Passed -> colors.tertiaryContainer
-        CiStatus.Failed -> colors.errorContainer
-        CiStatus.Running -> colors.secondaryContainer
-        CiStatus.Unknown -> colors.surfaceContainerHigh
-    }
-    val content = when (status) {
-        CiStatus.Passed -> colors.onTertiaryContainer
-        CiStatus.Failed -> colors.onErrorContainer
-        CiStatus.Running -> colors.onSecondaryContainer
-        CiStatus.Unknown -> colors.onSurfaceVariant
-    }
-    Surface(modifier = modifier, shape = MaterialTheme.shapes.small, color = container, contentColor = content) {
+    val container =
+        when (status) {
+            CiStatus.Passed -> colors.tertiaryContainer
+            CiStatus.Failed -> colors.errorContainer
+            CiStatus.Running -> colors.secondaryContainer
+            CiStatus.Unknown -> colors.surfaceContainerHigh
+        }
+    val content =
+        when (status) {
+            CiStatus.Passed -> colors.onTertiaryContainer
+            CiStatus.Failed -> colors.onErrorContainer
+            CiStatus.Running -> colors.onSecondaryContainer
+            CiStatus.Unknown -> colors.onSurfaceVariant
+        }
+    Surface(
+        modifier = modifier.semantics(mergeDescendants = true) {},
+        shape = MaterialTheme.shapes.small,
+        color = container,
+        contentColor = content,
+    ) {
         Row(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val iconModifier = Modifier.size(14.dp)
+            val iconModifier = Modifier.size(14.dp).clearAndSetSemantics {}
             when (status) {
                 CiStatus.Passed -> IconCheckCircle(iconModifier, tint = content)
                 CiStatus.Failed -> IconWarning(iconModifier, tint = content)

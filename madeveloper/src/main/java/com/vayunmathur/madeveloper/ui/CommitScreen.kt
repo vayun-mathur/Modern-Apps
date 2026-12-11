@@ -11,10 +11,22 @@ import com.vayunmathur.madeveloper.platform.MaDevViewModel
  * inventing a diff view.
  */
 @Composable
-fun CommitScreen(repoName: String, sha: String, viewModel: MaDevViewModel, onBack: () -> Unit) {
-    LaunchedEffect(repoName) { viewModel.loadRepo(repoName) }
+fun CommitScreen(
+    repoName: String,
+    sha: String,
+    viewModel: MaDevViewModel,
+    branch: String = "",
+    onBack: () -> Unit,
+) {
+    val browser = viewModel.browser(repoName)
+    LaunchedEffect(repoName, branch, browser?.branch) {
+        viewModel.loadRepo(repoName)
+        if (browser != null && branch.isNotBlank() && browser.branch != branch) {
+            viewModel.selectBranch(repoName, branch)
+        }
+    }
     // The commit is identified by the route's sha alone; no VM selection state.
-    val commit = viewModel.browser(repoName)?.commits?.firstOrNull { it.sha == sha }
+    val commit = browser?.commits?.firstOrNull { it.sha == sha }
     val now = remember { System.currentTimeMillis() }
     CommitScreenContent(repoName = repoName, sha = sha, commit = commit, nowMillis = now, onBack = onBack)
 }

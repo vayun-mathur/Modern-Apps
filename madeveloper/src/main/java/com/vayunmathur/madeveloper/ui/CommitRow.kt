@@ -7,6 +7,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -19,7 +21,11 @@ import com.vayunmathur.madeveloper.domain.GitCommit
 
 /** One commit as a tappable list row: subject, author, relative time and short hash. */
 @Composable
-fun CommitRow(commit: GitCommit, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun CommitRow(
+    commit: GitCommit,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val now = remember { System.currentTimeMillis() }
     val relative = DevPresentation.relativeTimeLabel(commit.time, now)
     ListItem(
@@ -61,7 +67,7 @@ fun CommitRow(commit: GitCommit, onClick: () -> Unit, modifier: Modifier = Modif
                 }
             }
         },
-        trailingContent = { IconChevronRight() },
-        modifier = modifier.clickable(onClick = onClick).padding(horizontal = 4.dp),
+        trailingContent = { IconChevronRight(Modifier.clearAndSetSemantics {}) },
+        modifier = modifier.clickable(role = Role.Button, onClick = onClick).padding(horizontal = 4.dp),
     )
 }

@@ -389,6 +389,17 @@ class MaDevViewModelTest {
         assertNull(store.token())
         assertNull(store.pairingCode())
     }
+
+    @Test fun pairingStoreRecoversFromCorruptedPreferenceTypes() {
+        app.getSharedPreferences("dev_push", android.content.Context.MODE_PRIVATE)
+            .edit()
+            .putInt("token", 42)
+            .putString("pairing_code", "123456")
+            .commit()
+        val store = PairingStore(app)
+        assertNull(store.token(), "corrupted token type must recover as unregistered")
+        assertNull(store.pairingCode(), "corrupted prefs must be cleared together")
+    }
 }
 
 /** The back stack is saved through the Route serializer; every destination must round-trip. */

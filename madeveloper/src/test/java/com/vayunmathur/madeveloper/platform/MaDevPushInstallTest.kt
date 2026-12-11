@@ -243,6 +243,21 @@ class MaDevPushInstallTest {
         harness.scope.cancel()
     }
 
+    @Test fun pushedInstallRejectsNonHttpsUrl() {
+        val harness = Harness()
+        val viewModel = harness.viewModel(app)
+        viewModel.connectPush()
+        await("connected") { viewModel.state.connected }
+        val bytes = harness.apkBytes
+        harness.transport.incoming.tryEmit(
+            DevMessage.Install("com.example.http", 1L, "http://example.com/a.apk", sha256(bytes), bytes.size.toLong()),
+        )
+        Thread.sleep(200)
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+        assertTrue(viewModel.state.pending.isEmpty(), "non-HTTPS APK URL must be rejected")
+        harness.scope.cancel()
+    }
+
     @Test fun connectPushIsIdempotentWhenAlreadyRunning() {
         val harness = Harness()
         val viewModel = harness.viewModel(app)
