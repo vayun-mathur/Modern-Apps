@@ -45,9 +45,14 @@ internal suspend fun AppStoreViewModel.initializeStore() {
         installedRepo.refresh()
         hasLoadedLibraryFlow.value = true
         categoriesFlow.value = catalog.categories()
+        selectedCategoryFlow.value?.let { category ->
+            categoryAppsFlow.value = catalog.byCategory(category)
+        }
         loadOfflineRecents(enabled)
         if (AppSource.PLAYSTORE in enabled) isLoadingHomeFlow.value = true
         syncIfNeverSynced(enabled)
+        // Restore any active search query persisted across process death.
+        queryFlow.value.takeIf { it.isNotBlank() }?.let { setSearch(it) }
         // Let the eager StateFlow combine pipeline deliver the loaded local rows into
         // home.value before Route.Loading resolves to Route.Home.
         yield()
@@ -416,5 +421,25 @@ internal fun AppStoreViewModel.syncReportMessage(report: SyncReport, enabled: Se
         report.proprietaryCount == null && AppSource.PROPRIETARY in enabled ->
             context.getString(R.string.sync_failed_proprietary)
         else -> context.getString(R.string.sync_failed_modern_apps)
+    }
+}
+
+/** Drop what a source had already contributed to the screens. */
+internal fun AppStoreViewModel.forgetSourceImpl(source: AppSource) {
+    when (source) {
+        AppSource.PLAYSTORE -> {
+            playSectionsFlow.value = emptyList()
+            playFullClustersFlow.value = emptyMap()
+            playUpdatesFlow.value = emptyList()
+            playInstalledPackagesFlow.value = emptySet()
+        }
+        AppSource.ACCRESCENT -> {
+            accrescentAppsFlow.value = emptyList()
+            accrescentPackagesFlow.value = emptySet()
+            accrescentUpdatesFlow.value = emptyList()
+        }
+        // The offline sources have no in-memory rows of their own: browse, search and the
+        // update check all read the Room cache that purgeDisabled just emptied.
+        else -> Unit
     }
 }

@@ -6,9 +6,11 @@ import com.vayunmathur.appstore.platform.SourceFilter
 
 import android.app.Application
 import android.os.Looper
+import androidx.lifecycle.viewModelScope
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.cancel
 import com.vayunmathur.appstore.data.AppDatabase
 import com.vayunmathur.appstore.data.AppSource
 import com.vayunmathur.appstore.data.DefaultRepos
@@ -186,5 +188,32 @@ class AppStoreViewModelTest {
         assertTrue(vm.updatesUi.value.updates.isEmpty())
         assertFalse(vm.autoInstallUpdates.value)
         assertTrue(vm.enabledSources.value.isNotEmpty())
+    }
+
+    @Test
+    fun `search query, filters, and category survive process death via SavedStateHandle`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val handle = androidx.lifecycle.SavedStateHandle()
+        val first = AppStoreViewModel(context, db, savedStateHandle = handle)
+        try {
+            first.setSearch("notes")
+            first.setSearchFilter(SourceFilter.FDROID)
+            first.setLibraryFilter(SourceFilter.MODERN_APPS)
+            first.selectCategory("Tools")
+        } finally {
+            first.viewModelScope.cancel()
+        }
+
+        val restored = AppStoreViewModel(context, db, savedStateHandle = handle)
+        try {
+            assertEquals("notes", restored.queryFlow.value)
+            assertEquals(SourceFilter.FDROID, restored.searchFilterFlow.value)
+            assertEquals("Tools", restored.selectedCategoryFlow.value)
+            await("restored library filter") {
+                restored.library.value.filter == SourceFilter.MODERN_APPS
+            }
+        } finally {
+            restored.viewModelScope.cancel()
+        }
     }
 }

@@ -9,13 +9,14 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.IOException
 
 private val Context.settingsDataStore by preferencesDataStore(
@@ -70,12 +71,12 @@ class SettingsRepository(
         }
     }
 
-    suspend fun setAutoInstallUpdates(enabled: Boolean) {
+    suspend fun setAutoInstallUpdates(enabled: Boolean) = withContext(Dispatchers.IO) {
         context.settingsDataStore.edit { it[KEY_AUTO_INSTALL_UPDATES] = enabled }
     }
 
-    suspend fun setSourceEnabled(source: AppSource, enabled: Boolean) {
-        if (source !in AppSource.TOGGLEABLE) return
+    suspend fun setSourceEnabled(source: AppSource, enabled: Boolean) = withContext(Dispatchers.IO) {
+        if (source !in AppSource.TOGGLEABLE) return@withContext
         context.settingsDataStore.edit { prefs ->
             // Resolve against the effective set (fresh installs get DEFAULT_ENABLED),
             // then store the full disabled complement so the read path stays explicit

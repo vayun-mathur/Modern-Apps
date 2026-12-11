@@ -4,12 +4,14 @@ import com.vayunmathur.appstore.platform.TvStoreViewModel
 
 import android.app.Application
 import android.os.Looper
+import androidx.lifecycle.viewModelScope
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.appstore.data.AppDatabase
 import com.vayunmathur.appstore.data.AppSource
 import com.vayunmathur.appstore.data.UnifiedApp
+import kotlinx.coroutines.cancel
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -47,16 +49,19 @@ class TvHomeBranchesTest {
         // overwrites the flow: persist a known set first so that read
         // returns it instead of a previous test's persisted disabled set
         // (the settings DataStore outlives a single test in this JVM).
-        kotlinx.coroutines.runBlocking {
-            val settings = com.vayunmathur.appstore.data.SettingsRepository(
-                app, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO),
-            )
-            settings.setSourceEnabled(AppSource.PLAYSTORE, true)
-            settings.setSourceEnabled(AppSource.ACCRESCENT, true)
-            settings.setSourceEnabled(AppSource.MODERN_APPS, true)
-            settings.setSourceEnabled(AppSource.FDROID, false)
-            settings.setSourceEnabled(AppSource.IZZY, false)
-            settings.setSourceEnabled(AppSource.PROPRIETARY, false)
+        val setupScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO)
+        try {
+            kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) {
+                val settings = com.vayunmathur.appstore.data.SettingsRepository(app, setupScope)
+                settings.setSourceEnabled(AppSource.PLAYSTORE, true)
+                settings.setSourceEnabled(AppSource.ACCRESCENT, true)
+                settings.setSourceEnabled(AppSource.MODERN_APPS, true)
+                settings.setSourceEnabled(AppSource.FDROID, false)
+                settings.setSourceEnabled(AppSource.IZZY, false)
+                settings.setSourceEnabled(AppSource.PROPRIETARY, false)
+            }
+        } finally {
+            setupScope.cancel()
         }
         db = Room.inMemoryDatabaseBuilder(app, AppDatabase::class.java)
             .setDriver(BundledSQLiteDriver())
@@ -106,6 +111,7 @@ class TvHomeBranchesTest {
 
     @kotlin.test.AfterTest
     fun tearDown() {
+        if (::vm.isInitialized) vm.viewModelScope.cancel()
         com.vayunmathur.appstore.data.FDroidRepository.downloadOverride = null
     }
 

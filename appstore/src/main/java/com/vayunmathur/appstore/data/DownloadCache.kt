@@ -101,53 +101,53 @@ object DownloadCache {
         nowMs: Long = System.currentTimeMillis(),
         staleAfterMs: Long = STALE_AFTER_MS,
     ): Int {
-        var removed = 0
         val cutoff = nowMs - staleAfterMs
-        // Root staging APKs from a dead install attempt.
-        cacheDir.listFiles { file ->
+        return sweepStaleApks(cacheDir, cutoff) +
+            sweepPlayDownloads(File(cacheDir, "PlayDownloads"), cutoff) +
+            sweepWearStaging(File(cacheDir, "wear"), cutoff) +
+            sweepIndexWorkDir(File(cacheDir, "fdroid-index"), cutoff)
+    }
+
+    private fun sweepStaleApks(dir: File, cutoff: Long): Int =
+        dir.listFiles { file ->
             file.isFile && file.name.endsWith(".apk") && file.lastModified() < cutoff
-        }?.forEach { if (runCatching { it.delete() }.getOrDefault(false)) removed++ }
-        val playRoot = File(cacheDir, "PlayDownloads")
+        }?.count { runCatching { it.delete() }.getOrDefault(false) } ?: 0
+
+    private fun sweepPlayDownloads(playRoot: File, cutoff: Long): Int {
+        var removed = 0
         playRoot.listFiles { file -> file.isDirectory }?.forEach { pkgDir ->
-            pkgDir.listFiles { file -> file.isDirectory }?.forEach { versionDir ->
-                // A version dir is stale when nothing in it was touched recently:
-                // neither a finished split nor a .tmp still being resumed.
-                val fresh = versionDir.walkTopDown().any { it.lastModified() >= cutoff }
-                if (!fresh && runCatching { versionDir.deleteRecursively() }.getOrDefault(false)) {
-                    removed++
-                }
-            }
-            // A package dir left with no versions in it is just an empty shell.
+            removed += sweepPlayPackageDir(pkgDir, cutoff)
             if (pkgDir.listFiles()?.isEmpty() == true &&
                 runCatching { pkgDir.delete() }.getOrDefault(false)
             ) {
                 removed++
             }
         }
-        // Watch staging: WearSyncManager.stageApk downloads each watch-sent
-        // APK once into wear/<package>.apk (up to the 200 MB watch limit) and
-        // reuses it on a re-send, but nothing ever deletes it afterwards.
-        // Without this, every distinct package ever sent leaves a full APK
-        // behind forever — the same unbounded growth as #871, in the one
-        // staging dir the original sweep did not cover. Age-gated like the
-        // rest, so a re-send shortly after the first send still reuses it.
-        val wearRoot = File(cacheDir, "wear")
-        wearRoot.listFiles { file ->
-            file.isFile && file.name.endsWith(".apk") && file.lastModified() < cutoff
-        }?.forEach { if (runCatching { it.delete() }.getOrDefault(false)) removed++ }
+        return removed
+    }
+
+    private fun sweepPlayPackageDir(pkgDir: File, cutoff: Long): Int =
+        pkgDir.listFiles { file -> file.isDirectory }?.count { versionDir ->
+            val fresh = versionDir.walkTopDown().any { it.lastModified() >= cutoff }
+            !fresh && runCatching { versionDir.deleteRecursively() }.getOrDefault(false)
+        } ?: 0
+
+    private fun sweepWearStaging(wearRoot: File, cutoff: Long): Int {
+        var removed = sweepStaleApks(wearRoot, cutoff)
         if (wearRoot.isDirectory && wearRoot.listFiles()?.isEmpty() == true &&
             runCatching { wearRoot.delete() }.getOrDefault(false)
         ) {
             removed++
         }
-        // Index-sync work dirs are deleted in a finally on the normal path; a
-        // crash between mkdirs and the finally leaves them behind (tens of MB).
-        val indexRoot = File(cacheDir, "fdroid-index")
+        return removed
+    }
+
+    private fun sweepIndexWorkDir(indexRoot: File, cutoff: Long): Int =
         if (indexRoot.isDirectory && indexRoot.lastModified() < cutoff &&
             runCatching { indexRoot.deleteRecursively() }.getOrDefault(false)
         ) {
-            removed++
+            1
+        } else {
+            0
         }
-        return removed
-    }
 }

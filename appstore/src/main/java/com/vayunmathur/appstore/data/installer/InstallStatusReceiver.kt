@@ -83,14 +83,17 @@ class InstallStatusReceiver : BroadcastReceiver() {
         } ?: return
         userAction.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (isForeground(context)) {
-            try {
+            val started = try {
                 context.startActivity(userAction)
+                true
             } catch (expected: android.content.ActivityNotFoundException) {
                 Log.status(TAG, "Failed to start user action: ${expected.message}")
+                false
             } catch (expected: SecurityException) {
                 Log.status(TAG, "Failed to start user action: ${expected.message}")
+                false
             }
-            return
+            if (started) return
         }
         notifyConfirm(context, userAction, packageName)
     }

@@ -4,8 +4,10 @@ import androidx.core.net.toUri
 import com.vayunmathur.appstore.ui.tv.TvStoreRoute
 
 import android.app.Application
+import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.net.Uri
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.ui.ExternalIntents
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -598,11 +600,12 @@ class TvStoreViewModel(
             addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER)
             setPackage(packageName)
         }
-        val intent = if (leanbackIntent.resolveActivity(pm) != null) leanbackIntent
-            else runCatching { pm.getLaunchIntentForPackage(packageName) }.getOrNull() ?: return
-        runCatching {
-            context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        val intent = if (leanbackIntent.resolveActivity(pm) != null) {
+            leanbackIntent
+        } else {
+            runCatching { pm.getLaunchIntentForPackage(packageName) }.getOrNull() ?: return
         }
+        launchActivity(intent)
     }
 
     /** Open a link in the browser, e.g. an app's website or source code. */
@@ -612,28 +615,18 @@ class TvStoreViewModel(
         val uri = trimmed.toUri()
         val scheme = uri.scheme?.lowercase()
         if (scheme != "https" && scheme != "http") return
-        runCatching {
-            context.startActivity(
-                Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            )
-        }
+        launchActivity(Intent(Intent.ACTION_VIEW, uri))
     }
 
     /** Open the Play Store on an app's page, falling back to the web listing URL. */
     fun openInPlayStore(packageName: String) {
-        runCatching {
-            val market = Intent(
-                Intent.ACTION_VIEW, "market://details?id=$packageName".toUri()
-            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            if (market.resolveActivity(context.packageManager) != null) {
-                context.startActivity(market)
-                return
-            }
-            context.startActivity(
-                Intent(Intent.ACTION_VIEW, PlayStoreLinks.playStoreUrl(packageName).toUri())
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            )
+        val market = Intent(Intent.ACTION_VIEW, "market://details?id=$packageName".toUri())
+        if (market.resolveActivity(context.packageManager) != null &&
+            launchActivity(market, reportFailure = false)
+        ) {
+            return
         }
+        launchActivity(Intent(Intent.ACTION_VIEW, PlayStoreLinks.playStoreUrl(packageName).toUri()))
     }
 
     /**
@@ -641,15 +634,38 @@ class TvStoreViewModel(
      * uninstalls silently, and a missing uninstaller surfaces once via AppMessages.
      */
     fun uninstallApp(packageName: String) {
-        val started = runCatching {
-            context.startActivity(
-                Intent(Intent.ACTION_DELETE, "package:$packageName".toUri())
-                    .putExtra(Intent.EXTRA_RETURN_RESULT, true)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        launchActivity(
+            intent = Intent(Intent.ACTION_DELETE, "package:$packageName".toUri())
+                .putExtra(Intent.EXTRA_RETURN_RESULT, true),
+            failureMessage = context.getString(R.string.uninstaller_unavailable),
+        )
+    }
+
+    private fun launchActivity(
+        intent: Intent,
+        failureMessage: String? = null,
+        reportFailure: Boolean = true,
+    ): Boolean = if (reportFailure) {
+        try {
+            ExternalIntents.launch(context, intent, failureMessage)
+        } catch (expected: SecurityException) {
+            Log.status(TV_TAG, "Refused to launch ${intent.action}: ${expected.message}")
+            AppMessages.show(
+                failureMessage ?: context.getString(com.vayunmathur.library.ui.R.string.no_app_found),
             )
+            false
+        }
+    } else {
+        try {
+            context.startActivity(Intent(intent).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             true
-        }.getOrDefault(false)
-        if (!started) AppMessages.show(context.getString(R.string.uninstaller_unavailable))
+        } catch (expected: ActivityNotFoundException) {
+            Log.dev(TV_TAG, "No handler for ${intent.action}: ${expected.message}")
+            false
+        } catch (expected: SecurityException) {
+            Log.status(TV_TAG, "Refused to launch ${intent.action}: ${expected.message}")
+            false
+        }
     }
 
     /** Clear a failed install's stage so the detail screen offers install again. */
@@ -661,6 +677,7 @@ class TvStoreViewModel(
     }
 
     internal companion object {
+        private const val TV_TAG = "TvStoreViewModel"
         /** Two grid rows per home section: the phone's rows become dense grids, not walls. */
         const val ROW_LIMIT = 6
         const val CLUSTER_LIMIT = 4

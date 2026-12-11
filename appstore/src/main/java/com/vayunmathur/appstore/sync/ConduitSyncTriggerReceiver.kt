@@ -13,9 +13,11 @@ import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.appstore.WearSyncProtocol
 import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
 import com.vayunmathur.library.wearlink.conduit.ConduitSync
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -73,10 +75,13 @@ class ConduitSyncTriggerReceiver : BroadcastReceiver() {
                     withTimeoutOrNull(SYNC_TIMEOUT_MS) {
                         pushCachedCatalog(appContext)
                     }
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (expected: Exception) {
                     Log.status(TAG, "conduit sync trigger failed: ${expected.message}")
                 } finally {
                     pending.finish()
+                    scope.cancel()
                 }
             }
         }
@@ -105,6 +110,7 @@ class ConduitSyncTriggerReceiver : BroadcastReceiver() {
         }.map { it.toUnifiedApp() }.distinctBy { it.packageName }
     }
 
+    /** Holds logging tag and timeout constants for scheduled conduit push sync. */
     companion object {
         private const val TAG = "ConduitSyncTrigger"
         internal const val SYNC_TIMEOUT_MS = 8_000L

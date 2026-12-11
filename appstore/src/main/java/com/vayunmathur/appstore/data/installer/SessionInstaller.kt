@@ -109,7 +109,7 @@ class SessionInstaller(
 
             try {
                 writeFiles(session, files)
-                commitSession(session, sessionId, packageName)
+                commitSession(session, sessionId)
             } catch (expected: java.io.IOException) {
                 Log.error(TAG, "Write/commit failed for $packageName: ${expected.message}", expected)
                 abandonQuietly(session)
@@ -231,7 +231,6 @@ class SessionInstaller(
     private fun commitSession(
         session: PackageInstaller.Session,
         sessionId: Int,
-        packageName: String,
     ) {
         val intent = Intent(context, InstallStatusReceiver::class.java).apply {
             action = InstallStatusReceiver.ACTION_INSTALL_STATUS

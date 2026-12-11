@@ -7,12 +7,13 @@ import com.vayunmathur.appstore.data.toUnifiedApp
 import android.app.ActivityManager
 import android.app.Application
 import android.content.Context
-import android.content.Intent
 import android.graphics.drawable.Drawable
-import android.net.Uri
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.CreationExtras
 import com.vayunmathur.appstore.data.AppDatabase
 import com.vayunmathur.appstore.data.AppSource
 import com.vayunmathur.appstore.data.DefaultRepos
@@ -71,6 +72,7 @@ class AppStoreViewModel(
     // fail deterministically; production uses the defaults.
     playOverride: PlayRepository? = null,
     accrescentOverride: AccrescentRepository? = null,
+    internal val savedStateHandle: SavedStateHandle = SavedStateHandle(),
 ) : ViewModel(), HomeActions, SearchActions, AppDetailActions, UpdatesActions, LibraryActions {
 
     internal val catalog = CatalogRepository(context, db, viewModelScope)
@@ -138,14 +140,17 @@ class AppStoreViewModel(
     internal val accrescentPackagesFlow = MutableStateFlow<Set<String>>(emptySet())
 
     internal val categoriesFlow = MutableStateFlow<List<String>>(emptyList())
-    internal val selectedCategoryFlow = MutableStateFlow<String?>(null)
+    internal val selectedCategoryFlow =
+        MutableStateFlow(savedStateHandle.get<String>(KEY_SELECTED_CATEGORY))
     internal val categoryAppsFlow = MutableStateFlow<List<UnifiedApp>>(emptyList())
     /** Loaded Browse content for the section the Browse route names; see loadBrowse. */
     internal val browseContentFlow = MutableStateFlow(BrowseUiState())
 
-    internal val queryFlow = MutableStateFlow("")
+    internal val queryFlow =
+        MutableStateFlow(savedStateHandle.get<String>(KEY_SEARCH_QUERY).orEmpty())
     internal val searchResultsFlow = MutableStateFlow<List<UnifiedApp>>(emptyList())
-    internal val searchFilterFlow = MutableStateFlow(SourceFilter.ALL)
+    internal val searchFilterFlow =
+        MutableStateFlow(savedStateHandle.get<String>(KEY_SEARCH_FILTER).toSourceFilter())
     internal val isSearchingFlow = MutableStateFlow(false)
     internal val hasSearchedFlow = MutableStateFlow(false)
     /** Play's half of the last search failed (e.g. 429, issue #797); shown above the list. */
@@ -159,7 +164,8 @@ class AppStoreViewModel(
     internal val playUpdatesFlow = MutableStateFlow<List<UnifiedApp>>(emptyList())
     internal val accrescentUpdatesFlow = MutableStateFlow<List<UnifiedApp>>(emptyList())
 
-    private val libraryFilterFlow = MutableStateFlow(SourceFilter.ALL)
+    private val libraryFilterFlow =
+        MutableStateFlow(savedStateHandle.get<String>(KEY_LIBRARY_FILTER).toSourceFilter())
 
     internal val hasLoadedFlow = MutableStateFlow(false)
 
@@ -505,6 +511,7 @@ class AppStoreViewModel(
 
     override fun selectCategory(category: String?) {
         selectedCategoryFlow.value = category
+        savedStateHandle[KEY_SELECTED_CATEGORY] = category
         viewModelScope.launch {
             categoryAppsFlow.value = if (category == null) emptyList() else catalog.byCategory(category)
         }
@@ -530,30 +537,10 @@ class AppStoreViewModel(
             // compute from stale enabledSources.value and purge a just-enabled source.
             val next = settings.readEnabledSources()
             catalog.purgeDisabled(next)
-            if (!enabled) forgetSource(source)
+            if (!enabled) forgetSourceImpl(source)
             categoriesFlow.value = catalog.categories()
             loadHome(next)
             loadAccrescent(next)
-        }
-    }
-
-    /** Drop what a source had already contributed to the screens. */
-    private fun forgetSource(source: AppSource) {
-        when (source) {
-            AppSource.PLAYSTORE -> {
-                playSectionsFlow.value = emptyList()
-                playFullClustersFlow.value = emptyMap()
-                playUpdatesFlow.value = emptyList()
-                playInstalledPackagesFlow.value = emptySet()
-            }
-            AppSource.ACCRESCENT -> {
-                accrescentAppsFlow.value = emptyList()
-                accrescentPackagesFlow.value = emptySet()
-                accrescentUpdatesFlow.value = emptyList()
-            }
-            // The offline sources have no in-memory rows of their own: browse, search and the
-            // update check all read the Room cache that purgeDisabled just emptied.
-            else -> Unit
         }
     }
 
@@ -564,6 +551,7 @@ class AppStoreViewModel(
 
     override fun setSearchFilter(filter: SourceFilter) {
         searchFilterFlow.value = filter
+        savedStateHandle[KEY_SEARCH_FILTER] = filter.name
     }
 
     // --- Detail -----------------------------------------------------------------------
@@ -654,30 +642,8 @@ class AppStoreViewModel(
 
     override fun setLibraryFilter(filter: SourceFilter) {
         libraryFilterFlow.value = filter
+        savedStateHandle[KEY_LIBRARY_FILTER] = filter.name
     }
-
-    // --- Helpers --------------------------------------------------------------------------
-
-    internal fun startActivity(intent: Intent): Boolean = try {
-        context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        true
-    } catch (_: android.content.ActivityNotFoundException) {
-        false
-    } catch (_: SecurityException) {
-        false
-    }
-
-    internal fun String.toUri(): Uri = Uri.parse(this)
-
-    /** An installed package as a listing, for the library screen. */
-    private fun InstalledInfo.toUnifiedApp(source: AppSource) = UnifiedApp(
-        packageName = packageName,
-        source = source,
-        name = name,
-        versionName = versionName,
-        versionCode = versionCode,
-        lastUpdated = lastUpdateTime,
-    )
 
     private data class RowChrome(
         val installed: List<InstalledInfo> = emptyList(),
@@ -721,11 +687,30 @@ class AppStoreViewModel(
          * How many times in a row an update may fail for the same reason before the rest
          * of the run is abandoned. Three is enough to tell a bad app from a bad afternoon.
          */
-    internal const val REPEATED_FAILURE_LIMIT = 3
+        internal const val REPEATED_FAILURE_LIMIT = 3
+
+        internal const val KEY_SELECTED_CATEGORY = "selected_category"
+        internal const val KEY_SEARCH_QUERY = "search_query"
+        internal const val KEY_SEARCH_FILTER = "search_filter"
+        internal const val KEY_LIBRARY_FILTER = "library_filter"
     }
 }
 
-/** Factory creating AppStoreViewModel with its context and database. */
+/** Parses a persisted [SourceFilter] name, falling back to [SourceFilter.ALL] if invalid. */
+private fun String?.toSourceFilter(): SourceFilter =
+    this?.let { runCatching { SourceFilter.valueOf(it) }.getOrNull() } ?: SourceFilter.ALL
+
+/** An installed package as a listing, for the library screen. */
+private fun InstalledInfo.toUnifiedApp(source: AppSource) = UnifiedApp(
+    packageName = packageName,
+    source = source,
+    name = name,
+    versionName = versionName,
+    versionCode = versionCode,
+    lastUpdated = lastUpdateTime,
+)
+
+/** Factory creating AppStoreViewModel with its context, database, and SavedStateHandle. */
 class AppStoreViewModelFactory(
     private val context: Context,
     private val db: AppDatabase,
@@ -733,4 +718,12 @@ class AppStoreViewModelFactory(
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T =
         AppStoreViewModel(context.applicationContext as Application, db) as T
+
+    @Suppress("UNCHECKED_CAST")
+    override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T =
+        AppStoreViewModel(
+            context = context.applicationContext as Application,
+            db = db,
+            savedStateHandle = extras.createSavedStateHandle(),
+        ) as T
 }

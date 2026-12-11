@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +35,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -67,6 +69,7 @@ internal fun AppDetailHeader(state: AppDetailUiState) {
                 fontWeight = FontWeight.Bold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { heading() },
             )
             app.author?.let {
                 Text(
@@ -183,7 +186,7 @@ private const val PORTRAIT_SCREENSHOT_RATIO = 9f / 16f
 @Composable
 internal fun AppDetailDescription(app: UnifiedApp) {
     if (app.summary.isBlank() && app.description.isBlank()) return
-    var expanded by remember(app.packageName) { mutableStateOf(false) }
+    var expanded by rememberSaveable(app.packageName) { mutableStateOf(false) }
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -230,6 +233,7 @@ internal fun AppDetailWhatsNew(app: UnifiedApp) {
             stringResource(R.string.detail_whats_new),
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.semantics { heading() },
         )
         app.updatedOn?.let {
             Text(

@@ -41,6 +41,7 @@ data class UnarchiveRequest(
     val unarchiveId: Int,
     val allUsers: Boolean,
 ) {
+    /** Holds API-35 unarchive action/extra constants and pure parsing/provenance helpers. */
     companion object {
         /** `Intent.ACTION_UNARCHIVE_PACKAGE` (API 35+), pinned as a literal. */
         const val ACTION_UNARCHIVE_PACKAGE: String = "android.intent.action.UNARCHIVE_PACKAGE"

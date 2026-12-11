@@ -128,8 +128,9 @@ class AccrescentRepository(
             ensureAllListingsLoaded()
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
+        } catch (expected: Exception) {
             // Fail soft: return whatever listings are already cached.
+            Log.status(TAG, "allListings interrupted: ${expected.message}")
         }
         return listingsCache.values.sortedBy { it.name.lowercase() }
     }

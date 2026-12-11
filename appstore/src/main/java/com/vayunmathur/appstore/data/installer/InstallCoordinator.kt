@@ -291,7 +291,13 @@ class InstallCoordinator(
                 }
 
                 stage(app.packageName, InstallStage.Verifying)
-                sessionInstaller.installSplits(app.packageName, files, requirement, files.sumOf { it.length() }, unarchiveId)
+                sessionInstaller.installSplits(
+                    app.packageName,
+                    files,
+                    requirement,
+                    files.sumOf { it.length() },
+                    unarchiveId,
+                )
             } finally {
                 DownloadCache.deleteStagedApks(context.cacheDir, app.packageName)
             }

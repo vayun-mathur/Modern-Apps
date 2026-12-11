@@ -3,6 +3,7 @@ package com.vayunmathur.appstore.data
 import android.content.Context
 import android.util.JsonReader
 import android.util.JsonToken
+import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -63,8 +64,9 @@ object IzzyReproducibleBuilds {
                 parseInto(file, keys)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
-            } catch (_: Exception) {
+            } catch (expected: Exception) {
                 // One builder's log failing must not veto the other's verdicts.
+                Log.status("IzzyReproducibleBuilds", "Verification feed $url failed: ${expected.message}")
             } finally {
                 file.delete()
             }

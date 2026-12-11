@@ -90,4 +90,23 @@ class ExternalLinksTest {
         assertNull(ExternalLinks.parseExternalPackage("https://example.com/some/page"))
         assertNull(ExternalLinks.parseExternalPackage(null))
     }
+
+    @Test
+    fun `spoofed host or wrong market host resolves nothing`() {
+        assertNull(
+            ExternalLinks.parseExternalPackage("https://evil.com/play.google.com/store/apps/details?id=com.example.app"),
+        )
+        assertNull(
+            ExternalLinks.parseExternalPackage("https://evil.com/f-droid.org/packages/com.example.app/"),
+        )
+        assertNull(
+            ExternalLinks.parseExternalPackage("https://evil.com/accrescent.app/app/com.example.app"),
+        )
+        assertNull(
+            ExternalLinks.parseExternalPackage("market://search?id=com.example.app"),
+        )
+        assertNull(
+            ExternalLinks.parseExternalPackage("javascript:play.google.com?id=com.example.app"),
+        )
+    }
 }

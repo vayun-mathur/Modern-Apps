@@ -15,6 +15,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,7 +68,7 @@ fun ScreenshotViewerScreen(
         return
     }
     val pagerState = rememberPagerState(initialPage = initialIndex.coerceIn(urls.indices)) { urls.size }
-    var chromeVisible by remember { mutableStateOf(true) }
+    var chromeVisible by rememberSaveable { mutableStateOf(true) }
     val closeLabel = stringResource(UiR.string.close)
 
     AppScaffold(topBar = {}) { padding ->

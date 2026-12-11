@@ -173,7 +173,11 @@ open class AnonymousAuthRepository(
                 conn.outputStream.use { it.write(bodyBytes) }
                 val status = conn.responseCode
                 val body = try {
-                    val stream = if (status >= HTTP_ERROR_MIN) conn.errorStream ?: conn.inputStream else conn.inputStream
+                    val stream = if (status >= HTTP_ERROR_MIN) {
+                        conn.errorStream ?: conn.inputStream
+                    } else {
+                        conn.inputStream
+                    }
                     stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
                 } catch (_: java.io.IOException) {
                     ""

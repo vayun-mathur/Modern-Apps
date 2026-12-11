@@ -18,6 +18,7 @@ import kotlinx.coroutines.launch
 
 internal fun AppStoreViewModel.setSearchImpl(query: String) {
     queryFlow.value = query
+    savedStateHandle[AppStoreViewModel.KEY_SEARCH_QUERY] = query
     searchJob?.cancel()
     if (query.isBlank()) {
         searchResultsFlow.value = emptyList()

@@ -16,6 +16,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -103,7 +108,11 @@ internal fun AppInstallActions(
                             IconArchive()
                         }
                     }
-                    OutlinedButton(onClick = onUninstall) { IconDelete() }
+                    val uninstallLabel = stringResource(R.string.uninstall)
+                    OutlinedButton(
+                        onClick = onUninstall,
+                        modifier = Modifier.semantics { contentDescription = uninstallLabel },
+                    ) { IconDelete() }
                 }
 
                 else -> Button(
@@ -164,6 +173,7 @@ internal fun AppWearSection(
                 stringResource(R.string.wear_title),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.semantics { heading() },
             )
             when {
                 state.wearIneligibleReason != null -> Text(
@@ -184,6 +194,7 @@ internal fun AppWearSection(
                             else -> stringResource(R.string.wear_not_sent)
                         },
                         style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
                     when (state.wearState) {
                         PhoneWearState.ON_WATCH -> FilledTonalButton(
@@ -226,22 +237,26 @@ internal fun AppTrustCard(
                 stringResource(profile.title),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.semantics { heading() },
             )
             when (verification) {
                 is VerificationResult.Rejected -> Text(
                     stringResource(R.string.detail_install_blocked, verification.reason),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
                 is VerificationResult.Verified -> Text(
                     stringResource(R.string.detail_checked_on_install, verification.detail),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
                 is VerificationResult.Unverified -> Text(
                     stringResource(R.string.detail_installed_unverified, verification.reason),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
                 null -> {}
             }

@@ -80,7 +80,6 @@ class TvDetailBranchesW5Test {
                         app = app(),
                         installedInfo = InstalledInfo("com.example.tvdetail", "TV Detail App", "1.0", 2L),
                     ),
-                    onUninstall = { uninstalled = it },
                     onOpenUninstallDialog = { pushed = true },
                 )
             }

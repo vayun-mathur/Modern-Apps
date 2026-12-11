@@ -7,6 +7,7 @@ import android.util.JsonReader
 import android.util.JsonToken
 import com.vayunmathur.appstore.data.security.ApkCertificates
 import com.vayunmathur.appstore.data.security.SignedJarIndex
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.network.NetworkClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -182,15 +183,21 @@ object FDroidRepository {
             try {
                 val app = parsePackageV2(r, pkg, repoBase, source, isReproducible)
                 if (app != null) result.add(app)
-            } catch (_: Exception) {
+            } catch (expected: Exception) {
+                Log.status(TAG, "Skipping malformed v2 package $pkg: ${expected.message}")
                 try {
                     r.skipValue()
-                } catch (_: Exception) {
+                } catch (skipError: java.io.IOException) {
+                    Log.dev(TAG, "Failed to skip malformed v2 package $pkg", skipError)
+                } catch (skipError: IllegalStateException) {
+                    Log.dev(TAG, "Failed to skip malformed v2 package $pkg", skipError)
                 }
             }
         }
         r.endObject()
     }
+
+    private const val TAG = "FDroidRepository"
 
     private const val PACKAGES_KEY = "packages"
     private const val CONNECT_TIMEOUT_MS = 30000
@@ -448,10 +455,14 @@ object FDroidRepository {
             reader.nextName() // version key
             try {
                 readOneVersionV2(reader, b)
-            } catch (_: Exception) {
+            } catch (expected: Exception) {
+                Log.dev(TAG, "Skipping malformed v2 version entry: ${expected.message}")
                 try {
                     reader.endObject()
-                } catch (_: Exception) {
+                } catch (recoverError: java.io.IOException) {
+                    Log.dev(TAG, "Failed to close malformed v2 version entry", recoverError)
+                } catch (recoverError: IllegalStateException) {
+                    Log.dev(TAG, "Failed to close malformed v2 version entry", recoverError)
                 }
             }
         }

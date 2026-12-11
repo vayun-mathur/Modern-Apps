@@ -2,10 +2,11 @@ package com.vayunmathur.appstore.data.play
 
 import com.aurora.gplayapi.data.models.PlayResponse
 import com.aurora.gplayapi.network.IHttpClient
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.network.RetryAfter
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import com.vayunmathur.library.network.RetryAfter
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -313,11 +314,13 @@ class PlayHttpClient : IHttpClient {
     private fun closeQuietly(conn: HttpURLConnection) {
         try {
             conn.inputStream?.close()
-        } catch (_: IOException) {
+        } catch (expected: IOException) {
+            Log.dev("PlayHttpClient", "Failed to close input stream", expected)
         }
         try {
             conn.errorStream?.close()
-        } catch (_: IOException) {
+        } catch (expected: IOException) {
+            Log.dev("PlayHttpClient", "Failed to close error stream", expected)
         }
         conn.disconnect()
     }
@@ -412,7 +415,8 @@ class PlayHttpClient : IHttpClient {
         } catch (_: IllegalStateException) {
             try {
                 conn.setChunkedStreamingMode(0)
-            } catch (_: IllegalStateException) {
+            } catch (expected: IllegalStateException) {
+                Log.dev("PlayHttpClient", "Streaming mode already configured", expected)
             }
         }
         // A write failure propagates to the caller as-is.

@@ -1,31 +1,14 @@
 package com.vayunmathur.appstore
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.res.stringResource
-import com.vayunmathur.library.ui.IconDownload
-import com.vayunmathur.library.ui.IconHome
-import com.vayunmathur.library.ui.IconPackage
-import com.vayunmathur.library.ui.IconProvider
-import com.vayunmathur.library.ui.IconSearch
-import com.vayunmathur.library.ui.RouteTab
-import com.vayunmathur.library.ui.TabbedPagerScaffold
-import com.vayunmathur.library.util.MainNavigation
-import com.vayunmathur.library.util.MorphPage
-import com.vayunmathur.library.util.NavBackStack
-import com.vayunmathur.library.util.NavKey
-import com.vayunmathur.library.util.SiblingPage
-import com.vayunmathur.library.util.rememberNavBackStack
-import kotlinx.serialization.Serializable
-import com.vayunmathur.appstore.ui.AppRoot
-import com.vayunmathur.appstore.platform.refreshInstalled
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Bundle
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vayunmathur.appstore.data.AppStoreDatabaseRepository
@@ -34,9 +17,11 @@ import com.vayunmathur.appstore.data.UpdateCheckWorker
 import com.vayunmathur.appstore.platform.AppStoreViewModel
 import com.vayunmathur.appstore.platform.AppStoreViewModelFactory
 import com.vayunmathur.appstore.platform.FormFactor
+import com.vayunmathur.appstore.ui.AppRoot
 import com.vayunmathur.appstore.ui.WearMainActivity
-import com.vayunmathur.library.image.fetchers.HttpImageFetcher
 import com.vayunmathur.library.image.ImageLoader
+import com.vayunmathur.library.image.fetchers.HttpImageFetcher
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.MaActivity
@@ -59,7 +44,11 @@ class MainActivity : MaActivity() {
         routedToWear = FormFactor.isWatch(this)
         super.onCreate(savedInstanceState)
         if (routedToWear) {
-            startActivity(Intent(this, WearMainActivity::class.java))
+            try {
+                startActivity(Intent(this, WearMainActivity::class.java))
+            } catch (expected: ActivityNotFoundException) {
+                Log.error("MainActivity", "Failed to launch WearMainActivity", expected)
+            }
             finish()
         }
     }
@@ -83,7 +72,9 @@ class MainActivity : MaActivity() {
         // pipeline; the fetch function is built here from NetworkClient so no
         // library-to-library edge is needed (#884).
         ImageLoader.setDefault(
-            ImageLoader.Builder(this).remote { data, _ -> HttpImageFetcher.fetch(data, NetworkClient::getBytes) }.build(),
+            ImageLoader.Builder(this)
+                .remote { data, _ -> HttpImageFetcher.fetch(data, NetworkClient::getBytes) }
+                .build(),
         )
 
         val repository = AppStoreDatabaseRepository.get(this)

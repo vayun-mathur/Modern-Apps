@@ -57,8 +57,9 @@ object RestrictedPackages {
         prefs(context).edit { putStringSet(KEY_LEARNED, learned(context) + packageName) }
     }
 
-    private fun learned(context: Context): Set<String> =
+    private fun learned(context: Context): Set<String> = runCatching {
         prefs(context).getStringSet(KEY_LEARNED, emptySet()).orEmpty()
+    }.getOrDefault(emptySet())
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

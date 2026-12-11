@@ -45,6 +45,12 @@ import kotlinx.serialization.encodeToString
 object WearLinkBridge {
     private const val TAG = "WearLinkBridge"
     internal const val REQUEST_NOTIFICATION_TAG = "wear-request"
+    private val UNSAFE_PACKAGE_CHARS = charArrayOf('/', '\\', '\u0000')
+
+    private fun isSafePackageName(packageName: String): Boolean =
+        packageName.isNotBlank() &&
+            !packageName.contains("..") &&
+            packageName.indexOfAny(UNSAFE_PACKAGE_CHARS) < 0
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -87,12 +93,7 @@ object WearLinkBridge {
 
             override fun onStreamOpen(path: String, header: StreamHeader): StreamSink? {
                 val packageName = WearSyncProtocol.packageFromChannelPath(path) ?: return null
-                if (packageName.isBlank() ||
-                    packageName.contains('/') ||
-                    packageName.contains('\\') ||
-                    packageName.contains("..") ||
-                    packageName.contains('\u0000')
-                ) {
+                if (!isSafePackageName(packageName)) {
                     return null
                 }
                 val store = WearStore.get(context)

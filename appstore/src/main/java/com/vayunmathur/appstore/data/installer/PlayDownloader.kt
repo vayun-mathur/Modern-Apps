@@ -40,10 +40,12 @@ class PlayDownloader(
         internal fun resumesPartial(responseCode: Int, existingBytes: Long): Boolean =
             existingBytes > 0 && responseCode == HTTP_PARTIAL
 
+        private val UNSAFE_FILE_CHARS = charArrayOf('/', '\\', '\u0000')
+
         /** Rejects server-supplied filenames that could escape the download directory. */
         internal fun safeFileName(name: String): String? {
             if (name.isBlank() || name == "." || name == "..") return null
-            if (name.contains('/') || name.contains('\\') || name.contains("..") || name.contains('\u0000')) {
+            if (name.contains("..") || name.indexOfAny(UNSAFE_FILE_CHARS) >= 0) {
                 return null
             }
             return name
@@ -94,12 +96,9 @@ class PlayDownloader(
                     )
                 }
 
-                if (result.isFailure) {
-                    val cause = result.exceptionOrNull() ?: java.io.IOException("Download failed for $fileName")
+                val file = result.getOrElse { cause ->
                     return Result.failure(cause)
                 }
-
-                val file = result.getOrNull()!!
                 localFiles.add(file)
                 totalDownloaded += file.length()
             }
@@ -140,24 +139,36 @@ class PlayDownloader(
         gFile: PlayFile,
         destFile: File,
         tmpFile: File,
-        progressCallback: (Long) -> Unit
+        progressCallback: (Long) -> Unit,
     ): Result<File> {
         val urlString = gFile.url.takeIf { it.isNotBlank() }
             ?: return Result.failure(java.io.IOException("Empty URL for ${gFile.name}"))
+        val existing = prepareTmpOffset(tmpFile, gFile.size)
+        val conn = buildDownloadConnection(urlString, existing)
+        val validationError = validateDownloadResponse(conn, tmpFile, existing)
+        if (validationError != null) return validationError
+        val append = resumesPartial(conn.responseCode, existing)
+        return readAndPromote(conn, gFile, destFile, tmpFile, append, existing, progressCallback)
+    }
+
+    private fun prepareTmpOffset(tmpFile: File, declaredSize: Long): Long {
         // A stale .tmp at or beyond the declared size would trigger HTTP 416 on a Range
         // request; discard it so the download starts cleanly.
-        var existing = if (tmpFile.exists()) tmpFile.length() else 0L
-        if (existing > 0 && gFile.size > 0 && existing >= gFile.size) {
+        val existing = if (tmpFile.exists()) tmpFile.length() else 0L
+        if (existing > 0 && declaredSize > 0 && existing >= declaredSize) {
             tmpFile.delete()
-            existing = 0L
+            return 0L
         }
+        return existing
+    }
 
+    private fun buildDownloadConnection(urlString: String, existing: Long): HttpURLConnection {
         val rawConn = URL(urlString).openConnection()
         val sslSocketFactory = NetworkClient.defaultSslSocketFactory
         if (sslSocketFactory != null && rawConn is HttpsURLConnection) {
             rawConn.sslSocketFactory = sslSocketFactory
         }
-        val conn = (rawConn as HttpURLConnection).apply {
+        return (rawConn as HttpURLConnection).apply {
             connectTimeout = CONNECT_TIMEOUT_MS
             readTimeout = READ_TIMEOUT_MS
             instanceFollowRedirects = true
@@ -166,7 +177,13 @@ class PlayDownloader(
                 setRequestProperty("Range", "bytes=$existing-")
             }
         }
+    }
 
+    private fun validateDownloadResponse(
+        conn: HttpURLConnection,
+        tmpFile: File,
+        existing: Long,
+    ): Result<File>? {
         val code = openConnection(conn) ?: return Result.failure(java.io.IOException("No response"))
         if (code == HTTP_RANGE_NOT_SATISFIABLE) {
             tmpFile.delete()
@@ -177,12 +194,10 @@ class PlayDownloader(
             conn.disconnect()
             return expiredOrFailed(code)
         }
-
         // Resume only on a real partial response whose Content-Range starts at our offset.
         // A server (or CDN) that ignores Range answers 200 with the whole body; appending
         // that (or a mismatched byte range) to .tmp corrupts the file.
-        val append = resumesPartial(code, existing)
-        if (append) {
+        if (resumesPartial(code, existing)) {
             val rangeHeader = conn.getHeaderField("Content-Range")
             if (rangeHeader != null && !rangeHeader.startsWith("bytes $existing-")) {
                 tmpFile.delete()
@@ -190,14 +205,25 @@ class PlayDownloader(
                 return Result.failure(java.io.IOException("Unexpected Content-Range: $rangeHeader"))
             }
         }
+        return null
+    }
 
+    private fun readAndPromote(
+        conn: HttpURLConnection,
+        gFile: PlayFile,
+        destFile: File,
+        tmpFile: File,
+        append: Boolean,
+        existing: Long,
+        progressCallback: (Long) -> Unit,
+    ): Result<File> {
         val input = openInput(conn)
             ?: return Result.failure(java.io.IOException("Empty body"))
         return try {
             streamToTmp(input, tmpFile, if (append) existing else 0L, progressCallback)
             if (gFile.size > 0 && tmpFile.length() != gFile.size) {
                 throw java.io.IOException(
-                    "${destFile.name} downloaded ${tmpFile.length()} bytes, expected ${gFile.size}"
+                    "${destFile.name} downloaded ${tmpFile.length()} bytes, expected ${gFile.size}",
                 )
             }
             promoteTmp(tmpFile, destFile)

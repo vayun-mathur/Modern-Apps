@@ -92,6 +92,7 @@ class UnarchiveReceiver : BroadcastReceiver() {
                 restore(appContext, request)
             } finally {
                 pending.finish()
+                scope.cancel()
             }
         }
     }
@@ -214,6 +215,7 @@ class UnarchiveStatusReceiver : BroadcastReceiver() {
         Log.status(TAG, "Archive status for $pkg: $status")
     }
 
+    /** Holds broadcast action and extra constants for unarchive status callbacks. */
     companion object {
         const val ACTION_UNARCHIVE_STATUS = "com.vayunmathur.appstore.UNARCHIVE_STATUS"
         const val EXTRA_PACKAGE_NAME = "com.vayunmathur.appstore.extra.UNARCHIVE_PACKAGE"

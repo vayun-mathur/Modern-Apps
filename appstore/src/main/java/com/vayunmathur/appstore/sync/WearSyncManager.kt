@@ -73,10 +73,13 @@ class WearSyncManager internal constructor(
 ) {
     private val appContext = context.applicationContext
 
+    /** Holds singleton access, timeout constants, and the default APK downloader. */
     companion object {
         private const val TAG = "WearSyncManager"
         private const val CONNECT_TIMEOUT_MS = 30_000
         private const val READ_TIMEOUT_MS = 120_000
+        private const val HTTP_OK_MIN = 200
+        private const val HTTP_OK_MAX = 299
 
         @Volatile
         private var instance: WearSyncManager? = null
@@ -102,7 +105,7 @@ class WearSyncManager internal constructor(
             }
             try {
                 val code = conn.responseCode
-                if (code !in 200..299) throw IOException("the server returned HTTP $code")
+                if (code !in HTTP_OK_MIN..HTTP_OK_MAX) throw IOException("the server returned HTTP $code")
                 conn.inputStream.use { input ->
                     target.outputStream().use { input.copyTo(it) }
                 }
@@ -316,25 +319,7 @@ class WearSyncManager internal constructor(
         scope.launch(Dispatchers.IO) {
             try {
                 val file = stageApk(app)
-                val offer = ApkOffer(
-                    packageName = app.packageName,
-                    name = app.name,
-                    versionCode = app.versionCode,
-                    sizeBytes = file.length(),
-                    sha256 = ApkHash.sha256Hex(file),
-                )
-                val offered = node.sendMessage(
-                    WearSyncProtocol.OFFER_PATH,
-                    WearSyncProtocol.json.encodeToString(offer).encodeToByteArray(),
-                )
-                if (!offered) throw IOException("watch is not connected")
-                val streamed = node.sendStream(
-                    WearSyncProtocol.apkChannelPath(app.packageName),
-                    FileStreamSource(file, offer.sha256),
-                )
-                if (!streamed || !node.isConnected) {
-                    throw IOException("APK transfer failed")
-                }
+                offerAndStream(app, file)
                 applyEvent(app.packageName, PhoneWearEvent.SendFinished(true))
                 node.sendMessage(WearSyncProtocol.REQUEST_STATE_PATH, byteArrayOf())
             } catch (e: CancellationException) {
@@ -347,6 +332,28 @@ class WearSyncManager internal constructor(
                     expected.message ?: "could not send to the watch",
                 )
             }
+        }
+    }
+
+    private suspend fun offerAndStream(app: UnifiedApp, file: File) {
+        val offer = ApkOffer(
+            packageName = app.packageName,
+            name = app.name,
+            versionCode = app.versionCode,
+            sizeBytes = file.length(),
+            sha256 = ApkHash.sha256Hex(file),
+        )
+        val offered = node.sendMessage(
+            WearSyncProtocol.OFFER_PATH,
+            WearSyncProtocol.json.encodeToString(offer).encodeToByteArray(),
+        )
+        if (!offered) throw IOException("watch is not connected")
+        val streamed = node.sendStream(
+            WearSyncProtocol.apkChannelPath(app.packageName),
+            FileStreamSource(file, offer.sha256),
+        )
+        if (!streamed || !node.isConnected) {
+            throw IOException("APK transfer failed")
         }
     }
 
@@ -375,37 +382,8 @@ class WearSyncManager internal constructor(
         val apkUrl = app.apkUrl ?: throw IOException("this source published no downloadable APK")
         val dir = File(appContext.cacheDir, "wear").apply { mkdirs() }
         val target = File(dir, "${app.packageName}.apk")
-        val fresh = app.apkSha256 != null &&
-            target.isFile &&
-            target.length() > 0L &&
-            (app.sizeBytes <= 0L || target.length() == app.sizeBytes) &&
-            ApkHash.sha256Hex(target).equals(app.apkSha256, ignoreCase = true)
-        if (!fresh) {
-            val tmp = File(dir, "${app.packageName}.apk.tmp")
-            try {
-                tmp.delete()
-                downloader(apkUrl, tmp)
-                if (!tmp.isFile || tmp.length() <= 0L) {
-                    throw IOException("downloaded APK is empty")
-                }
-                if (app.sizeBytes > 0L && tmp.length() != app.sizeBytes) {
-                    throw IOException("downloaded ${tmp.length()} bytes, expected ${app.sizeBytes}")
-                }
-                if (tmp.length() > WearSyncProtocol.MAX_APK_BYTES) {
-                    throw IOException("downloaded APK is too large for the watch")
-                }
-                if (app.apkSha256 != null &&
-                    !ApkHash.sha256Hex(tmp).equals(app.apkSha256, ignoreCase = true)
-                ) {
-                    throw IOException("downloaded APK does not match the catalog hash")
-                }
-                if (!moveIntoPlace(tmp, target)) {
-                    throw IOException("could not stage downloaded APK")
-                }
-            } catch (expected: Exception) {
-                tmp.delete()
-                throw expected
-            }
+        if (!isFreshCachedApk(app, target)) {
+            downloadAndStageTmp(app, apkUrl, dir, target)
         }
         val requirement = urlInstallRequirement(
             app = app,
@@ -418,6 +396,48 @@ class WearSyncManager internal constructor(
             throw SecurityException(verification.reason)
         }
         target
+    }
+
+    private fun isFreshCachedApk(app: UnifiedApp, target: File): Boolean {
+        val expectedHash = app.apkSha256 ?: return false
+        if (!target.isFile || target.length() <= 0L) return false
+        if (app.sizeBytes > 0L && target.length() != app.sizeBytes) return false
+        return ApkHash.sha256Hex(target).equals(expectedHash, ignoreCase = true)
+    }
+
+    private fun downloadAndStageTmp(
+        app: UnifiedApp,
+        apkUrl: String,
+        dir: File,
+        target: File,
+    ) {
+        val tmp = File(dir, "${app.packageName}.apk.tmp")
+        try {
+            tmp.delete()
+            downloader(apkUrl, tmp)
+            validateDownloadedTmp(app, tmp)
+            if (!moveIntoPlace(tmp, target)) {
+                throw IOException("could not stage downloaded APK")
+            }
+        } catch (expected: Exception) {
+            tmp.delete()
+            throw expected
+        }
+    }
+
+    private fun validateDownloadedTmp(app: UnifiedApp, tmp: File) {
+        val error = when {
+            !tmp.isFile || tmp.length() <= 0L -> "downloaded APK is empty"
+            app.sizeBytes > 0L && tmp.length() != app.sizeBytes ->
+                "downloaded ${tmp.length()} bytes, expected ${app.sizeBytes}"
+            tmp.length() > WearSyncProtocol.MAX_APK_BYTES ->
+                "downloaded APK is too large for the watch"
+            app.apkSha256 != null &&
+                !ApkHash.sha256Hex(tmp).equals(app.apkSha256, ignoreCase = true) ->
+                "downloaded APK does not match the catalog hash"
+            else -> null
+        }
+        if (error != null) throw IOException(error)
     }
 
     private fun moveIntoPlace(tmp: File, target: File): Boolean {

@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -44,6 +45,8 @@ class InstalledAppsRepository(private val context: Context) {
         val userApps = try {
             installedApplications(pm)
                 .filter { (it.flags and ApplicationInfo.FLAG_SYSTEM) == 0 }
+        } catch (e: CancellationException) {
+            throw e
         } catch (_: Exception) {
             emptyList<ApplicationInfo>()
         }
@@ -61,6 +64,8 @@ class InstalledAppsRepository(private val context: Context) {
         _icons.value = userApps.mapNotNull { ai ->
             try {
                 ai.packageName to pm.getApplicationIcon(ai.packageName)
+            } catch (e: CancellationException) {
+                throw e
             } catch (_: Exception) {
                 null
             }
@@ -150,5 +155,11 @@ class InstalledAppsRepository(private val context: Context) {
 
     /** Archived records split the version code across major/minor fields. */
     private fun android.content.pm.ArchivedPackageInfo.longVersionCodeCompat(): Long =
-        (versionCodeMajor.toLong() shl 32) or (versionCode.toLong() and 0xFFFF_FFFFL)
+        (versionCodeMajor.toLong() shl VERSION_CODE_MAJOR_SHIFT) or
+            (versionCode.toLong() and VERSION_CODE_MINOR_MASK)
+
+    private companion object {
+        const val VERSION_CODE_MAJOR_SHIFT = 32
+        const val VERSION_CODE_MINOR_MASK = 0xFFFF_FFFFL
+    }
 }

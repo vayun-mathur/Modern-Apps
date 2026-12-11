@@ -1,12 +1,10 @@
 package com.vayunmathur.appstore.ui
-import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.unit.dp
-import com.vayunmathur.library.ui.Card
-import com.vayunmathur.library.ui.CardDefaults
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -17,7 +15,10 @@ import java.util.Locale
 /** A labelled value in the facts grid on the detail page. */
 @Composable
 fun StatCell(label: String, value: String, modifier: Modifier = Modifier) {
-    Column(modifier, horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+    Column(
+        modifier = modifier.semantics(mergeDescendants = true) {},
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         Text(
             value,
             style = MaterialTheme.typography.titleSmall,
@@ -38,7 +39,6 @@ fun StatCell(label: String, value: String, modifier: Modifier = Modifier) {
         )
     }
 }
-
 
 /** "12 MB", "980 kB" — SI units, because that is what stores quote. */
 fun formatSize(bytes: Long): String = when {

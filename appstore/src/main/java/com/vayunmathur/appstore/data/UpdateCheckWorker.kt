@@ -354,8 +354,9 @@ class UpdateCheckWorker(
             setForeground(installingForegroundInfo(apps.size))
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
+        } catch (expected: Exception) {
             // Foreground promotion can be denied on background-restricted devices; proceed anyway.
+            Log.status(TAG, "Foreground promotion denied: ${expected.message}")
         }
         val installer = InstallCoordinator(
             context = context,
@@ -371,7 +372,8 @@ class UpdateCheckWorker(
                 installer.install(app)
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
+            } catch (expected: Exception) {
+                Log.status(TAG, "Auto-install failed for ${app.packageName}: ${expected.message}", expected)
                 null
             }
             if (outcome?.started == true) installed++
@@ -511,9 +513,10 @@ class UpdateCheckWorker(
          * Read by the settings status row alongside the foreground check time,
          * so "last checked" reflects reality whichever path ran most recently.
          */
-        fun lastCheckTimeMs(context: Context): Long =
+        fun lastCheckTimeMs(context: Context): Long = runCatching {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                 .getLong(KEY_LAST_CHECK, 0L)
+        }.getOrDefault(0L)
 
         /**
          * State of the unique periodic work, or null when nothing is enqueued.
