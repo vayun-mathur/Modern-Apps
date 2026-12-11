@@ -82,4 +82,23 @@ class LevelDataTest {
         assertNull(pack.colorScheme)
         assertEquals(listOf(level), pack.copy(name = "q").levels)
     }
+
+    @Test
+    fun packFromJsonSkipsMalformedLevelsAndHandlesBrokenJsonWithoutCrashing() {
+        val broken = packFromJson("{not-json")
+        assertEquals("", broken.name)
+        assertTrue(broken.levels.isEmpty())
+
+        val partial =
+            packFromJson(
+                """
+                {"name":"Partial","levels":[
+                  {"id":"missing_exit","w":6,"h":6,"c":2,"b":[]},
+                  {"id":"ok","w":6,"h":6,"e":{"x":6,"y":2},"c":2,"b":[{"x":0,"y":3,"w":2,"h":1}]}
+                ]}
+                """.trimIndent(),
+            )
+        assertEquals("Partial", partial.name)
+        assertEquals(listOf("ok"), partial.levels.map { it.id })
+    }
 }

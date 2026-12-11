@@ -165,51 +165,83 @@ class UnblockJamViewModelOverlapTest {
      * another block can step into a cell that slide sweeps through (but not into its
      * destination); null when no level stages it.
      */
-    private fun findSweptClash(): SweptClash? {
-        for ((levelIndex, level) in LevelPack.packs[0].levels.withIndex()) {
-            for (a in level.blocks.indices) {
-                val block = level.blocks[a]
-                if (block.fixed) continue
-                val horizontal = block.dimension.width > block.dimension.height
-                if (!horizontal && block.dimension.height <= block.dimension.width) continue
-                for (dist in listOf(-3, -2, 2, 3)) {
-                    val destination = block.copy(
-                        position = Coord(
-                            block.position.x + if (horizontal) dist else 0,
-                            block.position.y + if (horizontal) 0 else dist,
-                        ),
-                    )
-                    if (!isMoveValid(destination, level.blocks - block, level.dimension)) continue
-                    val swept = (1 until kotlin.math.abs(dist)).map { s ->
-                        val offset = if (dist > 0) s else -s
-                        block.copy(
-                            position = Coord(
-                                block.position.x + if (horizontal) offset else 0,
-                                block.position.y + if (horizontal) 0 else offset,
-                            ),
-                        )
-                    }
-                    for (b in level.blocks.indices) {
-                        if (b == a) continue
-                        for ((dx, dy) in directions) {
-                            val stepped = step(level, b, dx, dy) ?: continue
-                            val movedBlock = stepped.level.blocks[b]
-                            if (swept.any { overlaps(movedBlock, it) } && !overlaps(movedBlock, destination)) {
-                                val reportedBlocks = level.blocks.toMutableList()
-                                reportedBlocks[a] = destination
-                                return SweptClash(
-                                    levelIndex,
-                                    stepped,
-                                    level.copy(blocks = reportedBlocks, lastMovedBlockIndex = a),
-                                )
-                            }
-                        }
-                    }
-                }
+    private fun findSweptClash(): SweptClash? =
+        LevelPack.packs[0].levels.withIndex().firstNotNullOfOrNull { (levelIndex, level) ->
+            level.blocks.indices.firstNotNullOfOrNull { blockIndex ->
+                sweptClashForBlock(level, levelIndex, blockIndex)
             }
         }
-        return null
+
+    private fun sweptClashForBlock(
+        level: LevelData,
+        levelIndex: Int,
+        blockIndex: Int,
+    ): SweptClash? {
+        val block = level.blocks[blockIndex]
+        val nonSquare = block.dimension.width != block.dimension.height
+        if (block.fixed || !nonSquare) return null
+        val horizontal = block.dimension.width > block.dimension.height
+        return listOf(-3, -2, 2, 3).firstNotNullOfOrNull { dist ->
+            sweptClashAtDistance(level, levelIndex, blockIndex, horizontal, dist)
+        }
     }
+
+    private fun sweptClashAtDistance(
+        level: LevelData,
+        levelIndex: Int,
+        blockIndex: Int,
+        horizontal: Boolean,
+        dist: Int,
+    ): SweptClash? {
+        val block = level.blocks[blockIndex]
+        val destination = shiftedBlock(block, horizontal, dist)
+        if (!isMoveValid(destination, level.blocks - block, level.dimension)) return null
+        val swept =
+            (1 until kotlin.math.abs(dist)).map { stepIndex ->
+                shiftedBlock(block, horizontal, if (dist > 0) stepIndex else -stepIndex)
+            }
+        val intervening =
+            findInterveningStep(level, blockIndex, swept, destination) ?: return null
+        val reportedBlocks = level.blocks.toMutableList().also { it[blockIndex] = destination }
+        return SweptClash(
+            levelIndex,
+            intervening,
+            level.copy(blocks = reportedBlocks, lastMovedBlockIndex = blockIndex),
+        )
+    }
+
+    private fun shiftedBlock(
+        block: Block,
+        horizontal: Boolean,
+        offset: Int,
+    ): Block =
+        block.copy(
+            position =
+                Coord(
+                    block.position.x + if (horizontal) offset else 0,
+                    block.position.y + if (horizontal) 0 else offset,
+                ),
+        )
+
+    private fun findInterveningStep(
+        level: LevelData,
+        excludedIndex: Int,
+        swept: List<Block>,
+        destination: Block,
+    ): StepResult.Moved? =
+        level.blocks.indices
+            .filter { it != excludedIndex }
+            .firstNotNullOfOrNull { otherIndex ->
+                directions.firstNotNullOfOrNull { (dx, dy) ->
+                    val stepped = step(level, otherIndex, dx, dy)
+                    val movedBlock = stepped?.level?.blocks?.get(otherIndex)
+                    val blocksPath =
+                        movedBlock != null &&
+                            swept.any { overlaps(movedBlock, it) } &&
+                            !overlaps(movedBlock, destination)
+                    if (blocksPath) stepped else null
+                }
+            }
 
     @Test
     fun staleReportThroughACellTakenInTheMeantimeIsRefused() {

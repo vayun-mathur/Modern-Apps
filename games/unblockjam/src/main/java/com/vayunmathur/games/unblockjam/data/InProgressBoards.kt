@@ -2,7 +2,9 @@ package com.vayunmathur.games.unblockjam.data
 
 import android.content.Context
 import androidx.core.content.edit
+import com.vayunmathur.library.log.Log
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
 /**
@@ -20,8 +22,26 @@ class InProgressBoards(
 
     /** The saved board and undo history for [level], or null if there is none or it does not fit. */
     fun load(level: LevelData): SavedProgress? {
-        val raw = prefs.getString(level.id, null) ?: return null
-        val saved = runCatching { Json.decodeFromString<SavedBoard>(raw) }.getOrNull() ?: return null
+        val raw =
+            try {
+                prefs.getString(level.id, null)
+            } catch (e: ClassCastException) {
+                Log.error(TAG, "Corrupted preference type for board ${level.id}", e)
+                clear(level.id)
+                null
+            } ?: return null
+        val saved =
+            try {
+                Json.decodeFromString<SavedBoard>(raw)
+            } catch (e: SerializationException) {
+                Log.error(TAG, "Corrupted saved board JSON for ${level.id}", e)
+                clear(level.id)
+                null
+            } catch (e: IllegalArgumentException) {
+                Log.error(TAG, "Invalid saved board payload for ${level.id}", e)
+                clear(level.id)
+                null
+            } ?: return null
         val current = saved.current.applyTo(level) ?: return null
         val history = saved.history.map { it.applyTo(level) ?: return null }
         return SavedProgress(current, history)
@@ -48,6 +68,7 @@ class InProgressBoards(
     }
 
     private companion object {
+        const val TAG = "InProgressBoards"
         const val PREFS_NAME = "in_progress_boards"
         const val DAILY_PREFIX = "daily_"
     }
@@ -84,31 +105,45 @@ private fun LevelData.toStep() = SavedStep(blocks.map { listOf(it.position.x, it
  */
 private fun SavedStep.applyTo(level: LevelData): LevelData? {
     if (blocks.size != level.blocks.size || blocks.any { it.size != 2 }) return null
+    if (lastMoved != null && lastMoved !in level.blocks.indices) return null
     val moved =
         level.blocks.mapIndexed { i, block ->
             val (x, y) = blocks[i]
-            val offAxis =
-                if (block.dimension.width > block.dimension.height) {
-                    y != block.position.y
-                } else {
-                    x != block.position.x
-                }
-            val fixedMoved = block.fixed && Coord(x, y) != block.position
-            if (offAxis || fixedMoved) return null
-            block.copy(position = Coord(x, y))
+            val target = Coord(x, y)
+            if (!isLegalPositionFor(block, target)) return null
+            block.copy(position = target)
         }
-    val legal =
-        moved.indices.all { i ->
-            val block = moved[i]
-            val inside =
-                block.position.x >= 0 &&
-                    block.position.y >= 0 &&
-                    block.position.x + block.dimension.width <= level.dimension.width &&
-                    block.position.y + block.dimension.height <= level.dimension.height
-            inside && moved.indices.none { j -> j != i && overlaps(block, moved[j]) }
-        }
-    return if (legal) level.copy(blocks = moved, lastMovedBlockIndex = lastMoved) else null
+    return if (moved.allFitBoard(level.dimension)) {
+        level.copy(blocks = moved, lastMovedBlockIndex = lastMoved)
+    } else {
+        null
+    }
 }
+
+private fun isLegalPositionFor(
+    block: Block,
+    target: Coord,
+): Boolean {
+    val offAxis =
+        if (block.dimension.width > block.dimension.height) {
+            target.y != block.position.y
+        } else {
+            target.x != block.position.x
+        }
+    val fixedMoved = block.fixed && target != block.position
+    return !offAxis && !fixedMoved
+}
+
+private fun List<Block>.allFitBoard(dimension: Dimension): Boolean =
+    indices.all { i ->
+        val block = this[i]
+        val inside =
+            block.position.x >= 0 &&
+                block.position.y >= 0 &&
+                block.position.x + block.dimension.width <= dimension.width &&
+                block.position.y + block.dimension.height <= dimension.height
+        inside && indices.none { j -> j != i && overlaps(block, this[j]) }
+    }
 
 private fun overlaps(
     a: Block,

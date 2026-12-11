@@ -33,4 +33,11 @@
     <string name="restart_confirm_message">Your moves on this puzzle will be lost.</string>
     <!-- GameScreen: Shown after solving the last puzzle of a pack, returns to the pack list. Verb phrase -->
     <string name="back_to_packs">Back to packs</string>
+    <!-- LevelScreen: Accessibility state description for a puzzle solved in the optimal number of moves. Short phrase -->
+    <string name="cd_level_optimal">Solved in optimal moves</string>
+    <!-- GameScreen: Polite live-region announcement and status line when a puzzle is solved. %1$d = move count -->
+    <plurals name="puzzle_solved">
+        <item quantity="one">Puzzle solved in <xliff:g id="moves" example="1">%1$d</xliff:g> move</item>
+        <item quantity="other">Puzzle solved in <xliff:g id="moves" example="7">%1$d</xliff:g> moves</item>
+    </plurals>
 </resources>

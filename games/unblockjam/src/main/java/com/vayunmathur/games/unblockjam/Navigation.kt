@@ -10,19 +10,15 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -31,10 +27,15 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -48,26 +49,28 @@ import com.vayunmathur.games.unblockjam.platform.SettingsUiState
 import com.vayunmathur.games.unblockjam.platform.UnblockJamViewModel
 import com.vayunmathur.games.unblockjam.ui.UnblockJamTheme
 import com.vayunmathur.games.unblockjam.ui.components.GameBoard
+import com.vayunmathur.games.unblockjam.ui.components.LevelTile
+import com.vayunmathur.games.unblockjam.ui.components.PackCard
 import com.vayunmathur.library.ui.AchievementNotification
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
-import com.vayunmathur.library.ui.Card
-import com.vayunmathur.library.ui.CardDefaults
 import com.vayunmathur.library.ui.ConfirmDialog
 import com.vayunmathur.library.ui.DailyReminderSettingsSection
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.DetailScaffold
 import com.vayunmathur.library.ui.DynamicTheme
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.GameCenterScreen
-import com.vayunmathur.library.ui.IconCheck
-import com.vayunmathur.library.ui.IconStar
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.WindowWidthClass
+import com.vayunmathur.library.ui.currentWindowWidthClass
 import com.vayunmathur.library.ui.game.DailyChallengeCard
 import com.vayunmathur.library.ui.game.GameTopBarActions
 import com.vayunmathur.library.ui.game.LevelPickerBox
 import com.vayunmathur.library.ui.game.MovesBox
+import com.vayunmathur.library.ui.paneContentMargin
 import com.vayunmathur.library.ui.rememberPermissionRequest
 import com.vayunmathur.library.util.FullscreenPage
 import com.vayunmathur.library.util.GameHubComposeHook
@@ -83,6 +86,7 @@ fun Navigation(viewModel: UnblockJamViewModel) {
     val backStack = rememberNavBackStack<Route>(Route.PackSelector)
     backStack.OpenSettingsIfRequested(Route.Settings)
     val newAchievement by viewModel.achievementsManager.newAchievement.collectAsState()
+    val packs by viewModel.packs.collectAsState()
 
     GameHubComposeHook("unblockjam", viewModel.achievementsManager)
 
@@ -97,13 +101,13 @@ fun Navigation(viewModel: UnblockJamViewModel) {
                 )
             }
             entry<Route.LevelSelector> {
-                val pack = LevelPack.packs[it.packIndex]
+                val pack = packs.getOrNull(it.packIndex)
                 UnblockJamTheme(pack = pack) {
                     LevelPage(backStack, viewModel, it.packIndex)
                 }
             }
             entry<Route.Game>(metadata = FullscreenPage()) {
-                val pack = LevelPack.packs[it.packIndex]
+                val pack = packs.getOrNull(it.packIndex)
                 UnblockJamTheme(pack = pack) {
                     GamePage(backStack, viewModel, it.packIndex, it.levelIndex)
                 }
@@ -146,12 +150,28 @@ fun PackPage(
     onOpenGameCenter: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
+    val packs by viewModel.packs.collectAsState()
     val dailyCompleted by viewModel.dailyCompleted.collectAsState()
     val dailyDay by viewModel.dailyDay.collectAsState()
     val dailyStreak by viewModel.dailyStreak.collectAsState()
 
+    if (packs.isEmpty()) {
+        AppScaffold(
+            title = stringResource(R.string.pack_selector),
+            actions = {
+                GameTopBarActions(
+                    onOpenGameCenter = onOpenGameCenter,
+                    onOpenSettings = onOpenSettings,
+                )
+            },
+            isRefreshing = true,
+            refreshEnabled = false,
+        ) {}
+        return
+    }
+
     PackScreen(
-        packNames = LevelPack.packs.map { it.name },
+        packNames = packs.map { it.name },
         daily =
             DailyProgress(
                 day = dailyDay,
@@ -243,6 +263,14 @@ fun PackScreen(
     onOpenDaily: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
 ) {
+    val widthClass = currentWindowWidthClass()
+    val horizontalMargin = paneContentMargin()
+    val gridColumns =
+        when (widthClass) {
+            WindowWidthClass.Compact -> GridCells.Fixed(1)
+            WindowWidthClass.Medium -> GridCells.Adaptive(minSize = 260.dp)
+            WindowWidthClass.Expanded -> GridCells.Adaptive(minSize = 280.dp)
+        }
     AppScaffold(
         title = stringResource(R.string.pack_selector),
         actions = {
@@ -252,42 +280,27 @@ fun PackScreen(
             )
         },
     ) { paddingValues ->
-        LazyColumn(
-            Modifier.fillMaxSize(),
-            contentPadding = paddingValues + PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            daily?.let {
-                item {
-                    DailyChallengeCard(
-                        day = it.day,
-                        completed = it.completed,
-                        total = it.total,
-                        streak = it.streak,
-                        onOpen = onOpenDaily,
-                    )
-                }
-            }
-            itemsIndexed(packNames) { index, name ->
-                Card(
-                    onClick = { onOpenPack(index) },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surface),
-                ) {
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                    ) {
-                        Text(
-                            text = name,
-                            modifier = Modifier.align(Alignment.Center),
-                            style = MaterialTheme.typography.displayMedium,
-                            textAlign = TextAlign.Center,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
+        DesktopMaxWidthContainer(maxWidth = WIDE_GRID_MAX_WIDTH) {
+            LazyVerticalGrid(
+                columns = gridColumns,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = paddingValues + PaddingValues(horizontal = horizontalMargin, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                daily?.let {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        DailyChallengeCard(
+                            day = it.day,
+                            completed = it.completed,
+                            total = it.total,
+                            streak = it.streak,
+                            onOpen = onOpenDaily,
                         )
                     }
+                }
+                itemsIndexed(packNames) { index, name ->
+                    PackCard(name = name, onClick = { onOpenPack(index) })
                 }
             }
         }
@@ -332,9 +345,23 @@ fun LevelPage(
     viewModel: UnblockJamViewModel,
     packIndex: Int,
 ) {
+    val packs by viewModel.packs.collectAsState()
     val levelStats by viewModel.levelStats.collectAsState()
+    val pack = packs.getOrNull(packIndex)
+    if (pack == null) {
+        LaunchedEffect(packs.isNotEmpty(), packIndex) {
+            if (packs.isNotEmpty()) backStack.pop()
+        }
+        AppScaffold(
+            title = stringResource(R.string.level_selector),
+            onNavigateBack = { backStack.pop() },
+            isRefreshing = packs.isEmpty(),
+            refreshEnabled = false,
+        ) {}
+        return
+    }
     LevelScreen(
-        pack = LevelPack.packs[packIndex],
+        pack = pack,
         levelStats = levelStats,
         onOpenLevel = { backStack.add(Route.Game(packIndex, it)) },
         onNavigateBack = { backStack.pop() },
@@ -355,51 +382,32 @@ fun LevelScreen(
     title: String = stringResource(R.string.level_selector),
     onNavigateBack: (() -> Unit)? = null,
 ) {
+    val widthClass = currentWindowWidthClass()
+    val horizontalMargin = paneContentMargin()
+    val minCellWidth = if (widthClass == WindowWidthClass.Expanded) 112.dp else 96.dp
+    val optimalState = stringResource(R.string.cd_level_optimal)
+    val completedState = stringResource(UiR.string.game_completed)
     AppScaffold(
         title = title,
         onNavigateBack = onNavigateBack,
     ) { paddingValues ->
-        LazyVerticalGrid(
-            GridCells.Adaptive(96.dp),
-            Modifier.fillMaxSize(),
-            contentPadding = paddingValues + PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            itemsIndexed(pack.levels) { index, levelData ->
-                Card(
-                    onClick = { onOpenLevel(index) },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surface),
-                ) {
-                    Row(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 48.dp)
-                                .padding(horizontal = 8.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Spacer(Modifier.size(20.dp))
-                        Text(
-                            text = "${index + 1}",
-                            modifier = Modifier.weight(1f),
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        val levelStat = levelStats[levelData.id]
-                        Box(
-                            Modifier.size(20.dp),
-                            Alignment.Center,
-                        ) {
-                            when {
-                                levelStat == null -> return@Box
-                                levelStat.bestScore <= levelData.optimalMoves -> IconStar()
-                                else -> IconCheck()
-                            }
-                        }
-                    }
+        DesktopMaxWidthContainer(maxWidth = WIDE_GRID_MAX_WIDTH) {
+            LazyVerticalGrid(
+                GridCells.Adaptive(minCellWidth),
+                Modifier.fillMaxSize(),
+                contentPadding = paddingValues + PaddingValues(horizontal = horizontalMargin, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                itemsIndexed(pack.levels) { index, levelData ->
+                    LevelTile(
+                        number = index + 1,
+                        levelStat = levelStats[levelData.id],
+                        optimalMoves = levelData.optimalMoves,
+                        optimalState = optimalState,
+                        completedState = completedState,
+                        onClick = { onOpenLevel(index) },
+                    )
                 }
             }
         }
@@ -414,13 +422,14 @@ fun GamePage(
     packIndex: Int,
     levelIndex: Int,
 ) {
+    val packs by viewModel.packs.collectAsState()
     val uiState by viewModel.uiState.collectAsState()
     val packStats by viewModel.levelStats.collectAsState()
     val dailyStats by viewModel.dailyStats.collectAsState()
     val dailyPack by viewModel.dailyPack.collectAsState()
 
     val isDaily = packIndex == UnblockJamViewModel.DAILY_PACK_INDEX
-    val levels = if (isDaily) dailyPack?.levels else LevelPack.packs[packIndex].levels
+    val levels = if (isDaily) dailyPack?.levels else packs.getOrNull(packIndex)?.levels
     val levelStats = if (isDaily) dailyStats else packStats
 
     // Restoring straight onto a daily level can outrun pack generation.
@@ -432,20 +441,24 @@ fun GamePage(
 
     val startingLevelData = levels?.getOrNull(levelIndex)
     if (levels == null || startingLevelData == null) {
+        LaunchedEffect(isDaily, packs.isNotEmpty(), packIndex, levelIndex) {
+            if (!isDaily && packs.isNotEmpty()) backStack.pop()
+        }
         AppScaffold(
             title = {},
             onNavigateBack = { backStack.pop() },
-            isRefreshing = true,
+            isRefreshing = isDaily || packs.isEmpty(),
             refreshEnabled = false,
         ) {}
         return
     }
 
-    val isReady =
-        uiState.packIndex == packIndex &&
-            uiState.levelIndex == levelIndex &&
-            uiState.currentLevelData != null
-    val currentLevelData = if (isReady) uiState.currentLevelData!! else startingLevelData
+    val loadedLevelData =
+        uiState.currentLevelData?.takeIf {
+            uiState.packIndex == packIndex && uiState.levelIndex == levelIndex
+        }
+    val isReady = loadedLevelData != null
+    val currentLevelData = loadedLevelData ?: startingLevelData
     val currentLevelStats = levelStats[startingLevelData.id]
 
     // Everything except level navigation is the ViewModel's; that one is the back stack's.
@@ -493,7 +506,7 @@ fun GameScreen(
 ) {
     // Restart throws away every move on the puzzle, so it asks first, as Pipes does. The buttons
     // get actions whose onRestart opens the dialog; only confirming reaches the real one.
-    var confirmRestart by remember(state.levelData.id) { mutableStateOf(false) }
+    var confirmRestart by rememberSaveable(state.levelData.id) { mutableStateOf(false) }
     LaunchedEffect(state.isLevelWon, state.canUndo) {
         if (state.isLevelWon || !state.canUndo) {
             confirmRestart = false
@@ -530,17 +543,22 @@ fun GameScreen(
             modifier = Modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.background,
         ) {
-            BoxWithConstraints(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                        .padding(16.dp),
+            DesktopMaxWidthContainer(
+                modifier = Modifier.padding(innerPadding),
+                maxWidth = GAME_MAX_WIDTH,
+                contentAlignment = Alignment.Center,
             ) {
-                if (maxWidth > maxHeight) {
-                    LandscapeGameLayout(state, screenActions)
-                } else {
-                    PortraitGameLayout(state, screenActions)
+                BoxWithConstraints(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .padding(16.dp),
+                ) {
+                    if (maxWidth > maxHeight) {
+                        LandscapeGameLayout(state, screenActions)
+                    } else {
+                        PortraitGameLayout(state, screenActions)
+                    }
                 }
             }
         }
@@ -551,14 +569,14 @@ fun GameScreen(
 private fun GameInfoBoxes(
     state: GameUiState,
     actions: GameActions,
-    boxModifier: Modifier = Modifier,
+    modifier: Modifier = Modifier,
 ) {
     LevelPickerBox(
         levelIndex = state.levelIndex,
         maxLevelIndex = state.maxLevelIndex,
         isCompleted = state.isCompleted,
         onLevelChange = actions::onLevelChange,
-        modifier = boxModifier,
+        modifier = modifier,
         // unblockjam calls its levels puzzles.
         title = stringResource(R.string.level),
     )
@@ -566,7 +584,7 @@ private fun GameInfoBoxes(
         moves = state.moves,
         bestScore = state.bestScore,
         optimalMoves = state.levelData.optimalMoves,
-        modifier = boxModifier,
+        modifier = modifier,
     )
 }
 
@@ -619,6 +637,23 @@ private fun GameActionButtons(
     }
 }
 
+@Composable
+private fun WinStatusAnnouncement(state: GameUiState) {
+    if (!state.isLevelWon) return
+    val text =
+        if (state.moves > 0) {
+            pluralStringResource(R.plurals.puzzle_solved, state.moves, state.moves)
+        } else {
+            stringResource(UiR.string.game_completed)
+        }
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleMedium,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+    )
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LandscapeGameLayout(
@@ -648,6 +683,7 @@ private fun LandscapeGameLayout(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             GameInfoBoxes(state, actions)
+            WinStatusAnnouncement(state)
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -674,7 +710,7 @@ private fun PortraitGameLayout(
             horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            GameInfoBoxes(state, actions, boxModifier = Modifier.weight(1f, fill = false))
+            GameInfoBoxes(state, actions, modifier = Modifier.weight(1f, fill = false))
         }
         Box(
             modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -688,6 +724,7 @@ private fun PortraitGameLayout(
                 modifier = Modifier.fillMaxSize(),
             )
         }
+        WinStatusAnnouncement(state)
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
@@ -702,3 +739,6 @@ private fun PortraitGameLayout(
 internal fun NavBackStack<Route>.popToPacks() {
     while (backStack.size > 1 && last() !is Route.PackSelector) pop()
 }
+
+private val WIDE_GRID_MAX_WIDTH = 960.dp
+private val GAME_MAX_WIDTH = 1040.dp

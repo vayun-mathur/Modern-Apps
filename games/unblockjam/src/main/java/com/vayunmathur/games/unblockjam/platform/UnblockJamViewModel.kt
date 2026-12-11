@@ -3,11 +3,15 @@ package com.vayunmathur.games.unblockjam.platform
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.vayunmathur.games.unblockjam.data.Block
 import com.vayunmathur.games.unblockjam.data.CompletedLevelsRepository
+import com.vayunmathur.games.unblockjam.data.Coord
 import com.vayunmathur.games.unblockjam.data.DailyLevelGenerator
+import com.vayunmathur.games.unblockjam.data.Dimension
 import com.vayunmathur.games.unblockjam.data.InProgressBoards
 import com.vayunmathur.games.unblockjam.data.LevelData
 import com.vayunmathur.games.unblockjam.data.LevelPack
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.DailyChallengeStore
 import com.vayunmathur.library.util.DailyStreakReporter
 import com.vayunmathur.library.util.LevelStats
@@ -15,6 +19,7 @@ import com.vayunmathur.library.util.LevelStatsRepository
 import com.vayunmathur.library.work.DailyPuzzleReminder
 import com.vayunmathur.library.work.DailyReminderSettings
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -24,6 +29,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.IOException
 
 /**
  * UI state for the active game screen.
@@ -64,12 +70,20 @@ class UnblockJamViewModel(
     val achievementsManager: UnblockJamAchievementsManager =
         run {
             val json =
-                application.assets
-                    .open("achievements.json")
-                    .bufferedReader()
-                    .use { it.readText() }
-            UnblockJamAchievementsManager(application, json, repository)
+                try {
+                    application.assets
+                        .open("achievements.json")
+                        .bufferedReader()
+                        .use { it.readText() }
+                } catch (e: IOException) {
+                    Log.error(TAG, "Failed to read achievements.json", e)
+                    "[]"
+                }
+            UnblockJamAchievementsManager(application, json, repository, viewModelScope)
         }
+
+    /** Shipped level packs loaded off the main thread. */
+    val packs: StateFlow<List<LevelPack>> = LevelPack.packsFlow
 
     private val _uiState = MutableStateFlow(UnblockJamUiState())
     val uiState: StateFlow<UnblockJamUiState> = _uiState.asStateFlow()
@@ -151,8 +165,11 @@ class UnblockJamViewModel(
                 .count { stats.containsKey(DailyLevelGenerator.levelId(day, it)) }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
+    private var dailyLoadJob: Job? = null
+
     init {
         viewModelScope.launch {
+            LevelPack.ensureLoaded(getApplication())
             achievementsManager.checkExistingAchievements()
         }
     }
@@ -163,18 +180,20 @@ class UnblockJamViewModel(
      * from the level IDs alone.
      */
     fun refreshDaily() {
-        viewModelScope.launch(Dispatchers.Default) {
-            val today = dailyStore.todayEpochDay()
-            if (_dailyDay.value == today && _dailyPack.value != null) return@launch
-            _dailyDay.value = today
-            withContext(Dispatchers.IO) {
-                // Only today's pack is ever playable, so yesterday's scores are dead weight.
-                dailyRepository.retainOnly(todayLevelIds(today))
-                inProgress.retainDaily(todayLevelIds(today))
-                _dailyStats.value = dailyRepository.getLevelStats()
+        val today = dailyStore.todayEpochDay()
+        if (_dailyDay.value == today && (_dailyPack.value != null || dailyLoadJob?.isActive == true)) return
+        dailyLoadJob?.cancel()
+        dailyLoadJob =
+            viewModelScope.launch(Dispatchers.Default) {
+                _dailyDay.value = today
+                withContext(Dispatchers.IO) {
+                    // Only today's pack is ever playable, so yesterday's scores are dead weight.
+                    dailyRepository.retainOnly(todayLevelIds(today))
+                    inProgress.retainDaily(todayLevelIds(today))
+                    _dailyStats.value = dailyRepository.getLevelStats()
+                }
+                _dailyPack.value = DailyLevelGenerator.packFor(today)
             }
-            _dailyPack.value = DailyLevelGenerator.packFor(today)
-        }
     }
 
     private fun todayLevelIds(day: Long): Set<String> =
@@ -227,9 +246,10 @@ class UnblockJamViewModel(
         levelId: String,
     ): Boolean {
         val current = _uiState.value
-        val sameLevel = current.packIndex == packIndex &&
-            current.levelIndex == levelIndex &&
-            current.currentLevelData?.id == levelId
+        val sameLevel =
+            current.packIndex == packIndex &&
+                current.levelIndex == levelIndex &&
+                current.currentLevelData?.id == levelId
         return sameLevel && !current.isLevelWon
     }
 
@@ -303,36 +323,49 @@ class UnblockJamViewModel(
         reported: LevelData,
         current: LevelData,
     ): LevelData? {
-        val index = reported.lastMovedBlockIndex ?: return reported
-        if (reported.blocks.size != current.blocks.size) return reported
-        val reportedBlock = reported.blocks.getOrNull(index) ?: return reported
+        val index = reported.lastMovedBlockIndex
+        val reportedBlock = index?.let { reported.blocks.getOrNull(it) }
+        if (index == null || reported.blocks.size != current.blocks.size || reportedBlock == null) {
+            return reported
+        }
         val currentBlock = current.blocks[index]
         if (reportedBlock.position == currentBlock.position) {
             return current.copy(lastMovedBlockIndex = index)
         }
-        if (currentBlock.fixed) return null
-        val merged = current.blocks.toMutableList()
-        merged[index] = currentBlock.copy(position = reportedBlock.position)
         val others = current.blocks.filterIndexed { i, _ -> i != index }
-        if (!isMoveValid(merged[index], others, current.dimension)) return null
-        // The destination being free is not enough for a multi-cell slide:
-        // every cell swept on the way there must be free on the board as it
-        // stands, or the block teleports through whatever a move committed
-        // in the meantime placed in its path. Compute per-step deltas from
-        // `swept` so even a non-axis-aligned report terminates cleanly.
-        var swept = currentBlock
-        while (swept.position != reportedBlock.position) {
-            val stepX = (reportedBlock.position.x - swept.position.x).coerceIn(-1, 1)
-            val stepY = (reportedBlock.position.y - swept.position.y).coerceIn(-1, 1)
-            swept = swept.copy(
-                position = swept.position.copy(
+        val movedBlock = currentBlock.copy(position = reportedBlock.position)
+        val validSlide =
+            !currentBlock.fixed &&
+                isMoveValid(movedBlock, others, current.dimension) &&
+                isPathClear(currentBlock, reportedBlock.position, others, current.dimension)
+        if (!validSlide) return null
+        val merged = current.blocks.toMutableList().also { it[index] = movedBlock }
+        return current.copy(blocks = merged, lastMovedBlockIndex = index)
+    }
+
+    /**
+     * Checks every cell swept between [start] and [target] is free on the current board, so a
+     * stale multi-cell drag cannot teleport through a block moved into its path in the meantime.
+     */
+    private fun isPathClear(
+        start: Block,
+        target: Coord,
+        others: List<Block>,
+        dimension: Dimension,
+    ): Boolean {
+        var swept = start
+        while (swept.position != target) {
+            val stepX = (target.x - swept.position.x).coerceIn(-1, 1)
+            val stepY = (target.y - swept.position.y).coerceIn(-1, 1)
+            val nextPos =
+                swept.position.copy(
                     x = swept.position.x + stepX,
                     y = swept.position.y + stepY,
-                ),
-            )
-            if (!isMoveValid(swept, others, current.dimension)) return null
+                )
+            swept = swept.copy(position = nextPos)
+            if (!isMoveValid(swept, others, dimension)) return false
         }
-        return current.copy(blocks = merged, lastMovedBlockIndex = index)
+        return true
     }
 
     override fun onLevelWon() {
@@ -433,8 +466,14 @@ class UnblockJamViewModel(
         achievementsManager.dismissNotification()
     }
 
+    override fun onCleared() {
+        achievementsManager.release()
+    }
+
     /** Constants for daily play and reminders in [UnblockJamViewModel]. */
     companion object {
+        private const val TAG = "UnblockJamViewModel"
+
         /** Namespace shared by the daily-challenge store and its reminder. */
         const val DAILY_KEY_PREFIX = "unblockjam_daily"
 

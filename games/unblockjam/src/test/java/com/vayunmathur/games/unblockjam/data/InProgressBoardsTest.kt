@@ -77,4 +77,25 @@ class InProgressBoardsTest {
         store.clear("orig_1")
         assertNull(store.load(pack))
     }
+
+    @Test
+    fun recoversFromCorruptJsonWrongPrefTypeAndOutOfRangeLastMoved() {
+        val store = InProgressBoards(app)
+        val prefs = app.getSharedPreferences("in_progress_boards", android.content.Context.MODE_PRIVATE)
+        val start = level("corrupt_1")
+
+        prefs.edit().putString(start.id, "{bad json").commit()
+        assertNull(store.load(start))
+
+        prefs.edit().putInt(start.id, 42).commit()
+        assertNull(store.load(start))
+
+        prefs
+            .edit()
+            .putString(
+                start.id,
+                """{"current":{"blocks":[[0,2],[3,1],[5,5]],"lastMoved":99},"history":[]}""",
+            ).commit()
+        assertNull(store.load(start))
+    }
 }

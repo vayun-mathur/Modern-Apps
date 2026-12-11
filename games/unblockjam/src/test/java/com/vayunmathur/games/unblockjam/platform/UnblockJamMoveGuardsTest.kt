@@ -28,23 +28,30 @@ class UnblockJamMoveGuardsTest {
             val wallLevel = vm.uiState.value.currentLevelData!!
             val fixedIdx = wallLevel.blocks.indexOfFirst { it.fixed }
             val fixedBlock = wallLevel.blocks[fixedIdx]
-            val shiftedWalls = wallLevel.blocks.toMutableList().apply {
-                this[fixedIdx] = fixedBlock.copy(position = Coord((fixedBlock.position.x + 1) % wallLevel.dimension.width, fixedBlock.position.y))
-            }
+            val shiftedWalls =
+                wallLevel.blocks.toMutableList().apply {
+                    val nextX = (fixedBlock.position.x + 1) % wallLevel.dimension.width
+                    this[fixedIdx] = fixedBlock.copy(position = Coord(nextX, fixedBlock.position.y))
+                }
             vm.onBlockMoved(wallLevel.copy(blocks = shiftedWalls, lastMovedBlockIndex = fixedIdx))
-            assertEquals(wallLevel.blocks, vm.uiState.value.currentLevelData!!.blocks)
+            assertEquals(
+                wallLevel.blocks,
+                vm.uiState.value.currentLevelData
+                    ?.blocks,
+            )
             assertEquals(0, vm.uiState.value.history.size)
             vm.loadLevel(0, 0)
         }
 
         // Make one real legal move, win the level, and verify a late rollback matching history.last() is ignored.
-        val moved = (0 until initial.blocks.size).firstNotNullOf { idx ->
-            val b = initial.blocks[idx]
-            val deltas = if (b.isHorizontal()) listOf(1 to 0, -1 to 0) else listOf(0 to 1, 0 to -1)
-            deltas.firstNotNullOfOrNull { (dx, dy) ->
-                (stepBlock(initial, idx, dx, dy) as? StepResult.Moved)?.level
+        val moved =
+            (0 until initial.blocks.size).firstNotNullOf { idx ->
+                val b = initial.blocks[idx]
+                val deltas = if (b.isHorizontal()) listOf(1 to 0, -1 to 0) else listOf(0 to 1, 0 to -1)
+                deltas.firstNotNullOfOrNull { (dx, dy) ->
+                    (stepBlock(initial, idx, dx, dy) as? StepResult.Moved)?.level
+                }
             }
-        }
         vm.onBlockMoved(moved)
         assertEquals(1, vm.uiState.value.history.size)
 
@@ -52,7 +59,11 @@ class UnblockJamMoveGuardsTest {
         val wonBoard = vm.uiState.value.currentLevelData!!
         // Sending initial (which equals history.last()) after win must not mutate the won board or drop history.
         vm.onBlockMoved(initial.copy(lastMovedBlockIndex = moved.lastMovedBlockIndex))
-        assertEquals(wonBoard.blocks, vm.uiState.value.currentLevelData!!.blocks)
+        assertEquals(
+            wonBoard.blocks,
+            vm.uiState.value.currentLevelData
+                ?.blocks,
+        )
         assertEquals(1, vm.uiState.value.history.size)
     }
 }

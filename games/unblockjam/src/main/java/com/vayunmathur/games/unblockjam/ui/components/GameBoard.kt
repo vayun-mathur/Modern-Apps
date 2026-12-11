@@ -66,7 +66,13 @@ fun GameBoard(
                     cellSize = DpSize(cellWidth, cellHeight),
                     exitRow = levelData.exit.y,
                     // Wide enough to swallow the whole target block as it slides out.
-                    fadeCells = 1 + (levelData.blocks.firstOrNull()?.dimension?.width ?: 1),
+                    fadeCells =
+                        1 + (
+                            levelData.blocks
+                                .firstOrNull()
+                                ?.dimension
+                                ?.width ?: 1
+                        ),
                 )
 
                 Box(

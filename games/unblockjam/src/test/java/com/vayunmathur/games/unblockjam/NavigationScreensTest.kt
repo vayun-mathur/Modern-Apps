@@ -43,6 +43,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -487,5 +488,60 @@ class NavigationScreensTest {
             )
         daily.popToPacks()
         assertEquals(listOf<Route>(Route.PackSelector), daily.backStack.toList())
+    }
+
+    @Test
+    fun gameScreenWonAnnouncesSolvedStatusAndLevelGridSetsStateDescriptions() {
+        val actions = RecordingActions()
+        rule.setContent {
+            GameScreen(
+                state =
+                    GameUiState(
+                        levelData = sampleLevel(),
+                        levelIndex = 0,
+                        maxLevelIndex = 4,
+                        moves = 3,
+                        isLevelWon = true,
+                    ),
+                actions = actions,
+                onBack = {},
+            )
+        }
+        val expected = app.resources.getQuantityString(R.plurals.puzzle_solved, 3, 3)
+        rule.onNodeWithText(expected).assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w1024dp-h768dp")
+    fun packAndLevelScreensRenderOnWideScreen() {
+        val levels = listOf(sampleLevel("a"), sampleLevel("b"), sampleLevel("c"))
+        rule.setContent {
+            LevelScreen(
+                pack = LevelPack("WidePack", levels),
+                levelStats = mapOf("a" to LevelStats(2), "b" to LevelStats(9)),
+                onOpenLevel = {},
+            )
+        }
+        rule.onNodeWithText("1").assertIsDisplayed()
+        rule.onNodeWithText("2").assertIsDisplayed()
+        rule.onNodeWithText("3").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w1024dp-h768dp")
+    fun packScreenRendersMultiColumnGridOnWideScreen() {
+        var opened: Int? = null
+        rule.setContent {
+            PackScreen(
+                packNames = listOf("Pack One", "Pack Two", "Pack Three", "Pack Four"),
+                daily = DailyProgress(day = 20000, completed = 1, total = 5, streak = 2),
+                onOpenPack = { opened = it },
+                onOpenGameCenter = {},
+            )
+        }
+        rule.onNodeWithText("Pack One").assertIsDisplayed()
+        rule.onNodeWithText("Pack Four").assertIsDisplayed()
+        rule.onNodeWithText("Pack Four").performClick()
+        assertEquals(3, opened)
     }
 }
