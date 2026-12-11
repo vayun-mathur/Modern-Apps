@@ -3,6 +3,7 @@ package com.vayunmathur.passwords.platform.cable
 import com.vayunmathur.library.ui.R as UiR
 import android.Manifest
 import android.bluetooth.BluetoothAdapter
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
@@ -135,7 +136,13 @@ class CableActivity : FragmentActivity() {
             return
         }
         if (!CableBluetooth.isEnabled(this)) {
-            enableBluetoothLauncher.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
+            try {
+                enableBluetoothLauncher.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
+            } catch (expected: ActivityNotFoundException) {
+                Log.error(TAG, "No handler for ACTION_REQUEST_ENABLE", expected)
+                AppMessages.show(getString(R.string.cable_bluetooth_disabled_message))
+                finish()
+            }
             return
         }
         startSessionAndFinish()

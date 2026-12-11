@@ -1,5 +1,6 @@
 package com.vayunmathur.passwords.ui
 
+import android.content.ActivityNotFoundException
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -8,11 +9,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.BackupButtons
 import com.vayunmathur.library.ui.DetailScaffold
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
@@ -21,9 +23,12 @@ import com.vayunmathur.library.ui.SettingsDivider
 import com.vayunmathur.library.ui.SettingsFooter
 import com.vayunmathur.library.ui.SettingsMenuRow
 import com.vayunmathur.library.ui.SettingsSection
+import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.passwords.R
 import com.vayunmathur.passwords.domain.ImportSource
 import com.vayunmathur.passwords.platform.PasswordsViewModel
+
+private const val SETTINGS_TAG = "PasswordsSettings"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -33,8 +38,11 @@ fun SettingsPage(
 ) {
     val importing by passwordsViewModel.importing.collectAsState()
     val message by passwordsViewModel.importMessage.collectAsState()
+    val messenger = rememberMessenger()
+    val filePickerUnavailable = stringResource(R.string.file_picker_unavailable)
 
-    var selectedSource by remember { mutableStateOf<ImportSource?>(null) }
+    // Survives process death while the system document picker is in the foreground.
+    var selectedSource by rememberSaveable { mutableStateOf<ImportSource?>(null) }
 
     val pickLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) {
@@ -64,9 +72,20 @@ fun SettingsPage(
                 itemLabel = { sourceLabels.getValue(it) },
                 onItemClick = { source ->
                     selectedSource = source
-                    pickLauncher.launch(
-                        arrayOf("text/csv", "text/plain", "application/octet-stream", "text/comma-separated-values"),
-                    )
+                    try {
+                        pickLauncher.launch(
+                            arrayOf(
+                                "text/csv",
+                                "text/plain",
+                                "application/octet-stream",
+                                "text/comma-separated-values",
+                            ),
+                        )
+                    } catch (expected: ActivityNotFoundException) {
+                        selectedSource = null
+                        Log.error(SETTINGS_TAG, "No file picker available for CSV import", expected)
+                        messenger.show(filePickerUnavailable)
+                    }
                 },
                 supportingText = stringResource(R.string.import_csv_warning),
                 enabled = !importing,

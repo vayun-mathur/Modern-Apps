@@ -344,4 +344,32 @@ class PasswordScreensComposeTest {
         }
         rule.onNodeWithText("Search").assertIsDisplayed()
     }
+
+    @Config(sdk = [35], qualifiers = "w1024dp-h800dp")
+    @Test fun expandedWidthRendersPasswordEditAndPasskeyTwoColumnLayouts() {
+        val pk = Passkey(id = 1, rpId = "github.com", rpName = "GitHub", userName = "octocat", syncId = "pk-1")
+        rule.setContent {
+            PasswordScreen(
+                state = PasswordUiState(password = sample, passkeys = listOf(pk), now = { 60_000L }),
+                actions = PasswordsActions.Noop,
+            )
+        }
+        rule.onAllNodesWithText("GitHub")[0].assertIsDisplayed()
+        rule.onNodeWithText("TOTP").assertIsDisplayed()
+    }
+
+    @Config(sdk = [35], qualifiers = "w1024dp-h800dp")
+    @Test fun expandedWidthRendersEditScreenSideBySideFields() {
+        rule.setContent {
+            PasswordEditScreen(
+                state = PasswordEditUiState(saved = sample, draft = sample),
+                actions = PasswordsActions.Noop,
+            )
+        }
+        rule.onNodeWithText("Edit Password").assertIsDisplayed()
+        rule.onNodeWithText("Username").assertIsDisplayed()
+        rule.onNodeWithText("Email").assertIsDisplayed()
+        rule.onNodeWithText("Password").assertIsDisplayed()
+        rule.onNodeWithText("TOTP Secret").assertIsDisplayed()
+    }
 }

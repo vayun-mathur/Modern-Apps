@@ -75,7 +75,12 @@ object EntryMapper {
         }
         pw.totpSecret?.takeIf { it.isNotBlank() }?.let { secret ->
             val trimmed = secret.trim()
-            put("otp", if (trimmed.startsWith("otpauth://", ignoreCase = true)) trimmed else "otpauth://totp/?secret=$trimmed")
+            val otpUri = if (trimmed.startsWith("otpauth://", ignoreCase = true)) {
+                trimmed
+            } else {
+                "otpauth://totp/?secret=$trimmed"
+            }
+            put("otp", otpUri)
         }
         put(FIELD_TYPE, "password")
         put(FIELD_SYNC_ID, pw.syncId)

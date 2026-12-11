@@ -269,21 +269,27 @@ class RelayPasswordProvider : ContentProvider() {
             repo.snapshots.deleteByKind(SyncSnapshot.KIND_PASSKEY)
             0
         }
-        CODE_SNAPSHOTS -> {
-            val syncId = selectionArgs?.firstOrNull()?.takeIf { it.isNotBlank() }
-            when {
-                syncId != null -> {
-                    repo.snapshots.deleteBySyncId(syncId)
-                    1
-                }
-                selection != null -> 0
-                else -> {
-                    repo.snapshots.deleteAll()
-                    0
-                }
+        CODE_SNAPSHOTS -> deleteSnapshots(repo, selection, selectionArgs)
+        else -> 0
+    }
+
+    private suspend fun deleteSnapshots(
+        repo: PasswordRepository,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+    ): Int {
+        val syncId = selectionArgs?.firstOrNull()?.takeIf { it.isNotBlank() }
+        return when {
+            syncId != null -> {
+                repo.snapshots.deleteBySyncId(syncId)
+                1
+            }
+            selection != null -> 0
+            else -> {
+                repo.snapshots.deleteAll()
+                0
             }
         }
-        else -> 0
     }
 
     override fun getType(uri: Uri): String? = when (uriMatcher.match(uri)) {

@@ -14,6 +14,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.Card
@@ -29,9 +32,14 @@ import com.vayunmathur.passwords.domain.TOTP
 /** TOTP card for the password detail screen: generated code with a countdown ring. */
 @Composable
 fun PasswordTotpCard(password: Password, now: () -> Long, onCopy: (String) -> Unit) {
+    val copyTotpLabel = stringResource(R.string.copy_totp_action)
     Card(shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp)) {
-            Text(stringResource(R.string.section_totp), style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(R.string.section_totp),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.semantics { heading() },
+            )
             Spacer(Modifier.height(8.dp))
 
             val secret = password.totpSecret
@@ -70,9 +78,10 @@ fun PasswordTotpCard(password: Password, now: () -> Long, onCopy: (String) -> Un
                     }
 
                     Box(contentAlignment = Alignment.Center) {
-                        IconButton({
-                            onCopy(currentCode)
-                        }) {
+                        IconButton(
+                            onClick = { onCopy(currentCode) },
+                            modifier = Modifier.semantics { onClick(label = copyTotpLabel, action = null) },
+                        ) {
                             IconCopy()
                         }
                     }

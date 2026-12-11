@@ -29,6 +29,7 @@ object P256 {
     const val DH_OUTPUT_SIZE = 32
 
     private const val UNCOMPRESSED_PREFIX = 0x04
+    private val CURVE_EXPONENT = BigInteger.valueOf(3)
 
     // secp256r1 domain parameters, obtained from the platform (no BC).
     private val ecSpec: ECParameterSpec = run {
@@ -81,7 +82,7 @@ object P256 {
     private fun curveRhs(x: BigInteger): BigInteger {
         val a = ecSpec.curve.a
         val b = ecSpec.curve.b
-        return (x.modPow(BigInteger.valueOf(3), prime) + a.multiply(x) + b).mod(prime)
+        return (x.modPow(CURVE_EXPONENT, prime) + a.multiply(x) + b).mod(prime)
     }
 
     private fun isOnCurve(x: BigInteger, y: BigInteger): Boolean =

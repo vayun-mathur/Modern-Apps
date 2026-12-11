@@ -1,8 +1,10 @@
 package com.vayunmathur.passwords.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -12,6 +14,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.Card
@@ -24,6 +28,7 @@ import com.vayunmathur.library.ui.IconLinkOff
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
+import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.sharedText
 import com.vayunmathur.passwords.R
@@ -52,6 +57,7 @@ fun PasskeyScreen(
     onUnlink: () -> Unit,
     onUseAuto: () -> Unit,
 ) {
+    val expanded = isExpandedWidth()
     DetailScaffold(
         title = passkey.rpName.ifBlank { stringResource(R.string.passkey_detail_title) },
         backStack = backStack,
@@ -67,6 +73,7 @@ fun PasskeyScreen(
                     stringResource(R.string.passkey_link_section),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.semantics { heading() },
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
@@ -114,24 +121,61 @@ fun PasskeyScreen(
                 }
             }
         }
-        PasskeyDetailCard(
-            stringResource(R.string.passkey_rp_name),
-            passkey.rpName,
-            sharedKey = "passkey-name-${passkey.id}",
+        PasskeyCardPair(
+            expanded = expanded,
+            first = {
+                PasskeyDetailCard(
+                    stringResource(R.string.passkey_rp_name),
+                    passkey.rpName,
+                    sharedKey = "passkey-name-${passkey.id}",
+                )
+            },
+            second = {
+                PasskeyDetailCard(stringResource(R.string.passkey_rp_id), passkey.rpId)
+            },
         )
-        PasskeyDetailCard(stringResource(R.string.passkey_rp_id), passkey.rpId)
-        PasskeyDetailCard(
-            stringResource(R.string.passkey_user_name),
-            passkey.userName,
-            sharedKey = "passkey-user-${passkey.id}",
+        PasskeyCardPair(
+            expanded = expanded,
+            first = {
+                PasskeyDetailCard(
+                    stringResource(R.string.passkey_user_name),
+                    passkey.userName,
+                    sharedKey = "passkey-user-${passkey.id}",
+                )
+            },
+            second = {
+                PasskeyDetailCard(stringResource(R.string.passkey_user_display_name), passkey.userDisplayName)
+            },
         )
-        PasskeyDetailCard(stringResource(R.string.passkey_user_display_name), passkey.userDisplayName)
         PasskeyDetailCard(
             stringResource(R.string.passkey_credential_id),
             passkey.credentialId.let { if (it.length > 20) it.take(20) + "…" else it },
         )
-        PasskeyDetailCard(stringResource(R.string.passkey_created), createdText)
-        PasskeyDetailCard(stringResource(R.string.passkey_last_used), lastUsedText)
+        PasskeyCardPair(
+            expanded = expanded,
+            first = { PasskeyDetailCard(stringResource(R.string.passkey_created), createdText) },
+            second = { PasskeyDetailCard(stringResource(R.string.passkey_last_used), lastUsedText) },
+        )
+    }
+}
+
+@Composable
+private fun PasskeyCardPair(
+    expanded: Boolean,
+    first: @Composable () -> Unit,
+    second: @Composable () -> Unit,
+) {
+    if (expanded) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(Modifier.weight(1f)) { first() }
+            Box(Modifier.weight(1f)) { second() }
+        }
+    } else {
+        first()
+        second()
     }
 }
 

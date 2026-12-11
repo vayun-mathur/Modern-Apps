@@ -23,6 +23,7 @@ object PasskeyUtils {
     private const val SIGN_COUNT_SHIFT_3 = 24
     private const val SIGN_COUNT_SHIFT_2 = 16
     private const val SIGN_COUNT_SHIFT_1 = 8
+    private const val COSE_ALG_ES256 = -7
 
     private val secureRandom = SecureRandom()
 
@@ -77,14 +78,11 @@ object PasskeyUtils {
      */
     fun credentialDescriptorIds(request: JSONObject, key: String): List<String> {
         val descriptors = request.optJSONArray(key) ?: return emptyList()
-        return buildList {
-            for (i in 0 until descriptors.length()) {
-                val item = descriptors.optJSONObject(i) ?: continue
-                val type = item.optString("type", "")
-                if (type.isNotEmpty() && type != "public-key") continue
-                val id = item.optString("id", "")
-                if (id.isNotEmpty()) add(id)
-            }
+        return (0 until descriptors.length()).mapNotNull { i ->
+            val item = descriptors.optJSONObject(i)
+            val type = item?.optString("type", "").orEmpty()
+            val id = item?.optString("id", "").orEmpty()
+            id.takeIf { item != null && (type.isEmpty() || type == "public-key") && it.isNotEmpty() }
         }
     }
 
@@ -96,13 +94,14 @@ object PasskeyUtils {
     fun supportsEs256(request: JSONObject): Boolean {
         val params = request.optJSONArray("pubKeyCredParams") ?: return true
         if (params.length() == 0) return true
-        for (i in 0 until params.length()) {
-            val item = params.optJSONObject(i) ?: continue
-            val type = item.optString("type", "")
-            if (type.isNotEmpty() && type != "public-key") continue
-            if (item.has("alg") && item.optInt("alg") == -7) return true
+        return (0 until params.length()).any { i ->
+            val item = params.optJSONObject(i)
+            val type = item?.optString("type", "").orEmpty()
+            item != null &&
+                (type.isEmpty() || type == "public-key") &&
+                item.has("alg") &&
+                item.optInt("alg") == COSE_ALG_ES256
         }
-        return false
     }
 
     // -- Origin resolution --

@@ -91,20 +91,20 @@ class PasskeyCredentialService : CredentialProviderService() {
             // is invoked exactly once, from the IO coroutine, when the vault
             // read completes (or with the unlock fallback on failure).
             // WebAuthn rpId is optional (defaults to the origin host); resolve
-            // it here, where CallingAppInfo is available, so enumeration in
-            // PasskeyEntries can still match when requestJson omits rpId.
-            val fallbackRpId = runCatching {
-                val info = request.callingAppInfo ?: return@runCatching null
-                val origin = PasskeyUtils.getPrivilegedOrigin(info, applicationContext)
-                origin?.let { android.net.Uri.parse(it).host }
-            }.getOrNull()
-            Log.dev(
-                TAG,
-                "onBeginGetCredentialRequest from ${request.callingAppInfo?.packageName}: " +
-                    "${request.beginGetCredentialOptions.size} options, fallbackRpId=$fallbackRpId",
-            )
+            // it on Dispatchers.IO so reading the privileged-browsers asset
+            // never touches disk on the service callback thread.
             val job = serviceScope.launch {
                 try {
+                    val fallbackRpId = runCatching {
+                        val info = request.callingAppInfo ?: return@runCatching null
+                        val origin = PasskeyUtils.getPrivilegedOrigin(info, applicationContext)
+                        origin?.let { android.net.Uri.parse(it).host }
+                    }.getOrNull()
+                    Log.dev(
+                        TAG,
+                        "onBeginGetCredentialRequest from ${request.callingAppInfo?.packageName}: " +
+                            "${request.beginGetCredentialOptions.size} options, fallbackRpId=$fallbackRpId",
+                    )
                     val response = buildGetCredentialResponse(
                         applicationContext,
                         request.beginGetCredentialOptions,

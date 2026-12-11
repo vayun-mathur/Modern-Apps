@@ -4,6 +4,7 @@ package com.vayunmathur.passwords.ui
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.WindowManager
 import com.vayunmathur.library.log.Log
 import androidx.credentials.GetPublicKeyCredentialOption
 import androidx.credentials.PublicKeyCredential
@@ -34,6 +35,7 @@ class PasskeyAuthActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
 
         // This activity exists only to answer a caller's credential request;
         // any failure here (keystore, vault open, biometric plumbing) must
@@ -112,67 +114,71 @@ class PasskeyAuthActivity : FragmentActivity() {
         }
     }
 
-    private suspend fun handleGet() {
-        val providerRequest = PendingIntentHandler.retrieveProviderGetCredentialRequest(intent) ?: run {
-            Log.error(TAG, "No get credential request in intent")
-            setResult(RESULT_CANCELED)
-            return
-        }
-        val credentialId = intent.getStringExtra(EXTRA_CREDENTIAL_ID) ?: run {
-            Log.error(TAG, "No credential ID in intent")
-            setResult(RESULT_CANCELED)
-            return
-        }
+    private data class ValidatedGetRequest(
+        val providerRequest: androidx.credentials.provider.ProviderGetCredentialRequest,
+        val passkey: com.vayunmathur.passwords.data.Passkey,
+        val publicKeyOption: GetPublicKeyCredentialOption,
+        val challenge: String,
+        val privilegedOrigin: String?,
+    )
 
-        val passkey = withContext(Dispatchers.IO) { repository.getPasskeyByCredentialId(credentialId) } ?: run {
-            Log.error(TAG, "Passkey not found for credentialId=$credentialId")
-            setResult(RESULT_CANCELED)
-            return
+    private suspend fun resolveValidatedGetRequest(): ValidatedGetRequest? {
+        val providerRequest = PendingIntentHandler.retrieveProviderGetCredentialRequest(intent)
+        val credentialId = intent.getStringExtra(EXTRA_CREDENTIAL_ID)
+        if (providerRequest == null || credentialId == null) {
+            Log.error(TAG, "Missing get credential request or credential ID in intent")
+            return null
         }
-
+        val passkey = withContext(Dispatchers.IO) { repository.getPasskeyByCredentialId(credentialId) }
         val publicKeyOption = providerRequest.credentialOptions
             .filterIsInstance<GetPublicKeyCredentialOption>()
-            .firstOrNull() ?: run {
-            Log.error(TAG, "No PublicKeyCredentialOption in request")
-            setResult(RESULT_CANCELED)
-            return
+            .firstOrNull()
+        if (passkey == null || publicKeyOption == null) {
+            Log.error(TAG, "Missing passkey or PublicKeyCredentialOption for get request")
+            return null
         }
-
         val json = JSONObject(publicKeyOption.requestJson)
-        val challenge = json.getString("challenge")
-
-        // Entry enumeration already filters by allowCredentials, but never
-        // sign for a credential this request did not allow.
         val allowedIds = PasskeyUtils.credentialDescriptorIds(json, "allowCredentials")
         if (allowedIds.isNotEmpty() &&
             allowedIds.none { PasskeyUtils.credentialIdsMatch(passkey.credentialId, it) }
         ) {
             Log.error(TAG, "Selected credential is not in allowCredentials for rpId=${passkey.rpId}")
-            setResult(RESULT_CANCELED)
-            return
+            return null
         }
-
-        val callingAppInfo = providerRequest.callingAppInfo
-        val privilegedOrigin = PasskeyUtils.getPrivilegedOrigin(callingAppInfo, applicationContext)
-        val isPrivileged = privilegedOrigin != null
+        val privilegedOrigin = PasskeyUtils.getPrivilegedOrigin(providerRequest.callingAppInfo, applicationContext)
         val privilegedHost = privilegedOrigin?.let { runCatching { android.net.Uri.parse(it).host }.getOrNull() }
         val requestRpId = json.optString("rpId", "").ifBlank { privilegedHost.orEmpty() }
-        if (requestRpId.isNotBlank() && !passkey.rpId.equals(requestRpId, ignoreCase = true)) {
-            Log.error(TAG, "Selected passkey rpId=${passkey.rpId} does not match request rpId=$requestRpId")
+        val rpMismatch = requestRpId.isNotBlank() && !passkey.rpId.equals(requestRpId, ignoreCase = true)
+        val originInvalid = privilegedOrigin != null && !PasskeyUtils.isValidRpIdForOrigin(passkey.rpId, privilegedOrigin)
+        if (rpMismatch || originInvalid) {
+            Log.error(TAG, "Passkey rpId=${passkey.rpId} failed RP/origin validation for requestRpId=$requestRpId")
+            return null
+        }
+        return ValidatedGetRequest(
+            providerRequest = providerRequest,
+            passkey = passkey,
+            publicKeyOption = publicKeyOption,
+            challenge = json.getString("challenge"),
+            privilegedOrigin = privilegedOrigin,
+        )
+    }
+
+    private suspend fun handleGet() {
+        val validated = resolveValidatedGetRequest() ?: run {
             setResult(RESULT_CANCELED)
             return
         }
-        if (privilegedOrigin != null && !PasskeyUtils.isValidRpIdForOrigin(passkey.rpId, privilegedOrigin)) {
-            Log.error(TAG, "Passkey rpId=${passkey.rpId} is not valid for origin=$privilegedOrigin")
-            setResult(RESULT_CANCELED)
-            return
-        }
-        val origin = privilegedOrigin ?: PasskeyUtils.getAndroidOrigin(callingAppInfo)
+        val providerRequest = validated.providerRequest
+        val passkey = validated.passkey
+        val publicKeyOption = validated.publicKeyOption
+        val privilegedOrigin = validated.privilegedOrigin
+        val isPrivileged = privilegedOrigin != null
+        val origin = privilegedOrigin ?: PasskeyUtils.getAndroidOrigin(providerRequest.callingAppInfo)
         Log.dev(TAG, "Get passkey for rpId=${passkey.rpId}, origin=$origin, privileged=$isPrivileged")
 
         val clientDataJson = JSONObject().apply {
             put("type", "webauthn.get")
-            put("challenge", challenge)
+            put("challenge", validated.challenge)
             put("origin", origin)
             put("crossOrigin", false)
         }.toString()

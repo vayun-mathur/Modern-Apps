@@ -19,9 +19,16 @@ object Cbor {
         is ByteArray -> createArg(TYPE_BYTE_STRING, data.size.toLong()) + data
         // Length is the UTF-8 byte count, not String.length, which counts UTF-16 units.
         is String -> data.encodeToByteArray().let { createArg(TYPE_TEXT_STRING, it.size.toLong()) + it }
-        is List<*> -> data.fold(createArg(TYPE_ARRAY, data.size.toLong())) { acc, i -> acc + encode(i!!) }
+        is List<*> -> data.fold(createArg(TYPE_ARRAY, data.size.toLong())) { acc, i ->
+            val item = requireNotNull(i) { "CBOR array elements must not be null" }
+            acc + encode(item)
+        }
         is Map<*, *> -> {
-            val byteMap = data.entries.associate { (k, v) -> encode(k!!) to encode(v!!) }
+            val byteMap = data.entries.associate { (k, v) ->
+                val key = requireNotNull(k) { "CBOR map keys must not be null" }
+                val value = requireNotNull(v) { "CBOR map values must not be null" }
+                encode(key) to encode(value)
+            }
             val sortedKeys = byteMap.keys.sortedWith(Comparator { a, b ->
                 // CTAP2 Canonical CBOR (§6): major type first, then shorter length, then bytewise lexical.
                 val majorDiff = (a[0].toInt() and 0xE0) - (b[0].toInt() and 0xE0)
@@ -32,7 +39,7 @@ object Cbor {
                 } ?: 0
             })
             sortedKeys.fold(createArg(TYPE_MAP, data.size.toLong())) { acc, key ->
-                acc + key + byteMap[key]!!
+                acc + key + byteMap.getValue(key)
             }
         }
         else -> throw IllegalArgumentException("Unsupported CBOR type: ${data::class}")

@@ -1,5 +1,6 @@
 package com.vayunmathur.passwords
 
+import android.view.WindowManager
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.lifecycleScope
@@ -28,6 +29,8 @@ class MainActivity : MaFragmentActivity() {
     override val autoSetContent: Boolean = false
 
     override fun onCreateBeforeContent() {
+        // Prevent Recents thumbnails and unauthorized screen capture of vault secrets.
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         // Reduced CA hardening: FIRST_PARTY covers api.maproj.org / data.maproj.org (ISRG+GTS)
         NetworkClient.init(this, TrustBundle.FIRST_PARTY)
 

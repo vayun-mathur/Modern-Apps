@@ -90,6 +90,12 @@ class AuditRegressionTest {
         assertEquals(listOf(24L, -1L), decoded.keys.toList())
     }
 
+    @Test fun cborRejectsNullElementsKeysAndValuesCleanly() {
+        assertFailsWith<IllegalArgumentException> { Cbor.encode(listOf("ok", null)) }
+        assertFailsWith<IllegalArgumentException> { Cbor.encode(mapOf<Any?, Any?>(null to "v")) }
+        assertFailsWith<IllegalArgumentException> { Cbor.encode(mapOf<Any?, Any?>("k" to null)) }
+    }
+
     // ---- CborReader DoS / overflow / depth / uint64-range guards ----
 
     @Test fun cborReaderRejectsOverflowingLengthsAndExcessiveNesting() {

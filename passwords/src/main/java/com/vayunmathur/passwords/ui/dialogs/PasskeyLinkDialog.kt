@@ -1,7 +1,9 @@
 package com.vayunmathur.passwords.ui.dialogs
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -10,6 +12,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AlertDialog
@@ -39,8 +42,10 @@ fun PasskeyLinkDialog(
                         Column(
                             Modifier
                                 .fillMaxWidth()
-                                .clickable { onSelect(password) }
-                                .padding(vertical = 10.dp)
+                                .defaultMinSize(minHeight = 48.dp)
+                                .clickable(role = Role.Button) { onSelect(password) }
+                                .padding(vertical = 10.dp),
+                            verticalArrangement = Arrangement.Center,
                         ) {
                             Text(
                                 password.name.ifBlank { stringResource(R.string.no_name) },

@@ -10,6 +10,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -29,6 +31,9 @@ import com.vayunmathur.passwords.R
 fun VaultPasswordDialog(onDismiss: () -> Unit, onSave: (String) -> Unit) {
     var value by remember { mutableStateOf("") }
     var showPassword by remember { mutableStateOf(false) }
+    val passwordVisibilityState = stringResource(
+        if (showPassword) R.string.password_visible_state else R.string.password_hidden_state,
+    )
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.sync_vault_password)) },
@@ -47,7 +52,10 @@ fun VaultPasswordDialog(onDismiss: () -> Unit, onSave: (String) -> Unit) {
                     if (value.isNotBlank()) onSave(value)
                 }),
                 trailingIcon = {
-                    IconButton(onClick = { showPassword = !showPassword }) {
+                    IconButton(
+                        onClick = { showPassword = !showPassword },
+                        modifier = Modifier.semantics { stateDescription = passwordVisibilityState },
+                    ) {
                         if (showPassword) IconVisibilityOff() else IconVisible()
                     }
                 },

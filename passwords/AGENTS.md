@@ -16,7 +16,7 @@ _Install: ./install passwords (dev by default)._
 - Passwords + TOTP with domain-match fill; imports from Bitwarden/Chrome/Firefox/LastPass/1Password/Dashlane
 - Passkeys as an Android credential provider (`PasskeyCredentialService`, `PasskeyEntries`); autofill via `PasswordAutofillService`
 - KDBX sync to a user-chosen file (`KdbxSyncEngine` + scheduler/worker over the Rust KDBX core); caBLE tunnel turns the phone into a desktop security key (only network use)
-**Architecture / data-flow:** `ui/` vault + passkey + settings → `platform/PasswordsViewModel` → `data/PasswordRepository` over SQLCipher Room (`Password`/`Passkey`/`SyncSnapshot`); `domain/` holds pure credential logic (CBOR, merge, TOTP, domain-match); composition stays locked (`MaFragmentActivity`, `autoSetContent=false`) until the biometric gate passes, then `Navigation` starts on `Route.Loading` (`PasswordsLoadingScreen`) via `rememberLoadingNavBackStack` until `PasswordsViewModel.hasLoaded` flips true after both passwords and passkeys Room queries emit and resolves to `Route.Menu`; everysync relays vault snapshots via `sync/EntryMapper`.
+**Architecture / data-flow:** `ui/` vault + passkey + settings → `platform/PasswordsViewModel` → `data/PasswordRepository` over SQLCipher Room (`Password`/`Passkey`/`SyncSnapshot`); `domain/` holds pure credential logic (CBOR, merge, TOTP, domain-match); composition stays locked (`MaFragmentActivity`, `autoSetContent=false`, `FLAG_SECURE`) until the biometric gate passes, then `Navigation` starts on `Route.Loading` (`PasswordsLoadingScreen`) via `rememberLoadingNavBackStack` until `PasswordsViewModel.hasLoaded` flips true after both passwords and passkeys Room queries emit and resolves to `Route.Menu` (with a two-pane detail placeholder on medium/expanded windows, and `DesktopContentMaxWidth` / two-column expanded layouts in `PasswordScreen`, `PasswordEditScreen`, and `PasskeyScreen`); everysync relays vault snapshots via `sync/EntryMapper`.
 **Entry points + reading order:** `Route` → `MainActivity.kt` (biometric gate first) → `Navigation.kt` → `platform/PasswordsViewModel.kt` → `data/PasswordRepository.kt` → `sync/KdbxSyncEngine.kt`.
 
 ## Android XR (same APK on headsets)
@@ -86,7 +86,10 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/passwords/util/KdbxNative.kt — JNI bridge, orchestration only in Kotlin
 ### ui/ — vault, passkeys, settings
 - com/vayunmathur/passwords/ui/PasswordsLoadingScreen.kt — stateless startup loading screen for `Route.Loading` (home search bar, settings action, add FAB, scaffold refresh indicator, empty content area)
+- com/vayunmathur/passwords/ui/VaultDetailPlaceholder.kt — two-pane detail placeholder shown on medium/expanded windows before an entry is selected
 - com/vayunmathur/passwords/ui/PasswordScreen.kt
+- com/vayunmathur/passwords/ui/PasswordHeaderCard.kt — header card showing entry initial avatar, title, and user subtitle
+- com/vayunmathur/passwords/ui/PasswordSecretCard.kt — masked/revealed password card with visibility toggle and copy action
 - com/vayunmathur/passwords/ui/PasswordPage.kt
 - com/vayunmathur/passwords/ui/PasswordEditScreen.kt
 - com/vayunmathur/passwords/ui/PasswordEditPage.kt
@@ -95,7 +98,9 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/passwords/ui/PasskeyScreen.kt — stateless passkey detail rendered by `PasskeyPage`
 - com/vayunmathur/passwords/ui/PasskeyAuthActivity.kt
 - com/vayunmathur/passwords/ui/dialogs/PasskeyLinkDialog.kt
+- com/vayunmathur/passwords/ui/dialogs/PasskeyLinkDialogRoute.kt — route host binding `PasskeyLinkDialog` to `PasswordsViewModel`
 - com/vayunmathur/passwords/ui/dialogs/VaultPasswordDialog.kt
+- com/vayunmathur/passwords/ui/dialogs/VaultPasswordDialogRoute.kt — route host storing the KDBX passphrase on IO before popping
 - com/vayunmathur/passwords/ui/dialogs/ResolveQuarantineDialog.kt
 - com/vayunmathur/passwords/ui/MenuScreen.kt
 - com/vayunmathur/passwords/ui/MenuPage.kt

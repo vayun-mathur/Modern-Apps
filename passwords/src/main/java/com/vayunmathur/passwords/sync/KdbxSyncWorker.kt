@@ -35,7 +35,8 @@ class KdbxSyncWorker(
             }
         } catch (expected: CancellationException) {
             throw expected
-        } catch (_: Exception) {
+        } catch (expected: Exception) {
+            Log.error(TAG, "KDBX sync worker failed; retrying", expected)
             Result.retry()
         }
     }

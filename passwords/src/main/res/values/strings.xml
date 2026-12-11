@@ -176,4 +176,19 @@
     <string name="sync_quarantine_dialog">Entries missing from sync file (<xliff:g id="reason" example="foreign_delete">%1$s</xliff:g>). Resume to re-check.</string>
     <!-- Quarantine dialog confirm button. Verb phrase -->
     <string name="sync_quarantine_resolve">Re-check and resume</string>
+
+    <!-- Two-pane placeholder shown on tablets/foldables when no password or passkey is selected -->
+    <string name="select_credential_prompt">Select a password or passkey</string>
+    <!-- Accessibility action label for copying a named credential field. %1$s = field label e.g. Username -->
+    <string name="copy_field_action">Copy <xliff:g id="field" example="Username">%1$s</xliff:g></string>
+    <!-- Accessibility action label for copying the current TOTP code -->
+    <string name="copy_totp_action">Copy TOTP code</string>
+    <!-- Accessibility state description when a password field is revealed -->
+    <string name="password_visible_state">Password visible</string>
+    <!-- Accessibility state description when a password field is masked -->
+    <string name="password_hidden_state">Password hidden</string>
+    <!-- Accessibility action label for removing a website chip. %1$s = website host -->
+    <string name="remove_website_action">Remove <xliff:g id="website" example="example.com">%1$s</xliff:g></string>
+    <!-- Error snackbar when no system file picker activity can handle document selection -->
+    <string name="file_picker_unavailable">No file picker available</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.vayunmathur.passwords.ui
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.text.format.DateFormat
@@ -11,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.SettingsDivider
@@ -18,12 +20,15 @@ import com.vayunmathur.library.ui.SettingsMenuRow
 import com.vayunmathur.library.ui.SettingsRow
 import com.vayunmathur.library.ui.SettingsSection
 import com.vayunmathur.library.ui.SettingsSwitchRow
+import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.passwords.R
 import com.vayunmathur.passwords.sync.KdbxPasswordHelper
 import com.vayunmathur.passwords.sync.KdbxSyncScheduler
 import com.vayunmathur.passwords.sync.KdbxSyncSettings
 import kotlinx.coroutines.launch
 import java.util.Date
+
+private const val KDBX_SYNC_SECTION_TAG = "KdbxSyncSection"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -33,6 +38,8 @@ fun KdbxSyncSection(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val messenger = rememberMessenger()
+    val filePickerUnavailable = stringResource(R.string.file_picker_unavailable)
 
     val enabled by KdbxSyncSettings.enabledFlow(context).collectAsState(false)
     val documentUri by KdbxSyncSettings.documentUriFlow(context).collectAsState("")
@@ -54,7 +61,7 @@ fun KdbxSyncSection(
                 uri,
                 Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
             )
-        }
+        }.onFailure { Log.dev(KDBX_SYNC_SECTION_TAG, "Could not persist SAF URI permission", it) }
         scope.launch { KdbxSyncSettings.setDocumentUri(context, uri.toString()) }
     }
 
@@ -95,10 +102,15 @@ fun KdbxSyncSection(
                 }
             },
             onItemClick = { action ->
-                when (action) {
-                    FileAction.CHOOSE ->
-                        openLauncher.launch(arrayOf("application/octet-stream", "application/x-keepass", "*/*"))
-                    FileAction.CREATE -> createLauncher.launch("passwords.kdbx")
+                try {
+                    when (action) {
+                        FileAction.CHOOSE ->
+                            openLauncher.launch(arrayOf("application/octet-stream", "application/x-keepass", "*/*"))
+                        FileAction.CREATE -> createLauncher.launch("passwords.kdbx")
+                    }
+                } catch (expected: ActivityNotFoundException) {
+                    Log.error(KDBX_SYNC_SECTION_TAG, "No file picker available for KDBX sync", expected)
+                    messenger.show(filePickerUnavailable)
                 }
             },
         )

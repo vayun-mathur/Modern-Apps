@@ -456,7 +456,8 @@ class KdbxSyncEngine(
             reconcileLocalOnly(kind, id, localEntity, base, now, accumulator, tombstonedIds)
             return
         }
-        reconcileRemoteOnly(kind, id, remoteEntry!!, base, now, accumulator, tombstonedIds)
+        val remote = remoteEntry ?: return
+        reconcileRemoteOnly(kind, id, remote, base, now, accumulator, tombstonedIds)
     }
 
     private fun <T> reconcilePresent(

@@ -1,5 +1,6 @@
 package com.vayunmathur.passwords.platform
 
+import android.view.WindowManager
 import com.vayunmathur.passwords.MainActivity
 import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import org.junit.Before
@@ -9,6 +10,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -25,6 +27,8 @@ class MainActivityGateTest {
         // it nor render the vault before unlock.
         assertEquals(false, activity.isFinishing)
         assertEquals(false, activity.isDestroyed)
+        // FLAG_SECURE is applied before content so vault secrets cannot leak to Recents.
+        assertTrue((activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE) != 0)
         controller.pause().stop().destroy()
     }
 }

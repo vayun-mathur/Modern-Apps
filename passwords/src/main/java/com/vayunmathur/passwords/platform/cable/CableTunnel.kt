@@ -6,6 +6,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ClosedReceiveChannelException
 import kotlinx.coroutines.flow.Flow
@@ -20,6 +22,7 @@ class CableTunnel private constructor(
     private val wsClient: WebSocketClient,
     private val frameChannel: Channel<WebSocketClient.WsFrame>,
     val routingId: ByteArray?,
+    private val scope: CoroutineScope,
     private val collectorJob: Job?,
 ) {
     suspend fun send(data: ByteArray) {
@@ -44,6 +47,7 @@ class CableTunnel private constructor(
 
     suspend fun close() {
         collectorJob?.cancel()
+        scope.cancel()
         frameChannel.close()
         try {
             wsClient.close()
@@ -77,9 +81,11 @@ class CableTunnel private constructor(
             val routingId = routingHex?.let { runCatching { unhex(it) }.getOrNull() }
             Log.dev(TAG, "routingId header=$routingHex parsed=${routingId?.let { hex(it) }}")
 
-            // Bridge incoming flow into a Channel for receive() synchronous-style
-            val (channel, job) = bridgeIncomingFrames(client.incomingFlow(), CoroutineScope(Dispatchers.IO))
-            return CableTunnel(client, channel, routingId, job)
+            // Bridge incoming flow into a Channel for receive() synchronous-style;
+            // the tunnel owns the scope and cancels it in close().
+            val tunnelScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+            val (channel, job) = bridgeIncomingFrames(client.incomingFlow(), tunnelScope)
+            return CableTunnel(client, channel, routingId, tunnelScope, job)
         }
 
         /**
@@ -98,8 +104,8 @@ class CableTunnel private constructor(
                     incoming.collect { f -> channel.trySend(f) }
                 } catch (e: CancellationException) {
                     throw e
-                } catch (_: Exception) {
-                    // Handled by closing the channel in finally.
+                } catch (expected: Exception) {
+                    Log.dev(TAG, "Incoming caBLE frame collector ended", expected)
                 } finally {
                     channel.close()
                 }

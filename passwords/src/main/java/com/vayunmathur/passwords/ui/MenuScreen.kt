@@ -3,6 +3,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
@@ -11,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.IconCopy
@@ -109,9 +112,17 @@ fun MenuScreen(
             val currentCode = remember(secret, timeBucket) {
                 tryOrDefault("----") { TOTP.generate(secret, timeBucket * period) }
             }
-            Row(Modifier.clickable {
-                actions.copyToClipboard("totp", currentCode)
-            }.wrapContentHeight(), verticalAlignment = Alignment.CenterVertically) {
+            val copyTotpLabel = stringResource(R.string.copy_totp_action)
+            Row(
+                Modifier
+                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                    .clickable(role = Role.Button, onClickLabel = copyTotpLabel) {
+                        actions.copyToClipboard("totp", currentCode)
+                    }
+                    .padding(horizontal = 4.dp)
+                    .wrapContentHeight(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(currentCode, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
                 Spacer(Modifier.width(8.dp))
                 Box(contentAlignment = Alignment.Center) {

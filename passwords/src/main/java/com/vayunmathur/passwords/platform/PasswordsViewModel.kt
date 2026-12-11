@@ -19,6 +19,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.passwords.data.Passkey
 import com.vayunmathur.passwords.data.Password
 import com.vayunmathur.passwords.data.PasswordRepository
@@ -163,7 +164,10 @@ class PasswordsViewModel(
         if (KdbxSyncSettings.enabled(ctx)) KdbxSyncScheduler.scheduleDebounced(ctx)
     }
 
-    /** Clears KDBX quarantine and triggers an immediate sync on [viewModelScope] so dialog dismissal cannot cancel it. */
+    /**
+     * Clears KDBX quarantine and triggers an immediate sync on [viewModelScope]
+     * so dialog dismissal cannot cancel it.
+     */
     fun resolveQuarantine() {
         val ctx = getApplication<Application>()
         viewModelScope.launch(Dispatchers.IO) {
@@ -284,7 +288,9 @@ class PasswordsViewModel(
                     uri,
                     Intent.FLAG_GRANT_READ_URI_PERMISSION,
                 )
-            } catch (_: SecurityException) {}
+            } catch (expected: SecurityException) {
+                Log.dev(TAG, "Persistable URI permission unavailable for CSV import", expected)
+            }
             try {
                 val result = withContext(Dispatchers.IO) {
                     importCsvFromUri(ctx.contentResolver, uri, source)
@@ -372,6 +378,7 @@ class PasswordsViewModel(
             repository.upsertPassword(buildPassword(row, columns, source))
             true
         } catch (_: IllegalArgumentException) {
+            Log.dev(TAG, "Skipped malformed CSV row during import")
             false
         }
     }
@@ -437,52 +444,56 @@ class PasswordsViewModel(
         return rows
     }
 
-    private class CsvState {
-        var row = mutableListOf<String>()
-        val current = StringBuilder()
-        var inQuotes = false
+    private companion object {
+        private const val TAG = "PasswordsViewModel"
     }
+}
 
-    private fun parseCsvChar(text: String, index: Int, state: CsvState, rows: MutableList<List<String>>): Int {
-        var i = index
-        val c = text[i]
-        if (state.inQuotes) {
-            i = parseQuotedChar(text, i, c, state)
-        } else {
-            parseBareChar(c, state, rows)
-        }
-        return i + 1
+private class CsvState {
+    var row = mutableListOf<String>()
+    val current = StringBuilder()
+    var inQuotes = false
+}
+
+private fun parseCsvChar(text: String, index: Int, state: CsvState, rows: MutableList<List<String>>): Int {
+    var i = index
+    val c = text[i]
+    if (state.inQuotes) {
+        i = parseQuotedChar(text, i, c, state)
+    } else {
+        parseBareChar(c, state, rows)
     }
+    return i + 1
+}
 
-    private fun parseQuotedChar(text: String, index: Int, c: Char, state: CsvState): Int {
-        var i = index
-        when {
-            c == '"' && i + 1 < text.length && text[i + 1] == '"' -> {
-                state.current.append('"')
-                i++
-            }
-            c == '"' -> state.inQuotes = false
-            else -> state.current.append(c)
+private fun parseQuotedChar(text: String, index: Int, c: Char, state: CsvState): Int {
+    var i = index
+    when {
+        c == '"' && i + 1 < text.length && text[i + 1] == '"' -> {
+            state.current.append('"')
+            i++
         }
-        return i
+        c == '"' -> state.inQuotes = false
+        else -> state.current.append(c)
     }
+    return i
+}
 
-    private fun parseBareChar(c: Char, state: CsvState, rows: MutableList<List<String>>) {
-        when (c) {
-            '"' -> state.inQuotes = true
-            ',' -> {
-                state.row.add(state.current.toString())
-                state.current.setLength(0)
-            }
-            '\r' -> {} // handled together with '\n'
-            '\n' -> {
-                state.row.add(state.current.toString())
-                state.current.setLength(0)
-                rows.add(state.row)
-                state.row = mutableListOf()
-            }
-            else -> state.current.append(c)
+private fun parseBareChar(c: Char, state: CsvState, rows: MutableList<List<String>>) {
+    when (c) {
+        '"' -> state.inQuotes = true
+        ',' -> {
+            state.row.add(state.current.toString())
+            state.current.setLength(0)
         }
+        '\r' -> {} // handled together with '\n'
+        '\n' -> {
+            state.row.add(state.current.toString())
+            state.current.setLength(0)
+            rows.add(state.row)
+            state.row = mutableListOf()
+        }
+        else -> state.current.append(c)
     }
 }
 
