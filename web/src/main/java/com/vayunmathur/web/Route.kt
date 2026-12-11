@@ -7,6 +7,8 @@ import kotlinx.serialization.Serializable
 /** Contract for route. */
 @Serializable
 sealed interface Route : NavKey {
+    /** Startup placeholder shown while persisted tabs, preferences, and Room tables load. */
+    @Serializable data object Loading : Route
     /** Singleton holding shields state and operations. */
     @Serializable data object Browser : Route
     /** Browsing history route. */

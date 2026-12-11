@@ -33,8 +33,11 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -156,9 +159,13 @@ class WebViewModel(
     private val _downloads = MutableStateFlow<List<DownloadEntry>>(emptyList())
     val downloads: StateFlow<List<DownloadEntry>> = _downloads
 
+    private val _hasRestoredTabs = MutableStateFlow(false)
+
     private val _hasLoadedBookmarks = MutableStateFlow(false)
     /** Flips true once the bookmarks DAO emits at least once; the list starts empty. */
     val hasLoadedBookmarks: StateFlow<Boolean> = _hasLoadedBookmarks.asStateFlow()
+
+    private val _hasLoadedFolders = MutableStateFlow(false)
 
     private val _hasLoadedHistory = MutableStateFlow(false)
     /** Flips true once the history DAO emits at least once; the list starts empty. */
@@ -167,6 +174,37 @@ class WebViewModel(
     private val _hasLoadedDownloads = MutableStateFlow(false)
     /** Flips true once the downloads DAO emits at least once; the list starts empty. */
     val hasLoadedDownloads: StateFlow<Boolean> = _hasLoadedDownloads.asStateFlow()
+
+    private val _hasLoadedInstalledSites = MutableStateFlow(false)
+    /** Flips true once the installed-sites DAO emits at least once; the list starts empty. */
+    val hasLoadedInstalledSites: StateFlow<Boolean> = _hasLoadedInstalledSites.asStateFlow()
+
+    private val _hasLoadedStorage = MutableStateFlow(false)
+    private val _hasLoadedPermissions = MutableStateFlow(false)
+
+    /** Flips true once both storage-info and site-permission DAOs have emitted at least once. */
+    val hasLoadedSiteData: StateFlow<Boolean> =
+        combine(_hasLoadedStorage, _hasLoadedPermissions) { storageLoaded, permsLoaded ->
+            storageLoaded && permsLoaded
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    /**
+     * Flips true once persisted tabs/preferences and every initial Room flow have emitted
+     * at least once — even when empty — so startup never flashes empty-state UI prematurely.
+     */
+    val hasLoaded: StateFlow<Boolean> =
+        combine(
+            listOf(
+                _hasRestoredTabs,
+                _hasLoadedBookmarks,
+                _hasLoadedFolders,
+                _hasLoadedHistory,
+                _hasLoadedDownloads,
+                _hasLoadedInstalledSites,
+                _hasLoadedStorage,
+                _hasLoadedPermissions,
+            ),
+        ) { flags -> flags.all { it } }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     private val _installedSites = MutableStateFlow<List<InstalledSite>>(emptyList())
     val installedSites: StateFlow<List<InstalledSite>> = _installedSites
@@ -260,6 +298,7 @@ class WebViewModel(
                 withContext(Dispatchers.Main) {
                     ensureBlankTab()
                     restoreCompleted = true
+                    _hasRestoredTabs.value = true
                 }
             }
         }
@@ -348,6 +387,7 @@ class WebViewModel(
             searchDraft = omniboxText
         }
         restoreCompleted = true
+        _hasRestoredTabs.value = true
         if (preExisting.isNotEmpty()) persistTabs()
     }
 
@@ -424,13 +464,48 @@ class WebViewModel(
     }
 
     private fun observeRepository() {
-        viewModelScope.launch { repository.bookmarks.allFlow().collect { _bookmarks.value = it; _hasLoadedBookmarks.value = true } }
-        viewModelScope.launch { repository.bookmarks.foldersFlow().collect { _folders.value = it } }
-        viewModelScope.launch { repository.history.allFlow().collect { _history.value = it; _hasLoadedHistory.value = true } }
-        viewModelScope.launch { repository.permissions.allFlow().collect { _sitePermissions.value = it } }
-        viewModelScope.launch { repository.storage.allFlow().collect { _storageInfos.value = it } }
-        viewModelScope.launch { repository.downloads.allFlow().collect { _downloads.value = it; _hasLoadedDownloads.value = true } }
-        viewModelScope.launch { repository.installed.allFlow().collect { _installedSites.value = it } }
+        viewModelScope.launch {
+            repository.bookmarks.allFlow().collect {
+                _bookmarks.value = it
+                _hasLoadedBookmarks.value = true
+            }
+        }
+        viewModelScope.launch {
+            repository.bookmarks.foldersFlow().collect {
+                _folders.value = it
+                _hasLoadedFolders.value = true
+            }
+        }
+        viewModelScope.launch {
+            repository.history.allFlow().collect {
+                _history.value = it
+                _hasLoadedHistory.value = true
+            }
+        }
+        viewModelScope.launch {
+            repository.permissions.allFlow().collect {
+                _sitePermissions.value = it
+                _hasLoadedPermissions.value = true
+            }
+        }
+        viewModelScope.launch {
+            repository.storage.allFlow().collect {
+                _storageInfos.value = it
+                _hasLoadedStorage.value = true
+            }
+        }
+        viewModelScope.launch {
+            repository.downloads.allFlow().collect {
+                _downloads.value = it
+                _hasLoadedDownloads.value = true
+            }
+        }
+        viewModelScope.launch {
+            repository.installed.allFlow().collect {
+                _installedSites.value = it
+                _hasLoadedInstalledSites.value = true
+            }
+        }
         viewModelScope.launch {
             repository.shields.allFlow().collect { settings ->
                 _shieldSettings.value = settings

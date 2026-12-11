@@ -47,6 +47,7 @@ fun DownloadsContent(
     AppScaffold(
         title = stringResource(R.string.downloads),
         isRefreshing = !hasLoaded,
+        refreshEnabled = false,
         navigationIcon = { IconNavigation(onNavigateBack) },
         actions = {
             if (downloads.isNotEmpty()) {

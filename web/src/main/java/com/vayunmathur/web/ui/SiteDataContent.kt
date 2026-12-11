@@ -48,6 +48,7 @@ fun SiteDataContent(
     storages: List<StorageInfo>,
     permissions: List<SitePermission>,
     onNavigateBack: () -> Unit,
+    hasLoaded: Boolean = true,
     onClearAll: () -> Unit = {},
     onClearStorage: (String) -> Unit = {},
     onRevokePermission: (String, SitePermissionType) -> Unit = { _, _ -> },
@@ -55,6 +56,8 @@ fun SiteDataContent(
     LazyListScaffold(
         horizontalPadding = 12.dp,
         verticalArrangement = Arrangement.spacedBy(10.dp),
+        isRefreshing = !hasLoaded,
+        refreshEnabled = false,
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.site_data)) },
@@ -67,7 +70,7 @@ fun SiteDataContent(
             )
         },
     ) {
-        if (storages.isEmpty() && permissions.isEmpty()) {
+        if (hasLoaded && storages.isEmpty() && permissions.isEmpty()) {
             item {
                 EmptyState(
                     title = stringResource(R.string.no_site_data_yet_cookies_localstorage_in),

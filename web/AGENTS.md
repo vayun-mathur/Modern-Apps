@@ -19,7 +19,7 @@ _Install: ./install web (dev by default)._
 - Search engines are `SearchEngine` entries in `platform/BrowserState.kt`; "MA Search" (`SELF_HOSTED`) is selectable in every build and renders `GET https://api.maproj.org/api/search` results natively
 - LAN safety policy (`domain/LanPolicy`, `LocalNetwork`) + per-site permissions/storage (`WebPermissions`, permission sheets)
 **Architecture / data-flow:** `ui/` chrome (omnibox, menu, tab switcher, panels) → `platform/WebViewModel` (+ split `Permissions`/`SiteData` helpers, `BrowserState`) → `data/WebRepository` over Room (bookmarks/history/tabs/favicons) + `platform/shields/ShieldsEngine` on the network path; `platform/ContentFilters` + `ThumbnailCapture` + `WindowLauncher` support.
-**Entry points + reading order:** `Route` → `MainActivity.kt` → `Navigation.kt` → `ui/BrowserPage.kt` → `platform/WebViewModel.kt` → `platform/shields/ShieldsEngine.kt` → `domain/shields/UrlCleaner.kt`.
+**Entry points + reading order:** `Route` (`Loading`/`Browser` + sub-screens and dialogs) → `MainActivity.kt` (renders `WebLoadingScreen` until repository readiness, then `AppRoot`) → `Navigation.kt` (`rememberLoadingNavBackStack` on `WebViewModel.hasLoaded` → `ui/WebLoadingScreen.kt`) → `ui/BrowserPage.kt` → `platform/WebViewModel.kt` → `platform/shields/ShieldsEngine.kt` → `domain/shields/UrlCleaner.kt`.
 **Gotchas:**
 - Backup/restore goes through `platform/AppBackupAgent` + `SqlCipherDbCodec`, never a raw copy of `web-browser-db` or `secure_prefs.xml`: the SQLCipher passphrase is wrapped by a non-exportable AndroidKeyStore key, so a raw restored database cannot be opened. `app_webview/` is excluded on both backup channels — its cookies are live session credentials and must not be transplanted; users sign in again after a restore
 - `SYSTEM` trust bundle is intentional here (arbitrary user hosts) — do NOT "fix" it to a narrower bundle
@@ -76,6 +76,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ### shields/ — Rust bridge
 - com/vayunmathur/web/shields/ShieldsNative.kt — JNI bridge into the filter core
 ### ui/ + ui/components/ — chrome, tabs, panels, settings
+- com/vayunmathur/web/ui/WebLoadingScreen.kt — stateless `Route.Loading` surface keeping `BrowserChrome` (address/bottom bar) visible with disabled controls and scaffold refresh indication over a clean empty body
 - com/vayunmathur/web/ui/BrowserPage.kt
 - com/vayunmathur/web/ui/BrowserChrome.kt
 - com/vayunmathur/web/ui/BrowserOmnibox.kt
@@ -88,8 +89,8 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/web/ui/TabSwitcher.kt
 - com/vayunmathur/web/ui/LinkContextMenu.kt
 - com/vayunmathur/web/ui/BookmarksPage.kt
-- com/vayunmathur/web/ui/HistoryPage.kt, HistoryContent.kt, DownloadsPage.kt, DownloadsContent.kt, InstalledSitesPage.kt, InstalledSitesContent.kt — page hosts + stateless screenshot slices
-- com/vayunmathur/web/ui/PermissionSheets.kt, SiteDataContent.kt — permission sheets + stateless site-data slice
+- com/vayunmathur/web/ui/HistoryPage.kt, HistoryContent.kt, DownloadsPage.kt, DownloadsContent.kt, InstalledSitesPage.kt, InstalledSitesContent.kt — page hosts + stateless screenshot slices (each gates its empty state on `WebViewModel`'s per-store `hasLoaded*` flow and shows scaffold `isRefreshing` while loading)
+- com/vayunmathur/web/ui/PermissionSheets.kt, SiteDataContent.kt — permission sheets + stateless site-data slice (gates its empty state on `WebViewModel.hasLoadedSiteData`)
 - com/vayunmathur/web/ui/SearchResultsPage.kt — MA Search sibling routes (`Route.SearchText/SearchImages/SearchNews` over one query, nested nav host under the Browser tab; per-kind fetch slots in `SearchKindStates`)
 - com/vayunmathur/web/ui/SettingsPage.kt, SettingsContent.kt, ShieldsPanel.kt, ShieldsContent.kt — settings/shields hosts + stateless slices
 - com/vayunmathur/web/ui/WebDialogEntries.kt — `DialogPage()` entries for the seven dialog routes

@@ -177,9 +177,11 @@ internal fun SiteDataPage(
 ) {
     val storages by viewModel.storageInfos.collectAsStateWithLifecycle()
     val permissions by viewModel.sitePermissions.collectAsStateWithLifecycle()
+    val hasLoaded by viewModel.hasLoadedSiteData.collectAsStateWithLifecycle()
     SiteDataContent(
         storages = storages,
         permissions = permissions,
+        hasLoaded = hasLoaded,
         onNavigateBack = { backStack.pop() },
         onClearAll = { viewModel.clearAllSiteData() },
         onClearStorage = { viewModel.clearSiteData(it) },

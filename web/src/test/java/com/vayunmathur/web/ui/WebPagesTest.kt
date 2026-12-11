@@ -35,6 +35,8 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -57,7 +59,10 @@ class WebPagesTest {
     @AfterTest fun closeDb() {
         val m = androidx.lifecycle.ViewModel::class.java.getDeclaredMethod("onCleared")
         m.isAccessible = true
-        createdVms.forEach { runCatching { m.invoke(it) } }
+        createdVms.forEach {
+            it.viewModelScope.cancel()
+            runCatching { m.invoke(it) }
+        }
         createdVms.clear()
         db.close()
     }

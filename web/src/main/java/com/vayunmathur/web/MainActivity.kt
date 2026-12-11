@@ -29,6 +29,7 @@ import com.vayunmathur.web.platform.shields.ShieldsServiceWorkerClient
 import com.vayunmathur.web.platform.WebViewModel
 import com.vayunmathur.web.platform.WebViewModelFactory
 import com.vayunmathur.web.platform.externalIntentUrl
+import com.vayunmathur.web.ui.WebLoadingScreen
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -88,7 +89,7 @@ class MainActivity : MaActivity() {
         OfflineAware {
             Box(Modifier.fillMaxSize()) {
                 if (!readyState.value || factoryState == null) {
-                    Box(Modifier.fillMaxSize())
+                    WebLoadingScreen()
                 } else {
                     AppRoot(factoryState!!, externalUrlState.value) {
                         externalUrlState.value = null

@@ -113,6 +113,7 @@ internal fun BookmarksScreen(
     AppScaffold(
         title = stringResource(R.string.bookmarks),
         isRefreshing = !hasLoaded,
+        refreshEnabled = false,
         navigationIcon = navigationIcon,
         actions = {
             IconButton(onClick = onRequestNewFolder) {

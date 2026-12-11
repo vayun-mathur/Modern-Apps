@@ -47,15 +47,20 @@ import com.vayunmathur.web.platform.BrowserUtils
 fun InstalledSitesContent(
     installed: List<InstalledSite>,
     onNavigateBack: () -> Unit,
+    hasLoaded: Boolean = true,
     onOpenSite: (InstalledSite) -> Unit = {},
     onRemoveSite: (InstalledSite) -> Unit = {},
 ) {
     AppScaffold(
         title = stringResource(R.string.installed_apps),
+        isRefreshing = !hasLoaded,
+        refreshEnabled = false,
         navigationIcon = { IconNavigation(onNavigateBack) },
     ) { paddingValues ->
         DesktopMaxWidthContainer(modifier = Modifier.padding(paddingValues)) {
-            if (installed.isEmpty()) {
+            if (!hasLoaded && installed.isEmpty()) {
+                Box(Modifier.fillMaxSize())
+            } else if (installed.isEmpty()) {
                 EmptyState(
                     title = stringResource(R.string.no_installed_apps),
                     message = stringResource(R.string.open_a_site_and_tap_menu_install_app_add),

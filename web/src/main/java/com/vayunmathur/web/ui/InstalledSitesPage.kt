@@ -18,8 +18,10 @@ fun InstalledSitesPage(
 ) {
     val context = LocalContext.current
     val installed by viewModel.installedSites.collectAsStateWithLifecycle()
+    val hasLoaded by viewModel.hasLoadedInstalledSites.collectAsStateWithLifecycle()
     InstalledSitesContent(
         installed = installed,
+        hasLoaded = hasLoaded,
         onNavigateBack = { backStack.pop() },
         onOpenSite = { site ->
             try {

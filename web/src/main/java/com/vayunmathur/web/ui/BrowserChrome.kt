@@ -70,6 +70,10 @@ internal fun BrowserChrome(
     searchEngine: SearchEngine = SearchEngine.DEFAULT,
     progress: Float = 0f,
     atBottom: Boolean = false,
+    tabCountLabel: String = tabCount.toString(),
+    controlsEnabled: Boolean = true,
+    isRefreshing: Boolean = false,
+    refreshEnabled: Boolean = true,
     onOmniboxClick: () -> Unit = {},
     onTabSwitcherClick: () -> Unit = {},
     onMenuClick: () -> Unit = {},
@@ -109,6 +113,7 @@ internal fun BrowserChrome(
                     DisplayOnlyAddressPill(
                         fullUrl = omniboxText,
                         searchEngine = searchEngine,
+                        enabled = controlsEnabled,
                         onClick = onOmniboxClick,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -124,11 +129,11 @@ internal fun BrowserChrome(
                         modifier = Modifier
                             .size(ChromeControlHeight)
                             .clip(CircleShape)
-                            .clickable(onClick = onTabSwitcherClick)
+                            .clickable(enabled = controlsEnabled, onClick = onTabSwitcherClick)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Text(
-                                text = tabCount.toString(),
+                                text = tabCountLabel,
                                 style = MaterialTheme.typography.labelLarge,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -136,7 +141,7 @@ internal fun BrowserChrome(
                         }
                     }
                     Spacer(Modifier.width(4.dp))
-                    IconButton(onClick = onMenuClick) { IconMoreVert() }
+                    IconButton(onClick = onMenuClick, enabled = controlsEnabled) { IconMoreVert() }
                     menu()
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
@@ -147,6 +152,8 @@ internal fun BrowserChrome(
     AppScaffold(
         topBar = { if (!atBottom) bar() },
         bottomBar = { if (atBottom) bar() },
+        isRefreshing = isRefreshing,
+        refreshEnabled = refreshEnabled,
         content = content,
     )
 }
@@ -163,6 +170,7 @@ private fun PageProgress(progress: Float) {
 private fun DisplayOnlyAddressPill(
     fullUrl: String,
     searchEngine: SearchEngine = SearchEngine.DEFAULT,
+    enabled: Boolean = true,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -176,6 +184,7 @@ private fun DisplayOnlyAddressPill(
             value = fullUrl,
             onValueChange = {},
             readOnly = true,
+            enabled = enabled,
             textStyle = MaterialTheme.typography.bodyMedium,
             placeholder = {
                 Text(
@@ -194,7 +203,7 @@ private fun DisplayOnlyAddressPill(
             Modifier
                 .matchParentSize()
                 .clip(RoundedCornerShape(28.dp))
-                .clickable(onClick = onClick)
+                .clickable(enabled = enabled, onClick = onClick)
         )
     }
 }

@@ -59,6 +59,7 @@ fun HistoryContent(
     AppScaffold(
         title = stringResource(R.string.history),
         isRefreshing = !hasLoaded,
+        refreshEnabled = false,
         navigationIcon = { IconNavigation(onNavigateBack) },
         actions = {
             if (!historyEmpty) {
