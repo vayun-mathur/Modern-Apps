@@ -27,9 +27,10 @@ import androidx.car.app.navigation.model.NavigationTemplate
 import androidx.car.app.navigation.model.RoutingInfo
 import androidx.car.app.navigation.model.TravelEstimate
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
-import kotlin.concurrent.thread
 
 /** One template action: title plus the app's own click delegate. */
 data class HostUiAction(
@@ -367,15 +368,26 @@ object HostTemplateParsers {
         )
     }
 
+    private val callbackExecutor: ExecutorService by lazy {
+        Executors.newSingleThreadExecutor { runnable ->
+            Thread(runnable, "ma-auto-carhost-cb").apply { isDaemon = true }
+        }
+    }
+
+    private fun dispatchCallback(
+        label: String,
+        block: () -> Unit,
+    ) {
+        callbackExecutor.execute {
+            runCatching(block).onFailure { Log.status(TAG, "$label failed", it) }
+        }
+    }
+
     private fun gridClickAction(
         delegate: androidx.car.app.model.OnClickDelegate?
     ): (() -> Unit)? {
         return delegate?.let { d ->
-            {
-                thread(name = "ma-auto-carhost-click", isDaemon = true) {
-                    runCatching { d.sendClick(HostClickCallback) }
-                }
-            }
+            { dispatchCallback("grid item click") { d.sendClick(HostClickCallback) } }
         }
     }
 
@@ -392,7 +404,11 @@ object HostTemplateParsers {
         val cb = sectionCallback(ref, latch)
         runCatching { delegate.requestItemRange(0, size - 1, cb) }
             .onFailure { Log.status(TAG, "section range fetch failed", it); return emptyList() }
-        latch.await(FETCH_TIMEOUT_SEC, TimeUnit.SECONDS)
+        try {
+            latch.await(FETCH_TIMEOUT_SEC, TimeUnit.SECONDS)
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+        }
         return ref.get().orEmpty()
     }
 
@@ -428,11 +444,7 @@ object HostTemplateParsers {
             texts = listOfNotNull(lastBody),
             browse = true,
             onClick = delegate?.let { d ->
-                {
-                    thread(name = "ma-auto-carhost-read", isDaemon = true) {
-                        runCatching { d.sendMarkAsRead(HostClickCallback) }
-                    }
-                }
+                { dispatchCallback("conversation mark-as-read") { d.sendMarkAsRead(HostClickCallback) } }
             },
         )
     }
@@ -458,10 +470,7 @@ object HostTemplateParsers {
             loading = runCatching { template.isLoading }.getOrDefault(false),
             onTabSelected = delegate?.let { d ->
                 { contentId ->
-                    thread(name = "ma-auto-carhost-tab", isDaemon = true) {
-                        runCatching { d.sendTabSelected(contentId, HostClickCallback) }
-                            .onFailure { Log.status(TAG, "tab select failed", it) }
-                    }
+                    dispatchCallback("tab select") { d.sendTabSelected(contentId, HostClickCallback) }
                 }
             },
         )
@@ -512,11 +521,7 @@ object HostTemplateParsers {
             title = carText(runCatching { template.header }.getOrNull()?.title),
             phoneNumber = runCatching { template.phoneNumber }.getOrNull().orEmpty(),
             onPrimaryAction = primaryDelegate?.let { d ->
-                {
-                    thread(name = "ma-auto-carhost-dial", isDaemon = true) {
-                        runCatching { d.sendClick(HostClickCallback) }
-                    }
-                }
+                { dispatchCallback("keypad primary action") { d.sendClick(HostClickCallback) } }
             },
             primaryTitle = carText(primary?.let { runCatching { it.title }.getOrNull() }),
         )
@@ -613,19 +618,15 @@ object HostTemplateParsers {
             showKeyboardByDefault = runCatching { template.isShowKeyboardByDefault }.getOrDefault(false),
             onSearchTextChanged = delegate?.let { d ->
                 { text ->
-                    thread(name = "ma-auto-carhost-search", isDaemon = true) {
-                        runCatching {
-                            d.sendSearchTextChanged(text, HostClickCallback)
-                        }.onFailure { Log.status(TAG, "search text change failed", it) }
+                    dispatchCallback("search text change") {
+                        d.sendSearchTextChanged(text, HostClickCallback)
                     }
                 }
             },
             onSearchSubmitted = delegate?.let { d ->
                 { text ->
-                    thread(name = "ma-auto-carhost-search", isDaemon = true) {
-                        runCatching {
-                            d.sendSearchSubmitted(text, HostClickCallback)
-                        }.onFailure { Log.status(TAG, "search submit failed", it) }
+                    dispatchCallback("search submit") {
+                        d.sendSearchSubmitted(text, HostClickCallback)
                     }
                 }
             },
@@ -668,12 +669,7 @@ object HostTemplateParsers {
             browse = runCatching { row.isBrowsable }.getOrDefault(false),
             image = carIcon(runCatching { row.image }.getOrNull()),
             onClick = delegate?.let { d ->
-                {
-                    thread(name = "ma-auto-carhost-click", isDaemon = true) {
-                        runCatching { d.sendClick(HostClickCallback) }
-                            .onFailure { Log.status(TAG, "row click failed: $title", it) }
-                    }
-                }
+                { dispatchCallback("row click: $title") { d.sendClick(HostClickCallback) } }
             },
         )
     }
@@ -690,12 +686,7 @@ object HostTemplateParsers {
                 loading = runCatching { grid.isLoading }.getOrDefault(false),
                 image = carIcon(runCatching { grid.image }.getOrNull()),
                 onClick = delegate?.let { d ->
-                    {
-                        thread(name = "ma-auto-carhost-click", isDaemon = true) {
-                            runCatching { d.sendClick(HostClickCallback) }
-                                .onFailure { Log.status(TAG, "grid click failed: $title", it) }
-                        }
-                    }
+                    { dispatchCallback("grid click: $title") { d.sendClick(HostClickCallback) } }
                 },
             )
         }
@@ -717,10 +708,7 @@ object HostTemplateParsers {
         val title = carText(runCatching { action.title }.getOrNull()) ?: return null
         val delegate = runCatching { action.onClickDelegate }.getOrNull() ?: return null
         return HostUiAction(title) {
-            thread(name = "ma-auto-carhost-click", isDaemon = true) {
-                runCatching { delegate.sendClick(HostClickCallback) }
-                    .onFailure { Log.status(TAG, "action click failed: $title", it) }
-            }
+            dispatchCallback("action click: $title") { delegate.sendClick(HostClickCallback) }
         }
     }
 

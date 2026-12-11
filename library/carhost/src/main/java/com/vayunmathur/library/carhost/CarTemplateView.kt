@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -40,6 +41,9 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -515,14 +519,17 @@ private fun ChipStrip(rows: List<HostUiRow>) {
                 enabled = click != null,
                 shape = MaterialTheme.shapes.large,
                 color = MaterialTheme.colorScheme.secondaryContainer,
+                modifier = Modifier.heightIn(min = MIN_TOUCH_TARGET),
             ) {
-                Text(
-                    row.title,
-                    style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                )
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        row.title,
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
+                }
             }
         }
     }
@@ -541,7 +548,13 @@ private fun TemplateRow(row: HostUiRow) {
         leadingContent = row.image?.let { { ArtworkTile(it, Modifier.size(56.dp), CAR_SHAPE, crop = false) } },
         trailingContent = {
             if (click != null) {
-                TextButton(onClick = click) {
+                val buttonModifier =
+                    if (row.browse) {
+                        Modifier.semantics { contentDescription = "Open ${row.title}" }
+                    } else {
+                        Modifier
+                    }
+                TextButton(onClick = click, modifier = buttonModifier) {
                     Text(if (row.browse) "›" else "Open", maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
@@ -612,7 +625,7 @@ private fun ScreenTitle(text: String) {
         style = MaterialTheme.typography.headlineSmall,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.padding(bottom = 4.dp),
+        modifier = Modifier.padding(bottom = 4.dp).semantics { heading() },
     )
 }
 
@@ -624,7 +637,7 @@ private fun SectionHeader(text: String) {
         color = MaterialTheme.colorScheme.primary,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.padding(top = CAR_GAP, bottom = 2.dp),
+        modifier = Modifier.padding(top = CAR_GAP, bottom = 2.dp).semantics { heading() },
     )
 }
 
@@ -675,6 +688,7 @@ private data class Tile(
 private val CAR_PADDING = 16.dp
 private val CAR_GAP = 12.dp
 private val CAR_ROW_GAP = 4.dp
+private val MIN_TOUCH_TARGET = 48.dp
 private val CAR_SHAPE = RoundedCornerShape(12.dp)
 private val CircleShapeLike = RoundedCornerShape(percent = 50)
 private const val GRID_COLUMNS = 3

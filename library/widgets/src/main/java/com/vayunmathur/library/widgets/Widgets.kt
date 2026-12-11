@@ -23,6 +23,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -35,6 +36,7 @@ class GenericWidgetWorker(
     workerParams: WorkerParameters
 ) : CoroutineWorker(context, workerParams) {
 
+    @Suppress("TooGenericExceptionCaught")
     override suspend fun doWork(): Result {
         val className = inputData.getString(ARG_WIDGET_CLASS)
         if (className == null) {
@@ -44,14 +46,23 @@ class GenericWidgetWorker(
 
         return try {
             // Use reflection to get the GlanceAppWidget instance
-            val kClass = Class.forName(className).kotlin
-            val widget = kClass.java.getDeclaredConstructor().newInstance() as GlanceAppWidget
+            val rawClass = Class.forName(className)
+            val widget = rawClass.getDeclaredConstructor().newInstance() as? GlanceAppWidget
+            if (widget == null) {
+                Log.error(TAG, "Class is not a GlanceAppWidget: $className")
+                return Result.failure()
+            }
 
             widget.updateAll(context)
             Log.debug(TAG, "Successfully updated widget: $className")
             Result.success()
+        } catch (e: CancellationException) {
+            throw e
         } catch (reflect: ReflectiveOperationException) {
             Log.error(TAG, "Failed to update widget: $className", reflect)
+            Result.failure()
+        } catch (e: Exception) {
+            Log.error(TAG, "Widget update failed: $className", e)
             Result.failure()
         }
     }
@@ -125,6 +136,7 @@ class WidgetPreviewWorker(
     workerParams: WorkerParameters
 ) : CoroutineWorker(context, workerParams) {
 
+    @Suppress("TooGenericExceptionCaught")
     override suspend fun doWork(): Result {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
             Log.debug(TAG, "Previews require API 35+, current API is ${Build.VERSION.SDK_INT}, skipping")
@@ -136,8 +148,13 @@ class WidgetPreviewWorker(
             return Result.failure()
         }
         return try {
+            val rawClass = Class.forName(className)
+            if (!GlanceAppWidgetReceiver::class.java.isAssignableFrom(rawClass)) {
+                Log.error(TAG, "Class is not a GlanceAppWidgetReceiver: $className")
+                return Result.failure()
+            }
             @Suppress("UNCHECKED_CAST")
-            val receiverClass = Class.forName(className).kotlin as KClass<out GlanceAppWidgetReceiver>
+            val receiverClass = rawClass.kotlin as KClass<out GlanceAppWidgetReceiver>
             Log.debug(TAG, "Setting widget previews for $className (SDK=${Build.VERSION.SDK_INT})")
             when (GlanceAppWidgetManager(applicationContext).setWidgetPreviews(receiverClass)) {
                 GlanceAppWidgetManager.SET_WIDGET_PREVIEWS_RESULT_RATE_LIMITED -> {
@@ -149,8 +166,13 @@ class WidgetPreviewWorker(
                     Result.success()
                 }
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (reflect: ReflectiveOperationException) {
             Log.error(TAG, "Failed to set widget previews for $className", reflect)
+            Result.failure()
+        } catch (e: Exception) {
+            Log.error(TAG, "Widget preview update failed for $className", e)
             Result.failure()
         }
     }

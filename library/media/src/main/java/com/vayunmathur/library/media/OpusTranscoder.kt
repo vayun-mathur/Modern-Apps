@@ -423,6 +423,9 @@ private class OpusPump(
         if (resampler != null) return
         val rate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
         sourceChannels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+        require(rate > 0 && sourceChannels > 0) {
+            "Invalid decoded audio format: rate=$rate channels=$sourceChannels"
+        }
         channels = sourceChannels.coerceAtMost(MAX_ENCODER_CHANNELS)
         frameBytes = channels * 2
         floatPcm = format.pcmEncoding() == AudioFormat.ENCODING_PCM_FLOAT

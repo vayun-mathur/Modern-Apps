@@ -56,12 +56,13 @@ object TileLayout {
             .setHeight(DimensionBuilders.expand())
             .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
             .setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
-            .setModifiers(rootModifiers(packageName, launchClassName))
+            .setModifiers(rootModifiers(snapshot, packageName, launchClassName))
             .addContent(column.build())
             .build()
     }
 
     private fun rootModifiers(
+        snapshot: TileSnapshot,
         packageName: String,
         launchClassName: String,
     ): ModifiersBuilders.Modifiers {
@@ -91,10 +92,22 @@ object TileLayout {
                 .setTop(DimensionBuilders.dp(VERTICAL_PADDING_DP))
                 .setBottom(DimensionBuilders.dp(VERTICAL_PADDING_DP))
                 .build()
+        val description =
+            buildString {
+                append(snapshot.appName)
+                if (snapshot.primary.isNotEmpty()) append(", ").append(snapshot.primary)
+                if (snapshot.secondary.isNotEmpty()) append(", ").append(snapshot.secondary)
+            }
+        val semantics =
+            ModifiersBuilders.Semantics
+                .Builder()
+                .setContentDescription(description)
+                .build()
         return ModifiersBuilders.Modifiers
             .Builder()
             .setPadding(padding)
             .setClickable(clickable)
+            .setSemantics(semantics)
             .build()
     }
 

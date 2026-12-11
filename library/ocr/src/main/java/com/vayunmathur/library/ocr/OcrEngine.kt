@@ -1,6 +1,7 @@
 package com.vayunmathur.library.ocr
 import android.content.Context
 import android.graphics.Bitmap
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ml.RecognizedLine
 import com.vayunmathur.library.ml.TextRecognizer
 import kotlinx.coroutines.Dispatchers
@@ -42,7 +43,10 @@ import kotlinx.coroutines.withContext
  * ocr.close()                        // when done with a batch
  * ```
  */
-class OcrEngine(private val context: Context) {
+class OcrEngine(
+    context: Context,
+) {
+    private val appContext: Context = context.applicationContext
     /** A corner of a [TextBox] quad, in source-bitmap pixel coordinates. */
     data class Corner(val x: Float, val y: Float)
     /**
@@ -85,8 +89,10 @@ class OcrEngine(private val context: Context) {
     /** Full result: the joined [text] plus the individual [boxes] it came from. */
     data class OcrResult(val text: String, val boxes: List<TextBox>)
     private val lock = Mutex()
+    private val stateLock = Any()
     private var recognizer: TextRecognizer? = null
     private var initTried = false
+    private var generation = 0
     /** True if the runtime and the models are present and could be loaded. */
     suspend fun isAvailable(): Boolean = lock.withLock { ensureInit() }
     /**
@@ -143,33 +149,62 @@ class OcrEngine(private val context: Context) {
         }
     }
     /** Release the models. */
+    @Suppress("TooGenericExceptionCaught") // JNI boundary: close must never throw into callers.
     fun close() {
-        try { recognizer?.close() } catch (_: Exception) {}
-        recognizer = null
-        initTried = false
+        val current =
+            synchronized(stateLock) {
+                generation++
+                initTried = false
+                recognizer.also { recognizer = null }
+            }
+        try {
+            current?.close()
+        } catch (e: Exception) {
+            runCatching { Log.status(TAG, "failed to close OCR recognizer", e) }
+        }
     }
     /** Create the engine once. */
+    @Suppress("TooGenericExceptionCaught") // JNI linkage failure is an Error; keep engine inert.
     private fun ensureInit(): Boolean {
-        recognizer?.let { return it.isAvailable }
-        if (initTried) return false
-        initTried = true
+        val expectedGen =
+            synchronized(stateLock) {
+                recognizer?.let { return it.isAvailable }
+                if (initTried) return false
+                initTried = true
+                generation
+            }
         // TextRecognizer documents "never throws", but a JNI linkage failure is an
         // Error, not an Exception, and escapes its catch - keep this engine's own
         // "inert, never crashes" guarantee here rather than depending on that.
-        val created = try {
-            TextRecognizer(context.applicationContext)
-        } catch (_: Throwable) {
-            return false
-        }
+        val created =
+            try {
+                TextRecognizer(appContext)
+            } catch (t: Throwable) {
+                runCatching { Log.status(TAG, "OCR TextRecognizer init failed", t) }
+                return false
+            }
         if (!created.isAvailable) {
             // Already logged natively under the `ModelRunner` tag, with the reason.
             created.close()
             return false
         }
-        recognizer = created
+        val installed =
+            synchronized(stateLock) {
+                if (generation == expectedGen) {
+                    recognizer = created
+                    true
+                } else {
+                    false
+                }
+            }
+        if (!installed) {
+            runCatching { created.close() }
+            return false
+        }
         return true
     }
     internal companion object {
+        private const val TAG = "OcrEngine"
         /**
          * Native lines to the public result: blank lines dropped, each line
          * trimmed and mapped, degenerate (zero/negative-area) boxes dropped,

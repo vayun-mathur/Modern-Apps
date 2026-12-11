@@ -297,6 +297,7 @@ object AudioCodec {
      * truncated frame is the sender's bug, not a reason to drop the buffer.
      */
     fun scalePcm16(pcm: ByteArray, numerator: Int, denominator: Int): ByteArray {
+        require(denominator != 0) { "denominator must not be zero" }
         if (numerator == denominator) return pcm.copyOf()
         val out = pcm.copyOf()
         val buffer = ByteBuffer.wrap(out).order(ByteOrder.LITTLE_ENDIAN)
@@ -394,7 +395,9 @@ object AudioCodec {
                     return extractMonoPcm(wav, body, chunkSize, found)
                 }
             }
-            offset = body + chunkSize + (chunkSize % 2)
+            val nextOffset = body.toLong() + chunkSize + (chunkSize and 1)
+            if (nextOffset > wav.size) break
+            offset = nextOffset.toInt()
         }
         return null
     }

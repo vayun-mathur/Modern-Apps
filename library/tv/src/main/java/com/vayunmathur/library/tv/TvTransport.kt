@@ -14,6 +14,9 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
@@ -43,7 +46,15 @@ fun TvSeekBar(
     val primary = MaterialTheme.colorScheme.primary
     val thumbColor = MaterialTheme.colorScheme.inverseSurface
     val gapColor = Color.Black.copy(alpha = 0.6f)
-    Canvas(modifier.fillMaxWidth().height(24.dp)) {
+    val clampedProgress = progress.coerceIn(0f, 1f)
+    Canvas(
+        modifier
+            .fillMaxWidth()
+            .height(24.dp)
+            .semantics {
+                progressBarRangeInfo = ProgressBarRangeInfo(clampedProgress, 0f..1f)
+            },
+    ) {
         val h = track.toPx()
         val top = (size.height - h) / 2
         val radius = CornerRadius(h / 2, h / 2)

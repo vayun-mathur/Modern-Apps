@@ -51,8 +51,8 @@ private const val HOURS_PER_DAY = 24L
  */
 fun relativeAge(atMillis: Long, nowMillis: Long, maxDays: Long = Long.MAX_VALUE): RelativeAge {
     if (atMillis <= 0L) return RelativeAge.Unknown
+    if (nowMillis < atMillis) return RelativeAge.Future
     val ageMillis = nowMillis - atMillis
-    if (ageMillis < 0L) return RelativeAge.Future
     val minutes = ageMillis / MILLIS_PER_MINUTE
     val hours = ageMillis / MILLIS_PER_HOUR
     val days = ageMillis / MILLIS_PER_DAY

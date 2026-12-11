@@ -118,7 +118,7 @@ object SqlCipherDbCodec : DbBackupCodec {
             try {
                 db.rawExecSQL("SELECT sqlcipher_export('main', 'plaintext')")
             } finally {
-                db.rawExecSQL("DETACH DATABASE plaintext")
+                runCatching { db.rawExecSQL("DETACH DATABASE plaintext") }
             }
         } finally {
             db.close()

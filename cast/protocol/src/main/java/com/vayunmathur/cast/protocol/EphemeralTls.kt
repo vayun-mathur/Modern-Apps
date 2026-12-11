@@ -112,7 +112,8 @@ object EphemeralTls {
 
         // PKCS12 rather than JKS: JKS is not a type Android's provider offers, and the store
         // never leaves memory so the password is a formality the API insists on.
-        val password = CharArray(32) { (SecureRandom().nextInt(26) + 'a'.code).toChar() }
+        val rng = SecureRandom()
+        val password = CharArray(32) { (rng.nextInt(26) + 'a'.code).toChar() }
         val store = KeyStore.getInstance("PKCS12")
         store.load(null, null)
         store.setKeyEntry("cast-proxy", keyPair.private, password, arrayOf(certificate))

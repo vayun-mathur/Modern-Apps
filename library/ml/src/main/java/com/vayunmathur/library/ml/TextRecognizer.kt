@@ -18,10 +18,10 @@ data class RecognizedLine(
     val corners: List<Pair<Float, Float>>,
     val vertical: Boolean,
 ) {
-    val left: Float get() = corners.minOf { it.first }
-    val top: Float get() = corners.minOf { it.second }
-    val right: Float get() = corners.maxOf { it.first }
-    val bottom: Float get() = corners.maxOf { it.second }
+    val left: Float get() = corners.minOfOrNull { it.first } ?: 0f
+    val top: Float get() = corners.minOfOrNull { it.second } ?: 0f
+    val right: Float get() = corners.maxOfOrNull { it.first } ?: 0f
+    val bottom: Float get() = corners.maxOfOrNull { it.second } ?: 0f
 }
 
 /**

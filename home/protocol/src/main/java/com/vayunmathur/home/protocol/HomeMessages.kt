@@ -272,6 +272,8 @@ sealed interface HomeMessage {
 
 /** JSON codec for [HomeMessage]. One instance, shared by clients and hub. */
 object HomeCodec {
+    private const val MAX_JSON_DEPTH = 64
+
     private val json =
         Json {
             ignoreUnknownKeys = true
@@ -282,13 +284,48 @@ object HomeCodec {
     fun encode(message: HomeMessage): ByteArray =
         json.encodeToString(HomeMessage.serializer(), message).encodeToByteArray()
 
-    /** Decodes one frame body, or null when it is not a known message. */
-    fun decode(body: ByteArray): HomeMessage? =
-        try {
-            json.decodeFromString(HomeMessage.serializer(), body.decodeToString())
+    /** Decodes one frame body, or null when it is oversized, malformed, or not a known message. */
+    fun decode(body: ByteArray): HomeMessage? {
+        if (body.isEmpty() || body.size > HomeFraming.MAX_FRAME_BYTES) return null
+        val text = body.decodeToString()
+        if (!withinJsonDepth(text, MAX_JSON_DEPTH)) return null
+        return try {
+            json.decodeFromString(HomeMessage.serializer(), text)
         } catch (_: Exception) {
             null
         }
+    }
+}
+
+/** Rejects deeply nested JSON before the recursive parser can overflow the stack. */
+internal fun withinJsonDepth(
+    text: String,
+    maxDepth: Int,
+): Boolean {
+    var depth = 0
+    var inString = false
+    var escaped = false
+    for (ch in text) {
+        if (inString) {
+            if (escaped) {
+                escaped = false
+            } else if (ch == '\\') {
+                escaped = true
+            } else if (ch == '"') {
+                inString = false
+            }
+            continue
+        }
+        when (ch) {
+            '"' -> inString = true
+            '{', '[' -> {
+                depth++
+                if (depth > maxDepth) return false
+            }
+            '}', ']' -> if (depth > 0) depth--
+        }
+    }
+    return true
 }
 
 /**

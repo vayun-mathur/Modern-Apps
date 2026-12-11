@@ -106,12 +106,13 @@ class UnlockCipherDeliveryTest {
         val helper = helper()
         helper.generateKey()
         helper.storePassphrase("x")
-        // The IV survives, so the key counts as generated — but with the ciphertext
-        // gone, decryption can only throw IllegalStateException("Passphrase not found").
+        // Obtain the decryption cipher while the key+IV are intact, then simulate the
+        // ciphertext disappearing before the auth callback runs so decryptPassphrase
+        // throws IllegalStateException("Passphrase not found").
+        val cipher = helper.getCipherForDecryption()
         ctx.getSharedPreferences("secure_prefs", Context.MODE_PRIVATE)
             .edit().remove("encrypted_passphrase").commit()
-        assertTrue(helper.isKeyGenerated())
-        val delivery = deliver(helper.getCipherForDecryption()) { helper.decryptPassphrase(it) }
+        val delivery = deliver(cipher) { helper.decryptPassphrase(it) }
         assertEquals(null, delivery.success)
         assertEquals("Device authentication didn't unlock the secure folder.", delivery.failure)
     }

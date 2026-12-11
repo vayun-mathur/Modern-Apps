@@ -17,11 +17,13 @@ import androidx.xr.runtime.math.Pose
 import androidx.xr.runtime.math.Quaternion
 import androidx.xr.runtime.math.Ray
 import androidx.xr.runtime.math.Vector3
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.xr.domain.XrHitSnapshot
 import com.vayunmathur.library.xr.domain.XrPerceptionSnapshot
 import com.vayunmathur.library.xr.domain.XrPlaneKind
 import com.vayunmathur.library.xr.domain.XrPlaneSnapshot
 import com.vayunmathur.library.xr.domain.XrVec3
+import kotlinx.coroutines.CancellationException
 
 /**
  * The only code that touches Jetpack XR perception APIs (ARCore train):
@@ -86,13 +88,19 @@ class XrPerception private constructor(private val session: Session) {
      * fixed in the world frame as the user moves; returns false when the
      * runtime refuses (tracking unavailable, resources exhausted).
      */
+    @Suppress("TooGenericExceptionCaught")
     fun createAnchor(position: XrVec3): Boolean {
         if (!position.isFinite()) return false
         val pose = Pose(
             Vector3(position.x.toFloat(), position.y.toFloat(), position.z.toFloat()),
             Quaternion.Identity,
         )
-        return Anchor.create(session, pose) is AnchorCreateSuccess
+        return try {
+            Anchor.create(session, pose) is AnchorCreateSuccess
+        } catch (e: RuntimeException) {
+            runCatching { Log.status(TAG, "Anchor.create failed", e) }
+            false
+        }
     }
 
     private fun Plane.toSnapshot(): XrPlaneSnapshot? {
@@ -106,14 +114,33 @@ class XrPerception private constructor(private val session: Session) {
         )
     }
 
+    /** Factory for [XrPerception] sessions. */
     companion object {
+        private const val TAG = "XrPerception"
+
+        // Broad catch at the XR runtime boundary: rethrows CancellationException and maps any
+        // unsupported-device or runtime failure to null so flat devices fall back cleanly.
+        @Suppress("TooGenericExceptionCaught")
+        private inline fun <T> runXrStep(
+            step: String,
+            block: () -> T,
+        ): T? =
+            try {
+                block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                runCatching { Log.status(TAG, "$step failed", t) }
+                null
+            }
+
         /**
          * Create a perception session for [context], or null when this
          * device cannot provide one (every phone/watch/TV, and XR devices
          * that refuse). Never throws for an unsupported device.
          */
         suspend fun create(context: Context): XrPerception? {
-            val result = runCatching { Session.create(context) }.getOrNull() ?: return null
+            val result = runXrStep("XR Session.create") { Session.create(context) } ?: return null
             val session = (result as? SessionCreateSuccess)?.session ?: return null
             // Perception is opt-in per session: plane and device tracking
             // default to DISABLED, and hitTest throws while plane
@@ -122,12 +149,11 @@ class XrPerception private constructor(private val session: Session) {
                 .setPlaneTracking(PlaneTrackingMode.HORIZONTAL_AND_VERTICAL)
                 .setDeviceTracking(DeviceTrackingMode.SPATIAL)
                 .build()
-            if (runCatching { session.configure(config) }.getOrNull()
-                !is SessionConfigureSuccess
-            ) {
+            val configured = runXrStep("XR session.configure") { session.configure(config) }
+            if (configured !is SessionConfigureSuccess) {
                 return null
             }
-            return runCatching { XrPerception(session) }.getOrNull()
+            return runXrStep("XrPerception init") { XrPerception(session) }
         }
     }
 }

@@ -65,6 +65,8 @@ object ParallelRangeDownloader {
     private const val BYTE_SHIFT = 3
     private const val BIT_MASK = 7
     private const val MAX_VALIDATOR_BYTES = 4096
+    private const val MAX_CHUNK_COUNT = 1_000_000
+    private const val MAX_IN_MEMORY_RANGE_BYTES = 256L * 1024L * 1024L
     private const val CONNECT_TIMEOUT_MS = 30_000
     private const val READ_TIMEOUT_MS = 30_000
     private const val IO_BUF_BYTES = 1 shl 16
@@ -221,20 +223,21 @@ object ParallelRangeDownloader {
     ): Boolean {
         val bmpFile = bitmapFile(partFile)
         val chunkSize = chunkSizeBytes.coerceAtLeast(1L)
-        val chunkCount = ((totalBytes + chunkSize - 1L) / chunkSize).toInt()
-        if (chunkCount <= 1) return false
+        val chunkCountLong = (totalBytes + chunkSize - 1L) / chunkSize
+        if (chunkCountLong <= 1L || chunkCountLong > MAX_CHUNK_COUNT) return false
+        val chunkCount = chunkCountLong.toInt()
 
-        val bitmap = if (
-            canReuseBitmap(existingBmp, totalBytes, chunkSize, chunkCount, validator, partFile)
-        ) {
-            existingBmp!!
-        } else {
-            partFile.parentFile?.mkdirs()
-            RandomAccessFile(partFile, "rw").use { raf -> raf.setLength(totalBytes) }
-            ChunkBitmap(totalBytes, chunkSize, chunkCount, validator, ByteArray((chunkCount + 7) / 8)).also {
-                writeBitmap(bmpFile, it)
+        val bitmap =
+            existingBmp?.takeIf {
+                canReuseBitmap(it, totalBytes, chunkSize, chunkCount, validator, partFile)
+            } ?: run {
+                partFile.parentFile?.mkdirs()
+                RandomAccessFile(partFile, "rw").use { raf -> raf.setLength(totalBytes) }
+                val bitBytes = ((chunkCount - 1) ushr BYTE_SHIFT) + 1
+                ChunkBitmap(totalBytes, chunkSize, chunkCount, validator, ByteArray(bitBytes)).also {
+                    writeBitmap(bmpFile, it)
+                }
             }
-        }
 
         val pending = ConcurrentLinkedQueue<Int>()
         var alreadyDone = 0L
@@ -348,7 +351,8 @@ object ParallelRangeDownloader {
             pos == length
         } catch (e: CancellationException) {
             throw e
-        } catch (_: IOException) {
+        } catch (e: IOException) {
+            Log.status(TAG, "initial chunk 0 stream interrupted; re-queueing", e)
             if (reported > 0) onBytes(-reported)
             false
         } finally {
@@ -421,6 +425,9 @@ object ParallelRangeDownloader {
         onValidator: (String) -> Unit,
         onBytes: suspend (Int) -> Unit,
     ): ByteArray {
+        if (range.length > MAX_IN_MEMORY_RANGE_BYTES) {
+            throw IOException("Range too large for in-memory fetch: ${range.length} bytes")
+        }
         var lastError: IOException? = null
         repeat(MAX_RANGE_RETRIES) { attempt ->
             var reported = 0
@@ -507,13 +514,18 @@ object ParallelRangeDownloader {
         url: String,
         range: ByteRange,
         expectedValidator: String?,
-    ): HttpURLConnection = (URL(url).openConnection() as HttpURLConnection).apply {
-        connectTimeout = CONNECT_TIMEOUT_MS
-        readTimeout = READ_TIMEOUT_MS
-        requestMethod = "GET"
-        setRequestProperty("Range", "bytes=${range.offset}-${range.endInclusive}")
-        if (!expectedValidator.isNullOrEmpty()) {
-            setRequestProperty("If-Range", expectedValidator)
+    ): HttpURLConnection {
+        val conn =
+            URL(url).openConnection() as? HttpURLConnection
+                ?: throw IOException("Unsupported URL scheme: $url")
+        return conn.apply {
+            connectTimeout = CONNECT_TIMEOUT_MS
+            readTimeout = READ_TIMEOUT_MS
+            requestMethod = "GET"
+            setRequestProperty("Range", "bytes=${range.offset}-${range.endInclusive}")
+            if (!expectedValidator.isNullOrEmpty()) {
+                setRequestProperty("If-Range", expectedValidator)
+            }
         }
     }
 
@@ -524,11 +536,19 @@ object ParallelRangeDownloader {
      * validator. Returns null if the server refuses `HEAD` or does not report a valid length.
      */
     private fun probeRemote(url: String): RemoteProbe? {
-        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = CONNECT_TIMEOUT_MS
-            readTimeout = READ_TIMEOUT_MS
-            requestMethod = "HEAD"
-        }
+        val rawConn =
+            try {
+                URL(url).openConnection() as? HttpURLConnection ?: return null
+            } catch (e: IOException) {
+                Log.status(TAG, "HEAD probe URL invalid", e)
+                return null
+            }
+        val conn =
+            rawConn.apply {
+                connectTimeout = CONNECT_TIMEOUT_MS
+                readTimeout = READ_TIMEOUT_MS
+                requestMethod = "HEAD"
+            }
         return try {
             conn.connect()
             if (conn.responseCode !in HTTP_OK_MIN..HTTP_OK_MAX) return null
@@ -537,7 +557,8 @@ object ParallelRangeDownloader {
             val acceptRanges = conn.getHeaderField("Accept-Ranges")
             val supportsRanges = acceptRanges != null && acceptRanges.contains("bytes", ignoreCase = true)
             RemoteProbe(len, supportsRanges, extractStrongValidator(conn))
-        } catch (_: IOException) {
+        } catch (e: IOException) {
+            Log.status(TAG, "HEAD probe failed; falling back to single-stream", e)
             null
         } finally {
             conn.disconnect()
@@ -611,14 +632,14 @@ object ParallelRangeDownloader {
                 val chunkSize = inp.readLong()
                 val chunkCount = inp.readInt()
                 val valLen = inp.readInt()
-                val validHeader = total > 0L && chunkSize > 0L && chunkCount > 0
+                val validHeader = total > 0L && chunkSize > 0L && chunkCount in 1..MAX_CHUNK_COUNT
                 val validValidator = valLen in 0..MAX_VALIDATOR_BYTES
                 if (!validHeader || !validValidator) {
                     return null
                 }
                 val valBytes = ByteArray(valLen)
                 inp.readFully(valBytes)
-                val bits = ByteArray((chunkCount + 7) / 8)
+                val bits = ByteArray(((chunkCount - 1) ushr BYTE_SHIFT) + 1)
                 inp.readFully(bits)
                 ChunkBitmap(
                     totalBytes = total,

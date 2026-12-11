@@ -162,6 +162,11 @@ abstract class MaTileService : TileService() {
             serviceClass: Class<out TileService>,
         ) {
             runCatching { getUpdater(context.applicationContext).requestUpdate(serviceClass) }
+                .onFailure {
+                    runCatching {
+                        Log.status("MaTileService", "requestUpdate failed for ${serviceClass.simpleName}", it)
+                    }
+                }
         }
     }
 }

@@ -115,6 +115,9 @@ class RtpPacketizer(
     /** Every packet for [frame], in order. */
     fun packetize(frame: EncryptedFrame): List<ByteArray> {
         val total = packetCount(frame.payload.size)
+        require(total <= SEQUENCE_MASK) {
+            "frame of ${frame.payload.size} bytes requires $total packets, exceeding 16-bit maxPacketId"
+        }
         return (0 until total).map { packet(frame, it, total) }
     }
 

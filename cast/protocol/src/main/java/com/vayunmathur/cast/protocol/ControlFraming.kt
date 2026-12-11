@@ -79,7 +79,7 @@ class ControlCodec {
     val isEncrypting: Boolean get() = sessionKey != null
 
     fun useSessionKey(key: ByteArray) {
-        sessionKey = key
+        sessionKey = key.copyOf()
     }
 
     /** The frame body for [message]: JSON, then encrypted if the key is installed. */
@@ -92,20 +92,59 @@ class ControlCodec {
     /**
      * The message in [body], or null when it is not one.
      *
-     * Null covers a failed GCM tag, a payload that is not JSON, and a `type` this build does not
-     * know. All three are handled the same way by both ends - close the session - because after the
-     * cipher is installed there is no benign reason for any of them.
+     * Null covers a failed GCM tag, a payload that is oversized or not JSON, and a `type` this
+     * build does not know. All three are handled the same way by both ends - close the session -
+     * because after the cipher is installed there is no benign reason for any of them.
      */
     fun decode(body: ByteArray): ControlMessage? {
+        if (body.isEmpty() || body.size > ControlFraming.MAX_FRAME_BYTES) return null
         val key = sessionKey
         val json = if (key == null) {
             body
         } else {
             runCatching { E2ee.aesDecrypt(key, body) }.getOrNull() ?: return null
         }
+        if (json.size > ControlFraming.MAX_FRAME_BYTES) return null
+        val text = json.toString(Charsets.UTF_8)
+        if (!withinJsonDepth(text, MAX_JSON_DEPTH)) return null
         return runCatching {
-            ControlJson.decodeFromString<ControlMessage>(json.toString(Charsets.UTF_8))
+            ControlJson.decodeFromString<ControlMessage>(text)
         }.getOrNull()
+    }
+
+    private companion object {
+        private const val MAX_JSON_DEPTH = 64
+
+        /** Rejects deeply nested JSON before the recursive parser can overflow the stack. */
+        private fun withinJsonDepth(
+            text: String,
+            maxDepth: Int,
+        ): Boolean {
+            var depth = 0
+            var inString = false
+            var escaped = false
+            for (ch in text) {
+                if (inString) {
+                    if (escaped) {
+                        escaped = false
+                    } else if (ch == '\\') {
+                        escaped = true
+                    } else if (ch == '"') {
+                        inString = false
+                    }
+                    continue
+                }
+                when (ch) {
+                    '"' -> inString = true
+                    '{', '[' -> {
+                        depth++
+                        if (depth > maxDepth) return false
+                    }
+                    '}', ']' -> if (depth > 0) depth--
+                }
+            }
+            return true
+        }
     }
 }
 

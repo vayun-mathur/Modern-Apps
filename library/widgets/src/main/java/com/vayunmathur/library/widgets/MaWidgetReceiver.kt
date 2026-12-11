@@ -7,10 +7,13 @@ import android.content.pm.PackageManager
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.updateAll
+import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 import kotlin.reflect.KClass
 
 /**
@@ -61,7 +64,12 @@ abstract class MaWidgetReceiver<W : GlanceAppWidget>(
         ensureScheduled(context)
     }
 
-    override fun onReceive(context: Context, intent: Intent) {
+    // Broad catch is deliberate: a broadcast receiver refresh must never crash the host process.
+    @Suppress("TooGenericExceptionCaught")
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
         if (context.isWatch()) return
         super.onReceive(context, intent)
         if (!dateTriggers) return
@@ -71,11 +79,19 @@ abstract class MaWidgetReceiver<W : GlanceAppWidget>(
             Intent.ACTION_TIMEZONE_CHANGED,
             Intent.ACTION_PROVIDER_CHANGED -> {
                 val pending = goAsync()
-                CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+                val appContext = context.applicationContext
+                val job = SupervisorJob()
+                CoroutineScope(job + Dispatchers.IO).launch {
                     try {
-                        widgetFactory().updateAll(context)
-                    } catch (_: Exception) {
+                        withTimeout(DATE_TRIGGER_TIMEOUT_MS) {
+                            widgetFactory().updateAll(appContext)
+                        }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Log.error(TAG, "date-triggered widget update failed", e)
                     } finally {
+                        job.cancel()
                         pending?.finish()
                     }
                 }
@@ -93,4 +109,9 @@ abstract class MaWidgetReceiver<W : GlanceAppWidget>(
 
     private fun Context.isWatch(): Boolean =
         packageManager.hasSystemFeature(PackageManager.FEATURE_WATCH)
+
+    private companion object {
+        const val TAG = "MaWidgetReceiver"
+        const val DATE_TRIGGER_TIMEOUT_MS = 8_000L
+    }
 }

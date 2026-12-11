@@ -14,6 +14,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -62,6 +67,11 @@ fun TvEmptyState(
                 textAlign = TextAlign.Center,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
+                modifier =
+                    Modifier.semantics {
+                        heading()
+                        if (isError) liveRegion = LiveRegionMode.Polite
+                    },
             )
             if (body != null) {
                 Text(
@@ -93,7 +103,16 @@ fun TvEmptyState(
  */
 @Composable
 fun TvLoading(modifier: Modifier = Modifier, label: String? = null) {
-    Box(modifier.fillMaxSize().focusable(), contentAlignment = Alignment.TopCenter) {
+    Box(
+        modifier
+            .fillMaxSize()
+            .focusable()
+            .semantics {
+                liveRegion = LiveRegionMode.Polite
+                if (label == null) contentDescription = "Loading"
+            },
+        contentAlignment = Alignment.TopCenter,
+    ) {
         androidx.compose.foundation.layout.Row(
             modifier = Modifier.padding(
                 top = 24.dp,
@@ -128,7 +147,15 @@ fun TvLoading(modifier: Modifier = Modifier, label: String? = null) {
  */
 @Composable
 internal fun TvRefreshIndicator(label: String?) {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .semantics {
+                liveRegion = LiveRegionMode.Polite
+                if (label == null) contentDescription = "Refreshing"
+            },
+        contentAlignment = Alignment.TopCenter,
+    ) {
         androidx.compose.foundation.layout.Row(
             modifier = Modifier.padding(
                 top = 24.dp,

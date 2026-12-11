@@ -1,7 +1,6 @@
 package com.vayunmathur.library.avatar.components
 
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -9,11 +8,12 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.vayunmathur.library.avatar.YuuAvatarNative
 import kotlinx.coroutines.delay
 
@@ -77,7 +77,13 @@ fun YuuAvatar3D(
         if (enableDragRotate) YuuAvatarNative.setAutoRotate(surfaceId, false)
     }
 
-    Box(modifier = modifier) {
+    val avatarDescription =
+        if (enableDragRotate) {
+            "3D avatar preview, drag to rotate"
+        } else {
+            "3D avatar"
+        }
+    Box(modifier = modifier.semantics { contentDescription = avatarDescription }) {
         // Placeholder underneath: if the surface never draws (both backends
         // failed), the hero still shows something instead of a black hole.
         fallback?.let { fb ->

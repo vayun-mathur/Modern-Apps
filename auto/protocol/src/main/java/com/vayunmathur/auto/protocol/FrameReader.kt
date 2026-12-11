@@ -60,8 +60,15 @@ class FrameReader(
     }
 
     private fun append(bytes: ByteArray, offset: Int, count: Int) {
+        require(offset >= 0 && count >= 0 && offset <= bytes.size - count) {
+            "invalid slice offset=$offset count=$count for ${bytes.size}-byte array"
+        }
         if (count == 0) return
-        val combined = ByteBuffer.allocate(pending.remaining() + count)
+        val nextSize = pending.remaining().toLong() + count
+        require(nextSize <= MAX_PENDING_BYTES) {
+            "pending frame buffer $nextSize exceeds cap $MAX_PENDING_BYTES"
+        }
+        val combined = ByteBuffer.allocate(nextSize.toInt())
         combined.put(pending)
         combined.put(bytes, offset, count)
         combined.flip()
@@ -114,7 +121,18 @@ class FrameReader(
             raw
         }
 
+        return reassemble(header, plaintext)
+    }
+
+    private fun reassemble(
+        header: FrameHeader,
+        plaintext: ByteArray,
+    ): FrameStep {
         if (header.isFirst && header.isLast) {
+            if (plaintext.size > maxMessageSize) {
+                failFraming()
+                return FrameStep.Error
+            }
             return FrameStep.Completed(
                 ReassembledMessage(header.channelId, header.isControl, plaintext),
             )
@@ -140,7 +158,10 @@ class FrameReader(
             // orphan: drop it instead of emitting its tail as a whole message.
             partial[header.channelId] ?: return FrameStep.Consumed
         }
-        if (buffer.size().toLong() + plaintext.size > maxMessageSize) {
+        val totalPartial = partial.values.sumOf { it.size().toLong() } + plaintext.size
+        if (buffer.size().toLong() + plaintext.size > maxMessageSize ||
+            totalPartial > MAX_TOTAL_PARTIAL_BYTES
+        ) {
             failFraming()
             return FrameStep.Error
         }
@@ -179,5 +200,11 @@ class FrameReader(
 
         /** Upper bound on one reassembled fragmented message; prevents OOM DoS. */
         const val MAX_MESSAGE_SIZE = 4 * 1024 * 1024
+
+        /** Upper bound on aggregate partial reassembly bytes across all channels. */
+        const val MAX_TOTAL_PARTIAL_BYTES = 16L * 1024L * 1024L
+
+        /** Upper bound on buffered raw stream bytes awaiting frame headers/bodies. */
+        const val MAX_PENDING_BYTES = 16L * 1024L * 1024L
     }
 }

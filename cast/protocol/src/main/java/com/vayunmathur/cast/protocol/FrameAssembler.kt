@@ -21,6 +21,10 @@ package com.vayunmathur.cast.protocol
  */
 class FrameAssembler(private val maxPending: Int = MAX_PENDING_FRAMES) {
 
+    init {
+        require(maxPending > 0) { "maxPending must be positive: $maxPending" }
+    }
+
     private val pending = LinkedHashMap<Long, Partial>()
 
     /**
@@ -152,6 +156,7 @@ class FrameAssembler(private val maxPending: Int = MAX_PENDING_FRAMES) {
     ) {
         private val chunks = arrayOfNulls<ByteArray>(maxPacketId + 1)
         private var received = 0
+        private var totalBytes = 0L
 
         val isComplete: Boolean get() = received == chunks.size
 
@@ -159,11 +164,13 @@ class FrameAssembler(private val maxPending: Int = MAX_PENDING_FRAMES) {
         var isEmitted: Boolean = false
             private set
 
-        /** False when [packetId] was already held, i.e. this is a duplicate or a retransmission. */
+        /** False when [packetId] was already held or adding [payload] exceeds the frame size cap. */
         fun put(packetId: Int, payload: ByteArray): Boolean {
             if (packetId !in chunks.indices) return false
             if (chunks[packetId] != null) return false
+            if (totalBytes + payload.size > MAX_FRAME_BYTES) return false
             chunks[packetId] = payload
+            totalBytes += payload.size
             received++
             return true
         }
@@ -210,6 +217,12 @@ class FrameAssembler(private val maxPending: Int = MAX_PENDING_FRAMES) {
          * [Rtcp.ALL_PACKETS_LOST].
          */
         const val MAX_PACKET_ID = 4095
+
+        /**
+         * Upper bound on total reassembled bytes per frame (16 MiB), preventing a hostile LAN peer
+         * from sending 4096 × 64 KiB UDP datagrams to exhaust heap across [MAX_PENDING_FRAMES].
+         */
+        const val MAX_FRAME_BYTES = 16L * 1024L * 1024L
 
         /**
          * Maximum individual packet NACKs collected per feedback pass: 32 loss fields each

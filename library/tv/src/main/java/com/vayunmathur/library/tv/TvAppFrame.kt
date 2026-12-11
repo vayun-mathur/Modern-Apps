@@ -88,7 +88,7 @@ fun TvAppFrame(
     val focusManager = LocalFocusManager.current
 
     // Registered before content so screen-level BackHandlers (closing a panel, clearing search) win.
-    BackHandler(enabled = backReturnsToRail && !railFocused) {
+    BackHandler(enabled = backReturnsToRail && !railFocused && selectedRequester != null) {
         selectedRequester?.let { runCatching { it.requestFocus() } }
     }
     Row(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
@@ -157,7 +157,7 @@ fun <T : NavKey> TvAppFrame(
     refreshingLabel: String? = null,
     content: @Composable (T) -> Unit,
 ) {
-    val current = backStack.last()
+    val current = backStack.backStack.lastOrNull() ?: return
     TvAppFrame(
         destinations = destinations.map { TvDestination(it.label, it.icon) },
         selected = destinations.indexOfFirst { it.route == current },

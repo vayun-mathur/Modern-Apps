@@ -69,7 +69,7 @@ abstract class MaWidget<D> : GlanceAppWidget() {
 
     // Broad catches are deliberate: a widget must never throw into the host,
     // and Glance plus Room throw undocumented RuntimeExceptions.
-    @Suppress("TooGenericExceptionCaught", "SwallowedException")
+    @Suppress("TooGenericExceptionCaught")
     final override suspend fun provideGlance(context: Context, id: GlanceId) {
         val data = try {
             loadData(context, id)
@@ -102,12 +102,13 @@ abstract class MaWidget<D> : GlanceAppWidget() {
                 }
             } catch (ce: CancellationException) {
                 throw ce
-            } catch (_: Throwable) {
+            } catch (fallbackFailure: Throwable) {
+                Log.error(logTag, "fallback provideContent failed", fallbackFailure)
             }
         }
     }
 
-    @Suppress("TooGenericExceptionCaught", "SwallowedException")
+    @Suppress("TooGenericExceptionCaught")
     final override suspend fun providePreview(context: Context, widgetCategory: Int) {
         if (!composePreview) return
         try {
@@ -128,7 +129,8 @@ abstract class MaWidget<D> : GlanceAppWidget() {
                 }
             } catch (ce: CancellationException) {
                 throw ce
-            } catch (_: Throwable) {
+            } catch (fallbackFailure: Throwable) {
+                Log.error(logTag, "fallback providePreview failed", fallbackFailure)
             }
         }
     }

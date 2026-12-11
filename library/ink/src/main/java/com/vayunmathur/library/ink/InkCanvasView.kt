@@ -15,6 +15,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.ink.authoring.InProgressStrokesFinishedListener
 import androidx.ink.authoring.InProgressStrokesView
@@ -202,6 +204,11 @@ private class InkState {
     var onStrokeFinished: ((Stroke) -> Unit)? = null
 }
 
+private class InkViewHolder(
+    val finishedStrokesView: FinishedStrokesView,
+    val state: InkState,
+)
+
 @Composable
 fun InkCanvasView(
     currentBrush: Brush,
@@ -216,6 +223,12 @@ fun InkCanvasView(
     selectedTextIndex: Int? = null,
     selectionColor: Color = MaterialTheme.colorScheme.primary,
 ) {
+    val canvasDescription =
+        if (eraserMode) {
+            "Drawing canvas, eraser active"
+        } else {
+            "Drawing canvas"
+        }
     AndroidView(
         factory = { context ->
             val frameLayout = FrameLayout(context)
@@ -242,13 +255,13 @@ fun InkCanvasView(
                 }
             })
 
-            frameLayout.tag = arrayOf(finishedStrokesView, state)
+            frameLayout.tag = InkViewHolder(finishedStrokesView, state)
             frameLayout
         },
         update = { frameLayout ->
-            val tags = frameLayout.tag as Array<*>
-            val finishedStrokesView = tags[0] as FinishedStrokesView
-            val state = tags[1] as InkState
+            val holder = frameLayout.tag as? InkViewHolder ?: return@AndroidView
+            val finishedStrokesView = holder.finishedStrokesView
+            val state = holder.state
 
             state.currentBrush = currentBrush
             state.enabled = enabled
@@ -263,7 +276,15 @@ fun InkCanvasView(
             finishedStrokesView.setSelectionColor(selectionColor.toArgb())
             finishedStrokesView.invalidate()
         },
-        modifier = modifier.fillMaxSize(),
+        onRelease = { frameLayout ->
+            val holder = frameLayout.tag as? InkViewHolder ?: return@AndroidView
+            holder.state.onStrokeErased = null
+            holder.state.onStrokeFinished = null
+        },
+        modifier =
+            modifier
+                .fillMaxSize()
+                .semantics { contentDescription = canvasDescription },
     )
 }
 
@@ -272,12 +293,26 @@ private class StrokeTouchListener(
     private val finishedStrokesView: FinishedStrokesView,
     private val state: InkState,
 ) : View.OnTouchListener {
+    private var activePointerId: Int = MotionEvent.INVALID_POINTER_ID
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouch(v: View, event: MotionEvent): Boolean {
-        if (!state.enabled) return false
-        if (state.eraserMode) return handleEraser(event)
+        if (!state.enabled) {
+            cancelActiveStrokeIfNeeded(event)
+            return false
+        }
+        if (state.eraserMode) {
+            cancelActiveStrokeIfNeeded(event)
+            return handleEraser(event)
+        }
         return handleStroke(v, event)
+    }
+
+    private fun cancelActiveStrokeIfNeeded(event: MotionEvent) {
+        val pointerId = activePointerId
+        if (pointerId == MotionEvent.INVALID_POINTER_ID) return
+        activePointerId = MotionEvent.INVALID_POINTER_ID
+        runCatching { inProgressStrokesView.cancelStroke(event, pointerId) }
     }
 
     private fun handleEraser(event: MotionEvent): Boolean {
@@ -310,21 +345,28 @@ private class StrokeTouchListener(
             MotionEvent.ACTION_DOWN -> {
                 v.requestUnbufferedDispatch(event)
                 inProgressStrokesView.startStroke(event, pointerId, brush)
+                activePointerId = pointerId
                 true
             }
 
             MotionEvent.ACTION_MOVE -> {
-                inProgressStrokesView.addToStroke(event, pointerId)
+                if (activePointerId == MotionEvent.INVALID_POINTER_ID) return false
+                inProgressStrokesView.addToStroke(event, activePointerId)
                 true
             }
 
             MotionEvent.ACTION_UP -> {
+                if (pointerId != activePointerId) return false
+                activePointerId = MotionEvent.INVALID_POINTER_ID
                 inProgressStrokesView.finishStroke(event, pointerId)
                 true
             }
 
             MotionEvent.ACTION_CANCEL -> {
-                inProgressStrokesView.cancelStroke(event, pointerId)
+                val tracked = activePointerId
+                if (tracked == MotionEvent.INVALID_POINTER_ID) return false
+                activePointerId = MotionEvent.INVALID_POINTER_ID
+                inProgressStrokesView.cancelStroke(event, tracked)
                 true
             }
 

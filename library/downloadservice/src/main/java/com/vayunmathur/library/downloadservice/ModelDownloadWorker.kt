@@ -160,7 +160,6 @@ class ModelDownloadWorker(context: Context, params: WorkerParameters) :
 
         private const val MAX_RUN_ATTEMPTS = 6
         private const val BACKOFF_SECONDS = 30L
-        private const val SINGLETON_LIST_SIZE = 1
 
         /**
          * Stable unique-work name for [specs], so re-entering the screen observes the run already in

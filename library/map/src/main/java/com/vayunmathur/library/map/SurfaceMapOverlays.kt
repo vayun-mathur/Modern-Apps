@@ -3,6 +3,7 @@ package com.vayunmathur.library.map
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.DpRect
+import com.vayunmathur.library.log.Log
 
 /**
  * Packs marker lists into the four parallel bulk arrays the native side reads:
@@ -161,7 +162,8 @@ internal fun SurfaceMapRenderer.tapMarkerAt(xDp: Float, yDp: Float): Long =
     queryRenderThread(PICK_TIMEOUT_MILLIS, 0L) { h ->
         try {
             MapNative.pickAt(h, xDp, yDp)
-        } catch (_: Throwable) {
+        } catch (t: Throwable) {
+            runCatching { Log.status(OVERLAYS_TAG, "pickAt failed", t) }
             0L
         }
     }
@@ -190,6 +192,7 @@ internal fun parseLabelRow(parts: List<String>): PlacedLabel? {
     )
 }
 
+private const val OVERLAYS_TAG = "SurfaceMapOverlays"
 private const val LABEL_FIELDS = 7
 private const val LABEL_FIELDS_LEGACY = 6
 private const val LABEL_REGION_INDEX = 6
@@ -199,18 +202,19 @@ internal fun SurfaceMapRenderer.tapLabelsIn(box: DpRect, layerIds: Set<String>):
     val rows = queryRenderThread(PICK_TIMEOUT_MILLIS, emptyArray<String>()) { h ->
         try {
             MapNative.pickLabels(h, box.left.value, box.top.value, box.right.value, box.bottom.value)
-        } catch (_: Throwable) {
+        } catch (t: Throwable) {
+            runCatching { Log.status(OVERLAYS_TAG, "pickLabels failed", t) }
             emptyArray()
         }
     }
     return try {
         rows
             .asSequence()
-            .map { row -> parseLabelRow(row.split('')) }
-            .filter { label -> label != null && (layerIds.isEmpty() || label.layerId in layerIds) }
-            .map { label -> label!! }
+            .mapNotNull { row -> parseLabelRow(row.split('\u0001')) }
+            .filter { label -> layerIds.isEmpty() || label.layerId in layerIds }
             .toList()
-    } catch (_: Throwable) {
+    } catch (t: Throwable) {
+        runCatching { Log.status(OVERLAYS_TAG, "failed to parse picked labels", t) }
         emptyList()
     }
 }

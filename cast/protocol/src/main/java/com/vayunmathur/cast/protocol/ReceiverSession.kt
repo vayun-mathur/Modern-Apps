@@ -100,6 +100,12 @@ class ReceiverSession(
         // decoded - its reference never arrived - so holding it would grow the buffer for the whole
         // pre-sync period and put frames in the ACK vector that are never going to be played.
         if (!synchronised && !frame.isKeyFrame) return emptyList()
+        if (ready.size >= MAX_READY_FRAMES && frame.frameId.value !in ready) {
+            // Bounded out-of-order queue: drop excess future frames until feedback resynchronises.
+            val lastKey = ready.lastKey()
+            if (frame.frameId.value >= lastKey) return emptyList()
+            ready.remove(lastKey)
+        }
         ready[frame.frameId.value] = frame
         return drain()
     }
@@ -274,5 +280,8 @@ class ReceiverSession(
          * replaces.
          */
         const val STARVED_ROUNDS = 10
+
+        /** Upper bound on complete out-of-order frames held behind a gap. */
+        const val MAX_READY_FRAMES = 120
     }
 }

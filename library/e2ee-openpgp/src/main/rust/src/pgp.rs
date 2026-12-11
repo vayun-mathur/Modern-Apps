@@ -20,6 +20,26 @@ use pgp::crypto::sym::SymmetricKeyAlgorithm;
 use pgp::types::{KeyDetails, Password};
 use rand08::rngs::OsRng;
 
+/// Upper bound on an untrusted public/secret key blob (1 MiB).
+const MAX_KEY_BYTES: usize = 1024 * 1024;
+/// Upper bound on decrypted/decompressed or dearmored payload bytes (64 MiB),
+/// guarding against OpenPGP compressed-packet decompression bombs.
+const MAX_PAYLOAD_BYTES: usize = 64 * 1024 * 1024;
+
+fn is_subkey_revoked(sub: &pgp::composed::SignedPublicSubKey) -> bool {
+    sub.signatures.iter().any(|sig| sig.typ() == Some(pgp::packet::SignatureType::SubkeyRevocation))
+}
+
+fn read_bounded<R: std::io::Read>(reader: R, max_bytes: usize) -> Option<Vec<u8>> {
+    use std::io::Read;
+    let mut out = Vec::new();
+    reader.take((max_bytes as u64).saturating_add(1)).read_to_end(&mut out).ok()?;
+    if out.len() > max_bytes {
+        return None;
+    }
+    Some(out)
+}
+
 /// Generate an Ed25519 primary + X25519 encryption subkey for `user_id`.
 /// Returns (armoredSecret, armoredPublic, fingerprintHex).
 pub fn pgp_generate(user_id: &str, passphrase: &str) -> Option<(String, String, String)> {
@@ -52,6 +72,9 @@ pub fn pgp_generate(user_id: &str, passphrase: &str) -> Option<(String, String, 
 
 /// Fingerprint (uppercase hex, no spaces) of an armored public key.
 pub fn pgp_fingerprint(armored_public: &str) -> Option<String> {
+    if armored_public.len() > MAX_KEY_BYTES {
+        return None;
+    }
     let (key, _) = SignedPublicKey::from_string(armored_public).ok()?;
     Some(hex_upper(key.fingerprint().as_bytes()))
 }
@@ -60,6 +83,9 @@ pub fn pgp_fingerprint(armored_public: &str) -> Option<String> {
 /// Returns None when the input is not a parseable OpenPGP public key.
 pub fn pgp_normalize_key(input: &[u8]) -> Option<String> {
     use pgp::composed::Deserializable as _;
+    if input.len() > MAX_KEY_BYTES {
+        return None;
+    }
     let key = if is_probably_armor(input) {
         let text = std::str::from_utf8(input).ok()?;
         let (key, _) = SignedPublicKey::from_string(text).ok()?;
@@ -88,25 +114,26 @@ pub fn pgp_encrypt_signed(
     signer: Option<(&str, &str)>,
     plaintext: &[u8],
 ) -> Option<Vec<u8>> {
-    use pgp::packet::SignatureType;
+    if armored_public.len() > MAX_KEY_BYTES || plaintext.len() > MAX_PAYLOAD_BYTES {
+        return None;
+    }
     let mut rng = OsRng;
     let (public, _) = SignedPublicKey::from_string(armored_public).ok()?;
     // Pick a non-revoked, encryption-capable subkey (external GPG/Proton keys may
-    // list a signing/auth or revoked subkey first); fall back to the first subkey
-    // if no binding signature declares key flags.
+    // list a signing/auth or revoked subkey first); fall back to the first
+    // non-revoked subkey if no binding signature declares key flags. Never fall
+    // back to a revoked subkey.
     let subkey = public
         .public_subkeys
         .iter()
         .find(|s| {
-            let revoked =
-                s.signatures.iter().any(|sig| sig.typ() == Some(SignatureType::SubkeyRevocation));
             let can_encrypt = s.signatures.iter().any(|sig| {
                 let flags = sig.key_flags();
                 flags.encrypt_comms() || flags.encrypt_storage()
             });
-            !revoked && can_encrypt
+            !is_subkey_revoked(s) && can_encrypt
         })
-        .or_else(|| public.public_subkeys.first())?;
+        .or_else(|| public.public_subkeys.iter().find(|s| !is_subkey_revoked(s)))?;
     let mut builder = MessageBuilder::from_bytes("message.txt", plaintext.to_vec())
         .seipd_v1(&mut rng, SymmetricKeyAlgorithm::AES256);
     // Parse the signer first: builder.sign() borrows the secret key for the
@@ -140,6 +167,9 @@ pub fn pgp_decrypt_verify(
     ciphertext: &[u8],
     verifier: Option<&str>,
 ) -> Option<(Vec<u8>, String)> {
+    if armored_secret.len() > MAX_KEY_BYTES || ciphertext.len() > MAX_PAYLOAD_BYTES {
+        return None;
+    }
     let (secret, _) = SignedSecretKey::from_string(armored_secret).ok()?;
     let msg = Message::from_bytes(ciphertext).ok()?;
     let mut decrypted = msg.decrypt(&Password::from(passphrase), &secret).ok()?;
@@ -160,19 +190,26 @@ pub fn pgp_decrypt_verify(
     // Signed messages go through verification; a failed check there means
     // tamper and fails the whole call.
     let is_signed = matches!(decrypted, Message::Signed { .. });
-    // Drain the literal first: verify() requires the message read to the end.
-    let payload = decrypted.as_data_vec().ok()?;
+    // Drain the literal first with a hard size bound (guards against
+    // compressed-packet decompression bombs): verify() requires the message
+    // read to the end.
+    let payload = read_bounded(&mut decrypted, MAX_PAYLOAD_BYTES)?;
     if !is_signed {
         return Some((payload, String::new()));
     }
     let fingerprint = match verifier {
         Some(armored_public) => {
+            if armored_public.len() > MAX_KEY_BYTES {
+                return None;
+            }
             let (public, _) = SignedPublicKey::from_string(armored_public).ok()?;
-            // Try the primary first, then each subkey (sender may sign with
-            // either; ours always signs with the Ed25519 primary).
+            // Try the primary first, then each non-revoked subkey (sender may
+            // sign with either; ours always signs with the Ed25519 primary).
             let mut candidates: Vec<&dyn pgp::types::VerifyingKey> = vec![&public.primary_key];
             for sub in &public.public_subkeys {
-                candidates.push(&sub.key);
+                if !is_subkey_revoked(sub) {
+                    candidates.push(&sub.key);
+                }
             }
             let mut matched: Option<String> = None;
             for key in candidates {
@@ -242,11 +279,8 @@ pub(crate) fn crc24(data: &[u8]) -> [u8; 3] {
 
 /// Dearmor any ASCII-armored input to raw bytes (key or message).
 pub fn dearmor_any(armored: &str) -> Option<Vec<u8>> {
-    use std::io::Read;
-    let mut dearmor = Dearmor::new(armored.as_bytes());
-    let mut bytes = Vec::new();
-    dearmor.read_to_end(&mut bytes).ok()?;
-    Some(bytes)
+    let dearmor = Dearmor::new(armored.as_bytes());
+    read_bounded(dearmor, MAX_PAYLOAD_BYTES)
 }
 
 pub(crate) fn hex_upper(bytes: &[u8]) -> String {

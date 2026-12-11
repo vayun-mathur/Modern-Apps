@@ -25,6 +25,7 @@ object OpusRemuxer {
 
     private const val TAG = "OpusRemuxer"
     private const val INITIAL_BUFFER_SIZE = 1 * 1024 * 1024
+    private const val MAX_SAMPLE_BYTES = 16L * 1024L * 1024L
 
     private data class AudioTrack(val index: Int, val format: MediaFormat)
 
@@ -130,7 +131,10 @@ object OpusRemuxer {
             // Check sample size before reading so oversized samples grow the buffer
             // instead of throwing IllegalArgumentException, and read each sample once.
             val nextSize = extractor.sampleSize
-            if (nextSize > buffer.capacity() && nextSize <= Int.MAX_VALUE) {
+            if (nextSize > MAX_SAMPLE_BYTES) {
+                throw IOException("Audio sample size $nextSize exceeds cap ($MAX_SAMPLE_BYTES)")
+            }
+            if (nextSize > buffer.capacity()) {
                 buffer = ByteBuffer.allocate(nextSize.toInt())
             }
             val actual = readSample(extractor, buffer) ?: return false

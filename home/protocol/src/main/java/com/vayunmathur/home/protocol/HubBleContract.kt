@@ -75,6 +75,9 @@ data class HubProvisionStatus(
 
 /** JSON codec for the BLE provisioning characteristics. */
 object HubBleCodec {
+    private const val MAX_BLE_PAYLOAD_BYTES = 4096
+    private const val MAX_JSON_DEPTH = 32
+
     private val json =
         Json {
             ignoreUnknownKeys = true
@@ -83,30 +86,31 @@ object HubBleCodec {
 
     fun encodeInfo(info: HubBleInfo): ByteArray = json.encodeToString(HubBleInfo.serializer(), info).encodeToByteArray()
 
-    fun decodeInfo(bytes: ByteArray): HubBleInfo? =
-        try {
-            json.decodeFromString(HubBleInfo.serializer(), bytes.decodeToString())
-        } catch (_: Exception) {
-            null
-        }
+    fun decodeInfo(bytes: ByteArray): HubBleInfo? = decodeBounded(bytes, HubBleInfo.serializer())
 
     fun encodeProvision(request: HubWifiProvision): ByteArray =
         json.encodeToString(HubWifiProvision.serializer(), request).encodeToByteArray()
 
     fun decodeProvision(bytes: ByteArray): HubWifiProvision? =
-        try {
-            json.decodeFromString(HubWifiProvision.serializer(), bytes.decodeToString())
-        } catch (_: Exception) {
-            null
-        }
+        decodeBounded(bytes, HubWifiProvision.serializer())
 
     fun encodeStatus(status: HubProvisionStatus): ByteArray =
         json.encodeToString(HubProvisionStatus.serializer(), status).encodeToByteArray()
 
     fun decodeStatus(bytes: ByteArray): HubProvisionStatus? =
-        try {
-            json.decodeFromString(HubProvisionStatus.serializer(), bytes.decodeToString())
+        decodeBounded(bytes, HubProvisionStatus.serializer())
+
+    private fun <T> decodeBounded(
+        bytes: ByteArray,
+        serializer: kotlinx.serialization.KSerializer<T>,
+    ): T? {
+        if (bytes.isEmpty() || bytes.size > MAX_BLE_PAYLOAD_BYTES) return null
+        val text = bytes.decodeToString()
+        if (!withinJsonDepth(text, MAX_JSON_DEPTH)) return null
+        return try {
+            json.decodeFromString(serializer, text)
         } catch (_: Exception) {
             null
         }
+    }
 }

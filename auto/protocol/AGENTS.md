@@ -27,8 +27,6 @@
 - com/vayunmathur/auto/protocol/FrameReader.kt
 - com/vayunmathur/auto/protocol/FrameWriter.kt
 - com/vayunmathur/auto/protocol/Fragmenter.kt
-- com/vayunmathur/auto/protocol/FrameAssembler.kt
-- com/vayunmathur/auto/protocol/FrameId.kt
 - com/vayunmathur/auto/protocol/ChannelSendQueue.kt
 - com/vayunmathur/auto/protocol/AckTracker.kt
 ### Negotiation + transports

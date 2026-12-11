@@ -27,6 +27,7 @@ fun loadSqlCipher() {
 }
 
 private const val TAG = "SqlCipher"
+private val keyInitLock = Any()
 
 /** Quotes [value] as a SQL string literal: single quotes are doubled, per SQL rules. */
 internal fun sqlStringLiteral(value: String): String = "'" + value.replace("'", "''") + "'"
@@ -128,15 +129,18 @@ private fun <T : RoomDatabase> Context.openRoomDatabase(
 
     var password = encryptionPassword
     if (password == null) {
-        val helper = DatabaseHelper(targetContext)
-        if (!helper.isKeyGenerated()) {
-            helper.generateKey()
-            val cipher = helper.getCipherForEncryption()
-            password = helper.createAndStorePassphrase(cipher)
-        } else {
-            val cipher = helper.getCipherForDecryption()
-            password = helper.decryptPassphrase(cipher)
-        }
+        password =
+            synchronized(keyInitLock) {
+                val helper = DatabaseHelper(targetContext)
+                if (!helper.isKeyGenerated()) {
+                    helper.generateKey()
+                    val cipher = helper.getCipherForEncryption()
+                    helper.createAndStorePassphrase(cipher)
+                } else {
+                    val cipher = helper.getCipherForDecryption()
+                    helper.decryptPassphrase(cipher)
+                }
+            }
     }
 
     encryptExistingDatabase(targetContext, dbName, password)

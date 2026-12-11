@@ -370,7 +370,7 @@ object Rtcp {
             val type = packet[offset + 1].toInt() and BYTE_MASK_INT
             val payloadSize = packet.getShort(offset + 2) * WORD_BYTES
             val payloadStart = offset + COMMON_HEADER_SIZE
-            if (payloadStart + payloadSize > packet.size) return
+            if (payloadSize > packet.size - payloadStart) return
             block(type, countOrSubtype, payloadStart, payloadSize)
             offset = payloadStart + payloadSize
         }

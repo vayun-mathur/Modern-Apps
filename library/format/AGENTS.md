@@ -13,6 +13,6 @@
 
 ## Verify (this module only)
 ```
-./gradlew :library:format:testDebugUnitTest
+./gradlew :library:format:testDevUnitTest
 ./gradlew :library:format:lint
 ```

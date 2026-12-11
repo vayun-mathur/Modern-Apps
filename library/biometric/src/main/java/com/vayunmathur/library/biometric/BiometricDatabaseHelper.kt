@@ -9,6 +9,7 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import com.vayunmathur.library.util.DatabaseHelper
 import java.security.GeneralSecurityException
+import java.security.ProviderException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 
@@ -102,28 +103,58 @@ fun unlockDatabaseWithBiometrics(
         biometricPrompt.authenticate(promptInfo, BiometricPrompt.CryptoObject(cipher))
     }
 
-    if (!helper.isKeyGenerated()) {
-        try {
-            helper.generateKey()
-        } catch (expected: IllegalStateException) {
-            onFailure(biometricUnavailableMessage(status))
-            return
-        }
+    val keyGenerated = checkKeyGenerated(helper, onFailure) ?: return
+
+    if (!keyGenerated) {
+        if (!tryGenerateKey(helper, status, onFailure)) return
         val encryptionCipher = cipherForPrompt({ helper.getCipherForEncryption() }, onFailure) ?: return
         prompt(
             "Setup Secure Database",
             "Authenticate to create your secure encryption key",
-            encryptionCipher
+            encryptionCipher,
         ) { helper.createAndStorePassphrase(it) }
     } else {
         val decryptionCipher = cipherForPrompt({ helper.getCipherForDecryption() }, onFailure) ?: return
         prompt(
             "Unlock Database",
             "Authenticate to access your secure data",
-            decryptionCipher
+            decryptionCipher,
         ) { helper.decryptPassphrase(it) }
     }
 }
+
+private fun checkKeyGenerated(
+    helper: BiometricDatabaseHelper,
+    onFailure: (String?) -> Unit,
+): Boolean? =
+    try {
+        helper.isKeyGenerated()
+    } catch (expected: GeneralSecurityException) {
+        onFailure(CIPHER_UNLOCK_FAILED_MESSAGE)
+        null
+    } catch (expected: ProviderException) {
+        onFailure(CIPHER_UNLOCK_FAILED_MESSAGE)
+        null
+    }
+
+private fun tryGenerateKey(
+    helper: BiometricDatabaseHelper,
+    status: Int,
+    onFailure: (String?) -> Unit,
+): Boolean =
+    try {
+        helper.generateKey()
+        true
+    } catch (expected: IllegalStateException) {
+        onFailure(biometricUnavailableMessage(status))
+        false
+    } catch (expected: GeneralSecurityException) {
+        onFailure(biometricUnavailableMessage(status))
+        false
+    } catch (expected: ProviderException) {
+        onFailure(biometricUnavailableMessage(status))
+        false
+    }
 
 /**
  * Runs [factory] to build the prompt's cipher, reporting failure through

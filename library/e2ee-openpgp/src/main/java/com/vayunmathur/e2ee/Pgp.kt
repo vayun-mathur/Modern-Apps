@@ -22,6 +22,10 @@ object Pgp {
     /** `nativePgpGenerate` returns exactly (secret, public, fingerprint). */
     private const val GENERATED_PART_COUNT = 3
 
+    private fun requireNative() {
+        check(PgpNative.available) { "OpenPGP native library unavailable" }
+    }
+
     private fun String.toUtf8(): ByteArray = toByteArray(Charsets.UTF_8)
     private fun ByteArray.toUtf8String(): String = toString(Charsets.UTF_8)
 
@@ -31,6 +35,7 @@ object Pgp {
      * with [passphrase] via S2K so the stored blob alone is useless.
      */
     fun generateIdentity(userId: String, passphrase: String): Identity {
+        requireNative()
         val parts = PgpNative.nativePgpGenerate(userId.toUtf8(), passphrase.toUtf8())
             ?: error("OpenPGP key generation failed")
         require(parts.size == GENERATED_PART_COUNT) { "OpenPGP key generation returned ${parts.size} parts" }
@@ -42,26 +47,35 @@ object Pgp {
     }
 
     /** Fingerprint hex (uppercase, no spaces) of an armored public key. */
-    fun fingerprintHex(armoredPublic: String): String =
-        PgpNative.nativePgpFingerprint(armoredPublic.toUtf8())?.toUtf8String()
+    fun fingerprintHex(armoredPublic: String): String {
+        requireNative()
+        return PgpNative.nativePgpFingerprint(armoredPublic.toUtf8())?.toUtf8String()
             ?: error("Invalid OpenPGP public key")
+    }
 
     /**
      * Normalizes a WKD record (binary key or armor) to canonical armor text.
      * Throws when the input is not a parseable OpenPGP public key.
      */
-    fun normalizeKey(record: ByteArray): String =
-        PgpNative.nativePgpNormalizeKey(record)?.toUtf8String()
+    fun normalizeKey(record: ByteArray): String {
+        requireNative()
+        return PgpNative.nativePgpNormalizeKey(record)?.toUtf8String()
             ?: error("Invalid OpenPGP public key")
+    }
 
     /**
      * Encrypts [plaintext] (raw message bytes, e.g. a PGP/MIME body) to the
      * holder of [armoredPublic]. Returns raw (unarmored) PGP bytes for the
      * relay wire; armor via [armorMessage] for SMTP federation.
      */
-    fun encrypt(armoredPublic: String, plaintext: ByteArray): ByteArray =
-        PgpNative.nativePgpEncrypt(armoredPublic.toUtf8(), plaintext)
+    fun encrypt(
+        armoredPublic: String,
+        plaintext: ByteArray,
+    ): ByteArray {
+        requireNative()
+        return PgpNative.nativePgpEncrypt(armoredPublic.toUtf8(), plaintext)
             ?: error("OpenPGP encryption failed")
+    }
 
     /**
      * Encrypts + signs: as [encrypt], additionally signing with the sender's
@@ -72,21 +86,29 @@ object Pgp {
         senderSecret: String,
         senderPassphrase: String,
         plaintext: ByteArray,
-    ): ByteArray =
-        PgpNative.nativePgpEncryptSigned(
+    ): ByteArray {
+        requireNative()
+        return PgpNative.nativePgpEncryptSigned(
             armoredPublic.toUtf8(),
             senderSecret.toUtf8(),
             senderPassphrase.toUtf8(),
             plaintext,
         ) ?: error("OpenPGP signed encryption failed")
+    }
 
     /**
      * Decrypts raw PGP bytes with [armoredSecret] + [passphrase]. Returns the
      * literal payload.
      */
-    fun decrypt(armoredSecret: String, passphrase: String, ciphertext: ByteArray): ByteArray =
-        PgpNative.nativePgpDecrypt(armoredSecret.toUtf8(), passphrase.toUtf8(), ciphertext)
+    fun decrypt(
+        armoredSecret: String,
+        passphrase: String,
+        ciphertext: ByteArray,
+    ): ByteArray {
+        requireNative()
+        return PgpNative.nativePgpDecrypt(armoredSecret.toUtf8(), passphrase.toUtf8(), ciphertext)
             ?: error("OpenPGP decryption failed")
+    }
 
     /** Result of [decryptVerify]: payload plus signer fingerprint (empty when unsigned). */
     data class Verified(val payload: ByteArray, val signerFingerprintHex: String)
@@ -103,6 +125,7 @@ object Pgp {
         ciphertext: ByteArray,
         verifierPublic: String,
     ): Verified {
+        requireNative()
         val parts = PgpNative.nativePgpDecryptVerify(
             armoredSecret.toUtf8(),
             passphrase.toUtf8(),
@@ -117,12 +140,20 @@ object Pgp {
     }
 
     /** Armors raw PGP bytes as a `PGP MESSAGE` block (for SMTP federation). */
-    fun armorMessage(raw: ByteArray): String =
-        PgpNative.nativePgpArmorMessage(raw)?.toUtf8String()
+    fun armorMessage(raw: ByteArray): String {
+        requireNative()
+        return PgpNative.nativePgpArmorMessage(raw)?.toUtf8String()
             ?: error("OpenPGP armor failed")
+    }
 
     /** Raw binary detached signature over [data] with the Ed25519 primary. */
-    fun signDetached(armoredSecret: String, passphrase: String, data: ByteArray): ByteArray =
-        PgpNative.nativePgpSignDetached(armoredSecret.toUtf8(), passphrase.toUtf8(), data)
+    fun signDetached(
+        armoredSecret: String,
+        passphrase: String,
+        data: ByteArray,
+    ): ByteArray {
+        requireNative()
+        return PgpNative.nativePgpSignDetached(armoredSecret.toUtf8(), passphrase.toUtf8(), data)
             ?: error("OpenPGP detached signing failed")
+    }
 }

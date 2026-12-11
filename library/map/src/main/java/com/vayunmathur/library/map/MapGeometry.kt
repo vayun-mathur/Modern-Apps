@@ -1,5 +1,7 @@
 package com.vayunmathur.library.map
 
+import com.vayunmathur.library.log.Log
+
 /**
  * Bounded Kotlin access to basemap geometry from the on-device `.mamaps`
  * archive — the geometry the Vulkan renderer otherwise keeps entirely
@@ -134,6 +136,7 @@ object MapGeometry {
         } catch (t: Throwable) {
             // The JNI boundary contract: a native failure is an
             // unsourced answer, never a crash in a background sync.
+            runCatching { Log.status("MapGeometry", "queryGeometry failed", t) }
             return MapGeometryResult(unsourcedKinds = kinds)
         }
         return parseRows(rows, kinds)

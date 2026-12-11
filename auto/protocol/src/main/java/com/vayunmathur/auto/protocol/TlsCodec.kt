@@ -35,7 +35,11 @@ class TlsCodec(private val engine: SSLEngine) {
                     }
                 }
                 Status.BUFFER_OVERFLOW -> {
-                    val bigger = ByteBuffer.allocate(record.capacity() * 2)
+                    val nextCap = record.capacity() * 2
+                    check(nextCap > record.capacity() && nextCap <= MAX_BUFFER_SIZE) {
+                        "TLS wrap buffer exceeded $MAX_BUFFER_SIZE bytes"
+                    }
+                    val bigger = ByteBuffer.allocate(nextCap)
                     record.flip()
                     bigger.put(record)
                     record = bigger
@@ -66,8 +70,12 @@ class TlsCodec(private val engine: SSLEngine) {
                     }
                 }
                 Status.BUFFER_OVERFLOW -> {
-                    // Grow and retry rather than truncating.
-                    val bigger = ByteBuffer.allocate(plain.capacity() * 2)
+                    // Grow and retry rather than truncating, up to MAX_BUFFER_SIZE.
+                    val nextCap = plain.capacity() * 2
+                    check(nextCap > plain.capacity() && nextCap <= MAX_BUFFER_SIZE) {
+                        "TLS unwrap buffer exceeded $MAX_BUFFER_SIZE bytes"
+                    }
+                    val bigger = ByteBuffer.allocate(nextCap)
                     plain.flip()
                     bigger.put(plain)
                     plain = bigger
@@ -81,5 +89,6 @@ class TlsCodec(private val engine: SSLEngine) {
 
     private companion object {
         const val MIN_BUFFER_SIZE = 1024
+        const val MAX_BUFFER_SIZE = 4 * 1024 * 1024
     }
 }

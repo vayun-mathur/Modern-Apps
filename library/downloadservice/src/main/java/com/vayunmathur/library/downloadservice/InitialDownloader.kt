@@ -34,6 +34,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -146,7 +150,8 @@ internal fun safeChildFile(baseDir: File, relativeName: String): File? {
         val resolved = File(root, relativeName).canonicalFile
         val rootPath = root.path
         val resolvedPath = resolved.path
-        if (resolvedPath.startsWith(rootPath + File.separator)) resolved else null
+        val prefix = if (rootPath.endsWith(File.separator)) rootPath else rootPath + File.separator
+        if (resolvedPath.startsWith(prefix)) resolved else null
     } catch (_: IOException) {
         null
     }
@@ -254,6 +259,7 @@ private fun InitialDownloadScreen(
                 fontWeight = FontWeight.Bold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { heading() },
             )
             Text(
                 text = stringResource(R.string.downloading_required_components_for_this),
@@ -275,6 +281,7 @@ private fun InitialDownloadScreen(
                     color = MaterialTheme.colorScheme.error,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
                 Spacer(Modifier.height(8.dp))
                 Button(onClick = { ModelDownloadWorker.retry(context, specs) }) {
@@ -520,7 +527,11 @@ private suspend fun streamToPart(
     partFile.parentFile?.mkdirs()
     var startOffset = if (partFile.exists()) partFile.length() else 0L
     val savedValidator = if (startOffset > 0) ds.getStringAwait(validatorKey(spec)) else null
-    val conn = (URL(spec.url).openConnection() as HttpURLConnection).apply {
+    val rawConn =
+        URL(spec.url).openConnection() as? HttpURLConnection
+            ?: throw IOException("Unsupported URL scheme for ${spec.url}")
+    val conn =
+        rawConn.apply {
         connectTimeout = CONNECT_TIMEOUT_MS
         readTimeout = READ_TIMEOUT_MS
         requestMethod = "GET"
@@ -778,13 +789,14 @@ private suspend fun migrateLegacyDownload(
 
     try {
         if (finalFile.renameTo(migrating)) {
-            val dm = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+            val dm = context.getSystemService(Context.DOWNLOAD_SERVICE) as? DownloadManager
             // The tracked path is now empty, so this drops only the DB row.
-            dm.remove(dlid)
+            dm?.remove(dlid)
             migrating.renameTo(finalFile)
         }
-    } catch (_: Exception) {
+    } catch (e: Exception) {
         // Best effort: ensure the file is restored if anything went wrong.
+        Log.status(TAG, "legacy DownloadManager migration failed for ${spec.fileName}", e)
         if (!finalFile.exists() && migrating.exists()) migrating.renameTo(finalFile)
     } finally {
         ds.setLong("dlid_${spec.fileName}", 0L)
