@@ -1,9 +1,14 @@
 package com.vayunmathur.astronomy.ui
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
@@ -11,10 +16,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -26,7 +32,11 @@ import com.vayunmathur.astronomy.domain.projection.ViewState
 import com.vayunmathur.astronomy.domain.projection.projectAll
 import com.vayunmathur.astronomy.platform.TrajectoryPoint
 import com.vayunmathur.astronomy.platform.VisibleSky
-import kotlin.math.sqrt
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
+import com.vayunmathur.library.log.Log as MaLog
 
 @Composable
 fun SkyCanvas(
@@ -41,6 +51,7 @@ fun SkyCanvas(
     transparentBackground: Boolean = false,
     trajectory: List<TrajectoryPoint> = emptyList(),
     selectedId: String? = null,
+    selectedLabel: String? = null,
     /** True while the center follows device orientation: zoom stays zoom-only, pan takes manual control. */
     followsDeviceOrientation: Boolean = false,
     /** Reports a zoom-only field-of-view change; never takes manual control. */
@@ -55,9 +66,46 @@ fun SkyCanvas(
     val projection = remember(viewState) { StereographicProjection(viewState) }
     val sunLabel = stringResource(R.string.planet_sun)
     val moonLabel = stringResource(R.string.planet_moon)
+    val fovRounded = viewState.fovDeg.roundToInt()
+    val selectedDisplay = selectedLabel ?: selectedId
+    val canvasDescription =
+        if (selectedDisplay != null) {
+            stringResource(R.string.sky_map_selected_description, selectedDisplay, fovRounded)
+        } else {
+            stringResource(R.string.sky_map_description, fovRounded)
+        }
 
-    val context = LocalContext.current // constellation-art bitmaps are decoded from assets on demand and cached
-    val artCache = remember { mutableMapOf<String, android.graphics.Bitmap?>() }
+    val context = LocalContext.current
+    // Constellation-art bitmaps are decoded off the main thread on demand so draw() never blocks on I/O.
+    val artCache = remember { mutableStateMapOf<String, Bitmap?>() }
+    val artImages =
+        remember(showConstellationArt, visibleSky.art) {
+            if (showConstellationArt) visibleSky.art.map { it.image }.distinct() else emptyList()
+        }
+    LaunchedEffect(artImages, context) {
+        if (artImages.isEmpty()) return@LaunchedEffect
+        for (imageName in artImages) {
+            if (artCache.containsKey(imageName)) continue
+            val decoded =
+                withContext(Dispatchers.IO) {
+                    try {
+                        context.assets
+                            .open("constellation_art/$imageName")
+                            .use { BitmapFactory.decodeStream(it) }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (expected: Exception) {
+                        MaLog.error(SKY_CANVAS_TAG, "Failed to decode constellation art '$imageName'", expected)
+                        null
+                    }
+                }
+            artCache[imageName] = decoded
+        }
+    }
+    DisposableEffect(Unit) {
+        onDispose { artCache.clear() }
+    }
+
     val artPaint =
         remember {
             // Stellarium art is on black; additive blend makes black vanish.
@@ -67,13 +115,6 @@ fun SkyCanvas(
                 alpha = 130
                 blendMode = android.graphics.BlendMode.PLUS
             }
-        }
-
-    fun artBitmap(name: String): android.graphics.Bitmap? =
-        artCache.getOrPut(name) {
-            runCatching {
-                context.assets.open("constellation_art/$name").use { android.graphics.BitmapFactory.decodeStream(it) }
-            }.getOrNull()
         }
 
     val currentSelectedId by rememberUpdatedState(selectedId)
@@ -116,101 +157,27 @@ fun SkyCanvas(
         modifier =
             modifier
                 .fillMaxSize()
+                .semantics { contentDescription = canvasDescription }
                 .skyViewGestures(
                     panGate = currentPanGate,
                     viewState = { currentViewState },
                     followsDeviceOrientation = { currentFollowsDeviceOrientation },
                     onFovChange = currentOnFovChange,
                     onViewChange = currentOnViewChange,
-                ).pointerInput(
-                    visibleSky,
-                    projection,
-                    projectedStars,
-                    projectedPlanets,
-                    projectedDeep,
-                    sunProj,
-                    moonProj,
-                ) {
-                    awaitPointerEventScope {
-                        // A tap is a single finger that stays put: a drag/pinch release selects nothing.
-                        var downPos: Offset? = null
-                        var multiTouch = false
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            if (event.changes.any { it.pressed }) {
-                                if (event.changes.count { it.pressed } > 1) multiTouch = true
-                                if (downPos == null) {
-                                    downPos = event.changes.firstOrNull { it.pressed }?.position
-                                }
-                            }
-                            val change = event.changes.firstOrNull() ?: continue
-                            if (!change.pressed && change.previousPressed) {
-                                val pos = change.position
-                                val startPos = downPos
-                                val movedPx =
-                                    startPos?.let {
-                                        sqrt((pos.x - it.x) * (pos.x - it.x) + (pos.y - it.y) * (pos.y - it.y))
-                                    } ?: Float.POSITIVE_INFINITY
-                                val wasTap = !multiTouch && movedPx < TAP_SLOP_PX
-                                downPos = null
-                                multiTouch = false
-                                if (!wasTap) continue
-
-                                fun dist(
-                                    a: Offset,
-                                    b: Offset,
-                                ): Float {
-                                    val dx = a.x - b.x
-                                    val dy = a.y - b.y
-                                    return sqrt(dx * dx + dy * dy)
-                                }
-
-                                // First tap selects/highlights an object; a second tap on the
-                                // already-selected object opens its detail page.
-                                fun handleHit(id: String) {
-                                    if (id == currentSelectedId) currentOnObjectOpen(id) else currentOnObjectTap(id)
-                                }
-                                val hitPlanet =
-                                    if (currentShowPlanets) {
-                                        projectedPlanets.firstOrNull { (_, off) -> dist(off, pos) < 48f }
-                                    } else {
-                                        null
-                                    }
-                                if (hitPlanet != null) {
-                                    handleHit("PLANET_${hitPlanet.first.id}")
-                                } else {
-                                    val closest = projectedStars.minByOrNull { (_, off, _) -> dist(off, pos) }
-                                    val hitStar =
-                                        if (closest != null &&
-                                            dist(closest.second, pos) < 36f
-                                        ) {
-                                            closest
-                                        } else {
-                                            null
-                                        }
-                                    if (hitStar != null) {
-                                        handleHit("STAR_${hitStar.first.star.id}")
-                                    } else {
-                                        val hitDeep = projectedDeep.firstOrNull { (_, off) -> dist(off, pos) < 40f }
-                                        if (hitDeep != null) {
-                                            handleHit(hitDeep.first.obj.id)
-                                        } else {
-                                            val sp = if (currentShowPlanets) sunProj?.second else null
-                                            val mp = if (currentShowPlanets) moonProj?.second else null
-                                            if (sp != null && dist(sp, pos) < 40f) {
-                                                handleHit("SUN")
-                                            } else if (mp != null && dist(mp, pos) < 40f) {
-                                                handleHit("MOON")
-                                            } else {
-                                                currentOnTap(pos)
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                },
+                ).skyTapHitTesting(
+                    visibleSky = visibleSky,
+                    projection = projection,
+                    projectedStars = projectedStars,
+                    projectedPlanets = projectedPlanets,
+                    projectedDeep = projectedDeep,
+                    sunProj = sunProj,
+                    moonProj = moonProj,
+                    selectedId = { currentSelectedId },
+                    showPlanets = { currentShowPlanets },
+                    onObjectTap = { currentOnObjectTap(it) },
+                    onObjectOpen = { currentOnObjectOpen(it) },
+                    onTap = { currentOnTap(it) },
+                ),
     ) {
         if (!transparentBackground) drawRect(Color(0xFF020617))
 
@@ -224,7 +191,7 @@ fun SkyCanvas(
             visibleSky.art.forEach { art ->
                 if (art.anchors.size < 3) return@forEach
                 if (art.anchors.none { projection.project(it.altAz) != null }) return@forEach
-                val bmp = artBitmap(art.image) ?: return@forEach
+                val bmp = artCache[art.image] ?: return@forEach
                 drawConstellationArt(projection, bmp, art, artPaint)
             }
         }
@@ -317,5 +284,4 @@ fun SkyCanvas(
     }
 }
 
-/** A release further than this from its touch-down is a drag/pinch ending, not a tap. */
-private const val TAP_SLOP_PX = 24f
+private const val SKY_CANVAS_TAG = "SkyCanvas"

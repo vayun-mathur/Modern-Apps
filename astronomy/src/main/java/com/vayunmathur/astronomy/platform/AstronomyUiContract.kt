@@ -68,6 +68,9 @@ interface SkyMapActions {
         live: Boolean = false,
     ) {}
 
+    /** Enables or disables AR camera alignment (re-engaging device pointing when enabled). */
+    fun enableAr(enabled: Boolean) {}
+
     /** Holds the shared no-op [SkyMapActions] instance for previews. */
     companion object {
         val Noop: SkyMapActions = object : SkyMapActions {}

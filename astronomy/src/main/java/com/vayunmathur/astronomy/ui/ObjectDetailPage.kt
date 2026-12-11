@@ -2,6 +2,7 @@ package com.vayunmathur.astronomy.ui
 
 import android.content.res.Resources
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -28,6 +29,13 @@ fun ObjectDetailPage(
     val riseSet by viewModel.riseSet.collectAsState()
     val trajectory by viewModel.trajectory.collectAsState()
 
+    // Ensure rise/set and trajectory are computed for objectId even after process restoration.
+    LaunchedEffect(objectId, viewModel) {
+        if (viewModel.selectedObjectId.value != objectId) {
+            viewModel.selectObject(objectId)
+        }
+    }
+
     val detail = remember(objectId, visibleSky, resources) { resolveDetail(resources, objectId, visibleSky, viewModel) }
 
     ObjectDetailScreen(
@@ -40,6 +48,7 @@ fun ObjectDetailPage(
     )
 }
 
+/** Resolved display properties for a single celestial object shown in detail UI. */
 data class DetailInfo(
     val title: String,
     val subtitle: String,
@@ -52,7 +61,7 @@ data class DetailInfo(
 )
 
 @OptIn(ExperimentalTime::class)
-private fun resolveDetail(
+internal fun resolveDetail(
     resources: Resources,
     id: String,
     sky: com.vayunmathur.astronomy.platform.VisibleSky,

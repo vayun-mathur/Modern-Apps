@@ -8,7 +8,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -48,6 +48,7 @@ fun SkyMapPage(
     backStack: NavBackStack<Route>,
     viewModel: AstronomyViewModel,
 ) {
+    val resources = LocalResources.current
     val visibleSky by viewModel.visibleSky.collectAsState()
     val fov by viewModel.fovDeg.collectAsState()
     val constMode by viewModel.constellationMode.collectAsState()
@@ -59,23 +60,29 @@ fun SkyMapPage(
     val deviceOrient by viewModel.deviceOrientation.collectAsState()
     val trajectory by viewModel.trajectory.collectAsState()
     val selectedId by viewModel.selectedObjectId.collectAsState()
+    val riseSet by viewModel.riseSet.collectAsState()
     val viewCenter by viewModel.viewCenter.collectAsState()
     val simTime by viewModel.simTime.collectAsState()
     val isLive by viewModel.isLive.collectAsState()
+    val isArMode by viewModel.isArMode.collectAsState()
 
-    // Retry sensor registration on resume and on window-focus regain
-    // (same DisposableEffect/LifecycleEventObserver idiom as
-    // AppPermissionsGate): a transient registration failure at first start
-    // must not stick for the life of the screen. Focus regain covers the
-    // case where returning to the app produces no ON_RESUME.
+    // Pause sensors and live ticker on ON_PAUSE/dispose; retry sensor registration on
+    // ON_RESUME and window-focus regain so a transient failure at first start recovers.
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner, viewModel) {
         val observer =
             LifecycleEventObserver { _, event ->
-                if (event == Lifecycle.Event.ON_RESUME) viewModel.onLifecycleResume()
+                when (event) {
+                    Lifecycle.Event.ON_RESUME -> viewModel.onLifecycleResume()
+                    Lifecycle.Event.ON_PAUSE -> viewModel.onLifecyclePause()
+                    else -> Unit
+                }
             }
         lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            viewModel.onLifecyclePause()
+        }
     }
     val view = LocalView.current
     DisposableEffect(view, viewModel) {
@@ -92,6 +99,10 @@ fun SkyMapPage(
             resolveViewCenter(viewCenter, deviceOrient)
         }
     val rotation = remember(viewCenter, deviceOrient) { resolveViewRotation(viewCenter, deviceOrient) }
+    val selectedDetail =
+        remember(selectedId, visibleSky, resources) {
+            selectedId?.let { resolveDetail(resources, it, visibleSky, viewModel) }
+        }
 
     SkyMapScreen(
         backStack = backStack,
@@ -116,6 +127,9 @@ fun SkyMapPage(
                 accuracy = deviceOrient?.accuracy ?: SensorManager.SENSOR_STATUS_ACCURACY_HIGH,
             ),
         actions = viewModel,
+        initialCameraOn = isArMode,
+        selectedDetail = selectedDetail,
+        selectedRiseSet = riseSet,
     )
 }
 

@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
@@ -15,6 +16,7 @@ import com.vayunmathur.astronomy.data.model.DeepSkyObject
 import com.vayunmathur.astronomy.data.model.Star
 import com.vayunmathur.astronomy.domain.engine.AltAz
 import com.vayunmathur.astronomy.domain.engine.RaDec
+import com.vayunmathur.astronomy.domain.engine.RiseSetCalculator
 import com.vayunmathur.astronomy.platform.AstronomyViewModel
 import com.vayunmathur.astronomy.platform.ConstellationMode
 import com.vayunmathur.astronomy.platform.SkyMapActions
@@ -39,6 +41,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -75,6 +78,8 @@ class SkyMapScreenTest {
         val views = mutableListOf<Triple<Double, Double, Float>>()
         val selected = mutableListOf<String>()
         val times = mutableListOf<Pair<Instant, Boolean>>()
+        val arChanges = mutableListOf<Boolean>()
+        var clearedCount = 0
 
         override fun setFov(v: Float) {
             fovs += v
@@ -92,11 +97,19 @@ class SkyMapScreenTest {
             selected += id
         }
 
+        override fun clearSelection() {
+            clearedCount++
+        }
+
         override fun setTime(
             instant: Instant,
             live: Boolean,
         ) {
             times += instant to live
+        }
+
+        override fun enableAr(enabled: Boolean) {
+            arChanges += enabled
         }
     }
 
@@ -237,5 +250,48 @@ class SkyMapScreenTest {
         // The banner renders for unreliable sensors (text is library-owned);
         // composing without crashing is the assertion available here.
         composeRule.onNodeWithContentDescription("Search").assertIsDisplayed()
+    }
+
+    @Test
+    fun `sky canvas exposes accessibility content description`() {
+        showScreen(actions = RecordingActions())
+        composeRule
+            .onNodeWithContentDescription("Interactive night sky map", substring = true)
+            .assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp")
+    fun `expanded screen shows side info panel for selected object and closes cleanly`() {
+        val actions = RecordingActions()
+        val detail =
+            DetailInfo(
+                title = "Jupiter",
+                subtitle = "Planet",
+                raDeg = 73.5,
+                decDeg = 21.5,
+                altAz = 68.8 to 224.4,
+                mag = -2.3,
+                raDec = 1.28 to 0.37,
+                extra = "Distance 4.523 AU",
+            )
+        val riseSet = RiseSetCalculator.RiseTransitSet(2461085.20, 2461085.52, 2461085.84)
+        composeRule.setContent {
+            val stack = rememberNavBackStack<Route>(Route.SkyMap)
+            CompositionLocalProvider(LocalNavResultRegistry provides NavResultRegistry()) {
+                SkyMapScreen(
+                    backStack = stack,
+                    state = skyState().copy(selectedObjectId = "PLANET_JUPITER"),
+                    actions = actions,
+                    selectedDetail = detail,
+                    selectedRiseSet = riseSet,
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Jupiter").assertIsDisplayed()
+        composeRule.onNodeWithText("Rise / Transit / Set").assertIsDisplayed()
+        composeRule.onNodeWithText("Close").performClick()
+        assertEquals(1, actions.clearedCount)
     }
 }

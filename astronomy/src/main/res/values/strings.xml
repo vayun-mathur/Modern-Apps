@@ -54,6 +54,16 @@
     <string name="search">Search</string>
     <!-- SkyMapScreen: top bar action to toggle the camera AR overlay -->
     <string name="camera">Camera</string>
+    <!-- SkyMapScreen: TalkBack description for the interactive sky map canvas. %1$d = field of view in degrees -->
+    <string name="sky_map_description">Interactive night sky map, field of view <xliff:g id="fov" example="70">%1$d</xliff:g> degrees</string>
+    <!-- SkyMapScreen: TalkBack description when a sky object is selected. %1$s = object name or id, %2$d = field of view in degrees -->
+    <string name="sky_map_selected_description">Interactive night sky map, <xliff:g id="object" example="Jupiter">%1$s</xliff:g> selected, field of view <xliff:g id="fov" example="70">%2$d</xliff:g> degrees</string>
+    <!-- CameraBackground: snackbar shown when the AR camera cannot start -->
+    <string name="camera_unavailable">Camera unavailable</string>
+    <!-- SettingsPage: snackbar shown when GPS location lookup fails -->
+    <string name="location_unavailable">Could not get current location</string>
+    <!-- SearchPage: TalkBack action label for opening an object's details -->
+    <string name="view_details">View details</string>
 
     <!-- SettingsPage -->
     <!-- SettingsPage: TopAppBar title -->

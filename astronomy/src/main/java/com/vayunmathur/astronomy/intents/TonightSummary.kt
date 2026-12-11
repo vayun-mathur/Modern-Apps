@@ -17,6 +17,12 @@ import kotlin.time.Instant
 /** Maximum number of planets named in the summary. */
 internal const val MAX_TONIGHT_PLANETS = 3
 
+private const val MIN_LAT_DEG = -90.0
+private const val MAX_LAT_DEG = 90.0
+private const val MIN_LON_DEG = -180.0
+private const val MAX_LON_DEG = 180.0
+private const val ELLIPSIS_LENGTH = 3
+
 /**
  * Resolves the observer location for a [TonightQuery]: the explicit pair when
  * supplied, otherwise the saved pair. Returns null with the reason in
@@ -52,10 +58,10 @@ internal fun resolveTonightLocation(
     if (!resolvedLat.isFinite() || !resolvedLon.isFinite()) {
         return TonightLocationResult.Rejected("latitude and longitude must be finite")
     }
-    if (resolvedLat !in -90.0..90.0) {
+    if (resolvedLat !in MIN_LAT_DEG..MAX_LAT_DEG) {
         return TonightLocationResult.Rejected("latitude out of range (-90 to 90)")
     }
-    if (resolvedLon !in -180.0..180.0) {
+    if (resolvedLon !in MIN_LON_DEG..MAX_LON_DEG) {
         return TonightLocationResult.Rejected("longitude out of range (-180 to 180)")
     }
     return TonightLocationResult.Resolved(resolvedLat, resolvedLon)
@@ -66,7 +72,7 @@ internal fun capTonightSummary(text: String): String =
     if (text.length <= MAX_TONIGHT_SUMMARY_CHARS) {
         text
     } else {
-        text.take(MAX_TONIGHT_SUMMARY_CHARS - 3).trimEnd() + "..."
+        text.take(MAX_TONIGHT_SUMMARY_CHARS - ELLIPSIS_LENGTH).trimEnd() + "..."
     }
 
 /**

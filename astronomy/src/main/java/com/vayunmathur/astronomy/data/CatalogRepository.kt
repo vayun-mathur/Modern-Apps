@@ -11,9 +11,11 @@ import com.vayunmathur.astronomy.data.model.OrbitalElements
 import com.vayunmathur.astronomy.data.model.OrbitalElementsCatalog
 import com.vayunmathur.astronomy.data.model.Star
 import com.vayunmathur.astronomy.data.model.StarsCatalog
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import com.vayunmathur.library.log.Log as MaLog
 
 /** Loads bundled catalogs from assets, falling back to built-in data when unreadable. */
 class CatalogRepository(
@@ -25,7 +27,10 @@ class CatalogRepository(
                 .open(path)
                 .bufferedReader()
                 .use { it.readText() }
-        } catch (_: Exception) {
+        } catch (e: CancellationException) {
+            throw e
+        } catch (expected: Exception) {
+            MaLog.error(TAG, "Failed to read bundled asset '$path'", expected)
             null
         }
     },
@@ -65,71 +70,72 @@ class CatalogRepository(
 
     private fun loadJsonAsset(path: String): String? = assetLoader(path)
 
-    private fun loadStars(): List<Star> {
-        val text = loadJsonAsset("catalog/stars.json") ?: return BuiltInCatalogs.stars
+    private inline fun <T> decodeCatalog(
+        path: String,
+        fallback: T,
+        decodeWrapped: (String) -> T,
+        decodeBareList: (String) -> T,
+    ): T {
+        val text = loadJsonAsset(path) ?: return fallback
+        try {
+            return decodeWrapped(text)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (expected: Exception) {
+            MaLog.debug(TAG, "Wrapped catalog decode failed for '$path', trying bare list", expected)
+        }
         return try {
-            json.decodeFromString<StarsCatalog>(text).stars
-        } catch (_: Exception) {
-            try {
-                json.decodeFromString<List<Star>>(text)
-            } catch (_: Exception) {
-                BuiltInCatalogs.stars
-            }
+            decodeBareList(text)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (expected: Exception) {
+            MaLog.error(TAG, "Catalog decode failed for '$path'; using built-in fallback", expected)
+            fallback
         }
     }
 
-    private fun loadConstellations(): List<Constellation> {
-        val text = loadJsonAsset("catalog/constellations.json") ?: return BuiltInCatalogs.constellations
-        return try {
-            json.decodeFromString<ConstellationsCatalog>(text).constellations
-        } catch (_: Exception) {
-            try {
-                json.decodeFromString<List<Constellation>>(text)
-            } catch (_: Exception) {
-                BuiltInCatalogs.constellations
-            }
-        }
-    }
+    private fun loadStars(): List<Star> =
+        decodeCatalog(
+            path = "catalog/stars.json",
+            fallback = BuiltInCatalogs.stars,
+            decodeWrapped = { json.decodeFromString<StarsCatalog>(it).stars },
+            decodeBareList = { json.decodeFromString<List<Star>>(it) },
+        )
 
-    private fun loadConstellationArt(): List<ConstellationArt> {
-        val text = loadJsonAsset("catalog/constellation_art.json") ?: return emptyList()
-        return try {
-            json.decodeFromString<ConstellationArtCatalog>(text).art
-        } catch (_: Exception) {
-            try {
-                json.decodeFromString<List<ConstellationArt>>(text)
-            } catch (_: Exception) {
-                emptyList()
-            }
-        }
-    }
+    private fun loadConstellations(): List<Constellation> =
+        decodeCatalog(
+            path = "catalog/constellations.json",
+            fallback = BuiltInCatalogs.constellations,
+            decodeWrapped = { json.decodeFromString<ConstellationsCatalog>(it).constellations },
+            decodeBareList = { json.decodeFromString<List<Constellation>>(it) },
+        )
 
-    private fun loadDeepSky(): List<DeepSkyObject> {
-        val text = loadJsonAsset("catalog/messier.json") ?: return BuiltInCatalogs.messier
-        return try {
-            json.decodeFromString<DeepSkyCatalog>(text).objects
-        } catch (_: Exception) {
-            try {
-                json.decodeFromString<List<DeepSkyObject>>(text)
-            } catch (_: Exception) {
-                BuiltInCatalogs.messier
-            }
-        }
-    }
+    private fun loadConstellationArt(): List<ConstellationArt> =
+        decodeCatalog(
+            path = "catalog/constellation_art.json",
+            fallback = emptyList(),
+            decodeWrapped = { json.decodeFromString<ConstellationArtCatalog>(it).art },
+            decodeBareList = { json.decodeFromString<List<ConstellationArt>>(it) },
+        )
 
-    private fun loadOrbital(): OrbitalElementsCatalog {
-        val text = loadJsonAsset("catalog/orbital_elements.json")
-        if (text != null) {
-            try {
-                return json.decodeFromString<OrbitalElementsCatalog>(text)
-            } catch (_: Exception) {
-            }
-            try {
-                return OrbitalElementsCatalog(json.decodeFromString<List<OrbitalElements>>(text))
-            } catch (_: Exception) {
-            }
-        }
-        return OrbitalElementsCatalog(BuiltInCatalogs.orbital)
+    private fun loadDeepSky(): List<DeepSkyObject> =
+        decodeCatalog(
+            path = "catalog/messier.json",
+            fallback = BuiltInCatalogs.messier,
+            decodeWrapped = { json.decodeFromString<DeepSkyCatalog>(it).objects },
+            decodeBareList = { json.decodeFromString<List<DeepSkyObject>>(it) },
+        )
+
+    private fun loadOrbital(): OrbitalElementsCatalog =
+        decodeCatalog(
+            path = "catalog/orbital_elements.json",
+            fallback = OrbitalElementsCatalog(BuiltInCatalogs.orbital),
+            decodeWrapped = { json.decodeFromString<OrbitalElementsCatalog>(it) },
+            decodeBareList = { OrbitalElementsCatalog(json.decodeFromString<List<OrbitalElements>>(it)) },
+        )
+
+    private companion object {
+        const val TAG = "CatalogRepository"
     }
 }
 

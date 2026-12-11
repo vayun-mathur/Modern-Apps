@@ -12,6 +12,7 @@ data class ViewState(
     val fovRad get() = Math.toRadians(fovDeg.toDouble())
     val fovDegDouble get() = fovDeg.toDouble()
 
+    /** Shared field-of-view bounds and clamping helper. */
     companion object {
         /**
          * Field-of-view limits shared by the pinch gesture, the settings
@@ -27,7 +28,8 @@ data class ViewState(
         const val MAX_FOV_DEG = 120f
         const val DEFAULT_FOV_DEG = 70f
 
-        /** Clamps [fovDeg] to the shared field-of-view limits. */
-        fun clampFov(fovDeg: Float): Float = fovDeg.coerceIn(MIN_FOV_DEG, MAX_FOV_DEG)
+        /** Clamps [fovDeg] to the shared field-of-view limits, recovering non-finite values to the default. */
+        fun clampFov(fovDeg: Float): Float =
+            if (fovDeg.isFinite()) fovDeg.coerceIn(MIN_FOV_DEG, MAX_FOV_DEG) else DEFAULT_FOV_DEG
     }
 }

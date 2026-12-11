@@ -16,6 +16,7 @@ import androidx.xr.compose.subspace.StereoMode
 import com.vayunmathur.astronomy.platform.VisibleSky
 import com.vayunmathur.library.xr.platform.XrCapabilities
 import kotlin.math.PI
+import com.vayunmathur.library.log.Log as MaLog
 
 /**
  * The 3D sky on headsets: the same [VisibleSky] the flat stereographic
@@ -120,8 +121,10 @@ private fun drawSkyTexture(
         } finally {
             surface.unlockCanvasAndPost(canvas)
         }
-    }
+    }.onFailure { MaLog.debug(SKY_SPHERE_TAG, "Skipped 3D sky texture frame", it) }
 }
+
+private const val SKY_SPHERE_TAG = "SkySphere"
 
 private val SKY_BACKGROUND_ARGB: Int = android.graphics.Color.rgb(2, 6, 23) // the flat canvas's sky colour
 

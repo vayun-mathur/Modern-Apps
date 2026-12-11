@@ -3,7 +3,7 @@ package com.vayunmathur.astronomy.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -33,8 +33,8 @@ fun SettingsScreen(
     state: SettingsUiState,
     actions: SettingsActions,
 ) {
-    var latText by remember(state.latDeg) { mutableStateOf(state.latDeg?.toString() ?: "") }
-    var lonText by remember(state.lonDeg) { mutableStateOf(state.lonDeg?.toString() ?: "") }
+    var latText by rememberSaveable(state.latDeg) { mutableStateOf(state.latDeg?.toString() ?: "") }
+    var lonText by rememberSaveable(state.lonDeg) { mutableStateOf(state.lonDeg?.toString() ?: "") }
 
     val parsedLat = latText.trim().toDoubleOrNull()?.takeIf { it.isFinite() && it in MIN_LAT_DEG..MAX_LAT_DEG }
     val parsedLon = lonText.trim().toDoubleOrNull()?.takeIf { it.isFinite() && it in MIN_LON_DEG..MAX_LON_DEG }

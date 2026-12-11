@@ -1,6 +1,7 @@
 package com.vayunmathur.astronomy.platform
 
 import android.app.Application
+import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.astronomy.domain.engine.RaDec
 import com.vayunmathur.library.sensor.DeviceOrientation
@@ -326,5 +327,80 @@ class AstronomyViewModelTest {
         assertEquals(1.0 to 2.0, manual.first to manual.second)
         assertEquals(0.0, resolveViewRotation(CenterOption.Manual(1.0, 2.0), null))
         assertEquals(0.0, resolveViewRotation(CenterOption.DevicePointing, null))
+    }
+
+    @Test fun `lifecycle pause stops sensors and resume restarts them`() {
+        val sensorManager =
+            app.getSystemService(android.content.Context.SENSOR_SERVICE) as android.hardware.SensorManager
+        val rv =
+            org.robolectric.shadows.SensorBuilder
+                .newBuilder()
+                .setType(android.hardware.Sensor.TYPE_ROTATION_VECTOR)
+                .setName("test-rv-pause")
+                .build()
+        org.robolectric.Shadows
+            .shadowOf(sensorManager)
+            .addSensor(rv)
+        val vm = AstronomyViewModel(app)
+        assertEquals(true, vm.orientationMgr.isRunning.value)
+        vm.onLifecyclePause()
+        assertEquals(false, vm.orientationMgr.isRunning.value)
+        vm.onLifecycleResume()
+        assertEquals(true, vm.orientationMgr.isRunning.value)
+    }
+
+    @Test fun `saved state handle restores selected object time and ar mode`() {
+        val handle = SavedStateHandle()
+        val first = AstronomyViewModel(app, handle)
+        val fixedTime = Instant.fromEpochMilliseconds(1_710_000_000_000L)
+        first.selectObject("PLANET_MARS")
+        first.setTime(fixedTime, live = false)
+        first.enableAr(true)
+
+        val restored = AstronomyViewModel(app, handle)
+        assertEquals("PLANET_MARS", restored.selectedObjectId.value)
+        assertEquals(false, restored.isLive.value)
+        assertEquals(fixedTime, restored.simTime.value)
+        assertEquals(true, restored.isArMode.value)
+    }
+
+    @Test fun `prefs sanitization recovers from corrupt and out-of-range values`() {
+        val sanitized =
+            AstronomyPrefs.sanitizeSnapshot(
+                constModeRaw = "NOT_A_REAL_MODE",
+                showGrid = true,
+                showDeepSky = false,
+                showPlanets = true,
+                magLimitRaw = Double.NaN,
+                nightMode = true,
+                showBelowHorizon = true,
+                fovRaw = Double.POSITIVE_INFINITY,
+                latRaw = 999.0,
+                lonRaw = -122.0,
+            )
+        assertEquals(ConstellationMode.LINES, sanitized.constellationMode)
+        assertEquals(AstronomyPrefs.DEFAULT_MAG_LIMIT, sanitized.magLimit)
+        assertEquals(70f, sanitized.fovDeg)
+        assertNull(sanitized.latDeg)
+        assertNull(sanitized.lonDeg)
+
+        val clamped =
+            AstronomyPrefs.sanitizeSnapshot(
+                constModeRaw = ConstellationMode.LINES_AND_ART.name,
+                showGrid = false,
+                showDeepSky = true,
+                showPlanets = false,
+                magLimitRaw = 42.0,
+                nightMode = false,
+                showBelowHorizon = true,
+                fovRaw = 2.0,
+                latRaw = 37.5,
+                lonRaw = -122.4,
+            )
+        assertEquals(ConstellationMode.LINES_AND_ART, clamped.constellationMode)
+        assertEquals(AstronomyPrefs.MAX_MAG_LIMIT, clamped.magLimit)
+        assertEquals(10f, clamped.fovDeg)
+        assertEquals(37.5, clamped.latDeg)
+        assertEquals(-122.4, clamped.lonDeg)
     }
 }

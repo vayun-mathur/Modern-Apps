@@ -1,8 +1,8 @@
 package com.vayunmathur.astronomy.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import com.vayunmathur.astronomy.Route
 import com.vayunmathur.astronomy.platform.AstronomyViewModel
 import com.vayunmathur.library.util.NavBackStack
@@ -13,5 +13,6 @@ fun SearchPage(
     backStack: NavBackStack<Route>,
     viewModel: AstronomyViewModel,
 ) {
-    SearchScreen(backStack = backStack, actions = viewModel)
+    val catalogReady by viewModel.catalogReady.collectAsState()
+    SearchScreen(backStack = backStack, actions = viewModel, catalogReady = catalogReady)
 }
