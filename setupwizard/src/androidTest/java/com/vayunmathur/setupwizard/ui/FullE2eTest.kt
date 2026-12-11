@@ -8,12 +8,12 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
-import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.IOException
 
 /**
  * Full e2e test: launches the wizard, grants every requested permission,
@@ -38,7 +38,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class FullE2eTest {
-
     @Test
     fun launch_grantsPermissions_showsWelcomeStep() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -52,11 +51,12 @@ class FullE2eTest {
         grantAllRequestedPermissions(instrumentation.uiAutomation, targetContext.packageManager, packageName)
         clearUserSetupComplete(instrumentation.uiAutomation)
 
-        val intent = Intent(Intent.ACTION_MAIN)
-            .addCategory("android.intent.category.SETUP_WIZARD")
-            .addCategory(Intent.CATEGORY_DEFAULT)
-            .setPackage(packageName)
-            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
+        val intent =
+            Intent(Intent.ACTION_MAIN)
+                .addCategory("android.intent.category.SETUP_WIZARD")
+                .addCategory(Intent.CATEGORY_DEFAULT)
+                .setPackage(packageName)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
         targetContext.startActivity(intent)
 
         // Past the permission screen: the gate wall never appears and the
@@ -98,11 +98,12 @@ class FullE2eTest {
         packageManager: PackageManager,
         packageName: String,
     ) {
-        val info = try {
-            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
+        val info =
+            try {
+                packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+            } catch (e: PackageManager.NameNotFoundException) {
+                throw AssertionError("package $packageName not installed", e)
+            }
         for (permission in info.requestedPermissions.orEmpty()) {
             try {
                 uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
@@ -135,9 +136,10 @@ class FullE2eTest {
          * have no pm-grantable permission, but the shell can flip their appops.
          * Ignored where the appop does not exist; the gate assertion reports it.
          */
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-        )
+        private val SPECIAL_ACCESS_COMMANDS =
+            arrayOf(
+                "appops set %s SCHEDULE_EXACT_ALARM allow",
+                "appops set %s USE_FULL_SCREEN_INTENT allow",
+            )
     }
 }

@@ -17,15 +17,14 @@ import android.content.Intent
  * would have been sent.
  */
 object SetupIntents {
-
     private const val EXTRA_IS_FIRST_RUN = "firstRun"
     private const val EXTRA_IS_SETUP_FLOW = "isSetupFlow"
+    private const val BACKUP_PACKAGE = "com.vayunmathur.backup"
 
     const val ACTION_ACCESSIBILITY = "android.settings.ACCESSIBILITY_SETTINGS_FOR_SUW"
     const val ACTION_SETUP_INTERNET = "android.settings.SETUP_INTERNET"
     const val ACTION_BIOMETRIC_ENROLL = "android.settings.BIOMETRIC_ENROLL"
     const val ACTION_GESTURE_SANDBOX = "com.android.quickstep.action.GESTURE_SANDBOX"
-
 
     /**
      * The restore entry point.
@@ -38,12 +37,17 @@ object SetupIntents {
      * So this action resolves to nothing today and [restoreBackup] returns null, which makes
      * the restore step skip itself. The name mirrors the Seedvault one it replaces; if and
      * when the backup app grows a restore flow, exporting an activity under this action is the
-     * whole of the wiring.
+     * whole of the wiring. Pinned to [BACKUP_PACKAGE] so no third-party package can hijack
+     * the OOBE restore handoff.
      */
-    private const val ACTION_RESTORE_BACKUP = "com.vayunmathur.backup.RESTORE_BACKUP"
+    const val ACTION_RESTORE_BACKUP = "com.vayunmathur.backup.RESTORE_BACKUP"
 
     /** Wi-Fi setup, told what to call itself so the screen reads as part of this flow. */
-    fun setupInternet(title: String, description: String, skipText: String): Intent =
+    fun setupInternet(
+        title: String,
+        description: String,
+        skipText: String,
+    ): Intent =
         Intent(ACTION_SETUP_INTERNET).setupFlow().apply {
             putExtra("setup_wizard_title", title)
             putExtra("setup_wizard_description", description)
@@ -60,16 +64,20 @@ object SetupIntents {
 
     /** Null when nothing handles a restore, in which case the step skips itself. */
     fun restoreBackup(context: Context): Intent? =
-        Intent(ACTION_RESTORE_BACKUP).setupFlow().takeIfResolvable(context)
+        Intent(ACTION_RESTORE_BACKUP)
+            .setPackage(BACKUP_PACKAGE)
+            .setupFlow()
+            .takeIfResolvable(context)
 
     /**
      * Marks an intent as part of first-run setup. SetupDesign screens read these to pick the
      * wizard theme and to render a footer bar instead of an action bar.
      */
-    private fun Intent.setupFlow(): Intent = apply {
-        putExtra(EXTRA_IS_FIRST_RUN, true)
-        putExtra(EXTRA_IS_SETUP_FLOW, true)
-    }
+    private fun Intent.setupFlow(): Intent =
+        apply {
+            putExtra(EXTRA_IS_FIRST_RUN, true)
+            putExtra(EXTRA_IS_SETUP_FLOW, true)
+        }
 
     private fun Intent.takeIfResolvable(context: Context): Intent? =
         takeIf { it.resolveActivity(context.packageManager) != null }

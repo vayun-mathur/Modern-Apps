@@ -3,7 +3,6 @@ package com.vayunmathur.setupwizard.ui
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import com.vayunmathur.library.log.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.compose.runtime.Composable
@@ -12,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.vayunmathur.library.log.Log
 
 private const val TAG = "HandoffScreen"
 
@@ -35,9 +35,10 @@ fun HandoffScreen(
     onCompleted: () -> Unit,
     onUnavailable: () -> Unit,
 ) {
-    val launcher = rememberLauncherForActivityResult(StartActivityForResult()) { result ->
-        if (result.resultCode == Activity.RESULT_CANCELED) onCancelled() else onCompleted()
-    }
+    val launcher =
+        rememberLauncherForActivityResult(StartActivityForResult()) { result ->
+            if (result.resultCode == Activity.RESULT_CANCELED) onCancelled() else onCompleted()
+        }
 
     // Not saveable on purpose. The Activity handles its own configuration changes, so nothing
     // short of process death loses this - and after process death the step genuinely has not
@@ -57,6 +58,9 @@ fun HandoffScreen(
             launcher.launch(target)
         } catch (e: ActivityNotFoundException) {
             Log.status(TAG, "nothing handled ${target.action}; skipping the step", e)
+            onUnavailable()
+        } catch (e: SecurityException) {
+            Log.status(TAG, "launch refused for ${target.action}; skipping the step", e)
             onUnavailable()
         }
     }

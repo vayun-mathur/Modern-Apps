@@ -1,7 +1,5 @@
 package com.vayunmathur.setupwizard
 
-import android.content.ActivityNotFoundException
-import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
@@ -9,7 +7,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
-import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.NavBackStack
@@ -24,61 +22,33 @@ import com.vayunmathur.setupwizard.ui.SecurityStep
 import com.vayunmathur.setupwizard.ui.WelcomeStep
 import com.vayunmathur.setupwizard.ui.WifiStep
 import com.vayunmathur.setupwizard.ui.dialogs.LanguagePickerDialog
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 @Composable
 fun Navigation(viewModel: SetupViewModel) {
-    // Resumed from the persisted stack, not rebuilt at Welcome: the retained back
-    // stack and the ViewModel both die with the process, and a kill mid-setup (low
-    // memory during a restore, a reboot into a locked bootloader) otherwise re-showed
-    // every completed step. Persisted on every change below; cleared by finishSetup.
-    val backStack = remember(viewModel) {
-        NavBackStack(viewModel.restoredBackStack().toTypedArray())
-    }
+    // Resumed from the persisted stack so process death or a reboot mid-setup continues
+    // at the current step; persisted on every change below and cleared by finishSetup.
+    val backStack = remember(viewModel) { NavBackStack(viewModel.restoredBackStack().toTypedArray()) }
     LaunchedEffect(backStack) {
-        snapshotFlow { backStack.backStack.toList() }.collect(viewModel::persistBackStack)
+        snapshotFlow { backStack.backStack.toList() }.distinctUntilChanged().collect(viewModel::persistBackStack)
     }
-    // The status-bar lockdown is the wizard's, not the welcome step's: a stack resumed
-    // after a reboot starts at its top step and Welcome is never composed, and the
-    // framework's setup-disable flags do not survive the reboot, so applying the
-    // lockdown only from Welcome left the resumed wizard escapable through the shade.
+    // Status-bar lockdown belongs to the wizard, not Welcome: a resumed stack skips Welcome.
     LaunchedEffect(viewModel) { viewModel.onEnterWizard() }
     val context = LocalContext.current
     val activity = LocalActivity.current
-    val state = viewModel.state
-
-    /** Moves on from a step the user can come back to. */
-    fun advance(from: Route) {
-        SetupFlow.next(state.isPrimaryUser, from)?.let(backStack::add)
+    val advance: (Route) -> Unit = { SetupFlow.next(viewModel.state.isPrimaryUser, it)?.let(backStack::add) }
+    val advanceReplacing: (Route) -> Unit = {
+        SetupFlow.next(viewModel.state.isPrimaryUser, it)?.let(backStack::setLast)
     }
-
-    /**
-     * Moves on from a step that is finished with: the entry is replaced rather than pushed, so
-     * a step that handed off to another app and came back does not sit on the stack waiting to
-     * hand off a second time when the user presses back.
-     */
-    fun advanceReplacing(from: Route) {
-        SetupFlow.next(state.isPrimaryUser, from)?.let(backStack::setLast)
-    }
-
-    /** Opens something outside the wizard that the flow does not wait on. */
-    fun open(intent: Intent) {
-        try {
-            (activity ?: context).startActivity(intent)
-        } catch (e: ActivityNotFoundException) {
-            Log.status("SetupNavigation", "nothing handled ${intent.action}", e)
-        }
-    }
-
-    // Setup is not a place the user can back out of: there is no other HOME activity while the
-    // device is unprovisioned, so letting back finish this Activity leaves a black screen.
+    // No other HOME activity exists while unprovisioned; blocking root back avoids a blank screen.
     BackHandler(enabled = backStack.backStack.size <= 1) {}
 
     MainNavigation(backStack) {
         entry<Route.Welcome> {
             WelcomeStep(
                 viewModel = viewModel,
-                state = state,
-                onOpen = { open(it) },
+                state = viewModel.state,
+                onOpen = { ExternalIntents.launch(activity ?: context, it) },
                 onNextOemUnlock = { backStack.add(Route.OemUnlock) },
                 onNext = { advance(Route.Welcome) },
                 onOpenLanguagePicker = { backStack.add(Route.LanguagePickerDialog) },
@@ -91,38 +61,18 @@ fun Navigation(viewModel: SetupViewModel) {
                     viewModel.setLanguage(it)
                     backStack.pop()
                 },
-                onDismiss = { backStack.pop() },
+                onDismiss = backStack::pop,
+                selectedLocale = viewModel.system.currentLocale(),
             )
         }
-        entry<Route.OemUnlock> {
-            OemUnlockStep(viewModel, state) { advanceReplacing(Route.Welcome) }
-        }
-        entry<Route.Wifi> {
-            WifiStep(onCancelled = backStack::pop, onDone = { advanceReplacing(Route.Wifi) })
-        }
-        entry<Route.Location> {
-            LocationStep(viewModel, state) { advance(Route.Location) }
-        }
+        entry<Route.OemUnlock> { OemUnlockStep(viewModel, viewModel.state) { advanceReplacing(Route.Welcome) } }
+        entry<Route.Wifi> { WifiStep(backStack::pop) { advanceReplacing(Route.Wifi) } }
+        entry<Route.Location> { LocationStep(viewModel, viewModel.state) { advance(Route.Location) } }
         entry<Route.Security> {
-            SecurityStep(
-                viewModel = viewModel,
-                state = state,
-                onCancelled = backStack::pop,
-                onDone = { advanceReplacing(Route.Security) },
-            )
+            SecurityStep(viewModel, viewModel.state, backStack::pop) { advanceReplacing(Route.Security) }
         }
-        entry<Route.Migration> {
-            MigrationStep(
-                context,
-                onAdvance = { advance(it) },
-                onAdvanceReplacing = { advanceReplacing(it) },
-            )
-        }
-        entry<Route.Gestures> {
-            GesturesStep(onDone = { advance(it) })
-        }
-        entry<Route.Finish> {
-            FinishStep(viewModel, state, activity)
-        }
+        entry<Route.Migration> { MigrationStep(context, advance, advanceReplacing) }
+        entry<Route.Gestures> { GesturesStep(advance) }
+        entry<Route.Finish> { FinishStep(viewModel, viewModel.state, activity) }
     }
 }

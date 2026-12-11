@@ -7,7 +7,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class SetupFlowTest {
-
     @Test
     fun `owner walks every step in order`() {
         assertEquals(

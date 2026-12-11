@@ -1,7 +1,9 @@
 package com.vayunmathur.setupwizard.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.vayunmathur.library.ui.IconRestore
 import com.vayunmathur.library.ui.SetupAction
 import com.vayunmathur.library.ui.SetupScaffold
@@ -15,11 +17,14 @@ import com.vayunmathur.setupwizard.R
  * always leads somewhere.
  */
 @Composable
-fun MigrationScreen(onRestore: () -> Unit, onSkip: () -> Unit) {
+fun MigrationScreen(
+    onRestore: () -> Unit,
+    onSkip: () -> Unit,
+) {
     SetupScaffold(
         title = stringResource(R.string.restore_apps_and_data),
         subtitle = stringResource(R.string.data_restore_desc),
-        icon = { IconRestore() },
+        icon = { IconRestore(modifier = Modifier.clearAndSetSemantics {}) },
         primaryAction = SetupAction(stringResource(R.string.restore), onRestore),
         secondaryAction = SetupAction(stringResource(R.string.skip), onSkip),
     )

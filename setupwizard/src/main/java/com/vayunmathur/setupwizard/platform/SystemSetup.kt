@@ -3,7 +3,6 @@ package com.vayunmathur.setupwizard.platform
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.ActivityManager
-import android.app.AlarmManager
 import android.app.KeyguardManager
 import android.app.StatusBarManager
 import android.content.Context
@@ -25,6 +24,11 @@ import java.util.Locale
 
 private const val TAG = "SystemSetup"
 
+// PrivateApi is a false positive here: a setup wizard must reach @SystemApi/@hide
+// framework calls (system locale, bootloader lock, status-bar lockdown) that have no
+// public SDK accessor; reflection is feature-gated and failure-degrading, and the
+// platform still enforces the privileged permissions on the framework side.
+
 /**
  * Every framework call the wizard makes that the public SDK does not expose.
  *
@@ -41,13 +45,10 @@ private const val TAG = "SystemSetup"
  * out of, it is a device that never finishes first boot. Every call degrades to the reading
  * that keeps the flow moving instead.
  */
-// PrivateApi is a false positive here: a setup wizard must reach @SystemApi/@hide
-// framework calls (system locale, bootloader lock, status-bar lockdown) that have no
-// public SDK accessor; reflection is feature-gated and failure-degrading, and the
-// platform still enforces the privileged permissions on the framework side.
 @SuppressLint("PrivateApi")
-class SystemSetup(context: Context) {
-
+class SystemSetup(
+    context: Context,
+) {
     private val appContext = context.applicationContext
 
     // ---- identity -------------------------------------------------------------------------
@@ -63,7 +64,7 @@ class SystemSetup(context: Context) {
     val isPrimaryUser: Boolean by lazy {
         val users = appContext.getSystemService(UserManager::class.java) ?: return@lazy true
         hidden("UserManager.isSystemUser", true) {
-            UserManager::class.java.getMethod("isSystemUser").invoke(users) as Boolean
+            UserManager::class.java.getMethod("isSystemUser").invoke(users) as? Boolean ?: true
         }
     }
 
@@ -75,8 +76,9 @@ class SystemSetup(context: Context) {
      * same thing and is the fallback.
      */
     val isOsDebuggable: Boolean by lazy {
-        hidden("Build.isDebuggable", Build.TYPE == "userdebug" || Build.TYPE == "eng") {
-            Build::class.java.getMethod("isDebuggable").invoke(null) as Boolean
+        val fallback = Build.TYPE == "userdebug" || Build.TYPE == "eng"
+        hidden("Build.isDebuggable", fallback) {
+            Build::class.java.getMethod("isDebuggable").invoke(null) as? Boolean ?: fallback
         }
     }
 
@@ -100,7 +102,11 @@ class SystemSetup(context: Context) {
 
     /** The system locale, re-read from the global configuration rather than cached. */
     fun currentLocale(): Locale =
-        Resources.getSystem().configuration.locales.get(0) ?: Locale.getDefault()
+        Resources
+            .getSystem()
+            .configuration
+            .locales
+            .get(0) ?: Locale.getDefault()
 
     /**
      * The locales the framework itself ships resources for, which is the same set the system
@@ -111,14 +117,19 @@ class SystemSetup(context: Context) {
      * with no display name of their own (the empty root locale, pseudo-locales) are dropped -
      * they would render as a blank row.
      */
-    fun availableLocales(): List<Locale> = Resources.getSystem().assets.locales
-        .asSequence()
-        .filter { it.isNotBlank() }
-        .map { Locale.forLanguageTag(it.replace('_', '-')) }
-        .filter { it.language.isNotEmpty() && it.getDisplayName(it).isNotBlank() }
-        .distinctBy { it.toLanguageTag() }
-        .sortedBy { it.getDisplayName(it).lowercase(it) }
-        .toList()
+    fun availableLocales(): List<Locale> =
+        Resources
+            .getSystem()
+            .assets
+            .locales
+            .orEmpty()
+            .asSequence()
+            .filter { it.isNotBlank() }
+            .map { Locale.forLanguageTag(it.replace('_', '-')) }
+            .filter { it.language.isNotEmpty() && it.getDisplayName(it).isNotBlank() }
+            .distinctBy { it.toLanguageTag() }
+            .sortedBy { it.getDisplayName(it).lowercase(it) }
+            .toList()
 
     /**
      * Changes the system locale for every user and persists it.
@@ -128,7 +139,8 @@ class SystemSetup(context: Context) {
      */
     fun setSystemLocale(locale: Locale) {
         hidden("LocalePicker.updateLocale", Unit) {
-            Class.forName("com.android.internal.app.LocalePicker")
+            Class
+                .forName("com.android.internal.app.LocalePicker")
                 .getMethod("updateLocale", Locale::class.java)
                 .invoke(null, locale)
             Unit
@@ -139,7 +151,7 @@ class SystemSetup(context: Context) {
     fun simLocale(): Locale? {
         val telephony = appContext.getSystemService(TelephonyManager::class.java) ?: return null
         return hidden("TelephonyManager.getSimLocale", null) {
-            TelephonyManager::class.java.getMethod("getSimLocale").invoke(telephony) as Locale?
+            TelephonyManager::class.java.getMethod("getSimLocale").invoke(telephony) as? Locale
         }
     }
 
@@ -154,11 +166,12 @@ class SystemSetup(context: Context) {
      * would be its own kind of wrong.
      */
     fun isDeviceOemUnlocked(): Boolean {
-        if (isOsDebuggable) DebugFlags.getBool(appContext, "isDeviceOemUnlocked_override")
-            ?.let { return it }
-        val oemLock = oemLockManager() ?: return false
+        if (isOsDebuggable) {
+            DebugFlags.getBool(appContext, "isDeviceOemUnlocked_override")?.let { return it }
+        }
+        val oemLock = oemLockManager(appContext) ?: return false
         return hidden("OemLockManager.isDeviceOemUnlocked", false) {
-            oemLock.javaClass.getMethod("isDeviceOemUnlocked").invoke(oemLock) as Boolean
+            oemLock.javaClass.getMethod("isDeviceOemUnlocked").invoke(oemLock) as? Boolean ?: false
         }
     }
 
@@ -167,11 +180,12 @@ class SystemSetup(context: Context) {
      * "OEM unlocking" developer-options toggle, not the current lock state.
      */
     fun isOemUnlockAllowedByUser(): Boolean {
-        if (isOsDebuggable) DebugFlags.getBool(appContext, "isOemUnlockAllowedByUser_override")
-            ?.let { return it }
-        val oemLock = oemLockManager() ?: return false
+        if (isOsDebuggable) {
+            DebugFlags.getBool(appContext, "isOemUnlockAllowedByUser_override")?.let { return it }
+        }
+        val oemLock = oemLockManager(appContext) ?: return false
         return hidden("OemLockManager.isOemUnlockAllowedByUser", false) {
-            oemLock.javaClass.getMethod("isOemUnlockAllowedByUser").invoke(oemLock) as Boolean
+            oemLock.javaClass.getMethod("isOemUnlockAllowedByUser").invoke(oemLock) as? Boolean ?: false
         }
     }
 
@@ -184,7 +198,7 @@ class SystemSetup(context: Context) {
      * See https://discuss.grapheneos.org/d/17678/15.
      */
     fun setOemUnlockAllowedByUser(allowed: Boolean) {
-        val oemLock = oemLockManager() ?: return
+        val oemLock = oemLockManager(appContext) ?: return
         try {
             oemLock.javaClass
                 .getMethod("setOemUnlockAllowedByUser", Boolean::class.javaPrimitiveType)
@@ -201,22 +215,24 @@ class SystemSetup(context: Context) {
         }
     }
 
-    private fun isOemUnlockAllowed(oemLock: Any): Boolean =
-        hidden("OemLockManager.isOemUnlockAllowed", false) {
-            oemLock.javaClass.getMethod("isOemUnlockAllowed").invoke(oemLock) as Boolean
-        }
-
-    /** `android.service.oemlock.OemLockManager` is absent entirely on devices with no OEM lock. */
-    private fun oemLockManager(): Any? = appContext.getSystemService("oem_lock")
-
-    fun rebootToBootloader() {
+    /**
+     * Reboots straight into the bootloader so the user can lock it. Returns false if the build
+     * lacks the privileged `REBOOT` grant or the service is unavailable.
+     */
+    fun rebootToBootloader(): Boolean {
         // REBOOT is signature|privileged: a build that misses the priv-app grant
         // throws SecurityException here, which must not break first boot (see the
         // class contract above: nothing here throws).
-        try {
-            appContext.getSystemService(PowerManager::class.java)?.reboot("bootloader")
+        val power = appContext.getSystemService(PowerManager::class.java) ?: return false
+        return try {
+            power.reboot("bootloader")
+            true
         } catch (e: SecurityException) {
             Log.status(TAG, "reboot to bootloader not permitted on this build", e)
+            false
+        } catch (e: IllegalStateException) {
+            Log.status(TAG, "reboot to bootloader failed on this build", e)
+            false
         }
     }
 
@@ -228,11 +244,12 @@ class SystemSetup(context: Context) {
     fun setLocationEnabled(enabled: Boolean) {
         val locations = appContext.getSystemService(LocationManager::class.java) ?: return
         hidden("LocationManager.setLocationEnabledForUser", Unit) {
-            LocationManager::class.java.getMethod(
-                "setLocationEnabledForUser",
-                Boolean::class.javaPrimitiveType,
-                android.os.UserHandle::class.java,
-            ).invoke(locations, enabled, Process.myUserHandle())
+            LocationManager::class.java
+                .getMethod(
+                    "setLocationEnabledForUser",
+                    Boolean::class.javaPrimitiveType,
+                    android.os.UserHandle::class.java,
+                ).invoke(locations, enabled, Process.myUserHandle())
             Unit
         }
     }
@@ -254,8 +271,7 @@ class SystemSetup(context: Context) {
 
     // ---- lock screen ----------------------------------------------------------------------
 
-    fun isDeviceSecure(): Boolean =
-        appContext.getSystemService(KeyguardManager::class.java)?.isDeviceSecure == true
+    fun isDeviceSecure(): Boolean = appContext.getSystemService(KeyguardManager::class.java)?.isDeviceSecure == true
 
     // ---- clock ----------------------------------------------------------------------------
 
@@ -267,15 +283,15 @@ class SystemSetup(context: Context) {
      * the first NITZ/NTP sync anyway. Both flags are written by the owner only: they are
      * [Settings.Global], so they belong to the device rather than to a profile.
      *
-     * Best effort. WRITE_SETTINGS covers these, but a build that has not granted it should lose
-     * the automatic clock, not the whole of setup.
+     * Best effort. WRITE_SECURE_SETTINGS covers these, but a build that has not granted it
+     * should lose the automatic clock, not the whole of setup.
      */
     fun enableAutomaticTime() {
         if (!isPrimaryUser) return
-        runCatching {
+        guardSystemOp("could not enable automatic time") {
             Settings.Global.putInt(appContext.contentResolver, Settings.Global.AUTO_TIME, 1)
             Settings.Global.putInt(appContext.contentResolver, Settings.Global.AUTO_TIME_ZONE, 1)
-        }.onFailure { Log.status(TAG, "could not enable automatic time", it) }
+        }
     }
 
     // ---- displays -------------------------------------------------------------------------
@@ -294,13 +310,13 @@ class SystemSetup(context: Context) {
      * their own.
      */
     fun seedDisplayMirroring() {
-        runCatching {
+        guardSystemOp("could not seed display mirroring") {
             val resolver = appContext.contentResolver
             if (Settings.Secure.getString(resolver, SETTING_MIRROR_BUILT_IN_DISPLAY) != null) {
-                return@runCatching
+                return
             }
             Settings.Secure.putInt(resolver, SETTING_MIRROR_BUILT_IN_DISPLAY, 1)
-        }.onFailure { Log.status(TAG, "could not seed display mirroring", it) }
+        }
     }
 
     // ---- emergency dialer -----------------------------------------------------------------
@@ -316,7 +332,7 @@ class SystemSetup(context: Context) {
         return hidden("TelecomManager.createLaunchEmergencyDialerIntent", fallback) {
             TelecomManager::class.java
                 .getMethod("createLaunchEmergencyDialerIntent", String::class.java)
-                .invoke(telecom, null) as Intent? ?: fallback
+                .invoke(telecom, null) as? Intent ?: fallback
         }
     }
 
@@ -328,7 +344,9 @@ class SystemSetup(context: Context) {
      * first-run.
      */
     fun isUserSetupComplete(): Boolean =
-        Settings.Secure.getInt(appContext.contentResolver, SETTING_USER_SETUP_COMPLETE, 0) == 1
+        guardSystemRead("could not read user setup complete", false) {
+            Settings.Secure.getInt(appContext.contentResolver, SETTING_USER_SETUP_COMPLETE, 0) == 1
+        }
 
     // ---- progress (survives process death) ------------------------------------------------
 
@@ -339,20 +357,21 @@ class SystemSetup(context: Context) {
      * their own flow. Best effort like the provisioning writes below: a build without
      * the privapp grant loses resume, not setup itself.
      */
-    fun loadSetupProgress(): String? = runCatching {
-        Settings.Secure.getString(appContext.contentResolver, SETTING_SETUP_PROGRESS)
-    }.onFailure { Log.status(TAG, "could not read setup progress", it) }.getOrNull()
+    fun loadSetupProgress(): String? =
+        guardSystemRead("could not read setup progress", null) {
+            Settings.Secure.getString(appContext.contentResolver, SETTING_SETUP_PROGRESS)
+        }
 
     fun saveSetupProgress(encoded: String) {
-        runCatching {
+        guardSystemOp("could not save setup progress") {
             Settings.Secure.putString(appContext.contentResolver, SETTING_SETUP_PROGRESS, encoded)
-        }.onFailure { Log.status(TAG, "could not save setup progress", it) }
+        }
     }
 
     fun clearSetupProgress() {
-        runCatching {
+        guardSystemOp("could not clear setup progress") {
             Settings.Secure.putString(appContext.contentResolver, SETTING_SETUP_PROGRESS, null)
-        }.onFailure { Log.status(TAG, "could not clear setup progress", it) }
+        }
     }
 
     /**
@@ -366,17 +385,17 @@ class SystemSetup(context: Context) {
      */
     fun markSetupComplete(activity: Activity) {
         if (isPrimaryUser) {
-            runCatching {
+            guardSystemOp("could not mark device provisioned") {
                 Settings.Global.putInt(
                     activity.contentResolver,
                     Settings.Global.DEVICE_PROVISIONED,
                     1,
                 )
-            }.onFailure { Log.status(TAG, "could not mark device provisioned", it) }
+            }
         }
-        runCatching {
+        guardSystemOp("could not mark user setup complete") {
             Settings.Secure.putInt(activity.contentResolver, SETTING_USER_SETUP_COMPLETE, 1)
-        }.onFailure { Log.status(TAG, "could not mark user setup complete", it) }
+        }
     }
 
     /**
@@ -384,11 +403,11 @@ class SystemSetup(context: Context) {
      * the user does after setup is not swipe back into it.
      */
     fun finishAllTasks(activity: Activity) {
-        runCatching {
+        guardSystemOp("could not finish all setup tasks") {
             activity.getSystemService(ActivityManager::class.java)?.appTasks?.forEach {
                 it.finishAndRemoveTask()
             }
-        }.onFailure { Log.status(TAG, "could not finish all setup tasks", it) }
+        }
     }
 
     /**
@@ -396,13 +415,13 @@ class SystemSetup(context: Context) {
      * 999; left enabled it would keep winning HOME resolution against the launcher.
      */
     fun disableSelf() {
-        runCatching {
+        guardSystemOp("could not disable setupwizard package") {
             appContext.packageManager.setApplicationEnabledSetting(
                 appContext.packageName,
                 PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
                 PackageManager.DONT_KILL_APP,
             )
-        }.onFailure { Log.status(TAG, "could not disable setupwizard package", it) }
+        }
     }
 
     private companion object {
@@ -419,19 +438,71 @@ class SystemSetup(context: Context) {
     }
 }
 
+/** `android.service.oemlock.OemLockManager` is absent entirely on devices with no OEM lock. */
+private fun oemLockManager(context: Context): Any? = context.getSystemService("oem_lock")
+
+private fun isOemUnlockAllowed(oemLock: Any): Boolean =
+    hidden("OemLockManager.isOemUnlockAllowed", false) {
+        oemLock.javaClass.getMethod("isOemUnlockAllowed").invoke(oemLock) as? Boolean ?: false
+    }
+
+private inline fun guardSystemOp(
+    what: String,
+    block: () -> Unit,
+) {
+    try {
+        block()
+    } catch (e: SecurityException) {
+        Log.status(TAG, what, e)
+    } catch (e: IllegalArgumentException) {
+        Log.status(TAG, what, e)
+    } catch (e: IllegalStateException) {
+        Log.status(TAG, what, e)
+    }
+}
+
+private inline fun <T> guardSystemRead(
+    what: String,
+    fallback: T,
+    block: () -> T,
+): T =
+    try {
+        block()
+    } catch (e: SecurityException) {
+        Log.status(TAG, what, e)
+        fallback
+    } catch (e: IllegalArgumentException) {
+        Log.status(TAG, what, e)
+        fallback
+    } catch (e: IllegalStateException) {
+        Log.status(TAG, what, e)
+        fallback
+    }
+
 /**
  * Runs a reflective framework call, returning [fallback] if the method is not on this build or
  * threw. See the note on [SystemSetup] for why nothing here is allowed to propagate.
  */
-private inline fun <T> hidden(what: String, fallback: T, block: () -> T): T = try {
-    block()
-} catch (e: ReflectiveOperationException) {
-    Log.status(TAG, "$what unavailable or failed on this build", e)
-    fallback
-} catch (e: SecurityException) {
-    Log.status(TAG, "$what refused on this build", e)
-    fallback
-} catch (e: RuntimeException) {
-    Log.status(TAG, "$what failed on this build", e)
-    fallback
-}
+private inline fun <T> hidden(
+    what: String,
+    fallback: T,
+    block: () -> T,
+): T =
+    try {
+        block()
+    } catch (e: ReflectiveOperationException) {
+        Log.status(TAG, "$what unavailable or failed on this build", e)
+        fallback
+    } catch (e: SecurityException) {
+        Log.status(TAG, "$what refused on this build", e)
+        fallback
+    } catch (e: IllegalArgumentException) {
+        Log.status(TAG, "$what rejected arguments on this build", e)
+        fallback
+    } catch (e: IllegalStateException) {
+        Log.status(TAG, "$what unavailable in current state", e)
+        fallback
+    } catch (e: UnsupportedOperationException) {
+        Log.status(TAG, "$what unsupported on this build", e)
+        fallback
+    }

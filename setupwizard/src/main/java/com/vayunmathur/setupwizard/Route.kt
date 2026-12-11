@@ -3,17 +3,17 @@ package com.vayunmathur.setupwizard
 import com.vayunmathur.library.util.NavKey
 import kotlinx.serialization.Serializable
 
+// SCREENSHOT COVERAGE EXCEPTION: Wifi: handoff step with no UI; launches system Wi-Fi setup
+// SCREENSHOT COVERAGE EXCEPTION: Security: handoff step with no UI; launches system lock/biometric setup
+
 /**
  * The steps of first-run setup.
  *
  * The order is not declared here - it depends on who is setting up, so it lives in
  * [com.vayunmathur.setupwizard.platform.SetupFlow]. These are only the destinations.
  */
-// SCREENSHOT COVERAGE EXCEPTION: Wifi: handoff step with no UI of its own; it launches the system Wi-Fi setup activity and draws nothing
-// SCREENSHOT COVERAGE EXCEPTION: Security: handoff step with no UI of its own; it launches the system lock-screen/biometric enrolment activities and draws nothing
 @Serializable
 sealed interface Route : NavKey {
-
     /** Language picker dialog over [Welcome]. */
     @Serializable
     data object LanguagePickerDialog : Route

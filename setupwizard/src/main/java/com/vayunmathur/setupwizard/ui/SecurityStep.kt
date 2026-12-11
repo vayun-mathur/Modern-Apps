@@ -16,8 +16,14 @@ internal fun SecurityStep(
         // A device that already has a lock screen has nothing to enrol, so the step
         // reports itself unavailable rather than opening an empty enrolment flow.
         intent = { if (state.deviceSecure) null else SetupIntents.biometricEnroll() },
-        onCancelled = { viewModel.refreshSecurity(); onCancelled() },
-        onCompleted = { viewModel.refreshSecurity(); onDone() },
+        onCancelled = {
+            viewModel.refreshSecurity()
+            onCancelled()
+        },
+        onCompleted = {
+            viewModel.refreshSecurity()
+            onDone()
+        },
         onUnavailable = { onDone() },
     )
 }

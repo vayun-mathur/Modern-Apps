@@ -11,13 +11,14 @@ import java.util.Locale
 /** Phone-shaped, roughly 1080x2340 at xxhdpi. */
 private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
 
-private val fixtureState = SetupUiState(
-    isPrimaryUser = true,
-    language = "English (United States)",
-    locationEnabled = true,
-    wifiScanningEnabled = true,
-    bootloaderAckSeconds = 0,
-)
+private val fixtureState =
+    SetupUiState(
+        isPrimaryUser = true,
+        language = "English (United States)",
+        locationEnabled = true,
+        wifiScanningEnabled = true,
+        bootloaderAckSeconds = 0,
+    )
 
 /**
  * Store listing images for `:setupwizard` in the `phone` bucket — every route with
@@ -29,7 +30,6 @@ private val fixtureState = SetupUiState(
  * `./gradlew :setupwizard:metadata` copies renders into `metadata_data/photos/setupwizard/phone/`.
  */
 class MetadataPreviews {
-
     @PreviewTest
     @Preview(name = "1-welcome", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
@@ -50,7 +50,8 @@ class MetadataPreviews {
     @Composable
     fun Preview2OemUnlock() {
         PreviewTheme {
-            OemUnlockScreen(state = fixtureState.copy(bootloaderUnlocked = true), onStartAckTimer = {}, onRebootToBootloader = {}, onContinue = {})
+            OemUnlockScreen(state = fixtureState.copy(bootloaderUnlocked = true), onStartAckTimer = {
+            }, onRebootToBootloader = {}, onContinue = {})
         }
     }
 
@@ -82,7 +83,11 @@ class MetadataPreviews {
     @Composable
     fun Preview7LanguagePickerDialog() {
         PreviewTheme {
-            LanguagePickerDialog(languages = { listOf(Locale.US, Locale.FRENCH, Locale.GERMAN) }, onSelected = {}, onDismiss = {})
+            LanguagePickerDialog(
+                languages = { listOf(Locale.US, Locale.FRENCH, Locale.GERMAN) },
+                onSelected = {},
+                onDismiss = {},
+            )
         }
     }
 

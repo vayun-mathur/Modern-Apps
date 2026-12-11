@@ -88,4 +88,14 @@
     <string name="continue_without_locking_timer">Continue unlocked (%d)</string>
     <!-- Bootloader step: label of the checkbox that must be ticked before setup can continue. -->
     <string name="oem_unlock_ack_risks">I accept the security risks of an unlocked bootloader.</string>
+    <!-- Bootloader step: accessibility announcement once the countdown finishes and risks can be accepted to continue. -->
+    <string name="oem_unlock_countdown_ready">Countdown complete. Accept the risks to continue.</string>
+    <!-- Welcome step: accessibility action label for the Accessibility settings button. -->
+    <string name="open_accessibility_settings">Open accessibility settings</string>
+    <!-- Restore step: error shown when the restore handler cannot be launched. -->
+    <string name="restore_unavailable">Backup restore isn\'t available on this device.</string>
+    <!-- Gesture step: error shown when the gesture tutorial cannot be launched. -->
+    <string name="gesture_tutorial_unavailable">Gesture tutorial isn\'t available on this device.</string>
+    <!-- Bootloader step: error shown when rebooting to the bootloader is refused. -->
+    <string name="reboot_to_bootloader_failed">Couldn\'t reboot to bootloader.</string>
 </resources>

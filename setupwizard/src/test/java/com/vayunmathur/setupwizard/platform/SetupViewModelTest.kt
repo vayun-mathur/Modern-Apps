@@ -11,8 +11,8 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.shadows.ShadowStatusBarManager
 import org.robolectric.shadow.api.Shadow
+import org.robolectric.shadows.ShadowStatusBarManager
 import java.util.Locale
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -27,8 +27,13 @@ class SetupViewModelTest {
     private val app get() = ApplicationProvider.getApplicationContext<Application>()
     private val ctx get() = ApplicationProvider.getApplicationContext<Context>()
 
-    @BeforeTest fun setUp() { Dispatchers.setMain(Dispatchers.Unconfined) }
-    @AfterTest fun tearDown() { Dispatchers.resetMain() }
+    @BeforeTest fun setUp() {
+        Dispatchers.setMain(Dispatchers.Unconfined)
+    }
+
+    @AfterTest fun tearDown() {
+        Dispatchers.resetMain()
+    }
 
     @Test fun `initial state reflects the platform readings`() {
         val vm = SetupViewModel(app)
@@ -65,9 +70,10 @@ class SetupViewModelTest {
 
     @Test fun `entering the wizard applies the status bar lockdown`() {
         ShadowStatusBarManager.reset()
-        val shadow = Shadow.extract<ShadowStatusBarManager>(
-            ctx.getSystemService(StatusBarManager::class.java),
-        )
+        val shadow =
+            Shadow.extract<ShadowStatusBarManager>(
+                ctx.getSystemService(StatusBarManager::class.java),
+            )
         assertEquals(ShadowStatusBarManager.DISABLE_NONE, shadow.disableFlags)
         val vm = SetupViewModel(app)
         vm.onEnterWizard()
@@ -92,7 +98,10 @@ class SetupViewModelTest {
         while (System.currentTimeMillis() < deadline && vm.state.bootloaderAckSeconds >= OEM_UNLOCK_ACK_SECONDS) {
             Thread.sleep(50)
         }
-        assertTrue(vm.state.bootloaderAckSeconds < OEM_UNLOCK_ACK_SECONDS, "timer did not tick: ${vm.state.bootloaderAckSeconds}")
+        assertTrue(
+            vm.state.bootloaderAckSeconds < OEM_UNLOCK_ACK_SECONDS,
+            "timer did not tick: ${vm.state.bootloaderAckSeconds}",
+        )
         val seen = vm.state.bootloaderAckSeconds
         vm.startBootloaderAckTimer() // guarded: no second timer
         assertTrue(vm.state.bootloaderAckSeconds <= seen)

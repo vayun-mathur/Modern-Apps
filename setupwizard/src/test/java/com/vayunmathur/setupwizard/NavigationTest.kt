@@ -25,8 +25,13 @@ class NavigationTest {
     private val ctx get() = ApplicationProvider.getApplicationContext<android.content.Context>()
     private val app get() = ApplicationProvider.getApplicationContext<Application>()
 
-    @BeforeTest fun setUp() { Dispatchers.setMain(Dispatchers.Unconfined) }
-    @AfterTest fun tearDown() { Dispatchers.resetMain() }
+    @BeforeTest fun setUp() {
+        Dispatchers.setMain(Dispatchers.Unconfined)
+    }
+
+    @AfterTest fun tearDown() {
+        Dispatchers.resetMain()
+    }
 
     @Test fun `navigation starts at welcome and advances to location for a primary user`() {
         val vm = SetupViewModel(app)
@@ -36,8 +41,12 @@ class NavigationTest {
         // The next step is the Wi-Fi handoff (no UI of its own): the welcome step
         // leaves the screen while the external setup activity is launched.
         rule.waitUntil(timeoutMillis = 10_000) {
-            rule.onAllNodes(androidx.compose.ui.test.hasText(ctx.getString(R.string.welcome_to_modern_apps_os)))
-                .fetchSemanticsNodes().isEmpty()
+            rule
+                .onAllNodes(
+                    androidx.compose.ui.test
+                        .hasText(ctx.getString(R.string.welcome_to_modern_apps_os)),
+                ).fetchSemanticsNodes()
+                .isEmpty()
         }
         rule.onNodeWithText(ctx.getString(R.string.welcome_to_modern_apps_os)).assertDoesNotExist()
     }

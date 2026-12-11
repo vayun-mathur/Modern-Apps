@@ -5,8 +5,8 @@ import android.app.Application
 import android.app.StatusBarManager
 import android.provider.Settings
 import androidx.activity.ComponentActivity
-import androidx.activity.result.ActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.ActivityResult
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -22,8 +22,8 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
-import org.robolectric.shadows.ShadowStatusBarManager
 import org.robolectric.shadow.api.Shadow
+import org.robolectric.shadows.ShadowStatusBarManager
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -37,6 +37,7 @@ class NavigationFlowTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
     private val ctx get() = ApplicationProvider.getApplicationContext<android.content.Context>()
     private val app get() = ApplicationProvider.getApplicationContext<Application>()
+
     private fun str(id: Int) = ctx.getString(id)
 
     @BeforeTest fun setUp() {
@@ -175,8 +176,10 @@ class NavigationFlowTest {
         rule.onNodeWithText(languageLabel).performClick()
         // The picker is populated from the platform locales; dismissing it returns to welcome.
         rule.waitUntil(timeoutMillis = 10_000) {
-            rule.onAllNodes(hasText(str(R.string.welcome_to_modern_apps_os)))
-                .fetchSemanticsNodes().isNotEmpty()
+            rule
+                .onAllNodes(hasText(str(R.string.welcome_to_modern_apps_os)))
+                .fetchSemanticsNodes()
+                .isNotEmpty()
         }
         assertTrue(vm.availableLanguages().isNotEmpty())
     }
@@ -205,10 +208,17 @@ class NavigationFlowTest {
     }
 
     @Test fun `routes serialise distinctly`() {
-        val routes = listOf(
-            Route.Welcome, Route.OemUnlock, Route.Wifi, Route.Location,
-            Route.Security, Route.Migration, Route.Gestures, Route.Finish,
-        )
+        val routes =
+            listOf(
+                Route.Welcome,
+                Route.OemUnlock,
+                Route.Wifi,
+                Route.Location,
+                Route.Security,
+                Route.Migration,
+                Route.Gestures,
+                Route.Finish,
+            )
         assertTrue(routes.distinct().size == routes.size)
         assertTrue(routes.all { it.toString().isNotBlank() })
     }

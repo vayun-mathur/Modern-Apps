@@ -4,14 +4,19 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.CardDefaults
 import com.vayunmathur.library.ui.IconAccessibility
@@ -23,8 +28,11 @@ import com.vayunmathur.library.ui.SetupAction
 import com.vayunmathur.library.ui.SetupScaffold
 import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.isMediumWidth
 import com.vayunmathur.setupwizard.R
 import com.vayunmathur.setupwizard.platform.SetupUiState
+
+private val MIN_TOUCH_TARGET = 48.dp
 
 /**
  * The first step: what this device is, what language it speaks, and - if the bootloader is
@@ -41,33 +49,66 @@ fun WelcomeScreen(
     onNext: () -> Unit,
     onOpenLanguagePicker: () -> Unit,
 ) {
+    val wide = isMediumWidth()
+    val languageLabel = state.language.ifBlank { stringResource(R.string.english_united_states) }
+    val chooseLanguageAction = stringResource(R.string.choose_your_language)
+    val accessibilityLabel = stringResource(R.string.accessibility)
+    val accessibilityAction = stringResource(R.string.open_accessibility_settings)
+
     SetupScaffold(
         title = stringResource(R.string.welcome_to_modern_apps_os),
-        subtitle = stringResource(
-            if (state.isPrimaryUser) {
-                R.string.lets_setup_your_device
-            } else {
-                R.string.lets_setup_your_profile
-            },
-        ),
-        icon = { IconShield() },
+        subtitle =
+            stringResource(
+                if (state.isPrimaryUser) {
+                    R.string.lets_setup_your_device
+                } else {
+                    R.string.lets_setup_your_profile
+                },
+            ),
+        icon = { IconShield(modifier = Modifier.clearAndSetSemantics {}) },
         primaryAction = SetupAction(stringResource(R.string.next), onNext),
-        secondaryAction = onEmergencyCall?.let {
-            SetupAction(stringResource(R.string.emergency_call), it)
-        },
+        secondaryAction =
+            onEmergencyCall?.let {
+                SetupAction(stringResource(R.string.emergency_call), it)
+            },
     ) {
         if (state.bootloaderUnlocked) UnlockedBootloaderNotice()
 
-        EntryRow(
-            label = state.language.ifBlank { stringResource(R.string.english_united_states) },
-            icon = { IconLanguage() },
-            onClick = onOpenLanguagePicker,
-        )
-        EntryRow(
-            label = stringResource(R.string.accessibility),
-            icon = { IconAccessibility() },
-            onClick = onAccessibility,
-        )
+        if (wide) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                verticalAlignment = Alignment.Top,
+            ) {
+                EntryCard(
+                    label = languageLabel,
+                    onClickLabel = chooseLanguageAction,
+                    icon = { IconLanguage(modifier = Modifier.clearAndSetSemantics {}) },
+                    onClick = onOpenLanguagePicker,
+                    modifier = Modifier.weight(1f),
+                )
+                EntryCard(
+                    label = accessibilityLabel,
+                    onClickLabel = accessibilityAction,
+                    icon = { IconAccessibility(modifier = Modifier.clearAndSetSemantics {}) },
+                    onClick = onAccessibility,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        } else {
+            EntryRow(
+                label = languageLabel,
+                onClickLabel = chooseLanguageAction,
+                icon = { IconLanguage(modifier = Modifier.clearAndSetSemantics {}) },
+                onClick = onOpenLanguagePicker,
+            )
+            EntryRow(
+                label = accessibilityLabel,
+                onClickLabel = accessibilityAction,
+                icon = { IconAccessibility(modifier = Modifier.clearAndSetSemantics {}) },
+                onClick = onAccessibility,
+            )
+        }
     }
 }
 
@@ -81,20 +122,30 @@ fun WelcomeScreen(
 @Composable
 private fun UnlockedBootloaderNotice() {
     Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.errorContainer,
-            contentColor = MaterialTheme.colorScheme.onErrorContainer,
-        ),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .semantics(mergeDescendants = true) {
+                    liveRegion = LiveRegionMode.Polite
+                },
+        colors =
+            CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.errorContainer,
+                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+            ),
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(Spacing.md),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(Spacing.md),
             horizontalArrangement = Arrangement.spacedBy(Spacing.md),
             verticalAlignment = Alignment.Top,
         ) {
-            IconWarning(tint = MaterialTheme.colorScheme.onErrorContainer)
+            IconWarning(
+                modifier = Modifier.clearAndSetSemantics {},
+                tint = MaterialTheme.colorScheme.onErrorContainer,
+            )
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(Spacing.xs),
@@ -110,8 +161,6 @@ private fun UnlockedBootloaderNotice() {
                 Text(
                     stringResource(R.string.oem_lock_url),
                     style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -119,16 +168,46 @@ private fun UnlockedBootloaderNotice() {
 }
 
 @Composable
-private fun EntryRow(
+private fun EntryCard(
     label: String,
+    onClickLabel: String,
     icon: @Composable () -> Unit,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Card(
+        modifier = modifier,
+        colors =
+            CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            ),
+    ) {
+        EntryRow(
+            label = label,
+            onClickLabel = onClickLabel,
+            icon = icon,
+            onClick = onClick,
+            modifier = Modifier.padding(horizontal = Spacing.md),
+        )
+    }
+}
+
+@Composable
+private fun EntryRow(
+    label: String,
+    onClickLabel: String,
+    icon: @Composable () -> Unit,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = Spacing.md),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = MIN_TOUCH_TARGET)
+                .clickable(role = Role.Button, onClickLabel = onClickLabel, onClick = onClick)
+                .then(modifier)
+                .padding(vertical = Spacing.md),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
@@ -136,8 +215,6 @@ private fun EntryRow(
         Text(
             text = label,
             style = MaterialTheme.typography.bodyLarge,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
     }

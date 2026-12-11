@@ -14,7 +14,6 @@ import kotlin.test.assertTrue
  * state. The last test here is the one that would have caught it.
  */
 class SetupUiStateTest {
-
     @Test
     fun `offered when the bootloader is locked and the user owns the device`() {
         val state = SetupUiState(isPrimaryUser = true, bootloaderUnlocked = false)

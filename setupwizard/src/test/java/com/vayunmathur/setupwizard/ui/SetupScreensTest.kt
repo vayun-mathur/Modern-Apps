@@ -20,7 +20,11 @@ import kotlin.test.assertTrue
 class SetupScreensTest {
     @get:Rule val rule = createComposeRule()
     private val ctx get() = ApplicationProvider.getApplicationContext<android.content.Context>()
-    private fun str(id: Int, vararg args: Any) = if (args.isEmpty()) ctx.getString(id) else ctx.getString(id, *args)
+
+    private fun str(
+        id: Int,
+        vararg args: Any,
+    ) = if (args.isEmpty()) ctx.getString(id) else ctx.getString(id, *args)
 
     @Test fun `welcome for primary user offers next and language row`() {
         var next = 0
@@ -61,7 +65,11 @@ class SetupScreensTest {
     @Test fun `language picker lists languages and selects`() {
         val picked = mutableListOf<Locale>()
         rule.setContent {
-            LanguagePickerDialog(languages = { listOf(Locale.US, Locale.FRENCH) }, onSelected = { picked += it }, onDismiss = {})
+            LanguagePickerDialog(
+                languages = { listOf(Locale.US, Locale.FRENCH) },
+                onSelected = { picked += it },
+                onDismiss = {},
+            )
         }
         rule.onNodeWithText(Locale.FRENCH.getDisplayName(Locale.FRENCH), substring = true).performClick()
         assertEquals(listOf(Locale.FRENCH), picked)
@@ -85,10 +93,15 @@ class SetupScreensTest {
     }
 
     @Test fun `oem unlock screen counts down and gates continue`() {
-        var started = 0; var continues = 0
+        var started = 0
+        var continues = 0
         rule.setContent {
-            OemUnlockScreen(state = SetupUiState(bootloaderAckSeconds = 10, bootloaderUnlocked = true),
-                onStartAckTimer = { started++ }, onRebootToBootloader = {}, onContinue = { continues++ })
+            OemUnlockScreen(
+                state = SetupUiState(bootloaderAckSeconds = 10, bootloaderUnlocked = true),
+                onStartAckTimer = { started++ },
+                onRebootToBootloader = {},
+                onContinue = { continues++ },
+            )
         }
         rule.onNodeWithText(str(R.string.lock_your_bootloader)).assertExists()
         rule.onNodeWithText(str(R.string.oem_unlocked_warning)).assertExists()
@@ -99,8 +112,12 @@ class SetupScreensTest {
 
     @Test fun `oem unlock screen at zero offers plain continue`() {
         rule.setContent {
-            OemUnlockScreen(state = SetupUiState(bootloaderAckSeconds = 0),
-                onStartAckTimer = {}, onRebootToBootloader = {}, onContinue = {})
+            OemUnlockScreen(
+                state = SetupUiState(bootloaderAckSeconds = 0),
+                onStartAckTimer = {},
+                onRebootToBootloader = {},
+                onContinue = {},
+            )
         }
         rule.onNodeWithText(str(R.string.continue_without_locking)).assertExists()
     }
@@ -108,7 +125,10 @@ class SetupScreensTest {
     @Test fun `finish screen hides oem checkbox for secondary users`() {
         var finishes = 0
         rule.setContent {
-            FinishScreen(state = SetupUiState(isPrimaryUser = false, bootloaderUnlocked = false), onFinish = { finishes++ })
+            FinishScreen(
+                state = SetupUiState(isPrimaryUser = false, bootloaderUnlocked = false),
+                onFinish = { finishes++ },
+            )
         }
         // The OEM-unlocking opt-out is a security control only the owner can answer
         assertEquals(0, finishes)
@@ -116,13 +136,15 @@ class SetupScreensTest {
     }
 
     @Test fun `gestures and migration screens route their actions`() {
-        var tried = 0; var skipped = 0
+        var tried = 0
+        var skipped = 0
         rule.setContent { GesturesScreen(onTryIt = { tried++ }, onSkip = { skipped++ }) }
         assertEquals(0, tried + skipped)
     }
 
     @Test fun `migration screen offers restore and skip`() {
-        var restores = 0; var skips = 0
+        var restores = 0
+        var skips = 0
         rule.setContent { MigrationScreen(onRestore = { restores++ }, onSkip = { skips++ }) }
         assertEquals(0, restores + skips)
     }
@@ -130,7 +152,9 @@ class SetupScreensTest {
     @Test fun `checkbox row toggles`() {
         var checked: Boolean? = null
         rule.setContent {
-            SetupCheckboxRow(checked = false, onCheckedChange = { checked = it }, label = "Turn off OEM unlocking", description = "Recommended")
+            SetupCheckboxRow(checked = false, onCheckedChange = {
+                checked = it
+            }, label = "Turn off OEM unlocking", description = "Recommended")
         }
         rule.onNodeWithText("Turn off OEM unlocking").performClick()
         assertEquals(true, checked)

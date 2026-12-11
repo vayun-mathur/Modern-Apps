@@ -14,27 +14,44 @@ import com.vayunmathur.setupwizard.Route
  * not a step, and continuing from it resumes at whatever follows [Route.Welcome].
  */
 object SetupFlow {
+    private const val MAX_ENCODED_STACK_LENGTH = 256
 
-    private val primaryUserSteps = listOf(
-        Route.Welcome,
-        Route.Wifi,
-        Route.Location,
-        Route.Security,
-        Route.Migration,
-        Route.Gestures,
-        Route.Finish,
-    )
+    private val primaryUserSteps =
+        listOf(
+            Route.Welcome,
+            Route.Wifi,
+            Route.Location,
+            Route.Security,
+            Route.Migration,
+            Route.Gestures,
+            Route.Finish,
+        )
 
-    private val secondaryUserSteps = listOf(
-        Route.Welcome,
-        Route.Location,
-        Route.Security,
-        Route.Migration,
-        Route.Finish,
-    )
+    private val secondaryUserSteps =
+        listOf(
+            Route.Welcome,
+            Route.Location,
+            Route.Security,
+            Route.Migration,
+            Route.Finish,
+        )
 
-    fun steps(isPrimaryUser: Boolean): List<Route> =
-        if (isPrimaryUser) primaryUserSteps else secondaryUserSteps
+    private val allRoutes =
+        listOf(
+            Route.Welcome,
+            Route.OemUnlock,
+            Route.Wifi,
+            Route.Location,
+            Route.Security,
+            Route.Migration,
+            Route.Gestures,
+            Route.Finish,
+            Route.LanguagePickerDialog,
+        )
+
+    private val routesByWireName: Map<String, Route> = allRoutes.associateBy(::wireName)
+
+    fun steps(isPrimaryUser: Boolean): List<Route> = if (isPrimaryUser) primaryUserSteps else secondaryUserSteps
 
     /**
      * The step after [current], or null when [current] is the last one.
@@ -42,7 +59,10 @@ object SetupFlow {
      * Null rather than an exception on the final step: the original threw, but the only caller
      * that could reach it is the finish step, which does not ask.
      */
-    fun next(isPrimaryUser: Boolean, current: Route): Route? {
+    fun next(
+        isPrimaryUser: Boolean,
+        current: Route,
+    ): Route? {
         val steps = steps(isPrimaryUser)
         val index = steps.indexOf(current)
         if (index < 0) return null
@@ -52,20 +72,20 @@ object SetupFlow {
     // ---- persisted progress ---------------------------------------------------------------
 
     /** Stable wire names for the persisted back stack; route identity, not UI text. */
-    private val routeNames = mapOf(
-        Route.Welcome to "welcome",
-        Route.OemUnlock to "oem-unlock",
-        Route.Wifi to "wifi",
-        Route.Location to "location",
-        Route.Security to "security",
-        Route.Migration to "migration",
-        Route.Gestures to "gestures",
-        Route.Finish to "finish",
-        Route.LanguagePickerDialog to "language-picker",
-    )
+    private fun wireName(route: Route): String =
+        when (route) {
+            Route.Welcome -> "welcome"
+            Route.OemUnlock -> "oem-unlock"
+            Route.Wifi -> "wifi"
+            Route.Location -> "location"
+            Route.Security -> "security"
+            Route.Migration -> "migration"
+            Route.Gestures -> "gestures"
+            Route.Finish -> "finish"
+            Route.LanguagePickerDialog -> "language-picker"
+        }
 
-    fun encodeStack(stack: List<Route>): String =
-        stack.joinToString(",") { routeNames.getValue(it) }
+    fun encodeStack(stack: List<Route>): String = stack.joinToString(",", transform = ::wireName)
 
     /**
      * Rebuilds a persisted back stack for [isPrimaryUser], or just [Route.Welcome] when
@@ -74,36 +94,48 @@ object SetupFlow {
      * Strict on purpose: the stack must start at Welcome, contain no route twice, and
      * move only forwards through this user's steps ([Route.OemUnlock] may sit directly
      * after Welcome, as in the live flow). Anything else — a value written for the other
-     * user kind, a truncated write, an unknown name — is dropped at the first offending
-     * entry, and a stack that does not start at Welcome is discarded whole, so a stale or
-     * corrupt value can never drop the user into the middle of a flow they did not walk.
+     * user kind, a truncated write, an unknown name, or an oversized corrupt string — is
+     * dropped at the first offending entry, and a stack that does not start at Welcome is
+     * discarded whole, so a stale or corrupt value can never drop the user into the middle
+     * of a flow they did not walk.
      */
-    fun decodeStack(isPrimaryUser: Boolean, encoded: String?): List<Route> {
+    fun decodeStack(
+        isPrimaryUser: Boolean,
+        encoded: String?,
+    ): List<Route> {
         val fallback = listOf(Route.Welcome)
-        if (encoded.isNullOrBlank()) return fallback
-        val byName = routeNames.entries.associate { (route, name) -> name to route }
-        val parsed = encoded.split(",").map { byName[it.trim()] }
+        if (encoded.isNullOrBlank() || encoded.length > MAX_ENCODED_STACK_LENGTH) return fallback
+        val parsed = encoded.split(",").map { routesByWireName[it.trim()] }
         if (parsed.firstOrNull() != Route.Welcome) return fallback
         val steps = steps(isPrimaryUser)
         val restored = mutableListOf<Route>()
         var lastIndex = -1
         for (route in parsed) {
-            if (route == null) break
-            // The language picker is a transient dialog over Welcome, not a
-            // step: a stack persisted while it was open resumes at Welcome.
-            if (route == Route.LanguagePickerDialog) break
-            if (route == Route.OemUnlock) {
-                // The diversion only ever sits directly after Welcome, and only the
-                // device owner is ever diverted to it.
-                if (!isPrimaryUser || restored != listOf(Route.Welcome)) break
-                restored += route
-                continue
-            }
-            val index = steps.indexOf(route)
-            if (index <= lastIndex) break
-            restored += route
-            lastIndex = index
+            val nextIndex = tryAppendRoute(isPrimaryUser, steps, restored, route, lastIndex)
+            if (nextIndex == null) break
+            lastIndex = nextIndex
         }
         return restored.ifEmpty { fallback }
+    }
+
+    private fun tryAppendRoute(
+        isPrimaryUser: Boolean,
+        steps: List<Route>,
+        restored: MutableList<Route>,
+        route: Route?,
+        lastIndex: Int,
+    ): Int? {
+        // Unknown entries and the transient language-picker dialog stop restoration.
+        if (route == null || route == Route.LanguagePickerDialog) return null
+        if (route == Route.OemUnlock) {
+            // The diversion only ever sits directly after Welcome, and only for the device owner.
+            if (!isPrimaryUser || restored != listOf(Route.Welcome)) return null
+            restored += route
+            return lastIndex
+        }
+        val index = steps.indexOf(route)
+        if (index <= lastIndex) return null
+        restored += route
+        return index
     }
 }
