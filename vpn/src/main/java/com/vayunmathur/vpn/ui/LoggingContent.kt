@@ -16,6 +16,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -23,9 +27,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.library.ui.Card
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.LinearProgressIndicator
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.vpn.R
+import java.util.Locale
 
 /** Ordered labels of the Logging sibling routes, in swipe order. */
 internal val LOGGING_TABS = listOf("Top apps", "Most visited", "Top domains")
@@ -40,34 +47,47 @@ internal data class LeaderboardEntry(
 )
 
 @Composable
-internal fun Leaderboard(entries: List<LeaderboardEntry>, emptyText: String) {
-    if (entries.isEmpty()) {
-        Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-            Text(
-                emptyText,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 13.sp,
-                textAlign = TextAlign.Center,
-            )
+internal fun Leaderboard(
+    entries: List<LeaderboardEntry>,
+    emptyText: String,
+) {
+    DesktopMaxWidthContainer {
+        if (entries.isEmpty()) {
+            Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                Text(
+                    emptyText,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 13.sp,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            return@DesktopMaxWidthContainer
         }
-        return
-    }
-    // Bars are relative to the leader, which is the first row since every query orders descending.
-    val top = entries.first().weight.coerceAtLeast(1L)
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        itemsIndexed(entries, key = { _, entry -> entry.key }) { index, entry ->
-            LeaderboardRow(index + 1, entry, entry.weight.toFloat() / top.toFloat())
+        // Bars are relative to the leader, which is the first row since every query orders descending.
+        val top = entries.first().weight.coerceAtLeast(1L)
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            itemsIndexed(entries, key = { _, entry -> entry.key }) { index, entry ->
+                LeaderboardRow(index + 1, entry, entry.weight.toFloat() / top.toFloat())
+            }
         }
     }
 }
 
 @Composable
-private fun LeaderboardRow(rank: Int, entry: LeaderboardEntry, fraction: Float) {
-    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) {
+private fun LeaderboardRow(
+    rank: Int,
+    entry: LeaderboardEntry,
+    fraction: Float,
+) {
+    val rankDesc = stringResource(R.string.rank_a11y, rank)
+    Card(
+        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+        shape = RoundedCornerShape(12.dp),
+    ) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -75,13 +95,21 @@ private fun LeaderboardRow(rank: Int, entry: LeaderboardEntry, fraction: Float) 
         ) {
             Text(
                 "$rank",
-                modifier = Modifier.widthIn(min = 28.dp),
+                modifier =
+                    Modifier
+                        .widthIn(min = 28.dp)
+                        .semantics { contentDescription = rankDesc },
                 textAlign = TextAlign.End,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 softWrap = false,
-                color = if (rank <= 3) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                color =
+                    if (rank <= 3) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
             )
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
@@ -103,7 +131,11 @@ private fun LeaderboardRow(rank: Int, entry: LeaderboardEntry, fraction: Float) 
                 }
                 LinearProgressIndicator(
                     progress = { fraction.coerceIn(0f, 1f) },
-                    modifier = Modifier.fillMaxWidth().height(4.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(4.dp)
+                            .clearAndSetSemantics {},
                 )
             }
             Text(
@@ -120,7 +152,7 @@ private fun LeaderboardRow(rank: Int, entry: LeaderboardEntry, fraction: Float) 
 
 internal fun formatBytes(bytes: Long): String {
     if (bytes < 1024) return "$bytes B"
-    val locale = java.util.Locale.getDefault()
+    val locale = Locale.getDefault()
     val kb = bytes / 1024.0
     if (kb < 1024) return String.format(locale, "%.1f KB", kb)
     val mb = kb / 1024.0

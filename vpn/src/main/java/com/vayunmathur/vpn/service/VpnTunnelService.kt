@@ -2,41 +2,35 @@
 
 package com.vayunmathur.vpn.service
 
-import kotlin.concurrent.atomics.AtomicBoolean
-import kotlin.concurrent.atomics.AtomicLong
-import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
+import android.database.sqlite.SQLiteException
 import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
-import com.vayunmathur.library.log.Log
+import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.util.AppMessages
+import com.vayunmathur.vpn.MainActivity
 import com.vayunmathur.vpn.R
+import com.vayunmathur.vpn.data.ConnectionLogDao
+import com.vayunmathur.vpn.data.ConnectionLogEntity
 import com.vayunmathur.vpn.data.VpnConfig
 import com.vayunmathur.vpn.data.VpnDatabase
 import com.vayunmathur.vpn.data.endpointHasInvalidPort
 import com.vayunmathur.vpn.data.endpointHost
 import com.vayunmathur.vpn.data.endpointPort
 import com.vayunmathur.vpn.data.toModel
+import com.vayunmathur.vpn.intents.VpnIntentContract
 import com.vayunmathur.vpn.platform.BypassList
 import com.vayunmathur.vpn.util.VpnNative
-import android.database.sqlite.SQLiteException
-import com.vayunmathur.vpn.data.ConnectionLogDao
-import com.vayunmathur.vpn.data.ConnectionLogEntity
-import java.io.Closeable
-import java.io.FileInputStream
-import java.io.FileOutputStream
-import java.io.IOException
-import java.net.DatagramSocket
-import java.net.InetSocketAddress
-import java.nio.ByteBuffer
-import java.nio.channels.DatagramChannel
-import java.nio.channels.FileChannel
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -51,7 +45,18 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.Json
+import java.io.Closeable
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.io.IOException
+import java.net.DatagramSocket
+import java.net.InetSocketAddress
+import java.nio.ByteBuffer
+import java.nio.channels.DatagramChannel
+import java.nio.channels.FileChannel
+import kotlin.concurrent.atomics.AtomicBoolean
+import kotlin.concurrent.atomics.AtomicLong
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
 /**
  * Foreground VpnService that bridges Android TUN fd <-> UDP socket.
@@ -80,10 +85,6 @@ class VpnTunnelService : VpnService() {
         const val EXTRA_CONFIG_JSON = "config_json"
         const val NOTIFICATION_ID = 42
         const val CHANNEL_ID = "vpn_tunnel"
-        private const val TLS_PORT = 443
-        private const val DNS_PORT = 53
-        private const val UDP_PROTOCOL = "UDP"
-        private const val TCP_PROTOCOL = "TCP"
         private const val TAG_SEND_UDP = 1
         private const val TAG_INJECT_TUN = 2
         private const val TAG_KEEPALIVE = 3
@@ -118,7 +119,14 @@ class VpnTunnelService : VpnService() {
     private var job: Job? = null
     private var restoreJob: Job? = null
     private var flushJob: Job? = null
-    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val scope =
+        CoroutineScope(
+            Dispatchers.IO +
+                SupervisorJob() +
+                CoroutineExceptionHandler { _, error ->
+                    Log.error(TAG, "Unhandled tunnel coroutine error", error)
+                },
+        )
     private val stopFlag = AtomicBoolean(false)
     private val activeGeneration = AtomicLong(0L)
 
@@ -135,9 +143,9 @@ class VpnTunnelService : VpnService() {
         )
     }
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        return when {
-            intent == null || intent.action == null -> {
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int =
+        when (val command = VpnIntentContract.parseTunnelCommand(intent)) {
+            VpnIntentContract.TunnelCommand.SystemRestore -> {
                 // Null intent/action = system start (Always-On VPN, or sticky restart).
                 // Go foreground straight away — the config lookup below is async and the
                 // system will not wait for it before enforcing the background-start timeout.
@@ -171,30 +179,60 @@ class VpnTunnelService : VpnService() {
                 }
                 START_STICKY
             }
-            intent.action == ACTION_DISCONNECT -> {
+            VpnIntentContract.TunnelCommand.Disconnect -> {
                 stopVpn()
                 START_NOT_STICKY
             }
-            intent.action == ACTION_CONNECT -> {
-                val j = intent.getStringExtra(EXTRA_CONFIG_JSON) ?: return START_STICKY
-                runCatching { Json.decodeFromString<VpnConfig>(j) }.onSuccess { startVpn(it) }
+            is VpnIntentContract.TunnelCommand.Connect -> {
+                startVpn(command.config)
                 START_STICKY
             }
-            else -> START_STICKY
+            is VpnIntentContract.TunnelCommand.InvalidConnect -> {
+                Log.error(TAG, "Rejected connect command: ${command.reason}")
+                reportTunnelError(R.string.tunnel_error_invalid_config)
+                START_STICKY
+            }
+            VpnIntentContract.TunnelCommand.Unknown -> START_STICKY
         }
-    }
 
     override fun onDestroy() {
         stopVpn()
         scope.cancel()
         super.onDestroy()
     }
-    override fun onRevoke() { Log.status(TAG, "onRevoke"); stopVpn() }
 
-    private fun notification(title: String, text: String): Notification {
+    override fun onRevoke() {
+        Log.status(TAG, "onRevoke")
+        stopVpn()
+    }
+
+    private fun notification(
+        title: String,
+        text: String,
+    ): Notification {
+        val openAppIntent = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val pendingIntent =
+            PendingIntent.getActivity(
+                this,
+                0,
+                openAppIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle(title).setContentText(text)
-            .setSmallIcon(R.mipmap.ic_launcher).setOngoing(true).build()
+            .setContentTitle(title)
+            .setContentText(text)
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setContentIntent(pendingIntent)
+            .setOngoing(true)
+            .build()
+    }
+
+    private fun reportTunnelError(
+        @StringRes messageRes: Int,
+    ) {
+        runCatching { getString(messageRes) }.getOrNull()?.let(AppMessages::show)
     }
 
     private fun goForeground(notif: Notification) {
@@ -279,6 +317,7 @@ class VpnTunnelService : VpnService() {
     private suspend fun runTunnel(config: VpnConfig, generation: Long) {
         if (!VpnNative.isLoaded) {
             Log.error(TAG, "newTunnel skipped: native lib missing")
+            reportTunnelError(R.string.tunnel_error_native_unavailable)
             stopVpn(generation)
             return
         }
@@ -287,6 +326,7 @@ class VpnTunnelService : VpnService() {
         )
         if (handle <= 0) {
             Log.error(TAG, "newTunnel failed $handle")
+            reportTunnelError(R.string.tunnel_error_invalid_keys)
             stopVpn(generation)
             return
         }
@@ -318,11 +358,13 @@ class VpnTunnelService : VpnService() {
             val endpoint = resolveEndpoint()
             if (endpoint == null || endpoint.isUnresolved) {
                 if (endpoint != null) Log.error(TAG, "unresolved endpoint ${endpoint.hostString}")
+                reportTunnelError(R.string.tunnel_error_invalid_endpoint)
                 stopVpn(generation)
                 return
             }
             val pfd = buildTun() ?: run {
                 Log.error(TAG, "establish null")
+                reportTunnelError(R.string.tunnel_error_establish_failed)
                 stopVpn(generation)
                 return
             }
@@ -330,6 +372,7 @@ class VpnTunnelService : VpnService() {
             val channel = openUdpChannel(endpoint) ?: run {
                 closeQuietly(pfd)
                 synchronized(stateLock) { if (tunPfd === pfd) tunPfd = null }
+                reportTunnelError(R.string.tunnel_error_udp_failed)
                 stopVpn(generation)
                 return
             }
@@ -528,90 +571,23 @@ class VpnTunnelService : VpnService() {
             }
         }
 
-        suspend fun mergeWithExisting(entity: ConnectionLogEntity): ConnectionLogEntity {
-            if (entity.id != 0L) return entity
-            val existing = logDao.findIdentical(
-                remoteIp = entity.remoteIp,
-                remotePort = entity.remotePort,
-                protocol = entity.protocol,
-                localPort = entity.localPort,
-            ) ?: return entity
-            val attributed = entity.uid >= 0
-            return entity.copy(
-                id = existing.id,
-                timestampStart = minOf(existing.timestampStart, entity.timestampStart),
-                txBytes = maxOf(existing.txBytes, entity.txBytes),
-                rxBytes = maxOf(existing.rxBytes, entity.rxBytes),
-                domain = entity.domain ?: existing.domain,
-                uid = if (attributed) entity.uid else existing.uid,
-                packageName = if (attributed) entity.packageName else existing.packageName,
-                appLabel = if (attributed) entity.appLabel else existing.appLabel,
-            )
-        }
+        suspend fun mergeWithExisting(entity: ConnectionLogEntity): ConnectionLogEntity =
+            mergeConnectionLogWithExisting(logDao, entity)
 
         fun handleLoggingForPacket(
             ipBytes: ByteArray,
             direction: ConnectionTracker.Direction,
             rawBytesLen: Int,
-        ) {
-            val parsed = try {
-                PacketInspector.parse(ipBytes) ?: return
-            } catch (expected: IllegalArgumentException) {
-                Log.status(TAG, "logging parse", expected)
-                return
-            }
-            try {
-                snoopDns(parsed, ipBytes)
-                val domain = resolveDomain(parsed, ipBytes, direction)
-                val resolved = appResolver.resolve(parsed, direction)
-                tracker.onPacket(
-                    parsed = parsed,
-                    direction = direction,
-                    bytes = rawBytesLen,
-                    domainOverride = domain,
-                    uid = resolved.uid,
-                    packageName = resolved.packageName,
-                    appLabel = resolved.appLabel,
-                )
-            } catch (expected: IllegalArgumentException) {
-                Log.status(TAG, "logging parse", expected)
-            } catch (expected: IllegalStateException) {
-                Log.status(TAG, "logging parse", expected)
-            }
-        }
+        ) = logTunnelPacket(dnsCache, appResolver, tracker, ipBytes, direction, rawBytesLen)
 
-        fun snoopDns(parsed: PacketInspector.ParsedPacket, ipBytes: ByteArray) {
-            // DNS snooping populates IP->domain LRU
-            val isDns = parsed.srcPort == DNS_PORT || parsed.dstPort == DNS_PORT
-            if (parsed.protocol != UDP_PROTOCOL || !isDns) return
-            try {
-                dnsCache.onPacket(parsed, ipBytes)
-            } catch (expected: IllegalArgumentException) {
-                Log.status(TAG, "dns snoop", expected)
-            }
-        }
+        fun snoopDns(parsed: PacketInspector.ParsedPacket, ipBytes: ByteArray) =
+            snoopDnsPacket(dnsCache, parsed, ipBytes)
 
         fun resolveDomain(
             parsed: PacketInspector.ParsedPacket,
             ipBytes: ByteArray,
             direction: ConnectionTracker.Direction,
-        ): String? {
-            val isTx = direction == ConnectionTracker.Direction.TX
-            val cached = dnsCache.get(if (isTx) parsed.dstIp else parsed.srcIp)
-            if (cached != null) return cached
-            // Domain resolution: DNS cache then SNI for TLS 443
-            if (parsed.protocol != TCP_PROTOCOL || parsed.payloadLength <= 0) return null
-            val txPort = parsed.dstPort == TLS_PORT
-            val rxPort = parsed.srcPort == TLS_PORT
-            if (if (isTx) txPort else rxPort) {
-                val domain = SniParser.extractSni(ipBytes, parsed.payloadOffset, parsed.payloadLength)
-                if (domain != null) {
-                    dnsCache.put(if (isTx) parsed.dstIp else parsed.srcIp, domain)
-                }
-                return domain
-            }
-            return null
-        }
+        ): String? = resolveDomainForPacket(dnsCache, parsed, ipBytes, direction)
 
         suspend fun pumpLoop(pfd: ParcelFileDescriptor, channel: DatagramChannel, endpoint: InetSocketAddress) {
             val tunIn = FileInputStream(pfd.fileDescriptor).channel

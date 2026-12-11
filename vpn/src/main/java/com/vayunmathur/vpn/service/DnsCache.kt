@@ -1,6 +1,8 @@
 package com.vayunmathur.vpn.service
 
+import com.vayunmathur.library.log.Log
 import java.net.InetAddress
+import java.net.UnknownHostException
 
 /**
  * DNS snooping: observes UDP port 53 traffic (queries and responses) to build IP -> domain map.
@@ -59,7 +61,11 @@ class DnsCache(private val maxSize: Int = 1500) {
                 isResponse -> handleDnsResponse(packet, payloadOff, payloadEnd)
                 else -> null
             }
-        } catch (_: Exception) {
+        } catch (expected: IndexOutOfBoundsException) {
+            Log.status(TAG, "Malformed DNS packet", expected)
+            null
+        } catch (expected: IllegalArgumentException) {
+            Log.status(TAG, "Invalid DNS packet", expected)
             null
         }
     }
@@ -71,16 +77,21 @@ class DnsCache(private val maxSize: Int = 1500) {
         var pos = off + DNS_HEADER_LEN
         val domains = mutableListOf<String>()
         for (i in 0 until qdCount.coerceAtMost(MAX_QUESTIONS)) {
-            val decoded = decodeName(packet, pos, off, limit) ?: break
-            val nextPos = decoded.end + QUESTION_TAIL_LEN
-            if (nextPos > limit) break
-            if (decoded.name.isNotBlank()) domains.add(decoded.name)
-            pos = nextPos
+            val question = decodeQuestion(packet, pos, off, limit) ?: break
+            if (question.name.isNotBlank()) domains.add(question.name)
+            pos = question.end
         }
         if (domains.isEmpty()) return null
         evictTxIdIfFull()
         txIdToDomains[txId] = domains.toMutableList()
         return domains.firstOrNull()
+    }
+
+    private fun decodeQuestion(packet: ByteArray, pos: Int, off: Int, limit: Int): DecodedName? {
+        val decoded = decodeName(packet, pos, off, limit) ?: return null
+        val nextPos = decoded.end + QUESTION_TAIL_LEN
+        if (nextPos > limit) return null
+        return DecodedName(decoded.name, nextPos)
     }
 
     private fun handleDnsResponse(packet: ByteArray, off: Int, limit: Int): String? {
@@ -151,7 +162,10 @@ class DnsCache(private val maxSize: Int = 1500) {
         try {
             val ip = InetAddress.getByAddress(packet.copyOfRange(off, off + len)).hostAddress ?: ""
             if (ip.isNotBlank()) ipToDomain[ip] = domain
-        } catch (_: Exception) {
+        } catch (expected: UnknownHostException) {
+            Log.status(TAG, "Invalid DNS record address", expected)
+        } catch (expected: IllegalArgumentException) {
+            Log.status(TAG, "Invalid DNS record slice", expected)
         }
     }
 
@@ -250,6 +264,7 @@ class DnsCache(private val maxSize: Int = 1500) {
 
     /** Shared constants and helpers for DnsCache. */
     companion object {
+        private const val TAG = "DnsCache"
         private const val DNS_PORT = 53
         private const val DNS_HEADER_LEN = 12
         private const val TX_ID_OFF = 0

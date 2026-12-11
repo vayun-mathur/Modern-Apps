@@ -6,11 +6,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -25,9 +28,21 @@ import com.vayunmathur.vpn.domain.GeoServer
 
 /** One imported server in the geo picker: name, provider/city and endpoint, with a connect action. */
 @Composable
-fun GeoServerRow(server: GeoServer, onConnect: () -> Unit, onOpen: () -> Unit) {
+fun GeoServerRow(
+    server: GeoServer,
+    onConnect: () -> Unit,
+    onOpen: () -> Unit,
+) {
     val subtitle = listOf(server.provider, server.city).filter { it.isNotBlank() }.joinToString(" — ")
-    Card(Modifier.fillMaxWidth().clickable(onClick = onOpen), shape = RoundedCornerShape(16.dp)) {
+    val openLabel = stringResource(R.string.open_tunnel_details)
+    val connectDesc = stringResource(R.string.connect_tunnel_a11y, server.name)
+    Card(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClickLabel = openLabel, onClick = onOpen),
+        shape = RoundedCornerShape(16.dp),
+    ) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 server.name,
@@ -56,7 +71,15 @@ fun GeoServerRow(server: GeoServer, onConnect: () -> Unit, onOpen: () -> Unit) {
                 )
             }
             Spacer(Modifier.height(4.dp))
-            Button(onClick = onConnect) { Text(stringResource(R.string.geo_connect)) }
+            Button(
+                onClick = onConnect,
+                modifier =
+                    Modifier
+                        .heightIn(min = 48.dp)
+                        .semantics { contentDescription = connectDesc },
+            ) {
+                Text(stringResource(R.string.geo_connect))
+            }
         }
     }
 }

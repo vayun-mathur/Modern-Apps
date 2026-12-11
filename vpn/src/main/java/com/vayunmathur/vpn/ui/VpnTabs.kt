@@ -8,7 +8,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconDashboard
 import com.vayunmathur.library.ui.IconDelete
@@ -26,15 +30,18 @@ import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.MorphPage
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.SiblingPage
+import com.vayunmathur.vpn.R
 import com.vayunmathur.vpn.Route
 import com.vayunmathur.vpn.platform.VpnViewModel
+import com.vayunmathur.vpn.ui.components.launchSafely
 import com.vayunmathur.vpn.ui.dialogs.DeleteAllLogsDialog
 
-internal fun vpnTabs(loggingRoute: Route = Route.LoggingTopApps): List<RouteTab<Route>> = listOf(
-    RouteTab(Route.Tunnels, "Tunnels") { IconDashboard() },
-    RouteTab(loggingRoute, "Logging") { IconHistory() },
-    RouteTab(Route.Settings, "Settings") { IconSettings() },
-)
+internal fun vpnTabs(loggingRoute: Route = Route.LoggingTopApps): List<RouteTab<Route>> =
+    listOf(
+        RouteTab(Route.Tunnels, "Tunnels") { IconDashboard() },
+        RouteTab(loggingRoute, "Logging") { IconHistory() },
+        RouteTab(Route.Settings, "Settings") { IconSettings() },
+    )
 
 /**
  * The three top-level tabs as sibling routes. The route-backed
@@ -54,12 +61,21 @@ internal fun vpnTabs(loggingRoute: Route = Route.LoggingTopApps): List<RouteTab<
  * `Route.Logging(tab)` deep link resolves to its sibling on entry.
  */
 @Composable
-fun VpnTabs(backStack: NavBackStack<Route>, vm: VpnViewModel) {
+fun VpnTabs(
+    backStack: NavBackStack<Route>,
+    vm: VpnViewModel,
+) {
     val context = LocalContext.current
-    val loadingFilePicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri != null) vm.importFromUri(context, uri)
+    val cannotOpenPickerMsg = stringResource(R.string.cannot_open_file_picker)
+    val deleteAllLogsDesc = stringResource(R.string.delete_all_logs_a11y)
+    val filePicker =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.OpenDocument(),
+        ) { uri ->
+            if (uri != null) vm.importFromUri(context, uri)
+        }
+    val openFilePicker: () -> Unit = {
+        launchSafely(filePicker, arrayOf("*/*"), cannotOpenPickerMsg)
     }
     var loggingIndex by rememberSaveable {
         mutableIntStateOf(loggingIndexOf(backStack.last()).coerceAtLeast(0))
@@ -87,7 +103,10 @@ fun VpnTabs(backStack: NavBackStack<Route>, vm: VpnViewModel) {
                 TopAppBar(
                     title = {},
                     actions = {
-                        IconButton(onClick = { backStack.add(Route.DeleteAllLogsDialog) }) {
+                        IconButton(
+                            onClick = { backStack.add(Route.DeleteAllLogsDialog) },
+                            modifier = Modifier.semantics { contentDescription = deleteAllLogsDesc },
+                        ) {
                             IconDelete()
                         }
                     },
@@ -96,9 +115,15 @@ fun VpnTabs(backStack: NavBackStack<Route>, vm: VpnViewModel) {
         ) {
             MainNavigation(backStack) {
                 entry<Route.Loading>(metadata = LoadingPage()) {
-                    VpnLoadingScreen(onImport = { loadingFilePicker.launch(arrayOf("*/*")) })
+                    VpnLoadingScreen(onImport = openFilePicker)
                 }
-                entry<Route.Tunnels>(metadata = SiblingPage() + ListPage()) {
+                entry<Route.Tunnels>(
+                    metadata =
+                        SiblingPage() +
+                            ListPage(
+                                detailPlaceholder = { VpnDetailPlaceholder(onImport = openFilePicker) },
+                            ),
+                ) {
                     ConfigListPage(backStack, vm)
                 }
                 entry<Route.LoggingTopApps>(metadata = SiblingPage()) { LoggingTopAppsPage(vm) }
@@ -128,10 +153,11 @@ fun VpnTabs(backStack: NavBackStack<Route>, vm: VpnViewModel) {
     }
 }
 
-private fun loggingIndexOf(route: Route): Int = when (route) {
-    Route.LoggingTopApps -> 0
-    Route.LoggingMostVisited -> 1
-    Route.LoggingTopDomains -> 2
-    is Route.Logging -> route.tab.coerceIn(0, LOGGING_SIBLINGS.lastIndex)
-    else -> -1
-}
+private fun loggingIndexOf(route: Route): Int =
+    when (route) {
+        Route.LoggingTopApps -> 0
+        Route.LoggingMostVisited -> 1
+        Route.LoggingTopDomains -> 2
+        is Route.Logging -> route.tab.coerceIn(0, LOGGING_SIBLINGS.lastIndex)
+        else -> -1
+    }

@@ -113,7 +113,7 @@ class AppResolver(private val context: Context) {
 
     /** Builds an address from a numeric literal only — never let this hit the resolver. */
     private fun socketAddress(ip: String, port: Int): InetSocketAddress? {
-        if (ip.isEmpty() || !ip.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' || it == '.' || it == ':' }) {
+        if (ip.isEmpty() || !ip.all(::isNumericIpChar)) {
             return null
         }
         return try {
@@ -129,6 +129,8 @@ class AppResolver(private val context: Context) {
             null
         }
     }
+
+    private fun isNumericIpChar(c: Char): Boolean = c in NUMERIC_IP_CHARS
 
     private fun describe(uid: Int): ResolvedApp {
         if (uid == ROOT_UID) return ResolvedApp(0, null, "root")
@@ -195,6 +197,7 @@ class AppResolver(private val context: Context) {
     /** Shared constants and helpers for AppResolver. */
     companion object {
         private const val TAG = "AppResolver"
+        private const val NUMERIC_IP_CHARS = "0123456789abcdefABCDEF.:"
         private const val MAX_FLOWS = 4096
         private const val RETRY_COOLDOWN_MS = 300L
         private const val DNS_UID = 1051

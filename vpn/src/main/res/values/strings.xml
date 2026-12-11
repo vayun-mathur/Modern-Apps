@@ -48,4 +48,33 @@
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> servers</item>
     </plurals>
     <string name="geo_connect">Connect</string>
+    <string name="connect">Connect</string>
+    <string name="disconnect">Disconnect</string>
+    <string name="connecting_status">Connecting…</string>
+    <string name="connected_status_a11y">Connected</string>
+    <string name="connect_tunnel_a11y">Connect %1$s</string>
+    <string name="disconnect_tunnel_a11y">Disconnect %1$s</string>
+    <string name="delete_tunnel_a11y">Delete %1$s</string>
+    <string name="open_tunnel_details">Open tunnel details</string>
+    <string name="delete_all_logs_a11y">Delete all logs</string>
+    <string name="select_tunnel_prompt">Select a tunnel to view its configuration</string>
+    <string name="section_interface">Interface</string>
+    <string name="section_peer">Peer</string>
+    <string name="section_keys">Keys</string>
+    <string name="hide_exported_conf">Hide exported .conf</string>
+    <string name="bypass_filter_all">All</string>
+    <string name="bypass_filter_bypassed">Bypassed</string>
+    <string name="bypass_no_bypassed_apps">No apps bypassing VPN</string>
+    <string name="cannot_open_vpn_settings">Cannot open VPN settings</string>
+    <string name="cannot_open_file_picker">Cannot open file picker</string>
+    <string name="cannot_request_vpn_permission">Cannot open VPN permission dialog</string>
+    <string name="tunnel_error_native_unavailable">VPN native library unavailable</string>
+    <string name="tunnel_error_invalid_keys">Failed to start tunnel: invalid WireGuard keys</string>
+    <string name="tunnel_error_invalid_endpoint">Failed to start tunnel: could not resolve endpoint</string>
+    <string name="tunnel_error_establish_failed">Failed to establish VPN tunnel</string>
+    <string name="tunnel_error_udp_failed">Failed to connect to VPN server</string>
+    <string name="tunnel_error_invalid_config">Failed to start tunnel: invalid configuration</string>
+    <string name="open_country_a11y">Open %1$s</string>
+    <string name="open_city_a11y">Open %1$s</string>
+    <string name="rank_a11y">Rank %1$d</string>
 </resources>

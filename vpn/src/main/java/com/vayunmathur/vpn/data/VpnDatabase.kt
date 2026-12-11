@@ -39,7 +39,11 @@ data class VpnConfigEntity(
     val city: String = "",
     val bundleId: String = "",
     val bundleServerId: String = "",
-) : DatabaseItem
+) : DatabaseItem {
+    override fun toString(): String =
+        "VpnConfigEntity(id=$id, name=$name, privateKey=[REDACTED], publicKey=$publicKey, " +
+            "peerPublicKey=$peerPublicKey, peerPresharedKey=[REDACTED], peerEndpoint=$peerEndpoint)"
+}
 
 fun VpnConfigEntity.toModel() = VpnConfig(
     id = id, name = name, privateKey = privateKey, publicKey = publicKey,

@@ -1,7 +1,7 @@
 package com.vayunmathur.vpn.platform
 
 import android.content.Context
-import com.vayunmathur.library.util.DataStoreUtils
+import com.vayunmathur.vpn.data.VpnPrefs
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -18,17 +18,18 @@ import kotlinx.coroutines.flow.Flow
  */
 object BypassList {
     /** DataStore key holding the set of bypassed package names. */
-    const val KEY = "bypass_packages"
+    const val KEY: String = VpnPrefs.BYPASS_PACKAGES_KEY
 
-    fun flow(context: Context): Flow<Set<String>> =
-        DataStoreUtils.getInstance(context).stringSetFlow(KEY)
+    fun flow(context: Context): Flow<Set<String>> = VpnPrefs.bypassPackagesFlow(context)
 
     /** Await-based read: the tunnel service can start before DataStore has hydrated. */
-    suspend fun load(context: Context): Set<String> =
-        DataStoreUtils.getInstance(context).getStringSetAwait(KEY)
+    suspend fun load(context: Context): Set<String> = VpnPrefs.loadBypassPackages(context)
 
-    fun setBypassed(context: Context, packageName: String, bypassed: Boolean) {
-        val ds = DataStoreUtils.getInstance(context)
-        if (bypassed) ds.addStringToSet(KEY, packageName) else ds.removeStringFromSet(KEY, packageName)
+    fun setBypassed(
+        context: Context,
+        packageName: String,
+        bypassed: Boolean,
+    ) {
+        VpnPrefs.setBypassed(context, packageName, bypassed)
     }
 }

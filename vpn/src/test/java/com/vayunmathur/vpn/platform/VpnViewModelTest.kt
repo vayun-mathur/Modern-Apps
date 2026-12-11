@@ -162,65 +162,95 @@ class VpnViewModelTest {
     @Test fun importFromUriSuccessAndFailures() { runBlocking {
         val dao = FakeConfigDao(); val vm = vm(dao)
         val ctx = app as Context
-        val conf = File(ctx.cacheDir, "tunnel1.conf").apply {
-            writeText("[Interface]\nPrivateKey = abc=\nAddress = 10.0.0.2/32\n[Peer]\nPublicKey = def=\nEndpoint = vpn.example.com:51820\n")
+        val extDir = kotlin.io.path.createTempDirectory("vpn-vm-test").toFile()
+        try {
+            val conf = File(extDir, "tunnel1.conf").apply {
+                writeText("[Interface]\nPrivateKey = abc=\nAddress = 10.0.0.2/32\n[Peer]\nPublicKey = def=\nEndpoint = vpn.example.com:51820\n")
+            }
+            vm.importFromUri(ctx, Uri.fromFile(conf))
+            withTimeout(8000) { while (dao.rows.value.isEmpty()) delay(25) }
+            assertEquals("tunnel1", dao.rows.value.single().name)
+            assertEquals("abc=", dao.rows.value.single().privateKey)
+            withTimeout(5000) { while (vm.status.value?.startsWith("Imported") != true) delay(25) }
+            // Bad file
+            val bad = File(extDir, "bad.conf").apply { writeText("not a config") }
+            vm.importFromUri(ctx, Uri.fromFile(bad))
+            withTimeout(5000) { while (vm.status.value?.startsWith("Import failed") != true) delay(25) }
+            // App-private file:// URI is rejected before opening
+            val privateConf = File(ctx.filesDir, "secret.conf").apply {
+                writeText("[Interface]\nPrivateKey = secret=\n[Peer]\nPublicKey = pub=\nEndpoint = priv.example:51820\n")
+            }
+            vm.clearStatus()
+            vm.importFromUri(ctx, Uri.fromFile(privateConf))
+            withTimeout(5000) { while (vm.status.value?.startsWith("Import failed") != true) delay(25) }
+            assertEquals(1, dao.rows.value.size)
+            // Oversized plain .conf (> 64 KB) is rejected
+            val hugeConf = File(extDir, "huge.conf").apply {
+                writeText("[Interface]\nPrivateKey = abc=\n" + "#".repeat(70_000) + "\n[Peer]\nPublicKey = def=\n")
+            }
+            vm.clearStatus()
+            vm.importFromUri(ctx, Uri.fromFile(hugeConf))
+            withTimeout(5000) { while (vm.status.value?.contains("too large") != true) delay(25) }
+            assertEquals(1, dao.rows.value.size)
+            // Missing file
+            vm.importFromUri(ctx, Uri.parse("content://missing/x.conf"))
+            delay(200)
+        } finally {
+            extDir.deleteRecursively()
         }
-        vm.importFromUri(ctx, Uri.fromFile(conf))
-        withTimeout(8000) { while (dao.rows.value.isEmpty()) delay(25) }
-        assertEquals("tunnel1", dao.rows.value.single().name)
-        assertEquals("abc=", dao.rows.value.single().privateKey)
-        withTimeout(5000) { while (vm.status.value?.startsWith("Imported") != true) delay(25) }
-        // Bad file
-        val bad = File(ctx.cacheDir, "bad.conf").apply { writeText("not a config") }
-        vm.importFromUri(ctx, Uri.fromFile(bad))
-        withTimeout(5000) { while (vm.status.value?.startsWith("Import failed") != true) delay(25) }
-        // Missing file
-        vm.importFromUri(ctx, Uri.parse("content://missing/x.conf"))
-        delay(200)
     } }
 
     @Test fun importFromUriMavpnBundle() { runBlocking {
         val dao = FakeConfigDao(); val vm = vm(dao)
         val ctx = app as Context
-        val manifest = """{"format":"mavpn/1","provider":"Example VPN","servers":[""" +
-            """{"id":"de-1","country":"DE","city":"Frankfurt","file":"servers/de-1.conf", """ +
-            """"endpoint":"manifest.example:9999"}]}"""
-        val conf = "[Interface]\nPrivateKey = abc=\nAddress = 10.0.0.2/32\n[Peer]\nPublicKey = def=\nEndpoint = conf.example:51820\n"
-        val bundleFile = File(ctx.cacheDir, "demo.mavpn")
-        java.util.zip.ZipOutputStream(bundleFile.outputStream()).use { zip ->
-            for ((name, text) in listOf("manifest.json" to manifest, "servers/de-1.conf" to conf)) {
-                zip.putNextEntry(java.util.zip.ZipEntry(name)); zip.write(text.encodeToByteArray()); zip.closeEntry()
+        val extDir = kotlin.io.path.createTempDirectory("vpn-bundle-test").toFile()
+        try {
+            val manifest = """{"format":"mavpn/1","provider":"Example VPN","servers":[""" +
+                """{"id":"de-1","country":"DE","city":"Frankfurt","file":"servers/de-1.conf", """ +
+                """"endpoint":"manifest.example:9999"}]}"""
+            val conf = "[Interface]\nPrivateKey = abc=\nAddress = 10.0.0.2/32\n[Peer]\nPublicKey = def=\nEndpoint = conf.example:51820\n"
+            val bundleFile = File(extDir, "demo.mavpn")
+            java.util.zip.ZipOutputStream(bundleFile.outputStream()).use { zip ->
+                for ((name, text) in listOf("manifest.json" to manifest, "servers/de-1.conf" to conf)) {
+                    zip.putNextEntry(java.util.zip.ZipEntry(name)); zip.write(text.encodeToByteArray()); zip.closeEntry()
+                }
             }
+            vm.importFromUri(ctx, Uri.fromFile(bundleFile))
+            withTimeout(8000) { while (dao.rows.value.isEmpty()) delay(25) }
+            val row = dao.rows.value.single()
+            assertEquals("Example VPN", row.provider); assertEquals("DE", row.countryCode)
+            assertEquals("Frankfurt", row.city); assertEquals("de-1", row.bundleServerId)
+            assertEquals("manifest.example:9999", row.peerEndpoint)
+            withTimeout(5000) { while (vm.status.value?.startsWith("Imported 1 server ") != true) delay(25) }
+            assertEquals(listOf("Example VPN"), withTimeout(5000) { vm.importedProviders.first { it.isNotEmpty() } })
+            assertEquals("Frankfurt", withTimeout(5000) { vm.geoCountries.first { it.isNotEmpty() } }.single().cities.single().city)
+            // The bundle was stored in app-private storage under its bundle id.
+            assertTrue(java.io.File(ctx.filesDir, "mavpn-bundles").listFiles()?.isNotEmpty() == true)
+            // A corrupt bundle fails cleanly with no new rows.
+            val badFile = File(extDir, "bad.mavpn").apply { writeBytes("not a zip".encodeToByteArray()) }
+            vm.importFromUri(ctx, Uri.fromFile(badFile))
+            withTimeout(5000) { while (vm.status.value?.startsWith("Import failed") != true) delay(25) }
+            assertEquals(1, dao.rows.value.size)
+        } finally {
+            extDir.deleteRecursively()
         }
-        vm.importFromUri(ctx, Uri.fromFile(bundleFile))
-        withTimeout(8000) { while (dao.rows.value.isEmpty()) delay(25) }
-        val row = dao.rows.value.single()
-        assertEquals("Example VPN", row.provider); assertEquals("DE", row.countryCode)
-        assertEquals("Frankfurt", row.city); assertEquals("de-1", row.bundleServerId)
-        assertEquals("manifest.example:9999", row.peerEndpoint)
-        withTimeout(5000) { while (vm.status.value?.startsWith("Imported 1 server ") != true) delay(25) }
-        assertEquals(listOf("Example VPN"), withTimeout(5000) { vm.importedProviders.first { it.isNotEmpty() } })
-        assertEquals("Frankfurt", withTimeout(5000) { vm.geoCountries.first { it.isNotEmpty() } }.single().cities.single().city)
-        // The bundle was stored in app-private storage under its bundle id.
-        assertTrue(java.io.File(ctx.filesDir, "mavpn-bundles").listFiles()?.isNotEmpty() == true)
-        // A corrupt bundle fails cleanly with no new rows.
-        val badFile = File(ctx.cacheDir, "bad.mavpn").apply { writeBytes("not a zip".encodeToByteArray()) }
-        vm.importFromUri(ctx, Uri.fromFile(badFile))
-        withTimeout(5000) { while (vm.status.value?.startsWith("Import failed") != true) delay(25) }
-        assertEquals(1, dao.rows.value.size)
     } }
 
     @Test fun importNameFromEndpointWhenNoFileName() { runBlocking {
         val dao = FakeConfigDao(); val vm = vm(dao)
         val ctx = app as Context
-        // content uri with no meaningful last segment goes through contentResolver; use a file named ".conf"
-        val conf = File(ctx.cacheDir, ".conf").apply {
-            writeText("[Interface]\nPrivateKey = abc=\n[Peer]\nPublicKey = def=\nEndpoint = host.example:1234\n")
+        val extDir = kotlin.io.path.createTempDirectory("vpn-noname-test").toFile()
+        try {
+            val conf = File(extDir, ".conf").apply {
+                writeText("[Interface]\nPrivateKey = abc=\n[Peer]\nPublicKey = def=\nEndpoint = host.example:1234\n")
+            }
+            vm.importFromUri(ctx, Uri.fromFile(conf))
+            withTimeout(8000) { while (dao.rows.value.isEmpty()) delay(25) }
+            val name = dao.rows.value.single().name
+            assertTrue(name.isNotBlank(), "name=$name")
+        } finally {
+            extDir.deleteRecursively()
         }
-        vm.importFromUri(ctx, Uri.fromFile(conf))
-        withTimeout(8000) { while (dao.rows.value.isEmpty()) delay(25) }
-        val name = dao.rows.value.single().name
-        assertTrue(name.isNotBlank(), "name=$name")
     } }
 
     @Test fun initPollClearsConnectingWhenServiceStopped() {

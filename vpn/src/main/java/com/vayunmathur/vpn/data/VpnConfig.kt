@@ -25,7 +25,13 @@ data class VpnConfig(
     val city: String = "",
     val bundleId: String = "",
     val bundleServerId: String = "",
-) : DatabaseItem
+) : DatabaseItem {
+    override fun toString(): String =
+        "VpnConfig(id=$id, name=$name, privateKey=[REDACTED], publicKey=$publicKey, " +
+            "address=$address, dns=$dns, mtu=$mtu, peerPublicKey=$peerPublicKey, " +
+            "peerPresharedKey=[REDACTED], peerAllowedIPs=$peerAllowedIPs, " +
+            "peerEndpoint=$peerEndpoint, peerKeepalive=$peerKeepalive)"
+}
 
 /** Immutable value describing wg quick import. */
 data class WgQuickImport(
@@ -38,7 +44,13 @@ data class WgQuickImport(
     val peerAllowedIps: String,
     val peerEndpoint: String,
     val peerKeepalive: Int,
-)
+) {
+    override fun toString(): String =
+        "WgQuickImport(privateKey=[REDACTED], address=$address, dns=$dns, mtu=$mtu, " +
+            "peerPublicKey=$peerPublicKey, peerPresharedKey=[REDACTED], " +
+            "peerAllowedIps=$peerAllowedIps, peerEndpoint=$peerEndpoint, " +
+            "peerKeepalive=$peerKeepalive)"
+}
 
 /** Singleton holding wg config parser state and operations. */
 object WgConfigParser {

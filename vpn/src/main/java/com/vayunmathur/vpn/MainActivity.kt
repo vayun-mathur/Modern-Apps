@@ -8,16 +8,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.ui.TabbedPagerScaffold
+import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.OfflineAware
 import com.vayunmathur.library.xr.ui.SpatialAppHost
 import com.vayunmathur.vpn.data.ConnectionLogDao
 import com.vayunmathur.vpn.data.VpnConfigDao
 import com.vayunmathur.vpn.data.VpnDatabase
+import com.vayunmathur.vpn.intents.VpnIntentContract
 import com.vayunmathur.vpn.platform.VpnViewModel
 import com.vayunmathur.vpn.platform.VpnViewModelFactory
 import com.vayunmathur.vpn.ui.VpnLoadingScreen
@@ -37,11 +40,17 @@ class MainActivity : MaActivity() {
     private var ready by mutableStateOf(false)
 
     override fun onCreateBeforeContent() {
-        // SYSTEM: user-supplied VPN endpoint dynamic host, cannot pin
-        NetworkClient.init(this, TrustBundle.SYSTEM)
+        // FIRST_PARTY: narrowest bundle; VPN tunnels use raw UDP WireGuard, not HTTP.
+        NetworkClient.init(this, TrustBundle.FIRST_PARTY)
 
         lifecycleScope.launch(Dispatchers.IO) {
-            runCatching { VpnNative.init() }
+            if (VpnNative.isLoaded) {
+                try {
+                    VpnNative.init()
+                } catch (expected: UnsatisfiedLinkError) {
+                    Log.error(TAG, "VpnNative.init failed", expected)
+                }
+            }
             val db = VpnDatabase.get(this@MainActivity)
             configDao = db.vpnConfigDao()
             logDao = db.connectionLogDao()
@@ -80,11 +89,17 @@ class MainActivity : MaActivity() {
     }
 
     private fun handleIntent(intent: Intent?) {
-        intent ?: return
-        // Accept VIEW intents for .conf / .mavpn files from Files / Downloads etc.
-        if (intent.action == Intent.ACTION_VIEW) {
-            val uri = intent.data ?: return
-            vm.importFromUri(this, uri)
+        when (val parsed = VpnIntentContract.parseLaunchIntent(this, intent)) {
+            is VpnIntentContract.LaunchIntent.ImportConfig -> vm.importFromUri(this, parsed.uri)
+            is VpnIntentContract.LaunchIntent.RejectedImport -> AppMessages.show(parsed.message)
+            VpnIntentContract.LaunchIntent.OpenMain,
+            VpnIntentContract.LaunchIntent.OpenSettings,
+            -> Unit
         }
+    }
+
+    /** Shared constants for [MainActivity]. */
+    companion object {
+        private const val TAG = "MainActivity"
     }
 }

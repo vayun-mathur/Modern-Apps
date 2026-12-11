@@ -75,27 +75,32 @@ class NavigationAndPagesTest {
     }
 
     @Test fun configListPageImportViaFakePicker() {
-        val conf = File(ctx.cacheDir, "picked-vpn.conf").apply {
+        val extDir = kotlin.io.path.createTempDirectory("vpn-picker-test").toFile()
+        val conf = File(extDir, "picked-vpn.conf").apply {
             writeText("[Interface]\nPrivateKey = abc=\n[Peer]\nPublicKey = def=\nEndpoint = picked.example:51820\n")
         }
-        val dao = VpnViewModelTest.FakeConfigDao()
-        val vm = VpnViewModel(app, dao, VpnViewModelTest.FakeLogDao())
-        rule.setContent {
-            CompositionLocalProvider(LocalActivityResultRegistryOwner provides fakeOwner(Uri.fromFile(conf))) {
-                DynamicTheme {
-                    val bs = com.vayunmathur.library.util.rememberNavBackStack<com.vayunmathur.vpn.Route>(com.vayunmathur.vpn.Route.Tunnels)
-                    com.vayunmathur.vpn.ui.ConfigListPage(bs, vm)
+        try {
+            val dao = VpnViewModelTest.FakeConfigDao()
+            val vm = VpnViewModel(app, dao, VpnViewModelTest.FakeLogDao())
+            rule.setContent {
+                CompositionLocalProvider(LocalActivityResultRegistryOwner provides fakeOwner(Uri.fromFile(conf))) {
+                    DynamicTheme {
+                        val bs = com.vayunmathur.library.util.rememberNavBackStack<com.vayunmathur.vpn.Route>(com.vayunmathur.vpn.Route.Tunnels)
+                        com.vayunmathur.vpn.ui.ConfigListPage(bs, vm)
+                    }
                 }
             }
-        }
-        rule.onNodeWithText("No tunnels yet").assertIsDisplayed()
-        // FAB (add) is a click-action node at the bottom; the empty-state button also imports.
-        rule.onNodeWithText("Import config").performClick()
-        rule.waitUntil(timeoutMillis = 10000) { dao.rows.value.isNotEmpty() }
-        assertTrue(dao.rows.value.single().peerEndpoint.contains("picked.example"))
-        rule.waitUntil(timeoutMillis = 10000) {
-            rule.onAllNodes(hasText("picked-vpn", substring = true)).fetchSemanticsNodes().isNotEmpty() ||
-                dao.rows.value.isNotEmpty()
+            rule.onNodeWithText("No tunnels yet").assertIsDisplayed()
+            // FAB (add) is a click-action node at the bottom; the empty-state button also imports.
+            rule.onNodeWithText("Import config").performClick()
+            rule.waitUntil(timeoutMillis = 10000) { dao.rows.value.isNotEmpty() }
+            assertTrue(dao.rows.value.single().peerEndpoint.contains("picked.example"))
+            rule.waitUntil(timeoutMillis = 10000) {
+                rule.onAllNodes(hasText("picked-vpn", substring = true)).fetchSemanticsNodes().isNotEmpty() ||
+                    dao.rows.value.isNotEmpty()
+            }
+        } finally {
+            extDir.deleteRecursively()
         }
     }
 

@@ -1,8 +1,8 @@
 package com.vayunmathur.vpn.ui
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.vpn.Route
 import com.vayunmathur.vpn.platform.VpnViewModel
 
@@ -13,6 +13,6 @@ internal val LOGGING_SIBLINGS: List<Route> =
 /** Top apps sibling route: its own destination, collecting only its flow. */
 @Composable
 fun LoggingTopAppsPage(vm: VpnViewModel) {
-    val topApps by vm.topAppsFlow.collectAsState()
+    val topApps by vm.topAppsFlow.collectAsStateWithLifecycle()
     TopAppsLeaderboard(topApps)
 }

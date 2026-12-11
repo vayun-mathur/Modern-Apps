@@ -9,6 +9,7 @@ private const val DEFAULT_MASK = 0
 private const val IPV4_ANY = "0.0.0.0"
 private const val IPV4_UPPER_HALF = "128.0.0.0"
 private const val IPV6_ANY = "::"
+private const val IPV6_ZERO_ALIAS = "0::"
 private const val IPV6_UPPER_HALF = "8000::"
 
 /**
@@ -37,18 +38,28 @@ internal fun withLeakGuardHelper(allowed: List<Pair<String, Int>>): List<Pair<St
     val routes = allowed.toMutableList()
     val hasV6Route = allowed.any { (ip, _) -> ip.contains(':') }
     val hasV4Route = allowed.any { (ip, _) -> !ip.contains(':') }
-    val hasV4Default = allowed.any { (ip, mask) -> mask == DEFAULT_MASK && !ip.contains(':') } ||
-        (allowed.any { (ip, mask) -> ip == IPV4_ANY && mask == 1 } &&
-            allowed.any { (ip, mask) -> ip == IPV4_UPPER_HALF && mask == 1 })
-    val hasV6Default = allowed.any { (ip, mask) -> mask == DEFAULT_MASK && ip.contains(':') } ||
-        (allowed.any { (ip, mask) -> (ip == IPV6_ANY || ip == "0::") && mask == 1 } &&
-            allowed.any { (ip, mask) -> ip.equals(IPV6_UPPER_HALF, ignoreCase = true) && mask == 1 })
-    if (hasV4Default && !hasV6Route) {
+    if (hasIpv4DefaultRoute(allowed) && !hasV6Route) {
         Log.status(ROUTE_TAG, "AllowedIPs has no IPv6 route; adding ::/0 to guard IPv6 leaks")
         routes.add(IPV6_ANY to DEFAULT_MASK)
-    } else if (hasV6Default && !hasV4Route) {
+    } else if (hasIpv6DefaultRoute(allowed) && !hasV4Route) {
         Log.status(ROUTE_TAG, "AllowedIPs has no IPv4 route; adding 0.0.0.0/0 to guard IPv4 leaks")
         routes.add(IPV4_ANY to DEFAULT_MASK)
     }
     return routes
+}
+
+private fun hasIpv4DefaultRoute(allowed: List<Pair<String, Int>>): Boolean {
+    val directDefault = allowed.any { (ip, mask) -> mask == DEFAULT_MASK && !ip.contains(':') }
+    val splitDefault =
+        allowed.any { (ip, mask) -> ip == IPV4_ANY && mask == 1 } &&
+            allowed.any { (ip, mask) -> ip == IPV4_UPPER_HALF && mask == 1 }
+    return directDefault || splitDefault
+}
+
+private fun hasIpv6DefaultRoute(allowed: List<Pair<String, Int>>): Boolean {
+    val directDefault = allowed.any { (ip, mask) -> mask == DEFAULT_MASK && ip.contains(':') }
+    val splitDefault =
+        allowed.any { (ip, mask) -> (ip == IPV6_ANY || ip == IPV6_ZERO_ALIAS) && mask == 1 } &&
+            allowed.any { (ip, mask) -> ip.equals(IPV6_UPPER_HALF, ignoreCase = true) && mask == 1 }
+    return directDefault || splitDefault
 }

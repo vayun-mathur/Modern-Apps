@@ -76,7 +76,7 @@ dependencies {
     implementRoom(libs)
     implementation(project(":library:room"))
     implementation(libs.androidx.datastore.preferences)
-    // User-supplied VPN endpoint: cannot pin, must use platform SYSTEM trust; document escape hatch.
+    // Connectivity banner (`OfflineAware`); VPN traffic itself runs over raw UDP WireGuard.
     implementation(project(":library:network"))
     // Android XR: same APK runs flat on phone/watch and as a spatial panel
     // on headsets; SpatialAppHost decides at runtime.
