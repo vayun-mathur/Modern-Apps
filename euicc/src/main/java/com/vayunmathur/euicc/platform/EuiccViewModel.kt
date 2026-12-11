@@ -1,11 +1,11 @@
 package com.vayunmathur.euicc.platform
 
 import android.app.Application
-import com.vayunmathur.library.log.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.vayunmathur.euicc.EuiccNative
 import com.vayunmathur.euicc.R
@@ -14,9 +14,13 @@ import com.vayunmathur.euicc.data.Notification
 import com.vayunmathur.euicc.data.Profile
 import com.vayunmathur.euicc.service.DownloadService
 import com.vayunmathur.euicc.telephony.EuiccChannelManager
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.TrustBundle
+import com.vayunmathur.library.util.AppMessages
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -70,6 +74,12 @@ internal fun installNickname(state: DownloadState, pendingCarrier: String?): Str
     }.orEmpty()
 
 private const val TAG = "EuiccViewModel"
+private const val KEY_ACTIVE_ACTIVATION_CODE = "active_activation_code"
+private const val KEY_TERMINAL_PHASE = "download_terminal_phase"
+private const val KEY_TERMINAL_CARRIER = "download_terminal_carrier"
+private const val KEY_TERMINAL_MESSAGE = "download_terminal_message"
+private const val PHASE_COMPLETE = "complete"
+private const val PHASE_FAILED = "failed"
 
 /** Switch focus to the confirmation-code screen after a `8.2.7` refusal. */
 private fun isConfirmationCodeRefusal(message: String?): Boolean =
@@ -83,7 +93,12 @@ private fun isConfirmationCodeRefusal(message: String?): Boolean =
  * Drives the LPA screens: mirrors eUICC profiles and notifications into [state] and runs the
  * split-phase SM-DP+ download (authenticate, confirm, install) tracked separately in [download].
  */
-class EuiccViewModel(app: Application) : AndroidViewModel(app) {
+class EuiccViewModel(
+    app: Application,
+    private val savedStateHandle: SavedStateHandle?,
+) : AndroidViewModel(app) {
+    constructor(app: Application) : this(app, null)
+
     private val channelManager = EuiccChannelManager(app)
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -104,7 +119,7 @@ class EuiccViewModel(app: Application) : AndroidViewModel(app) {
      * different lifetimes: [state] mirrors the eUICC and is replaced on every reload,
      * while a download survives across those reloads until the user leaves the screen.
      */
-    var download by mutableStateOf<DownloadState>(DownloadState.Idle)
+    var download by mutableStateOf(restoreDownloadState(savedStateHandle))
         private set
 
     /**
@@ -114,15 +129,21 @@ class EuiccViewModel(app: Application) : AndroidViewModel(app) {
      * the same server session.
      */
     private var pendingTransaction: String? = null
+
     /** Activation code the current [download] state belongs to (set at start). */
-    private var activeActivationCode: String? = null
+    private var activeActivationCode: String? = savedStateHandle?.get(KEY_ACTIVE_ACTIVATION_CODE)
     private var pendingActivation: String? = null
     private var pendingImei: String? = null
     private var pendingConfirmationCode: String? = null
+
     /** Carrier preview from AuthenticateClient, for Complete after install. */
     private var pendingCarrier: String? = null
+
     /** Monotonic token so a cancelled/superseded authenticate cannot resurrect itself. */
     private var downloadGeneration: Long = 0L
+
+    /** Latest reload job so overlapping reloads do not clobber newer state. */
+    private var reloadJob: Job? = null
 
     init {
         // SM-DP+ servers authenticate TLS under the GSMA CI PKI as well as public
@@ -181,7 +202,9 @@ class EuiccViewModel(app: Application) : AndroidViewModel(app) {
     /** Authenticates [activationCode] and lands on its preview/code state. */
     private fun beginDownload(activationCode: String, imei: String?, confirmationCode: String?) {
         val gen = ++downloadGeneration
-        activeActivationCode = activationCode.trim()
+        val trimmedCode = activationCode.trim()
+        activeActivationCode = trimmedCode
+        savedStateHandle?.set(KEY_ACTIVE_ACTIVATION_CODE, trimmedCode)
         // A fresh authenticate starts a new server session: inputs submitted
         // to a previous session — above all its confirmation code — must not
         // carry over. Terminal states retain them (leaving Complete/Failed by
@@ -191,10 +214,10 @@ class EuiccViewModel(app: Application) : AndroidViewModel(app) {
         pendingTransaction = null
         pendingConfirmationCode = null
         pendingCarrier = null
-        download = DownloadState.Preparing
+        updateDownloadState(DownloadState.Preparing)
         viewModelScope.launch {
             val session = withContext(Dispatchers.IO) {
-                runCatching {
+                runCatchingNonCancellable {
                     channelManager.withIsdrChannel {
                         EuiccNative.nativeAuthenticate(
                             activationCode,
@@ -207,7 +230,9 @@ class EuiccViewModel(app: Application) : AndroidViewModel(app) {
             }
             val auth = session.fold(
                 onSuccess = { raw ->
-                    runCatching { json.decodeFromString<AuthSession>(raw) }.getOrNull()
+                    runCatching { json.decodeFromString<AuthSession>(raw) }
+                        .onFailure { Log.error(TAG, "failed to parse authenticate session", it) }
+                        .getOrNull()
                 },
                 onFailure = {
                     Log.error(TAG, "download authenticate failed: ${it.message}", it)
@@ -215,21 +240,13 @@ class EuiccViewModel(app: Application) : AndroidViewModel(app) {
                 },
             )
             if (gen != downloadGeneration) {
-                auth?.transactionId?.let { staleTx ->
-                    viewModelScope.launch(Dispatchers.IO) {
-                        runCatching {
-                            channelManager.withIsdrChannel {
-                                EuiccNative.nativeCancelDownload(staleTx, 0)
-                            }
-                        }
-                    }
-                }
+                auth?.transactionId?.let(::cancelSupersededSession)
                 return@launch
             }
             if (auth == null || auth.transactionId == null) {
                 val message = auth?.error
                 Log.error(TAG, "download failed: ${message.ifNullOrBlank()}")
-                download = DownloadState.Failed(message?.ifBlank { null })
+                updateDownloadState(DownloadState.Failed(message?.ifBlank { null }))
                 reload()
                 return@launch
             }
@@ -238,11 +255,22 @@ class EuiccViewModel(app: Application) : AndroidViewModel(app) {
             pendingActivation = activationCode
             pendingImei = imei
             pendingCarrier = auth.carrier
-            if (auth.ccRequired && confirmationCode.isNullOrEmpty()) {
-                download = DownloadState.AwaitingConfirmationCode(auth.carrier)
+            val nextState = if (auth.ccRequired && confirmationCode.isNullOrEmpty()) {
+                DownloadState.AwaitingConfirmationCode(auth.carrier)
             } else {
-                download = DownloadState.Confirm(auth.carrier, auth.profileName)
+                DownloadState.Confirm(auth.carrier, auth.profileName)
             }
+            updateDownloadState(nextState)
+        }
+    }
+
+    private fun cancelSupersededSession(staleTx: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatchingNonCancellable {
+                channelManager.withIsdrChannel {
+                    EuiccNative.nativeCancelDownload(staleTx, 0)
+                }
+            }.onFailure { Log.error(TAG, "failed to cancel superseded download session", it) }
         }
     }
 
@@ -255,7 +283,7 @@ class EuiccViewModel(app: Application) : AndroidViewModel(app) {
         // reading `download` after the Installing transition always yields
         // the Installing branch and loses the profile name.
         val nickname = installNickname(download, pendingCarrier)
-        download = DownloadState.Installing(0f)
+        updateDownloadState(DownloadState.Installing(0f))
         viewModelScope.launch {
             val callback = object : EuiccNative.DownloadProgressCallback {
                 override fun onProgress(done: Int, total: Int): Boolean {
@@ -275,7 +303,7 @@ class EuiccViewModel(app: Application) : AndroidViewModel(app) {
             DownloadService.start(app)
             val outcome = try {
                 withContext(Dispatchers.IO) {
-                    runCatching {
+                    runCatchingNonCancellable {
                         channelManager.withIsdrChannel {
                             EuiccNative.nativeFinishDownload(transactionId, code.orEmpty(), nickname, callback)
                         }
@@ -285,9 +313,11 @@ class EuiccViewModel(app: Application) : AndroidViewModel(app) {
                 DownloadService.stop(app)
             }
             pendingTransaction = null
-            download = outcome.fold(
+            val finalState = outcome.fold(
                 onSuccess = { raw ->
-                    val result = runCatching { json.decodeFromString<DownloadResult>(raw) }.getOrNull()
+                    val result = runCatching { json.decodeFromString<DownloadResult>(raw) }
+                        .onFailure { Log.error(TAG, "failed to parse download result", it) }
+                        .getOrNull()
                     when {
                         result == null -> {
                             // Error strings only — no activation data or crypto material.
@@ -313,6 +343,7 @@ class EuiccViewModel(app: Application) : AndroidViewModel(app) {
                     DownloadState.Failed(it.message)
                 },
             )
+            updateDownloadState(finalState)
             // The eUICC changed either way: a success installed a profile, and a failure may
             // still have left a notification behind.
             reload()
@@ -336,16 +367,17 @@ class EuiccViewModel(app: Application) : AndroidViewModel(app) {
         pendingTransaction = null
         activeActivationCode = null
         pendingConfirmationCode = null
+        savedStateHandle?.set(KEY_ACTIVE_ACTIVATION_CODE, null)
         if (transactionId != null) {
             viewModelScope.launch(Dispatchers.IO) {
-                runCatching {
+                runCatchingNonCancellable {
                     channelManager.withIsdrChannel {
                         EuiccNative.nativeCancelDownload(transactionId, reason)
                     }
-                }
+                }.onFailure { Log.error(TAG, "failed to cancel download session", it) }
             }
         }
-        download = DownloadState.Idle
+        updateDownloadState(DownloadState.Idle)
     }
 
     /** Clears the activation flow, so leaving and re-entering it starts clean. */
@@ -354,11 +386,12 @@ class EuiccViewModel(app: Application) : AndroidViewModel(app) {
         // Leaving mid-authentication orphans the server session unless freed.
         if (pendingTransaction != null) cancelDownload()
         activeActivationCode = null
+        savedStateHandle?.set(KEY_ACTIVE_ACTIVATION_CODE, null)
         pendingActivation = null
         pendingImei = null
         pendingConfirmationCode = null
         pendingCarrier = null
-        download = DownloadState.Idle
+        updateDownloadState(DownloadState.Idle)
     }
 
     /**
@@ -372,7 +405,7 @@ class EuiccViewModel(app: Application) : AndroidViewModel(app) {
         pendingTransaction = null
         if (activation == null) return DownloadState.Failed(serverMessage)
         val raw = withContext(Dispatchers.IO) {
-            runCatching {
+            runCatchingNonCancellable {
                 channelManager.withIsdrChannel {
                     EuiccNative.nativeAuthenticate(
                         activation,
@@ -381,9 +414,14 @@ class EuiccViewModel(app: Application) : AndroidViewModel(app) {
                         imei = pendingImei.orEmpty(),
                     )
                 }
-            }.getOrNull()
+            }.onFailure { Log.error(TAG, "confirmation-code re-authentication failed", it) }
+                .getOrNull()
         }
-        val auth = raw?.let { runCatching { json.decodeFromString<AuthSession>(it) }.getOrNull() }
+        val auth = raw?.let {
+            runCatching { json.decodeFromString<AuthSession>(it) }
+                .onFailure { err -> Log.error(TAG, "failed to parse re-auth session", err) }
+                .getOrNull()
+        }
         if (auth?.transactionId == null) {
             return DownloadState.Failed(auth?.error ?: serverMessage)
         }
@@ -393,16 +431,40 @@ class EuiccViewModel(app: Application) : AndroidViewModel(app) {
         return DownloadState.AwaitingConfirmationCode(pendingCarrier, error = true)
     }
 
+    private fun updateDownloadState(next: DownloadState) {
+        download = next
+        val handle = savedStateHandle ?: return
+        when (next) {
+            is DownloadState.Complete -> {
+                handle[KEY_TERMINAL_PHASE] = PHASE_COMPLETE
+                handle[KEY_TERMINAL_CARRIER] = next.carrier
+                handle[KEY_TERMINAL_MESSAGE] = null
+            }
+            is DownloadState.Failed -> {
+                handle[KEY_TERMINAL_PHASE] = PHASE_FAILED
+                handle[KEY_TERMINAL_CARRIER] = null
+                handle[KEY_TERMINAL_MESSAGE] = next.message
+            }
+            else -> {
+                handle[KEY_TERMINAL_PHASE] = null
+                handle[KEY_TERMINAL_CARRIER] = null
+                handle[KEY_TERMINAL_MESSAGE] = null
+            }
+        }
+    }
+
     private fun String?.ifNullOrBlank(): String = if (this.isNullOrBlank()) "<empty>" else this
 
     /** Reads EID, eUICC info, profiles, and notifications in one channel session. */
     fun reload() {
         val carryMessage = state.message
         state = state.copy(loading = true, error = null)
-        viewModelScope.launch {
+        reloadJob?.cancel()
+        reloadJob = viewModelScope.launch {
+            var cancelled = false
             try {
                 val outcome = withContext(Dispatchers.IO) {
-                    runCatching {
+                    runCatchingNonCancellable {
                         channelManager.withIsdrChannel {
                             EuiccScreenState(
                                 loading = false,
@@ -418,13 +480,17 @@ class EuiccViewModel(app: Application) : AndroidViewModel(app) {
                     }
                 }
                 state = outcome.getOrElse {
+                    Log.error(TAG, "eUICC reload failed: ${it.message}", it)
                     state.copy(
                         loading = false,
                         error = it.message ?: getApplication<Application>().getString(R.string.euicc_unavailable),
                     )
                 }
+            } catch (ce: CancellationException) {
+                cancelled = true
+                throw ce
             } finally {
-                _hasLoaded.value = true
+                if (!cancelled) _hasLoaded.value = true
             }
         }
     }
@@ -433,21 +499,34 @@ class EuiccViewModel(app: Application) : AndroidViewModel(app) {
     fun disable(iccid: String) = action { EuiccNative.nativeDisableProfile(iccid) }
     fun delete(iccid: String) = action { EuiccNative.nativeDeleteProfile(iccid) }
     fun rename(iccid: String, nickname: String) = action { EuiccNative.nativeSetNickname(iccid, nickname) }
-    fun removeNotification(seq: Int) = action { EuiccNative.nativeRemoveNotification(seq) }
+    fun removeNotification(seq: Int) = action(
+        onSuccessMessage = getApplication<Application>().getString(R.string.notification_removed),
+    ) { EuiccNative.nativeRemoveNotification(seq) }
 
     /** Runs a single ES10 mutation in its own channel session, then reloads. */
-    private fun action(op: () -> Int) {
+    private fun action(onSuccessMessage: String? = null, op: () -> Int) {
         state = state.copy(loading = true, error = null)
         viewModelScope.launch {
             val outcome = withContext(Dispatchers.IO) {
-                runCatching { channelManager.withIsdrChannel { op() } }
+                runCatchingNonCancellable { channelManager.withIsdrChannel { op() } }
             }
             val app = getApplication<Application>()
             val error = outcome.fold(
-                onSuccess = { code -> if (code == 0) null else app.getString(R.string.operation_failed_code, code) },
-                onFailure = { it.message ?: app.getString(R.string.operation_failed) },
+                onSuccess = { code ->
+                    if (code == 0) {
+                        null
+                    } else {
+                        Log.error(TAG, "ES10 operation returned error code $code")
+                        app.getString(R.string.operation_failed_code, code)
+                    }
+                },
+                onFailure = {
+                    Log.error(TAG, "ES10 operation failed: ${it.message}", it)
+                    it.message ?: app.getString(R.string.operation_failed)
+                },
             )
             if (error == null) {
+                onSuccessMessage?.let { AppMessages.show(it) }
                 reload()
             } else {
                 state = state.copy(loading = false, error = error)
@@ -455,3 +534,13 @@ class EuiccViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 }
+
+private inline fun <T> runCatchingNonCancellable(block: () -> T): Result<T> =
+    runCatching(block).onFailure { if (it is CancellationException) throw it }
+
+private fun restoreDownloadState(savedStateHandle: SavedStateHandle?): DownloadState =
+    when (savedStateHandle?.get<String>(KEY_TERMINAL_PHASE)) {
+        PHASE_COMPLETE -> DownloadState.Complete(savedStateHandle[KEY_TERMINAL_CARRIER])
+        PHASE_FAILED -> DownloadState.Failed(savedStateHandle[KEY_TERMINAL_MESSAGE])
+        else -> DownloadState.Idle
+    }

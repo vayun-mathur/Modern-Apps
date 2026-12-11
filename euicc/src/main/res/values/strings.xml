@@ -11,6 +11,8 @@
     <string name="add_profile_title">Add SIM</string>
     <string name="no_profiles_title">Set up an eSIM</string>
     <string name="no_profiles_body">Add an eSIM using a QR or activation code.</string>
+    <string name="select_profile_title">Select a profile</string>
+    <string name="select_profile_body">Choose an eSIM profile from the list to view details or manage it.</string>
 
     <!-- Profile status -->
     <string name="profile_status_enabled">Enabled</string>
@@ -39,12 +41,14 @@
     <string name="device_info_title">Device info</string>
     <string name="eid_number">EID number</string>
     <string name="eid_qr_code_dialog_title">Your device EID</string>
+    <string name="eid_qr_content_description">QR code for device EID</string>
     <string name="eid_copied">EID copied</string>
     <string name="eid_not_found">EID not found</string>
     <string name="euicc_info_title">eUICC info</string>
     <string name="sgp22_version">SGP.22 version</string>
     <string name="notifications_title">Pending notifications</string>
     <string name="notification_title">%1$d \u00b7 %2$s</string>
+    <string name="remove_notification_description">Remove notification %1$d, %2$s</string>
     <string name="notification_removed">Notification removed</string>
     <string name="no_notifications">No pending notifications</string>
 
@@ -64,6 +68,8 @@
     <string name="wizard_confirmation_code_label">Confirmation code (optional)</string>
     <string name="wizard_confirmation_code_hint">Required if the code ends in $1.</string>
     <string name="scan_qr_title">Scan QR code</string>
+    <string name="qr_scanner_viewfinder_description">QR code camera viewfinder</string>
+    <string name="qr_scanner_camera_error">Camera unavailable. Enter the activation code manually instead.</string>
     <string name="camera_permission_required">Camera permission required</string>
     <string name="camera_permission_rationale">Needed to scan your carrier\'s QR code.</string>
     <string name="camera_permission_grant">Allow camera</string>
@@ -85,6 +91,7 @@
     <!-- Installing -->
     <string name="installing_title">Setting up your eSIM</string>
     <string name="installing_text">Stay online; this may take a few minutes.</string>
+    <string name="installing_progress_description">Setting up eSIM, %1$d%%</string>
 
     <!-- Complete -->
     <string name="download_complete_title">eSIM set up</string>

@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -329,5 +330,40 @@ class UiScreensTest {
         }
         rule.waitForIdle()
         assertEquals(Route.Home, backStack.last())
+    }
+
+    @Test fun `detail placeholder displays guidance and triggers add sim and device info`() {
+        var adds = 0
+        var deviceInfo = 0
+        rule.setContent {
+            EuiccDetailPlaceholder(
+                state = EuiccScreenState(loading = false, profiles = listOf(enabledProfile)),
+                onAddSim = { adds++ },
+                onDeviceInfo = { deviceInfo++ },
+            )
+        }
+        rule.onNodeWithText(str(R.string.select_profile_title)).assertIsDisplayed()
+        rule.onNodeWithText(str(R.string.select_profile_body)).assertIsDisplayed()
+        rule.onNodeWithText(str(R.string.add_profile_title)).performClick()
+        rule.onNodeWithText(str(R.string.device_info_title)).performClick()
+        assertEquals(1, adds)
+        assertEquals(1, deviceInfo)
+    }
+
+    @Test fun `eid dialog exposes qr accessibility description`() {
+        rule.setContent {
+            com.vayunmathur.euicc.ui.dialogs.EidDialog(
+                eid = "89044000001234567890123456789012",
+                onDismiss = {},
+            )
+        }
+        rule.onNodeWithContentDescription(str(R.string.eid_qr_content_description)).assertExists()
+    }
+
+    @Test fun `installing content exposes determinate progress accessibility description`() {
+        rule.setContent {
+            com.vayunmathur.euicc.ui.download.InstallingContent(progress = 0.5f)
+        }
+        rule.onNodeWithContentDescription(str(R.string.installing_progress_description, 50)).assertExists()
     }
 }

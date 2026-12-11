@@ -1,6 +1,7 @@
 package com.vayunmathur.euicc.platform
 
 import android.app.Application
+import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -136,5 +137,36 @@ class EuiccViewModelTest {
         awaitSettled(vm)
         assertFalse(vm.state.loading)
         assertNotNull(vm.state.error)
+    }
+
+    @Test fun `saved state handle restores terminal complete state without redownloading`() {
+        val handle = SavedStateHandle(
+            mapOf(
+                "active_activation_code" to "LPA:1\$smdp.example.com\$MATCH-1",
+                "download_terminal_phase" to "complete",
+                "download_terminal_carrier" to "Example Mobile",
+            ),
+        )
+        val vm = EuiccViewModel(ApplicationProvider.getApplicationContext<Application>(), handle)
+        awaitSettled(vm)
+        assertEquals(DownloadState.Complete("Example Mobile"), vm.download)
+        // Re-entering for the same code resumes Complete instead of restarting a download.
+        vm.enterDownload("LPA:1\$smdp.example.com\$MATCH-1")
+        assertEquals(DownloadState.Complete("Example Mobile"), vm.download)
+    }
+
+    @Test fun `saved state handle restores terminal failed state`() {
+        val handle = SavedStateHandle(
+            mapOf(
+                "active_activation_code" to "LPA:1\$smdp.example.com\$MATCH-2",
+                "download_terminal_phase" to "failed",
+                "download_terminal_message" to "SM-DP+ refused",
+            ),
+        )
+        val vm = EuiccViewModel(ApplicationProvider.getApplicationContext<Application>(), handle)
+        awaitSettled(vm)
+        assertEquals(DownloadState.Failed("SM-DP+ refused"), vm.download)
+        vm.clearDownload()
+        assertEquals(DownloadState.Idle, vm.download)
     }
 }

@@ -1,5 +1,9 @@
 package com.vayunmathur.euicc.service
 
+// EuiccProfileInfo is in android.service.euicc, not android.telephony.euicc where its
+// siblings below live. Importing the latter compiles against the stubs but throws
+// ClassNotFoundException the first time the framework asks for the profile list.
+import android.service.euicc.EuiccProfileInfo
 import android.service.euicc.EuiccService
 import android.service.euicc.EuiccService.OTA_STATUS_NOT_UPDATED
 import android.service.euicc.EuiccService.OtaStatusChangedCallback
@@ -11,14 +15,14 @@ import android.service.euicc.GetDownloadableSubscriptionMetadataResult
 import android.service.euicc.GetEuiccProfileInfoListResult
 import android.telephony.euicc.DownloadableSubscription
 import android.telephony.euicc.EuiccInfo as FrameworkEuiccInfo
-// EuiccProfileInfo is in android.service.euicc, not android.telephony.euicc where its
-// siblings above live. Importing the latter compiles against the stubs but throws
-// ClassNotFoundException the first time the framework asks for the profile list.
-import android.service.euicc.EuiccProfileInfo
 import com.vayunmathur.euicc.EuiccNative
 import com.vayunmathur.euicc.data.EuiccInfo
 import com.vayunmathur.euicc.data.Profile
+import com.vayunmathur.euicc.intents.EuiccIntentContract
 import com.vayunmathur.euicc.telephony.EuiccChannelManager
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.network.NetworkClient
+import com.vayunmathur.library.network.TrustBundle
 import kotlinx.serialization.json.Json
 
 /**
@@ -35,8 +39,18 @@ class EuiccManagerService : EuiccService() {
     private val channelManager by lazy { EuiccChannelManager(applicationContext) }
     private val json = Json { ignoreUnknownKeys = true }
 
+    override fun onCreate() {
+        super.onCreate()
+        // Cold-start Binder downloads may run without either UI activity having
+        // initialized NetworkClient yet. SM-DP+ TLS uses TrustBundle.ESIM
+        // (system roots + GSMA CI PKI), the narrowest bundle for carrier RSP.
+        NetworkClient.init(applicationContext, TrustBundle.ESIM)
+    }
+
     override fun onGetEid(slotId: Int): String? =
-        runCatching { channelManager.withIsdrChannel { EuiccNative.nativeGetEid() } }.getOrNull()
+        runCatching { channelManager.withIsdrChannel { EuiccNative.nativeGetEid() } }
+            .onFailure { Log.error(TAG, "onGetEid failed", it) }
+            .getOrNull()
 
     override fun onGetOtaStatus(slotId: Int): Int = OTA_STATUS_NOT_UPDATED
 
@@ -46,7 +60,9 @@ class EuiccManagerService : EuiccService() {
     }
 
     override fun onGetEuiccProfileInfoList(slotId: Int): GetEuiccProfileInfoListResult {
-        val profiles = runCatching { loadProfiles() }.getOrNull()
+        val profiles = runCatching { loadProfiles() }
+            .onFailure { Log.error(TAG, "onGetEuiccProfileInfoList failed", it) }
+            .getOrNull()
             ?: return GetEuiccProfileInfoListResult(RESULT_MUST_DEACTIVATE_SIM, null, false)
         val infos = profiles.map { it.toFrameworkProfileInfo() }.toTypedArray()
         // Embedded (non-removable) eUICC.
@@ -58,7 +74,10 @@ class EuiccManagerService : EuiccService() {
             channelManager.withIsdrChannel {
                 EuiccNative.nativeGetEuiccInfo()?.let { json.decodeFromString<EuiccInfo>(it).svn }
             }
-        }.getOrNull().orEmpty()
+        }
+            .onFailure { Log.error(TAG, "onGetEuiccInfo failed", it) }
+            .getOrNull()
+            .orEmpty()
         return FrameworkEuiccInfo(svn)
     }
 
@@ -78,7 +97,9 @@ class EuiccManagerService : EuiccService() {
                     if (EuiccNative.nativeDisableProfile(active.iccid) == 0) RESULT_OK
                     else RESULT_FIRST_USER
                 }
-            }.getOrDefault(RESULT_FIRST_USER)
+            }
+                .onFailure { Log.error(TAG, "onSwitchToSubscription(disable) failed", it) }
+                .getOrDefault(RESULT_FIRST_USER)
         }
         return runProfileOp(iccid) { raw -> EuiccNative.nativeEnableProfile(raw) }
     }
@@ -94,8 +115,10 @@ class EuiccManagerService : EuiccService() {
         forceDeactivateSim: Boolean,
     ): Int = onSwitchToSubscription(slotId, iccid, forceDeactivateSim)
 
-    override fun onUpdateSubscriptionNickname(slotId: Int, iccid: String, nickname: String?): Int =
-        runProfileOp(iccid) { raw -> EuiccNative.nativeSetNickname(raw, nickname.orEmpty()) }
+    override fun onUpdateSubscriptionNickname(slotId: Int, iccid: String, nickname: String?): Int {
+        val cleanNickname = EuiccIntentContract.sanitizeNickname(nickname)
+        return runProfileOp(iccid) { raw -> EuiccNative.nativeSetNickname(raw, cleanNickname) }
+    }
 
     override fun onDownloadSubscription(
         slotId: Int,
@@ -103,7 +126,8 @@ class EuiccManagerService : EuiccService() {
         switchAfterDownload: Boolean,
         forceDeactivateSim: Boolean,
     ): Int {
-        val code = subscription.encodedActivationCode ?: return RESULT_FIRST_USER
+        val code = EuiccIntentContract.sanitizeActivationCode(subscription.encodedActivationCode)
+            ?: return RESULT_FIRST_USER
         // RESULT_MUST_DEACTIVATE_SIM is a pre-download answer: the caller
         // deactivates the active SIM and retries. Asking after the download
         // would consume the order and then report that it cannot proceed.
@@ -113,7 +137,9 @@ class EuiccManagerService : EuiccService() {
         val downloaded = runCatching {
             val raw = channelManager.withIsdrChannel { EuiccNative.nativeDownloadProfile(code) }
             json.decodeFromString<DownloadOutcome>(raw)
-        }.getOrNull() ?: return RESULT_FIRST_USER
+        }
+            .onFailure { Log.error(TAG, "onDownloadSubscription failed", it) }
+            .getOrNull() ?: return RESULT_FIRST_USER
         if (!downloaded.success) return RESULT_FIRST_USER
         // Honor switch-after-download when the caller asked for it; the LUI
         // flow leaves the profile disabled for the user to enable in Settings.
@@ -151,7 +177,9 @@ class EuiccManagerService : EuiccService() {
 
     /** Whether any profile is currently enabled (for MUST_DEACTIVATE_SIM). */
     private fun hasActiveProfile(): Boolean =
-        runCatching { loadProfiles() }.getOrNull()?.any { it.isEnabled } == true
+        runCatching { loadProfiles() }
+            .onFailure { Log.error(TAG, "hasActiveProfile failed", it) }
+            .getOrNull()?.any { it.isEnabled } == true
 
     /**
      * Enables exactly the profile the download just installed. The native
@@ -160,23 +188,30 @@ class EuiccManagerService : EuiccService() {
      * since GetProfilesInfo ordering is not an install-order contract.
      */
     private fun enableDownloadedProfile(iccid: String): Boolean {
-        if (iccid.isBlank()) return false
+        val cleanIccid = EuiccIntentContract.sanitizeIccid(iccid) ?: return false
         return runCatching {
-            channelManager.withIsdrChannel { EuiccNative.nativeEnableProfile(iccid) } == 0
-        }.getOrDefault(false)
+            channelManager.withIsdrChannel { EuiccNative.nativeEnableProfile(cleanIccid) } == 0
+        }
+            .onFailure { Log.error(TAG, "enableDownloadedProfile failed", it) }
+            .getOrDefault(false)
     }
 
     /** Resolves the framework ICCID to our raw ICCID and runs [op] in one channel session. */
-    private fun runProfileOp(iccid: String, op: (String) -> Int): Int = runCatching {
-        channelManager.withIsdrChannel {
-            val raw = EuiccNative.nativeGetProfiles()
-                ?.let { json.decodeFromString<List<Profile>>(it) }
-                ?.firstOrNull { it.iccidDisplay == iccid || it.iccid == iccid }
-                ?.iccid
-                ?: return@withIsdrChannel RESULT_FIRST_USER
-            if (op(raw) == 0) RESULT_OK else RESULT_FIRST_USER
+    private fun runProfileOp(iccid: String, op: (String) -> Int): Int {
+        val cleanIccid = EuiccIntentContract.sanitizeIccid(iccid) ?: return RESULT_FIRST_USER
+        return runCatching {
+            channelManager.withIsdrChannel {
+                val raw = EuiccNative.nativeGetProfiles()
+                    ?.let { json.decodeFromString<List<Profile>>(it) }
+                    ?.firstOrNull { it.iccidDisplay == cleanIccid || it.iccid == cleanIccid }
+                    ?.iccid
+                    ?: return@withIsdrChannel RESULT_FIRST_USER
+                if (op(raw) == 0) RESULT_OK else RESULT_FIRST_USER
+            }
         }
-    }.getOrDefault(RESULT_FIRST_USER)
+            .onFailure { Log.error(TAG, "profile operation failed", it) }
+            .getOrDefault(RESULT_FIRST_USER)
+    }
 
     private fun Profile.toFrameworkProfileInfo(): EuiccProfileInfo =
         EuiccProfileInfo.Builder(iccidDisplay)
@@ -204,6 +239,10 @@ class EuiccManagerService : EuiccService() {
         /** Raw ICCID hex of the installed profile (native `installed_iccid`). */
         val iccid: String = "",
     )
+
+    private companion object {
+        const val TAG = "EuiccManagerService"
+    }
 }
 
 /** Whether a switch-after-download must first ask the user to deactivate the active SIM. */

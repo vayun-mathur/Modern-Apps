@@ -38,17 +38,6 @@ sealed interface Route : NavKey {
     @Serializable
     data object ActivationCode : Route
 
-    /**
-     * The download itself. One destination for every step - confirm, confirmation code,
-     * installing, done, failed - because they are phases of a single eUICC session rather
-     * than places the user can navigate between. Which one shows is decided by
-     * [com.vayunmathur.euicc.platform.DownloadState], so the screen cannot drift out of
-     * sync with the session driving it.
-     *
-     * [imei] and [confirmationCode] come from the wizard (manual entry collects them
-     * up front); QR/universal-link entries leave them null and the flow collects the
-     * confirmation code mid-download when the SM-DP+ demands one.
-     */
     /** EID QR dialog (`DialogPage()`), pushed from the device-info EID row. */
     @Serializable
     data class EidDialog(val eid: String) : Route
@@ -69,6 +58,17 @@ sealed interface Route : NavKey {
     @Serializable
     data class RenameProfileDialog(val iccid: String) : Route
 
+    /**
+     * The download itself. One destination for every step - confirm, confirmation code,
+     * installing, done, failed - because they are phases of a single eUICC session rather
+     * than places the user can navigate between. Which one shows is decided by
+     * [com.vayunmathur.euicc.platform.DownloadState], so the screen cannot drift out of
+     * sync with the session driving it.
+     *
+     * [imei] and [confirmationCode] come from the wizard (manual entry collects them
+     * up front); QR/universal-link entries leave them null and the flow collects the
+     * confirmation code mid-download when the SM-DP+ demands one.
+     */
     @Serializable
     data class Download(
         val activationCode: String,

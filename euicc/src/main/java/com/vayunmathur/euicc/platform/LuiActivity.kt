@@ -6,6 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import com.vayunmathur.euicc.Navigation
+import com.vayunmathur.euicc.intents.EuiccIntentContract
 import com.vayunmathur.library.ui.DynamicTheme
 import com.vayunmathur.library.xr.ui.SpatialAppHost
 
@@ -39,10 +40,11 @@ class LuiActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val start = EuiccIntentContract.parseLuiIntent(intent)
         // XR: spatial panel on headsets, direct render everywhere else.
         // This app has no MainActivity/launcher root; LuiActivity is the
         // main UI entry, so it carries the wrap. AddEsimActivity (the
         // universal-link handoff) and the services stay unwrapped.
-        setContent { DynamicTheme { SpatialAppHost { Navigation(viewModel) } } }
+        setContent { DynamicTheme { SpatialAppHost { Navigation(viewModel, start) } } }
     }
 }

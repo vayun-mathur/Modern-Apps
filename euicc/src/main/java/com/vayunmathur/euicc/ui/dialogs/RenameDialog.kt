@@ -6,7 +6,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -15,13 +15,13 @@ import com.vayunmathur.euicc.R
 import com.vayunmathur.euicc.data.Profile
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.OutlinedTextField
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
+import com.vayunmathur.library.ui.R as UiR
 
 @Composable
 fun RenameDialog(profile: Profile, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
-    var name by remember(profile.iccid, profile.nickname) { mutableStateOf(profile.nickname) }
+    var name by rememberSaveable(profile.iccid, profile.nickname) { mutableStateOf(profile.nickname) }
     val trimmed = name.trim()
     val canSave = trimmed.isNotEmpty()
     AlertDialog(

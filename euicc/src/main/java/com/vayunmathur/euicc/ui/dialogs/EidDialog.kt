@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -17,14 +18,17 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.common.BitMatrix
 import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import com.vayunmathur.euicc.R
-import com.vayunmathur.library.ui.R as UiR
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.ui.MaterialTheme
@@ -32,6 +36,9 @@ import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.rememberMessenger
+import com.vayunmathur.library.ui.R as UiR
+
+private const val TAG = "EidDialog"
 
 /**
  * Shows the eUICC's EID as both a QR code and readable digits, matching what the platform
@@ -102,15 +109,20 @@ private fun EidQrCode(eid: String) {
                     EncodeHintType.MARGIN to QR_QUIET_ZONE,
                 ),
             )
-        }.getOrNull()
+        }
+            .onFailure { Log.error(TAG, "failed to encode EID QR code", it) }
+            .getOrNull()
     }
     if (matrix == null) return
 
+    val qrDescription = stringResource(R.string.eid_qr_content_description)
     Canvas(
         modifier = Modifier
+            .widthIn(max = QR_MAX_WIDTH)
             .fillMaxWidth(QR_WIDTH_FRACTION)
             .aspectRatio(1f)
-            .clip(MaterialTheme.shapes.medium),
+            .clip(MaterialTheme.shapes.medium)
+            .semantics { contentDescription = qrDescription },
     ) {
         drawRect(color = Color.White)
         val module = size.width / matrix.width
@@ -140,3 +152,6 @@ private const val QR_QUIET_ZONE = 4
 
 /** How much of the dialog's width the code occupies. */
 private const val QR_WIDTH_FRACTION = 0.72f
+
+/** Upper bound on QR width so tablet dialogs keep a crisp, scannable code. */
+private val QR_MAX_WIDTH = 280.dp

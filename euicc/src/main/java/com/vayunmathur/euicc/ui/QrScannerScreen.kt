@@ -1,12 +1,12 @@
 package com.vayunmathur.euicc.ui
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
-import androidx.annotation.OptIn as AndroidOptIn
+import android.net.Uri
+import android.provider.Settings
 import androidx.camera.core.CameraSelector
-import androidx.camera.core.ExperimentalGetImage
 import androidx.camera.core.ImageAnalysis
-import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.lifecycle.awaitInstance
@@ -21,48 +21,59 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.google.zxing.BinaryBitmap
-import com.google.zxing.MultiFormatReader
-import com.google.zxing.NotFoundException
-import com.google.zxing.PlanarYUVLuminanceSource
-import com.google.zxing.common.HybridBinarizer
 import com.vayunmathur.euicc.R
 import com.vayunmathur.euicc.Route
+import com.vayunmathur.euicc.platform.QrCodeAnalyzer
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
+import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.ui.FilledTonalButton
 import com.vayunmathur.library.ui.IconQrCode
+import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.PermissionWall
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
-import com.vayunmathur.library.ui.openAppSettings
+import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.library.ui.rememberPermissionRequest
 import com.vayunmathur.library.util.NavBackStack
+import kotlinx.coroutines.CancellationException
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
+import com.vayunmathur.library.ui.R as UiR
+
+private const val TAG = "QrScannerScreen"
 
 /**
  * Camera viewfinder for an eSIM activation code QR.
  *
- * Granted camera goes straight to the full-bleed preview below; denied camera gets the
- * shared [PermissionWall] so the layout matches every other gated screen. The preview
- * itself is a raw `Box` rather than a scaffold body — a viewfinder has no heading or
- * footer of its own, and the cancel action overlays it the way the platform LPA does.
+ * Granted camera goes straight to the preview below (full-bleed on phones,
+ * width-constrained on expanded screens); denied camera gets the shared
+ * [PermissionWall] so the layout matches every other gated screen.
  */
 @Composable
-fun QrScannerScreen(backStack: NavBackStack<Route>, onResult: (String) -> Unit) {
+fun QrScannerScreen(
+    backStack: NavBackStack<Route>,
+    onResult: (String) -> Unit,
+) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var hasPermission by remember {
@@ -72,58 +83,134 @@ fun QrScannerScreen(backStack: NavBackStack<Route>, onResult: (String) -> Unit) 
         )
     }
     DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                hasPermission = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
-                    PackageManager.PERMISSION_GRANTED
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) {
+                    hasPermission =
+                        ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+                            PackageManager.PERMISSION_GRANTED
+                }
             }
-        }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     val messenger = rememberMessenger()
     val deniedMessage = stringResource(R.string.camera_permission_required)
-    val requestCamera = rememberPermissionRequest(Manifest.permission.CAMERA) { granted ->
-        hasPermission = granted
-        if (!granted) messenger.show(deniedMessage)
-    }
+    val requestCamera =
+        rememberPermissionRequest(Manifest.permission.CAMERA) { granted ->
+            hasPermission = granted
+            if (!granted) messenger.show(deniedMessage)
+        }
 
     AppScaffold(
         title = stringResource(R.string.scan_qr_title),
         onNavigateBack = { backStack.pop() },
     ) { pad ->
         if (hasPermission) {
-            Box(Modifier.fillMaxSize().padding(pad)) {
-                CameraScanner(onResult = onResult)
-                FilledTonalButton(
-                    onClick = { backStack.pop() },
-                    modifier = Modifier.align(Alignment.BottomCenter).padding(Spacing.xl),
-                ) {
-                    Text(stringResource(UiR.string.cancel))
-                }
+            QrScannerGrantedBody(
+                modifier = Modifier.fillMaxSize().padding(pad),
+                onResult = onResult,
+                onCancel = { backStack.pop() },
+            )
+        } else {
+            QrPermissionDeniedBody(
+                modifier = Modifier.fillMaxSize().padding(pad),
+                onRequest = requestCamera,
+                onOpenSettings = {
+                    val settingsIntent =
+                        Intent(
+                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.fromParts("package", context.packageName, null),
+                        )
+                    ExternalIntents.launch(context, settingsIntent)
+                },
+                onCancel = { backStack.pop() },
+            )
+        }
+    }
+}
+
+@Composable
+private fun QrScannerGrantedBody(
+    modifier: Modifier,
+    onResult: (String) -> Unit,
+    onCancel: () -> Unit,
+) {
+    val expanded = isExpandedWidth()
+    var cameraFailed by remember { mutableStateOf(false) }
+    Box(modifier) {
+        if (expanded) {
+            DesktopMaxWidthContainer(modifier = Modifier.padding(Spacing.lg)) {
+                CameraScanner(
+                    onResult = onResult,
+                    onCameraError = { cameraFailed = true },
+                    modifier = Modifier.fillMaxSize().clip(MaterialTheme.shapes.large),
+                )
             }
         } else {
-            Surface(Modifier.fillMaxSize().padding(pad)) {
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+            CameraScanner(
+                onResult = onResult,
+                onCameraError = { cameraFailed = true },
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        if (cameraFailed) {
+            Surface(
+                color = MaterialTheme.colorScheme.errorContainer,
+                shape = MaterialTheme.shapes.medium,
+                modifier =
+                    Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(Spacing.lg),
+            ) {
+                Text(
+                    text = stringResource(R.string.qr_scanner_camera_error),
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier =
+                        Modifier
+                            .padding(horizontal = Spacing.md, vertical = Spacing.sm)
+                            .semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+        }
+        FilledTonalButton(
+            onClick = onCancel,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(Spacing.xl),
+        ) {
+            Text(stringResource(UiR.string.cancel))
+        }
+    }
+}
+
+@Composable
+private fun QrPermissionDeniedBody(
+    modifier: Modifier,
+    onRequest: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    Surface(modifier) {
+        DesktopMaxWidthContainer {
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                PermissionWall(
+                    title = stringResource(R.string.camera_permission_required),
+                    actionLabel = stringResource(R.string.camera_permission_grant),
+                    onRequest = onRequest,
+                    modifier = Modifier.weight(1f),
+                    rationale = stringResource(R.string.camera_permission_rationale),
+                    icon = { IconQrCode() },
+                    settingsLabel = stringResource(R.string.camera_permission_settings),
+                    onOpenSettings = onOpenSettings,
+                )
+                TextButton(
+                    onClick = onCancel,
+                    modifier = Modifier.padding(bottom = Spacing.lg),
                 ) {
-                    PermissionWall(
-                        title = stringResource(R.string.camera_permission_required),
-                        actionLabel = stringResource(R.string.camera_permission_grant),
-                        onRequest = requestCamera,
-                        modifier = Modifier.weight(1f),
-                        rationale = stringResource(R.string.camera_permission_rationale),
-                        icon = { IconQrCode() },
-                        settingsLabel = stringResource(R.string.camera_permission_settings),
-                        onOpenSettings = { openAppSettings(context) },
-                    )
-                    TextButton(
-                        onClick = { backStack.pop() },
-                        modifier = Modifier.padding(bottom = Spacing.lg),
-                    ) {
-                        Text(stringResource(UiR.string.cancel))
-                    }
+                    Text(stringResource(UiR.string.cancel))
                 }
             }
         }
@@ -131,30 +218,54 @@ fun QrScannerScreen(backStack: NavBackStack<Route>, onResult: (String) -> Unit) 
 }
 
 @Composable
-private fun CameraScanner(onResult: (String) -> Unit) {
+private fun CameraScanner(
+    onResult: (String) -> Unit,
+    onCameraError: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val previewView = remember { PreviewView(context) }
+    val viewfinderDescription = stringResource(R.string.qr_scanner_viewfinder_description)
+    val latestOnResult by rememberUpdatedState(onResult)
+    val latestOnCameraError by rememberUpdatedState(onCameraError)
+    val previewView =
+        remember {
+            PreviewView(context).apply { contentDescription = viewfinderDescription }
+        }
     val executor = remember { Executors.newSingleThreadExecutor() }
-    var delivered by remember { mutableStateOf(false) }
+    val delivered = remember { AtomicBoolean(false) }
+    var boundProvider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
+    var boundAnalysis by remember { mutableStateOf<ImageAnalysis?>(null) }
 
-    DisposableEffect(Unit) { onDispose { executor.shutdown() } }
+    DisposableEffect(lifecycleOwner) {
+        onDispose {
+            boundAnalysis?.clearAnalyzer()
+            runCatching { boundProvider?.unbindAll() }
+                .onFailure { Log.error(TAG, "failed to unbind camera provider on dispose", it) }
+            executor.shutdown()
+        }
+    }
 
-    LaunchedEffect(Unit) {
-        val provider = ProcessCameraProvider.awaitInstance(context)
-        val preview = Preview.Builder().build().also { it.surfaceProvider = previewView.surfaceProvider }
-        val analysis = ImageAnalysis.Builder()
-            .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-            .build()
-            .also { analyzer ->
-                analyzer.setAnalyzer(executor, QrCodeAnalyzer { text ->
-                    if (!delivered && looksLikeActivationCode(text)) {
-                        delivered = true
-                        ContextCompat.getMainExecutor(context).execute { onResult(text) }
-                    }
-                })
-            }
+    LaunchedEffect(lifecycleOwner) {
         runCatching {
+            val provider = ProcessCameraProvider.awaitInstance(context)
+            val preview = Preview.Builder().build().also { it.surfaceProvider = previewView.surfaceProvider }
+            val analysis =
+                ImageAnalysis.Builder()
+                    .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                    .build()
+                    .also { analyzer ->
+                        analyzer.setAnalyzer(
+                            executor,
+                            QrCodeAnalyzer { text ->
+                                if (looksLikeActivationCode(text) && delivered.compareAndSet(false, true)) {
+                                    ContextCompat.getMainExecutor(context).execute { latestOnResult(text) }
+                                }
+                            },
+                        )
+                    }
+            boundProvider = provider
+            boundAnalysis = analysis
             provider.unbindAll()
             provider.bindToLifecycle(
                 lifecycleOwner,
@@ -162,10 +273,14 @@ private fun CameraScanner(onResult: (String) -> Unit) {
                 preview,
                 analysis,
             )
+        }.onFailure { error ->
+            if (error is CancellationException) throw error
+            Log.error(TAG, "failed to start QR camera scanner", error)
+            latestOnCameraError()
         }
     }
 
-    AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize())
+    AndroidView(factory = { previewView }, modifier = modifier)
 }
 
 /**
@@ -204,33 +319,3 @@ private fun isValidMatchingId(matchingId: String): Boolean =
 
 private const val MIN_ACTIVATION_PARTS = 3
 private const val FORMAT_VERSION_1 = "1"
-
-/** ImageAnalysis analyzer that decodes QR codes with ZXing. */
-private class QrCodeAnalyzer(private val onDecoded: (String) -> Unit) : ImageAnalysis.Analyzer {
-    private val reader = MultiFormatReader()
-
-    @AndroidOptIn(ExperimentalGetImage::class)
-    override fun analyze(imageProxy: ImageProxy) {
-        val plane = imageProxy.planes[0]
-        val buffer = plane.buffer
-        val bytes = ByteArray(buffer.remaining())
-        buffer.get(bytes)
-        val source = PlanarYUVLuminanceSource(
-            bytes,
-            plane.rowStride,
-            imageProxy.height,
-            0, 0,
-            imageProxy.width,
-            imageProxy.height,
-            false,
-        )
-        val bitmap = BinaryBitmap(HybridBinarizer(source))
-        try {
-            onDecoded(reader.decodeWithState(bitmap).text)
-        } catch (_: NotFoundException) {
-        } finally {
-            reader.reset()
-            imageProxy.close()
-        }
-    }
-}

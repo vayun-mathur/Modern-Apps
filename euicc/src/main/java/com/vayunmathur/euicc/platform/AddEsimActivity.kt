@@ -7,8 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import com.vayunmathur.euicc.Navigation
 import com.vayunmathur.euicc.Route
-import com.vayunmathur.euicc.ui.looksLikeActivationCode
-import com.vayunmathur.library.intents.euicc.EsimLink
+import com.vayunmathur.euicc.intents.EuiccIntentContract
 import com.vayunmathur.library.ui.DynamicTheme
 
 /**
@@ -35,18 +34,10 @@ class AddEsimActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        // Universal link (`...?carddata=<code>`) or raw `lpa:<code>` deep link.
-        // An `lpa:` URI is opaque, and getQueryParameter throws on opaque URIs,
-        // so the scheme decides which accessor is safe before either is called.
-        val data = intent?.data
-        val code = when {
-            data == null -> ""
-            data.scheme.equals("lpa", ignoreCase = true) -> data.schemeSpecificPart?.trim().orEmpty()
-            data.isHierarchical -> data.getQueryParameter(EsimLink.CARDDATA_PARAM)?.trim().orEmpty()
-            else -> ""
+        val start: Route = when (val request = EuiccIntentContract.parseAddEsimIntent(intent)) {
+            is EuiccIntentContract.AddEsimRequest.Download -> Route.Download(request.activationCode)
+            EuiccIntentContract.AddEsimRequest.OpenChooser -> Route.AddSim
         }
-        val start: Route =
-            if (looksLikeActivationCode(code)) Route.Download(code) else Route.AddSim
         setContent { DynamicTheme { Navigation(viewModel, start) } }
     }
 }

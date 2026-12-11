@@ -104,6 +104,7 @@ class EuiccChannelManager(context: Context) {
         } finally {
             EuiccNative.activeChannel = null
             runCatching { closeChannelByPort(target, channel) }
+                .onFailure { Log.error(TAG, "failed to close ISD-R channel $channel", it) }
         }
     }
 
@@ -160,12 +161,7 @@ class EuiccChannelManager(context: Context) {
         var wrongLeRetries = 0
         while (response.length >= MIN_RESPONSE_SIZE) {
             val body = response.substring(0, response.length - SW_SIZE)
-            val sw1 = response.substring(response.length - SW_SIZE, response.length - 2)
-                .toIntOrNull(HEX_RADIX)
-                ?: throw EuiccException("malformed APDU status word in response")
-            val sw2 = response.substring(response.length - 2)
-                .toIntOrNull(HEX_RADIX)
-                ?: throw EuiccException("malformed APDU status word in response")
+            val (sw1, sw2) = parseStatusWord(response)
             when (sw1) {
                 SW_MORE_DATA -> {
                     if (++chainSteps > MAX_CHAIN_ITERATIONS) {
@@ -191,6 +187,15 @@ class EuiccChannelManager(context: Context) {
             }
         }
         return out.toString().hexToBytes()
+    }
+
+    private fun parseStatusWord(response: String): Pair<Int, Int> {
+        val sw1 = response.substring(response.length - SW_SIZE, response.length - 2).toIntOrNull(HEX_RADIX)
+        val sw2 = response.substring(response.length - 2).toIntOrNull(HEX_RADIX)
+        if (sw1 == null || sw2 == null) {
+            throw EuiccException("malformed APDU status word in response")
+        }
+        return sw1 to sw2
     }
 
     private fun openChannelByPort(t: EuiccTarget, aid: String): IccOpenLogicalChannelResponse? =
@@ -275,18 +280,18 @@ class EuiccChannelManager(context: Context) {
         private val OPEN: Method by lazy {
             systemApi(
                 "iccOpenLogicalChannelByPort",
-                Int::class.javaPrimitiveType!!, Int::class.javaPrimitiveType!!,
-                String::class.java, Int::class.javaPrimitiveType!!,
+                Int::class.java, Int::class.java,
+                String::class.java, Int::class.java,
             )
         }
 
         private val TRANSMIT: Method by lazy {
             systemApi(
                 "iccTransmitApduLogicalChannelByPort",
-                Int::class.javaPrimitiveType!!, Int::class.javaPrimitiveType!!,
-                Int::class.javaPrimitiveType!!, Int::class.javaPrimitiveType!!,
-                Int::class.javaPrimitiveType!!, Int::class.javaPrimitiveType!!,
-                Int::class.javaPrimitiveType!!, Int::class.javaPrimitiveType!!,
+                Int::class.java, Int::class.java,
+                Int::class.java, Int::class.java,
+                Int::class.java, Int::class.java,
+                Int::class.java, Int::class.java,
                 String::class.java,
             )
         }
@@ -294,8 +299,8 @@ class EuiccChannelManager(context: Context) {
         private val CLOSE: Method by lazy {
             systemApi(
                 "iccCloseLogicalChannelByPort",
-                Int::class.javaPrimitiveType!!, Int::class.javaPrimitiveType!!,
-                Int::class.javaPrimitiveType!!,
+                Int::class.java, Int::class.java,
+                Int::class.java,
             )
         }
     }

@@ -5,6 +5,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.euicc.R
 import com.vayunmathur.euicc.Route
@@ -74,7 +77,9 @@ fun ProfileDetailScreen(
             Text(
                 error,
                 color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(vertical = Spacing.sm),
+                modifier = Modifier
+                    .padding(vertical = Spacing.sm)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
         SettingsSection {

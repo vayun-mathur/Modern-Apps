@@ -4,10 +4,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import com.vayunmathur.euicc.R
 import com.vayunmathur.library.ui.IconSim
 import com.vayunmathur.library.ui.LinearProgressIndicator
 import com.vayunmathur.library.ui.SetupScaffold
+import kotlin.math.roundToInt
 
 /**
  * The eUICC is being written to.
@@ -21,15 +26,30 @@ import com.vayunmathur.library.ui.SetupScaffold
  */
 @Composable
 fun InstallingContent(progress: Float?) {
+    val progressDescription = if (progress == null) {
+        stringResource(R.string.installing_title)
+    } else {
+        val percent = (progress.coerceIn(0f, 1f) * PERCENT_SCALE).roundToInt()
+        stringResource(R.string.installing_progress_description, percent)
+    }
+    val progressModifier = Modifier
+        .fillMaxWidth()
+        .semantics {
+            contentDescription = progressDescription
+            liveRegion = LiveRegionMode.Polite
+        }
+
     SetupScaffold(
         title = stringResource(R.string.installing_title),
         subtitle = stringResource(R.string.installing_text),
         icon = { IconSim() },
     ) {
         if (progress == null) {
-            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            LinearProgressIndicator(modifier = progressModifier)
         } else {
-            LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+            LinearProgressIndicator(progress = { progress }, modifier = progressModifier)
         }
     }
 }
+
+private const val PERCENT_SCALE = 100
