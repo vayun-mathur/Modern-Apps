@@ -108,7 +108,7 @@ private fun applyMetadataTextExtra(acc: MetadataAcc, text: String) {
         "user-defined" ->
             acc.udName?.let {
                 acc.userDefined[it] = text
-                if (acc.udType != null) acc.userDefinedTypes[it] = acc.udType!!
+                acc.udType?.let { udType -> acc.userDefinedTypes[it] = udType }
             }
     }
 }

@@ -12,9 +12,15 @@ internal object OoxmlXml {
 
     private const val ALPHA_BASE = 26
 
+    /** True when [xml] declares XML entities (guards against XXE / billion-laughs bombs). */
+    internal fun hasUnsafeXmlEntity(xml: String): Boolean =
+        xml.contains("<!ENTITY", ignoreCase = true)
+
     fun newParser(xml: String): XmlPullParser {
+        require(!hasUnsafeXmlEntity(xml)) { "XML entity declarations are not permitted" }
         val f = XmlPullParserFactory.newInstance()
         f.isNamespaceAware = true
+        runCatching { f.setFeature(XmlPullParser.FEATURE_PROCESS_DOCDECL, false) }
         val p = f.newPullParser()
         p.setInput(xml.reader())
         return p

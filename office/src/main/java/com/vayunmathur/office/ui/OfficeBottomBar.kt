@@ -9,8 +9,8 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import com.vayunmathur.library.ui.DropdownMenu
 import com.vayunmathur.library.ui.DropdownMenuItem
@@ -29,6 +29,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.odf.OdfDocument
 import com.vayunmathur.office.platform.OfficeViewModel
@@ -85,9 +87,15 @@ data class BottomBarActions(
 
 @Composable
 internal fun FmtIcon(active: Boolean, enabled: Boolean, icon: @Composable () -> Unit, onClick: () -> Unit) {
-    IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(40.dp)) {
+    IconButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            .semantics { if (active) selected = true },
+    ) {
         CompositionLocalProvider(
-            LocalContentColor provides if (active && enabled) MaterialTheme.colorScheme.primary else LocalContentColor.current
+            LocalContentColor provides if (active && enabled) MaterialTheme.colorScheme.primary else LocalContentColor.current,
         ) {
             icon()
         }

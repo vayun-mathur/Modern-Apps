@@ -9,7 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -34,12 +34,12 @@ internal fun PageSetupOverlays(
 ) {
     if (!state.showPageSetup) return
     val cur = (document as? OdfDocument.TextDocument)?.pageSetup ?: OdfPageSetup()
-    var landscape by remember(state.showPageSetup) { mutableStateOf(cur.isLandscape) }
-    var paper by remember(state.showPageSetup) {
+    var landscape by rememberSaveable(state.showPageSetup) { mutableStateOf(cur.isLandscape) }
+    var paper by rememberSaveable(state.showPageSetup) {
         val wcm = minOf(cur.widthPx, cur.heightPx) / 37.795f
         mutableStateOf(PAPERS.minByOrNull { kotlin.math.abs(it.wCm - wcm) }?.name ?: "A4")
     }
-    var marginCm by remember(state.showPageSetup) { mutableFloatStateOf(cur.marginLeftPx / 37.795f) }
+    var marginCm by rememberSaveable(state.showPageSetup) { mutableFloatStateOf(cur.marginLeftPx / 37.795f) }
     AlertDialog(
         onDismissRequest = { state.showPageSetup = false },
         title = { Text(stringResource(R.string.page_setup_1)) },
@@ -52,7 +52,7 @@ internal fun PageSetupOverlays(
         },
         confirmButton = {
             TextButton(onClick = {
-                val p = PAPERS.first { it.name == paper }
+                val p = PAPERS.firstOrNull { it.name == paper } ?: PAPERS.first()
                 val wPx = (if (landscape) p.hCm else p.wCm) * 37.795f
                 val hPx = (if (landscape) p.wCm else p.hCm) * 37.795f
                 val m = marginCm * 37.795f

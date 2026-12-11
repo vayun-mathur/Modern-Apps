@@ -7,6 +7,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -71,7 +72,9 @@ private fun SlideNotesOverlay(
     activeSlide: MutableState<Int>,
 ) {
     if (!state.showSlideNotes || !isPresentation) return
-    var text by remember(state.showSlideNotes, activeSlide.value) { mutableStateOf(viewModel.slideNotesText(activeSlide.value)) }
+    var text by rememberSaveable(state.showSlideNotes, activeSlide.value) {
+        mutableStateOf(viewModel.slideNotesText(activeSlide.value))
+    }
     AlertDialog(
         onDismissRequest = { state.showSlideNotes = false },
         title = { Text(stringResource(R.string.speaker_notes)) },
@@ -116,7 +119,7 @@ private fun SlideTransitionOverlay(
     if (!state.showSlideTransition || !isPresentation) return
     val slides = (document as? OdfDocument.Presentation)?.slides
     val initialType = slides?.getOrNull(activeSlide.value)?.transitionType ?: "none"
-    var type by remember(state.showSlideTransition, activeSlide.value) { mutableStateOf(initialType) }
+    var type by rememberSaveable(state.showSlideTransition, activeSlide.value) { mutableStateOf(initialType) }
     var expanded by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = { state.showSlideTransition = false },

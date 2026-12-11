@@ -28,12 +28,17 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
@@ -49,6 +54,8 @@ import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.TextField
 import com.vayunmathur.library.ui.TextFieldDefaults
+import com.vayunmathur.library.ui.VerticalDivider
+import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.library.ui.odf.OdfDocument
 import com.vayunmathur.library.ui.odf.OdfSlide
 import com.vayunmathur.library.ui.odf.OdfSlideElement
@@ -80,7 +87,7 @@ fun PresentationView(
         stringResource(R.string.empty_presentation),
         modifier = Modifier.padding(16.dp)); return }
 
-    var currentSlide by remember { mutableIntStateOf(0) }
+    var currentSlide by rememberSaveable { mutableIntStateOf(0) }
     // Dialog results arrive through the nav result registry when hosted.
     if (backStack != null) {
         ResultEffect<Int>(RESULT_GO_TO_SLIDE) { currentSlide = it }
@@ -89,33 +96,47 @@ fun PresentationView(
     var dragAccumulator by remember { mutableFloatStateOf(0f) }
     currentSlide = currentSlide.coerceIn(0, doc.slides.size - 1)
     LaunchedEffect(currentSlide) { onSlideChange(currentSlide); onElementSelected(currentSlide, -1) }
+    val showSideRail = isExpandedWidth() && doc.slides.size > 1
 
     Column(modifier = Modifier.fillMaxSize()) {
-        // Main slide with swipe gesture
-        Box(
-            modifier = Modifier.weight(1f).pointerInput(doc.slides.size) {
-                detectHorizontalDragGestures(
-                    onDragEnd = {
-                        if (dragAccumulator < -100 && currentSlide < doc.slides.size - 1) currentSlide++
-                        else if (dragAccumulator > 100 && currentSlide > 0) currentSlide--
-                        dragAccumulator = 0f
-                    },
-                    onHorizontalDrag = { _, dragAmount -> dragAccumulator += dragAmount }
-                )
+        Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            if (showSideRail) {
+                LazyColumn(
+                    modifier = Modifier.width(152.dp).fillMaxHeight().padding(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    items(doc.slides.size) { index ->
+                        SlideThumbnail(doc.slides[index], index, index == currentSlide) { currentSlide = index }
+                    }
+                }
+                VerticalDivider()
             }
-        ) {
-            LazyColumn(modifier = Modifier.fillMaxSize().padding(8.dp)) {
-                item {
-                    SlideCard(
-                        slide = doc.slides[currentSlide],
-                        editMode = isEditMode,
-                        selectedIndex = selectedElement,
-                        onSelect = { onElementSelected(currentSlide, it) },
-                        onElementTextChange = { ei, t -> onElementTextChange(currentSlide, ei, t) },
-                        onBoundsChange = { ei, x, y, w, h -> onElementBoundsChange(currentSlide, ei, x, y, w, h) },
-                        onDelete = { ei -> onDeleteElement(currentSlide, ei); onElementSelected(currentSlide, -1) },
-                        onCropImage = { ei -> onCropImage(currentSlide, ei) }
+            // Main slide with swipe gesture
+            Box(
+                modifier = Modifier.weight(1f).fillMaxHeight().pointerInput(doc.slides.size) {
+                    detectHorizontalDragGestures(
+                        onDragEnd = {
+                            if (dragAccumulator < -100 && currentSlide < doc.slides.size - 1) currentSlide++
+                            else if (dragAccumulator > 100 && currentSlide > 0) currentSlide--
+                            dragAccumulator = 0f
+                        },
+                        onHorizontalDrag = { _, dragAmount -> dragAccumulator += dragAmount },
                     )
+                },
+            ) {
+                LazyColumn(modifier = Modifier.fillMaxSize().padding(8.dp)) {
+                    item {
+                        SlideCard(
+                            slide = doc.slides[currentSlide],
+                            editMode = isEditMode,
+                            selectedIndex = selectedElement,
+                            onSelect = { onElementSelected(currentSlide, it) },
+                            onElementTextChange = { ei, t -> onElementTextChange(currentSlide, ei, t) },
+                            onBoundsChange = { ei, x, y, w, h -> onElementBoundsChange(currentSlide, ei, x, y, w, h) },
+                            onDelete = { ei -> onDeleteElement(currentSlide, ei); onElementSelected(currentSlide, -1) },
+                            onCropImage = { ei -> onCropImage(currentSlide, ei) },
+                        )
+                    }
                 }
             }
         }
@@ -129,8 +150,14 @@ fun PresentationView(
                 TextButton(onClick = { onAddSlide(currentSlide) }) { Text(stringResource(R.string.slide_1)) }
                 TextButton(onClick = { onAddTextBox(currentSlide) }) { Text(stringResource(R.string.text)) }
                 TextButton(onClick = { onDuplicateSlide(currentSlide) }) { Text(stringResource(R.string.dup)) }
-                TextButton(onClick = { onMoveSlideUp(currentSlide); if (currentSlide > 0) currentSlide-- }) { Text("↑") }
-                TextButton(onClick = { onMoveSlideDown(currentSlide); if (currentSlide < doc.slides.size - 1) currentSlide++ }) { Text("↓") }
+                TextButton(
+                    onClick = { onMoveSlideUp(currentSlide); if (currentSlide > 0) currentSlide-- },
+                    modifier = Modifier.semantics { contentDescription = "Move slide up" },
+                ) { Text("↑") }
+                TextButton(
+                    onClick = { onMoveSlideDown(currentSlide); if (currentSlide < doc.slides.size - 1) currentSlide++ },
+                    modifier = Modifier.semantics { contentDescription = "Move slide down" },
+                ) { Text("↓") }
                 if (doc.slides.size > 1) TextButton(onClick = { onDeleteSlide(currentSlide); currentSlide = minOf(
                     currentSlide,
                     doc.slides.size - 2).coerceAtLeast(0) }) {
@@ -139,8 +166,8 @@ fun PresentationView(
             }
         }
 
-        // Slide thumbnail strip
-        if (doc.slides.size > 1) {
+        // Slide thumbnail strip (compact/medium; wide screens use the left rail above)
+        if (doc.slides.size > 1 && !showSideRail) {
             HorizontalDivider()
             LazyRow(Modifier.fillMaxWidth().padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 items(doc.slides.size) { index ->
@@ -175,7 +202,14 @@ fun PresentationView(
 @Composable
 private fun SlideThumbnail(slide: OdfSlide, index: Int, isSelected: Boolean, onClick: () -> Unit) {
     Card(
-        modifier = Modifier.width(120.dp).aspectRatio(16f / 9f).clickable { onClick() },
+        modifier = Modifier
+            .width(120.dp)
+            .aspectRatio(16f / 9f)
+            .semantics {
+                selected = isSelected
+                contentDescription = "Slide ${index + 1}: ${slide.name}"
+            }
+            .clickable(role = Role.Tab) { onClick() },
         elevation = CardDefaults.cardElevation(defaultElevation = if (isSelected) 4.dp else 1.dp),
         colors = CardDefaults.cardColors(containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant),
         border = if (isSelected) androidx.compose.foundation.BorderStroke(
@@ -255,7 +289,7 @@ internal fun SlideCard(
             }
         }
         if (slide.notes.isNotEmpty()) {
-            var expanded by remember { mutableStateOf(false) }
+            var expanded by rememberSaveable(slide.name) { mutableStateOf(false) }
             TextButton(
                 onClick = { expanded = !expanded },
                 modifier = Modifier.padding(start = 8.dp))

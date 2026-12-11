@@ -173,7 +173,7 @@ class Slice4Pass2FormatMenusTest {
         assertEquals(ParagraphStyle.LIST_ITEM, para().style)
         rule.onNodeWithContentDescription("Numbered list", substring = true).performClick()
         assertEquals(com.vayunmathur.library.ui.odf.ListType.NUMBERED, para().listType)
-        rule.onNodeWithContentDescription("Checkbox", substring = true).performClick()
+        rule.onNodeWithContentDescription("Checkbox", substring = true).performScrollTo().performClick()
         assertEquals(com.vayunmathur.library.ui.odf.ListType.CHECKBOX, para().listType)
     }
 

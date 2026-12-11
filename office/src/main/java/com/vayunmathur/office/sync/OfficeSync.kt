@@ -199,12 +199,18 @@ object OfficeSync {
         liveJob = scope.launch(Dispatchers.IO) {
             var backoff = INITIAL_BACKOFF_MS
             while (isActive) {
-                runCatching {
+                try {
                     webSocket(WS_URL) {
                         wsSession = this
                         send(json.encodeToString(SubMsg("sub", channel)))
                         backoff = INITIAL_BACKOFF_MS
-                        runCatching { onConnected() }
+                        try {
+                            onConnected()
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (expected: Exception) {
+                            Log.dev(TAG, "live onConnected hook failed", expected)
+                        }
                         incoming.collect { frame ->
                             when (frame) {
                                 is WebSocketClient.WsFrame.Text -> onMessage(frame.text)
@@ -212,6 +218,10 @@ object OfficeSync {
                             }
                         }
                     }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (expected: Exception) {
+                    Log.dev(TAG, "live websocket disconnected", expected)
                 }
                 wsSession = null
                 if (!isActive) break

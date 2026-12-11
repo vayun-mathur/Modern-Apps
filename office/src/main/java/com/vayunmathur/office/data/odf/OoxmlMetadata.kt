@@ -41,7 +41,9 @@ internal object OoxmlMetadata {
             generator = acc.generator, wordCount = acc.words, charCount = acc.chars,
             pageCount = acc.pages, paragraphCount = acc.paragraphs, editingCycles = acc.editingCycles,
             userDefined = acc.userDefined, userDefinedTypes = acc.userDefinedTypes
-        ).let { if (acc.company != null) it.copy(userDefined = it.userDefined + ("Company" to acc.company!!)) else it }
+        ).let { meta ->
+            acc.company?.let { company -> meta.copy(userDefined = meta.userDefined + ("Company" to company)) } ?: meta
+        }
     }
 
     private fun parseCore(xml: String, acc: MetaAcc) {

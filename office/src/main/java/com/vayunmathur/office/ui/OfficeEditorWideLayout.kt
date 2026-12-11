@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.vayunmathur.library.ui.VerticalDivider
 
 /**
  * Expanded layout for the document editor: outline beside the document.
@@ -26,6 +27,7 @@ fun OfficeEditorWideLayout(
         Column(Modifier.weight(0.3f).fillMaxHeight()) {
             outline(Modifier.fillMaxSize())
         }
+        VerticalDivider()
         Column(Modifier.weight(0.7f).fillMaxHeight()) {
             document(Modifier.fillMaxSize())
         }

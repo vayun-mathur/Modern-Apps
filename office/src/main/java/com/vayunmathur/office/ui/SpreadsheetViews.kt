@@ -23,6 +23,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,6 +32,9 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -78,15 +83,15 @@ fun SpreadsheetView(
         stringResource(R.string.empty_spreadsheet),
         modifier = Modifier.padding(16.dp)); return }
 
-    var selectedSheet by remember { mutableIntStateOf(0) }
-    var selectedFloating by remember { mutableIntStateOf(-1) }
-    var editingCell by remember { mutableStateOf<Triple<Int, Int, Int>?>(null) }
+    var selectedSheet by rememberSaveable { mutableIntStateOf(0) }
+    var selectedFloating by rememberSaveable { mutableIntStateOf(-1) }
+    var editingCell by rememberSaveable(stateSaver = CellCoordSaver) { mutableStateOf<Triple<Int, Int, Int>?>(null) }
     var dropdownCell by remember { mutableStateOf<Triple<Int, Int, Int>?>(null) }
     val validationsByName = remember(doc) { doc.validations.associateBy { it.name } }
-    var editText by remember { mutableStateOf(TextFieldValue("")) }
-    var showRenameSheet by remember { mutableStateOf(false) }
-    var renameText by remember { mutableStateOf("") }
-    var showSortDialog by remember { mutableStateOf(false) }
+    var editText by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue("")) }
+    var showRenameSheet by rememberSaveable { mutableStateOf(false) }
+    var renameText by rememberSaveable { mutableStateOf("") }
+    var showSortDialog by rememberSaveable { mutableStateOf(false) }
 
     // A3: keep the selected sheet/floating indices valid after undo/redo shrinks the lists.
     selectedSheet = selectedSheet.coerceIn(0, doc.sheets.size - 1)
@@ -110,7 +115,12 @@ fun SpreadsheetView(
                             else Text(sheet.name, maxLines = 1, overflow = TextOverflow.Ellipsis) })
                     }
                 }
-                if (isEditMode) TextButton(onClick = { onAddSheet() }) { Text("+") }
+                if (isEditMode) {
+                    TextButton(
+                        onClick = { onAddSheet() },
+                        modifier = Modifier.semantics { contentDescription = "Add sheet" },
+                    ) { Text("+") }
+                }
             }
         } else {
             Text(
@@ -121,11 +131,12 @@ fun SpreadsheetView(
                 modifier = Modifier.padding(16.dp, 8.dp))
         }
 
-        if (isEditMode && editingCell != null) {
+        val activeEditingCell = editingCell
+        if (isEditMode && activeEditingCell != null) {
             SpreadsheetEditBar(
                 doc = doc,
                 selectedSheet = selectedSheet,
-                editingCell = editingCell!!,
+                editingCell = activeEditingCell,
                 editText = editText,
                 onEditTextChange = { editText = it },
                 onCommitCell = onCellTextChange,
@@ -211,28 +222,29 @@ fun SpreadsheetView(
                                             cell.numberValue ?: displayText.toDoubleOrNull(),
                                             displayText)
                                         val effBg = cf?.backgroundColor ?: cell.backgroundColor
+                                        val borders = cell.borders
                                         Box(
                                             Modifier.width(colWidthDp(cellIdx, cell.spannedColumns))
                                                 .fillMaxHeight()
                                                 .border(if (isEditing) 2.dp else 0.5.dp, if (isEditing) MaterialTheme.colorScheme.primary else (cell.borderColor?.let { Color(it.toInt()) } ?: MaterialTheme.colorScheme.outline))
-                                                .then(if (!isEditing && cell.borders?.isEmpty() == false) Modifier.drawBehind {
+                                                .then(if (!isEditing && borders != null && !borders.isEmpty()) Modifier.drawBehind {
                                                     val sw = 1.5.dp.toPx()
-                                                    OdfBorders.renderColor(cell.borders!!.top)?.let { drawLine(
+                                                    OdfBorders.renderColor(borders.top)?.let { drawLine(
                                                         Color(it.toInt()),
                                                         Offset(0f, 0f),
                                                         Offset(size.width, 0f),
                                                         sw) }
-                                                    OdfBorders.renderColor(cell.borders!!.bottom)?.let { drawLine(
+                                                    OdfBorders.renderColor(borders.bottom)?.let { drawLine(
                                                         Color(it.toInt()),
                                                         Offset(0f, size.height),
                                                         Offset(size.width, size.height),
                                                         sw) }
-                                                    OdfBorders.renderColor(cell.borders!!.left)?.let { drawLine(
+                                                    OdfBorders.renderColor(borders.left)?.let { drawLine(
                                                         Color(it.toInt()),
                                                         Offset(0f, 0f),
                                                         Offset(0f, size.height),
                                                         sw) }
-                                                    OdfBorders.renderColor(cell.borders!!.right)?.let { drawLine(
+                                                    OdfBorders.renderColor(borders.right)?.let { drawLine(
                                                         Color(it.toInt()),
                                                         Offset(size.width, 0f),
                                                         Offset(size.width, size.height),
@@ -269,7 +281,12 @@ fun SpreadsheetView(
                                                 Box(Modifier.align(Alignment.CenterEnd)) {
                                                     Text(
                                                         "▾",
-                                                        Modifier.clickable { dropdownCell = here },
+                                                        Modifier
+                                                            .clickable(
+                                                                role = Role.DropdownList,
+                                                                onClickLabel = "Choose value",
+                                                            ) { dropdownCell = here }
+                                                            .padding(horizontal = 6.dp, vertical = 4.dp),
                                                         fontWeight = FontWeight.Bold)
                                                     DropdownMenu(expanded = dropdownCell == here, onDismissRequest = { if (dropdownCell == here) dropdownCell = null }) {
                                                         for (opt in listVals) DropdownMenuItem(text = { Text(opt) }, onClick = { onCellTextChange(selectedSheet, rowIdx, cellIdx, opt); dropdownCell = null })
@@ -318,3 +335,8 @@ fun SpreadsheetView(
         onSort = { col, asc -> onSort(selectedSheet, col, asc) },
         onSortDismiss = { showSortDialog = false })
 }
+
+private val CellCoordSaver = listSaver<Triple<Int, Int, Int>?, Int>(
+    save = { it?.let { (s, r, c) -> listOf(s, r, c) } ?: emptyList() },
+    restore = { if (it.size == 3) Triple(it[0], it[1], it[2]) else null },
+)

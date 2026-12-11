@@ -1,13 +1,10 @@
 package com.vayunmathur.office.ui
 
-import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.ClickableText
 import androidx.compose.runtime.Composable
@@ -18,7 +15,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -33,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import com.vayunmathur.library.ui.ExpandVisibility
+import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
@@ -41,6 +38,8 @@ import com.vayunmathur.library.ui.odf.OdfParagraph
 import com.vayunmathur.library.ui.odf.OdfSpan
 import com.vayunmathur.library.ui.odf.ParagraphStyle
 import com.vayunmathur.library.ui.odf.listPrefixFor
+
+private val SAFE_LINK_SCHEMES = setOf("http", "https", "mailto", "tel")
 
 internal fun evalCondFormat(rules: List<OdfCondFormat>, numeric: Double?, text: String): OdfCondFormat? {
     val re = Regex("(value\\(\\)|cell-content\\(\\))\\s*(<=|>=|<>|=|<|>)\\s*(.+)")
@@ -180,9 +179,11 @@ fun ParagraphView(
             @Suppress("DEPRECATION")
             ClickableText(text = annotatedString, style = scaledStyle, modifier = modifier, onClick = { offset ->
                 annotatedString.getStringAnnotations("URL", offset, offset).firstOrNull()?.let { a ->
-                    try { context.startActivity(Intent(
-                        Intent.ACTION_VIEW,
-                        a.item.toUri())) } catch (_: Exception) {}; return@ClickableText
+                    val scheme = runCatching { a.item.toUri().scheme?.lowercase() }.getOrNull()
+                    if (scheme in SAFE_LINK_SCHEMES) {
+                        ExternalIntents.openUrl(context, a.item)
+                    }
+                    return@ClickableText
                 }
                 annotatedString.getStringAnnotations("ANNOTATION", offset, offset).firstOrNull()?.let { a ->
                     expandedAnnotation = if (expandedAnnotation == a.item) null else a.item

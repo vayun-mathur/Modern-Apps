@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import com.vayunmathur.library.ui.R as UiR
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Surface
@@ -167,6 +168,7 @@ fun TextDocumentView(
         }
     }
 
+    DesktopMaxWidthContainer(maxWidth = 840.dp) {
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp)
@@ -308,6 +310,7 @@ fun TextDocumentView(
                 }
             }
         }
+    }
     }
 }
 

@@ -108,10 +108,11 @@ internal object OoxmlXlsx {
         pkg.entries.keys.filter { it.matches(Regex("xl/worksheets/sheet\\d+\\.xml")) }
             .sortedBy { it.substringAfterLast("sheet").substringBefore(".xml").toIntOrNull() ?: 0 }
             .forEachIndexed { i, path ->
+                val xml = pkg.entries[path] ?: return@forEachIndexed
                 sheets.add(parseWorksheet(
                     pkg,
                     path,
-                    pkg.entries[path]!!,
+                    xml,
                     WbSheet("Sheet ${i + 1}", "", false),
                     ctx.shared,
                     ctx.styles,
@@ -465,8 +466,12 @@ internal object OoxmlXlsx {
         // Excel stores the raw number (e.g. a date serial "45292"); the display string must be
         // formatted per the number format so dates/percent/currency don't show as bare numbers.
         val fmtForDisplay = resolvedFmt ?: if (base.valueType == "date") OdfNumberFormat(isDate = true) else null
-        val displayText = if (base.numberValue != null && base.valueType != "boolean" && fmtForDisplay != null)
-            formatDisplayValue(base.numberValue!!, fmtForDisplay, base.text) else base.text
+        val numVal = base.numberValue
+        val displayText = if (numVal != null && base.valueType != "boolean" && fmtForDisplay != null) {
+            formatDisplayValue(numVal, fmtForDisplay, base.text)
+        } else {
+            base.text
+        }
         return base.copy(
             text = displayText,
             formula = formula ?: base.formula,
@@ -497,14 +502,17 @@ internal object OoxmlXlsx {
     }
 
     /** Best-effort number/date rendering without the native engine. */
-    private fun kotlinFormat(value: Double, fmt: OdfNumberFormat, raw: String): String {
-        if (!value.isFinite()) return raw
-        if (fmt.isDate || fmt.isTime) return excelSerialToIso(value) ?: raw
-        if (fmt.isScientific) {
+    private fun kotlinFormat(value: Double, fmt: OdfNumberFormat, raw: String): String = when {
+        !value.isFinite() || fmt.isFraction -> raw
+        fmt.isDate || fmt.isTime -> excelSerialToIso(value) ?: raw
+        fmt.isScientific -> {
             val dec = (fmt.decimals ?: DEFAULT_SCIENTIFIC_DECIMALS).coerceIn(0, 15)
-            return "%.${dec}E".format(java.util.Locale.ROOT, value)
+            "%.${dec}E".format(java.util.Locale.ROOT, value)
         }
-        if (fmt.isFraction) return raw
+        else -> formatScaledNumber(value, fmt, raw)
+    }
+
+    private fun formatScaledNumber(value: Double, fmt: OdfNumberFormat, raw: String): String {
         val scaled = if (fmt.percent) value * 100 else value
         if (!scaled.isFinite()) return raw
         val decimals = (fmt.decimals ?: 0).coerceIn(0, 15)

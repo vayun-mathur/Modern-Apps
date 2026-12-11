@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.R as UiR
@@ -31,6 +32,7 @@ import com.vayunmathur.library.ui.TextFieldDefaults
 import com.vayunmathur.library.ui.odf.OdfDocument
 import com.vayunmathur.office.R
 import com.vayunmathur.office.data.odf.ExcelFormula
+import kotlinx.coroutines.CancellationException
 
 /** Cell edit bar above the grid: address label, formula field, done. State lives in [SpreadsheetView]. */
 @Composable
@@ -47,7 +49,15 @@ internal fun SpreadsheetEditBar(
     val (_, ri, ci) = editingCell
     val focusRequester = remember { FocusRequester() }
     val rowCount = doc.sheets[selectedSheet].rows.size
-    LaunchedEffect(editingCell) { try { focusRequester.requestFocus() } catch (_: Exception) {} }
+    LaunchedEffect(editingCell) {
+        try {
+            focusRequester.requestFocus()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (expected: Exception) {
+            Log.dev("SpreadsheetEditBar", "focus request skipped", expected)
+        }
+    }
     fun commitAndAdvance() {
         val (si, r, c) = editingCell
         onCommitCell(si, r, c, editText.text)

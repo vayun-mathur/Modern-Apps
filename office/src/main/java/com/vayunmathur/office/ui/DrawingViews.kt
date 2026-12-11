@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,7 +48,7 @@ fun DrawingView(doc: OdfDocument.Drawing) {
     if (doc.pages.isEmpty()) { Text(
         stringResource(R.string.empty_drawing),
         modifier = Modifier.padding(16.dp)); return }
-    var currentPage by remember { mutableIntStateOf(0) }
+    var currentPage by rememberSaveable { mutableIntStateOf(0) }
     // A live merge may replace the drawing with fewer pages while paged to the end.
     currentPage = currentPage.coerceIn(0, doc.pages.size - 1)
     Column(modifier = Modifier.fillMaxSize()) {

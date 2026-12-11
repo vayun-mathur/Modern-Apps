@@ -292,10 +292,11 @@ object OdfParser {
         state: SettingsAcc,
         out: MutableMap<String, Pair<Int, Int>>,
     ) {
-        if (state.curSheet == null || parser.depth != state.entryDepth) return
+        val sheetName = state.curSheet ?: return
+        if (parser.depth != state.entryDepth) return
         val cols = if (state.hMode == SPLIT_MODE_FROZEN) state.hPos else 0
         val rows = if (state.vMode == SPLIT_MODE_FROZEN) state.vPos else 0
-        if (rows > 0 || cols > 0) out[state.curSheet!!] = rows to cols
+        if (rows > 0 || cols > 0) out[sheetName] = rows to cols
         state.curSheet = null
     }
 
@@ -320,7 +321,9 @@ object OdfParser {
         val binaryEntries = mutableMapOf<String, ByteArray>()
         val textFiles = setOf("content.xml", "styles.xml", "meta.xml", "settings.xml", "META-INF/manifest.xml")
 
-        val raw = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: ByteArray(0)
+        val raw = context.contentResolver.openInputStream(uri)?.use {
+            OoxmlPackage.readStreamBounded(it, MAX_ZIP_TOTAL_BYTES)
+        } ?: ByteArray(0)
         // Flat ODF (.fodt/.fods/.fodp) is a single XML file, not a zip. (J70)
         if (!isZip(raw)) {
             val xml = String(raw, Charsets.UTF_8).removePrefix("\uFEFF")
@@ -402,8 +405,10 @@ object OdfParser {
     // --- XML helpers (shared with the OdfParser*.kt extension files) ---
 
     internal fun newParser(xml: String): XmlPullParser {
+        require(!OoxmlXml.hasUnsafeXmlEntity(xml)) { "XML entity declarations are not permitted" }
         val factory = XmlPullParserFactory.newInstance()
         factory.isNamespaceAware = true
+        runCatching { factory.setFeature(XmlPullParser.FEATURE_PROCESS_DOCDECL, false) }
         val parser = factory.newPullParser()
         parser.setInput(xml.reader())
         return parser

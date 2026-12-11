@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconRefresh
@@ -53,10 +54,12 @@ fun OnlineTab(viewModel: OfficeViewModel, onOpenDoc: (OfficeDocMeta) -> Unit, ba
     ) { pad ->
         Column(Modifier.fillMaxSize().padding(pad)) {
             OfflineBanner(online)
-            Column(Modifier.fillMaxSize().padding(horizontal = SpacingContent)) {
-                OnlineDeviceHeader(deviceId, scope, clipboard)
-                Spacer(Modifier.height(SpacingSm))
-                OnlineDocLists(viewModel, docs, requests, context, onOpenDoc, backStack)
+            DesktopMaxWidthContainer {
+                Column(Modifier.fillMaxSize().padding(horizontal = SpacingContent)) {
+                    OnlineDeviceHeader(deviceId, scope, clipboard)
+                    Spacer(Modifier.height(SpacingSm))
+                    OnlineDocLists(viewModel, docs, requests, context, onOpenDoc, backStack)
+                }
             }
         }
     }

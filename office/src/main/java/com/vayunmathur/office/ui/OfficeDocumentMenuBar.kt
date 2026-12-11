@@ -1,6 +1,5 @@
 package com.vayunmathur.office.ui
 
-import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
@@ -18,6 +17,7 @@ import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.DropdownMenu
 import com.vayunmathur.library.ui.DropdownMenuItem
 import com.vayunmathur.library.ui.DrawerState
+import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.IconDownload
 import com.vayunmathur.library.ui.IconSave
@@ -26,6 +26,7 @@ import com.vayunmathur.library.ui.IconShare
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
+import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.library.ui.odf.OdfDocument
 import com.vayunmathur.office.ui.extractHeadings
 import com.vayunmathur.office.platform.OfficeViewModel
@@ -202,14 +203,7 @@ private fun ShareFileItem(
             leadingIcon = { IconShare() },
             onClick = {
                 s.fileMenu = false
-                val send = Intent(Intent.ACTION_SEND).apply {
-                    // The provider's real type for this document; */* only when
-                    // the provider declines to name one.
-                    type = context.contentResolver.getType(uri) ?: "*/*"
-                    putExtra(Intent.EXTRA_STREAM, uri)
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                }
-                context.startActivity(Intent.createChooser(send, null))
+                ExternalIntents.shareFile(context, uri)
             },
         )
     }
@@ -235,9 +229,12 @@ private fun ViewMenu(
     Box {
         TextButton(onClick = { s.viewMenu = true }) { Text(stringResource(R.string.view)) }
         DropdownMenu(expanded = s.viewMenu, onDismissRequest = { s.viewMenu = false }) {
-            if (isTextDoc && (headings.isNotEmpty() || bookmarks.isNotEmpty())) DropdownMenuItem(
-                text = { Text(stringResource(R.string.outline)) },
-                onClick = { s.viewMenu = false; scope.launch { drawerState.open() } })
+            if (!isExpandedWidth() && isTextDoc && (headings.isNotEmpty() || bookmarks.isNotEmpty())) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.outline)) },
+                    onClick = { s.viewMenu = false; scope.launch { drawerState.open() } },
+                )
+            }
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.zoom_text)) },
                 onClick = { s.viewMenu = false; s.showFontControl = !s.showFontControl })

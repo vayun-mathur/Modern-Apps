@@ -217,8 +217,10 @@ internal object OoxmlDocx {
             val copy = list.toList(); list.clear(); copy
         } else emptyList()
 
-        if (acc.mathml != null && acc.spans.all { it.text.isBlank() } && newBlocks.isEmpty()) {
-            out.add(OdfContentBlock.Formula(acc.mathml!!)); return
+        val mathml = acc.mathml
+        if (mathml != null && acc.spans.all { it.text.isBlank() } && newBlocks.isEmpty()) {
+            out.add(OdfContentBlock.Formula(mathml))
+            return
         }
         if (acc.spans.isNotEmpty() || newBlocks.isEmpty()) out.add(OdfContentBlock.Paragraph(buildParagraph(
             acc.ppr,
@@ -284,9 +286,10 @@ internal object OoxmlDocx {
         val margins = layoutMargins(eff)
         val indents = layoutIndents(eff)
         // Absent w:lineRule defaults to "auto" per the spec (line is then in 240ths = multiples).
+        val line = eff.line
         val lineHeight =
-            if ((eff.lineRule == "auto" || eff.lineRule == null) && eff.line != null) {
-                eff.line!! / LINE_RULE_DIVISOR
+            if ((eff.lineRule == "auto" || eff.lineRule == null) && line != null) {
+                line / LINE_RULE_DIVISOR
             } else {
                 null
             }
@@ -310,9 +313,11 @@ internal object OoxmlDocx {
     private data class Quadruple(val first: Float, val second: Float, val third: Float, val fourth: Float)
 
     private fun layoutIndents(eff: PPr): Float {
+        val hanging = eff.indHanging
+        val firstLine = eff.indFirstLine
         return when {
-            eff.indHanging != null -> -OoxmlUnits.twipsToPx(eff.indHanging!!)
-            eff.indFirstLine != null -> OoxmlUnits.twipsToPx(eff.indFirstLine!!)
+            hanging != null -> -OoxmlUnits.twipsToPx(hanging)
+            firstLine != null -> OoxmlUnits.twipsToPx(firstLine)
             else -> 0f
         }
     }
@@ -332,9 +337,10 @@ internal object OoxmlDocx {
     /** Paragraph numbering from effective properties + numbering tables. */
     private fun paragraphNumbering(eff: PPr, ctx: DocxCtx): ParaNumbering {
         val numbering = ParaNumbering()
-        if (eff.numId != null && eff.numId != 0) {
+        val numId = eff.numId
+        if (numId != null && numId != 0) {
             val ilvl = eff.ilvl ?: 0
-            ctx.numbering.level(eff.numId!!, ilvl)?.let { lvl ->
+            ctx.numbering.level(numId, ilvl)?.let { lvl ->
                 numbering.isList = true
                 numbering.listLevel = ilvl
                 if (lvl.numFmt == "bullet") {
@@ -350,7 +356,7 @@ internal object OoxmlDocx {
                     }
                 }
                 // Assign a running 1/2/3 index: increment this level, reset any deeper levels.
-                val counters = ctx.listCounters.getOrPut(eff.numId!!) { HashMap() }
+                val counters = ctx.listCounters.getOrPut(numId) { HashMap() }
                 val next = (counters[ilvl] ?: (lvl.start - 1)) + 1
                 counters[ilvl] = next
                 counters.keys.filter { it > ilvl }.toList().forEach { counters.remove(it) }

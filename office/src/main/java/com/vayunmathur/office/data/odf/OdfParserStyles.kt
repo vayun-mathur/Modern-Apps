@@ -618,10 +618,12 @@ internal fun OdfParser.parseListStyles(xml: String): Map<String, ListStyleInfo> 
     while (eventType != XmlPullParser.END_DOCUMENT) {
         when (eventType) {
             XmlPullParser.START_TAG -> applyListStyleStart(parser, acc)
-            XmlPullParser.END_TAG ->
-                if ((parser.name == "list-style" || parser.name == "outline-style") && acc.currentName != null) {
-                map[acc.currentName!!] = ListStyleInfo(acc.levels.toMap())
-                acc.currentName = null
+            XmlPullParser.END_TAG -> {
+                val styleName = acc.currentName
+                if ((parser.name == "list-style" || parser.name == "outline-style") && styleName != null) {
+                    map[styleName] = ListStyleInfo(acc.levels.toMap())
+                    acc.currentName = null
+                }
             }
         }
         eventType = parser.next()

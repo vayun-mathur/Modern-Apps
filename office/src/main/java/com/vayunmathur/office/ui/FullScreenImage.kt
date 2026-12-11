@@ -32,9 +32,20 @@ import kotlinx.coroutines.withContext
 
 @Composable
 fun FullScreenImage(image: OdfImage, onCrop: (() -> Unit)? = null, onDismiss: () -> Unit) {
+    val closeLabel = stringResource(R.string.close_search)
+    val altText = listOfNotNull(image.altTitle, image.altDesc)
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+        .distinct()
+        .joinToString(" — ")
+        .ifEmpty { null }
     Box(
-        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.9f)).clickable { onDismiss() },
-        contentAlignment = Alignment.Center) {
+        Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.9f))
+            .clickable(onClickLabel = closeLabel) { onDismiss() },
+        contentAlignment = Alignment.Center,
+    ) {
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             val density = LocalDensity.current.density
             val reqWidthPx = if (maxWidth == Dp.Infinity) 1024 else (maxWidth.value * density).toInt().coerceAtLeast(1)
@@ -49,7 +60,7 @@ fun FullScreenImage(image: OdfImage, onCrop: (() -> Unit)? = null, onDismiss: ()
             bitmap?.let { decoded ->
                 Image(
                     bitmap = decoded.asImageBitmap(),
-                    contentDescription = null,
+                    contentDescription = altText,
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
                     contentScale = ContentScale.Fit)
             }

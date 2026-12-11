@@ -187,13 +187,14 @@ internal fun OdfChartView(chart: OdfChart, onClick: () -> Unit, modifier: Modifi
                     }
                 }
                 else -> { // BAR / AREA -> grouped bars
-                    val serCount = chart.series.size.coerceAtLeast(1)
+                    if (chart.series.isEmpty()) return@Canvas
+                    val serCount = chart.series.size
                     val groupW = plotW / catCount
                     val pad = groupW * 0.15f
                     val barW = (groupW - 2 * pad) / serCount
                     for (ci in 0 until catCount) {
                         val gx = leftPad + groupW * ci + pad
-                        for (si in 0 until serCount) {
+                        for (si in chart.series.indices) {
                             val v = chart.series[si].values.getOrNull(ci) ?: 0f
                             val yv = yFor(v)
                             val top = minOf(yv, baselineY)

@@ -10,7 +10,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -26,8 +26,8 @@ import com.vayunmathur.office.R
 
 @Composable
 fun InsertHyperlinkDialog(onInsert: (text: String, url: String) -> Unit, onDismiss: () -> Unit) {
-    var linkText by remember { mutableStateOf("") }
-    var linkUrl by remember { mutableStateOf("https://") }
+    var linkText by rememberSaveable { mutableStateOf("") }
+    var linkUrl by rememberSaveable { mutableStateOf("https://") }
     val valid = linkText.isNotBlank() && linkUrl.isNotBlank()
     fun submit() {
         val text = linkText.trim()

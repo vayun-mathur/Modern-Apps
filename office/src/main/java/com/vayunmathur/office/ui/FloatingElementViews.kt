@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.library.ui.IconCrop
@@ -191,20 +192,44 @@ fun FloatingElementLayer(
                             (c[2] + mdx).coerceAtLeast(20f),
                             (c[3] + mdy).coerceAtLeast(20f))
                     }
-                    // Delete (top end, above the box).
-                    Box(Modifier.align(Alignment.TopEnd).offset(x = 12.dp, y = (-24).dp).size(22.dp)
-                        .background(MaterialTheme.colorScheme.errorContainer, CircleShape)
-                        .border(1.dp, MaterialTheme.colorScheme.error, CircleShape)
-                        .clickable { onDelete(ei) }, contentAlignment = Alignment.Center) {
-                        IconDelete(tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(14.dp))
+                    // Delete (top end, above the box) — 48dp touch target around 24dp badge.
+                    Box(
+                        Modifier
+                            .align(Alignment.TopEnd)
+                            .offset(x = 24.dp, y = (-36).dp)
+                            .size(48.dp)
+                            .clickable(role = Role.Button) { onDelete(ei) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(
+                            Modifier
+                                .size(24.dp)
+                                .background(MaterialTheme.colorScheme.errorContainer, CircleShape)
+                                .border(1.dp, MaterialTheme.colorScheme.error, CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            IconDelete(tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(14.dp))
+                        }
                     }
-                    // Crop (top start, above the box) — only for image frames.
+                    // Crop (top start, above the box) — only for image frames; 48dp touch target.
                     if (element is OdfSlideElement.Frame && element.frame.image != null) {
-                        Box(Modifier.align(Alignment.TopStart).offset(x = (-12).dp, y = (-24).dp).size(22.dp)
-                            .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape)
-                            .border(1.dp, MaterialTheme.colorScheme.secondary, CircleShape)
-                            .clickable { onCropImage(ei) }, contentAlignment = Alignment.Center) {
-                            IconCrop(tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(14.dp))
+                        Box(
+                            Modifier
+                                .align(Alignment.TopStart)
+                                .offset(x = (-24).dp, y = (-36).dp)
+                                .size(48.dp)
+                                .clickable(role = Role.Button) { onCropImage(ei) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Box(
+                                Modifier
+                                    .size(24.dp)
+                                    .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape)
+                                    .border(1.dp, MaterialTheme.colorScheme.secondary, CircleShape),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                IconCrop(tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(14.dp))
+                            }
                         }
                     }
                 }

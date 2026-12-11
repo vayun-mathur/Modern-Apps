@@ -11,7 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -90,7 +90,7 @@ private fun CellCommentOverlay(
     activeCell: MutableState<Triple<Int, Int, Int>?>,
 ) {
     val (s, r, c) = activeCell.value?.takeIf { state.showCellComment && it.second >= 0 } ?: return
-    var text by remember(state.showCellComment, s, r, c) { mutableStateOf(viewModel.cellCommentText(s, r, c)) }
+    var text by rememberSaveable(state.showCellComment, s, r, c) { mutableStateOf(viewModel.cellCommentText(s, r, c)) }
     AlertDialog(
         onDismissRequest = { state.showCellComment = false },
         title = { Text(stringResource(R.string.cell_comment)) },
@@ -122,8 +122,8 @@ private fun CellResizeOverlay(
     activeCell: MutableState<Triple<Int, Int, Int>?>,
 ) {
     val (s, r, c) = activeCell.value?.takeIf { state.showCellResize && it.second >= 0 } ?: return
-    var w by remember(state.showCellResize, s, r, c) { mutableStateOf("") }
-    var h by remember(state.showCellResize, s, r, c) { mutableStateOf("") }
+    var w by rememberSaveable(state.showCellResize, s, r, c) { mutableStateOf("") }
+    var h by rememberSaveable(state.showCellResize, s, r, c) { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = { state.showCellResize = false },
         title = { Text(stringResource(R.string.row_column_size_1)) },

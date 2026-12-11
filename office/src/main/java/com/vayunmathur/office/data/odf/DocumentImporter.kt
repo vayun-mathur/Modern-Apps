@@ -82,8 +82,10 @@ object DocumentImporter {
     }
 
     private fun readBytes(context: Context, uri: Uri): ByteArray =
-        context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: ByteArray(0)
+        context.contentResolver.openInputStream(uri)?.use {
+            OoxmlPackage.readStreamBounded(it)
+        } ?: ByteArray(0)
 
     private fun readText(context: Context, uri: Uri): String =
-        context.contentResolver.openInputStream(uri)?.use { it.bufferedReader().readText() } ?: ""
+        readBytes(context, uri).toString(Charsets.UTF_8)
 }

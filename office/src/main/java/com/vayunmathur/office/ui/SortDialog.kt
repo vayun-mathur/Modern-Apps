@@ -10,7 +10,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,8 +28,8 @@ import com.vayunmathur.office.R
 @Composable
 fun SortDialog(maxCols: Int, onSort: (colIndex: Int, ascending: Boolean) -> Unit, onDismiss: () -> Unit) {
     val maxIdx = maxOf(0, maxCols - 1)
-    var col by remember(maxCols) { mutableStateOf("0") }
-    var ascending by remember(maxCols) { mutableStateOf(true) }
+    var col by rememberSaveable(maxCols) { mutableStateOf("0") }
+    var ascending by rememberSaveable(maxCols) { mutableStateOf(true) }
     fun submit() {
         val c = col.trim().toIntOrNull()?.coerceIn(0, maxIdx) ?: 0
         onSort(c, ascending)

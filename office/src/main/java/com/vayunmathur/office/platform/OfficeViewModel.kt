@@ -34,6 +34,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
+import com.vayunmathur.office.data.OfficePrefs
 import com.vayunmathur.office.domain.DocumentTreeCrdt
 import com.vayunmathur.office.sync.OfficeSync
 /** Local metadata for a document in the online folder (title/key stay client-side; never sent in the clear). */
@@ -224,19 +225,17 @@ class OfficeViewModel(application: Application) : AndroidViewModel(application) 
 
     // --- Settings ---
     fun loadSettings(context: Context) {
-        val prefs = context.getSharedPreferences("office_settings", Context.MODE_PRIVATE)
-        // Default on for new installs; a stored value (Settings toggle) always wins.
-        val autoSave = prefs.getBoolean("auto_save", true)
-        val interval = prefs.getInt("auto_save_interval", DEFAULT_AUTO_SAVE_SECONDS)
+        val autoSave = OfficePrefs.isAutoSaveEnabled(context)
+        val interval = OfficePrefs.autoSaveIntervalSeconds(context)
         setAutoSave(autoSave, interval)
-        val themeName = prefs.getString("document_theme_mode", DocumentThemeMode.UNCHANGED.name)
+        val themeName = OfficePrefs.rawDocumentThemeMode(context) ?: DocumentThemeMode.UNCHANGED.name
         val mode = DocumentThemeMode.parse(themeName)
-        val legacyDark = if (prefs.contains("document_dark_mode")) prefs.getBoolean(
-            "document_dark_mode",
-            false) else null
-        val resolved = if (legacyDark != null && !prefs.contains("document_theme_mode")) {
+        val legacyDark = OfficePrefs.legacyDocumentDarkMode(context)
+        val resolved = if (legacyDark != null && !OfficePrefs.hasDocumentThemeMode(context)) {
             if (legacyDark) DocumentThemeMode.FOLLOW_SYSTEM else DocumentThemeMode.UNCHANGED
-        } else mode
+        } else {
+            mode
+        }
         documentThemeModeMutable.value = resolved
         documentDarkModeMutable.value = resolved == DocumentThemeMode.FOLLOW_SYSTEM
     }
@@ -250,46 +249,28 @@ class OfficeViewModel(application: Application) : AndroidViewModel(application) 
         autoSave: Boolean,
         autoSaveInterval: Int,
         defaultFontSize: Float,
-        documentThemeMode: DocumentThemeMode) {
-        context.getSharedPreferences("office_settings", Context.MODE_PRIVATE).edit {
-            putBoolean("auto_save", autoSave)
-            putInt("auto_save_interval", autoSaveInterval)
-            putFloat("default_font_size", defaultFontSize)
-            putString("document_theme_mode", documentThemeMode.name)
-        }
+        documentThemeMode: DocumentThemeMode,
+    ) {
+        OfficePrefs.saveSettings(context, autoSave, autoSaveInterval, defaultFontSize, documentThemeMode.name)
         setAutoSave(autoSave, autoSaveInterval)
         documentThemeModeMutable.value = documentThemeMode
         documentDarkModeMutable.value = documentThemeMode == DocumentThemeMode.FOLLOW_SYSTEM
     }
 
-    fun getDocumentThemeMode(context: Context): DocumentThemeMode {
-        val prefs = context.getSharedPreferences("office_settings", Context.MODE_PRIVATE)
-        val name = prefs.getString("document_theme_mode", DocumentThemeMode.UNCHANGED.name)
-        return DocumentThemeMode.parse(name)
-    }
+    fun getDocumentThemeMode(context: Context): DocumentThemeMode =
+        DocumentThemeMode.parse(OfficePrefs.rawDocumentThemeMode(context))
 
     fun setDocumentThemeMode(context: Context, mode: DocumentThemeMode) {
         documentThemeModeMutable.value = mode
         documentDarkModeMutable.value = mode == DocumentThemeMode.FOLLOW_SYSTEM
-        context.getSharedPreferences(
-            "office_settings",
-            Context.MODE_PRIVATE).edit { putString("document_theme_mode", mode.name) }
+        OfficePrefs.saveDocumentThemeMode(context, mode.name)
     }
 
-    fun getDefaultFontSize(context: Context): Float {
-        return context.getSharedPreferences("office_settings", Context.MODE_PRIVATE)
-            .getFloat("default_font_size", DEFAULT_FONT_SIZE)
-    }
+    fun getDefaultFontSize(context: Context): Float = OfficePrefs.defaultFontSize(context)
 
-    fun getAutoSaveInterval(context: Context): Int {
-        return context.getSharedPreferences("office_settings", Context.MODE_PRIVATE)
-            .getInt("auto_save_interval", DEFAULT_AUTO_SAVE_SECONDS)
-    }
+    fun getAutoSaveInterval(context: Context): Int = OfficePrefs.autoSaveIntervalSeconds(context)
 
-    fun getAutoSaveEnabled(context: Context): Boolean {
-        return context.getSharedPreferences("office_settings", Context.MODE_PRIVATE)
-            .getBoolean("auto_save", true)
-    }
+    fun getAutoSaveEnabled(context: Context): Boolean = OfficePrefs.isAutoSaveEnabled(context)
 
     // --- Undo/Redo ---
     internal val undoStack = ArrayDeque<OdfDocument>(maxOf(1, MAX_UNDO))
@@ -372,12 +353,7 @@ class OfficeViewModel(application: Application) : AndroidViewModel(application) 
         val next = documentThemeModeMutable.value.toggled()
         documentThemeModeMutable.value = next
         documentDarkModeMutable.value = next == DocumentThemeMode.FOLLOW_SYSTEM
-        try {
-            val app = getApplication<Application>()
-            app.getSharedPreferences(
-                "office_settings",
-                Context.MODE_PRIVATE).edit { putString("document_theme_mode", next.name) }
-        } catch (_: Exception) {}
+        OfficePrefs.saveDocumentThemeMode(getApplication<Application>(), next.name)
     }
     fun toggleDocumentDarkModePersisted(context: Context) {
         setDocumentThemeMode(context, documentThemeModeMutable.value.toggled())

@@ -1,5 +1,7 @@
 package com.vayunmathur.office.data.odf
 
+import com.vayunmathur.library.log.Log
+import java.io.InputStream
 import org.xmlpull.v1.XmlPullParser
 import java.util.zip.ZipInputStream
 
@@ -107,10 +109,27 @@ internal class OoxmlPackage(
             "ico",
             "webp")
 
-        private const val MAX_ZIP_ENTRIES = 10_000
-        private const val MAX_ENTRY_BYTES = 50 * 1024 * 1024
-        private const val MAX_TOTAL_BYTES = 128 * 1024 * 1024
+        internal const val MAX_ZIP_ENTRIES = 10_000
+        internal const val MAX_ENTRY_BYTES = 50 * 1024 * 1024
+        internal const val MAX_TOTAL_BYTES = 128 * 1024 * 1024
         private const val READ_BUF_SIZE = 8192
+        private const val TAG = "OoxmlPackage"
+
+        internal fun readStreamBounded(input: InputStream, maxBytes: Int = MAX_TOTAL_BYTES): ByteArray {
+            val baos = java.io.ByteArrayOutputStream()
+            val buf = ByteArray(READ_BUF_SIZE)
+            var total = 0
+            while (true) {
+                val n = input.read(buf)
+                if (n < 0) break
+                total += n
+                if (total > maxBytes) {
+                    throw IllegalArgumentException("File exceeds maximum supported size")
+                }
+                baos.write(buf, 0, n)
+            }
+            return baos.toByteArray()
+        }
 
         internal fun isSafeZipEntryName(name: String): Boolean {
             if (name.isEmpty() || name.startsWith("/") || name.startsWith("\\")) return false
@@ -175,7 +194,9 @@ internal class OoxmlPackage(
                         e = zip.nextEntry
                     }
                 }
-            } catch (_: Exception) {}
+            } catch (expected: Exception) {
+                Log.dev(TAG, "failed reading OOXML package", expected)
+            }
             return OoxmlPackage(entries, media)
         }
 

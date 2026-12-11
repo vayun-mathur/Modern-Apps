@@ -115,7 +115,10 @@ private fun applyChartEnd(parser: XmlPullParser, acc: ChartAcc) {
             acc.curRow?.add(acc.cellText.toString().trim() to acc.cellValue)
             acc.inCell = false
         }
-        "table-row" -> if (acc.curRow != null) { acc.rows.add(acc.curRow!!); acc.curRow = null }
+        "table-row" -> acc.curRow?.let { row ->
+            acc.rows.add(row)
+            acc.curRow = null
+        }
     }
 }
 
@@ -231,13 +234,13 @@ private fun OdfParser.applyChartStyleLabels(parser: XmlPullParser, acc: ChartSty
 
 /** Apply one chart-style end tag. */
 private fun applyChartStyleEnd(parser: XmlPullParser, acc: ChartStyleAcc) {
+    val curName = acc.curName ?: return
     val isStyleEnd = parser.name == "style" &&
-        acc.curName != null &&
         acc.depthStack.isNotEmpty() &&
         parser.depth == acc.depthStack.last()
     if (!isStyleEnd) return
     acc.depthStack.removeLast()
-    acc.map[acc.curName!!] = acc.fill to acc.dataLabels
+    acc.map[curName] = acc.fill to acc.dataLabels
     acc.curName = null
 }
 

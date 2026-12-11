@@ -1,25 +1,25 @@
 package com.vayunmathur.office
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.core.content.IntentCompat
 import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.library.xr.ui.SpatialAppHost
-import com.vayunmathur.office.R
+import com.vayunmathur.office.intents.OfficeIntents
 import com.vayunmathur.office.platform.OfficeViewModel
 import com.vayunmathur.office.platform.requestToJoin
 import com.vayunmathur.office.ui.OfficeAppTheme
 
-import com.vayunmathur.office.data.odf.DocumentImporter
 /** Entry activity hosting Office home, join-link handling and document editing. */
 class MainActivity : MaActivity() {
     private val viewModel: OfficeViewModel by viewModels()
@@ -31,11 +31,18 @@ class MainActivity : MaActivity() {
         NetworkClient.init(this, TrustBundle.FIRST_PARTY)
         viewModel.loadSettings(this)
 
-        // office://join links request access to someone else's doc — handle them here and keep
-        // them out of the document-loading path (their scheme isn't content/file).
-        val joinLink = parseJoinLink(intent)
-        if (joinLink != null) handleJoinLink(joinLink)
-        intentDocumentUri = if (joinLink == null) extractDocumentUri(intent) else null
+        when (val incoming = OfficeIntents.parse(this, intent)) {
+            is OfficeIntents.Incoming.JoinLink -> {
+                handleJoinLink(incoming)
+                intentDocumentUri = null
+            }
+            is OfficeIntents.Incoming.OpenDocument -> {
+                intentDocumentUri = incoming.uri
+            }
+            OfficeIntents.Incoming.None -> {
+                intentDocumentUri = null
+            }
+        }
     }
 
     @Composable
@@ -58,14 +65,18 @@ class MainActivity : MaActivity() {
      * OpenableColumns.DISPLAY_NAME first to keep extension-based routing working for
      * files opened via intents (falling back to the last path segment).
      */
-    internal fun resolveDisplayName(context: android.content.Context, uri: Uri): String {
+    internal fun resolveDisplayName(context: Context, uri: Uri): String {
         if (uri.scheme == "content") {
             runCatching {
                 context.contentResolver.query(
-                    uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null,
+                    uri,
+                    arrayOf(OpenableColumns.DISPLAY_NAME),
+                    null,
+                    null,
+                    null,
                 )?.use { c ->
                     if (c.moveToFirst()) {
-                        val idx = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                        val idx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
                         if (idx >= 0) c.getString(idx)?.takeIf { it.isNotBlank() }?.let { return it }
                     }
                 }
@@ -89,7 +100,7 @@ class MainActivity : MaActivity() {
         "text/markdown",
         "text/plain",
         "text/xml",
-        "application/xml"
+        "application/xml",
     )
 
     /**
@@ -107,46 +118,24 @@ class MainActivity : MaActivity() {
         super.onNewIntent(intent)
         // singleTop: warm-start join links and viewed/shared document intents arrive here.
         setIntent(intent)
-        val joinLink = parseJoinLink(intent)
-        if (joinLink != null) {
-            handleJoinLink(joinLink)
-        } else {
-            val docUri = extractDocumentUri(intent)
-            if (docUri != null && (docUri.scheme == "content" || docUri.scheme == "file")) {
-                intentDocumentUri = docUri
+        when (val incoming = OfficeIntents.parse(this, intent)) {
+            is OfficeIntents.Incoming.JoinLink -> handleJoinLink(incoming)
+            is OfficeIntents.Incoming.OpenDocument -> {
+                intentDocumentUri = incoming.uri
                 intentDocumentSeq++
             }
+            OfficeIntents.Incoming.None -> Unit
         }
     }
 
-    /** Fires a sealed join request to the owner and confirms with a toast. */
-    private fun handleJoinLink(link: Pair<String, String>) {
-        val (docId, ownerId) = link
+    /** Fires a sealed join request to the owner and confirms via [AppMessages]. */
+    private fun handleJoinLink(link: OfficeIntents.Incoming.JoinLink) {
         AppMessages.show(getString(R.string.join_request_sending))
-        viewModel.requestToJoin(docId, ownerId) { ok ->
+        viewModel.requestToJoin(link.docId, link.ownerId) { ok ->
             AppMessages.show(
                 getString(if (ok) R.string.join_request_sent else R.string.join_request_failed),
                 duration = AppMessages.Duration.Long,
             )
         }
-    }
-
-    /** Parses `office://join/<docId>?owner=<ownerDeviceId>`; null for any other intent. */
-    private fun parseJoinLink(intent: Intent?): Pair<String, String>? {
-        val data = intent?.data ?: return null
-        if (data.scheme != "office" || data.host != "join") return null
-        val docId = data.lastPathSegment?.takeIf { it.isNotBlank() } ?: return null
-        val ownerId = data.getQueryParameter("owner")?.takeIf { it.isNotBlank() } ?: return null
-        return docId to ownerId
-    }
-
-    /**
-     * Resolves the document uri to open from an intent. VIEW/edit intents carry it
-     * in [Intent.getData]; SEND intents (files shared from other apps) carry it in
-     * [Intent.EXTRA_STREAM].
-     */
-    private fun extractDocumentUri(intent: Intent): Uri? = when (intent.action) {
-        Intent.ACTION_SEND -> IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
-        else -> intent.data
     }
 }

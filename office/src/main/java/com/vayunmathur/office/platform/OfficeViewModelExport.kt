@@ -8,6 +8,8 @@ import android.net.Uri
 import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.odf.EpubExporter
 import com.vayunmathur.library.ui.odf.HtmlOdfConverter
 import com.vayunmathur.library.ui.odf.LatexExporter
@@ -23,7 +25,9 @@ import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.library.util.DataStoreUtils
 import com.vayunmathur.office.R
 import com.vayunmathur.office.data.odf.OdfMath
+import com.vayunmathur.office.data.odf.OoxmlPackage
 import kotlin.io.encoding.Base64
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -206,4 +210,107 @@ private fun appendSlideElementsPlain(sb: StringBuilder, elements: List<OdfSlideE
             }
         }
     }
+}
+
+private const val EXPORT_LOG_TAG = "OfficeExport"
+
+/** Computes text export and writes it to [uri] on [Dispatchers.IO], surfacing failures via [AppMessages]. */
+internal fun OfficeViewModel.exportTextToUri(
+    context: Context,
+    uri: Uri,
+    produce: () -> String,
+) {
+    viewModelScope.launch(Dispatchers.IO) {
+        try {
+            val text = produce()
+            if (text.isEmpty()) return@launch
+            val stream = context.contentResolver.openOutputStream(uri, "wt")
+                ?: throw java.io.IOException("Cannot open $uri for writing")
+            stream.writer().use { it.write(text) }
+            withContext(Dispatchers.Main) {
+                AppMessages.show(context.getString(UiR.string.saved))
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (expected: Exception) {
+            Log.error(EXPORT_LOG_TAG, "export text failed for $uri", expected)
+            withContext(Dispatchers.Main) {
+                val msg = expected.message ?: expected.javaClass.simpleName
+                AppMessages.show(context.getString(R.string.save_failed, msg))
+            }
+        }
+    }
+}
+
+/** Computes binary export and writes it to [uri] on [Dispatchers.IO], surfacing failures via [AppMessages]. */
+internal fun OfficeViewModel.exportBytesToUri(
+    context: Context,
+    uri: Uri,
+    produce: () -> ByteArray,
+) {
+    viewModelScope.launch(Dispatchers.IO) {
+        try {
+            val bytes = produce()
+            if (bytes.isEmpty()) return@launch
+            val stream = context.contentResolver.openOutputStream(uri, "wt")
+                ?: throw java.io.IOException("Cannot open $uri for writing")
+            stream.use { it.write(bytes) }
+            withContext(Dispatchers.Main) {
+                AppMessages.show(context.getString(UiR.string.saved))
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (expected: Exception) {
+            Log.error(EXPORT_LOG_TAG, "export binary failed for $uri", expected)
+            withContext(Dispatchers.Main) {
+                val msg = expected.message ?: expected.javaClass.simpleName
+                AppMessages.show(context.getString(R.string.save_failed, msg))
+            }
+        }
+    }
+}
+
+/** Reads a user-picked image on [Dispatchers.IO] with a size bound and delivers it on [Dispatchers.Main]. */
+internal fun OfficeViewModel.readPickedImage(
+    context: Context,
+    uri: Uri,
+    onLoaded: (name: String, bytes: ByteArray) -> Unit,
+) {
+    viewModelScope.launch(Dispatchers.IO) {
+        try {
+            val bytes = context.contentResolver.openInputStream(uri)?.use {
+                OoxmlPackage.readStreamBounded(it, OoxmlPackage.MAX_ENTRY_BYTES)
+            } ?: throw java.io.IOException("Cannot read $uri")
+            val name = resolveImageDisplayName(context, uri)
+            withContext(Dispatchers.Main) { onLoaded(name, bytes) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (expected: Exception) {
+            Log.error(EXPORT_LOG_TAG, "image read failed for $uri", expected)
+            withContext(Dispatchers.Main) {
+                val msg = expected.message ?: expected.javaClass.simpleName
+                AppMessages.show(context.getString(R.string.save_failed, msg))
+            }
+        }
+    }
+}
+
+private fun resolveImageDisplayName(context: Context, uri: Uri): String {
+    if (uri.scheme == "content") {
+        runCatching {
+            context.contentResolver.query(
+                uri,
+                arrayOf(android.provider.OpenableColumns.DISPLAY_NAME),
+                null,
+                null,
+                null,
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val idx = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                    if (idx >= 0) cursor.getString(idx)?.takeIf { it.isNotBlank() }?.let { return it }
+                }
+            }
+        }
+    }
+    return uri.lastPathSegment?.substringAfterLast('/') ?: "image.png"
 }

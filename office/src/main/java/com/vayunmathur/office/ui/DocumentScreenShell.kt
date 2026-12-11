@@ -128,11 +128,12 @@ internal fun DocumentDrawerShell(
 ) {
     ModalNavigationDrawer(
         drawerState = drawerState,
-        gesturesEnabled = chrome.isTextDoc &&
+        gesturesEnabled = !isExpandedWidth() &&
+            chrome.isTextDoc &&
             (chrome.headings.isNotEmpty() || chrome.bookmarks.isNotEmpty()),
         drawerContent = {
             DrawerOutline(chrome, listState, drawerState, scope)
-        }
+        },
     ) {
         DocumentScaffoldShell(
             s = s,

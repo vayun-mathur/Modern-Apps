@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.ui.IconButton
@@ -89,16 +90,19 @@ internal fun OnlineInit(viewModel: OfficeViewModel) {
 @Composable
 internal fun OnlineDisabledScreen(onEnable: () -> Unit) {
     AppScaffold(topBar = {}) { pad ->
-        Column(
-            Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(SpacingScreen),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Spacer(Modifier.height(SpacingScreen))
-            Text(stringResource(R.string.online_sharing_is_off), style = MaterialTheme.typography.titleMedium)
-            Spacer(Modifier.height(SpacingScreen))
-            Button(
-                onClick = onEnable,
-                modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.enable_online_sharing_1)) }
+        DesktopMaxWidthContainer(Modifier.padding(pad)) {
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(SpacingScreen),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Spacer(Modifier.height(SpacingScreen))
+                Text(stringResource(R.string.online_sharing_is_off), style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(SpacingScreen))
+                Button(
+                    onClick = onEnable,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(stringResource(R.string.enable_online_sharing_1)) }
+            }
         }
     }
 }

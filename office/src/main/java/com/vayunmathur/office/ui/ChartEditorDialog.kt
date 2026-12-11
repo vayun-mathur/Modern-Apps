@@ -12,7 +12,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,12 +31,12 @@ import com.vayunmathur.office.R
 
 @Composable
 fun ChartEditorDialog(initial: OdfChart?, onConfirm: (OdfChart) -> Unit, onDismiss: () -> Unit) {
-    var type by remember(initial) { mutableStateOf(initial?.type ?: ChartType.BAR) }
-    var categories by remember(initial) { mutableStateOf((initial?.categories ?: listOf(
+    var type by rememberSaveable(initial) { mutableStateOf(initial?.type ?: ChartType.BAR) }
+    var categories by rememberSaveable(initial) { mutableStateOf((initial?.categories ?: listOf(
         "Category 1",
         "Category 2",
         "Category 3")).joinToString(", ")) }
-    var seriesText by remember(initial) {
+    var seriesText by rememberSaveable(initial) {
         mutableStateOf(
             (initial?.series ?: listOf(OdfChartSeries("Series 1", listOf(3f, 5f, 2f))))
                 .joinToString("\n") { s -> s.name + ": " + s.values.joinToString(", ") { formatAxis(it) } }

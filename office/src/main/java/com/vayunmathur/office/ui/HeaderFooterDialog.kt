@@ -9,7 +9,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -28,8 +28,8 @@ fun HeaderFooterDialog(
     onSave: (header: String, footer: String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var header by remember(initialHeader) { mutableStateOf(initialHeader) }
-    var footer by remember(initialFooter) { mutableStateOf(initialFooter) }
+    var header by rememberSaveable(initialHeader) { mutableStateOf(initialHeader) }
+    var footer by rememberSaveable(initialFooter) { mutableStateOf(initialFooter) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.header_footer_1)) },

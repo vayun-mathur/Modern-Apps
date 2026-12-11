@@ -13,54 +13,91 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import com.vayunmathur.library.ui.R as UiR
-import com.vayunmathur.library.ui.AlertDialog
-import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.vayunmathur.library.ui.AlertDialog
+import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.R as UiR
+import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.TextButton
+
+private data class ColorSwatch(val value: Long?, val label: String)
+
+private val ColorSwatches = listOf(
+    ColorSwatch(null, "Default / None"),
+    ColorSwatch(0xFF000000L, "Black"),
+    ColorSwatch(0xFFFFFFFFL, "White"),
+    ColorSwatch(0xFFFF0000L, "Red"),
+    ColorSwatch(0xFF00FF00L, "Lime"),
+    ColorSwatch(0xFF0000FFL, "Blue"),
+    ColorSwatch(0xFFFFFF00L, "Yellow"),
+    ColorSwatch(0xFFFF00FFL, "Magenta"),
+    ColorSwatch(0xFF00FFFFL, "Cyan"),
+    ColorSwatch(0xFF800000L, "Maroon"),
+    ColorSwatch(0xFF008000L, "Green"),
+    ColorSwatch(0xFF000080L, "Navy"),
+    ColorSwatch(0xFF808000L, "Olive"),
+    ColorSwatch(0xFF800080L, "Purple"),
+    ColorSwatch(0xFF008080L, "Teal"),
+    ColorSwatch(0xFF808080L, "Gray"),
+    ColorSwatch(0xFFC0C0C0L, "Silver"),
+    ColorSwatch(0xFFFF6600L, "Orange"),
+    ColorSwatch(0xFF6633CCL, "Violet"),
+    ColorSwatch(0xFF336699L, "Steel blue"),
+    ColorSwatch(0xFF993366L, "Plum"),
+    ColorSwatch(0xFF333300L, "Dark olive"),
+    ColorSwatch(0xFF003300L, "Dark green"),
+    ColorSwatch(0xFF003366L, "Dark blue"),
+    ColorSwatch(0xFF660066L, "Dark purple"),
+    ColorSwatch(0xFF333333L, "Charcoal"),
+)
 
 @Composable
 fun ColorPickerDialog(title: String, onColorSelected: (Long?) -> Unit, onDismiss: () -> Unit) {
-    val colors = listOf(
-        null, 0xFF000000L, 0xFFFFFFFF, 0xFFFF0000L, 0xFF00FF00L, 0xFF0000FFL,
-        0xFFFFFF00L, 0xFFFF00FFL, 0xFF00FFFFL, 0xFF800000L, 0xFF008000L, 0xFF000080L,
-        0xFF808000L, 0xFF800080L, 0xFF008080L, 0xFF808080L, 0xFFC0C0C0L,
-        0xFFFF6600L, 0xFF6633CCL, 0xFF336699L, 0xFF993366L, 0xFF333300L,
-        0xFF003300L, 0xFF003366L, 0xFF660066L, 0xFF333333L
-    )
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                for (row in colors.chunked(6)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        for (c in row) {
-                            val bgColor = c?.let { Color(it.toInt()) } ?: Color.Transparent
+                for (row in ColorSwatches.chunked(5)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        for (swatch in row) {
+                            val bgColor = swatch.value?.let { Color(it.toInt()) } ?: Color.Transparent
                             Box(
                                 modifier = Modifier
-                                    .size(36.dp)
-                                    .background(bgColor, CircleShape)
-                                    .border(1.dp, Color.Gray, CircleShape)
-                                    .clickable { onColorSelected(c); onDismiss() }
+                                    .size(48.dp)
+                                    .semantics(mergeDescendants = true) { contentDescription = swatch.label }
+                                    .clickable(role = Role.Button, onClickLabel = swatch.label) {
+                                        onColorSelected(swatch.value)
+                                        onDismiss()
+                                    },
+                                contentAlignment = Alignment.Center,
                             ) {
-                                if (c == null) Text(
-                                    "∅",
-                                    Modifier.align(Alignment.Center),
-                                    style = MaterialTheme.typography.labelSmall)
+                                Box(
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .background(bgColor, CircleShape)
+                                        .border(1.dp, Color.Gray, CircleShape),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    if (swatch.value == null) {
+                                        Text("∅", style = MaterialTheme.typography.labelSmall)
+                                    }
+                                }
                             }
                         }
                     }
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(2.dp))
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) } },
     )
 }

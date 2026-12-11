@@ -1,6 +1,7 @@
 package com.vayunmathur.office.data.odf
 
 import android.util.Base64
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.odf.OdfImage
 import com.vayunmathur.library.ui.odf.OdfSpan
 import org.xmlpull.v1.XmlPullParser
@@ -17,8 +18,8 @@ internal fun OdfParser.applyInlineImage(
     val href = getAttr(parser, "href")
     val w = acc.pendingFrameW
     val h = acc.pendingFrameH
-    if (href != null && images.containsKey(href)) {
-        val bytes = images[href]!!
+    val bytes = href?.let { images[it] }
+    if (href != null && bytes != null) {
         imagesOut?.add(packagedImage(bytes, href, w, h, acc))
         skipElement(parser)
     } else {
@@ -77,7 +78,9 @@ private fun OdfParser.readInlineImageData(
                         cropLeftPct = clip[0], cropTopPct = clip[1],
                         cropRightPct = clip[2], cropBottomPct = clip[3])
                     imagesOut?.add(img)
-                } catch (_: Exception) {}
+                } catch (expected: Exception) {
+                    Log.dev("OdfParserInlineMedia", "skipping malformed inline image", expected)
+                }
             }
         }
         imgEvent = parser.next()

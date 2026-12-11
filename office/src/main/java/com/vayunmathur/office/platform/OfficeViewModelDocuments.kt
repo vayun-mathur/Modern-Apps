@@ -31,34 +31,22 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 
+import com.vayunmathur.office.data.OfficePrefs
 import com.vayunmathur.office.sync.OfficeSync
+
 fun OfficeViewModel.addToRecent(context: Context, uri: Uri, name: String) {
-    val prefs = context.getSharedPreferences("office_recent", Context.MODE_PRIVATE)
-    val existing = getRecentFiles(context).toMutableList()
+    val existing = OfficePrefs.getRecentFiles(context).toMutableList()
     existing.removeAll { it.first == uri.toString() }
     existing.add(0, Pair(uri.toString(), name))
     if (existing.size > MAX_RECENT) existing.subList(MAX_RECENT, existing.size).clear()
-    prefs.edit {
-        putInt("count", existing.size)
-        existing.forEachIndexed { i, (u, n) ->
-            putString("uri_$i", u)
-            putString("name_$i", n)
-        }
-    }
+    OfficePrefs.saveRecentFiles(context, existing)
 }
 
-fun OfficeViewModel.getRecentFiles(context: Context): List<Pair<String, String>> {
-    val prefs = context.getSharedPreferences("office_recent", Context.MODE_PRIVATE)
-    val count = prefs.getInt("count", 0)
-    return (0 until count).mapNotNull { i ->
-        val uri = prefs.getString("uri_$i", null) ?: return@mapNotNull null
-        val name = prefs.getString("name_$i", null) ?: return@mapNotNull null
-        Pair(uri, name)
-    }
-}
+fun OfficeViewModel.getRecentFiles(context: Context): List<Pair<String, String>> =
+    OfficePrefs.getRecentFiles(context)
 
 fun OfficeViewModel.clearRecentFiles(context: Context) {
-    context.getSharedPreferences("office_recent", Context.MODE_PRIVATE).edit { clear() }
+    OfficePrefs.clearRecentFiles(context)
 }
 
 fun OfficeViewModel.loadDocument(
@@ -114,7 +102,21 @@ internal fun OfficeViewModel.persistToAppStorage(uri: Uri, fileName: String): Ur
     val safe = fileName.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "document" }
     val dest = java.io.File(dir, "${System.currentTimeMillis()}_$safe")
     ctx.contentResolver.openInputStream(uri)?.use { input ->
-        dest.outputStream().use { output -> input.copyTo(output) }
+        val maxBytes = com.vayunmathur.office.data.odf.OoxmlPackage.MAX_TOTAL_BYTES.toLong()
+        dest.outputStream().use { output ->
+            val buf = ByteArray(8192)
+            var total = 0L
+            while (true) {
+                val n = input.read(buf)
+                if (n < 0) break
+                total += n
+                if (total > maxBytes) {
+                    dest.delete()
+                    throw IllegalArgumentException("File exceeds maximum supported size")
+                }
+                output.write(buf, 0, n)
+            }
+        }
     } ?: throw java.io.IOException("Cannot read $uri")
     return Uri.fromFile(dest)
 }

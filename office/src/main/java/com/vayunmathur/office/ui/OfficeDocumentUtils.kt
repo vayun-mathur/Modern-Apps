@@ -16,7 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -44,11 +44,11 @@ import com.vayunmathur.office.platform.save
 import com.vayunmathur.office.R
 @Composable
 internal fun MetadataDialog(metadata: OdfMetadata, onSave: (OdfMetadata) -> Unit, onDismiss: () -> Unit) {
-    var title by remember(metadata) { mutableStateOf(metadata.title ?: "") }
-    var author by remember(metadata) { mutableStateOf(metadata.author ?: "") }
-    var subject by remember(metadata) { mutableStateOf(metadata.subject ?: "") }
-    var description by remember(metadata) { mutableStateOf(metadata.description ?: "") }
-    var keywords by remember(metadata) { mutableStateOf(metadata.keywords.joinToString(", ")) }
+    var title by rememberSaveable(metadata.title) { mutableStateOf(metadata.title ?: "") }
+    var author by rememberSaveable(metadata.author) { mutableStateOf(metadata.author ?: "") }
+    var subject by rememberSaveable(metadata.subject) { mutableStateOf(metadata.subject ?: "") }
+    var description by rememberSaveable(metadata.description) { mutableStateOf(metadata.description ?: "") }
+    var keywords by rememberSaveable(metadata.keywords) { mutableStateOf(metadata.keywords.joinToString(", ")) }
     AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.document_info)) },
         text = {
             androidx.compose.foundation.layout.Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -167,8 +167,9 @@ internal fun printDocument(activity: ComponentActivity, document: OdfDocument) {
     val printManager = activity.getSystemService(android.content.Context.PRINT_SERVICE) as? PrintManager ?: return
     val html = documentToHtml(document)
     val webView = WebView(activity)
-    // Android 18 (target 38) flips the default to false; the print WebView renders inline HTML only, never content://.
+    // Android 18 (target 38) flips the default to false; the print WebView renders inline HTML only, never content:// or file://.
     webView.settings.allowContentAccess = false
+    webView.settings.allowFileAccess = false
     webView.webViewClient = object : WebViewClient() {
         override fun onPageFinished(view: WebView?, url: String?) {
             @Suppress("DEPRECATION")
@@ -182,17 +183,23 @@ internal fun printDocument(activity: ComponentActivity, document: OdfDocument) {
     webView.loadDataWithBaseURL(null, html, "text/HTML", "UTF-8", null)
 }
 
+private fun escapeHtmlAttr(text: String): String = text
+    .replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    .replace("\"", "&quot;").replace("'", "&#39;")
+
+private fun isSafePrintHref(href: String): Boolean {
+    val l = href.trim().lowercase()
+    return l.startsWith("http://") || l.startsWith("https://") || l.startsWith("mailto:") || l.startsWith("tel:")
+}
+
 private fun StringBuilder.appendEscaped(text: String) {
     append(text.replace("&", "&amp;").replace("<", "&lt;"))
 }
 
 private fun headingTag(style: ParagraphStyle): String = when (style) {
-    ParagraphStyle.HEADING1 -> "h1"
-    ParagraphStyle.HEADING2 -> "h2"
-    ParagraphStyle.HEADING3 -> "h3"
-    ParagraphStyle.HEADING4 -> "h4"
-    ParagraphStyle.LIST_ITEM -> "li"
-    else -> "p"
+    ParagraphStyle.HEADING1 -> "h1"; ParagraphStyle.HEADING2 -> "h2"
+    ParagraphStyle.HEADING3 -> "h3"; ParagraphStyle.HEADING4 -> "h4"
+    ParagraphStyle.LIST_ITEM -> "li"; else -> "p"
 }
 
 private fun StringBuilder.appendSpanHtml(span: OdfSpan) {
@@ -201,28 +208,21 @@ private fun StringBuilder.appendSpanHtml(span: OdfSpan) {
     if (span.italic) s = "<i>$s</i>"
     if (span.underline) s = "<u>$s</u>"
     if (span.strikethrough) s = "<s>$s</s>"
-    if (span.href != null) s = """<a href="${span.href}">$s</a>"""
+    val href = span.href
+    if (href != null && isSafePrintHref(href)) s = """<a href="${escapeHtmlAttr(href)}">$s</a>"""
     append(s)
 }
 
 private fun StringBuilder.appendParagraphs(paragraphs: List<OdfParagraph>) {
-    for (p in paragraphs) {
-        append("<p>")
-        for (s in p.spans) appendEscaped(s.text)
-        append("</p>")
-    }
+    for (p in paragraphs) { append("<p>"); for (s in p.spans) appendEscaped(s.text); append("</p>") }
 }
 
 /** One spreadsheet cell as an HTML td. */
 private fun StringBuilder.appendSheetCell(cell: OdfCell) {
     if (cell.isCovered) return
     append("<td")
-    if (cell.spannedColumns > 1) {
-        append(""" colspan="${cell.spannedColumns}"""")
-    }
-    append(">")
-    appendEscaped(cell.text)
-    append("</td>")
+    if (cell.spannedColumns > 1) append(""" colspan="${cell.spannedColumns}"""")
+    append(">"); appendEscaped(cell.text); append("</td>")
 }
 
 /** One ODF table as an HTML table. */

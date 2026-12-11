@@ -18,6 +18,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
@@ -43,38 +44,50 @@ fun HomeScreen(
     onNewPresentation: () -> Unit = {},
 ) {
     AppScaffold(title = stringResource(R.string.app_name)) { pad ->
-        Column(
-            Modifier.fillMaxSize().padding(pad).background(MaterialTheme.colorScheme.background)
-                .verticalScroll(rememberScrollState())
-                .padding(homeScreenPadding),
-            horizontalAlignment = Alignment.CenterHorizontally) {
-            Spacer(Modifier.height(homeScreenPadding))
-            Text(
-                stringResource(R.string.open_document_format_viewer_editor),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(homeSectionGap))
+        DesktopMaxWidthContainer(
+            Modifier.padding(pad).background(MaterialTheme.colorScheme.background),
+        ) {
+            Column(
+                Modifier.fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(homeScreenPadding),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Spacer(Modifier.height(homeScreenPadding))
+                Text(
+                    stringResource(R.string.open_document_format_viewer_editor),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(homeSectionGap))
 
-            Button(
-                onClick = onOpenDocument,
-                modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.open_document)) }
-            Spacer(Modifier.height(homeTinyGap))
-            Text(stringResource(R.string.opens_odf_word_excel_powerpoint_csv_tsv),
-                style =
-                    MaterialTheme.typography.bodySmall, color =
-                        MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-            Spacer(Modifier.height(homeItemGap))
+                Button(
+                    onClick = onOpenDocument,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(stringResource(R.string.open_document)) }
+                Spacer(Modifier.height(homeTinyGap))
+                Text(
+                    stringResource(R.string.opens_odf_word_excel_powerpoint_csv_tsv),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(homeItemGap))
 
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(homeSmallGap)) {
-                OutlinedButton(
-                    onClick = onNewTextDocument,
-                    modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.new_doc)) }
-                OutlinedButton(
-                    onClick = onNewSpreadsheet,
-                    modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.new_sheet)) }
-                OutlinedButton(
-                    onClick = onNewPresentation,
-                    modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.new_slides)) }
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(homeSmallGap)) {
+                    OutlinedButton(
+                        onClick = onNewTextDocument,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text(stringResource(R.string.new_doc)) }
+                    OutlinedButton(
+                        onClick = onNewSpreadsheet,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text(stringResource(R.string.new_sheet)) }
+                    OutlinedButton(
+                        onClick = onNewPresentation,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text(stringResource(R.string.new_slides)) }
+                }
             }
         }
     }

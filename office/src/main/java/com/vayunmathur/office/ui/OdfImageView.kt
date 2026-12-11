@@ -32,6 +32,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -122,6 +124,12 @@ fun OdfImageView(image: OdfImage, modifier: Modifier = Modifier) {
             }
         }
         val bitmap = (decoded as? SampledDecode.Done)?.bitmap
+        val altText = listOfNotNull(image.altTitle, image.altDesc)
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+            .joinToString(" — ")
+            .ifEmpty { null }
         if (bitmap != null) {
             val rot = Modifier.rotateForDisplay(image.rotationDegrees)
             val imgAlpha = image.alphaValue()
@@ -142,7 +150,12 @@ fun OdfImageView(image: OdfImage, modifier: Modifier = Modifier) {
                 val sized = if (image.width > 0f && image.height > 0f)
                     Modifier.width((image.width * (160f / 96f)).coerceAtMost(700f).dp).aspectRatio(aspect)
                 else Modifier.fillMaxWidth().aspectRatio(aspect.coerceIn(0.3f, 4f))
-                Canvas(sized.then(rot).padding(vertical = 4.dp)) {
+                Canvas(
+                    sized
+                        .then(rot)
+                        .then(if (altText != null) Modifier.semantics { contentDescription = altText } else Modifier)
+                        .padding(vertical = 4.dp),
+                ) {
                     drawImage(
                         image = img,
                         srcOffset = IntOffset(srcX, srcY),
@@ -158,14 +171,14 @@ fun OdfImageView(image: OdfImage, modifier: Modifier = Modifier) {
                 val widthDp = (image.width * (160f / 96f)).coerceAtMost(700f)
                 val aspect = (image.width / image.height).coerceIn(0.1f, 10f)
                 Image(
-                    bitmap = bitmap.asImageBitmap(), contentDescription = null,
+                    bitmap = bitmap.asImageBitmap(), contentDescription = altText,
                     modifier = Modifier.width(widthDp.dp).aspectRatio(aspect).then(rot).padding(vertical = 4.dp),
                     contentScale = ContentScale.Fit, alpha = imgAlpha, colorFilter = imgFilter
                 )
             } else {
                 val aspect = if (bitmap.height > 0) bitmap.width.toFloat() / bitmap.height.toFloat() else 1.5f
                 Image(
-                    bitmap = bitmap.asImageBitmap(), contentDescription = null,
+                    bitmap = bitmap.asImageBitmap(), contentDescription = altText,
                     modifier = Modifier.fillMaxWidth().aspectRatio(aspect.coerceIn(
                         0.3f,
                         4f)).then(rot).padding(vertical = 4.dp),

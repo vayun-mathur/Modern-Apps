@@ -31,13 +31,17 @@ import com.vayunmathur.office.platform.save
 internal fun writeDocumentBytesAtomically(context: Context, targetUri: Uri, bytes: ByteArray) {
     val targetPath = targetUri.path?.takeIf { targetUri.scheme == "file" }
     if (targetPath == null) {
-        context.contentResolver.openOutputStream(targetUri, "wt")?.use { it.write(bytes) }
+        val stream = context.contentResolver.openOutputStream(targetUri, "wt")
             ?: throw IOException("Cannot open $targetUri for writing")
+        stream.use { it.write(bytes) }
         return
     }
     val targetFile = File(targetPath)
-    val dir = targetFile.parentFile
-        ?: throw IOException("No parent directory for $targetUri")
+    val dir = targetFile.parentFile ?: throw IOException("No parent directory for $targetUri")
+    writeFileAtomically(targetFile, dir, bytes)
+}
+
+private fun writeFileAtomically(targetFile: File, dir: File, bytes: ByteArray) {
     val tmpFile = File(dir, targetFile.name + ".tmp")
     try {
         FileOutputStream(tmpFile).use { out ->
@@ -61,11 +65,14 @@ internal fun writeDocumentBytesAtomically(context: Context, targetUri: Uri, byte
 /** Singleton holding odf writer state and operations. */
 object OdfWriter {
 
-    /** Copies one zip entry verbatim from [zipIn] to [zipOut]. */
-    private fun copyEntry(zipIn: ZipInputStream, zipOut: ZipOutputStream, name: String) {
+    /** Copies one zip entry verbatim from [zipIn] to [zipOut], bounded against zip bombs. */
+    private fun copyEntry(zipIn: ZipInputStream, zipOut: ZipOutputStream, name: String, remainingTotal: Int): Int {
+        val data = OoxmlPackage.readZipEntryBounded(zipIn, OoxmlPackage.MAX_ENTRY_BYTES, remainingTotal)
+            ?: return 0
         zipOut.putNextEntry(ZipEntry(name))
-        zipIn.copyTo(zipOut)
+        zipOut.write(data)
         zipOut.closeEntry()
+        return data.size
     }
 
     fun save(context: Context, sourceUri: Uri?, document: OdfDocument, targetUri: Uri) {
@@ -123,15 +130,24 @@ object OdfWriter {
         if (source != null) {
             source.use { input ->
                 ZipInputStream(input).use { zipIn ->
+                    var entryCount = 0
+                    val totalCopied = intArrayOf(0)
                     var entry = zipIn.nextEntry
-                    while (entry != null) {
-                        copySourceEntry(zipIn, zipOut, entry, document, save)
+                    while (entry != null &&
+                        entryCount < OoxmlPackage.MAX_ZIP_ENTRIES &&
+                        totalCopied[0] < OoxmlPackage.MAX_TOTAL_BYTES
+                    ) {
+                        entryCount++
+                        copySourceEntry(zipIn, zipOut, entry, document, save, totalCopied)
                         entry = zipIn.nextEntry
                     }
                 }
             }
         }
     }
+
+    private fun shouldSkipSourceEntry(name: String, save: SaveAcc): Boolean =
+        name in save.written || name == "META-INF/manifest.xml" || name in save.regenerated
 
     /** Copy one source entry (regenerating managed parts). */
     private fun copySourceEntry(
@@ -140,11 +156,11 @@ object OdfWriter {
         entry: java.util.zip.ZipEntry,
         document: OdfDocument,
         save: SaveAcc,
+        totalCopied: IntArray,
     ) {
         val name = entry.name
-        if (name in save.written || name == "META-INF/manifest.xml" || name in save.regenerated ||
-            !OoxmlPackage.isSafeZipEntryName(name)
-        ) return
+        if (shouldSkipSourceEntry(name, save) || !OoxmlPackage.isSafeZipEntryName(name)) return
+        val remaining = OoxmlPackage.MAX_TOTAL_BYTES - totalCopied[0]
         when {
             name == "content.xml" -> {
                 writeEntry(
@@ -166,19 +182,22 @@ object OdfWriter {
                     "settings.xml",
                     save.settingsXml.toByteArray(Charsets.UTF_8)); save.written.add(name)
             } else {
-                copyEntry(zipIn, zipOut, name)
+                totalCopied[0] += copyEntry(zipIn, zipOut, name, remaining)
                 save.written.add(name)
             }
             // Patch page geometry into the copied styles.xml so Page Setup edits persist.
             // (Priority 7)
             name == "styles.xml" -> {
                 val ps = (document as? OdfDocument.TextDocument)?.pageSetup
-                val original = zipIn.readBytes().toString(Charsets.UTF_8)
+                val raw = OoxmlPackage.readZipEntryBounded(zipIn, OoxmlPackage.MAX_ENTRY_BYTES, remaining)
+                    ?: ByteArray(0)
+                totalCopied[0] += raw.size
+                val original = raw.toString(Charsets.UTF_8)
                 val out = if (ps != null) patchStylesXml(original, ps) else original
                 writeEntry(zipOut, "styles.xml", out.toByteArray(Charsets.UTF_8)); save.written.add(name)
             }
             !entry.isDirectory -> {
-                copyEntry(zipIn, zipOut, name)
+                totalCopied[0] += copyEntry(zipIn, zipOut, name, remaining)
                 save.written.add(name)
             }
         }

@@ -1,11 +1,11 @@
 package com.vayunmathur.office.ui
 
-import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.library.ui.DropdownMenu
 import com.vayunmathur.library.ui.DropdownMenuItem
+import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.odf.OdfDocument
 import com.vayunmathur.office.platform.OfficeViewModel
@@ -53,11 +53,7 @@ private fun ExportDropdown(
                     s.exportMenu = false
                     val t = viewModel.exportAsPlainText()
                     if (t.isNotEmpty()) {
-                        val send = Intent(Intent.ACTION_SEND).apply {
-                            type = "text/plain"
-                            putExtra(Intent.EXTRA_TEXT, t)
-                        }
-                        context.startActivity(Intent.createChooser(send, null))
+                        ExternalIntents.shareText(context, t)
                     }
                 },
             )

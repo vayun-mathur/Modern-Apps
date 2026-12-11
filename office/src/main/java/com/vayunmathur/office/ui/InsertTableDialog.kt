@@ -10,7 +10,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -26,8 +26,8 @@ import com.vayunmathur.office.R
 
 @Composable
 fun InsertTableDialog(onInsert: (rows: Int, cols: Int) -> Unit, onDismiss: () -> Unit) {
-    var rows by remember { mutableStateOf("3") }
-    var cols by remember { mutableStateOf("3") }
+    var rows by rememberSaveable { mutableStateOf("3") }
+    var cols by rememberSaveable { mutableStateOf("3") }
     fun submit() {
         val r = rows.trim().toIntOrNull()?.coerceIn(1, 50) ?: 3
         val c = cols.trim().toIntOrNull()?.coerceIn(1, 26) ?: 3

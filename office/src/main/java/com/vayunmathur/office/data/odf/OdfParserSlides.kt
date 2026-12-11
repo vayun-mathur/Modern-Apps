@@ -1,6 +1,7 @@
 package com.vayunmathur.office.data.odf
 
 import android.util.Base64
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.odf.OdfChart
 import com.vayunmathur.library.ui.odf.OdfDocument
 import com.vayunmathur.library.ui.odf.OdfFrame
@@ -185,30 +186,25 @@ internal fun OdfParser.parseSingleFrame(
         }
         eventType = parser.next()
     }
-    if (frame.image != null) {
-        // Prefer the legacy inline percent clip; otherwise resolve absolute lengths from the graphic style. (A7)
-        val frac = clip ?: parseClipLengths(resolved.clip, frame.image!!.naturalWidthPx, frame.image!!.naturalHeightPx)
-        if (frac != null) frame.image = frame.image!!.copy(
-            cropLeftPct = frac[CROP_LEFT],
-            cropTopPct = frac[CROP_TOP],
-            cropRightPct = frac[CROP_RIGHT],
-            cropBottomPct = frac[CROP_BOTTOM])
+    frame.image?.let { img ->
+        val frac = clip ?: parseClipLengths(resolved.clip, img.naturalWidthPx, img.naturalHeightPx)
+        var updated = if (frac != null) {
+            img.copy(
+                cropLeftPct = frac[CROP_LEFT], cropTopPct = frac[CROP_TOP],
+                cropRightPct = frac[CROP_RIGHT], cropBottomPct = frac[CROP_BOTTOM],
+            )
+        } else img
         if (frame.altTitle != null || frame.altDesc != null) {
-            frame.image = frame.image!!.copy(altTitle = frame.altTitle, altDesc = frame.altDesc)
+            updated = updated.copy(altTitle = frame.altTitle, altDesc = frame.altDesc)
         }
+        frame.image = updated
     }
     return OdfFrame(
-        x,
-        y,
-        w,
-        h,
-        frame.paragraphs,
-        frame.image,
-        chart = frame.chart,
-        fillColor = resolved.drawFillColor,
-        strokeColor = resolved.drawStrokeColor,
-        strokeWidth = resolved.drawStrokeWidth,
-        fillGradient = resolved.fillGradientName?.let { gradientDefs[it] })
+        x, y, w, h, frame.paragraphs, frame.image,
+        chart = frame.chart, fillColor = resolved.drawFillColor,
+        strokeColor = resolved.drawStrokeColor, strokeWidth = resolved.drawStrokeWidth,
+        fillGradient = resolved.fillGradientName?.let { gradientDefs[it] },
+    )
 }
 
 /** Frame accumulation state. */
@@ -294,8 +290,8 @@ private fun OdfParser.readFrameImage(
 ) {
     val resolved = resolveStyle(getAttr(parser, "style-name"), styles)
     val href = getAttr(parser, "href")
-    if (href != null && images.containsKey(href)) {
-        val bytes = images[href]!!
+    val bytes = href?.let { images[it] }
+    if (href != null && bytes != null) {
         val (nw, nh) = decodeNaturalSize(bytes)
         frame.image = OdfImage(
             path = href,
@@ -340,7 +336,9 @@ private fun OdfParser.readInlineImageData(
                         naturalHeightPx = nh,
                         opacityPercent = resolved.imageOpacity ?: FULL_OPACITY,
                         colorMode = resolved.imageColorMode)
-                } catch (_: Exception) { }
+                } catch (expected: Exception) {
+                    Log.dev("OdfParserSlides", "skipping malformed inline slide image", expected)
+                }
             }
         }
         imgEvent = parser.next()

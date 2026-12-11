@@ -13,7 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,10 +36,10 @@ fun ImageCropDialog(
     onRotate: () -> Unit = {},
     onReplace: () -> Unit = {}
 ) {
-    var left by remember(image) { mutableFloatStateOf(image.cropLeftPct) }
-    var top by remember(image) { mutableFloatStateOf(image.cropTopPct) }
-    var right by remember(image) { mutableFloatStateOf(image.cropRightPct) }
-    var bottom by remember(image) { mutableFloatStateOf(image.cropBottomPct) }
+    var left by rememberSaveable(image.path) { mutableFloatStateOf(image.cropLeftPct) }
+    var top by rememberSaveable(image.path) { mutableFloatStateOf(image.cropTopPct) }
+    var right by rememberSaveable(image.path) { mutableFloatStateOf(image.cropRightPct) }
+    var bottom by rememberSaveable(image.path) { mutableFloatStateOf(image.cropBottomPct) }
     val preview = image.copy(
         cropLeftPct = left,
         cropTopPct = top,
