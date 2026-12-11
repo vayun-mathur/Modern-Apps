@@ -135,8 +135,9 @@ fn single_tile_avif_carries_exif_gainmap_and_motion_photo() {
 
     assert_eq!(&bytes[4..12], b"ftypavif");
     let exif_item = avif_item_data(&bytes, b"Exif", None).expect("Exif item present");
-    assert_eq!(&exif_item[..4], &[0, 0, 0, 0]);
-    assert_eq!(&exif_item[4..], tiff.as_slice());
+    assert_eq!(&exif_item[..4], &6u32.to_be_bytes());
+    assert_eq!(&exif_item[4..10], b"Exif\0\0");
+    assert_eq!(&exif_item[10..], tiff.as_slice());
 
     let gm = avif_gain_map(&bytes).expect("tmap gain map must parse");
     assert_eq!(gm.gain_width, 32);

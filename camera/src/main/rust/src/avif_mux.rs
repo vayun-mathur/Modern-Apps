@@ -331,9 +331,8 @@ fn mux_avif_item(avif: &[u8], payload: &[u8], kind: ItemKind) -> Option<Vec<u8>>
     let old_meta_total = meta.payload.end - meta.start;
     let delta = new_meta_total as i64 - old_meta_total as i64;
 
-    // Item data lives in a trailing mdat: Exif is framed
-    // [u32 offset = 0][TIFF]; an XMP item is the raw packet.
-    let framed_len = if kind == ItemKind::Exif { 4 + exif.len() } else { exif.len() };
+    // Exif item: [u32 offset = 6]["Exif\0\0"][TIFF] for AOSP ItemTable/ExifInterface.
+    let framed_len = if kind == ItemKind::Exif { 10 + exif.len() } else { exif.len() };
     let mdat_start = (avif.len() as i64 + delta) as usize;
     let exif_extent_offset = mdat_start + 8;
 
@@ -394,7 +393,8 @@ fn mux_avif_item(avif: &[u8], payload: &[u8], kind: ItemKind) -> Option<Vec<u8>>
     debug_assert_eq!(out.len(), mdat_start);
     let mut mdat_payload = Vec::with_capacity(framed_len);
     if kind == ItemKind::Exif {
-        mdat_payload.extend_from_slice(&0u32.to_be_bytes());
+        mdat_payload.extend_from_slice(&6u32.to_be_bytes());
+        mdat_payload.extend_from_slice(b"Exif\0\0");
     }
     mdat_payload.extend_from_slice(exif);
     out.extend_from_slice(&box_bytes(b"mdat", &mdat_payload)?);

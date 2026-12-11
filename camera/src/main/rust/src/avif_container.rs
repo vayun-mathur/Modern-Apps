@@ -1,14 +1,5 @@
-//! Single-pass ISO/IEC 23008-12 / AVIF v1.1.0 container muxer.
-//!
-//! Wraps OS-MediaCodec-encoded AV1 keyframe OBU bitstreams (one tile, or a
-//! `cols x rows` tiled `grid` for stills larger than the hardware encoder's
-//! single-frame cap) with optional EXIF (`Exif` item), ISO 21496-1 Ultra HDR
-//! gain map (`tmap` + hidden `av01` gain item), and Google Motion Photo
-//! (`mime`/`application/rdf+xml` XMP item + EOF MP4 trailer).
-//!
-//! No AV1 software encoder lives here: all encoding comes from Android's OS
-//! `MediaCodec`. Computing every box size before writing `iloc` eliminates
-//! multi-pass offset patching bugs.
+//! Single-pass ISO/IEC 23008-12 / AVIF v1.1.0 container muxer for OS-MediaCodec AV1 tiles
+//! with optional EXIF, ISO 21496-1 `tmap` gain map, and Motion Photo XMP + MP4 trailer.
 
 use crate::avif_av1c::{parse_av1c, Av1Config};
 use crate::avif_gainmap_parse::{gain_map_metadata_bytes, GainMapParams};
@@ -229,8 +220,10 @@ pub fn build_avif(
         next_id = next_id.checked_add(1)?;
         infes.push(infe_box(exif_id, b"Exif", false, None)?);
         irefs.push(iref_entry(b"cdsc", exif_id, &[primary_id])?);
-        let mut framed = Vec::with_capacity(4 + ex.len());
-        framed.extend_from_slice(&0u32.to_be_bytes());
+        // ISO/IEC 23008-12 §A.2.1 + AOSP ItemTable (requires tiffOffset >= 6 + "Exif\0\0").
+        let mut framed = Vec::with_capacity(10 + ex.len());
+        framed.extend_from_slice(&6u32.to_be_bytes());
+        framed.extend_from_slice(b"Exif\0\0");
         framed.extend_from_slice(ex);
         items_data.push((exif_id, framed));
     }
