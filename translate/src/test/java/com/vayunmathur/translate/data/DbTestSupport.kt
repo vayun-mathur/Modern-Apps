@@ -20,15 +20,16 @@ fun <T> runDb(block: suspend () -> T): T {
     val done = CountDownLatch(1)
     var failure: Throwable? = null
     var result: T? = null
-    val worker = Thread {
-        try {
-            result = runBlocking(Dispatchers.IO) { block() }
-        } catch (t: Throwable) {
-            failure = t
-        } finally {
-            done.countDown()
+    val worker =
+        Thread {
+            try {
+                result = runBlocking(Dispatchers.IO) { block() }
+            } catch (t: Throwable) {
+                failure = t
+            } finally {
+                done.countDown()
+            }
         }
-    }
     worker.start()
     var pumps = 0
     while (!done.await(25, TimeUnit.MILLISECONDS)) {
@@ -45,13 +46,17 @@ fun <T> runDb(block: suspend () -> T): T {
  * invalidation, so snapshot polling is more robust here than holding a
  * `first { predicate }` collection open across writes.
  */
-fun <T> pollDb(block: suspend () -> T, predicate: (T) -> Boolean): T = runDb {
-    var value = block()
-    var attempts = 0
-    while (!predicate(value)) {
-        if (++attempts > 400) throw AssertionError("DB state never matched; last=$value")
-        kotlinx.coroutines.delay(25)
-        value = block()
+fun <T> pollDb(
+    block: suspend () -> T,
+    predicate: (T) -> Boolean,
+): T =
+    runDb {
+        var value = block()
+        var attempts = 0
+        while (!predicate(value)) {
+            if (++attempts > 400) throw AssertionError("DB state never matched; last=$value")
+            kotlinx.coroutines.delay(25)
+            value = block()
+        }
+        value
     }
-    value
-}

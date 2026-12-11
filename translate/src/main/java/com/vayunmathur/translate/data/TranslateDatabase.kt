@@ -72,13 +72,20 @@ interface TranslationDao {
         "SELECT * FROM TranslationRecord WHERE sourceText = :source AND sourceLang = :src " +
             "AND targetLang = :tgt LIMIT 1",
     )
-    suspend fun findDuplicate(source: String, src: String, tgt: String): TranslationRecord?
+    suspend fun findDuplicate(
+        source: String,
+        src: String,
+        tgt: String,
+    ): TranslationRecord?
 
     @Upsert
     suspend fun upsert(value: TranslationRecord): Long
 
     @Query("UPDATE TranslationRecord SET isFavorite = :favorite WHERE id = :id")
-    suspend fun setFavorite(id: Long, favorite: Boolean)
+    suspend fun setFavorite(
+        id: Long,
+        favorite: Boolean,
+    )
 
     @Delete
     suspend fun delete(value: TranslationRecord): Int

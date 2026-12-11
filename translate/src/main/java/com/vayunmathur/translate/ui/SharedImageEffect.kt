@@ -25,9 +25,10 @@ internal fun SharedImageEffect(
     LaunchedEffect(sharedImage) {
         when (val arrival = sharedImage ?: return@LaunchedEffect) {
             is SharedImageArrival.Ready -> backStack.reset(Route.Text, Route.Image(arrival.imageUri))
-            is SharedImageArrival.Rejected -> AppMessages.show(
-                if (arrival.reason == SharedImageCache.Result.TooLarge) tooLarge else unreadable,
-            )
+            is SharedImageArrival.Rejected ->
+                AppMessages.show(
+                    if (arrival.reason == SharedImageCache.Result.TooLarge) tooLarge else unreadable,
+                )
         }
         onConsumed()
     }

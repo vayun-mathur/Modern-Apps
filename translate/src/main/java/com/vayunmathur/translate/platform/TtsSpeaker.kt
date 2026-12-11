@@ -1,10 +1,9 @@
 package com.vayunmathur.translate.platform
 
-import com.vayunmathur.translate.domain.Languages
-
 import android.content.Context
 import android.speech.tts.TextToSpeech
 import com.vayunmathur.library.log.Log
+import com.vayunmathur.translate.domain.Languages
 import java.util.Locale
 import java.util.MissingResourceException
 
@@ -31,8 +30,9 @@ import java.util.MissingResourceException
  * Owns the engine lifecycle: create once, [shutdown] when the owner is cleared. A [speak]
  * issued before init completes is queued and replayed, not dropped.
  */
-class TtsSpeaker(context: Context) {
-
+class TtsSpeaker(
+    context: Context,
+) {
     private var tts: TextToSpeech? = null
     private var ready = false
 
@@ -49,16 +49,28 @@ class TtsSpeaker(context: Context) {
         val onMissingVoice: (() -> Unit)?,
     )
 
-    init {
-        tts = TextToSpeech(context.applicationContext) { status ->
-            val queued = synchronized(this) {
-                if (tts == null) return@TextToSpeech
-                ready = status == TextToSpeech.SUCCESS
-                if (!ready) Log.status(TAG, "TextToSpeech init failed: $status")
-                pending.also { pending = null }
+    // Broad catch is deliberate: TextToSpeech construction can fail on devices
+    // with a broken or restricted TTS service; leave the speaker inert instead of crashing.
+    @Suppress("TooGenericExceptionCaught")
+    private fun createEngine(context: Context): TextToSpeech? =
+        try {
+            TextToSpeech(context.applicationContext) { status ->
+                val queued =
+                    synchronized(this) {
+                        if (tts == null) return@TextToSpeech
+                        ready = status == TextToSpeech.SUCCESS
+                        if (!ready) Log.status(TAG, "TextToSpeech init failed: $status")
+                        pending.also { pending = null }
+                    }
+                if (queued != null) utter(queued)
             }
-            if (queued != null) utter(queued)
+        } catch (e: Exception) {
+            Log.error(TAG, "TextToSpeech creation failed", e)
+            null
         }
+
+    init {
+        tts = createEngine(context)
     }
 
     /**
@@ -72,7 +84,11 @@ class TtsSpeaker(context: Context) {
      * has no voice for that language nothing is spoken and [onMissingVoice] is invoked —
      * possibly on a binder thread, so post to the main thread before touching the UI.
      */
-    fun speak(text: String, languageCode: String, onMissingVoice: (() -> Unit)? = null) {
+    fun speak(
+        text: String,
+        languageCode: String,
+        onMissingVoice: (() -> Unit)? = null,
+    ) {
         if (text.isBlank()) return
         val request = Request(text, languageCode, onMissingVoice)
         synchronized(this) {
@@ -85,26 +101,30 @@ class TtsSpeaker(context: Context) {
         utter(request)
     }
 
+    @Suppress("TooGenericExceptionCaught")
     fun stop() {
         synchronized(this) { pending = null }
         try {
             tts?.stop()
-        } catch (ignored: Exception) {
-            // Already torn down; nothing to stop.
+        } catch (e: Exception) {
+            Log.status(TAG, "TextToSpeech stop failed", e)
         }
     }
+
+    @Suppress("TooGenericExceptionCaught")
     fun shutdown() {
-        val engine = synchronized(this) {
-            pending = null
-            ready = false
-            resolved.clear()
-            tts.also { tts = null }
-        }
+        val engine =
+            synchronized(this) {
+                pending = null
+                ready = false
+                resolved.clear()
+                tts.also { tts = null }
+            }
         try {
             engine?.stop()
             engine?.shutdown()
-        } catch (ignored: Exception) {
-            // Already torn down; nothing to shut down.
+        } catch (e: Exception) {
+            Log.status(TAG, "TextToSpeech shutdown failed", e)
         }
     }
 
@@ -140,10 +160,11 @@ class TtsSpeaker(context: Context) {
      * them, and the caller reports the gap through `onMissingVoice` instead of speaking
      * in the wrong language. */
     private fun localeFor(languageCode: String): Locale? {
-        val engine = synchronized(this) {
-            resolved[languageCode]?.let { return it }
-            tts.takeIf { ready }
-        } ?: return null
+        val engine =
+            synchronized(this) {
+                resolved[languageCode]?.let { return it }
+                tts.takeIf { ready }
+            } ?: return null
 
         val wanted = Locale.forLanguageTag(languageCode)
         val match = wanted.takeIf { isInstalled(engine, it) } ?: bestRegional(engine, wanted)
@@ -151,24 +172,30 @@ class TtsSpeaker(context: Context) {
         return match
     }
 
+    // Broad catch is deliberate: availableLanguages throws undocumented
+    // RuntimeExceptions on some engines.
+
     /**
      * A region-qualified locale for the same language — "pt" → "pt-BR". Prefers the
      * device's own country when the engine offers it, so a Brazilian user hears pt-BR
      * rather than whichever variant happens to sort first.
      */
-    // Broad catch is deliberate: availableLanguages throws undocumented
-    // RuntimeExceptions on some engines.
     @Suppress("TooGenericExceptionCaught")
-    private fun bestRegional(engine: TextToSpeech, wanted: Locale): Locale? {
-        val installed = try {
-            engine.availableLanguages.orEmpty()
-        } catch (e: Exception) {
-            Log.status(TAG, "could not list available languages", e)
-            return null
-        }
-        val sameLanguage = installed
-            .filter { sameLanguage(it, wanted) && isInstalled(engine, it) }
-            .sortedBy { it.toLanguageTag() }
+    private fun bestRegional(
+        engine: TextToSpeech,
+        wanted: Locale,
+    ): Locale? {
+        val installed =
+            try {
+                engine.availableLanguages.orEmpty()
+            } catch (e: Exception) {
+                Log.status(TAG, "could not list available languages", e)
+                return null
+            }
+        val sameLanguage =
+            installed
+                .filter { sameLanguage(it, wanted) && isInstalled(engine, it) }
+                .sortedBy { it.toLanguageTag() }
         val here = Locale.getDefault().country
         return sameLanguage.firstOrNull { it.country.equals(here, ignoreCase = true) }
             ?: sameLanguage.firstOrNull()
@@ -176,16 +203,23 @@ class TtsSpeaker(context: Context) {
 
     /** True for a language the engine both knows and has voice data for. */
     @Suppress("TooGenericExceptionCaught")
-    private fun isInstalled(engine: TextToSpeech, locale: Locale): Boolean = try {
-        // LANG_MISSING_DATA and LANG_NOT_SUPPORTED are the negative codes.
-        engine.isLanguageAvailable(locale) >= TextToSpeech.LANG_AVAILABLE
-    } catch (e: Exception) {
-        Log.status(TAG, "availability check failed for $locale", e)
-        false
-    }
+    private fun isInstalled(
+        engine: TextToSpeech,
+        locale: Locale,
+    ): Boolean =
+        try {
+            // LANG_MISSING_DATA and LANG_NOT_SUPPORTED are the negative codes.
+            engine.isLanguageAvailable(locale) >= TextToSpeech.LANG_AVAILABLE
+        } catch (e: Exception) {
+            Log.status(TAG, "availability check failed for $locale", e)
+            false
+        }
 
     /** Same language ignoring region, tolerating ISO-639-1 vs -2 spellings ("he"/"heb"). */
-    private fun sameLanguage(a: Locale, b: Locale): Boolean {
+    private fun sameLanguage(
+        a: Locale,
+        b: Locale,
+    ): Boolean {
         if (a.language.equals(b.language, ignoreCase = true)) return true
         return try {
             a.isO3Language.equals(b.isO3Language, ignoreCase = true)
@@ -200,4 +234,3 @@ class TtsSpeaker(context: Context) {
         private const val UTTERANCE_ID = "translate_output"
     }
 }
-

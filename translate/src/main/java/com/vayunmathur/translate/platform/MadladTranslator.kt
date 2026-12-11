@@ -20,41 +20,41 @@ import kotlinx.coroutines.withContext
  * source — so [detectLanguage] returns null.
  *
  * MADLAD needs only the TARGET language: its tag (`<2en>`) leads the encoder source and
- * the decoder starts unforced from `<unk>`. The source language selects nothing — the
- * encoder reads whatever script arrives — so a null [from] (the UI's Auto sentinel)
- * needs no fallback: the tag is built from [to] alone. An unknown target tag fails
- * closed (null) rather than mistranslating.
- *
- * # The lock is not only for the handle
- *
- * A translation re-records the network once per decoded token, so two concurrent calls
- * would interleave recordings of the same command buffer. The mutex therefore covers the
- * whole of [translate] rather than just the load, and [close] too.
+ * the decoder starts unforced from `<unk>`. [stateLock] serializes [close] against
+ * in-flight native calls without blocking the main thread.
  */
-class MadladTranslator(private val context: Context) : TranslationEngine {
-
+class MadladTranslator(
+    private val context: Context,
+) : TranslationEngine {
     private val lock = Mutex()
+    private val stateLock = Any()
     private var model: MadladHandle? = null
     private var attempts = 0
-    @Volatile
+    private var inFlight = false
     private var closed = false
 
-    override suspend fun isAvailable(): Boolean = withContext(Dispatchers.Default) {
-        lock.withLock { ensure() != null }
-    }
+    override suspend fun isAvailable(): Boolean =
+        withContext(Dispatchers.Default) {
+            lock.withLock { ensure() != null }
+        }
 
     override suspend fun detectLanguage(text: String): String? = null
 
     // Broad catch is deliberate: the native translator throws undocumented
     // RuntimeExceptions on bad input, which read as "untranslatable".
     @Suppress("TooGenericExceptionCaught")
-    override suspend fun translate(text: String, from: String?, to: String): String? =
+    override suspend fun translate(
+        text: String,
+        from: String?,
+        to: String,
+    ): String? =
         withContext(Dispatchers.Default) {
             if (text.isBlank()) return@withContext ""
-            val tag = MadladModel.targetTag(to)
-                ?: return@withContext null
+            val tag =
+                MadladModel.targetTag(to)
+                    ?: return@withContext null
             lock.withLock {
-                val handle = ensure() ?: return@withContext null
+                val handle = acquireHandleForInference() ?: return@withContext null
                 try {
                     handle.translate(text, tag)?.ifBlank { null }
                 } catch (e: CancellationException) {
@@ -62,6 +62,8 @@ class MadladTranslator(private val context: Context) : TranslationEngine {
                 } catch (e: Exception) {
                     Log.error(TAG, "translate failed", e)
                     null
+                } finally {
+                    releaseAfterInference()
                 }
             }
         }
@@ -71,40 +73,81 @@ class MadladTranslator(private val context: Context) : TranslationEngine {
 
     /**
      * Free the model. Terminal: nothing loads again afterwards, and it is idempotent.
-     *
-     * Deliberately **not** `suspend`, because the only caller is `ViewModel.onCleared`,
-     * which is not. That means it does not take [lock], so it must not run while a
-     * translation is in flight — which `onCleared` guarantees: `viewModelScope` is
-     * cancelled before it runs and the UI cannot ask for another translation once the
-     * view model is cleared.
+     * Non-blocking: defers handle disposal if native inference is in flight.
      */
     fun close() {
-        closed = true
-        model?.close()
-        model = null
+        val toClose =
+            synchronized(stateLock) {
+                closed = true
+                if (!inFlight) model.also { model = null } else null
+            }
+        toClose?.close()
     }
 
-    /**
-     * The loaded model, loading it if the files are present.
-     *
-     * Retries are capped at [MAX_ATTEMPTS] rather than latched on the first failure,
-     * because the one recoverable cause — a download that finished between two calls —
-     * is exactly the case a latch would make permanent. Anything else fails twice and
-     * stays failed.
-     */
+    private fun acquireHandleForInference(): MadladHandle? {
+        val handle = ensure() ?: return null
+        return synchronized(stateLock) {
+            if (closed || model !== handle) {
+                null
+            } else {
+                inFlight = true
+                handle
+            }
+        }
+    }
+
+    private fun releaseAfterInference() {
+        val toClose =
+            synchronized(stateLock) {
+                inFlight = false
+                if (closed) model.also { model = null } else null
+            }
+        toClose?.close()
+    }
+
     private fun ensure(): MadladHandle? {
-        model?.let { return it }
-        if (closed || attempts >= MAX_ATTEMPTS) return null
-        if (!MadladModel.isDownloaded(context)) return null
+        synchronized(stateLock) {
+            model?.let { return it }
+            if (closed) return null
+        }
+        if (attempts >= MAX_ATTEMPTS || !MadladModel.isDownloaded(context)) return null
         attempts++
-        val handle = MadladHandle.inDirectory(MadladModel.modelDir(context))
+        val handle = openHandle() ?: return null
+        return installHandle(handle)
+    }
+
+    private fun installHandle(handle: MadladHandle): MadladHandle? {
         if (!handle.isAvailable) {
             handle.close()
             return null
         }
-        model = handle
+        val installed =
+            synchronized(stateLock) {
+                if (closed) {
+                    false
+                } else {
+                    model = handle
+                    true
+                }
+            }
+        if (!installed) {
+            handle.close()
+            return null
+        }
         return handle
     }
+
+    @Suppress("TooGenericExceptionCaught")
+    private fun openHandle(): MadladHandle? =
+        try {
+            MadladHandle.inDirectory(MadladModel.modelDir(context))
+        } catch (e: LinkageError) {
+            Log.error(TAG, "cannot load the MADLAD native library", e)
+            null
+        } catch (e: Exception) {
+            Log.error(TAG, "cannot load the MADLAD model", e)
+            null
+        }
 
     /** Logging and load-retry constants for [MadladTranslator]. */
     companion object {
@@ -114,4 +157,3 @@ class MadladTranslator(private val context: Context) : TranslationEngine {
         private const val MAX_ATTEMPTS = 2
     }
 }
-

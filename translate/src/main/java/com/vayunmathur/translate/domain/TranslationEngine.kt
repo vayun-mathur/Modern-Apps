@@ -17,5 +17,9 @@ interface TranslationEngine {
      * auto-detect. Returns null if the engine is unavailable (caller shows a
      * "model not installed" state) — never a fabricated translation.
      */
-    suspend fun translate(text: String, from: String?, to: String): String?
+    suspend fun translate(
+        text: String,
+        from: String?,
+        to: String,
+    ): String?
 }

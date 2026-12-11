@@ -30,51 +30,56 @@ import kotlinx.coroutines.withContext
  * training pair and the least surprising fallback.
  *
  * Long input is translated in sentence-sized chunks
- * ([com.vayunmathur.translate.domain.translateInChunks]) under the same lock:
+ * ([com.vayunmathur.translate.domain.translateInChunks]) under [lock]:
  * the native decoder caps one call's output and returns hitting the cap as a
  * successful partial translation, so a whole paragraph in one call silently
  * loses its tail.
  *
- * # The lock is not only for the handle
- *
- * A translation keeps its KV caches on the device and re-records the network on the way in,
- * so two concurrent calls would clobber each other's state. The mutex therefore covers the
- * whole of [translate] rather than just the load, and [close] too.
+ * [stateLock] coordinates [close] (called non-suspending from `ViewModel.onCleared`)
+ * against in-flight native calls without blocking the main thread: if [close] arrives
+ * while native inference is running, disposal is deferred until that call exits.
  */
-class NllbTranslator(private val context: Context) : TranslationEngine {
-
+class NllbTranslator(
+    private val context: Context,
+) : TranslationEngine {
     private val lock = Mutex()
+    private val stateLock = Any()
     private var model: NllbHandle? = null
     private var attempts = 0
-    @Volatile
+    private var inFlight = false
     private var closed = false
 
-    override suspend fun isAvailable(): Boolean = withContext(Dispatchers.Default) {
-        lock.withLock { ensure() != null }
-    }
+    override suspend fun isAvailable(): Boolean =
+        withContext(Dispatchers.Default) {
+            lock.withLock { ensure() != null }
+        }
 
     override suspend fun detectLanguage(text: String): String? = detectLanguageCode(text)
 
     // Broad catch is deliberate: the native translator throws undocumented
     // RuntimeExceptions on bad input, which read as "untranslatable".
     @Suppress("TooGenericExceptionCaught")
-    override suspend fun translate(text: String, from: String?, to: String): String? =
+    override suspend fun translate(
+        text: String,
+        from: String?,
+        to: String,
+    ): String? =
         withContext(Dispatchers.Default) {
             if (text.isBlank()) return@withContext ""
             // Auto means detect first; the English token is only the fallback.
             val requested = from?.takeIf { it.isNotBlank() && it != Languages.AUTO.code }
             val sourceCode = requested ?: detectLanguageCode(text) ?: AUTO_FALLBACK
-            val source = NllbModel.tokenId(Languages.byCode(sourceCode).flores)
-                ?: return@withContext null
-            val target = NllbModel.tokenId(Languages.byCode(to).flores)
-                ?: return@withContext null
+            val source =
+                NllbModel.tokenId(Languages.byCode(sourceCode).flores)
+                    ?: return@withContext null
+            val target =
+                NllbModel.tokenId(Languages.byCode(to).flores)
+                    ?: return@withContext null
             lock.withLock {
-                val handle = ensure() ?: return@withContext null
+                val handle = acquireHandleForInference() ?: return@withContext null
                 try {
                     // Chunked, per the handle's contract: one call per
                     // sentence-sized piece (see domain/TranslationChunks).
-                    // A single whole-text call is silently capped by the
-                    // native decoder and loses everything past the cap.
                     translateInChunks(text) { chunk ->
                         handle.translate(chunk, source, target)
                     }
@@ -83,6 +88,8 @@ class NllbTranslator(private val context: Context) : TranslationEngine {
                 } catch (e: Exception) {
                     Log.error(TAG, "translate failed", e)
                     null
+                } finally {
+                    releaseAfterInference()
                 }
             }
         }
@@ -98,16 +105,38 @@ class NllbTranslator(private val context: Context) : TranslationEngine {
     /**
      * Free the model. Terminal: nothing loads again afterwards, and it is idempotent.
      *
-     * Deliberately **not** `suspend`, because the only caller is `ViewModel.onCleared`,
-     * which is not. That means it does not take [lock], so it must not run while a
-     * translation is in flight - which `onCleared` guarantees: `viewModelScope` is
-     * cancelled before it runs and the UI cannot ask for another translation once the
-     * view model is cleared.
+     * Non-blocking so `ViewModel.onCleared` never blocks the main thread: if a native
+     * translation is currently executing, the handle is closed as soon as that call
+     * returns in [releaseAfterInference].
      */
     fun close() {
-        closed = true
-        model?.close()
-        model = null
+        val toClose =
+            synchronized(stateLock) {
+                closed = true
+                if (!inFlight) model.also { model = null } else null
+            }
+        toClose?.close()
+    }
+
+    private fun acquireHandleForInference(): NllbHandle? {
+        val handle = ensure() ?: return null
+        return synchronized(stateLock) {
+            if (closed || model !== handle) {
+                null
+            } else {
+                inFlight = true
+                handle
+            }
+        }
+    }
+
+    private fun releaseAfterInference() {
+        val toClose =
+            synchronized(stateLock) {
+                inFlight = false
+                if (closed) model.also { model = null } else null
+            }
+        toClose?.close()
     }
 
     /**
@@ -119,32 +148,53 @@ class NllbTranslator(private val context: Context) : TranslationEngine {
      * stays failed.
      */
     private fun ensure(): NllbHandle? {
-        model?.let { return it }
-        if (closed || attempts >= MAX_ATTEMPTS) return null
-        if (!NllbModel.isDownloaded(context)) return null
+        synchronized(stateLock) {
+            model?.let { return it }
+            if (closed) return null
+        }
+        if (attempts >= MAX_ATTEMPTS || !NllbModel.isDownloaded(context)) return null
         attempts++
         val reclaimed = NllbModel.deleteRetired(context)
         if (reclaimed > 0) {
             Log.status(TAG, "reclaimed $reclaimed bytes of retired SMaLL-100 weights")
         }
-        // inDirectory is documented never to throw, but a load failure must
-        // read as "unavailable" here, not propagate and leave a caller in a
-        // permanent loading state; TranslatorLoader also guards this.
-        val handle = try {
-            NllbHandle.inDirectory(NllbModel.modelDir(context))
-        } catch (e: Throwable) {
-            // Native/session failures can surface as linkage Errors, not
-            // Exceptions; any of them means "unavailable", not a crash.
-            Log.error(TAG, "cannot load the NLLB model", e)
-            return null
-        }
+        val handle = openHandle() ?: return null
+        return installHandle(handle)
+    }
+
+    private fun installHandle(handle: NllbHandle): NllbHandle? {
         if (!handle.isAvailable) {
             handle.close()
             return null
         }
-        model = handle
+        val installed =
+            synchronized(stateLock) {
+                if (closed) {
+                    false
+                } else {
+                    model = handle
+                    true
+                }
+            }
+        if (!installed) {
+            handle.close()
+            return null
+        }
         return handle
     }
+
+    // Native/session init can fail with either LinkageError or an undocumented RuntimeException.
+    @Suppress("TooGenericExceptionCaught")
+    private fun openHandle(): NllbHandle? =
+        try {
+            NllbHandle.inDirectory(NllbModel.modelDir(context))
+        } catch (e: LinkageError) {
+            Log.error(TAG, "cannot load the NLLB native library", e)
+            null
+        } catch (e: Exception) {
+            Log.error(TAG, "cannot load the NLLB model", e)
+            null
+        }
 
     /** Logging, Auto fallback, and load-retry constants for [NllbTranslator]. */
     companion object {
@@ -152,10 +202,7 @@ class NllbTranslator(private val context: Context) : TranslationEngine {
 
         /**
          * The source used when the UI's source is Auto and [detectLanguageCode]
-         * found no evidence it trusts. English, because it is the
-         * highest-resource training pair and the least surprising fallback - and
-         * because [com.vayunmathur.translate.domain.Languages.AUTO] mirrors it, so the
-         * two cannot drift apart without the compiler noticing only one changed.
+         * found no evidence it trusts. English mirrors [Languages.AUTO].
          */
         private const val AUTO_FALLBACK = "en"
 
@@ -163,4 +210,3 @@ class NllbTranslator(private val context: Context) : TranslationEngine {
         private const val MAX_ATTEMPTS = 2
     }
 }
-

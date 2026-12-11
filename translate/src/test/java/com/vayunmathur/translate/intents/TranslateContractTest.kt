@@ -21,7 +21,6 @@ import kotlin.test.assertTrue
  * ([Languages]) instead of falling back to English.
  */
 class TranslateContractTest {
-
     private class FakeEngine(
         var available: Boolean = true,
         var output: String? = "hola",
@@ -32,8 +31,14 @@ class TranslateContractTest {
         var lastTo: String? = null
 
         override suspend fun isAvailable(): Boolean = available
+
         override suspend fun detectLanguage(text: String): String? = detected
-        override suspend fun translate(text: String, from: String?, to: String): String? {
+
+        override suspend fun translate(
+            text: String,
+            from: String?,
+            to: String,
+        ): String? {
             lastText = text
             lastFrom = from
             lastTo = to
@@ -56,9 +61,11 @@ class TranslateContractTest {
             assertEquals("en", request.sourceLang)
         }
         // Every catalogue code is a valid target; auto never is.
-        assertTrue(Languages.ALL.all {
-            validateTranslateQuery(TranslateQuery("hi", it.code)) is TranslateValidation.Valid
-        })
+        assertTrue(
+            Languages.ALL.all {
+                validateTranslateQuery(TranslateQuery("hi", it.code)) is TranslateValidation.Valid
+            },
+        )
     }
 
     @Test fun `unknown, flores and auto target codes are rejected`() {
@@ -95,57 +102,67 @@ class TranslateContractTest {
     }
 
     @Test fun `output cap truncates only above 2000 chars`() {
-        assertEquals("x".repeat(TRANSLATE_MAX_OUTPUT_CHARS) to false,
-            capTranslateOutput("x".repeat(TRANSLATE_MAX_OUTPUT_CHARS)))
+        assertEquals(
+            "x".repeat(TRANSLATE_MAX_OUTPUT_CHARS) to false,
+            capTranslateOutput("x".repeat(TRANSLATE_MAX_OUTPUT_CHARS)),
+        )
         val (capped, truncated) = capTranslateOutput("x".repeat(TRANSLATE_MAX_OUTPUT_CHARS + 1))
         assertEquals(TRANSLATE_MAX_OUTPUT_CHARS, capped.length)
         assertTrue(truncated)
     }
 
-    @Test fun `engine receives the truncated input and the result carries the notice flag`() = runBlocking {
-        val engine = FakeEngine()
-        val result = translateForAssistant(
-            engine,
-            TranslateQuery("a".repeat(TRANSLATE_MAX_INPUT_CHARS + 10), "es"),
-        )
-        assertEquals(TRANSLATE_MAX_INPUT_CHARS, engine.lastText?.length)
-        assertEquals("es", engine.lastTo)
-        assertNull(engine.lastFrom)
-        assertTrue(result.inputTruncated)
-        assertFalse(result.outputTruncated)
-        assertEquals("en", result.detectedLang)
-        assertNull(result.error)
-    }
+    @Test fun `engine receives the truncated input and the result carries the notice flag`() =
+        runBlocking {
+            val engine = FakeEngine()
+            val result =
+                translateForAssistant(
+                    engine,
+                    TranslateQuery("a".repeat(TRANSLATE_MAX_INPUT_CHARS + 10), "es"),
+                )
+            assertEquals(TRANSLATE_MAX_INPUT_CHARS, engine.lastText?.length)
+            assertEquals("es", engine.lastTo)
+            assertNull(engine.lastFrom)
+            assertTrue(result.inputTruncated)
+            assertFalse(result.outputTruncated)
+            assertEquals("en", result.detectedLang)
+            assertNull(result.error)
+        }
 
-    @Test fun `overlong engine output is capped at 2000 chars`() = runBlocking {
-        val engine = FakeEngine(output = "y".repeat(3_000))
-        val result = translateForAssistant(engine, TranslateQuery("hello", "es", sourceLang = "en"))
-        assertEquals(TRANSLATE_MAX_OUTPUT_CHARS, result.translatedText.length)
-        assertTrue(result.outputTruncated)
-        assertNull(result.detectedLang)
-    }
+    @Test fun `overlong engine output is capped at 2000 chars`() =
+        runBlocking {
+            val engine = FakeEngine(output = "y".repeat(3_000))
+            val result = translateForAssistant(engine, TranslateQuery("hello", "es", sourceLang = "en"))
+            assertEquals(TRANSLATE_MAX_OUTPUT_CHARS, result.translatedText.length)
+            assertTrue(result.outputTruncated)
+            assertNull(result.detectedLang)
+        }
 
-    @Test fun `unavailable engine degrades with the typed model error`() = runBlocking {
-        val result = translateForAssistant(
-            FakeEngine(available = false),
-            TranslateQuery("hello", "es"),
-        )
-        assertEquals(TRANSLATE_ERROR_MODEL_NOT_DOWNLOADED, result.error)
-        assertEquals("", result.translatedText)
-    }
+    @Test fun `unavailable engine degrades with the typed model error`() =
+        runBlocking {
+            val result =
+                translateForAssistant(
+                    FakeEngine(available = false),
+                    TranslateQuery("hello", "es"),
+                )
+            assertEquals(TRANSLATE_ERROR_MODEL_NOT_DOWNLOADED, result.error)
+            assertEquals("", result.translatedText)
+        }
 
-    @Test fun `null translation degrades with the typed unavailable error`() = runBlocking {
-        val result = translateForAssistant(
-            FakeEngine(output = null),
-            TranslateQuery("hello", "es"),
-        )
-        assertEquals(TRANSLATE_ERROR_UNAVAILABLE, result.error)
-    }
+    @Test fun `null translation degrades with the typed unavailable error`() =
+        runBlocking {
+            val result =
+                translateForAssistant(
+                    FakeEngine(output = null),
+                    TranslateQuery("hello", "es"),
+                )
+            assertEquals(TRANSLATE_ERROR_UNAVAILABLE, result.error)
+        }
 
-    @Test fun `invalid language never reaches the engine`() = runBlocking {
-        val engine = FakeEngine()
-        val result = translateForAssistant(engine, TranslateQuery("hello", "xx"))
-        assertTrue(result.error?.contains("unsupported target language") == true)
-        assertNull(engine.lastText)
-    }
+    @Test fun `invalid language never reaches the engine`() =
+        runBlocking {
+            val engine = FakeEngine()
+            val result = translateForAssistant(engine, TranslateQuery("hello", "xx"))
+            assertTrue(result.error?.contains("unsupported target language") == true)
+            assertNull(engine.lastText)
+        }
 }

@@ -5,7 +5,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 class LanguageDetectionTest {
-
     @Test
     fun `french sample is detected as french not english`() {
         assertEquals(

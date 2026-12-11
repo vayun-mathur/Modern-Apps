@@ -37,7 +37,6 @@ class MissingOcrAssetsApplication : Application() {
 @RunWith(RobolectricTestRunner::class)
 @Config(application = MissingOcrAssetsApplication::class)
 class ImageTranslateScreenTest {
-
     @get:Rule
     val rule = createComposeRule()
 
@@ -47,8 +46,7 @@ class ImageTranslateScreenTest {
         fun installFakeKeyStore() = FakeAndroidKeyStore.install()
     }
 
-    private fun vm(): TranslateViewModel =
-        TranslateViewModel(ApplicationProvider.getApplicationContext<Application>())
+    private fun vm(): TranslateViewModel = TranslateViewModel(ApplicationProvider.getApplicationContext<Application>())
 
     private fun imageFile(): Uri {
         val file = File.createTempFile("translate-image", ".png")
@@ -61,7 +59,8 @@ class ImageTranslateScreenTest {
 
     @Test
     fun `image screen decodes png and shows language bar without ocr results`() {
-        var pickerFor: Boolean? = null; var back = 0
+        var pickerFor: Boolean? = null
+        var back = 0
         rule.setContent {
             ImageTranslateScreen(
                 viewModel = vm(),

@@ -21,14 +21,21 @@ import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 class CameraAndUtilsTest {
-
     @get:Rule
     val rule = createComposeRule()
 
-    private fun box(text: String, x: Float = 0f, y: Float = 0f) = OverlayBox(
-        corners = listOf(
-            Offset(x, y), Offset(x + 100f, y), Offset(x + 100f, y + 20f), Offset(x, y + 20f),
-        ),
+    private fun box(
+        text: String,
+        x: Float = 0f,
+        y: Float = 0f,
+    ) = OverlayBox(
+        corners =
+            listOf(
+                Offset(x, y),
+                Offset(x + 100f, y),
+                Offset(x + 100f, y + 20f),
+                Offset(x, y + 20f),
+            ),
         text = text,
     )
 
@@ -49,10 +56,16 @@ class CameraAndUtilsTest {
                 overlays = overlays,
                 translations = translations,
                 translationAvailable = available,
-                frameW = 100, frameH = 100, viewW = 100, viewH = 100,
-                sourceLang = "en", targetLang = "es",
-                paused = paused, onTogglePaused = onPause,
-                torchOn = torch, onToggleTorch = onTorch,
+                frameW = 100,
+                frameH = 100,
+                viewW = 100,
+                viewH = 100,
+                sourceLang = "en",
+                targetLang = "es",
+                paused = paused,
+                onTogglePaused = onPause,
+                torchOn = torch,
+                onToggleTorch = onTorch,
                 onBack = onBack,
                 onOpenLanguagePicker = onPicker,
                 showCaptureControls = capture,
@@ -80,8 +93,10 @@ class CameraAndUtilsTest {
         overlay(overlays = listOf(box("bonjour")), available = false)
         rule.onNodeWithText("bonjour").assertIsDisplayed()
         assertTrue(
-            rule.onAllNodesWithText("not installed", substring = true)
-                .fetchSemanticsNodes().isNotEmpty(),
+            rule
+                .onAllNodesWithText("not installed", substring = true)
+                .fetchSemanticsNodes()
+                .isNotEmpty(),
         )
     }
 
@@ -93,7 +108,8 @@ class CameraAndUtilsTest {
 
     @Test
     fun `overlay capture controls toggle pause and torch`() {
-        var pauses = 0; var torches = 0
+        var pauses = 0
+        var torches = 0
         overlay(paused = true, torch = true, onPause = { pauses++ }, onTorch = { torches++ })
         // Play (paused) and flash-on buttons are content-described icons.
         rule.onAllNodesWithText("English").fetchSemanticsNodes().let { assertTrue(it.isNotEmpty()) }
@@ -126,11 +142,18 @@ class CameraAndUtilsTest {
                 overlays = listOf(box("hello")),
                 translations = mapOf("hello" to "hola"),
                 translationAvailable = true,
-                frameW = 0, frameH = 0, viewW = 0, viewH = 0,
-                sourceLang = "en", targetLang = "es",
-                paused = false, onTogglePaused = {},
-                torchOn = false, onToggleTorch = {},
-                onBack = {}, onOpenLanguagePicker = {},
+                frameW = 0,
+                frameH = 0,
+                viewW = 0,
+                viewH = 0,
+                sourceLang = "en",
+                targetLang = "es",
+                paused = false,
+                onTogglePaused = {},
+                torchOn = false,
+                onToggleTorch = {},
+                onBack = {},
+                onOpenLanguagePicker = {},
             )
         }
         assertTrue(rule.onAllNodesWithText("hola").fetchSemanticsNodes().isEmpty())
@@ -138,17 +161,28 @@ class CameraAndUtilsTest {
 
     @Test
     fun `overlay degenerate box with zero width is skipped`() {
-        val flat = OverlayBox(
-            corners = listOf(Offset(5f, 5f), Offset(5f, 5f), Offset(5f, 5f), Offset(5f, 5f)),
-            text = "flat",
-        )
+        val flat =
+            OverlayBox(
+                corners = listOf(Offset(5f, 5f), Offset(5f, 5f), Offset(5f, 5f), Offset(5f, 5f)),
+                text = "flat",
+            )
         overlay(overlays = listOf(flat), translations = mapOf("flat" to "plano"))
         assertTrue(rule.onAllNodesWithText("plano").fetchSemanticsNodes().isEmpty())
     }
 
+    @Test
+    fun `overlay malformed box with fewer than four corners is skipped safely`() {
+        val malformed = OverlayBox(corners = listOf(Offset(1f, 2f)), text = "bad")
+        overlay(overlays = listOf(malformed), translations = mapOf("bad" to "malo"))
+        assertTrue(rule.onAllNodesWithText("malo").fetchSemanticsNodes().isEmpty())
+    }
+
     // --- cropAndRotate -------------------------------------------------------------------
 
-    private fun bitmap(w: Int, h: Int): Bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+    private fun bitmap(
+        w: Int,
+        h: Int,
+    ): Bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
 
     @Test
     fun `crop and rotate whole frame without rotation returns same bitmap`() {
@@ -188,9 +222,12 @@ class CameraAndUtilsTest {
         // size must agree with the Bitmap path it replaces, per rotation.
         val src = bitmap(40, 30)
         for ((crop, degrees) in listOf(
-            Rect(0, 0, 40, 30) to 0, Rect(0, 0, 40, 30) to 90,
-            Rect(5, 5, 25, 20) to 180, Rect(0, 0, 20, 10) to 270,
-            Rect(0, 0, 0, 0) to 90, Rect(-10, -10, 500, 500) to 270,
+            Rect(0, 0, 40, 30) to 0,
+            Rect(0, 0, 40, 30) to 90,
+            Rect(5, 5, 25, 20) to 180,
+            Rect(0, 0, 20, 10) to 270,
+            Rect(0, 0, 0, 0) to 90,
+            Rect(-10, -10, 500, 500) to 270,
         )) {
             val viaBitmap = cropAndRotate(src, crop, degrees)
             val viaBuffer = uprightFrameSize(40, 30, crop, degrees)
@@ -223,4 +260,3 @@ class CameraAndUtilsTest {
         assertEquals(4, b.corners.size)
     }
 }
-

@@ -22,7 +22,6 @@ import com.vayunmathur.translate.domain.Languages
 import com.vayunmathur.translate.platform.SharedImageArrival
 import com.vayunmathur.translate.platform.TranslateViewModel
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.BeforeClass
 import org.junit.Rule
@@ -44,7 +43,6 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(shadows = [PlainSqlCipherDriverShadow::class])
 class DbBackedPagesTest {
-
     @get:Rule
     val rule = createComposeRule()
 
@@ -63,20 +61,26 @@ class DbBackedPagesTest {
     /** The class shares one DB across methods: reset it to a known empty state. */
     private fun cleanDb() {
         val repo = TranslateRepository.get(app)
-        com.vayunmathur.translate.data.runDb { repo.clearHistory() }
+        com.vayunmathur.translate.data
+            .runDb { repo.clearHistory() }
         com.vayunmathur.translate.data.pollDb({ repo.favorites.first() }) { true }.forEach { fav ->
-            com.vayunmathur.translate.data.runDb { repo.delete(fav) }
+            com.vayunmathur.translate.data
+                .runDb { repo.delete(fav) }
         }
-        com.vayunmathur.translate.data.pollDb({ repo.favorites.first() }) { it.isEmpty() }
+        com.vayunmathur.translate.data
+            .pollDb({ repo.favorites.first() }) { it.isEmpty() }
     }
 
     private fun seed(vararg records: Triple<String, String, Pair<String, String>>): List<TranslationRecord> =
         com.vayunmathur.translate.data.runDb {
             val repo = TranslateRepository.get(app)
             records.forEach { (src, tgt, pair) -> repo.record(src, tgt, pair.first, pair.second) }
-            val rows = withTimeoutOrNull(15_000) {
-                repo.history.first { history -> records.all { (src, _, _) -> history.any { it.sourceText == src } } }
-            }
+            val rows =
+                withTimeoutOrNull(15_000) {
+                    repo.history.first { history ->
+                        records.all { (src, _, _) -> history.any { it.sourceText == src } }
+                    }
+                }
             assertNotNull(rows)
             records.map { (src, _, _) -> rows.first { it.sourceText == src } }
         }
@@ -87,7 +91,10 @@ class DbBackedPagesTest {
     fun `text page shows initial text and toolbar navigation fires`() {
         val viewModel = vm()
         idle()
-        var camera = 0; var history = 0; var image: String? = null; var pickerFor: Boolean? = null
+        var camera = 0
+        var history = 0
+        var image: String? = null
+        var pickerFor: Boolean? = null
         rule.setContent {
             TextTranslatePage(
                 viewModel = viewModel,
@@ -104,8 +111,10 @@ class DbBackedPagesTest {
         // No model files in this sandbox: the failed-load state with retry
         // is the terminal honest output (#842), not an endless loading label.
         rule.waitUntil(8_000) {
-            rule.onAllNodesWithText("Couldn’t load translator")
-                .fetchSemanticsNodes().isNotEmpty()
+            rule
+                .onAllNodesWithText("Couldn’t load translator")
+                .fetchSemanticsNodes()
+                .isNotEmpty()
         }
         rule.onNodeWithText("Couldn’t load translator").assertIsDisplayed()
         rule.onNodeWithContentDescription("History").performClick()
@@ -115,8 +124,10 @@ class DbBackedPagesTest {
         // Source/target bar opens the picker for the right side. Wait for the
         // persisted pair to settle into the label before clicking it.
         rule.waitUntil(8_000) {
-            rule.onAllNodesWithText(Languages.displayName(viewModel.targetLang.value))
-                .fetchSemanticsNodes().isNotEmpty()
+            rule
+                .onAllNodesWithText(Languages.displayName(viewModel.targetLang.value))
+                .fetchSemanticsNodes()
+                .isNotEmpty()
         }
         rule.onNodeWithText(Languages.displayName(viewModel.targetLang.value)).performClick()
         assertEquals(false, pickerFor)
@@ -173,14 +184,20 @@ class DbBackedPagesTest {
             idle()
             rule.waitForIdle()
             if (consumed == 1) break
-            try { Thread.sleep(25) } catch (_: InterruptedException) { }
+            try {
+                Thread.sleep(25)
+            } catch (_: InterruptedException) {
+            }
         }
         assertEquals(1, consumed)
         steps = 0
         while (!(viewModel.sourceLang.value == "en" && viewModel.targetLang.value == "es") && steps++ < 6000) {
             idle()
             if (viewModel.sourceLang.value == "en" && viewModel.targetLang.value == "es") break
-            try { Thread.sleep(25) } catch (_: InterruptedException) { }
+            try {
+                Thread.sleep(25)
+            } catch (_: InterruptedException) {
+            }
         }
         assertEquals("en", viewModel.sourceLang.value)
         assertEquals("es", viewModel.targetLang.value)
@@ -198,7 +215,10 @@ class DbBackedPagesTest {
             idle()
             rule.waitForIdle()
             if (consumed() == 1) break
-            try { Thread.sleep(25) } catch (_: InterruptedException) { }
+            try {
+                Thread.sleep(25)
+            } catch (_: InterruptedException) {
+            }
         }
         assertEquals(1, consumed())
     }
@@ -319,8 +339,9 @@ class DbBackedPagesTest {
         }
         rule.onNodeWithContentDescription("Mic").performClick()
         rule.waitForIdle()
-        val showedError = listOf("Microphone permission is required", "Speech recognition unavailable")
-            .any { rule.onAllNodesWithText(it, substring = true).fetchSemanticsNodes().isNotEmpty() }
+        val showedError =
+            listOf("Microphone permission is required", "Speech recognition unavailable")
+                .any { rule.onAllNodesWithText(it, substring = true).fetchSemanticsNodes().isNotEmpty() }
         val listening = rule.onAllNodesWithText("Listening…").fetchSemanticsNodes().isNotEmpty()
         assertTrue(showedError || listening, "mic tap produced neither an error nor a listening state")
     }
@@ -330,13 +351,15 @@ class DbBackedPagesTest {
     @Test
     fun `history page lists seeded records and row actions write through`() {
         cleanDb()
-        val (first, second) = seed(
-            Triple("hist one", "hist uno", "en" to "es"),
-            Triple("hist two", "hist dos", "en" to "es"),
-        )
+        val (first, second) =
+            seed(
+                Triple("hist one", "hist uno", "en" to "es"),
+                Triple("hist two", "hist dos", "en" to "es"),
+            )
         val viewModel = vm()
         idle()
-        var reused: TranslationRecord? = null; var back = 0
+        var reused: TranslationRecord? = null
+        var back = 0
         rule.setContent {
             HistoryPage(viewModel = viewModel, onReuse = { reused = it }, onBack = { back++ })
         }
@@ -351,9 +374,10 @@ class DbBackedPagesTest {
         rule.onAllNodesWithContentDescription("Favorite")[0].performClick()
         rule.waitForIdle() // let the viewModelScope write launch run
         // The favorite write lands in the DB flow (polled off the main thread).
-        val favorites = com.vayunmathur.translate.data.pollDb(
-            { TranslateRepository.get(app).favorites.first() },
-        ) { it.isNotEmpty() }
+        val favorites =
+            com.vayunmathur.translate.data.pollDb(
+                { TranslateRepository.get(app).favorites.first() },
+            ) { it.isNotEmpty() }
         assertEquals(1, favorites.size)
         rule.onAllNodesWithContentDescription("Delete")[0].performClick()
         rule.waitForIdle()
@@ -363,11 +387,13 @@ class DbBackedPagesTest {
     @Test
     fun `history page clear keeps favorites`() {
         cleanDb()
-        val (fav, plain) = seed(
-            Triple("keep me", "guardame", "en" to "es"),
-            Triple("drop me", "borrame", "en" to "es"),
-        )
-        com.vayunmathur.translate.data.runDb { TranslateRepository.get(app).setFavorite(fav.id, true) }
+        val (fav, plain) =
+            seed(
+                Triple("keep me", "guardame", "en" to "es"),
+                Triple("drop me", "borrame", "en" to "es"),
+            )
+        com.vayunmathur.translate.data
+            .runDb { TranslateRepository.get(app).setFavorite(fav.id, true) }
         val viewModel = vm()
         idle()
         rule.setContent {
@@ -413,7 +439,10 @@ class DbBackedPagesTest {
         idle()
         var consumed = false
         // A file uri that does not exist: the image route opens and shows its failure state.
-        val missing = android.net.Uri.fromFile(java.io.File("/nonexistent/shared-1.png")).toString()
+        val missing =
+            android.net.Uri
+                .fromFile(java.io.File("/nonexistent/shared-1.png"))
+                .toString()
         rule.setContent {
             Navigation(
                 viewModel = viewModel,
@@ -453,8 +482,10 @@ class DbBackedPagesTest {
         idle()
         rule.setContent { Navigation(viewModel, "") }
         rule.waitUntil(8_000) {
-            rule.onAllNodesWithText(Languages.displayName(viewModel.targetLang.value))
-                .fetchSemanticsNodes().isNotEmpty()
+            rule
+                .onAllNodesWithText(Languages.displayName(viewModel.targetLang.value))
+                .fetchSemanticsNodes()
+                .isNotEmpty()
         }
         rule.onNodeWithText(Languages.displayName(viewModel.targetLang.value)).performClick()
         rule.waitUntil(8_000) {

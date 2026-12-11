@@ -21,13 +21,15 @@ fun CameraTranslateScreen(
     onOpenLanguagePicker: (Boolean) -> Unit,
 ) {
     AppPermissionsGate(
-        spec = AppPermissionsSpec(
-            title = stringResource(R.string.grant_camera_access),
-            icon = { IconCamera() },
-            requirements = listOf(
-                PermissionRequirement.Runtime(arrayOf(Manifest.permission.CAMERA))
-            )
-        )
+        spec =
+            AppPermissionsSpec(
+                title = stringResource(R.string.grant_camera_access),
+                icon = { IconCamera() },
+                requirements =
+                    listOf(
+                        PermissionRequirement.Runtime(arrayOf(Manifest.permission.CAMERA)),
+                    ),
+            ),
     ) {
         CameraContent(viewModel, onBack, onOpenLanguagePicker)
     }
@@ -41,11 +43,12 @@ private fun CameraContent(
 ) {
     LaunchedEffect(Unit) { viewModel.loadTranslator() }
     val context = LocalContext.current
-    val previewView = remember {
-        // The overlay maths below assumes a centre-crop preview; make that explicit
-        // rather than relying on PreviewView's default.
-        PreviewView(context).apply { scaleType = PreviewView.ScaleType.FILL_CENTER }
-    }
+    val previewView =
+        remember {
+            // The overlay maths below assumes a centre-crop preview; make that explicit
+            // rather than relying on PreviewView's default.
+            PreviewView(context).apply { scaleType = PreviewView.ScaleType.FILL_CENTER }
+        }
     CameraPreviewLayer(
         viewModel = viewModel,
         previewView = previewView,

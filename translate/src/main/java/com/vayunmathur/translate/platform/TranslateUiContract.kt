@@ -4,7 +4,7 @@ import com.vayunmathur.translate.data.TranslationRecord
 import com.vayunmathur.translate.domain.Language
 import com.vayunmathur.translate.domain.Languages
 
-/**
+/*
  * The UI contract between [TranslateViewModel] (plus the speech plumbing that wraps it) and
  * the text translation screen.
  *
@@ -63,22 +63,31 @@ data class TextTranslateUiState(
  */
 interface TextTranslateActions {
     fun setSource(code: String) {}
+
     fun setTarget(code: String) {}
+
     fun swap() {}
+
     fun setInput(text: String) {}
 
     /** The mic FAB: start listening, stop, or — while transcribing — nothing. */
     fun toggleMic() {}
 
     fun copyOutput() {}
+
     fun speakOutput() {}
+
     fun toggleFavorite() {}
 
     /** Retry a failed translator load (also the scaffold pull-to-refresh action). */
     fun retryTranslatorLoad() {}
+
     fun openCamera() {}
+
     fun openImage() {}
+
     fun openHistory() {}
+
     fun openLanguagePicker(forSource: Boolean) {}
 
     /** Factories for [TextTranslateActions]. */
@@ -102,7 +111,9 @@ data class LanguagePickerUiState(
  */
 interface LanguagePickerActions {
     fun select(code: String) {}
+
     fun setQuery(query: String) {}
+
     fun goBack() {}
 
     /** Factories for [LanguagePickerActions]. */
@@ -121,10 +132,17 @@ data class HistoryUiState(
  * screen without supplying behaviour — [Noop] is the whole implementation a preview needs.
  */
 interface HistoryActions {
-    fun toggleFavorite(id: Long, favorite: Boolean) {}
+    fun toggleFavorite(
+        id: Long,
+        favorite: Boolean,
+    ) {}
+
     fun delete(record: TranslationRecord) {}
+
     fun clearHistory() {}
+
     fun reuse(record: TranslationRecord) {}
+
     fun goBack() {}
 
     /** Factories for [HistoryActions]. */

@@ -18,10 +18,11 @@ import kotlinx.serialization.serializer
  * afterwards so no native handle outlives the request.
  */
 @OptIn(InternalSerializationApi::class)
-class TranslateIntent : AssistantIntent<TranslateQuery, TranslateResultData>(
-    inputSerializer = serializer<TranslateQuery>(),
-    outputSerializer = serializer<TranslateResultData>(),
-) {
+class TranslateIntent :
+    AssistantIntent<TranslateQuery, TranslateResultData>(
+        inputSerializer = serializer<TranslateQuery>(),
+        outputSerializer = serializer<TranslateResultData>(),
+    ) {
     override suspend fun performCalculation(input: TranslateQuery): TranslateResultData {
         val translator = NllbTranslator(applicationContext)
         return try {

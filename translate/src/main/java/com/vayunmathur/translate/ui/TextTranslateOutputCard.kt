@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -15,6 +16,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -44,25 +51,26 @@ internal fun TextTranslateOutputCard(
     onSpeak: () -> Unit,
     onToggleFavorite: () -> Unit,
 ) {
+    val translatingLabel = stringResource(R.string.translating)
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (!translationAvailable) {
-                // Loading is transient (an attempt is running; the scaffold
-                // shows its pull-to-refresh indicator). Failed is terminal:
-                // a visible error with retry, never an endless loading label.
-                // This branch is reachable — the ViewModel is created before
-                // the download gate passes, and a native session can fail.
                 if (translatorLoadState == TranslatorLoadState.Failed) {
                     Text(
-                        stringResource(R.string.translator_load_failed),
+                        text = stringResource(R.string.translator_load_failed),
                         color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
-                    TextButton(onClick = onRetryTranslatorLoad) {
+                    TextButton(
+                        onClick = onRetryTranslatorLoad,
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) {
                         Text(stringResource(R.string.retry_translator_load))
                     }
                 } else {
@@ -81,11 +89,17 @@ internal fun TextTranslateOutputCard(
                     color = MaterialTheme.colorScheme.primary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
+                    modifier =
+                        Modifier
+                            .weight(1f, fill = false)
+                            .semantics { heading() },
                 )
                 if (isTranslating) {
                     Spacer(Modifier.width(8.dp))
-                    Text("\u2026")
+                    Text(
+                        text = "\u2026",
+                        modifier = Modifier.semantics { contentDescription = translatingLabel },
+                    )
                 }
             }
 
@@ -99,6 +113,7 @@ internal fun TextTranslateOutputCard(
                     Text(
                         text = outputText,
                         color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
                 }
             }
@@ -107,8 +122,12 @@ internal fun TextTranslateOutputCard(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                TextButton(onClick = onCopy, enabled = outputText.isNotBlank()) {
-                    IconCopy(Modifier.size(18.dp))
+                TextButton(
+                    onClick = onCopy,
+                    enabled = outputText.isNotBlank(),
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    IconCopy(Modifier.size(18.dp).clearAndSetSemantics {})
                     Spacer(Modifier.width(6.dp))
                     Text(
                         stringResource(R.string.copy),
@@ -116,8 +135,12 @@ internal fun TextTranslateOutputCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                TextButton(onClick = onSpeak, enabled = outputText.isNotBlank()) {
-                    IconSpeak(Modifier.size(18.dp))
+                TextButton(
+                    onClick = onSpeak,
+                    enabled = outputText.isNotBlank(),
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    IconSpeak(Modifier.size(18.dp).clearAndSetSemantics {})
                     Spacer(Modifier.width(6.dp))
                     Text(
                         stringResource(R.string.speak),
@@ -125,15 +148,19 @@ internal fun TextTranslateOutputCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                TextButton(onClick = onToggleFavorite, enabled = canSave) {
+                TextButton(
+                    onClick = onToggleFavorite,
+                    enabled = canSave,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
                     if (isFavorite) {
                         IconFavorite(
-                            Modifier.size(18.dp),
+                            Modifier.size(18.dp).clearAndSetSemantics {},
                             tint = MaterialTheme.colorScheme.primary,
                         )
                     } else {
                         IconFavoriteBorder(
-                            Modifier.size(18.dp),
+                            Modifier.size(18.dp).clearAndSetSemantics {},
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }

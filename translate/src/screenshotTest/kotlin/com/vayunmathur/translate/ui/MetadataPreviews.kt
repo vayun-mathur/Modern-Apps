@@ -49,22 +49,24 @@ private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
  * over the feed/image render from fixed literals.
  */
 class MetadataPreviews {
-
     @PreviewTest
     @Preview(name = "1-text", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview1Translated() {
         DynamicTheme(darkTheme = true) {
             TextTranslateScreen(
-                state = TextTranslateUiState(
-                    sourceLang = "en",
-                    targetLang = "es",
-                    translationAvailable = true,
-                    inputText = "Everything here runs on your phone. No account, no cloud, " +
-                        "and no network after the model is installed.",
-                    outputText = "Todo aquí funciona en tu teléfono. Sin cuenta, sin nube, " +
-                        "y sin red después de instalar el modelo.",
-                ),
+                state =
+                    TextTranslateUiState(
+                        sourceLang = "en",
+                        targetLang = "es",
+                        translationAvailable = true,
+                        inputText =
+                            "Everything here runs on your phone. No account, no cloud, " +
+                                "and no network after the model is installed.",
+                        outputText =
+                            "Todo aquí funciona en tu teléfono. Sin cuenta, sin nube, " +
+                                "y sin red después de instalar el modelo.",
+                    ),
                 actions = TextTranslateActions.Noop,
             )
         }
@@ -76,14 +78,15 @@ class MetadataPreviews {
     fun Preview2Listening() {
         DynamicTheme(darkTheme = true) {
             TextTranslateScreen(
-                state = TextTranslateUiState(
-                    sourceLang = "auto",
-                    targetLang = "ja",
-                    translationAvailable = true,
-                    inputText = "Where is the nearest train station?",
-                    outputText = "最寄りの駅はどこですか？",
-                    micState = MicState.LISTENING,
-                ),
+                state =
+                    TextTranslateUiState(
+                        sourceLang = "auto",
+                        targetLang = "ja",
+                        translationAvailable = true,
+                        inputText = "Where is the nearest train station?",
+                        outputText = "最寄りの駅はどこですか？",
+                        micState = MicState.LISTENING,
+                    ),
                 actions = TextTranslateActions.Noop,
             )
         }
@@ -95,13 +98,14 @@ class MetadataPreviews {
     fun Preview3Translating() {
         DynamicTheme(darkTheme = true) {
             TextTranslateScreen(
-                state = TextTranslateUiState(
-                    sourceLang = "de",
-                    targetLang = "fr",
-                    translationAvailable = true,
-                    inputText = "Die Bibliothek schließt um achtzehn Uhr.",
-                    isTranslating = true,
-                ),
+                state =
+                    TextTranslateUiState(
+                        sourceLang = "de",
+                        targetLang = "fr",
+                        translationAvailable = true,
+                        inputText = "Die Bibliothek schließt um achtzehn Uhr.",
+                        isTranslating = true,
+                    ),
                 actions = TextTranslateActions.Noop,
             )
         }
@@ -113,15 +117,17 @@ class MetadataPreviews {
     fun Preview4LanguagePicker() {
         DynamicTheme(darkTheme = true) {
             LanguagePickerScreen(
-                state = LanguagePickerUiState(
-                    forSource = true,
-                    selectedCode = "auto",
-                    recents = listOf(
-                        Languages.byCode("es"),
-                        Languages.byCode("fr"),
-                        Languages.byCode("de"),
+                state =
+                    LanguagePickerUiState(
+                        forSource = true,
+                        selectedCode = "auto",
+                        recents =
+                            listOf(
+                                Languages.byCode("es"),
+                                Languages.byCode("fr"),
+                                Languages.byCode("de"),
+                            ),
                     ),
-                ),
                 actions = LanguagePickerActions.Noop,
             )
         }
@@ -133,35 +139,44 @@ class MetadataPreviews {
     fun Preview5History() {
         DynamicTheme(darkTheme = true) {
             HistoryScreen(
-                state = HistoryUiState(
-                    records = listOf(
-                        TranslationRecord(
-                            id = 1,
-                            sourceText = "Where is the nearest train station?",
-                            translatedText = "¿Dónde está la estación de tren más cercana?",
-                            sourceLang = "en",
-                            targetLang = "es",
-                            isFavorite = true,
-                        ),
-                        TranslationRecord(
-                            id = 2,
-                            sourceText = "Die Bibliothek schließt um achtzehn Uhr.",
-                            translatedText = "La bibliothèque ferme à dix-huit heures.",
-                            sourceLang = "de",
-                            targetLang = "fr",
-                        ),
+                state =
+                    HistoryUiState(
+                        records =
+                            listOf(
+                                TranslationRecord(
+                                    id = 1,
+                                    sourceText = "Where is the nearest train station?",
+                                    translatedText = "¿Dónde está la estación de tren más cercana?",
+                                    sourceLang = "en",
+                                    targetLang = "es",
+                                    isFavorite = true,
+                                ),
+                                TranslationRecord(
+                                    id = 2,
+                                    sourceText = "Die Bibliothek schließt um achtzehn Uhr.",
+                                    translatedText = "La bibliothèque ferme à dix-huit heures.",
+                                    sourceLang = "de",
+                                    targetLang = "fr",
+                                ),
+                            ),
                     ),
-                ),
                 actions = HistoryActions.Noop,
             )
         }
     }
 
     /** One detected line as the camera/image routes draw it: corners in frame pixels. */
-    private fun overlayBox(text: String, top: Float) = OverlayBox(
-        corners = listOf(
-            Offset(90f, top), Offset(990f, top), Offset(990f, top + 130f), Offset(90f, top + 130f),
-        ),
+    private fun overlayBox(
+        text: String,
+        top: Float,
+    ) = OverlayBox(
+        corners =
+            listOf(
+                Offset(90f, top),
+                Offset(990f, top),
+                Offset(990f, top + 130f),
+                Offset(90f, top + 130f),
+            ),
         text = text,
     )
 
@@ -175,11 +190,18 @@ class MetadataPreviews {
                     overlays = listOf(overlayBox("Nearest station", 640f), overlayBox("Tickets", 840f)),
                     translations = mapOf("Nearest station" to "Estación más cercana", "Tickets" to "Billetes"),
                     translationAvailable = true,
-                    frameW = 1080, frameH = 2340, viewW = 1080, viewH = 2340,
-                    sourceLang = "en", targetLang = "es",
-                    paused = false, onTogglePaused = {},
-                    torchOn = false, onToggleTorch = {},
-                    onBack = {}, onOpenLanguagePicker = {},
+                    frameW = 1080,
+                    frameH = 2340,
+                    viewW = 1080,
+                    viewH = 2340,
+                    sourceLang = "en",
+                    targetLang = "es",
+                    paused = false,
+                    onTogglePaused = {},
+                    torchOn = false,
+                    onToggleTorch = {},
+                    onBack = {},
+                    onOpenLanguagePicker = {},
                 )
             }
         }
@@ -195,11 +217,18 @@ class MetadataPreviews {
                     overlays = listOf(overlayBox("Nearest station", 640f), overlayBox("Tickets", 840f)),
                     translations = mapOf("Nearest station" to "Estación más cercana", "Tickets" to "Billetes"),
                     translationAvailable = true,
-                    frameW = 1080, frameH = 2340, viewW = 1080, viewH = 2340,
-                    sourceLang = "en", targetLang = "es",
-                    paused = false, onTogglePaused = {},
-                    torchOn = false, onToggleTorch = {},
-                    onBack = {}, onOpenLanguagePicker = {},
+                    frameW = 1080,
+                    frameH = 2340,
+                    viewW = 1080,
+                    viewH = 2340,
+                    sourceLang = "en",
+                    targetLang = "es",
+                    paused = false,
+                    onTogglePaused = {},
+                    torchOn = false,
+                    onToggleTorch = {},
+                    onBack = {},
+                    onOpenLanguagePicker = {},
                     showCaptureControls = false,
                 )
             }

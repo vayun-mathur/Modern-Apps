@@ -1,6 +1,6 @@
 package com.vayunmathur.translate.domain
 
-/**
+/*
  * Splitting long input for the on-device NLLB engine, and translating the
  * pieces without ever losing one silently.
  *
@@ -37,7 +37,10 @@ private val CJK_SENTENCE_END = setOf('。', '！', '？')
  * [maxChars] — the only case that can break inside a word, and unavoidable
  * without a tokenizer. Blank input yields no chunks.
  */
-fun splitTranslationChunks(text: String, maxChars: Int = MAX_TRANSLATION_CHUNK_CHARS): List<String> {
+fun splitTranslationChunks(
+    text: String,
+    maxChars: Int = MAX_TRANSLATION_CHUNK_CHARS,
+): List<String> {
     require(maxChars > 0) { "maxChars must be positive" }
     val units = splitSentences(text).flatMap { sentence -> splitLongSentence(sentence, maxChars) }
     val chunks = mutableListOf<String>()
@@ -89,34 +92,66 @@ private fun splitSentences(text: String): List<String> {
         val c = text[i]
         if (c == '\n' || c == '\r') {
             addSentence(sentences, text, start, i)
-            i++
-            while (i < text.length && text[i].isWhitespace()) i++
+            i = skipWhitespace(text, i + 1)
             start = i
-            continue
+        } else if (isSentenceBoundary(text, i, start)) {
+            val end = advancePastTerminators(text, i + 1)
+            addSentence(sentences, text, start, end)
+            i = skipWhitespace(text, end)
+            start = i
+        } else {
+            i++
         }
-        val cjkEnd = c in CJK_SENTENCE_END
-        if (cjkEnd || c in SENTENCE_END) {
-            // A '.' between digits is a decimal point, not a sentence end.
-            val decimal = c == '.' && i > start && text[i - 1].isDigit() &&
-                i + 1 < text.length && text[i + 1].isDigit()
-            val next = text.getOrNull(i + 1)
-            if (!decimal && (cjkEnd || next == null || next.isWhitespace())) {
-                var end = i + 1
-                while (end < text.length && text[end] in SENTENCE_END) end++
-                addSentence(sentences, text, start, end)
-                i = end
-                while (i < text.length && text[i].isWhitespace()) i++
-                start = i
-                continue
-            }
-        }
-        i++
     }
     addSentence(sentences, text, start, text.length)
     return sentences
 }
 
-private fun addSentence(out: MutableList<String>, text: String, from: Int, to: Int) {
+private fun isDecimalDot(
+    text: String,
+    index: Int,
+    start: Int,
+): Boolean {
+    if (text[index] != '.' || index <= start || index + 1 >= text.length) return false
+    return text[index - 1].isDigit() && text[index + 1].isDigit()
+}
+
+private fun isSentenceBoundary(
+    text: String,
+    index: Int,
+    start: Int,
+): Boolean {
+    val c = text[index]
+    if (c in CJK_SENTENCE_END) return true
+    if (c !in SENTENCE_END || isDecimalDot(text, index, start)) return false
+    val next = text.getOrNull(index + 1)
+    return next == null || next.isWhitespace()
+}
+
+private fun advancePastTerminators(
+    text: String,
+    from: Int,
+): Int {
+    var end = from
+    while (end < text.length && text[end] in SENTENCE_END) end++
+    return end
+}
+
+private fun skipWhitespace(
+    text: String,
+    from: Int,
+): Int {
+    var i = from
+    while (i < text.length && text[i].isWhitespace()) i++
+    return i
+}
+
+private fun addSentence(
+    out: MutableList<String>,
+    text: String,
+    from: Int,
+    to: Int,
+) {
     val sentence = text.substring(from, to).trim()
     if (sentence.isNotEmpty()) out += sentence
 }
@@ -126,7 +161,10 @@ private fun addSentence(out: MutableList<String>, text: String, from: Int, to: I
  * the last word boundary inside the budget. Only a piece with no whitespace
  * in the budget at all is cut mid-word at the budget.
  */
-private fun splitLongSentence(sentence: String, maxChars: Int): List<String> {
+private fun splitLongSentence(
+    sentence: String,
+    maxChars: Int,
+): List<String> {
     if (sentence.length <= maxChars) return listOf(sentence)
     val pieces = mutableListOf<String>()
     var rest = sentence

@@ -27,7 +27,6 @@ import kotlin.test.assertTrue
 /** Share / Open with intents reaching the image translate screen (#846). */
 @RunWith(RobolectricTestRunner::class)
 class SharedImageIntentTest {
-
     companion object {
         @BeforeClass
         @JvmStatic
@@ -39,12 +38,18 @@ class SharedImageIntentTest {
     private val context: Context get() = ApplicationProvider.getApplicationContext()
     private val image = Uri.parse("content://com.example.gallery/media/42")
 
-    private fun send(uri: Uri?, type: String? = "image/jpeg") = Intent(Intent.ACTION_SEND).apply {
+    private fun send(
+        uri: Uri?,
+        type: String? = "image/jpeg",
+    ) = Intent(Intent.ACTION_SEND).apply {
         if (uri != null) putExtra(Intent.EXTRA_STREAM, uri)
         this.type = type
     }
 
-    private fun view(uri: Uri?, type: String? = "image/png") = Intent(Intent.ACTION_VIEW).apply {
+    private fun view(
+        uri: Uri?,
+        type: String? = "image/png",
+    ) = Intent(Intent.ACTION_VIEW).apply {
         if (uri != null) setDataAndType(uri, type) else this.type = type
     }
 
@@ -143,8 +148,12 @@ class SharedImageIntentTest {
     fun `main activity copies an image shared to it`() {
         val shared = Uri.parse("content://com.example.gallery/media/77")
         shadowOf(context.contentResolver).registerInputStream(shared, ByteArrayInputStream(PNG))
-        val controller = Robolectric.buildActivity(MainActivity::class.java, send(shared, "image/png"))
-            .create().start().resume()
+        val controller =
+            Robolectric
+                .buildActivity(MainActivity::class.java, send(shared, "image/png"))
+                .create()
+                .start()
+                .resume()
         // The model is not downloaded here, so the navigation never consumes the
         // arrival: it waits in the activity's ViewModel, as it would behind the gate.
         val vm = ViewModelProvider(controller.get())[TranslateViewModel::class.java]
@@ -154,8 +163,12 @@ class SharedImageIntentTest {
 
     @Test
     fun `main activity handles an image delivered to a running instance`() {
-        val controller = Robolectric.buildActivity(MainActivity::class.java, Intent(Intent.ACTION_MAIN))
-            .create().start().resume()
+        val controller =
+            Robolectric
+                .buildActivity(MainActivity::class.java, Intent(Intent.ACTION_MAIN))
+                .create()
+                .start()
+                .resume()
         val shared = Uri.parse("content://com.example.gallery/media/78")
         shadowOf(context.contentResolver).registerInputStream(shared, ByteArrayInputStream(PNG))
         val vm = ViewModelProvider(controller.get())[TranslateViewModel::class.java]

@@ -25,27 +25,74 @@ import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 class TranslateScreensTest {
-
     @get:Rule
     val rule = createComposeRule()
 
     private class RecText : TextTranslateActions {
-        var sourcePicker = 0; var targetPicker = 0; var swap = 0; var mic = 0
-        var copy = 0; var speak = 0; var fav = 0; var camera = 0; var image = 0; var history = 0
+        var sourcePicker = 0
+        var targetPicker = 0
+        var swap = 0
+        var mic = 0
+        var copy = 0
+        var speak = 0
+        var fav = 0
+        var camera = 0
+        var image = 0
+        var history = 0
         var retryLoad = 0
-        override fun retryTranslatorLoad() { retryLoad++ }
-        var typed: String? = null; var src: String? = null; var tgt: String? = null
-        override fun setSource(code: String) { src = code }
-        override fun setTarget(code: String) { tgt = code }
-        override fun swap() { swap++ }
-        override fun setInput(text: String) { typed = text }
-        override fun toggleMic() { mic++ }
-        override fun copyOutput() { copy++ }
-        override fun speakOutput() { speak++ }
-        override fun toggleFavorite() { fav++ }
-        override fun openCamera() { camera++ }
-        override fun openImage() { image++ }
-        override fun openHistory() { history++ }
+
+        override fun retryTranslatorLoad() {
+            retryLoad++
+        }
+
+        var typed: String? = null
+        var src: String? = null
+        var tgt: String? = null
+
+        override fun setSource(code: String) {
+            src = code
+        }
+
+        override fun setTarget(code: String) {
+            tgt = code
+        }
+
+        override fun swap() {
+            swap++
+        }
+
+        override fun setInput(text: String) {
+            typed = text
+        }
+
+        override fun toggleMic() {
+            mic++
+        }
+
+        override fun copyOutput() {
+            copy++
+        }
+
+        override fun speakOutput() {
+            speak++
+        }
+
+        override fun toggleFavorite() {
+            fav++
+        }
+
+        override fun openCamera() {
+            camera++
+        }
+
+        override fun openImage() {
+            image++
+        }
+
+        override fun openHistory() {
+            history++
+        }
+
         override fun openLanguagePicker(forSource: Boolean) {
             if (forSource) sourcePicker++ else targetPicker++
         }
@@ -73,7 +120,8 @@ class TranslateScreensTest {
                 TextTranslateUiState(
                     translationAvailable = false,
                     translatorLoadState = com.vayunmathur.translate.platform.TranslatorLoadState.Failed,
-                    sourceLang = "auto", targetLang = "es",
+                    sourceLang = "auto",
+                    targetLang = "es",
                 ),
                 actions,
             )
@@ -90,11 +138,15 @@ class TranslateScreensTest {
         rule.setContent {
             TextTranslateScreen(
                 TextTranslateUiState(
-                    sourceLang = "en", targetLang = "fr",
+                    sourceLang = "en",
+                    targetLang = "fr",
                     translationAvailable = true,
-                    inputText = "hello", outputText = "bonjour",
-                    isFavorite = false, canSave = true,
-                ), actions,
+                    inputText = "hello",
+                    outputText = "bonjour",
+                    isFavorite = false,
+                    canSave = true,
+                ),
+                actions,
             )
         }
         rule.onNodeWithText("bonjour").assertIsDisplayed()
@@ -114,10 +166,14 @@ class TranslateScreensTest {
         rule.setContent {
             TextTranslateScreen(
                 TextTranslateUiState(
-                    sourceLang = "en", targetLang = "fr",
-                    translationAvailable = true, outputText = "",
-                    isFavorite = true, canSave = false,
-                ), actions,
+                    sourceLang = "en",
+                    targetLang = "fr",
+                    translationAvailable = true,
+                    outputText = "",
+                    isFavorite = true,
+                    canSave = false,
+                ),
+                actions,
             )
         }
         rule.onNodeWithText("Translation will appear here").assertIsDisplayed()
@@ -130,9 +186,12 @@ class TranslateScreensTest {
         rule.setContent {
             TextTranslateScreen(
                 TextTranslateUiState(
-                    translationAvailable = true, isTranslating = true,
-                    micState = MicState.LISTENING, speechError = "mic blew up",
-                ), actions,
+                    translationAvailable = true,
+                    isTranslating = true,
+                    micState = MicState.LISTENING,
+                    speechError = "mic blew up",
+                ),
+                actions,
             )
         }
         rule.onNodeWithText("Listening…").assertIsDisplayed()
@@ -190,10 +249,21 @@ class TranslateScreensTest {
     // --- Language picker -------------------------------------------------------
 
     private class RecPicker : LanguagePickerActions {
-        var selected: String? = null; var typedQuery: String? = null; var back = 0
-        override fun select(code: String) { selected = code }
-        override fun setQuery(query: String) { typedQuery = query }
-        override fun goBack() { back++ }
+        var selected: String? = null
+        var typedQuery: String? = null
+        var back = 0
+
+        override fun select(code: String) {
+            selected = code
+        }
+
+        override fun setQuery(query: String) {
+            typedQuery = query
+        }
+
+        override fun goBack() {
+            back++
+        }
     }
 
     @Test
@@ -270,21 +340,51 @@ class TranslateScreensTest {
     // --- History -------------------------------------------------------------------
 
     private fun record(
-        id: Long, src: String = "hello", tgt: String = "hola",
-        fav: Boolean = false, from: String = "en", to: String = "es",
+        id: Long,
+        src: String = "hello",
+        tgt: String = "hola",
+        fav: Boolean = false,
+        from: String = "en",
+        to: String = "es",
     ) = TranslationRecord(
-        id = id, sourceText = src, translatedText = tgt,
-        sourceLang = from, targetLang = to, isFavorite = fav, createdAt = 1000L + id,
+        id = id,
+        sourceText = src,
+        translatedText = tgt,
+        sourceLang = from,
+        targetLang = to,
+        isFavorite = fav,
+        createdAt = 1000L + id,
     )
 
     private class RecHistory : HistoryActions {
-        var favToggle: Pair<Long, Boolean>? = null; var deleted: TranslationRecord? = null
-        var clear = 0; var reused: TranslationRecord? = null; var back = 0
-        override fun toggleFavorite(id: Long, favorite: Boolean) { favToggle = id to favorite }
-        override fun delete(record: TranslationRecord) { deleted = record }
-        override fun clearHistory() { clear++ }
-        override fun reuse(record: TranslationRecord) { reused = record }
-        override fun goBack() { back++ }
+        var favToggle: Pair<Long, Boolean>? = null
+        var deleted: TranslationRecord? = null
+        var clear = 0
+        var reused: TranslationRecord? = null
+        var back = 0
+
+        override fun toggleFavorite(
+            id: Long,
+            favorite: Boolean,
+        ) {
+            favToggle = id to favorite
+        }
+
+        override fun delete(record: TranslationRecord) {
+            deleted = record
+        }
+
+        override fun clearHistory() {
+            clear++
+        }
+
+        override fun reuse(record: TranslationRecord) {
+            reused = record
+        }
+
+        override fun goBack() {
+            back++
+        }
     }
 
     @Test
@@ -328,5 +428,32 @@ class TranslateScreensTest {
         assertEquals(7L to true, actions.favToggle)
         rule.onNodeWithContentDescription("Delete").performClick()
         assertEquals(rec, actions.deleted)
+    }
+
+    @Test
+    fun `accessibility semantics expose live regions headings and selection`() {
+        rule.setContent {
+            TextTranslateScreen(
+                TextTranslateUiState(
+                    sourceLang = "en",
+                    targetLang = "fr",
+                    translationAvailable = true,
+                    inputText = "hello",
+                    outputText = "bonjour",
+                    micState = MicState.TRANSCRIBING,
+                    speechError = "mic error",
+                ),
+                RecText(),
+            )
+        }
+        rule.onNodeWithContentDescription("Transcribing…").assertIsDisplayed()
+        val outputNode = rule.onNodeWithText("bonjour").fetchSemanticsNode()
+        assertTrue(
+            androidx.compose.ui.semantics.SemanticsProperties.LiveRegion in outputNode.config,
+        )
+        val headerNode = rule.onNodeWithText("Translation").fetchSemanticsNode()
+        assertTrue(
+            androidx.compose.ui.semantics.SemanticsProperties.Heading in headerNode.config,
+        )
     }
 }

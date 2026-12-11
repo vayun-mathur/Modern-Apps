@@ -26,11 +26,12 @@ class SharedImageCache(
     private val maxAgeMs: Long = MAX_AGE_MS,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
-
     /** Outcome of [store]. */
     sealed interface Result {
         /** The image now lives at [file]. */
-        data class Cached(val file: File) : Result
+        data class Cached(
+            val file: File,
+        ) : Result
 
         /** The content does not start like any supported image format. */
         data object NotAnImage : Result
@@ -46,14 +47,15 @@ class SharedImageCache(
      * Copies [input] into the cache. Does not close [input]. Blocking: call off the
      * main thread.
      */
-    fun store(input: InputStream): Result = synchronized(LOCK) {
-        try {
-            storeLocked(input)
-        } catch (e: IOException) {
-            Log.status(TAG, "shared image copy failed", e)
-            Result.Unreadable
+    fun store(input: InputStream): Result =
+        synchronized(LOCK) {
+            try {
+                storeLocked(input)
+            } catch (e: IOException) {
+                Log.status(TAG, "shared image copy failed", e)
+                Result.Unreadable
+            }
         }
-    }
 
     private fun storeLocked(input: InputStream): Result {
         val header = ByteArray(HEADER_BYTES)
@@ -69,15 +71,16 @@ class SharedImageCache(
             suffix++
         }
         val part = File(dir, target.name + PART_SUFFIX)
-        val written = try {
-            part.outputStream().use { out ->
-                out.write(header, 0, headerLen)
-                copyBounded(input, out, headerLen.toLong())
+        val written =
+            try {
+                part.outputStream().use { out ->
+                    out.write(header, 0, headerLen)
+                    copyBounded(input, out, headerLen.toLong())
+                }
+            } catch (e: IOException) {
+                part.delete()
+                throw e
             }
-        } catch (e: IOException) {
-            part.delete()
-            throw e
-        }
         if (written > maxBytes) {
             part.delete()
             return Result.TooLarge
@@ -95,7 +98,11 @@ class SharedImageCache(
      * Copies until EOF or until one byte past [maxBytes] has been seen, whichever is
      * first, and returns the total count including [already] header bytes.
      */
-    private fun copyBounded(input: InputStream, out: OutputStream, already: Long): Long {
+    private fun copyBounded(
+        input: InputStream,
+        out: OutputStream,
+        already: Long,
+    ): Long {
         var total = already
         val buffer = ByteArray(COPY_BUFFER)
         while (total <= maxBytes) {
@@ -115,9 +122,10 @@ class SharedImageCache(
         val files = dir.listFiles()?.filter { it.isFile } ?: return
         // A leftover .part is a copy that died mid-write; nothing points at it.
         files.filter { it.name.endsWith(PART_SUFFIX) }.forEach { it.delete() }
-        val copies = files
-            .filter { it.name.startsWith(PREFIX) && !it.name.endsWith(PART_SUFFIX) }
-            .sortedByDescending { it.lastModified() }
+        val copies =
+            files
+                .filter { it.name.startsWith(PREFIX) && !it.name.endsWith(PART_SUFFIX) }
+                .sortedByDescending { it.lastModified() }
         copies.forEachIndexed { index, file ->
             if (file == keep) return@forEachIndexed
             val tooOld = now - file.lastModified() > maxAgeMs
@@ -154,10 +162,16 @@ class SharedImageCache(
          * is not one the platform decoder reads (JPEG, PNG, GIF, WebP, BMP, HEIF/AVIF).
          */
         @Suppress("MagicNumber", "CyclomaticComplexMethod", "ReturnCount")
-        fun sniffImageExtension(header: ByteArray, length: Int = header.size): String? {
+        fun sniffImageExtension(
+            header: ByteArray,
+            length: Int = header.size,
+        ): String? {
             fun at(i: Int) = if (i < length) header[i].toInt() and 0xFF else -1
-            fun ascii(offset: Int, text: String) =
-                text.indices.all { at(offset + it) == text[it].code }
+
+            fun ascii(
+                offset: Int,
+                text: String,
+            ) = text.indices.all { at(offset + it) == text[it].code }
 
             if (at(0) == 0xFF && at(1) == 0xD8 && at(2) == 0xFF) return "jpg"
             if (at(0) == 0x89 && ascii(1, "PNG\r\n")) return "png"
@@ -177,7 +191,10 @@ class SharedImageCache(
             return null
         }
 
-        private fun readFully(input: InputStream, into: ByteArray): Int {
+        private fun readFully(
+            input: InputStream,
+            into: ByteArray,
+        ): Int {
             var len = 0
             while (len < into.size) {
                 val n = input.read(into, len, into.size - len)

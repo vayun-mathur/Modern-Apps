@@ -10,26 +10,27 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class TranslateBugFixRegressionTest {
-
     @Test
-    fun `TranslatorLoader clears inFlight when owner coroutine is cancelled`() = runBlocking {
-        val gate = CompletableDeferred<Boolean>()
-        var attempts = 0
-        val loader = TranslatorLoader {
-            attempts++
-            if (attempts == 1) gate.await() else true
-        }
-        val first = launch { loader.load() }
-        // Let first enter gate.await()
-        while (attempts == 0) kotlinx.coroutines.yield()
-        first.cancel()
-        first.join()
+    fun `TranslatorLoader clears inFlight when owner coroutine is cancelled`() =
+        runBlocking {
+            val gate = CompletableDeferred<Boolean>()
+            var attempts = 0
+            val loader =
+                TranslatorLoader {
+                    attempts++
+                    if (attempts == 1) gate.await() else true
+                }
+            val first = launch { loader.load() }
+            // Let first enter gate.await()
+            while (attempts == 0) kotlinx.coroutines.yield()
+            first.cancel()
+            first.join()
 
-        // Subsequent load must not hang on the cancelled inFlight deferred.
-        assertTrue(loader.load())
-        assertEquals(TranslatorLoadState.Ready, loader.state.value)
-        assertEquals(2, attempts)
-    }
+            // Subsequent load must not hang on the cancelled inFlight deferred.
+            assertTrue(loader.load())
+            assertEquals(TranslatorLoadState.Ready, loader.state.value)
+            assertEquals(2, attempts)
+        }
 
     @Test
     fun `splitTranslationChunks never splits a UTF-16 surrogate pair across chunks`() {

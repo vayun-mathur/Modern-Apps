@@ -49,6 +49,7 @@ rustNativeTests {
         listOf(
             "com.vayunmathur.translate.data.DataLayerTest",
             "com.vayunmathur.translate.data.DbBackedRepositoryTest",
+            "com.vayunmathur.translate.data.TranslateSettingsCorruptionTest",
             "com.vayunmathur.translate.platform.BackupWiringTest",
             "com.vayunmathur.translate.platform.SharedImageIntentTest",
             "com.vayunmathur.translate.platform.ViewModelAndPagesTest",

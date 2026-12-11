@@ -8,18 +8,15 @@ import com.vayunmathur.translate.domain.parseRecentLanguages
 import com.vayunmathur.translate.domain.pushRecentLanguage
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 class DataLayerTest {
-
     private val context: Context get() = ApplicationProvider.getApplicationContext()
 
     // --- Languages -------------------------------------------------------------
@@ -30,7 +27,13 @@ class DataLayerTest {
         assertEquals(203, Languages.SOURCES.size)
         assertEquals(Languages.AUTO, Languages.SOURCES.first())
         assertEquals(Languages.ALL, Languages.TARGETS)
-        assertEquals(202, Languages.ALL.map { it.code }.distinct().size)
+        assertEquals(
+            202,
+            Languages.ALL
+                .map { it.code }
+                .distinct()
+                .size,
+        )
         assertEquals(Languages.AUTO, Languages.byCode("auto"))
         assertEquals("en", Languages.byCode("en").code)
         assertEquals("zh-Hans", Languages.byCode("zh").code) // legacy split
@@ -71,33 +74,42 @@ class DataLayerTest {
     // --- TranslateSettings -------------------------------------------------------------
 
     @Test
-    fun `settings round trip persists languages and recents`() = runBlocking {
-        val settings = TranslateSettings(context)
-        settings.setSource("fr")
-        settings.setTarget("de")
-        assertEquals("fr", settings.source())
-        assertEquals("de", settings.target())
+    fun `settings round trip persists languages and recents`() =
+        runBlocking {
+            val settings = TranslateSettings(context)
+            settings.setSource("fr")
+            settings.setTarget("de")
+            assertEquals("fr", settings.source())
+            assertEquals("de", settings.target())
 
-        settings.pushRecentSource("fr")
-        settings.pushRecentSource("ja")
-        settings.pushRecentSource("fr") // dedupe + front
-        settings.pushRecentSource(Languages.AUTO.code) // never stored
-        assertEquals(listOf("fr", "ja"), settings.recentSources())
+            settings.pushRecentSource("fr")
+            settings.pushRecentSource("ja")
+            settings.pushRecentSource("fr") // dedupe + front
+            settings.pushRecentSource(Languages.AUTO.code) // never stored
+            assertEquals(listOf("fr", "ja"), settings.recentSources())
 
-        settings.pushRecentTarget("de")
-        assertEquals(listOf("de"), settings.recentTargets())
+            settings.pushRecentTarget("de")
+            assertEquals(listOf("de"), settings.recentTargets())
 
-        // Recents cap at MAX_RECENT_LANGUAGES.
-        for (i in 1..10) settings.pushRecentTarget("t$i")
-        assertEquals(MAX_RECENT_LANGUAGES, settings.recentTargets().size)
-        assertEquals("t10", settings.recentTargets().first())
-    }
+            // Recents cap at MAX_RECENT_LANGUAGES.
+            for (i in 1..10) settings.pushRecentTarget("t$i")
+            assertEquals(MAX_RECENT_LANGUAGES, settings.recentTargets().size)
+            assertEquals("t10", settings.recentTargets().first())
+
+            // AUTO is source-only and must never overwrite target.
+            settings.setTarget(Languages.AUTO.code)
+            assertEquals("de", settings.target())
+        }
 
     @Test
     fun `translation record data defaults`() {
-        val record = TranslationRecord(
-            sourceText = "hello", translatedText = "hola", sourceLang = "en", targetLang = "es",
-        )
+        val record =
+            TranslationRecord(
+                sourceText = "hello",
+                translatedText = "hola",
+                sourceLang = "en",
+                targetLang = "es",
+            )
         assertEquals(0L, record.id)
         assertEquals(false, record.isFavorite)
         assertTrue(record.createdAt > 0)

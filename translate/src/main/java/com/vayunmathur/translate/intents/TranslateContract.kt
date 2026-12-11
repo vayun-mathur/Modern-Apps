@@ -24,8 +24,15 @@ data class ValidatedTranslateRequest(
 
 /** Outcome of [validateTranslateQuery]: a validated request or an error string. */
 sealed interface TranslateValidation {
-    data class Valid(val request: ValidatedTranslateRequest) : TranslateValidation
-    data class Invalid(val error: String) : TranslateValidation
+    /** Request passed catalogue and text validation. */
+    data class Valid(
+        val request: ValidatedTranslateRequest,
+    ) : TranslateValidation
+
+    /** Request failed validation with a caller-facing [error] reason. */
+    data class Invalid(
+        val error: String,
+    ) : TranslateValidation
 }
 
 /**
@@ -54,14 +61,15 @@ fun validateTranslateQuery(query: TranslateQuery): TranslateValidation {
         return TranslateValidation.Invalid("unsupported target language: ${query.targetLang}")
     }
     val sourceRaw = query.sourceLang?.trim().orEmpty()
-    val source: String? = when {
-        sourceRaw.isEmpty() || sourceRaw == Languages.AUTO.code -> null
-        Languages.ALL.any { it.code == sourceRaw } -> sourceRaw
-        else -> return TranslateValidation.Invalid("unsupported source language: ${query.sourceLang}")
-    }
+    val source: String? =
+        when {
+            sourceRaw.isEmpty() || sourceRaw == Languages.AUTO.code -> null
+            Languages.ALL.any { it.code == sourceRaw } -> sourceRaw
+            else -> return TranslateValidation.Invalid("unsupported source language: ${query.sourceLang}")
+        }
     return TranslateValidation.Valid(
         ValidatedTranslateRequest(
-            text = query.text.take(TRANSLATE_MAX_INPUT_CHARS),
+            text = LaunchIntentContract.truncateSafely(query.text, TRANSLATE_MAX_INPUT_CHARS),
             sourceLang = source,
             targetLang = target,
             inputTruncated = query.text.length > TRANSLATE_MAX_INPUT_CHARS,
@@ -72,7 +80,7 @@ fun validateTranslateQuery(query: TranslateQuery): TranslateValidation {
 /** Caps translated output at [TRANSLATE_MAX_OUTPUT_CHARS], reporting whether it cut. */
 fun capTranslateOutput(translated: String): Pair<String, Boolean> =
     if (translated.length > TRANSLATE_MAX_OUTPUT_CHARS) {
-        translated.take(TRANSLATE_MAX_OUTPUT_CHARS) to true
+        LaunchIntentContract.truncateSafely(translated, TRANSLATE_MAX_OUTPUT_CHARS) to true
     } else {
         translated to false
     }
@@ -83,11 +91,15 @@ fun capTranslateOutput(translated: String): Pair<String, Boolean> =
  * values, and a successful translation is output-capped. Never throws for
  * bad input and never fabricates a translation when the engine is unavailable.
  */
-suspend fun translateForAssistant(engine: TranslationEngine, query: TranslateQuery): TranslateResultData {
-    val request = when (val validation = validateTranslateQuery(query)) {
-        is TranslateValidation.Invalid -> return TranslateResultData("", error = validation.error)
-        is TranslateValidation.Valid -> validation.request
-    }
+suspend fun translateForAssistant(
+    engine: TranslationEngine,
+    query: TranslateQuery,
+): TranslateResultData {
+    val request =
+        when (val validation = validateTranslateQuery(query)) {
+            is TranslateValidation.Invalid -> return TranslateResultData("", error = validation.error)
+            is TranslateValidation.Valid -> validation.request
+        }
     if (!engine.isAvailable()) {
         return TranslateResultData(
             "",
@@ -96,13 +108,14 @@ suspend fun translateForAssistant(engine: TranslationEngine, query: TranslateQue
         )
     }
     val detected = if (request.sourceLang == null) engine.detectLanguage(request.text) else null
-    val translated = engine.translate(request.text, request.sourceLang, request.targetLang)
-        ?: return TranslateResultData(
-            "",
-            detectedLang = detected,
-            inputTruncated = request.inputTruncated,
-            error = TRANSLATE_ERROR_UNAVAILABLE,
-        )
+    val translated =
+        engine.translate(request.text, request.sourceLang, request.targetLang)
+            ?: return TranslateResultData(
+                "",
+                detectedLang = detected,
+                inputTruncated = request.inputTruncated,
+                error = TRANSLATE_ERROR_UNAVAILABLE,
+            )
     val (capped, outputTruncated) = capTranslateOutput(translated)
     return TranslateResultData(
         translatedText = capped,

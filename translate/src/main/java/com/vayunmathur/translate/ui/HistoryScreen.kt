@@ -13,11 +13,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Card
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.IconFavorite
@@ -40,7 +43,10 @@ import com.vayunmathur.translate.platform.HistoryUiState
  * previews render this directly.
  */
 @Composable
-fun HistoryScreen(state: HistoryUiState, actions: HistoryActions) {
+fun HistoryScreen(
+    state: HistoryUiState,
+    actions: HistoryActions,
+) {
     AppScaffold(
         title = stringResource(R.string.history),
         onNavigateBack = actions::goBack,
@@ -52,32 +58,34 @@ fun HistoryScreen(state: HistoryUiState, actions: HistoryActions) {
             }
         },
     ) { padding ->
-        if (state.records.isEmpty()) {
-            Column(
-                modifier = Modifier.fillMaxSize().padding(padding).padding(24.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = stringResource(R.string.history_empty),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
+        DesktopMaxWidthContainer(modifier = Modifier.padding(padding)) {
+            if (state.records.isEmpty()) {
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(24.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        text = stringResource(R.string.history_empty),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+                return@DesktopMaxWidthContainer
             }
-            return@AppScaffold
-        }
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            items(state.records, key = { it.id }) { record ->
-                HistoryRow(
-                    record = record,
-                    onToggleFavorite = { actions.toggleFavorite(record.id, !record.isFavorite) },
-                    onDelete = { actions.delete(record) },
-                    onReuse = { actions.reuse(record) },
-                )
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(state.records, key = { it.id }) { record ->
+                    HistoryRow(
+                        record = record,
+                        onToggleFavorite = { actions.toggleFavorite(record.id, !record.isFavorite) },
+                        onDelete = { actions.delete(record) },
+                        onReuse = { actions.reuse(record) },
+                    )
+                }
             }
         }
     }
@@ -90,6 +98,10 @@ private fun HistoryRow(
     onDelete: () -> Unit,
     onReuse: () -> Unit,
 ) {
+    val favoriteState =
+        stringResource(
+            if (record.isFavorite) R.string.saved else R.string.not_saved,
+        )
     Card(modifier = Modifier.fillMaxWidth(), onClick = onReuse) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -104,7 +116,10 @@ private fun HistoryRow(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                IconButton(onClick = onToggleFavorite) {
+                IconButton(
+                    onClick = onToggleFavorite,
+                    modifier = Modifier.semantics { stateDescription = favoriteState },
+                ) {
                     if (record.isFavorite) {
                         IconFavorite(tint = MaterialTheme.colorScheme.primary)
                     } else {
@@ -131,7 +146,10 @@ private fun HistoryRow(
 }
 
 @Composable
-private fun languagePair(source: String, target: String): String {
+private fun languagePair(
+    source: String,
+    target: String,
+): String {
     val from = Languages.displayName(source)
     val to = Languages.displayName(target)
     return stringResource(R.string.history_language_pair, from, to)

@@ -24,22 +24,22 @@ internal fun rememberCameraAnalysis(): ImageAnalysis {
         // Built once so the display-rotation listener and the dispose block can reach it.
         // Target rotation is pinned to ROTATION_0 here purely so [ANALYSIS_SIZE] is read in
         // sensor coords; the real rotation is applied after binding (see below).
-        ImageAnalysis.Builder()
+        ImageAnalysis
+            .Builder()
             .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
             .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
             .setTargetRotation(Surface.ROTATION_0)
             .setResolutionSelector(
-                ResolutionSelector.Builder()
+                ResolutionSelector
+                    .Builder()
                     .setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
                     .setResolutionStrategy(
                         ResolutionStrategy(
                             ANALYSIS_SIZE,
                             ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER,
-                        )
-                    )
-                    .build()
-            )
-            .build()
+                        ),
+                    ).build(),
+            ).build()
     }
 }
 
@@ -76,16 +76,17 @@ internal fun TranslationLoop(
             // Memo failures as the source text so a line that can't be translated
             // isn't retried on every frame forever.
             val translated = viewModel.translate(next.text) ?: next.text
-            memo = (memo + (next.text to translated)).let { updated ->
-                if (updated.size <= TRANSLATION_CACHE_MAX) {
-                    updated
-                } else {
-                    updated.entries.drop(updated.size - TRANSLATION_CACHE_MAX)
-                        .associate { it.key to it.value }
+            memo =
+                (memo + (next.text to translated)).let { updated ->
+                    if (updated.size <= TRANSLATION_CACHE_MAX) {
+                        updated
+                    } else {
+                        updated.entries
+                            .drop(updated.size - TRANSLATION_CACHE_MAX)
+                            .associate { it.key to it.value }
+                    }
                 }
-            }
             onTranslations(memo)
         }
     }
 }
-

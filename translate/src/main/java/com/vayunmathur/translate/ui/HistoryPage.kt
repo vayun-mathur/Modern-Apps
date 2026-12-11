@@ -25,18 +25,20 @@ fun HistoryPage(
 
     HistoryScreen(
         state = HistoryUiState(records = history),
-        actions = object : HistoryActions {
-            override fun toggleFavorite(id: Long, favorite: Boolean) =
-                viewModel.setFavorite(id, favorite)
+        actions =
+            object : HistoryActions {
+                override fun toggleFavorite(
+                    id: Long,
+                    favorite: Boolean,
+                ) = viewModel.setFavorite(id, favorite)
 
-            override fun delete(record: TranslationRecord) =
-                viewModel.deleteHistory(record)
+                override fun delete(record: TranslationRecord) = viewModel.deleteHistory(record)
 
-            override fun clearHistory() = viewModel.clearHistory()
+                override fun clearHistory() = viewModel.clearHistory()
 
-            override fun reuse(record: TranslationRecord) = onReuse(record)
+                override fun reuse(record: TranslationRecord) = onReuse(record)
 
-            override fun goBack() = onBack()
-        },
+                override fun goBack() = onBack()
+            },
     )
 }

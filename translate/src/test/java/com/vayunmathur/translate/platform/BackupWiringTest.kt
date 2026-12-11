@@ -205,10 +205,46 @@ class BackupWiringTest {
 
     @Test
     fun `agent round trip preserves history favourites and settings`() {
-        // Robolectric sandboxes are per method but the repository singleton
-        // is static, so an earlier method in this class may have left one
-        // bound to its own sandbox. Drop it and seed through a fresh one.
         closeAndResetRepository()
+        val settingsBytes = seedHistoryAndSettings()
+        closeAndResetRepository()
+
+        val agent = HostAgent().apply { attach(context) }
+        val output = BackupDataOutputFactory.newInstance()
+        val backupState = File(context.cacheDir, "translate-backup-state.bin").apply { delete() }
+        agent.onBackup(null, output, pfd(backupState))
+        val entity = Shadows.shadowOf(output).entities.single()
+        assertEquals("full_backup", entity.key())
+
+        val entryNames = readZipEntryNames(entity.data())
+        assertTrue("translate-db.db" in entryNames, "backup zip entries: $entryNames")
+        assertTrue("translate_settings.preferences_pb" in entryNames, "backup zip entries: $entryNames")
+
+        val dbFile = context.getDatabasePath(TRANSLATE_DB_NAME)
+        val settingsFile = File(context.filesDir, "datastore/translate_settings.preferences_pb")
+        wipeDbAndSettings(dbFile, settingsFile)
+
+        val input =
+            BackupDataInputBuilder
+                .newBuilder()
+                .addEntity(BackupDataEntity.create("unrelated_key", "junk"))
+                .addEntity(entity)
+                .build()
+        val restoreState = File(context.cacheDir, "translate-restore-state.bin").apply { delete() }
+        agent.onRestore(input, 1, pfd(restoreState))
+
+        assertTrue(dbFile.isFile && dbFile.length() > 0)
+        assertTrue(settingsFile.isFile)
+        assertTrue(settingsBytes.contentEquals(settingsFile.readBytes()))
+
+        val rows = readRestoredRows(dbFile)
+        val restoredHello = rows.single { it.first == "hello" }
+        assertEquals("hola", restoredHello.second)
+        assertEquals(1, restoredHello.third)
+        assertNotNull(rows.singleOrNull { it.first == "goodbye" })
+    }
+
+    private fun seedHistoryAndSettings(): ByteArray {
         val repo = TranslateRepository.get(context)
         runDb {
             repo.clearHistory()
@@ -228,81 +264,48 @@ class BackupWiringTest {
         }
         val settingsFile = File(context.filesDir, "datastore/translate_settings.preferences_pb")
         assertTrue(settingsFile.isFile)
-        val settingsBytes = settingsFile.readBytes()
+        return settingsFile.readBytes()
+    }
 
-        // The codec contract requires the live DB closed before import/export.
-        closeAndResetRepository()
-
-        val agent = HostAgent().apply { attach(context) }
-        val output = BackupDataOutputFactory.newInstance()
-        val backupState = File(context.cacheDir, "translate-backup-state.bin").apply { delete() }
-        agent.onBackup(null, output, pfd(backupState))
-        val entities = Shadows.shadowOf(output).entities
-        assertEquals(1, entities.size)
-        val entity = entities.single()
-        assertEquals("full_backup", entity.key())
-
-        val entryNames =
-            ZipInputStream(ByteArrayInputStream(entity.data())).use { zip ->
-                buildList {
-                    var entry = zip.nextEntry
-                    while (entry != null) {
-                        add(entry.name)
-                        entry = zip.nextEntry
-                    }
+    private fun readZipEntryNames(bytes: ByteArray): List<String> =
+        ZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
+            buildList {
+                var entry = zip.nextEntry
+                while (entry != null) {
+                    add(entry.name)
+                    entry = zip.nextEntry
                 }
             }
-        assertTrue("translate-db.db" in entryNames, "backup zip entries: $entryNames")
-        assertTrue("translate_settings.preferences_pb" in entryNames, "backup zip entries: $entryNames")
+        }
 
-        // Wipe everything the backup is supposed to bring back.
-        val dbFile = context.getDatabasePath(TRANSLATE_DB_NAME)
+    private fun wipeDbAndSettings(
+        dbFile: File,
+        settingsFile: File,
+    ) {
         dbFile.delete()
         File("${dbFile.path}-wal").delete()
         File("${dbFile.path}-shm").delete()
         File("${dbFile.path}-journal").delete()
         settingsFile.delete()
         assertTrue(!dbFile.exists() && !settingsFile.exists())
+    }
 
-        val input =
-            BackupDataInputBuilder
-                .newBuilder()
-                .addEntity(BackupDataEntity.create("unrelated_key", "junk"))
-                .addEntity(entity)
-                .build()
-        val restoreState = File(context.cacheDir, "translate-restore-state.bin").apply { delete() }
-        agent.onRestore(input, 1, pfd(restoreState))
-
-        assertTrue(dbFile.isFile)
-        assertTrue(settingsFile.isFile)
-        assertTrue(settingsBytes.contentEquals(settingsFile.readBytes()))
-
-        // The production import leaves an encrypted DB the repository opens
-        // natively; the host stand-in leaves the plaintext bytes the shadow
-        // driver wrote, so rows are read back with plain SQLite here instead
-        // of rebuilding the repository (whose encrypt-existing step is the
-        // native hop this host cannot run).
-        assertTrue(dbFile.isFile && dbFile.length() > 0)
-        val rows =
-            android.database.sqlite.SQLiteDatabase
-                .openDatabase(dbFile.path, null, android.database.sqlite.SQLiteDatabase.OPEN_READONLY)
+    private fun readRestoredRows(dbFile: File): List<Triple<String, String, Int>> =
+        android.database.sqlite.SQLiteDatabase
+            .openDatabase(dbFile.path, null, android.database.sqlite.SQLiteDatabase.OPEN_READONLY)
             .use { sqlite ->
-                sqlite.rawQuery(
-                    "SELECT sourceText, translatedText, isFavorite FROM TranslationRecord",
-                    null,
-                ).use { cursor ->
-                    buildList {
-                        while (cursor.moveToNext()) {
-                            add(Triple(cursor.getString(0), cursor.getString(1), cursor.getInt(2)))
+                sqlite
+                    .rawQuery(
+                        "SELECT sourceText, translatedText, isFavorite FROM TranslationRecord",
+                        null,
+                    ).use { cursor ->
+                        buildList {
+                            while (cursor.moveToNext()) {
+                                add(Triple(cursor.getString(0), cursor.getString(1), cursor.getInt(2)))
+                            }
                         }
                     }
-                }
             }
-        val restoredHello = rows.single { it.first == "hello" }
-        assertEquals("hola", restoredHello.second)
-        assertEquals(1, restoredHello.third)
-        assertNotNull(rows.singleOrNull { it.first == "goodbye" })
-    }
 
     companion object {
         @BeforeClass

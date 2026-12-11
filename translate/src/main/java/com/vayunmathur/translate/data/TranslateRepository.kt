@@ -6,16 +6,21 @@ import com.vayunmathur.library.room.RoomRepository
 import kotlinx.coroutines.flow.Flow
 
 /** Owns saved translations. Favorites never count toward the history cap. */
-class TranslateRepository private constructor(context: Context) :
-    RoomRepository<TranslateDatabase>(context, TranslateDatabase::class, TRANSLATE_DB_NAME) {
-
+class TranslateRepository private constructor(
+    context: Context,
+) : RoomRepository<TranslateDatabase>(context, TranslateDatabase::class, TRANSLATE_DB_NAME) {
     private val dao get() = db.translationDao()
 
     val history: Flow<List<TranslationRecord>> get() = dao.getHistoryFlow()
     val favorites: Flow<List<TranslationRecord>> get() = dao.getFavoritesFlow()
 
     /** Refresh an existing input/language pair without losing its favorite flag. */
-    suspend fun record(source: String, translated: String, src: String, tgt: String) {
+    suspend fun record(
+        source: String,
+        translated: String,
+        src: String,
+        tgt: String,
+    ) {
         if (source.isBlank() || translated.isBlank()) return
         db.withWriteTransaction {
             val existing = dao.findDuplicate(source, src, tgt)
@@ -34,7 +39,10 @@ class TranslateRepository private constructor(context: Context) :
         }
     }
 
-    suspend fun setFavorite(id: Long, favorite: Boolean) {
+    suspend fun setFavorite(
+        id: Long,
+        favorite: Boolean,
+    ) {
         db.withWriteTransaction {
             dao.setFavorite(id, favorite)
             pruneHistory()

@@ -15,23 +15,16 @@ import kotlinx.coroutines.withContext
  * an attempt is running, and every attempt terminates in
  * [TranslatorLoadState.Ready] or [TranslatorLoadState.Failed].
  *
- * This exists because the load used to be a single check in
- * `TranslateViewModel.init`: the ViewModel is created before the
- * `InitialModelDownloadChecker` gate in MainActivity finishes, so on a first
- * run (or any run where the model arrives after the ViewModel) that one check
- * read "not downloaded yet", latched `translationAvailable = false`, and
- * nothing ever checked again — the text screen then showed
- * "Loading translator…" forever, with no error and no retry. The same latch
- * wedged an engine whose native session failed to open: one failure, never
- * re-attempted.
- *
- * Callers drive attempts explicitly — ViewModel init, the text page entering
- * (i.e. the download gate having just passed), and the user's retry — so a
- * [Failed] result never auto-loops, and concurrent attempts coalesce into
- * the one already in flight instead of double-loading the model.
+ * Callers drive attempts explicitly — ViewModel init, the text/camera/image
+ * pages entering (once the download gate passes), and user retry — so a
+ * [TranslatorLoadState.Failed] result never auto-loops, and concurrent
+ * attempts coalesce into the one already in flight instead of double-loading
+ * the model.
  */
-class TranslatorLoader(private val loadAttempt: suspend () -> Boolean) {
-
+class TranslatorLoader(
+    private val onFailure: (Throwable) -> Unit = {},
+    private val loadAttempt: suspend () -> Boolean,
+) {
     private val _state = MutableStateFlow(TranslatorLoadState.Loading)
     val state: StateFlow<TranslatorLoadState> = _state.asStateFlow()
 
@@ -62,7 +55,21 @@ class TranslatorLoader(private val loadAttempt: suspend () -> Boolean) {
         }
         if (!owner) return deferred.await()
 
-        val ready = try {
+        val ready = runAttempt(deferred)
+        guard.withLock {
+            _state.value =
+                if (ready) TranslatorLoadState.Ready else TranslatorLoadState.Failed
+            if (inFlight === deferred) inFlight = null
+        }
+        deferred.complete(ready)
+        return ready
+    }
+
+    // Engine/native init may throw LinkageError or undocumented RuntimeExceptions;
+    // any failure reports through onFailure and terminates in Failed.
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun runAttempt(deferred: CompletableDeferred<Boolean>): Boolean =
+        try {
             loadAttempt()
         } catch (e: CancellationException) {
             withContext(NonCancellable) {
@@ -75,18 +82,11 @@ class TranslatorLoader(private val loadAttempt: suspend () -> Boolean) {
             }
             deferred.cancel()
             throw e
-        } catch (e: Throwable) {
-            // An engine load that throws (including native linkage Errors)
-            // is an init failure, not a hang: surface it as the same
-            // terminal Failed state as a false return.
+        } catch (e: LinkageError) {
+            onFailure(e)
+            false
+        } catch (e: Exception) {
+            onFailure(e)
             false
         }
-        guard.withLock {
-            _state.value =
-                if (ready) TranslatorLoadState.Ready else TranslatorLoadState.Failed
-            if (inFlight === deferred) inFlight = null
-        }
-        deferred.complete(ready)
-        return ready
-    }
 }

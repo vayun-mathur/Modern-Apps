@@ -1,18 +1,17 @@
 package com.vayunmathur.translate.platform
 
-import com.vayunmathur.translate.data.SharedImageCache
-import com.vayunmathur.translate.data.TranslateRepository
-import com.vayunmathur.translate.data.TranslateSettings
-import com.vayunmathur.translate.data.TranslationRecord
-import com.vayunmathur.translate.domain.Languages
-import com.vayunmathur.translate.domain.TranslationEngine
-
 import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ocr.OcrEngine
+import com.vayunmathur.translate.data.SharedImageCache
+import com.vayunmathur.translate.data.TranslateRepository
+import com.vayunmathur.translate.data.TranslateSettings
+import com.vayunmathur.translate.data.TranslationRecord
+import com.vayunmathur.translate.domain.Languages
+import com.vayunmathur.translate.domain.TranslationEngine
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,10 +25,14 @@ import kotlinx.coroutines.withContext
 /** An image handed over by Share / Open with, waiting for the navigation to open it. */
 sealed interface SharedImageArrival {
     /** Copied into the app cache; [imageUri] is the copy's file uri. */
-    data class Ready(val imageUri: String) : SharedImageArrival
+    data class Ready(
+        val imageUri: String,
+    ) : SharedImageArrival
 
     /** Not opened; [reason] says why, for the message shown instead. */
-    data class Rejected(val reason: SharedImageCache.Result) : SharedImageArrival
+    data class Rejected(
+        val reason: SharedImageCache.Result,
+    ) : SharedImageArrival
 }
 
 /**
@@ -46,8 +49,9 @@ sealed interface SharedImageArrival {
  * the files are present. No state waits forever for a download or a native
  * session that already failed.
  */
-class TranslateViewModel(app: Application) : AndroidViewModel(app) {
-
+class TranslateViewModel(
+    app: Application,
+) : AndroidViewModel(app) {
     val translator: TranslationEngine = NllbTranslator(app)
     val ocr = OcrEngine(app)
     private val tts = TtsSpeaker(app)
@@ -67,7 +71,11 @@ class TranslateViewModel(app: Application) : AndroidViewModel(app) {
     private val _recentTargetLangs = MutableStateFlow<List<String>>(emptyList())
     val recentTargetLangs: StateFlow<List<String>> = _recentTargetLangs.asStateFlow()
 
-    private val translatorLoader = TranslatorLoader { translator.isAvailable() }
+    private val translatorLoader =
+        TranslatorLoader(
+            onFailure = { Log.error(TAG, "Translator load failed", it) },
+            loadAttempt = { translator.isAvailable() },
+        )
 
     /** Load state of the NLLB engine; every attempt ends Ready or Failed. */
     val translatorLoadState: StateFlow<TranslatorLoadState> = translatorLoader.state
@@ -102,14 +110,20 @@ class TranslateViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Saved translations, favorites first then newest — for the history screen. */
-    val history: StateFlow<List<TranslationRecord>> = historyRepo.history.stateIn(
-        viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList(),
-    )
+    val history: StateFlow<List<TranslationRecord>> =
+        historyRepo.history.stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5_000),
+            emptyList(),
+        )
 
     /** Favorites only, newest first. */
-    val favorites: StateFlow<List<TranslationRecord>> = historyRepo.favorites.stateIn(
-        viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList(),
-    )
+    val favorites: StateFlow<List<TranslationRecord>> =
+        historyRepo.favorites.stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5_000),
+            emptyList(),
+        )
 
     /**
      * The latest shared/opened image, held until [consumeSharedImage]. It lives here,
@@ -118,6 +132,13 @@ class TranslateViewModel(app: Application) : AndroidViewModel(app) {
      */
     private val _sharedImage = MutableStateFlow<SharedImageArrival?>(null)
     val sharedImage: StateFlow<SharedImageArrival?> = _sharedImage.asStateFlow()
+
+    /**
+     * Validated text delivered by a new `ACTION_PROCESS_TEXT` intent while the
+     * activity is already running, held until [consumeProcessText].
+     */
+    private val _pendingProcessText = MutableStateFlow<String?>(null)
+    val pendingProcessText: StateFlow<String?> = _pendingProcessText.asStateFlow()
 
     /**
      * Set once the activity has looked at its launch intent, so a recreated activity
@@ -163,6 +184,7 @@ class TranslateViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun setTarget(code: String) {
+        if (code == Languages.AUTO.code) return
         languagesTouched = true
         _targetLang.value = code
         viewModelScope.launch {
@@ -195,11 +217,19 @@ class TranslateViewModel(app: Application) : AndroidViewModel(app) {
      * can change between the translate call and this write, and the record must
      * name the pair that was actually translated.
      */
-    fun recordHistory(source: String, translated: String, src: String, tgt: String) {
+    fun recordHistory(
+        source: String,
+        translated: String,
+        src: String,
+        tgt: String,
+    ) {
         viewModelScope.launch { historyRepo.record(source, translated, src, tgt) }
     }
 
-    fun setFavorite(id: Long, favorite: Boolean) {
+    fun setFavorite(
+        id: Long,
+        favorite: Boolean,
+    ) {
         viewModelScope.launch { historyRepo.setFavorite(id, favorite) }
     }
 
@@ -234,31 +264,43 @@ class TranslateViewModel(app: Application) : AndroidViewModel(app) {
     fun openSharedImage(uri: Uri) {
         val resolver = getApplication<Application>().contentResolver
         viewModelScope.launch {
-            val result = withContext(Dispatchers.IO) {
-                try {
-                    resolver.openInputStream(uri)?.use { sharedImageCache.store(it) }
-                        ?: SharedImageCache.Result.Unreadable
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    // Another app's provider is on the other end: besides IOException
-                    // and SecurityException (no or expired grant) it can throw any
-                    // RuntimeException, all of which mean "couldn't read that image".
-                    Log.status(TAG, "shared image unreadable", e)
-                    SharedImageCache.Result.Unreadable
+            val result =
+                withContext(Dispatchers.IO) {
+                    try {
+                        resolver.openInputStream(uri)?.use { sharedImageCache.store(it) }
+                            ?: SharedImageCache.Result.Unreadable
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        // Another app's provider is on the other end: besides IOException
+                        // and SecurityException (no or expired grant) it can throw any
+                        // RuntimeException, all of which mean "couldn't read that image".
+                        Log.status(TAG, "shared image unreadable", e)
+                        SharedImageCache.Result.Unreadable
+                    }
                 }
-            }
-            _sharedImage.value = when (result) {
-                is SharedImageCache.Result.Cached ->
-                    SharedImageArrival.Ready(Uri.fromFile(result.file).toString())
-                else -> SharedImageArrival.Rejected(result)
-            }
+            _sharedImage.value =
+                when (result) {
+                    is SharedImageCache.Result.Cached ->
+                        SharedImageArrival.Ready(Uri.fromFile(result.file).toString())
+                    else -> SharedImageArrival.Rejected(result)
+                }
         }
     }
 
     /** The navigation has acted on [sharedImage]; clear it so it is not acted on again. */
     fun consumeSharedImage() {
         _sharedImage.value = null
+    }
+
+    /** Deliver validated text from `ACTION_PROCESS_TEXT` to the text page. */
+    fun openProcessText(text: String) {
+        _pendingProcessText.value = text
+    }
+
+    /** Clear [pendingProcessText] once the text page has applied it. */
+    fun consumeProcessText() {
+        _pendingProcessText.value = null
     }
 
     override fun onCleared() {

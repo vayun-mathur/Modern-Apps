@@ -5,11 +5,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import android.provider.CalendarContract
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import com.vayunmathur.translate.MainActivity
@@ -29,7 +25,6 @@ import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 class ImageAndActivityTest {
-
     @get:Rule
     val rule = createComposeRule()
 
@@ -41,8 +36,7 @@ class ImageAndActivityTest {
 
     private val context get() = ApplicationProvider.getApplicationContext<android.content.Context>()
 
-    private fun vm(): TranslateViewModel =
-        TranslateViewModel(ApplicationProvider.getApplicationContext<Application>())
+    private fun vm(): TranslateViewModel = TranslateViewModel(ApplicationProvider.getApplicationContext<Application>())
 
     private fun imageFile(): Uri {
         val file = File.createTempFile("translate-image", ".png")
@@ -71,20 +65,29 @@ class ImageAndActivityTest {
 
     @Test
     fun `main activity launches with a plain intent`() {
-        val controller = Robolectric.buildActivity(MainActivity::class.java, Intent(Intent.ACTION_MAIN))
-            .create().start().resume()
+        val controller =
+            Robolectric
+                .buildActivity(MainActivity::class.java, Intent(Intent.ACTION_MAIN))
+                .create()
+                .start()
+                .resume()
         assertNotNull(controller.get())
         controller.pause().stop().destroy()
     }
 
     @Test
     fun `main activity consumes process text intent`() {
-        val intent = Intent(Intent.ACTION_PROCESS_TEXT).apply {
-            putExtra(Intent.EXTRA_PROCESS_TEXT, "translate this text")
-            putExtra(CalendarContract.Events.TITLE, "ignored")
-        }
-        val controller = Robolectric.buildActivity(MainActivity::class.java, intent)
-            .create().start().resume()
+        val intent =
+            Intent(Intent.ACTION_PROCESS_TEXT).apply {
+                putExtra(Intent.EXTRA_PROCESS_TEXT, "translate this text")
+                putExtra(CalendarContract.Events.TITLE, "ignored")
+            }
+        val controller =
+            Robolectric
+                .buildActivity(MainActivity::class.java, intent)
+                .create()
+                .start()
+                .resume()
         assertNotNull(controller.get())
         controller.pause().stop().destroy()
     }
@@ -92,8 +95,12 @@ class ImageAndActivityTest {
     @Test
     fun `main activity with missing process text extra uses empty input`() {
         val intent = Intent(Intent.ACTION_PROCESS_TEXT)
-        val controller = Robolectric.buildActivity(MainActivity::class.java, intent)
-            .create().start().resume()
+        val controller =
+            Robolectric
+                .buildActivity(MainActivity::class.java, intent)
+                .create()
+                .start()
+                .resume()
         assertNotNull(controller.get())
         controller.pause().stop().destroy()
     }
@@ -108,7 +115,12 @@ class ImageAndActivityTest {
         assertEquals(false, Route.LanguagePicker(false).forSource)
         assertNotNull(Route.Text.serializer())
         assertNotNull(Route.Image.serializer())
-        assertTrue(Route.serializer().descriptor.serialName.contains("Route"))
+        assertTrue(
+            Route
+                .serializer()
+                .descriptor.serialName
+                .contains("Route"),
+        )
     }
 
     // --- ViewModel.onCleared -----------------------------------------------------------------
@@ -116,12 +128,13 @@ class ImageAndActivityTest {
     @Test
     fun `viewmodel onCleared shuts engines down through the store`() {
         val store = androidx.lifecycle.ViewModelStore()
-        val provider = androidx.lifecycle.ViewModelProvider(
-            store,
-            androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory(
-                ApplicationProvider.getApplicationContext<Application>(),
-            ),
-        )
+        val provider =
+            androidx.lifecycle.ViewModelProvider(
+                store,
+                androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory(
+                    ApplicationProvider.getApplicationContext<Application>(),
+                ),
+            )
         val viewModel = provider[TranslateViewModel::class.java]
         assertNotNull(viewModel.translator)
         store.clear() // invokes onCleared: ocr/translator/tts teardown

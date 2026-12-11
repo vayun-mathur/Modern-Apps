@@ -14,7 +14,6 @@ import kotlin.test.assertTrue
  * Ready or Failed, never sit in Loading forever.
  */
 class TranslatorLoaderTest {
-
     @Test
     fun `already downloaded path - init attempt before download then page entry attempt reaches ready`() =
         runBlocking {
@@ -22,10 +21,11 @@ class TranslatorLoaderTest {
             // By page entry the files are present, so the next attempt succeeds.
             var filesPresent = false
             var attempts = 0
-            val loader = TranslatorLoader {
-                attempts++
-                filesPresent
-            }
+            val loader =
+                TranslatorLoader {
+                    attempts++
+                    filesPresent
+                }
             assertFalse(loader.load())
             assertEquals(TranslatorLoadState.Failed, loader.state.value)
 
@@ -40,23 +40,25 @@ class TranslatorLoaderTest {
         }
 
     @Test
-    fun `download failure path - missing model terminates in failed not loading`() = runBlocking {
-        val loader = TranslatorLoader { false }
-        assertFalse(loader.load())
-        assertEquals(TranslatorLoadState.Failed, loader.state.value)
-        // An explicit retry also terminates (still Failed while missing).
-        assertFalse(loader.load())
-        assertEquals(TranslatorLoadState.Failed, loader.state.value)
-    }
+    fun `download failure path - missing model terminates in failed not loading`() =
+        runBlocking {
+            val loader = TranslatorLoader { false }
+            assertFalse(loader.load())
+            assertEquals(TranslatorLoadState.Failed, loader.state.value)
+            // An explicit retry also terminates (still Failed while missing).
+            assertFalse(loader.load())
+            assertEquals(TranslatorLoadState.Failed, loader.state.value)
+        }
 
     @Test
     fun `init failure path - throwing load terminates in failed and retry can reach ready`() =
         runBlocking {
             var shouldThrow = true
-            val loader = TranslatorLoader {
-                if (shouldThrow) throw IllegalStateException("native session failed")
-                true
-            }
+            val loader =
+                TranslatorLoader {
+                    if (shouldThrow) throw IllegalStateException("native session failed")
+                    true
+                }
             assertFalse(loader.load())
             assertEquals(TranslatorLoadState.Failed, loader.state.value)
 
@@ -66,16 +68,18 @@ class TranslatorLoaderTest {
         }
 
     @Test
-    fun `concurrent loads coalesce into one attempt`() = runBlocking {
-        var attempts = 0
-        val loader = TranslatorLoader {
-            attempts++
-            delay(50)
-            true
+    fun `concurrent loads coalesce into one attempt`() =
+        runBlocking {
+            var attempts = 0
+            val loader =
+                TranslatorLoader {
+                    attempts++
+                    delay(50)
+                    true
+                }
+            val results = listOf(async { loader.load() }, async { loader.load() }).awaitAll()
+            assertTrue(results.all { it })
+            assertEquals(1, attempts)
+            assertEquals(TranslatorLoadState.Ready, loader.state.value)
         }
-        val results = listOf(async { loader.load() }, async { loader.load() }).awaitAll()
-        assertTrue(results.all { it })
-        assertEquals(1, attempts)
-        assertEquals(TranslatorLoadState.Ready, loader.state.value)
-    }
 }

@@ -13,7 +13,10 @@ const val MAX_RECENT_LANGUAGES = 6
  * The [Languages.AUTO] sentinel is never stored: it is a mode, not a language,
  * and keeping it as "recent" would just duplicate the pinned row above the list.
  */
-fun pushRecentLanguage(recents: List<String>, code: String): List<String> {
+fun pushRecentLanguage(
+    recents: List<String>,
+    code: String,
+): List<String> {
     if (code == Languages.AUTO.code) return recents
     return (listOf(code) + recents.filterNot { it == code }).take(MAX_RECENT_LANGUAGES)
 }

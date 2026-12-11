@@ -16,11 +16,15 @@ sealed interface Route : NavKey {
 
     /** Image translation for the given image URI. */
     @Serializable
-    data class Image(val imageUri: String) : Route
+    data class Image(
+        val imageUri: String,
+    ) : Route
 
     /** Language picker for the source or target language. */
     @Serializable
-    data class LanguagePicker(val forSource: Boolean) : Route
+    data class LanguagePicker(
+        val forSource: Boolean,
+    ) : Route
 
     /** Translation history destination. */
     @Serializable

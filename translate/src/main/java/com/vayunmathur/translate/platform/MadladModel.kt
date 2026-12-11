@@ -27,24 +27,28 @@ object MadladModel {
     const val DIR = "madlad400"
 
     /** The 2 runtime files, SHA-256 and size pinned. Names and order come from [MadladHandle.FILES]. */
-    val FILES: List<ModelDownloadItem> = listOf(
-        item(
-            MadladHandle.GRAPH,
-            // The Q2_K port (`madlad400-q2k` graph, same graph id 25).
-            // Verified against build/madlad400-q2k/madlad400.maml, uploaded to the mirror.
-            "76991c58c3b8fd5bce8e5963dcba7f0d371afc65385ecd9bdd7701a789bd407b",
-            1_015_713_728L,
-        ),
-        item(
-            MadladHandle.TOKENIZER,
-            // Verified against build/madlad400-q2k/tokenizer.bin.
-            "477abfdd0e236a20c4c960b6768ed965ce44fa250e22f2b504f2beafac6a2c5d",
-            3_638_800L,
-        ),
-    )
+    val FILES: List<ModelDownloadItem> =
+        listOf(
+            item(
+                MadladHandle.GRAPH,
+                // The Q2_K port (`madlad400-q2k` graph, same graph id 25).
+                // Verified against build/madlad400-q2k/madlad400.maml, uploaded to the mirror.
+                "76991c58c3b8fd5bce8e5963dcba7f0d371afc65385ecd9bdd7701a789bd407b",
+                1_015_713_728L,
+            ),
+            item(
+                MadladHandle.TOKENIZER,
+                // Verified against build/madlad400-q2k/tokenizer.bin.
+                "477abfdd0e236a20c4c960b6768ed965ce44fa250e22f2b504f2beafac6a2c5d",
+                3_638_800L,
+            ),
+        )
 
-    private fun item(name: String, sha256: String?, expectedBytes: Long) =
-        ModelDownloadItem("$BASE$name", "$DIR/$name", "MADLAD400 $name", sha256, expectedBytes)
+    private fun item(
+        name: String,
+        sha256: String?,
+        expectedBytes: Long,
+    ) = ModelDownloadItem("$BASE$name", "$DIR/$name", "MADLAD400 $name", sha256, expectedBytes)
 
     /** Directory [MadladHandle.inDirectory] loads from. */
     fun modelDir(context: Context): File = File(context.getExternalFilesDir(null), DIR)
@@ -56,7 +60,10 @@ object MadladModel {
     }
 
     /** Download any missing files (skips present ones); suspends until complete. */
-    suspend fun download(context: Context, ds: DataStoreUtils) = downloadModels(context, ds, FILES)
+    suspend fun download(
+        context: Context,
+        ds: DataStoreUtils,
+    ) = downloadModels(context, ds, FILES)
 
     /** Averaged 0..1 download progress across the files, read from DataStore. */
     fun progress(ds: DataStoreUtils): Float =

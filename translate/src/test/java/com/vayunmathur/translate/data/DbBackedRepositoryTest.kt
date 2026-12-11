@@ -22,7 +22,6 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(shadows = [PlainSqlCipherDriverShadow::class])
 class DbBackedRepositoryTest {
-
     companion object {
         @BeforeClass
         @JvmStatic
@@ -53,9 +52,10 @@ class DbBackedRepositoryTest {
             repo.record("dog", "", "en", "es")
         }
 
-        val two = awaitHistory { rows ->
-            rows.count { it.sourceText == "hello" || it.sourceText == "cat" } == 2
-        }
+        val two =
+            awaitHistory { rows ->
+                rows.count { it.sourceText == "hello" || it.sourceText == "cat" } == 2
+            }
         val mine = two.filter { it.sourceText == "hello" || it.sourceText == "cat" }
         assertEquals(2, mine.size)
         val hello = mine.single { it.sourceText == "hello" }
@@ -82,8 +82,9 @@ class DbBackedRepositoryTest {
         pollDb({ repo.favorites.first() }) { it.isEmpty() }
 
         runDb { repo.record("favorite-seed", "pinned", "en", "es") }
-        val seed = awaitHistory { rows -> rows.any { it.sourceText == "favorite-seed" } }
-            .single { it.sourceText == "favorite-seed" }
+        val seed =
+            awaitHistory { rows -> rows.any { it.sourceText == "favorite-seed" } }
+                .single { it.sourceText == "favorite-seed" }
         runDb { repo.setFavorite(seed.id, true) }
 
         runDb {
@@ -92,9 +93,10 @@ class DbBackedRepositoryTest {
             }
         }
 
-        val history = awaitHistory { rows ->
-            rows.count { !it.isFavorite } <= TranslateRepository.MAX_HISTORY
-        }
+        val history =
+            awaitHistory { rows ->
+                rows.count { !it.isFavorite } <= TranslateRepository.MAX_HISTORY
+            }
         assertTrue(history.any { it.id == seed.id && it.isFavorite })
         assertEquals(TranslateRepository.MAX_HISTORY, history.count { !it.isFavorite })
     }

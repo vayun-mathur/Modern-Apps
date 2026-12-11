@@ -13,7 +13,6 @@ import kotlin.test.assertNotNull
  * them, so a short file with a stale verified marker read as downloaded.
  */
 class ModelPackSpecTest {
-
     @Test
     fun `nllb pack pins the verified size of each stated file`() {
         val byFile = NllbModel.FILES.associateBy { it.fileName }

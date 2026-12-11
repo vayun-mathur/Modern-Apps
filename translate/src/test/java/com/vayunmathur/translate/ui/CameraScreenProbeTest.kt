@@ -4,7 +4,6 @@ import android.Manifest
 import android.app.Application
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import com.vayunmathur.translate.platform.TranslateViewModel
@@ -18,7 +17,6 @@ import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 class CameraScreenProbeTest {
-
     @get:Rule
     val rule = createComposeRule()
 
@@ -28,8 +26,7 @@ class CameraScreenProbeTest {
         fun installFakeKeyStore() = FakeAndroidKeyStore.install()
     }
 
-    private fun vm(): TranslateViewModel =
-        TranslateViewModel(ApplicationProvider.getApplicationContext<Application>())
+    private fun vm(): TranslateViewModel = TranslateViewModel(ApplicationProvider.getApplicationContext<Application>())
 
     @Test
     fun `camera screen without permission shows the grant gate`() {
@@ -41,8 +38,10 @@ class CameraScreenProbeTest {
         // either state exercises CameraTranslateScreen's own code.
         assertTrue(
             listOf("Grant", "English", "Español", "camera", "Translate").any { word ->
-                rule.onAllNodesWithText(word, substring = true, ignoreCase = true)
-                    .fetchSemanticsNodes().isNotEmpty()
+                rule
+                    .onAllNodesWithText(word, substring = true, ignoreCase = true)
+                    .fetchSemanticsNodes()
+                    .isNotEmpty()
             },
         )
     }
@@ -61,8 +60,10 @@ class CameraScreenProbeTest {
         // the overlay or stays in its early stage - both are composed states.
         assertTrue(
             listOf("Grant", "English", "Español", "camera", "Translate").any { word ->
-                rule.onAllNodesWithText(word, substring = true, ignoreCase = true)
-                    .fetchSemanticsNodes().isNotEmpty()
+                rule
+                    .onAllNodesWithText(word, substring = true, ignoreCase = true)
+                    .fetchSemanticsNodes()
+                    .isNotEmpty()
             },
         )
         assertEqualsBack(back)

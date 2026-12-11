@@ -10,11 +10,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.testsupport.FakeAndroidKeyStore
-import com.vayunmathur.translate.data.TranslationRecord
 import com.vayunmathur.translate.domain.Languages
-import com.vayunmathur.translate.ui.HistoryPage
 import com.vayunmathur.translate.ui.LanguagePickerPage
-import com.vayunmathur.translate.ui.TextTranslatePage
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -26,22 +23,18 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-
 @RunWith(RobolectricTestRunner::class)
 class ViewModelAndPagesTest {
-
     companion object {
         @org.junit.BeforeClass
         @JvmStatic
         fun installFakeKeyStore() = FakeAndroidKeyStore.install()
     }
 
-
     @get:Rule
     val rule = createComposeRule()
 
-    private fun vm(): TranslateViewModel =
-        TranslateViewModel(ApplicationProvider.getApplicationContext<Application>())
+    private fun vm(): TranslateViewModel = TranslateViewModel(ApplicationProvider.getApplicationContext<Application>())
 
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
 
@@ -85,14 +78,15 @@ class ViewModelAndPagesTest {
     }
 
     @Test
-    fun `viewmodel translate fails closed without the model`() = runBlocking {
-        val viewModel = vm()
-        idle()
-        assertNull(viewModel.translate("hello"))
-        viewModel.setSource("en")
-        assertNull(viewModel.translate("hello"))
-        assertFalse(viewModel.translationAvailable.value)
-    }
+    fun `viewmodel translate fails closed without the model`() =
+        runBlocking {
+            val viewModel = vm()
+            idle()
+            assertNull(viewModel.translate("hello"))
+            viewModel.setSource("en")
+            assertNull(viewModel.translate("hello"))
+            assertFalse(viewModel.translationAvailable.value)
+        }
 
     @Test
     fun `viewmodel translator load terminates in failed without model and retry stays terminal`() {
@@ -169,5 +163,4 @@ class ViewModelAndPagesTest {
         rule.onNodeWithText(Languages.byCode("de").nativeName).assertIsDisplayed()
         assertTrue(rule.onAllNodesWithText(Languages.byCode("fr").nativeName).fetchSemanticsNodes().isEmpty())
     }
-
 }

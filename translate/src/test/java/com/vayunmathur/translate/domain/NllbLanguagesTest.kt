@@ -14,7 +14,6 @@ import kotlin.test.assertTrue
  * the Kotlin side of it without needing the model on disk.
  */
 class NllbLanguagesTest {
-
     @Test
     fun `all 202 flores languages are offered as targets`() {
         assertEquals(202, Languages.ALL.size, "flores200 has 202 languages")

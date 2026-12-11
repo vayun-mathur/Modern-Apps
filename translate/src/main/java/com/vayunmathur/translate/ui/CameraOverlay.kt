@@ -6,11 +6,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
@@ -24,6 +26,10 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -45,6 +51,8 @@ import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.hypot
 import kotlin.math.roundToInt
+
+private val OVERLAY_CONTROL_BAR_MAX_WIDTH = 560.dp
 
 /** Overlay plates for the detected lines plus the top/bottom control bars. */
 @Composable
@@ -103,22 +111,14 @@ internal fun CameraOverlayPlates(
     viewH: Int,
 ) {
     val density = LocalDensity.current
-    // The analysed frame *is* the visible region now, so placing a box is a
-    // straight stretch — no centre-crop arithmetic that can disagree with what
-    // PreviewView chose to show.
     if (frameW > 0 && frameH > 0 && viewW > 0 && viewH > 0) {
         val sx = viewW.toFloat() / frameW
         val sy = viewH.toFloat() / frameH
         overlays.forEach { ob ->
-            // Until a line's translation lands, leave the original text visible
-            // rather than covering it with a blank plate — a screenful of black
-            // boxes over text nobody can read was most of why this looked broken.
-            // With no model installed none will ever land, so show what was read.
-            val label = translations[ob.text]
-                ?: if (translationAvailable) return@forEach else ob.text
-            // sx and sy are independent, so the on-screen angle has to be
-            // re-derived from the *mapped* top edge; a bitmap-space angle
-            // would be wrong under an anisotropic stretch.
+            if (ob.corners.size < 4) return@forEach
+            val label =
+                translations[ob.text]
+                    ?: if (translationAvailable) return@forEach else ob.text
             val p = ob.corners.map { Offset(it.x * sx, it.y * sy) }
             val runX = p[1].x - p[0].x
             val runY = p[1].y - p[0].y
@@ -127,40 +127,31 @@ internal fun CameraOverlayPlates(
             if (w <= 0f || h <= 0f) return@forEach
             val angle = (atan2(runY, runX) * 180f / PI).toFloat()
             Box(
-                modifier = Modifier
-                    // Anchored at the start of the run and turned onto it,
-                    // so a slanted line gets a slanted plate instead of an
-                    // opaque one the size of its bounding box covering its
-                    // neighbours.
-                    .offset { IntOffset(p[0].x.roundToInt(), p[0].y.roundToInt()) }
-                    .graphicsLayer {
-                        transformOrigin = TransformOrigin(0f, 0f)
-                        rotationZ = angle
-                    }
-                    .size(
-                        width = with(density) { w.toDp() },
-                        height = with(density) { h.toDp() },
-                    )
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(Color(0xF2000000))
-                    .padding(horizontal = 3.dp, vertical = 1.dp),
+                modifier =
+                    Modifier
+                        .offset { IntOffset(p[0].x.roundToInt(), p[0].y.roundToInt()) }
+                        .graphicsLayer {
+                            transformOrigin = TransformOrigin(0f, 0f)
+                            rotationZ = angle
+                        }.size(
+                            width = with(density) { w.toDp() },
+                            height = with(density) { h.toDp() },
+                        ).clip(RoundedCornerShape(4.dp))
+                        .background(Color(0xF2000000))
+                        .padding(horizontal = 3.dp, vertical = 1.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                // A translation is usually longer than the source line it has to
-                // sit on top of, so a fixed font size ellipsised nearly every
-                // label down to "…". Shrink to fit instead. One line only: the
-                // plate is exactly as tall as the line it covers, so allowing two
-                // just halved the font and spilled out of the box.
                 BasicText(
                     text = label,
                     style = TextStyle(color = Color.White, textAlign = TextAlign.Center),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    autoSize = TextAutoSize.StepBased(
-                        minFontSize = 6.sp,
-                        maxFontSize = 24.sp,
-                        stepSize = 0.5.sp,
-                    ),
+                    autoSize =
+                        TextAutoSize.StepBased(
+                            minFontSize = 6.sp,
+                            maxFontSize = 24.sp,
+                            stepSize = 0.5.sp,
+                        ),
                 )
             }
         }
@@ -181,12 +172,16 @@ internal fun CameraOverlayChrome(
     onOpenLanguagePicker: (Boolean) -> Unit,
     showCaptureControls: Boolean = true,
 ) {
+    val sourceRole = stringResource(R.string.select_source_language)
+    val targetRole = stringResource(R.string.select_target_language)
+
     // Top bar: back button beside optional status pill so they never overlap.
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .statusBarsPadding()
-            .padding(8.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -202,35 +197,37 @@ internal fun CameraOverlayChrome(
                 color = Color.White,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .weight(1f, fill = false)
-                    .background(Color(0xB3000000), RoundedCornerShape(12.dp))
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                modifier =
+                    Modifier
+                        .weight(1f, fill = false)
+                        .background(Color(0xB3000000), RoundedCornerShape(12.dp))
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                        .semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
     }
 
-    // Bottom controls: language pickers + pause/resume + torch. Inset above the
-    // gesture bar — sitting in it meant a tap on pause was liable to be swallowed by
-    // system navigation instead. The fillMaxSize + BottomCenter wrapper pins the bar
-    // to the bottom of whatever box hosts this overlay: without it the row lands at
-    // the top, under the status bar and camera cutout, where it can't be tapped.
+    // Bottom controls: capped floating dock so tablets/foldables don't stretch
+    // controls edge-to-edge while phones remain full width.
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.BottomCenter,
     ) {
         Row(
-            modifier = Modifier
-                .navigationBarsPadding()
-                .fillMaxWidth()
-                .padding(12.dp)
-                .background(Color(0xB3000000), RoundedCornerShape(24.dp))
-                .padding(horizontal = 8.dp, vertical = 4.dp),
+            modifier =
+                Modifier
+                    .navigationBarsPadding()
+                    .widthIn(max = OVERLAY_CONTROL_BAR_MAX_WIDTH)
+                    .fillMaxWidth()
+                    .padding(12.dp)
+                    .background(Color(0xB3000000), RoundedCornerShape(24.dp))
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             LanguageFieldButton(
                 label = Languages.displayName(sourceLang),
+                roleDescription = sourceRole,
                 onClick = { onOpenLanguagePicker(true) },
                 modifier = Modifier.weight(1f),
             )
@@ -246,6 +243,7 @@ internal fun CameraOverlayChrome(
             }
             LanguageFieldButton(
                 label = Languages.displayName(targetLang),
+                roleDescription = targetRole,
                 onClick = { onOpenLanguagePicker(false) },
                 modifier = Modifier.weight(1f),
             )
@@ -259,8 +257,25 @@ internal fun CameraOverlayChrome(
  * width doesn't make it hard to hit.
  */
 @Composable
-internal fun LanguageFieldButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    TextButton(onClick = onClick, modifier = modifier) {
+internal fun LanguageFieldButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    roleDescription: String? = null,
+) {
+    TextButton(
+        onClick = onClick,
+        modifier =
+            modifier
+                .heightIn(min = 48.dp)
+                .let { base ->
+                    if (roleDescription != null) {
+                        base.semantics { stateDescription = roleDescription }
+                    } else {
+                        base
+                    }
+                },
+    ) {
         Text(
             text = label,
             color = Color.White,

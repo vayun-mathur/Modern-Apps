@@ -5,7 +5,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class RecentLanguagesTest {
-
     @Test
     fun `pushing a new code moves it to the front`() {
         assertEquals(

@@ -64,4 +64,14 @@
     <string name="speech_error_server">Server error</string>
     <string name="speech_error_timeout">No speech input</string>
     <string name="speech_error_generic">Speech recognition error</string>
+    <!-- Spoken accessibility description for the in-progress translation indicator. -->
+    <string name="translating">Translating…</string>
+    <!-- Shown when the on-device engine is loaded but fails to translate non-blank text. -->
+    <string name="translation_failed">Couldn’t translate text</string>
+    <!-- Shown when tapping Install voice on a device without a TTS voice installer activity. -->
+    <string name="no_voice_installer">No voice installer available</string>
+    <!-- Shown when no system photo or file picker can handle image selection. -->
+    <string name="no_image_picker">No image picker available</string>
+    <!-- Accessibility state for an unstarred history entry. -->
+    <string name="not_saved">Not saved</string>
 </resources>

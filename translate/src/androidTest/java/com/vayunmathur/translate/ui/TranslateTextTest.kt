@@ -8,12 +8,12 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
-import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.IOException
 
 /**
  * Text journey: launches the app past the NLLB model download, asserts the source and
@@ -34,7 +34,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class TranslateTextTest {
-
     @Test
     fun launch_typeText_showsTranslationOrLoading() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -44,9 +43,11 @@ class TranslateTextTest {
 
         grantAllRequestedPermissions(instrumentation.uiAutomation, targetContext.packageManager, packageName)
 
-        val intent = targetContext.packageManager.getLaunchIntentForPackage(packageName)
-        assertNotNull("no launcher intent for $packageName", intent)
-        intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
+        val intent =
+            checkNotNull(targetContext.packageManager.getLaunchIntentForPackage(packageName)) {
+                "no launcher intent for $packageName"
+            }
+        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
         targetContext.startActivity(intent)
 
         // Past the permission screen and the model download: the gate wall never
@@ -65,9 +66,11 @@ class TranslateTextTest {
             device.wait(Until.findObject(By.desc(SWAP_DESCRIPTION)), SHORT_TIMEOUT_MS),
         )
 
-        val fields = device.wait(Until.findObjects(By.clazz(EDIT_TEXT_CLASS)), SHORT_TIMEOUT_MS)
-        assertNotNull("translate input field never appeared", fields)
-        fields!![0].click()
+        val fields =
+            checkNotNull(device.wait(Until.findObjects(By.clazz(EDIT_TEXT_CLASS)), SHORT_TIMEOUT_MS)) {
+                "translate input field never appeared"
+            }
+        fields[0].click()
         fields[0].setText(JOURNEY_INPUT)
         assertNotNull(
             "typed text never appeared in the input field",
@@ -90,11 +93,12 @@ class TranslateTextTest {
         packageManager: PackageManager,
         packageName: String,
     ) {
-        val info = try {
-            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
+        val info =
+            try {
+                packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+            } catch (e: PackageManager.NameNotFoundException) {
+                throw AssertionError("package $packageName not installed", e)
+            }
         for (permission in info.requestedPermissions.orEmpty()) {
             try {
                 uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
@@ -134,9 +138,10 @@ class TranslateTextTest {
          * have no pm-grantable permission, but the shell can flip their appops.
          * Ignored where the appop does not exist; the gate assertion reports it.
          */
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-        )
+        private val SPECIAL_ACCESS_COMMANDS =
+            arrayOf(
+                "appops set %s SCHEDULE_EXACT_ALARM allow",
+                "appops set %s USE_FULL_SCREEN_INTENT allow",
+            )
     }
 }

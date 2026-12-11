@@ -6,7 +6,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class TranslationChunksTest {
-
     // --- splitTranslationChunks ---------------------------------------------
 
     @Test
@@ -73,10 +72,11 @@ class TranslationChunksTest {
     @Test
     fun `every chunk is translated in order and joined`() {
         val calls = mutableListOf<String>()
-        val result = translateInChunks("One. Two.", maxChars = 5) { chunk ->
-            calls += chunk
-            chunk.uppercase()
-        }
+        val result =
+            translateInChunks("One. Two.", maxChars = 5) { chunk ->
+                calls += chunk
+                chunk.uppercase()
+            }
         assertEquals(listOf("One.", "Two."), calls)
         assertEquals("ONE. TWO.", result)
     }
@@ -87,10 +87,11 @@ class TranslationChunksTest {
         // dropped, duplicated, or reordered chunk breaks the equality.
         val text = (1..20).joinToString(" ") { "Sentence number $it is here to stay." }
         val calls = mutableListOf<String>()
-        val result = translateInChunks(text) { chunk ->
-            calls += chunk
-            chunk
-        }
+        val result =
+            translateInChunks(text) { chunk ->
+                calls += chunk
+                chunk
+            }
         assertTrue(calls.size > 1)
         assertTrue(calls.all { it.length <= MAX_TRANSLATION_CHUNK_CHARS })
         assertEquals(text, result)
@@ -98,17 +99,19 @@ class TranslationChunksTest {
 
     @Test
     fun `one failed chunk fails the whole translation`() {
-        val result = translateInChunks("One. Two.", maxChars = 5) { chunk ->
-            if (chunk == "Two.") null else chunk
-        }
+        val result =
+            translateInChunks("One. Two.", maxChars = 5) { chunk ->
+                if (chunk == "Two.") null else chunk
+            }
         assertNull(result)
     }
 
     @Test
     fun `blank chunk results are skipped but all-blank fails closed`() {
-        val result = translateInChunks("Hello. …", maxChars = 6) { chunk ->
-            if (chunk == "…") "" else chunk
-        }
+        val result =
+            translateInChunks("Hello. …", maxChars = 6) { chunk ->
+                if (chunk == "…") "" else chunk
+            }
         assertEquals("Hello.", result)
         assertNull(translateInChunks("Hello.") { "" })
     }
@@ -116,7 +119,11 @@ class TranslationChunksTest {
     @Test
     fun `blank input translates to blank without calling the engine`() {
         var called = false
-        val result = translateInChunks("   ") { called = true; it }
+        val result =
+            translateInChunks("   ") {
+                called = true
+                it
+            }
         assertEquals("", result)
         assertTrue(!called)
     }

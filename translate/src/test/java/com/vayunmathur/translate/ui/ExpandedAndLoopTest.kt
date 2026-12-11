@@ -22,7 +22,6 @@ import kotlin.test.assertEquals
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w1280dp-h800dp")
 class ExpandedAndLoopTest {
-
     @get:Rule
     val rule = createComposeRule()
 
@@ -32,17 +31,18 @@ class ExpandedAndLoopTest {
         fun installFakeKeyStore() = FakeAndroidKeyStore.install()
     }
 
-    private fun vm(): TranslateViewModel =
-        TranslateViewModel(ApplicationProvider.getApplicationContext<Application>())
+    private fun vm(): TranslateViewModel = TranslateViewModel(ApplicationProvider.getApplicationContext<Application>())
 
     @Test
     fun `expanded text screen shows both panels side by side`() {
         rule.setContent {
             TextTranslateScreen(
                 TextTranslateUiState(
-                    sourceLang = "en", targetLang = "es",
+                    sourceLang = "en",
+                    targetLang = "es",
                     translationAvailable = true,
-                    inputText = "wide input", outputText = "entrada ancha",
+                    inputText = "wide input",
+                    outputText = "entrada ancha",
                 ),
                 TextTranslateActions.Noop,
             )
@@ -58,7 +58,8 @@ class ExpandedAndLoopTest {
         rule.setContent {
             TranslationLoop(
                 viewModel = vm(),
-                sourceLang = "en", targetLang = "es",
+                sourceLang = "en",
+                targetLang = "es",
                 translationAvailable = false,
                 overlays = listOf(OverlayBox(listOf(Offset(0f, 0f)), "hello")),
                 onTranslations = { reported = it },
@@ -75,7 +76,8 @@ class ExpandedAndLoopTest {
         rule.setContent {
             TranslationLoop(
                 viewModel = vm(),
-                sourceLang = "en", targetLang = "es",
+                sourceLang = "en",
+                targetLang = "es",
                 translationAvailable = true,
                 overlays = emptyList(),
                 onTranslations = { reported = it },

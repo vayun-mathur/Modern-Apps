@@ -19,7 +19,6 @@ import kotlin.test.assertTrue
 /** Copy, bound, sniff and prune rules of the Share / Open with image cache (#846). */
 @RunWith(RobolectricTestRunner::class)
 class SharedImageCacheTest {
-
     @get:Rule
     val tmp = TemporaryFolder()
 
@@ -30,8 +29,9 @@ class SharedImageCacheTest {
         maxBytes: Long = SharedImageCache.MAX_BYTES,
     ) = SharedImageCache(dir = dir, maxBytes = maxBytes, clock = { now })
 
-    private val png = byteArrayOf(0x89.toByte(), 'P'.b, 'N'.b, 'G'.b, '\r'.b, '\n'.b, 0x1A, '\n'.b) +
-        ByteArray(200) { it.toByte() }
+    private val png =
+        byteArrayOf(0x89.toByte(), 'P'.b, 'N'.b, 'G'.b, '\r'.b, '\n'.b, 0x1A, '\n'.b) +
+            ByteArray(200) { it.toByte() }
     private val jpeg = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte()) + ByteArray(64)
 
     // --- sniffing ---------------------------------------------------------------------
@@ -98,13 +98,15 @@ class SharedImageCacheTest {
     @Test
     fun `a failing stream is unreadable and leaves no partial file`() {
         val dir = File(tmp.root, "failing")
-        val failing = object : InputStream() {
-            private var served = 0
-            override fun read(): Int {
-                if (served >= png.size) throw IOException("grant revoked")
-                return png[served++].toInt() and 0xFF
+        val failing =
+            object : InputStream() {
+                private var served = 0
+
+                override fun read(): Int {
+                    if (served >= png.size) throw IOException("grant revoked")
+                    return png[served++].toInt() and 0xFF
+                }
             }
-        }
         assertEquals(SharedImageCache.Result.Unreadable, cache(dir).store(failing))
         assertTrue(dir.list().orEmpty().isEmpty())
     }
@@ -122,10 +124,11 @@ class SharedImageCacheTest {
     @Test
     fun `keeps only the newest copies`() {
         val c = cache()
-        val files = (0 until SharedImageCache.MAX_FILES + 3).map {
-            now += 1_000
-            assertIs<SharedImageCache.Result.Cached>(c.store(ByteArrayInputStream(png))).file
-        }
+        val files =
+            (0 until SharedImageCache.MAX_FILES + 3).map {
+                now += 1_000
+                assertIs<SharedImageCache.Result.Cached>(c.store(ByteArrayInputStream(png))).file
+            }
         val survivors = files.filter { it.exists() }
         assertEquals(files.takeLast(SharedImageCache.MAX_FILES), survivors)
     }
@@ -168,16 +171,23 @@ class SharedImageCacheTest {
         assertEquals(File(tmp.root, SharedImageCache.DIR_NAME), cached.file.parentFile)
     }
 
-    private fun ftyp(brand: String): ByteArray =
-        byteArrayOf(0, 0, 0, 0x18) + "ftyp$brand".toByteArray() + ByteArray(8)
+    private fun ftyp(brand: String): ByteArray = byteArrayOf(0, 0, 0, 0x18) + "ftyp$brand".toByteArray() + ByteArray(8)
 
     private val Char.b: Byte get() = code.toByte()
 
     /** Serves at most three bytes per read, like a slow provider pipe. */
-    private class TrickleStream(private val bytes: ByteArray) : InputStream() {
+    private class TrickleStream(
+        private val bytes: ByteArray,
+    ) : InputStream() {
         private var pos = 0
+
         override fun read(): Int = if (pos < bytes.size) bytes[pos++].toInt() and 0xFF else -1
-        override fun read(b: ByteArray, off: Int, len: Int): Int {
+
+        override fun read(
+            b: ByteArray,
+            off: Int,
+            len: Int,
+        ): Int {
             if (pos >= bytes.size) return -1
             val n = minOf(len, 3, bytes.size - pos)
             System.arraycopy(bytes, pos, b, off, n)

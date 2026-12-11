@@ -25,25 +25,27 @@ import kotlin.test.assertTrue
  */
 @RunWith(RobolectricTestRunner::class)
 class SpeechAndTtsReadyTest {
-
     private val context: Context get() = ApplicationProvider.getApplicationContext()
 
     /** Robolectric has no recognition service; registering one makes
      *  SpeechRecognizer.isRecognitionAvailable true so start() really binds. */
     private fun installRecognitionService() {
         val intent = android.content.Intent(android.speech.RecognitionService.SERVICE_INTERFACE)
-        val resolveInfo = android.content.pm.ResolveInfo().apply {
-            serviceInfo = android.content.pm.ServiceInfo().apply {
-                packageName = "com.example.fake.recognition"
-                name = "FakeRecognitionService"
+        val resolveInfo =
+            android.content.pm.ResolveInfo().apply {
+                serviceInfo =
+                    android.content.pm.ServiceInfo().apply {
+                        packageName = "com.example.fake.recognition"
+                        name = "FakeRecognitionService"
+                    }
             }
-        }
         shadowOf(context.packageManager).addResolveInfoForIntent(intent, resolveInfo)
     }
 
-    private fun resultsBundle(vararg texts: String): Bundle = Bundle().apply {
-        putStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION, arrayListOf(*texts))
-    }
+    private fun resultsBundle(vararg texts: String): Bundle =
+        Bundle().apply {
+            putStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION, arrayListOf(*texts))
+        }
 
     // --- Speech recognition ------------------------------------------------------
 
@@ -68,7 +70,9 @@ class SpeechAndTtsReadyTest {
             onError = { throw AssertionError("unexpected error: $it") },
             onEndOfSpeech = { ended++ },
         )
-        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+        org.robolectric.Shadows
+            .shadowOf(android.os.Looper.getMainLooper())
+            .idle()
         val shadow = shadowOf(ShadowSpeechRecognizer.getLatestSpeechRecognizer())
         // Pinned language rides in the intent for a concrete source language.
         assertEquals(
@@ -102,7 +106,9 @@ class SpeechAndTtsReadyTest {
             onFinal = { finalText = it },
             onError = { errors += it },
         )
-        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+        org.robolectric.Shadows
+            .shadowOf(android.os.Looper.getMainLooper())
+            .idle()
         val shadow = shadowOf(ShadowSpeechRecognizer.getLatestSpeechRecognizer())
         assertEquals(
             null,
@@ -114,16 +120,10 @@ class SpeechAndTtsReadyTest {
         shadow.triggerOnResults(Bundle())
         assertEquals("", finalText)
 
-        val codes = listOf(
-            SpeechRecognizer.ERROR_AUDIO, SpeechRecognizer.ERROR_CLIENT,
-            SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS, SpeechRecognizer.ERROR_NETWORK,
-            SpeechRecognizer.ERROR_NETWORK_TIMEOUT, SpeechRecognizer.ERROR_NO_MATCH,
-            SpeechRecognizer.ERROR_RECOGNIZER_BUSY, SpeechRecognizer.ERROR_SERVER,
-            SpeechRecognizer.ERROR_SPEECH_TIMEOUT, 999,
-        )
+        val codes = speechErrorCodes()
         for (code in codes) {
             recognizer.start("en", {}, {}, { errors += it })
-            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            idleMainLooper()
             shadowOf(ShadowSpeechRecognizer.getLatestSpeechRecognizer()).triggerOnError(code)
         }
         assertEquals(codes.size, errors.size)
@@ -135,12 +135,30 @@ class SpeechAndTtsReadyTest {
         // Starting again after destroy creates a fresh recognizer.
         var restarted = false
         recognizer.start("en", {}, { restarted = true }, {})
-        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+        idleMainLooper()
         shadowOf(ShadowSpeechRecognizer.getLatestSpeechRecognizer())
             .triggerOnResults(resultsBundle("back again"))
         assertTrue(restarted)
         recognizer.destroy()
     }
+
+    private fun idleMainLooper() {
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+    }
+
+    private fun speechErrorCodes(): List<Int> =
+        listOf(
+            SpeechRecognizer.ERROR_AUDIO,
+            SpeechRecognizer.ERROR_CLIENT,
+            SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS,
+            SpeechRecognizer.ERROR_NETWORK,
+            SpeechRecognizer.ERROR_NETWORK_TIMEOUT,
+            SpeechRecognizer.ERROR_NO_MATCH,
+            SpeechRecognizer.ERROR_RECOGNIZER_BUSY,
+            SpeechRecognizer.ERROR_SERVER,
+            SpeechRecognizer.ERROR_SPEECH_TIMEOUT,
+            999,
+        )
 
     // --- TTS with a ready engine ------------------------------------------------------
 

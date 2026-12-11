@@ -2,11 +2,14 @@
 
 package com.vayunmathur.translate.ui
 
+import android.view.Surface
+import androidx.camera.view.PreviewView
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -24,13 +27,13 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.vayunmathur.translate.platform.TranslateViewModel
+import java.util.concurrent.Executors
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicLong
-import java.util.concurrent.Executors
-import androidx.camera.view.PreviewView
-import android.view.Surface
 
 @Composable
 internal fun CameraPreviewLayer(
@@ -86,6 +89,19 @@ internal fun CameraPreviewLayer(
         camera.value?.cameraControl?.enableTorch(torchOn)
     }
 
+    // Backgrounding turns hardware torch off via CameraX lifecycle unbind; keep
+    // UI state in sync so returning from background never shows a stale Flash On.
+    DisposableEffect(lifecycleOwner) {
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_STOP && torchOn) {
+                    torchOn = false
+                }
+            }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     CameraBinding(
         context = context,
         lifecycleOwner = lifecycleOwner,
@@ -119,12 +135,13 @@ internal fun CameraPreviewLayer(
 
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .onSizeChanged {
-                    viewSize = it
-                    boundRotation = displayRotation()
-                },
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .onSizeChanged {
+                        viewSize = it
+                        boundRotation = displayRotation()
+                    },
         ) {
             // The preview stays composed even while paused — swapping it out tears the
             // camera surface down and back up, which flashes black on every toggle.
@@ -154,7 +171,11 @@ internal fun CameraPreviewLayer(
             sourceLang = sourceLang,
             targetLang = targetLang,
             paused = paused,
-            onTogglePaused = { paused = !paused },
+            onTogglePaused = {
+                val next = !paused
+                paused = next
+                if (!next) frozenFrame.value = null
+            },
             torchOn = torchOn,
             onToggleTorch = { torchOn = !torchOn },
             onBack = onBack,

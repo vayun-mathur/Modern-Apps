@@ -19,34 +19,34 @@ import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 class PlatformEnginesTest {
-
     private val context: Context get() = ApplicationProvider.getApplicationContext()
 
     // --- NLLB translator ---------------------------------------------------------
 
     @Test
-    fun `nllb translator without downloads is unavailable and fails closed`() = runBlocking {
-        val translator = NllbTranslator(context)
-        assertFalse(translator.isAvailable())
-        // Auto detection (regression): this French sample used to come back
-        // undetected and was then translated with the English source token.
-        assertEquals(
-            "fr",
-            translator.detectLanguage("Bonjour le monde, je suis heureux et je voudrais un café avec vous."),
-        )
-        assertEquals("en", translator.detectLanguage("hello"))
-        assertEquals("", translator.translate("", null, "es"))
-        assertEquals("", translator.translate("   ", "en", "es"))
-        assertNull(translator.translate("hello", null, "es"))
-        assertNull(translator.translate("hello", "en", "fr"))
-        assertNull(translator.translate("hello", "xx-unknown", "es"))
-        translator.reset()
-        translator.close()
-        translator.close()
-        // After close, still unavailable and translate still fails closed.
-        assertFalse(translator.isAvailable())
-        assertNull(translator.translate("hello", "en", "es"))
-    }
+    fun `nllb translator without downloads is unavailable and fails closed`() =
+        runBlocking {
+            val translator = NllbTranslator(context)
+            assertFalse(translator.isAvailable())
+            // Auto detection (regression): this French sample used to come back
+            // undetected and was then translated with the English source token.
+            assertEquals(
+                "fr",
+                translator.detectLanguage("Bonjour le monde, je suis heureux et je voudrais un café avec vous."),
+            )
+            assertEquals("en", translator.detectLanguage("hello"))
+            assertEquals("", translator.translate("", null, "es"))
+            assertEquals("", translator.translate("   ", "en", "es"))
+            assertNull(translator.translate("hello", null, "es"))
+            assertNull(translator.translate("hello", "en", "fr"))
+            assertNull(translator.translate("hello", "xx-unknown", "es"))
+            translator.reset()
+            translator.close()
+            translator.close()
+            // After close, still unavailable and translate still fails closed.
+            assertFalse(translator.isAvailable())
+            assertNull(translator.translate("hello", "en", "es"))
+        }
 
     @Test
     fun `nllb translator with present but invalid files fails terminally and reset re-attempts`() =
@@ -75,19 +75,20 @@ class PlatformEnginesTest {
         }
 
     @Test
-    fun `madlad translator without downloads is unavailable and fails closed`() = runBlocking {
-        val translator = MadladTranslator(context)
-        assertFalse(translator.isAvailable())
-        assertNull(translator.detectLanguage("hola"))
-        assertEquals("", translator.translate("", null, "en"))
-        assertNull(translator.translate("hola", null, "en"))
-        assertNull(translator.translate("hola", null, ""))
-        assertNull(translator.translate("hola", null, "123"))
-        translator.reset()
-        translator.close()
-        translator.close()
-        assertFalse(translator.isAvailable())
-    }
+    fun `madlad translator without downloads is unavailable and fails closed`() =
+        runBlocking {
+            val translator = MadladTranslator(context)
+            assertFalse(translator.isAvailable())
+            assertNull(translator.detectLanguage("hola"))
+            assertEquals("", translator.translate("", null, "en"))
+            assertNull(translator.translate("hola", null, "en"))
+            assertNull(translator.translate("hola", null, ""))
+            assertNull(translator.translate("hola", null, "123"))
+            translator.reset()
+            translator.close()
+            translator.close()
+            assertFalse(translator.isAvailable())
+        }
 
     // --- Model configs ---------------------------------------------------------------
 
@@ -110,7 +111,13 @@ class PlatformEnginesTest {
             assertNotNull(NllbModel.tokenId(language.flores), language.code)
         }
         assertEquals(202, Languages.ALL.size)
-        assertEquals(202, Languages.ALL.map { it.flores }.distinct().size)
+        assertEquals(
+            202,
+            Languages.ALL
+                .map { it.flores }
+                .distinct()
+                .size,
+        )
     }
 
     @Test
@@ -134,7 +141,9 @@ class PlatformEnginesTest {
         File(retiredDir, "keepme.bin").delete()
         // Both model files appearing flips isDownloaded.
         for (item in NllbModel.FILES) {
-            val f = File(root, item.fileName); f.parentFile?.mkdirs(); f.writeBytes(byteArrayOf(1))
+            val f = File(root, item.fileName)
+            f.parentFile?.mkdirs()
+            f.writeBytes(byteArrayOf(1))
         }
         assertTrue(NllbModel.isDownloaded(context))
     }
@@ -191,7 +200,9 @@ class PlatformEnginesTest {
         val speaker = TtsSpeaker(context)
         var missing = 0
         speaker.speak("hola", "es") { missing++ }
-        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+        org.robolectric.Shadows
+            .shadowOf(android.os.Looper.getMainLooper())
+            .idle()
         speaker.speak("hello", "en") { missing++ }
         assertEquals(0, missing)
         assertFalse(speaker.isLanguageSupported("es"))
