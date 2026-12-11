@@ -32,6 +32,28 @@ class PromptBudgetTest {
         assertTrue(header <= MAX_HEADER_CHARS, "header=$header over budget $MAX_HEADER_CHARS")
     }
 
+    /**
+     * The checked-in bake input must be byte-identical to the header the engine seeds at
+     * runtime, or the baked `gemma4_prefix.kv` digest-rejects on every device and the
+     * header is re-prefilled on every cold start. Regenerate and rebake on failure:
+     * `cargo run --offline --release -p modelrunner --example bake_gemma4_prefix -- ...`
+     * (see `scripts/ml/upload_gemma4.py`).
+     */
+    @Test fun bakedPrefixInputMatchesRuntimeHeader() {
+        val system = InferenceService.DEFAULT_SYSTEM_PROMPT + "\n\n" + AssistantCatalog.PROMPT_SECTION
+        val declared = declareGemma4Tools(ASSISTANT_TOOL_SPECS.map { it.toDeclaration() })
+        val expected = prefixHeader(system, declared)
+        var dir: java.io.File? = java.io.File(System.getProperty("user.dir")).absoluteFile
+        var bakeInput: java.io.File? = null
+        while (dir != null && bakeInput == null) {
+            val candidate = java.io.File(dir, "scripts/ml/gemma4_prefix.txt")
+            if (candidate.isFile) bakeInput = candidate
+            dir = dir.parentFile
+        }
+        val file = requireNotNull(bakeInput) { "scripts/ml/gemma4_prefix.txt not found above ${System.getProperty("user.dir")}" }
+        assertEquals(expected, file.readText(), "bake input drifted from the runtime header; regenerate gemma4_prefix.txt and rebake gemma4_prefix.kv")
+    }
+
     companion object {
         const val MAX_HEADER_CHARS = 25_600
         // 24,500 at 54 tools; +500 for photos_search_photos (55 tools).

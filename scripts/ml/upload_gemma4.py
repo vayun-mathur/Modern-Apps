@@ -3,7 +3,7 @@
 Usage: python scripts/ml/upload_gemma4.py <release-dir>
        python scripts/ml/upload_gemma4.py --find-bucket
 
-<release-dir> holds the six FILES plus SHA256SUMS (`<sha256>  <size>  <name>` per line). The
+<release-dir> holds the seven FILES plus SHA256SUMS (`<sha256>  <size>  <name>` per line). The
 bucket is the one that already serves https://data.maproj.org/models/, found by locating
 LEGACY_KEY on each bucket the credentials can list (override with R2_MODELS_BUCKET). An object
 that already exists with the same size and sha256 is skipped; one that differs is refused, so
@@ -37,6 +37,7 @@ FILES = [
     "gemma4_head.maml",
     "gemma4_vision.maml",
     "gemma4_audio.maml",
+    "gemma4_prefix.kv",
     "gemma4_tokenizer.spm1",
 ]
 PREFIX = "models/gemma4/"

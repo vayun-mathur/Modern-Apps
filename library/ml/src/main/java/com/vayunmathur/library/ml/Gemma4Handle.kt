@@ -67,6 +67,16 @@ class Gemma4Handle private constructor(internal val directory: File) : MlHandle(
      */
     internal var cachedIds: IntArray? = null
 
+    /**
+     * Token ids of the leading text segment of the last multimodal prompt (everything before
+     * its first image/audio part), or null when no such segment was fed. Soft tokens cannot be
+     * recorded as ids, so a multimodal turn used to leave no record at all and the next turn
+     * re-prefilled even the identical system header; this keeps the text head matchable. It is
+     * never extended with generated tokens: those sit after the soft positions, so appending
+     * them would describe positions the cache does not hold as text.
+     */
+    internal var cachedLeadingIds: IntArray? = null
+
     // benchmark() and loadPrefix() live in Gemma4Prefix.kt and delegate back here.
     fun benchmark() = runBenchmark()
 
@@ -104,6 +114,7 @@ class Gemma4Handle private constructor(internal val directory: File) : MlHandle(
      */
     fun reset() {
         cachedIds = null
+        cachedLeadingIds = null
         if (handle != 0L) MlNative.resetGemma4(handle)
     }
 
@@ -181,8 +192,9 @@ class Gemma4Handle private constructor(internal val directory: File) : MlHandle(
         val length = prepared.length
         logPromptParts(parts, length, conversation, tools, limit)
         val flat = flattenTextParts(parts, length)
-        val reused = reuseSharedCache(flat, length)
-        if (!feedPromptParts(parts, flat, reused)) return null
+        val leading = if (flat == null) leadingTokenIds(parts) else null
+        val reused = reuseSharedCache(flat, length, leading)
+        if (!feedPromptParts(parts, flat, reused, leading)) return null
         return generateTokens(tail, limit, sampling, onToken)
     }
 
@@ -263,12 +275,13 @@ class Gemma4Handle private constructor(internal val directory: File) : MlHandle(
         const val PROMPT_LOG_CHARS = 160
     }
 
-    /** Flattened token ids for text-only prompts, or null when media forces re-feeding. */
+    /** Flattened token ids for text-only prompts, or null when media is present. */
     private fun flattenTextParts(parts: List<Part>, length: Int): IntArray? {
         // Text-only prompts only. An image or audio part contributes soft tokens rather than
         // ids, so deciding whether two of them are "the same" means comparing megabytes of
         // floats - and getting that wrong does not fail, it answers a conversation that never
-        // happened. The multimodal path re-feeds, exactly as it did before.
+        // happened. A multimodal prompt therefore matches only its leading text segment
+        // (see [leadingTokenIds]) and re-feeds everything from its first soft part on.
         if (parts.any { it !is Part.Tokens }) return null
         return IntArray(length).also { out ->
             var at = 0
@@ -289,14 +302,26 @@ class Gemma4Handle private constructor(internal val directory: File) : MlHandle(
      * generation prompt. The KV cache for the shared part is still in the arena and still
      * correct, because the tokens that produced it have not changed.
      */
-    private fun reuseSharedCache(flat: IntArray?, length: Int): Int {
-        // A multimodal prompt (flat == null) reuses nothing, so it lands in the reset
-        // branch below like any other cache miss: the re-rendered prompt is re-fed from
-        // position zero. It used to return early here, skipping the reset, so the new
-        // prompt was appended after the previous turn's cache — the model attended over
-        // the old conversation plus a second copy of the history, at shifted positions —
-        // and the stale cachedIds record survived to misdescribe the arena afterwards.
-        var reused = reuseLength(cachedIds, flat)
+    private fun reuseSharedCache(flat: IntArray?, length: Int, leading: IntArray?): Int {
+        // A multimodal prompt (flat == null) cannot be matched past its first soft part:
+        // soft tokens have no ids to compare. Its leading text segment still can, and that
+        // segment carries the system header — the most expensive part to re-prefill — so a
+        // multimodal prompt reuses as much of it as matches, against either the previous
+        // text record or the previous multimodal head. Anything less than a full match
+        // still lands in the reset branch below when nothing matches: returning early here
+        // used to skip the reset, so the re-rendered prompt was appended after the previous
+        // turn's cache and the model attended over the old conversation plus a second copy
+        // of the history, at shifted positions.
+        var reused = if (flat != null) {
+            // A text turn after a multimodal one may still keep the multimodal head:
+            // the previous text record is gone, but the head ids describe real positions.
+            maxOf(
+                reuseLength(cachedIds, flat),
+                minOf(prefixReuseLength(cachedLeadingIds, flat), flat.size - 1),
+            )
+        } else {
+            leadingReuseLength(cachedIds, cachedLeadingIds, leading)
+        }
         if (reused > 0 && MlNative.seekGemma4(handle, reused) == reused) {
             Log.status(TAG, "reused $reused of $length positions, feeding ${length - reused}")
         } else {
@@ -304,6 +329,7 @@ class Gemma4Handle private constructor(internal val directory: File) : MlHandle(
             reset()
         }
         cachedIds = null
+        cachedLeadingIds = null
         return reused
     }
 
@@ -311,7 +337,8 @@ class Gemma4Handle private constructor(internal val directory: File) : MlHandle(
     private fun feedPromptParts(
         parts: List<Part>,
         flat: IntArray?,
-        reused: Int
+        reused: Int,
+        leading: IntArray?,
     ): Boolean {
         // Everything but the very last token only fills the cache; its logits would be discarded.
         if (flat != null) {
@@ -322,19 +349,32 @@ class Gemma4Handle private constructor(internal val directory: File) : MlHandle(
             cachedIds = flat.copyOfRange(0, flat.size - 1)
             return true
         }
+        // Multimodal: the first [reused] positions are already in the cache as the leading
+        // text segment, so feeding starts after them. [reused] never crosses a soft part —
+        // it is bounded by the leading segment — so the skip is spent inside the leading
+        // Tokens parts before any Image/Audio part is reached.
+        var skip = reused
         for ((index, part) in parts.withIndex()) {
             val fed = when (part) {
                 is Part.Image -> MlNative.pushSoftGemma4(handle, part.soft)
                 is Part.Audio -> MlNative.pushSoftGemma4(handle, part.soft)
                 is Part.Tokens -> {
-                    val ids = if (index == parts.lastIndex) part.ids.dropLast(1).toIntArray()
+                    var ids = if (index == parts.lastIndex) part.ids.dropLast(1).toIntArray()
                     else part.ids
+                    if (skip > 0) {
+                        val dropped = minOf(skip, ids.size)
+                        ids = ids.copyOfRange(dropped, ids.size)
+                        skip -= dropped
+                    }
                     if (ids.isEmpty()) 0 else MlNative.pushGemma4(handle, ids)
                 }
                 is Part.Text -> -1
             }
             if (fed < 0) return false
         }
+        // Record the head for the next turn; the soft positions after it stay unrecorded,
+        // which is what stops the next match at the first soft part.
+        cachedLeadingIds = leading
         return true
     }
 
@@ -371,6 +411,7 @@ class Gemma4Handle private constructor(internal val directory: File) : MlHandle(
         // Record only tokens actually fed into the KV cache; drop the record on native failure so
         // the next turn never reuses a desynced cache.
         cachedIds = if (failed) null else cachedIds?.let { it + fed.toIntArray() }
+        if (failed) cachedLeadingIds = null
         return decode(produced.toIntArray())
     }
 

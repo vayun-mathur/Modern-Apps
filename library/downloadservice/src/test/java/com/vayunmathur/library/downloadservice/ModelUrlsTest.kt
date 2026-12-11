@@ -38,7 +38,8 @@ class ModelUrlsTest {
         assertEquals(
             listOf(
                 "gemma4_text.maml", "gemma4_embed.maml", "gemma4_head.maml",
-                "gemma4_vision.maml", "gemma4_audio.maml", "gemma4_tokenizer.spm1",
+                "gemma4_vision.maml", "gemma4_audio.maml", "gemma4_prefix.kv",
+                "gemma4_tokenizer.spm1",
             ),
             ModelUrls.GemmaMaml.FILES.map { it.fileName.removePrefix("${ModelUrls.GemmaMaml.DIR}/") },
         )
@@ -56,6 +57,7 @@ class ModelUrlsTest {
             "gemma4_head.maml" to 403_703_360L,
             "gemma4_vision.maml" to 97_815_200L,
             "gemma4_audio.maml" to 173_999_072L,
+            "gemma4_prefix.kv" to 119_844_908L,
             "gemma4_tokenizer.spm1" to 3_889_167L,
         )
         for (item in ModelUrls.GemmaMaml.FILES) {
