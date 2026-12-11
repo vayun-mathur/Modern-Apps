@@ -1,0 +1,9 @@
+• harden lifecycle, state survival, wide layouts, and a11y
+• tighten UI copy and fix settings, search, and detail UX
+• fix polar rise/set NaN, Kepler guard, location race, and stale jobs
+• recover orientation tracking when sensors return (#961)
+• texture the sky onto an XR sphere in Subspace
+• run as spatial XR app from the same APK
+• crossfade rise/set results in the detail card
+• pinch zoom keeps device tracking, pan takes manual
+• remove user-facing notes

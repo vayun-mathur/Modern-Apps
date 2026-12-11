@@ -1,0 +1,9 @@
+• harden wide layouts, async I/O, state survival, and a11y
+• tighten copy and fix loading, layout, and dialog state
+• stop mark-mode reloads and clear open stroke on restart
+• generate picture-like puzzles with difficulty tiers
+• drop impossible restored marks instead of soft-locking
+• one placed run can no longer grey two clues
+• ignore out-of-range restored cell indices
+• bank wins and reminder writes off the main looper
+• fix all lint findings

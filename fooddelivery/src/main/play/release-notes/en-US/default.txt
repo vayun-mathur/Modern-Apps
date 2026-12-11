@@ -1,0 +1,8 @@
+• adapt wide screens, harden state, safety, security, a11y
+• add Route.Loading startup screen
+• tighten UI copy and fix layout, form, and dialog bugs
+• fix checkout race, tracking resilience, auth encoding, and modals
+• run as spatial XR app from the same APK
+• dialogs as routes, scaffold menu search, route screenshots
+• shared test scaffolding sweep
+• a required modifier group needs a selection even when the server sends min 0

@@ -1,0 +1,8 @@
+• harden VIO/camera/sensor lifecycle, prefs, wide layouts, and a11y
+• tighten UI copy, fix overflow layouts, and align settings
+• fix JNI overflow, VIO teardown race, bearingDelta wrap, and NaN guards
+• measure real objects on XR via Jetpack XR perception
+• run as spatial XR app from the same APK
+• host Settings and Diagnostics as normal routes
+• name route captures and add diagnostics capture
+• shared test scaffolding sweep

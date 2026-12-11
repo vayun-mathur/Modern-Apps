@@ -1,0 +1,8 @@
+• harden crash safety, concurrency, IPC, state, wide layout, and a11y
+• add Route.Loading startup screen
+• tighten UI strings and fix sheet, dialog, and Wear layouts
+• fix E2EE, UWB/BLE, location, timezone, and UI bugs
+• fix watch UWB, ringing, location, E7 overflow and sync
+• run as spatial XR app from the same APK
+• regenerate listing captures after sheet inset fix
+• single-count sheet bottom inset, list padding in contentPadding

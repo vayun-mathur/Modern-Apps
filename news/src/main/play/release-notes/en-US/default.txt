@@ -1,0 +1,8 @@
+• harden crash hygiene, state survival, concurrency, a11y, and lint
+• add Route.Loading startup screen
+• tighten UI copy, adopt shared chrome, and fix row layouts
+• fix entity decoding, HTML/feed parsers, SQLite IN bind limit, and VM races
+• run as spatial XR app from the same APK
+• weight the feed grid and list inside their column
+• expand category chips back in when search clears
+• remove user-facing notes

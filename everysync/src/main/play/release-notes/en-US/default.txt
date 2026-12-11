@@ -1,0 +1,8 @@
+• harden E2EE security, concurrency, wide layouts, state, and a11y
+• add Route.Loading startup screen
+• tighten user-facing strings and fix screen, form, and layout issues
+• fix sync races, recurring event durations, and inbox cursor
+• run as spatial XR app from the same APK
+• remove user-facing notes
+• rewire stale auth package references to data/platform
+• route snapshot restore dialog and cover AccountDetail

@@ -1,0 +1,8 @@
+• harden crashes, state survival, WebView security, wide layouts, and a11y
+• add Route.Loading startup screen
+• tighten UI strings and fix dialog, scroll, and layout issues
+• fix API 36.0 crash, auth/quote races, parser null safety, and validation
+• run as spatial XR app from the same APK
+• drop adjustResize so the window does not also resize for IME
+• expand the driver card when a driver is assigned
+• keep inputs visible when the keyboard opens

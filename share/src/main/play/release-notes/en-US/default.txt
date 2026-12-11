@@ -1,0 +1,9 @@
+• harden IPC, error handling, state survival, a11y, and detekt
+• add Route.Loading startup screen
+• shorten copy and fix send and popup layout issues
+• fix protocol DoS, transport/AirDrop races, and file staging bugs
+• fix Quick Share accept/multi-file gate, FGS perm, and AirDrop DoS/races
+• run as spatial XR app from the same APK
+• add screenshot capture for Share route
+• clippy hygiene in presence names and frame fixture
+• convert JNI surface to shared jni_fn! macro

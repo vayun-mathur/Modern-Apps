@@ -1,0 +1,9 @@
+• harden crash safety, scopes, IPC, state, wide layouts, and a11y
+• add Route.Loading startup screen
+• tighten copy and fix phone and Wear UI layout issues
+• fix scheduling, ringing, stopwatch, sync, and watch bugs
+• fix watch timer UI, background ringing, snooze, boot and sync
+• re-arm alarms after unarchive, not just boot
+• run as spatial XR app from the same APK
+• drop the alarm list's FAB spacer item
+• swipeable clock-face, world-clock and alarm pages

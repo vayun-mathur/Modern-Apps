@@ -1,0 +1,8 @@
+• harden lockscreen IPC, prefs recovery, wide layouts, and a11y
+• add Route.Loading startup screen
+• tighten UI copy and fix screen layouts and state handling
+• fix SOS reload, alarm volume restore, FGS, and FHIR parsing
+• run as spatial XR app from the same APK
+• add view-info and edit-info screenshot captures
+• contact edits after an inconclusive load no longer erase live contacts
+• a contact flickering on the first read no longer vanishes for that load

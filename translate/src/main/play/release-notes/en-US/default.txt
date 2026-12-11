@@ -1,0 +1,9 @@
+• harden IPC, concurrency, state survival, wide layouts, and a11y
+• tighten strings and fix camera, image, and text UI issues
+• fix loader cancellation deadlock, callback races, and surrogate chunking
+• run as spatial XR app from the same APK
+• fade camera pause/torch controls over the preview
+• safe platform backup via BackupAgent rekeying
+• add translate_text OpenAssistant tool
+• give every route a screenshot capture
+• simplify search hint to Search

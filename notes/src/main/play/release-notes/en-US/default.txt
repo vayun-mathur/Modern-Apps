@@ -1,0 +1,8 @@
+• deep audit for wide-screen, safety, security, state, and a11y
+• add Route.Loading startup screen
+• tighten strings and polish phone and Wear UI
+• fix editor persistence, drag reorder, image store, and nav bugs
+• fix watch truncated edits, tombstone sync, store races and editor
+• take XR manifest entries from the app convention
+• run as spatial XR app from the same APK (Wave 0 spike)
+• regenerate wear listing screenshots

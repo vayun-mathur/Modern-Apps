@@ -1,0 +1,1 @@
+A news reader fetching articles directly from publishers, with no account

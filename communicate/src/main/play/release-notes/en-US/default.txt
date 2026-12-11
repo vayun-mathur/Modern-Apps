@@ -1,0 +1,9 @@
+• harden wide layouts, crash hygiene, concurrency, IPC, and a11y
+• add Route.Loading startup screen
+• tighten UI copy and fix layout and dialog bugs
+• fix telephony, MMS/RCS/GV, security, and UI bugs
+• fix watch calls, reply dedup, paging, privacy and manifest
+• run as spatial XR app from the same APK
+• add Delete thread after Open on phone on watch
+• fix watch design (no Back buttons, centered filled actions)
+• remove manual watch sync chip from wear list

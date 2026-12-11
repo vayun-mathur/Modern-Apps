@@ -1,0 +1,9 @@
+• harden backup, wide layouts, prefs recovery, state, a11y, and detekt
+• add Route.Loading startup screen
+• tighten UI copy and fix pricing, payment, and form UX
+• fix card validation, negative cents, activation code, and coroutine cancellation
+• make test fixtures deterministic
+• run as spatial XR app from the same APK
+• simplify search hint to Search
+• Install is offered only when a complete activation code exists
+• the Pay button can no longer be enabled with a blank CVC

@@ -1,0 +1,8 @@
+• deep audit fixes for layout, state, lifecycle, security, a11y
+• add Route.Loading startup screen
+• tighten strings and fix UI layout, search, and parent-gate issues
+• fix backup restore, drag-match, tracing ink, and media bugs
+• run as spatial XR app from the same APK
+• survive platform backup via SqlCipherDbCodec agent
+• add OpenAssistant progress summary tool
+• deadline picker is a route, with per-route captures

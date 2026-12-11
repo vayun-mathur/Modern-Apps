@@ -1,0 +1,8 @@
+• harden concurrency, prefs recovery, wide layout, a11y, detekt
+• shorten copy and align game and settings UI
+• fix session reload on every tap and atomic UI state updates
+• require mirrors on boards that have them
+• add dependency-depth difficulty tiers to generation
+• a daily banked before its streak write still records the day
+• fix all lint findings
+• deflake board-generation and view-model tests (140 tests)

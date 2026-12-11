@@ -1,0 +1,8 @@
+• deep audit hardening, wide-screen layouts, and a11y
+• add Route.Loading startup screen
+• tighten strings and fix menu/overlay UI layouts
+• fix presence auth bypass, save wipe, mob yaw hang, and JNI bugs
+• wire the selected mode button instead of a dead click
+• clippy hygiene in pipeline builders and world tests
+• extract greedy meshing phase under the 500-line limit
+• extract Pipelines::new helpers under the 500-line limit

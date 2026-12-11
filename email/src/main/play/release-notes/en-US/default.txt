@@ -1,0 +1,9 @@
+• harden concurrency, error hygiene, IPC, state, and accessibility
+• add Route.Loading startup screen
+• tighten UI copy, remove explainer cards, and fix layout/form issues
+• fix IMAP/SMTP/MIME, OAuth race, remote-tracking, and UI bugs
+• run as spatial XR app from the same APK
+• add open-on-phone receivers for email and securemail
+• add Wear OS watch experience in merged APK
+• expand composer attachment sections as they fill
+• remove user-facing notes

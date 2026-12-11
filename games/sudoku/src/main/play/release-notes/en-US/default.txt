@@ -1,0 +1,9 @@
+• harden wide layouts, async I/O, corruption recovery, and a11y
+• tighten strings and fix board/home UI polish
+• fix answer-mode game-over state, double loss, and gen race
+• expand the Continue button when a game is live
+• drop restored saves whose solution is not a legal grid
+• a restored solved board is dropped instead of reopening un-won
+• tolerate corrupt persisted stats
+• fix all lint findings
+• add solver, ViewModel and portrait tests (#tests)

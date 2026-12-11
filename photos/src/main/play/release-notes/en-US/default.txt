@@ -1,0 +1,8 @@
+• frame the map on located photos for a fast first load
+• fix MediaStore auto-sync, orientation dims, and location lag
+• deep audit for crash, security, layout, state, and accessibility
+• add Route.Loading startup screen
+• shorten user-facing strings and fix viewer, dialog, and editor layouts
+• fix vault, editor, AVIF parser, ML, sync, and viewer bugs
+• fix sync wipe, overwrite truncation, FGS, wallpaper and vault bugs
+• run as spatial XR app from the same APK

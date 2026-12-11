@@ -1,0 +1,9 @@
+• harden parser, state survival, accessibility, and wide UI
+• tighten strings and polish layout and scaffold conventions
+• fix polar run break bug, parser depth, special math, and date guards
+• run as spatial XR app from the same APK
+• allow capital-only unit letters as variables
+• solid Enter icon, digits stay digits under 2nd
+• prohibit reserved letters as variables
+• expand the unit converter form when it fills
+• replace M register with variable dropup

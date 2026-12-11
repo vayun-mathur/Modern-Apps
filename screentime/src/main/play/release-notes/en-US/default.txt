@@ -1,0 +1,10 @@
+• deep audit fixes for wide layouts, safety, state, and a11y
+• add Route.Loading startup screen
+• tighten UI copy and fix dialog, chart, and layout issues
+• fix stale app observers, day rollover, DST, and receiver NPE
+• re-arm after unarchive, not just boot
+• run as spatial XR app from the same APK
+• add OpenAssistant usage-summary tool
+• app timer picker is a dialog route, fixtures fixed
+• app timer picker is a dialog route
+• shared test scaffolding sweep

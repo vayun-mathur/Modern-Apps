@@ -12,6 +12,8 @@ launcherIcon {
 
 android {
     defaultConfig {
+        versionCode = 20261211
+        versionName = "v2.6.13"
         minSdk = 35
         applicationId = "com.vayunmathur.passwords"
     }

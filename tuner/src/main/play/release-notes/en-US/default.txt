@@ -1,0 +1,8 @@
+• harden audio lifecycle, prefs, wide layouts, a11y, and formatting
+• trim chord explainer copy and fix chord/menu UI bugs
+• fix AudioCapture teardown/effect leaks, PhaseSlope NaN crash, and DSP race
+• run as spatial XR app from the same APK
+• shared test scaffolding sweep
+• a held reading no longer impersonates a live in-tune one
+• a note change no longer inherits the previous note's cents
+• nearest note respects the temperament, not just equal temperament

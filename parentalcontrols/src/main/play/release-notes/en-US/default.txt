@@ -1,0 +1,9 @@
+• adaptive tablet layouts, security, crash, and a11y audit
+• add Route.Loading startup screen
+• simplify UI copy and fix dialog/form layouts
+• fix PIN dialog bypass, DST window, and lockout bounds
+• run as spatial XR app from the same APK
+• apply scaffold padding on the PIN screens
+• daily-limit picker is a dialog route
+• replacing the PIN now requires the old PIN on every entry path
+• the master-switch toggle survives first-time PIN setup

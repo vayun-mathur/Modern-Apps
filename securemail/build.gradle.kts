@@ -15,6 +15,8 @@ nativeAbis {
 
 android {
     defaultConfig {
+        versionCode = 20261211
+        versionName = "v2.6.13"
         applicationId = "com.vayunmathur.securemail"
     }
 

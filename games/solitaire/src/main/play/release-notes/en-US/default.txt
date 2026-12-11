@@ -1,0 +1,9 @@
+• harden wide layouts, async I/O, state, prefs, and a11y
+• tighten strings and polish layouts and UI conventions
+• fix won-game giveUp streak wipe, double win, and bg timer
+• drop saved games with duplicated or missing cards
+• undo no longer refunds the game clock
+• tolerate corrupt persisted stats
+• fix all lint findings
+• add board/solver/ops coverage tests (51 tests)
+• remove dead klondikeAutoCompleteImpl (#tests)

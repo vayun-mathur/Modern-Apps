@@ -1,0 +1,9 @@
+• harden crashes, IPC, prefs, wide layouts, and accessibility
+• add Route.Loading startup screen
+• tighten UI copy and fix layout and dialog bugs
+• fix security, privacy, lifecycle, and state bugs across browser
+• fix intent UXSS, permission over-grant, Shields, site-data, and leaks
+• run as spatial XR app from the same APK
+• MA search kinds as sibling routes with swipe
+• swipe between text, image and news results
+• make platform backup re-key the browser database

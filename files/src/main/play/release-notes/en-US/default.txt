@@ -1,0 +1,8 @@
+• add optimize-space AVIF/AV1/Opus conversion
+• harden IPC, prefs recovery, wide layouts, a11y, and static checks
+• add Route.Loading startup screen
+• simplify strings and fix dialog, menu, and layout issues
+• fix data-loss, archive, SAF picker, category, and nav bugs
+• fix editor truncation, symlink loops, archive limits, and SAF/trash bugs
+• run as spatial XR app from the same APK
+• expand the paste bar when the clipboard fills

@@ -1,0 +1,9 @@
+• harden wide layouts, state survival, IPC security, and a11y
+• add Route.Loading startup screen
+• tighten copy and fix scaffold, dialog, and layout issues
+• fix logcat process/stderr leaks, trace OOM, and intent crashes
+• run as spatial XR app from the same APK
+• route the set-filter dialog instead of local state
+• Assert filtering uses logcat's F, not the display letter A
+• copy text now respects its own 200,000-byte budget
+• add emulator launch e2e test

@@ -1,0 +1,10 @@
+• harden IPC, backup, concurrency, layouts, a11y, and detekt
+• add Route.Loading startup screen
+• tighten strings, drop explainer prose, and fix UI layouts
+• fix keystore wipe, decrypt erasure, MIME, socket, and UI bugs
+• run as spatial XR app from the same APK
+• union system bars and IME in composer instead of stacking
+• add Wear OS watch experience in merged APK
+• remove user-facing notes
+• delete and message-details dialogs are routes
+• shared test scaffolding sweep

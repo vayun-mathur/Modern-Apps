@@ -1,0 +1,8 @@
+• harden IPC, prefs recovery, bounds, teardown, layouts, a11y, and detekt
+• add Route.Loading startup screen
+• tighten UI strings and fix phone and car launcher layouts
+• fix protocol, transport, lifecycle, media, and car UI bugs
+• fix projection disconnect crashes, USB/Wi-Fi intake, FGS and leaks
+• fix FixtureDeterminism and route screenshot lint errors
+• shared test scaffolding sweep
+• an empty LOCATION reading can no longer fabricate a (0, 0) fix

@@ -16,6 +16,8 @@ nativeAbis {
 
 android {
     defaultConfig {
+        versionCode = 20261211
+        versionName = "v2.6.13"
         applicationId = "com.vayunmathur.maps"
     }
     // PoiIndexTest exercises the real side-file reader, which logs. Without this every

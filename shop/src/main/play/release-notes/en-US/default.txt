@@ -1,0 +1,10 @@
+• harden WebView/IPC security, wide layouts, state, and a11y
+• add Route.Loading startup screen
+• shorten UI copy and fix screen layout and form polish
+• fix checkout URL fragments, WebView security, Compose keys, and stale state
+• run as spatial XR app from the same APK
+• expand the link prompt and scoped-search chip
+• remove user-facing notes
+• simplify search hint to Search
+• delete in-progress orders from Orders page
+• stop failing slow searches on the 10s read timeout

@@ -1,0 +1,10 @@
+• harden wide layouts, async I/O, state survival, and a11y
+• tighten copy and fix loading, dialog, and layout issues
+• guard rule cell bounds and tiny-cell font size
+• expand the Continue button when a game is live
+• add mine explosion sound effect
+• cascades now travel through already-open zeroes
+• tolerate corrupt persisted stats
+• fix all lint findings
+• home, picker, board-outcome and stats tests (#tests)
+• cross out wrong flags when the game is lost (#ux-audit)

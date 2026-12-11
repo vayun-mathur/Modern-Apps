@@ -1,0 +1,10 @@
+• add wide layouts, async controller prefs, IPC contract, and a11y
+• add Route.Loading startup screen
+• tighten UI copy and fix layout, dialog, and icon issues
+• fix PlayOnTv senderId mismatch, session retry overwrite, and streak
+• remove user-facing notes
+• join open Kart LAN games straight from the discovery list
+• make hub test fixtures deterministic
+• restore achievements on platform backup
+• add achievements summary assistant tool
+• simplify search hint to Search

@@ -1,0 +1,9 @@
+• harden error handling, wide layouts, state, and a11y
+• tighten strings and polish game UI layout
+• fix competitive load/mode races and incidental mode matching
+• mark wall-clock-seeded test fixtures
+• draw word-circle lines behind letters
+• a competitive hint can no longer corrupt the saved casual game
+• only go side-by-side in landscape, not any short window
+• guard definition lookup before dictionary init
+• bound test waits in real time and retry Main swaps

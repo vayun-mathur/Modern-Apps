@@ -1,0 +1,8 @@
+• harden concurrency, wide/TV layouts, LAN bounds, state, and a11y
+• tighten lobby copy and fix touch, layout, and back-nav bugs
+• fix Vulkan/window lifecycle leaks, NaN physics poisoning, and input bugs
+• expand last/best lap lines as laps complete
+• host LAN games as an open broadcast, drop the pairing code
+• regenerate listing screenshots for the phone UI
+• document the phone-first game in AGENTS and listing
+• show the LAN pairing code and driver names in the lobby

@@ -1,0 +1,9 @@
+• harden LPA crash hygiene, IPC security, wide layouts, and a11y
+• add Route.Loading startup screen
+• tighten user-facing strings and fix screen, dialog, and form UI issues
+• fix BER-TLV, BPP slicing, SM-DP+ validation, APDU loop, and ViewModel races
+• run as spatial XR app from the same APK
+• make the profile home a lazy list
+• dialogs are routes and every route has a capture
+• clippy hygiene in base64, status ranges and JNI glue
+• convert JNI surface to shared jni_fn! macro

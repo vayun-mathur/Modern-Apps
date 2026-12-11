@@ -1,0 +1,4 @@
+• harden audio lifecycle, two-pane layout, state, security, and a11y
+• add Route.Loading startup screen
+• tighten UI strings and fix dialog, scroll, and playback bugs
+• new voice recorder app with on-device transcription

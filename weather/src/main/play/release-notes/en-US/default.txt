@@ -1,0 +1,8 @@
+• harden layouts, state, accessibility, IPC, and detekt
+• add Route.Loading startup screen
+• simplify UI strings and fix layout, search, and error-state bugs
+• remove watch connection status text from phone locations screen
+• fix WXP/DST/NaN/car/widget/cancellation bugs across module
+• fix watch sync, stale forecast slicing, store and display
+• run as spatial XR app from the same APK
+• add Wear Tile for current conditions

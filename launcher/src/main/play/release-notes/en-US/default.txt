@@ -1,0 +1,8 @@
+• deep audit hardening across crash, layout, state, IO, a11y, detekt
+• add Route.Loading startup screen
+• simplify copy, adopt SettingsPage DSL, and fix UI layout issues
+• fix lifecycle leaks, widget/drag bugs, and persistence races
+• fix watch crown scroll, themed icons, back nav, ambient clock and sync
+• run as spatial XR app from the same APK
+• host Settings as a normal route
+• open system settings from TV, drop in-app screen

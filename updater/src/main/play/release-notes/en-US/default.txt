@@ -1,0 +1,8 @@
+• harden OTA verification, concurrency, layouts, state, and a11y
+• add Route.Loading startup screen
+• tighten UI strings and fix status screen layout and switches
+• harden OTA resume, verification, wake lock, and reboot state
+• run as spatial XR app from the same APK
+• screenshot capture for the home route
+• the running build itself is never offered as its own update
+• no phantom update when the running build is unreadable

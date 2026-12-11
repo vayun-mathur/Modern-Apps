@@ -1,0 +1,9 @@
+• harden concurrency, OAuth IPC, wide layouts, and a11y
+• tighten copy and fix layout, overflow, and dialog issues
+• fix promotion/reply input races, capture scoring, and castling FEN
+• drop saved games whose replay breaks turn or promotion rules
+• castling moves now carry their check and mate suffixes
+• reject off-board UCI squares and contain sign-in failure
+• fix all lint findings
+• live online game is a route (#nav)
+• deep online, learn and game tests to 80% (#tests)

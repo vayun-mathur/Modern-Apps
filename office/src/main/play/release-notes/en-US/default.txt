@@ -1,0 +1,8 @@
+• harden crash hygiene, IPC, I/O, state survival, wide layouts, and a11y
+• add Route.Loading startup screen
+• shorten verbose strings and fix dialog, overflow, and form UI issues
+• fix parser hangs/OOMs, formula panics, and sync/ViewModel races
+• fix save corruption, CRDT wipe race, and native formula bugs
+• run as spatial XR app from the same APK
+• claim navigationBars union IME in the format bar
+• remove user-facing notes

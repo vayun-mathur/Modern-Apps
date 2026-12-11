@@ -1,0 +1,10 @@
+• harden OOBE security, state survival, wide layouts, and a11y
+• tighten setup copy and fix UI row layout and accessibility
+• harden SystemSetup guards, finish ordering, and dialer check
+• run as spatial XR app from the same APK
+• language picker is a route, handoffs exempt
+• a reboot-resumed wizard re-applies the status-bar lockdown
+• wizard progress survives process death
+• add emulator launch e2e test
+• guard restore launch and bootloader reboot
+• fix all lint findings

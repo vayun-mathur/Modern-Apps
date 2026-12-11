@@ -1,0 +1,8 @@
+• harden IME privacy, off-main I/O, wide layouts, and TalkBack
+• simplify setup strings and tighten IME UI layout
+• fix IME composition, clipboard races, voice callbacks, and key repeat
+• layouts as one-line-per-layout data
+• the shifted romaji v-row converts fully to katakana
+• a picked suggestion breaks the double-space sequence
+• one space after picking a suggestion no longer becomes a period
+• clipboard history no longer duplicates re-captured images

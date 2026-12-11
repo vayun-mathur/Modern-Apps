@@ -1,0 +1,5 @@
+• deep audit lifecycle, stream security, TV layout, and a11y
+• tighten TV strings and fix now-playing, overlay, and idle layouts
+• replace banner vectors with Modern-Apps family banner PNGs
+• raise coverage to 80% with receiver pipeline tests (#tests)
+• add tests for sessions, media pump, players and TV UI

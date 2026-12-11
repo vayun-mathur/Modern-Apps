@@ -1,0 +1,8 @@
+• harden coroutines, crash guards, adaptive UI, state, and security
+• add Route.Loading startup screen
+• tighten UI strings and polish onboarding, dashboard, and forms
+• fix SAF/WebDAV, restore, transport, worker, and config bugs
+• fix BIP-39 validation, manifest loss, WebDAV, SAF, and transport bugs
+• run as spatial XR app from the same APK
+• fix Onboarding route screenshot lint error
+• shared test scaffolding sweep

@@ -1,0 +1,9 @@
+• harden IPC, concurrency, prefs, wide layouts, and a11y
+• add Route.Loading startup screen
+• tighten UI copy and fix download and status UI issues
+• fix JNI UAF race, Rust header overflows, and IPC guards
+• run as spatial XR app from the same APK
+• add setup and status screenshot captures
+• migrate deprecated JNI array helpers to typed arrays
+• clippy hygiene in wpsdb and geocoder
+• the position solver no longer loses the fix at the antimeridian

@@ -1,0 +1,7 @@
+• harden IPC contracts, lifecycle, wide layout, and accessibility
+• tighten setup copy, refresh on resume, and harden test cards
+• fix executor/AudioRecord leaks, TTS buffer guard, and preload-after-close
+• run as spatial XR app from the same APK
+• a failed utterance no longer reprograms the loaded voice
+• an unsupported voice or language in a request now errors instead of speaking the wrong one
+• TTS fails loudly on unsupported language/voice requests

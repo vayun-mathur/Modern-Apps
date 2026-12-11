@@ -1,0 +1,8 @@
+• harden wide layouts, async I/O, state survival, and a11y
+• tighten strings and fix UI overflow and dialog layouts
+• fix Tarjan stack overflow, catalog load races, and store races
+• make the first wire into an input win in the simulator
+• merge sandbox groups that differ only by case
+• ktlint rollout — format module and fix residue
+• chip placeability now matches the flattener's 32-deep cap, order-free
+• sanitize pin widths and cap component recursion

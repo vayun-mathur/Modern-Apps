@@ -1,0 +1,9 @@
+• deep audit for wide-screen, safety, security, a11y, detekt
+• add Route.Loading startup screen
+• shorten verbose strings and fix UI layout and form issues
+• fix crypto, WebAuthn RP-ID, KDBX, autofill, sync, and TOTP bugs
+• fix KDBX sync, autofill, caBLE, passkey, and draft bugs
+• run as spatial XR app from the same APK
+• flatten settings onto the shared settings rows
+• IME Send + trailing add icon for website field (#949)
+• KDBX and passkey dialogs are routes

@@ -15,6 +15,8 @@ nativeAbis {
 android {
     namespace = "com.vayunmathur.email"
     defaultConfig {
+        versionCode = 20261211
+        versionName = "v2.6.13"
         applicationId = "com.vayunmathur.email"
 
         // Outlook OAuth — own Azure public client (PKCE, no secret)

@@ -1,0 +1,8 @@
+• harden BLE/Health Connect lifecycles, prefs, layouts, and a11y
+• add Route.Loading startup screen
+• tighten UI copy and fix dialog, input, and layout bugs
+• fix BLE GATT races, write queue deadlocks, and decode hang
+• document MA-Scale and MA-Bottle open-hardware BLE protocols in AGENTS.md
+• add open-hardware MA BIA Smart Scale firmware and BLE support
+• add open-hardware MA Smart Water Bottle firmware, hardware, and BLE
+• run as spatial XR app from the same APK

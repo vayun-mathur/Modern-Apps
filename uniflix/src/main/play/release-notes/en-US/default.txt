@@ -1,0 +1,9 @@
+• deep audit fixes for lifecycle, security, layouts, state, and a11y
+• add Route.Loading startup screen
+• simplify copy and fix phone, tablet, and TV UI issues
+• list new key files in AGENTS
+• extract Arkose marker helpers, fix TV indentation (integration)
+• reconcile manager follow-ups with unique index (integration)
+• restore player addon key and TV no-addons focus (integration)
+• guard error-badge writes in refresh handlers
+• refresh counts only rows actually refreshed

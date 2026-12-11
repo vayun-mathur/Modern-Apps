@@ -1,0 +1,9 @@
+• ship baked prefix cache, reuse multimodal KV head
+• harden concurrency, IPC, wide layouts, state, and a11y
+• add Route.Loading startup screen
+• tighten UI strings and fix chat, A2UI, and Wear layouts
+• fix engine leaks, concurrency races, and voice/UI bugs
+• fix inference, audio, chat send, and web-read security bugs
+• run as spatial XR app from the same APK
+• voice-only Wear OS companion in the merged APK
+• ride chat composer above the keyboard

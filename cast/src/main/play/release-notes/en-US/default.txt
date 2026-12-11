@@ -1,0 +1,8 @@
+• harden concurrency, prefs, security, accessibility, and detekt
+• add Route.Loading startup screen
+• tighten UI copy, wire scaffold refresh, and fix pairing/picker UX
+• fix protocol, sender, and TV receiver security and lifecycle bugs
+• fix TLS locale crash, IPv6 proxy, codec leaks and session races
+• run the TV receiver as spatial XR app from same APK
+• run as spatial XR app from the same APK
+• bound receiver playout, teardown and artwork

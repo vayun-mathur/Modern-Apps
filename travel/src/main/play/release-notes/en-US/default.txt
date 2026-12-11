@@ -1,0 +1,9 @@
+• harden crash hygiene, wide layouts, state, security, and a11y
+• add Route.Loading startup screen
+• drop duplicate messenger from pkpass merge
+• add unsigned pkpass export for booked trips
+• tighten UI copy and fix dialog, layout, and input bugs
+• fix booking races, checkout 422 dead-end, stay quoting, and money math
+• run as spatial XR app from the same APK
+• remove user-facing notes
+• resolve committed merge conflict in TravelW6Test

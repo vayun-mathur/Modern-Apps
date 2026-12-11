@@ -1,0 +1,4 @@
+• harden IPC, zip import, barcodes, wide layouts, and a11y
+• add Route.Loading startup screen
+• add WearLink watch experience
+• new .pkpass holder app

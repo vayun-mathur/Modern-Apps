@@ -1,0 +1,8 @@
+• harden layouts, IPC security, lifecycle, state survival, a11y, and detekt
+• add Route.Loading startup screen
+• tighten strings and polish phone, Wear, and Car UI
+• fix playback, car, cast, lyrics, repository, and UI bugs
+• fix watch playback thread crash, replay dedupe, shell and sync
+• run as spatial XR app from the same APK
+• host the watch entry in WearShellActivity, ellipsize wear text
+• regenerate wear listing screenshots

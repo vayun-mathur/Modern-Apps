@@ -1,0 +1,9 @@
+• adaptive wide layouts, state survival, security, and a11y audit
+• add Route.Loading startup screen
+• tighten strings and fix UI layout and dialog UX issues
+• fix FSRS NaN/overflow, APKG media traversal, and review bugs
+• run as spatial XR app from the same APK
+• expand stats sections when their data fills
+• platform backup via SQLCipher codec, never raw DB
+• simplify search hint to Search
+• dialog routes, captures, deterministic fixtures

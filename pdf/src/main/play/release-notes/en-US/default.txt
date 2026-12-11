@@ -1,0 +1,9 @@
+• deep audit hardening for IPC, state, layouts, and accessibility
+• add Route.Loading startup screen
+• tighten UI copy, dialog guards, and Modern-Apps chrome
+• auto-hide page scrubber when idle (#624)
+• fix edit/search/export bugs, pipe fd opens, and resource leaks
+• run as spatial XR app from the same APK
+• compose only a window of pages in the viewer (#942)
+• serialise OCR passes natively (#944)
+• add route screenshot captures and scaffold search

@@ -1,0 +1,7 @@
+• restrict scanner to 2D codes and add stylized QR detector
+• prefix AVIF Exif items with APP1 header for Android ExifInterface
+• redesign still pipeline with OS MediaCodec AVIF and SAF retry
+• improve AVIF still quality, Ultra HDR gain maps, and JPEG timestamps
+• harden crash hygiene, launch IPC, lifecycle, layout, and a11y
+• tighten UI copy, prune unused strings, and fix overlay layouts
+• fix Camera2 recording, ring deadlock, AVIF HDR, EXIF, and shutter bugs

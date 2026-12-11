@@ -1,0 +1,9 @@
+• deep audit fixes for layouts, async I/O, security, a11y, and detekt
+• add Route.Loading startup screen
+• tighten strings, remove explainer prose, and fix UI layout bugs
+• fix cache clobber, push races, path traversal, and leaks
+• run as spatial XR app from the same APK
+• screenshot captures for every route
+• make Issues and Pull requests actually open
+• add emulator launch e2e test
+• keep the Developer title in the new home screen

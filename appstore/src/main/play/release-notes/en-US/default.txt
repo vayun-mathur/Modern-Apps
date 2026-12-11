@@ -1,0 +1,8 @@
+• wide-screen layouts, IPC hardening, crash hygiene, and detekt cleanup
+• add Route.Loading startup screen
+• tighten user-facing strings and fix phone, Wear, and TV UI issues
+• hide watch section when no watch is connected; document rule
+• fix APK verification, path traversal, session, auth, and TV bugs
+• fix watch recomposition, updates, APK verification and sync
+• support Android 15 app archiving and unarchiving (#962)
+• run as spatial XR app from the same APK

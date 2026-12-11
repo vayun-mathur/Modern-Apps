@@ -1,0 +1,9 @@
+• harden backup rules, wide layouts, lifecycles, a11y, and detekt
+• add Route.Loading startup screen
+• add Automations screens for arrive/leave rules
+• detect arrive/leave over Wi-Fi and run rules
+• store automation state in HomePrefs
+• add pure arrive/leave automation domain
+• tighten UI copy and fix phone/TV layout and form UX issues
+• fix session, NSD/BLE races, framing cancellation, and UI state bugs
+• fix session handshake race, BLE/NSD races, framing crashes, and routing

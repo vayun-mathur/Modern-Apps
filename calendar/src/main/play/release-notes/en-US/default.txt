@@ -1,0 +1,9 @@
+• add wide layouts, harden crash/IPC/state hygiene, a11y, detekt
+• add Route.Loading startup screen
+• tighten UI copy and fix dialog, layout, and overflow issues
+• fix ICS, RRULE, DST, provider, reminder, wear, and UI bugs
+• fix watch shell, recurring delete, multi-day dates and sync
+• run as spatial XR app from the same APK
+• fold FAB clearance into list contentPadding
+• add Wear Tile for next event
+• add Delete event after Open on phone on watch

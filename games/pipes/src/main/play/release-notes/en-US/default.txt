@@ -1,0 +1,9 @@
+• harden safety, wide layouts, async loading, and a11y
+• tighten copy and fix layout, contrast, and scaffold issues
+• clear stroke metadata on undo/restart and move store writes off main
+• make generated levels resist greedy edge solving
+• add difficulty-shaped level generation with metrics
+• a restored line can no longer corner on a bridge
+• guard restored pack index in game and level screens
+• fix all lint findings
+• add coverage tests for solver, VM and screens (#tests)

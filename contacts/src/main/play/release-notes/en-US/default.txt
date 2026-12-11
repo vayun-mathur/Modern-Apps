@@ -1,0 +1,8 @@
+• harden crash safety, threading, IPC, wide layouts, state, and a11y
+• align section scroller range with list height above FAB
+• add Route.Loading startup screen
+• move sort order from list overflow menu into Settings
+• enlarge section scroller badge and block edge back gesture
+• tighten UI copy and fix dialog, list, and Wear layout issues
+• slim fixed-size section scroller with idle auto-hide
+• fix vCard, provider, SIM, concurrency, intent, and UI bugs

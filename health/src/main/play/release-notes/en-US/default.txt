@@ -1,0 +1,9 @@
+• harden crash hygiene, scopes, IPC, state, wide layouts, and a11y
+• add Route.Loading startup screen
+• tighten UI copy and fix dialog, layout, and input bugs
+• fix dose scheduling, lab PDF import, chart nav, and sync/FHIR bugs
+• fix HC logging crash, recipe FK loss, dose alarm lockup, and sync expiry
+• run as spatial XR app from the same APK
+• remove watch passive sensing proof
+• install on 32-bit Pixel Watch 5
+• add toggle-gated watch passive sensing proof

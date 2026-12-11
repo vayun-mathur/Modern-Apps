@@ -1,0 +1,8 @@
+• harden concurrency, error hygiene, IPC, state, wide UI, and a11y
+• add Route.Loading startup screen
+• tighten user-facing strings and fix phone/TV UI issues
+• fix playback, SABR, download, AI, TV, and extractor bugs
+• run as spatial XR app from the same APK
+• recalibrate AI thresholds, add sponsor competition, label 49 hard negatives
+• hand-label sponsor segments and retrain evaluation
+• raise on-device sponsor detection with sequence decoding

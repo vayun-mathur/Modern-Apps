@@ -1,0 +1,8 @@
+• harden parsing, async pack loading, wide layouts, and a11y
+• fix loading chrome, layout overflow, and copy
+• fix post-win move guard, daily rollover, and drag NaN guard
+• refuse stale slides through a newly blocked path
+• ktlint rollout — format module and fix residue
+• a thick target block can no longer exit through a lower-row blocker
+• fix all lint findings
+• await focus and the move in the arrow-key test (#tests)

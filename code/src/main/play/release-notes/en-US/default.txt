@@ -1,0 +1,9 @@
+• harden IPC, prefs recovery, concurrency, layouts, a11y, and detekt
+• add Route.Loading startup screen
+• tighten UI strings and fix dialog, form, and layout issues
+• fix highlighting offsets, races, path traversal, and editor bugs
+• run as spatial XR app from the same APK
+• dialogs are routes and every route has a screenshot
+• shared test scaffolding sweep
+• whole-line operations respect the exclusive selection end
+• IME code-point deletion no longer splits surrogate pairs

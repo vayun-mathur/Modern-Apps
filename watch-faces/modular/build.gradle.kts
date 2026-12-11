@@ -48,11 +48,11 @@ android {
         }
     }
     defaultConfig {
+        versionCode = 20261211
+        versionName = "v2.6.13"
         applicationId = "com.vayunmathur.watch.watchfacepush.modular"
         minSdk = 36
         targetSdk = 36
-        versionCode = appVersionCode
-        versionName = appVersionName
     }
     testBuildType = "dev"
     signingConfigs {

@@ -1,0 +1,8 @@
+• deep audit across crash, concurrency, wide layouts, and a11y
+• tighten UI copy, dialogs, icons, and sheet layouts
+• fix navigation, routing, parsing, UI, and Rust geometry bugs
+• fix watch location crashes, route projection, clipping and sync
+• run as spatial XR app from the same APK
+• conform planet archive zooms to the renderer floors
+• sheets as overlay routes over one persistent map host
+• union system bars and IME in side panel instead of stacking

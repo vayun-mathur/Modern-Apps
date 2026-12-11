@@ -1,0 +1,8 @@
+• harden IPC, backup, crash hygiene, wide layouts, state, and a11y
+• add Route.Loading startup screen
+• tighten strings and fix UI layout and convention gaps
+• fix tunnel queue drain, lifecycle races, routing, parsing, and JNI safety
+• fix tunnel reconnect race, DNS deadlock, config route drops, and log duplicates
+• run as spatial XR app from the same APK
+• logging leaderboards as sibling routes with swipe
+• swipe between the traffic leaderboards

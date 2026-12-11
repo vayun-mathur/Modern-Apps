@@ -1,0 +1,8 @@
+• harden concurrency, error handling, wide layouts, state, IPC, and a11y
+• add Route.Loading startup screen
+• tighten UI copy and fix dialog, sheet, layout, and Wear UX issues
+• add Grocery smart view with quantity parsing and share
+• add Habits view with local completion history and streaks
+• fix DST recurrence, alarm, VTODO, editor, sync, and Wear bugs
+• fix watch op dedup, snooze wedge, pagination, editor and sync
+• run as spatial XR app from the same APK
