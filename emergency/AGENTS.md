@@ -2,18 +2,22 @@
 
 > Scoped supplement. Global rules in root `AGENTS.md` apply. Stay inside `emergency/` + allowed shared modules. Do not root-scan.
 
-_Install: ./install emergency (dev by default)._
+_Install: ./install <device> emergency (release by default)._
 - Gradle: :emergency / dir: emergency/
-- Package roots present: ui, data, domain, platform, service, notifications
+- Package roots present: ui, data, domain, platform, intents, service, notifications
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt + ui/SosScreen.kt (SosActivity stays separate; see Navigation.kt)
 - Deps: :library:xr
 - Metadata: metadata_data/emergency.md (present)
 - Rust: no / screenshotTest: yes
 
 ## Overview
-**Purpose:** OS emergency surfaces — lockscreen medical info (Health Connect allergies/meds), emergency contacts, SOS countdown with slide-cancel + warning sound. 100% offline.
-**Key features:** `data/EmergencyRepository` (info, imported FHIR medical, contacts) → `platform/SosCoordinator` → `service/SosCountdownService` + `notifications/SosActionReceiver` → `notifications/SosNotifications`; gesture trigger provider + number lookup with override.
-**Entry points:** `MainActivity.kt` → `Navigation.kt` (`rememberLoadingNavBackStack` with `LoadingPage()` rendering `ui/EmergencyLoadingScreen.kt` until `EmergencyViewModel.hasLoaded` emits, then `Route.ViewInfo` with `Route.EditInfo` deep-link extra) + `ui/SosScreen.kt` SosActivity (`Route.Sos` host) → `platform/SosCoordinator.kt` → `service/SosCountdownService.kt` → `data/EmergencyRepository.kt`.
+**Purpose:** OS emergency surfaces — lockscreen medical info (Health Connect allergies/conditions/meds), emergency contacts, SOS countdown with cancel + warning sound. 100% offline.
+**Key features:** `data/EmergencyPrefs` (sole SharedPreferences owner with corruption recovery) → `data/EmergencyRepository` (info, contacts) → `platform/SosCoordinator` → `service/SosCountdownService` + `notifications/SosActionReceiver` → `notifications/SosNotifications`; `intents/EmergencyIntents` (validated IPC & lock-screen enforcement); gesture trigger provider + number lookup with override.
+**Entry points:** `MainActivity.kt` → `Navigation.kt` (`rememberLoadingNavBackStack` with `LoadingPage()` rendering `ui/EmergencyLoadingScreen.kt` until `EmergencyViewModel.hasLoaded` emits, then `Route.ViewInfo` with `Route.EditInfo` deep-link extra when unlocked) + `ui/SosScreen.kt` SosActivity (`Route.Sos` host) → `platform/SosCoordinator.kt` → `service/SosCountdownService.kt` → `data/EmergencyRepository.kt`.
+**Adaptive layouts, security, & privacy:**
+- `ViewInfoScreen` and `EditInfoScreen` constrain single-column content to `DesktopContentMaxWidth` on medium windows and switch to balanced two-column layouts (`1040dp` max width) on expanded tablet/desktop windows; `SosScreen` centers content inside `DesktopMaxWidthContainer` (`560dp` max).
+- While the keyguard is locked or the user is in direct-boot pre-unlock, `MainActivity`, `Navigation`, and `EmergencyIntents.resolveMainRoute` strictly force read-only `Route.ViewInfo` and never render `Route.EditInfo`.
+- `android:allowBackup="false"` and deny-all `res/xml/data_extraction_rules.xml` keep medical info and emergency contacts off cloud backup and Android 12+ device-to-device transfer. Sensitive data classes redact private medical/PII fields in `toString()`.
 
 ## Android XR (same APK on headsets)
 The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the emergency UI renders in a spatial panel; everywhere else it renders directly, unchanged. SosActivity and the other secondary activities are untouched.
@@ -33,9 +37,14 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/emergency/ui/ViewInfoScreen.kt
 - com/vayunmathur/emergency/ui/EditInfoPage.kt
 - com/vayunmathur/emergency/ui/EditInfoScreen.kt
+- com/vayunmathur/emergency/ui/EditErrorRow.kt
+- com/vayunmathur/emergency/ui/EmergencyContactEditorSection.kt
 - com/vayunmathur/emergency/ui/OwnerAddressDialog.kt
 - com/vayunmathur/emergency/ui/PermissionsRationaleActivity.kt
-### data/ + domain/ — info + FHIR parsing
+### intents/ — validated exported IPC contracts
+- com/vayunmathur/emergency/intents/EmergencyIntents.kt — lock-screen route enforcement, SOS duration clamping, override sanitization, contacts URI authority checks
+### data/ + domain/ — prefs, info, + FHIR parsing
+- com/vayunmathur/emergency/data/EmergencyPrefs.kt — sole device-protected SharedPreferences owner with corruption recovery
 - com/vayunmathur/emergency/data/EmergencyRepository.kt
 - com/vayunmathur/emergency/data/EmergencyInfo.kt
 - com/vayunmathur/emergency/data/ImportedMedical.kt
@@ -59,7 +68,5 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 
 ## Verify (this module only)
 ```
-./gradlew :emergency:compileDevKotlin
-./gradlew :emergency:lint
-./gradlew :emergency:checkMetadata
+./gradlew :emergency:compileDevKotlin :emergency:lint :emergency:lintVitalRelease :emergency:testDevUnitTest :emergency:detekt :emergency:ktlintCheck
 ```

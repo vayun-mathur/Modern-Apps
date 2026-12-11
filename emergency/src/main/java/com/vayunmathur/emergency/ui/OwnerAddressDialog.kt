@@ -1,13 +1,18 @@
 package com.vayunmathur.emergency.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import com.vayunmathur.emergency.R
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.ListItem
@@ -27,6 +32,7 @@ fun OwnerAddressDialog(
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val selectLabel = stringResource(R.string.select_address_action)
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
@@ -34,6 +40,7 @@ fun OwnerAddressDialog(
                 text = stringResource(R.string.owner_address_chooser_title, name),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { heading() },
             )
         },
         text = {
@@ -48,14 +55,25 @@ fun OwnerAddressDialog(
                             )
                         },
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                        modifier = Modifier.clickable { onConfirm(address) },
+                        modifier =
+                            Modifier
+                                .heightIn(min = 48.dp)
+                                .clickable(
+                                    role = Role.Button,
+                                    onClickLabel = selectLabel,
+                                ) { onConfirm(address) },
                     )
                 }
             }
         },
         confirmButton = { },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.sos_cancel)) }
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                Text(stringResource(R.string.sos_cancel))
+            }
         },
     )
 }

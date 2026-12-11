@@ -2,10 +2,14 @@ package com.vayunmathur.emergency.platform
 
 import android.content.ContentUris
 import android.content.Context
+import android.database.Cursor
+import android.database.CursorIndexOutOfBoundsException
+import android.database.sqlite.SQLiteException
 import android.net.Uri
 import android.provider.ContactsContract
-import com.vayunmathur.library.log.Log
 import com.vayunmathur.emergency.domain.formatPostalFallback
+import com.vayunmathur.emergency.intents.EmergencyIntents
+import com.vayunmathur.library.log.Log
 
 private const val TAG = "OwnerIdentityReader"
 
@@ -15,23 +19,26 @@ private typealias CDKPostal = ContactsContract.CommonDataKinds.StructuredPostal
 data class OwnerIdentity(
     val name: String,
     val addresses: List<String> = emptyList(),
-)
+) {
+    override fun toString(): String = "OwnerIdentity(hasName=${name.isNotBlank()}, addressCount=${addresses.size})"
+}
 
 /**
  * Reads the owner's identity from a whole-contact pick result.
  *
- * Our contacts app answers a contact pick with a per-raw-contact URI
- * (`RawContacts.CONTENT_URI/<rawId>`, see `ContactItemPick`); aggregate contact
- * and lookup URIs are resolved defensively to the same shape. The name comes
- * from `DISPLAY_NAME_PRIMARY` and addresses from the contact's `StructuredPostal`
- * rows (`FORMATTED_ADDRESS`, falling back to the joined components exactly like
- * the contacts app's `getDetailsInternal`). Needs `READ_CONTACTS`; without it
- * every read returns null and the UI must prompt.
+ * Accepts only `content://com.android.contacts/...` URIs. Resolves per-raw-contact URIs directly
+ * and falls back to aggregate/lookup contact resolution. Needs `READ_CONTACTS`; without it every
+ * read returns null.
  */
-class OwnerIdentityReader(private val context: Context) {
-
-    /** Reads the identity, or null when the URI does not resolve or access is denied. */
+class OwnerIdentityReader(
+    private val context: Context,
+) {
+    /** Reads the identity, or null when the URI is invalid, does not resolve, or access is denied. */
     fun read(contactUri: Uri): OwnerIdentity? {
+        if (!EmergencyIntents.isValidContactsUri(contactUri)) {
+            Log.status(TAG, "rejecting non-contacts owner URI")
+            return null
+        }
         val rawId = rawContactId(contactUri) ?: return null
         val name = readDisplayName(rawId) ?: return null
         if (name.isBlank()) return null
@@ -51,93 +58,155 @@ class OwnerIdentityReader(private val context: Context) {
 
     private fun aggregateContactId(contactUri: Uri): Long? {
         if (contactUri.path?.contains("/lookup/") == true) {
-            return runCatching {
-                ContactsContract.Contacts.lookupContact(context.contentResolver, contactUri)
+            return try {
+                ContactsContract.Contacts
+                    .lookupContact(context.contentResolver, contactUri)
                     ?.let { ContentUris.parseId(it) }
-            }.getOrNull()
+            } catch (e: SecurityException) {
+                Log.status(TAG, "unable to resolve contact lookup URI", e)
+                null
+            } catch (e: IllegalArgumentException) {
+                Log.status(TAG, "unable to resolve contact lookup URI", e)
+                null
+            } catch (e: NumberFormatException) {
+                Log.status(TAG, "unable to parse contact lookup id", e)
+                null
+            }
         }
         return contactUri.lastPathSegment?.toLongOrNull()
     }
 
     private fun firstRawContactId(contactId: Long): Long? {
-        val cursor = runCatching {
-            context.contentResolver.query(
-                ContactsContract.RawContacts.CONTENT_URI,
-                arrayOf(ContactsContract.RawContacts._ID),
-                "${ContactsContract.RawContacts.CONTACT_ID} = ? AND " +
-                    "${ContactsContract.RawContacts.DELETED} = 0",
-                arrayOf(contactId.toString()),
-                "${ContactsContract.RawContacts.STARRED} DESC, ${ContactsContract.RawContacts._ID} ASC",
-            )
-        }.getOrElse {
-            Log.status(TAG, "unable to resolve raw contact for $contactId", it)
-            return null
-        } ?: return null
-        cursor.use {
-            if (!it.moveToFirst()) return null
-            return it.getLong(0)
+        val cursor =
+            querySafe(
+                uri = ContactsContract.RawContacts.CONTENT_URI,
+                projection = arrayOf(ContactsContract.RawContacts._ID),
+                selection =
+                    "${ContactsContract.RawContacts.CONTACT_ID} = ? AND " +
+                        "${ContactsContract.RawContacts.DELETED} = 0",
+                selectionArgs = arrayOf(contactId.toString()),
+                sortOrder = "${ContactsContract.RawContacts.STARRED} DESC, ${ContactsContract.RawContacts._ID} ASC",
+                errorMessage = "unable to resolve raw contact",
+            ) ?: return null
+        return try {
+            cursor.use {
+                if (!it.moveToFirst()) return null
+                it.getLong(0)
+            }
+        } catch (e: SQLiteException) {
+            Log.status(TAG, "unable to read raw contact id", e)
+            null
+        } catch (e: IllegalStateException) {
+            Log.status(TAG, "unable to read raw contact id", e)
+            null
+        } catch (e: CursorIndexOutOfBoundsException) {
+            Log.status(TAG, "unable to read raw contact id", e)
+            null
         }
     }
 
     private fun readDisplayName(rawId: Long): String? {
-        val uri = ContentUris.withAppendedId(
-            ContactsContract.RawContacts.CONTENT_URI, rawId,
-        )
-        val cursor = runCatching {
-            context.contentResolver.query(
-                uri,
-                arrayOf(ContactsContract.RawContacts.DISPLAY_NAME_PRIMARY),
-                null, null, null,
+        val uri =
+            ContentUris.withAppendedId(
+                ContactsContract.RawContacts.CONTENT_URI,
+                rawId,
             )
-        }.getOrElse {
-            Log.status(TAG, "unable to read display name for raw contact $rawId", it)
-            return null
-        } ?: return null
-        cursor.use {
-            if (!it.moveToNext()) return null
-            return it.getString(0).orEmpty()
+        val cursor =
+            querySafe(
+                uri = uri,
+                projection = arrayOf(ContactsContract.RawContacts.DISPLAY_NAME_PRIMARY),
+                errorMessage = "unable to read owner display name",
+            ) ?: return null
+        return try {
+            cursor.use {
+                if (!it.moveToNext()) return null
+                it.getString(0).orEmpty()
+            }
+        } catch (e: SQLiteException) {
+            Log.status(TAG, "unable to decode owner display name", e)
+            null
+        } catch (e: IllegalStateException) {
+            Log.status(TAG, "unable to decode owner display name", e)
+            null
+        } catch (e: CursorIndexOutOfBoundsException) {
+            Log.status(TAG, "unable to decode owner display name", e)
+            null
         }
     }
 
     private fun readAddresses(rawId: Long): List<String> {
-        val cursor = runCatching {
-            context.contentResolver.query(
-                ContactsContract.Data.CONTENT_URI,
-                arrayOf(
-                    CDKPostal.FORMATTED_ADDRESS,
-                    CDKPostal.STREET,
-                    CDKPostal.CITY,
-                    CDKPostal.REGION,
-                    CDKPostal.POSTCODE,
-                    CDKPostal.COUNTRY,
-                ),
-                "${ContactsContract.Data.RAW_CONTACT_ID} = ? AND " +
-                    "${ContactsContract.Data.MIMETYPE} = ?",
-                arrayOf(rawId.toString(), CDKPostal.CONTENT_ITEM_TYPE),
-                null,
-            )
-        }.getOrElse {
-            Log.status(TAG, "unable to read addresses for raw contact $rawId", it)
-            return emptyList()
-        } ?: return emptyList()
-        cursor.use {
-            val addresses = mutableListOf<String>()
-            while (it.moveToNext()) {
-                val formatted = it.getString(0)
-                val address = if (!formatted.isNullOrBlank()) {
-                    formatted
-                } else {
-                    formatPostalFallback(
-                        street = it.getString(1),
-                        city = it.getString(2),
-                        region = it.getString(3),
-                        postcode = it.getString(4),
-                        country = it.getString(5),
-                    )
+        val cursor =
+            querySafe(
+                uri = ContactsContract.Data.CONTENT_URI,
+                projection =
+                    arrayOf(
+                        CDKPostal.FORMATTED_ADDRESS,
+                        CDKPostal.STREET,
+                        CDKPostal.CITY,
+                        CDKPostal.REGION,
+                        CDKPostal.POSTCODE,
+                        CDKPostal.COUNTRY,
+                    ),
+                selection =
+                    "${ContactsContract.Data.RAW_CONTACT_ID} = ? AND " +
+                        "${ContactsContract.Data.MIMETYPE} = ?",
+                selectionArgs = arrayOf(rawId.toString(), CDKPostal.CONTENT_ITEM_TYPE),
+                errorMessage = "unable to read owner addresses",
+            ) ?: return emptyList()
+        return try {
+            cursor.use {
+                val addresses = mutableListOf<String>()
+                while (it.moveToNext()) {
+                    val formatted = it.getString(0)
+                    val address =
+                        if (!formatted.isNullOrBlank()) {
+                            formatted
+                        } else {
+                            formatPostalFallback(
+                                street = it.getString(1),
+                                city = it.getString(2),
+                                region = it.getString(3),
+                                postcode = it.getString(4),
+                                country = it.getString(5),
+                            )
+                        }
+                    if (address.isNotBlank()) addresses += address
                 }
-                if (address.isNotBlank()) addresses += address
+                addresses.distinct()
             }
-            return addresses.distinct()
+        } catch (e: SQLiteException) {
+            Log.status(TAG, "unable to decode owner addresses", e)
+            emptyList()
+        } catch (e: IllegalStateException) {
+            Log.status(TAG, "unable to decode owner addresses", e)
+            emptyList()
+        } catch (e: CursorIndexOutOfBoundsException) {
+            Log.status(TAG, "unable to decode owner addresses", e)
+            emptyList()
         }
     }
+
+    private fun querySafe(
+        uri: Uri,
+        projection: Array<String>?,
+        selection: String? = null,
+        selectionArgs: Array<String>? = null,
+        sortOrder: String? = null,
+        errorMessage: String,
+    ): Cursor? =
+        try {
+            context.contentResolver.query(uri, projection, selection, selectionArgs, sortOrder)
+        } catch (e: SecurityException) {
+            Log.status(TAG, errorMessage, e)
+            null
+        } catch (e: SQLiteException) {
+            Log.status(TAG, errorMessage, e)
+            null
+        } catch (e: IllegalArgumentException) {
+            Log.status(TAG, errorMessage, e)
+            null
+        } catch (e: IllegalStateException) {
+            Log.status(TAG, errorMessage, e)
+            null
+        }
 }

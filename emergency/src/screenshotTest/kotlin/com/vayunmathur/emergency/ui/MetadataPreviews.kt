@@ -28,14 +28,14 @@ private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
  * a literal so the output is reproducible from a clean checkout.
  */
 class MetadataPreviews {
-
-    private val sample = EmergencyInfo(
-        name = "Sam Rivera",
-        address = "1 Main St",
-        bloodType = "O+",
-        organDonor = "yes",
-        contacts = listOf(sampleContact()),
-    )
+    private val sample =
+        EmergencyInfo(
+            name = "Sam Rivera",
+            address = "1 Main St",
+            bloodType = "O+",
+            organDonor = "yes",
+            contacts = listOf(sampleContact()),
+        )
 
     @PreviewTest
     @Preview(name = "1-view", device = PHONE, group = "phone", showSystemUi = true)
@@ -43,11 +43,12 @@ class MetadataPreviews {
     fun Preview1View() {
         DynamicTheme(darkTheme = true) {
             ViewInfoScreen(
-                state = EmergencyUiState(
-                    info = sample,
-                    loading = false,
-                    health = sampleHealthConnect(),
-                ),
+                state =
+                    EmergencyUiState(
+                        info = sample,
+                        loading = false,
+                        health = sampleHealthConnect(),
+                    ),
             )
         }
     }
@@ -58,12 +59,13 @@ class MetadataPreviews {
     fun Preview2Edit() {
         DynamicTheme(darkTheme = true) {
             EditInfoScreen(
-                state = EmergencyUiState(
-                    info = sample,
-                    loading = false,
-                    hasContactsAccess = true,
-                    health = sampleHealthConnect(),
-                ),
+                state =
+                    EmergencyUiState(
+                        info = sample,
+                        loading = false,
+                        hasContactsAccess = true,
+                        health = sampleHealthConnect(),
+                    ),
                 actions = EmergencyActions.Noop,
                 onPickContact = {},
                 onPickOwner = {},
@@ -91,12 +93,13 @@ class MetadataPreviews {
     fun Preview3Sos() {
         DynamicTheme(darkTheme = true) {
             SosScreen(
-                state = SosUiState(
-                    number = "911",
-                    totalMillis = 5_000,
-                    gestureEnabled = true,
-                    loaded = true,
-                ),
+                state =
+                    SosUiState(
+                        number = "911",
+                        totalMillis = 5_000,
+                        gestureEnabled = true,
+                        loaded = true,
+                    ),
                 actions = SosActions.Noop,
             )
         }
@@ -108,11 +111,12 @@ class MetadataPreviews {
     fun Preview5ViewInfo() {
         DynamicTheme(darkTheme = true) {
             ViewInfoScreen(
-                state = EmergencyUiState(
-                    info = sample,
-                    loading = false,
-                    health = sampleHealthConnect(),
-                ),
+                state =
+                    EmergencyUiState(
+                        info = sample,
+                        loading = false,
+                        health = sampleHealthConnect(),
+                    ),
             )
         }
     }
@@ -123,12 +127,13 @@ class MetadataPreviews {
     fun Preview6EditInfo() {
         DynamicTheme(darkTheme = true) {
             EditInfoScreen(
-                state = EmergencyUiState(
-                    info = sample,
-                    loading = false,
-                    hasContactsAccess = true,
-                    health = sampleHealthConnect(),
-                ),
+                state =
+                    EmergencyUiState(
+                        info = sample,
+                        loading = false,
+                        hasContactsAccess = true,
+                        health = sampleHealthConnect(),
+                    ),
                 actions = EmergencyActions.Noop,
                 onPickContact = {},
                 onPickOwner = {},

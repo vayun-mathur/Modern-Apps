@@ -8,13 +8,13 @@ import com.vayunmathur.emergency.data.ImportedAllergy
 import com.vayunmathur.emergency.data.ImportedCondition
 import com.vayunmathur.emergency.data.ImportedMedication
 
-/**
- * The UI contract between [EmergencyViewModel]/[SosCoordinator] and the screens in `ui`.
+/*
+ * The UI contract between EmergencyViewModel/SosCoordinator and the screens in ui.
  *
  * Pages take a state value plus an actions interface rather than the ViewModel itself, so
- * they can be rendered by a `@Preview` - which is what the store listing images are
- * generated from (see `src/screenshotTest`). It lives beside the ViewModel rather than in
- * `ui` so the dependency runs one way.
+ * they can be rendered by a @Preview - which is what the store listing images are
+ * generated from (see src/screenshotTest). It lives beside the ViewModel rather than in
+ * ui so the dependency runs one way.
  */
 
 /**
@@ -24,12 +24,17 @@ import com.vayunmathur.emergency.data.ImportedMedication
 data class HealthConnectMedicalState(
     /** The device's Health Connect module exposes Personal Health Records. */
     val available: Boolean = false,
-    /** Both medical read permissions are granted. */
+    /** All required medical read permissions are granted. */
     val granted: Boolean = false,
     val allergies: List<ImportedAllergy> = emptyList(),
     val medications: List<ImportedMedication> = emptyList(),
     val conditions: List<ImportedCondition> = emptyList(),
-)
+) {
+    override fun toString(): String =
+        "HealthConnectMedicalState(available=$available, granted=$granted, " +
+            "allergies=${allergies.size}, medications=${medications.size}, " +
+            "conditions=${conditions.size})"
+}
 
 /** Everything the view/edit screens draw. */
 data class EmergencyUiState(
@@ -38,7 +43,7 @@ data class EmergencyUiState(
     val loading: Boolean = true,
     /** False until READ_CONTACTS is granted; the contact list must prompt, not show empty. */
     val hasContactsAccess: Boolean = false,
-    /** Last add-contact failure, for a one-shot message; null when none. */
+    /** Last add-contact failure, for a one-shot message; false when none. */
     val addFailed: Boolean = false,
     /** Allergies and current medications from Health Connect, when available and granted. */
     val health: HealthConnectMedicalState = HealthConnectMedicalState(),
@@ -46,7 +51,12 @@ data class EmergencyUiState(
     val ownerCandidates: OwnerPickCandidates? = null,
     /** Last owner-pick failure, for a one-shot message; false when none. */
     val ownerPickFailed: Boolean = false,
-)
+) {
+    override fun toString(): String =
+        "EmergencyUiState(info=$info, loading=$loading, hasContactsAccess=$hasContactsAccess, " +
+            "addFailed=$addFailed, health=$health, hasOwnerCandidates=${ownerCandidates != null}, " +
+            "ownerPickFailed=$ownerPickFailed)"
+}
 
 /**
  * A picked owner whose contact has several postal addresses: the name is fixed
@@ -55,12 +65,18 @@ data class EmergencyUiState(
 data class OwnerPickCandidates(
     val name: String,
     val addresses: List<String>,
-)
+) {
+    override fun toString(): String =
+        "OwnerPickCandidates(hasName=${name.isNotBlank()}, addressCount=${addresses.size})"
+}
 
 /** Callbacks the emergency info screens use to persist edits and re-read stored or Health Connect data. */
 interface EmergencyActions {
     /** Persists the dropdown-selected medical fields (identity comes from a pick). */
-    fun saveMedicalInfo(bloodType: String, organDonor: String) {}
+    fun saveMedicalInfo(
+        bloodType: String,
+        organDonor: String,
+    ) {}
 
     /**
      * Snapshots the picked owner contact's identity; opens the address chooser
@@ -127,28 +143,33 @@ interface SosActions {
 }
 
 /** Preview/sample contact for screenshots. */
-fun sampleContact(): EmergencyContact = EmergencyContact(
-    phoneUri = "content://com.android.contacts/data/1".toUri(),
-    displayName = "Alex Rivera",
-    phoneNumber = "(555) 010-2030",
-    phoneType = "Mobile",
-)
+fun sampleContact(): EmergencyContact =
+    EmergencyContact(
+        phoneUri = "content://com.android.contacts/data/1".toUri(),
+        displayName = "Alex Rivera",
+        phoneNumber = "(555) 010-2030",
+        phoneType = "Mobile",
+    )
 
 /** Preview/sample Health Connect data for screenshots. */
-fun sampleHealthConnect(): HealthConnectMedicalState = HealthConnectMedicalState(
-    available = true,
-    granted = true,
-    allergies = listOf(
-        ImportedAllergy("Penicillin", com.vayunmathur.emergency.data.AllergyCriticality.High, "Anaphylaxis"),
-        ImportedAllergy("Peanuts", com.vayunmathur.emergency.data.AllergyCriticality.High, "Hives"),
-        ImportedAllergy("Pollen", com.vayunmathur.emergency.data.AllergyCriticality.Low, null),
-    ),
-    medications = listOf(
-        ImportedMedication("Salbutamol 100mcg inhaler"),
-        ImportedMedication("Lisinopril 10mg"),
-    ),
-    conditions = listOf(
-        ImportedCondition("Asthma"),
-        ImportedCondition("Hypertension"),
-    ),
-)
+fun sampleHealthConnect(): HealthConnectMedicalState =
+    HealthConnectMedicalState(
+        available = true,
+        granted = true,
+        allergies =
+            listOf(
+                ImportedAllergy("Penicillin", com.vayunmathur.emergency.data.AllergyCriticality.High, "Anaphylaxis"),
+                ImportedAllergy("Peanuts", com.vayunmathur.emergency.data.AllergyCriticality.High, "Hives"),
+                ImportedAllergy("Pollen", com.vayunmathur.emergency.data.AllergyCriticality.Low, null),
+            ),
+        medications =
+            listOf(
+                ImportedMedication("Salbutamol 100mcg inhaler"),
+                ImportedMedication("Lisinopril 10mg"),
+            ),
+        conditions =
+            listOf(
+                ImportedCondition("Asthma"),
+                ImportedCondition("Hypertension"),
+            ),
+    )

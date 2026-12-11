@@ -17,11 +17,9 @@ import com.vayunmathur.library.util.rememberLoadingNavBackStack
 /**
  * Navigation host for the info surfaces: loading, view, and edit.
  *
- * The SOS countdown is not hosted here: it keeps its own activity (see
- * SosActivity in the manifest) and renders through [com.vayunmathur.emergency.ui.SosNavigation], so the
- * shared graph has all destinations without the countdown inheriting
- * this host's task or the host inheriting the countdown's lock-screen,
- * single-instance, no-history semantics.
+ * The SOS countdown is not hosted here: it keeps its own activity (see SosActivity in the
+ * manifest) and renders through [com.vayunmathur.emergency.ui.SosNavigation]. When
+ * [deviceLocked] is true, navigation strictly restricts the host to read-only [Route.ViewInfo].
  */
 @Composable
 fun Navigation(
@@ -29,27 +27,43 @@ fun Navigation(
     initialRoute: Route = Route.ViewInfo,
     externalRoute: Route? = null,
     onExternalRouteConsumed: () -> Unit = {},
+    deviceLocked: Boolean = false,
 ) {
     val hasLoaded by viewModel.hasLoaded.collectAsStateWithLifecycle()
-    val extra = if (initialRoute == Route.ViewInfo || initialRoute == Route.Loading) {
-        emptyList()
-    } else {
-        listOf(initialRoute)
-    }
-    val backStack = rememberLoadingNavBackStack<Route>(
-        loading = Route.Loading,
-        ready = hasLoaded,
-        target = { Route.ViewInfo },
-        extra = extra,
-    )
+    val extra =
+        if (deviceLocked || initialRoute == Route.ViewInfo || initialRoute == Route.Loading) {
+            emptyList()
+        } else {
+            listOf(initialRoute)
+        }
+    val backStack =
+        rememberLoadingNavBackStack<Route>(
+            loading = Route.Loading,
+            ready = hasLoaded,
+            target = { Route.ViewInfo },
+            extra = extra,
+        )
 
-    LaunchedEffect(externalRoute) {
+    LaunchedEffect(deviceLocked) {
+        if (deviceLocked) {
+            val root = if (hasLoaded) Route.ViewInfo else Route.Loading
+            backStack.reset(root)
+        }
+    }
+
+    LaunchedEffect(externalRoute, deviceLocked) {
         val route = externalRoute ?: return@LaunchedEffect
         val root = if (hasLoaded) Route.ViewInfo else Route.Loading
         when (route) {
             Route.Loading -> Unit
             Route.ViewInfo -> backStack.reset(root)
-            Route.EditInfo -> backStack.reset(root, Route.EditInfo)
+            Route.EditInfo -> {
+                if (deviceLocked) {
+                    backStack.reset(root)
+                } else {
+                    backStack.reset(root, Route.EditInfo)
+                }
+            }
             Route.Sos -> Unit // never routed into this host; SosActivity owns it
         }
         onExternalRouteConsumed()
@@ -64,8 +78,12 @@ fun Navigation(
             ViewInfoScreen(state = state)
         }
         entry<Route.EditInfo>(metadata = DetailPage()) {
-            EditInfoPage(viewModel = viewModel)
+            if (deviceLocked) {
+                val state by viewModel.state.collectAsStateWithLifecycle()
+                ViewInfoScreen(state = state)
+            } else {
+                EditInfoPage(viewModel = viewModel)
+            }
         }
     }
 }
-

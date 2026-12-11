@@ -1,40 +1,43 @@
 package com.vayunmathur.emergency
 
+import android.app.KeyguardManager
 import android.content.Intent
+import android.os.UserManager
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.vayunmathur.emergency.intents.EmergencyIntents
 import com.vayunmathur.emergency.platform.EmergencyViewModel
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.xr.ui.SpatialAppHost
 
 /**
  * The single info host, reached from Settings and the lock screen.
  *
- * Every former activity entry point is an alias onto this host (see the
- * manifest): the emergency-assistance action lands on [Route.ViewInfo]
- * and the edit actions on [Route.EditInfo], and [routeFor] turns the
- * arriving intent into the start destination. Intents that arrive while
- * the host is already running are re-routed through [pendingRoute]
- * instead of stacking a second activity. The host is showWhenLocked and
- * directBootAware so the view card keeps working over the lock screen
- * before unlock, exactly as ViewInfoActivity did; the editor is only
- * ever launched from Settings after unlock. The SOS countdown stays in
- * SosActivity: its singleInstance, turnScreenOn, noHistory and
- * excludeFromRecents semantics must not leak into this host, and this
- * host's singleTask Settings task must not leak into the countdown.
+ * Every former activity entry point is an alias onto this host (see the manifest):
+ * the emergency-assistance action lands on [Route.ViewInfo] and the edit actions on
+ * [Route.EditInfo], and [routeFor] turns the arriving intent into the start destination
+ * through [EmergencyIntents.resolveMainRoute]. When the device is locked (keyguard active
+ * or direct-boot pre-unlock), the host strictly enforces read-only [Route.ViewInfo] so
+ * edit actions can never open over the lock screen.
+ *
+ * The SOS countdown stays in SosActivity so its singleInstance, turnScreenOn, noHistory
+ * and excludeFromRecents semantics never leak into this host.
  */
 class MainActivity : MaActivity() {
-
     private val viewModel: EmergencyViewModel by viewModels()
 
     private var initialRoute: Route = Route.ViewInfo
     private var pendingRoute by mutableStateOf<Route?>(null)
+    private var deviceLocked by mutableStateOf(false)
 
     override fun onCreateBeforeContent() {
-        initialRoute = routeFor(intent)
+        val locked = isDeviceLocked()
+        deviceLocked = locked
+        initialRoute = routeFor(intent, locked)
     }
 
     @Composable
@@ -46,6 +49,7 @@ class MainActivity : MaActivity() {
                 initialRoute = initialRoute,
                 externalRoute = pendingRoute,
                 onExternalRouteConsumed = { pendingRoute = null },
+                deviceLocked = deviceLocked,
             )
         }
     }
@@ -53,24 +57,70 @@ class MainActivity : MaActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        pendingRoute = routeFor(intent)
+        val locked = isDeviceLocked()
+        deviceLocked = locked
+        pendingRoute = routeFor(intent, locked)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        syncLockState()
     }
 
     override fun onResume() {
         super.onResume()
+        syncLockState()
         viewModel.refresh()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) syncLockState()
+    }
+
+    private fun syncLockState() {
+        val locked = isDeviceLocked()
+        deviceLocked = locked
+        if (locked) {
+            pendingRoute = Route.ViewInfo
+        }
+    }
+
+    private fun isDeviceLocked(): Boolean {
+        val keyguardLocked =
+            try {
+                getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true
+            } catch (e: SecurityException) {
+                Log.status(TAG, "unable to query keyguard lock state; treating as locked", e)
+                true
+            } catch (e: IllegalStateException) {
+                Log.status(TAG, "unable to query keyguard lock state; treating as locked", e)
+                true
+            }
+        val userLocked =
+            try {
+                getSystemService(UserManager::class.java)?.isUserUnlocked == false
+            } catch (e: SecurityException) {
+                Log.status(TAG, "unable to query user unlock state; treating as locked", e)
+                true
+            } catch (e: IllegalStateException) {
+                Log.status(TAG, "unable to query user unlock state; treating as locked", e)
+                true
+            }
+        return keyguardLocked || userLocked
     }
 
     /** System intent actions that open emergency or medical info editing. */
     companion object {
-        const val ACTION_EDIT_EMERGENCY_INFO = "android.settings.EDIT_EMERGENCY_INFO"
-        const val ACTION_EDIT_MEDICAL_INFO = "android.emergency.EDIT_MEDICAL_INFO"
-        const val ACTION_EMERGENCY_ASSISTANCE = "android.telephony.action.EMERGENCY_ASSISTANCE"
+        private const val TAG = "EmergencyMainActivity"
+        const val ACTION_EDIT_EMERGENCY_INFO = EmergencyIntents.ACTION_EDIT_EMERGENCY_INFO
+        const val ACTION_EDIT_MEDICAL_INFO = EmergencyIntents.ACTION_EDIT_MEDICAL_INFO
+        const val ACTION_EMERGENCY_ASSISTANCE = EmergencyIntents.ACTION_EMERGENCY_ASSISTANCE
 
-        /** The route an entry intent names; the view card is the default landing. */
-        fun routeFor(intent: Intent?): Route = when (intent?.action) {
-            ACTION_EDIT_EMERGENCY_INFO, ACTION_EDIT_MEDICAL_INFO -> Route.EditInfo
-            else -> Route.ViewInfo
-        }
+        /** The route an entry intent names; strictly [Route.ViewInfo] while locked. */
+        fun routeFor(
+            intent: Intent?,
+            isDeviceLocked: Boolean = false,
+        ): Route = EmergencyIntents.resolveMainRoute(intent, isDeviceLocked)
     }
 }

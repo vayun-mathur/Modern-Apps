@@ -14,6 +14,7 @@ fun formatPostalFallback(
     region: String?,
     postcode: String?,
     country: String?,
-): String = listOfNotNull(street, city, region, postcode, country)
-    .filter { it.isNotBlank() }
-    .joinToString(", ")
+): String =
+    listOfNotNull(street, city, region, postcode, country)
+        .filter { it.isNotBlank() }
+        .joinToString(", ")

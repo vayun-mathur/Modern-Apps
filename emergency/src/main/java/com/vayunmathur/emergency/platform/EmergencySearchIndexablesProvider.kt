@@ -16,9 +16,12 @@ import android.os.Bundle
  * empty cursor rather than throwing keeps Settings' indexer from logging failures against us.
  */
 class EmergencySearchIndexablesProvider : ContentProvider() {
-
-    override fun call(authority: String, method: String, arg: String?, extras: Bundle?): Bundle? =
-        Bundle()
+    override fun call(
+        authority: String,
+        method: String,
+        arg: String?,
+        extras: Bundle?,
+    ): Bundle? = Bundle()
 
     override fun onCreate(): Boolean = true
 
@@ -28,16 +31,33 @@ class EmergencySearchIndexablesProvider : ContentProvider() {
         selection: String?,
         selectionArgs: Array<String>?,
         sortOrder: String?,
-    ): Cursor = MatrixCursor(
-        arrayOf("rank", "xmlResId", "className", "iconResId", "intentAction", "intentTargetPackage",
-            "intentTargetClass", "key", "userId"),
-    )
+    ): Cursor =
+        MatrixCursor(
+            arrayOf(
+                "rank",
+                "xmlResId",
+                "className",
+                "iconResId",
+                "intentAction",
+                "intentTargetPackage",
+                "intentTargetClass",
+                "key",
+                "userId",
+            ),
+        )
 
     override fun getType(uri: Uri): String? = null
 
-    override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+    override fun insert(
+        uri: Uri,
+        values: ContentValues?,
+    ): Uri? = null
 
-    override fun delete(uri: Uri, selection: String?, selectionArgs: Array<String>?): Int = 0
+    override fun delete(
+        uri: Uri,
+        selection: String?,
+        selectionArgs: Array<String>?,
+    ): Int = 0
 
     override fun update(
         uri: Uri,

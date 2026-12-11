@@ -1,10 +1,10 @@
 package com.vayunmathur.emergency.ui
 
 import android.content.Context
-import com.vayunmathur.emergency.MainActivity
-import com.vayunmathur.emergency.Route
 import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
+import com.vayunmathur.emergency.MainActivity
+import com.vayunmathur.emergency.Route
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
@@ -19,7 +19,6 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w800dp-h1280dp")
 class ActivitiesTest {
-
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()
 
     @Test
@@ -28,7 +27,13 @@ class ActivitiesTest {
         assertEquals(60_000L, intent.getLongExtra("STATE_MILLIS_LEFT", -1))
         assertTrue(intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
         val controller = Robolectric.buildActivity(SosActivity::class.java, intent)
-        val activity = controller.create().start().resume().visible().get()
+        val activity =
+            controller
+                .create()
+                .start()
+                .resume()
+                .visible()
+                .get()
         ShadowLooper.idleMainLooper()
         assertNotNull(activity)
         // gesture is off by default in the sandbox, so the screen explains
@@ -36,10 +41,18 @@ class ActivitiesTest {
         assertNullishStarted()
         controller.pause().stop().destroy()
 
-        val defaultController = Robolectric.buildActivity(
-            SosActivity::class.java, SosActivity.intent(ctx),
-        )
-        val defaultActivity = defaultController.create().start().resume().visible().get()
+        val defaultController =
+            Robolectric.buildActivity(
+                SosActivity::class.java,
+                SosActivity.intent(ctx),
+            )
+        val defaultActivity =
+            defaultController
+                .create()
+                .start()
+                .resume()
+                .visible()
+                .get()
         ShadowLooper.idleMainLooper()
         assertNotNull(defaultActivity)
         defaultController.pause().stop().destroy()
@@ -69,9 +82,11 @@ class ActivitiesTest {
         // The lock-screen card must open after a reboot before the owner has
         // unlocked: the repository reads device-protected storage for exactly
         // this, which only works if the activity may run in direct-boot mode.
-        val info = ctx.packageManager.getActivityInfo(
-            android.content.ComponentName(ctx, MainActivity::class.java), 0,
-        )
+        val info =
+            ctx.packageManager.getActivityInfo(
+                android.content.ComponentName(ctx, MainActivity::class.java),
+                0,
+            )
         assertTrue(info.directBootAware)
     }
 
@@ -85,10 +100,18 @@ class ActivitiesTest {
 
     @Test
     fun `view info entry renders and refreshes on resume`() {
-        val controller = Robolectric.buildActivity(
-            MainActivity::class.java, Intent(MainActivity.ACTION_EMERGENCY_ASSISTANCE),
-        )
-        val activity = controller.create().start().resume().visible().get()
+        val controller =
+            Robolectric.buildActivity(
+                MainActivity::class.java,
+                Intent(MainActivity.ACTION_EMERGENCY_ASSISTANCE),
+            )
+        val activity =
+            controller
+                .create()
+                .start()
+                .resume()
+                .visible()
+                .get()
         ShadowLooper.idleMainLooper()
         assertNotNull(activity)
         controller.pause().resume()
@@ -98,10 +121,18 @@ class ActivitiesTest {
 
     @Test
     fun `edit info entry renders and refreshes on resume`() {
-        val controller = Robolectric.buildActivity(
-            MainActivity::class.java, Intent(MainActivity.ACTION_EDIT_EMERGENCY_INFO),
-        )
-        val activity = controller.create().start().resume().visible().get()
+        val controller =
+            Robolectric.buildActivity(
+                MainActivity::class.java,
+                Intent(MainActivity.ACTION_EDIT_EMERGENCY_INFO),
+            )
+        val activity =
+            controller
+                .create()
+                .start()
+                .resume()
+                .visible()
+                .get()
         ShadowLooper.idleMainLooper()
         assertNotNull(activity)
         controller.pause().resume()
@@ -112,7 +143,12 @@ class ActivitiesTest {
     @Test
     fun `permissions rationale activity is a bare activity`() {
         val controller = Robolectric.buildActivity(PermissionsRationaleActivity::class.java)
-        val activity = controller.create().start().resume().get()
+        val activity =
+            controller
+                .create()
+                .start()
+                .resume()
+                .get()
         assertNotNull(activity)
         controller.pause().stop().destroy()
     }

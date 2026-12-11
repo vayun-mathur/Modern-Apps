@@ -1,12 +1,12 @@
 package com.vayunmathur.emergency.data
 
 import android.net.Uri
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 
 /**
  * Round-trip and edge-case checks for the GrapheneOS-shaped contact storage:
@@ -15,9 +15,7 @@ import org.robolectric.RobolectricTestRunner
  */
 @RunWith(RobolectricTestRunner::class)
 class EmergencyInfoTest {
-
-    private fun uri(id: Int): Uri =
-        Uri.parse("content://com.android.contacts/data/$id")
+    private fun uri(id: Int): Uri = Uri.parse("content://com.android.contacts/data/$id")
 
     @Test
     fun emptyListSerializesToEmptyString() {

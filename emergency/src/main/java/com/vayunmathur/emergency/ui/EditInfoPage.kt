@@ -1,58 +1,75 @@
 package com.vayunmathur.emergency.ui
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.provider.ContactsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.res.stringResource
 import androidx.health.connect.client.PermissionController
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vayunmathur.emergency.R
 import com.vayunmathur.emergency.platform.EmergencyViewModel
 import com.vayunmathur.emergency.platform.HealthConnectMedical
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.ui.rememberMessenger
+
+private const val TAG = "EditInfoPage"
 
 /**
  * Binds [EmergencyViewModel] to [EditInfoScreen], owning the pick and permission launchers.
  *
  * Answers `android.settings.EDIT_EMERGENCY_INFO` like GrapheneOS's EditInfoActivity.
- * The owner's identity (name, and address when available) is picked from a contact
- * card with `ACTION_PICK` against `Contacts.CONTENT_URI` and snapshotted into
- * storage — never typed here. Emergency contacts are picked separately with
- * `ACTION_PICK` against `Phone.CONTENT_URI` so the stored value is the per-number
- * URI GrapheneOS persists (not the aggregate contact URI). Picking requires
- * `READ_CONTACTS`, requested here. Allergies, conditions, and medications are never
- * typed here — they are read from Health Connect, which this screen only offers to connect.
+ * Every external activity launch is guarded against [ActivityNotFoundException] and
+ * [SecurityException], logging the failure and surfacing feedback through the shared messenger.
  */
 @Composable
 fun EditInfoPage(viewModel: EmergencyViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val pickContact = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult(),
-    ) { result ->
-        result.data?.data?.let { viewModel.addContact(it) }
-    }
-    val pickOwner = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult(),
-    ) { result ->
-        result.data?.data?.let { viewModel.pickOwner(it) }
-    }
-    val requestContacts = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) { granted ->
-        if (granted) viewModel.refresh()
-    }
-    // Health Connect has its own permission contract, distinct from the runtime one above.
-    // Refusal is fine - the card just keeps showing whatever is already granted.
-    val requestHealth = rememberLauncherForActivityResult(
-        PermissionController.createRequestPermissionResultContract(),
-    ) { viewModel.refreshHealthConnect() }
+    val messenger = rememberMessenger()
+    val failPickerText = stringResource(R.string.fail_open_contact_picker)
+    val failHealthText = stringResource(R.string.fail_open_health_connect)
+    val failPermissionText = stringResource(R.string.fail_request_permission)
+
+    val pickContact =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.StartActivityForResult(),
+        ) { result ->
+            result.data?.data?.let { viewModel.addContact(it) }
+        }
+    val pickOwner =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.StartActivityForResult(),
+        ) { result ->
+            result.data?.data?.let { viewModel.pickOwner(it) }
+        }
+    val requestContacts =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.RequestPermission(),
+        ) { granted ->
+            if (granted) viewModel.refresh()
+        }
+    val requestHealth =
+        rememberLauncherForActivityResult(
+            PermissionController.createRequestPermissionResultContract(),
+        ) { viewModel.refreshHealthConnect() }
 
     val gatePick = { open: () -> Unit ->
         if (state.hasContactsAccess) {
             open()
         } else {
-            requestContacts.launch(Manifest.permission.READ_CONTACTS)
+            try {
+                requestContacts.launch(Manifest.permission.READ_CONTACTS)
+            } catch (e: ActivityNotFoundException) {
+                Log.error(TAG, "no activity to request READ_CONTACTS permission", e)
+                messenger.show(failPermissionText)
+            } catch (e: SecurityException) {
+                Log.error(TAG, "refused READ_CONTACTS permission request", e)
+                messenger.show(failPermissionText)
+            }
         }
     }
     EditInfoScreen(
@@ -60,28 +77,50 @@ fun EditInfoPage(viewModel: EmergencyViewModel) {
         actions = viewModel,
         onPickContact = {
             gatePick {
-                runCatching {
+                try {
                     pickContact.launch(
                         Intent(
                             Intent.ACTION_PICK,
                             ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
                         ),
                     )
+                } catch (e: ActivityNotFoundException) {
+                    Log.error(TAG, "no activity to pick emergency contact", e)
+                    messenger.show(failPickerText)
+                } catch (e: SecurityException) {
+                    Log.error(TAG, "refused emergency contact picker launch", e)
+                    messenger.show(failPickerText)
                 }
             }
         },
         onPickOwner = {
             gatePick {
-                runCatching {
+                try {
                     pickOwner.launch(
                         Intent(
                             Intent.ACTION_PICK,
                             ContactsContract.Contacts.CONTENT_URI,
                         ),
                     )
+                } catch (e: ActivityNotFoundException) {
+                    Log.error(TAG, "no activity to pick owner contact", e)
+                    messenger.show(failPickerText)
+                } catch (e: SecurityException) {
+                    Log.error(TAG, "refused owner contact picker launch", e)
+                    messenger.show(failPickerText)
                 }
             }
         },
-        onConnectHealth = { runCatching { requestHealth.launch(HealthConnectMedical.PERMISSIONS) } },
+        onConnectHealth = {
+            try {
+                requestHealth.launch(HealthConnectMedical.PERMISSIONS)
+            } catch (e: ActivityNotFoundException) {
+                Log.error(TAG, "no activity to request Health Connect permissions", e)
+                messenger.show(failHealthText)
+            } catch (e: SecurityException) {
+                Log.error(TAG, "refused Health Connect permissions launch", e)
+                messenger.show(failHealthText)
+            }
+        },
     )
 }

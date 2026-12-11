@@ -8,7 +8,6 @@ import kotlin.test.assertEquals
  * row has no preformatted address.
  */
 class OwnerPostalFormatTest {
-
     @Test
     fun allComponentsJoinWithCommas() {
         assertEquals(

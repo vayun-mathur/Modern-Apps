@@ -86,5 +86,19 @@
     <string name="health_connect_connected">Connected to Health Connect</string>
     <!-- Edit screen: explanation under the Health Connect import row. -->
     <string name="health_connect_hint">Allergies, conditions, and medications</string>
+    <!-- Edit screen: snackbar shown when no app can open the contact picker. -->
+    <string name="fail_open_contact_picker">Couldn\'t open contacts picker</string>
+    <!-- Edit screen: snackbar shown when Health Connect permissions cannot be opened. -->
+    <string name="fail_open_health_connect">Couldn\'t open Health Connect</string>
+    <!-- Edit screen: snackbar shown when requesting contacts permission fails. -->
+    <string name="fail_request_permission">Couldn\'t request contacts permission</string>
+    <!-- Accessibility: action label on inline error rows that dismiss on tap. -->
+    <string name="dismiss_error">Dismiss</string>
+    <!-- Accessibility: content description for removing a named emergency contact. -->
+    <string name="remove_contact_description">Remove <xliff:g id="name" example="Alex Rivera">%1$s</xliff:g></string>
+    <!-- Accessibility: content description for cancelling an active SOS countdown. -->
+    <string name="sos_cancel_description">Cancel emergency call to <xliff:g id="number" example="911">%1$s</xliff:g></string>
+    <!-- Accessibility: action label on address rows in the owner address chooser dialog. -->
+    <string name="select_address_action">Select address</string>
 
 </resources>

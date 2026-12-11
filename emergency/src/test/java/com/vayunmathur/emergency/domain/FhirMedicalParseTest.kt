@@ -14,10 +14,10 @@ import kotlin.test.assertTrue
  * the malformed-input tolerance the importer relies on.
  */
 class FhirMedicalParseTest {
-
     @Test
     fun allergyUsesCodingDisplayFirst() {
-        val json = """
+        val json =
+            """
             {
               "resourceType": "AllergyIntolerance",
               "criticality": "high",
@@ -31,7 +31,7 @@ class FhirMedicalParseTest {
               },
               "reaction": [{ "manifestation": [{ "text": "Anaphylaxis" }] }]
             }
-        """.trimIndent()
+            """.trimIndent()
         val allergy = FhirMedicalParse.parseAllergy(json)
         assertEquals("Penicillin", allergy?.displayName)
         assertEquals(AllergyCriticality.High, allergy?.criticality)
@@ -40,12 +40,13 @@ class FhirMedicalParseTest {
 
     @Test
     fun allergyFallsBackToText() {
-        val json = """
+        val json =
+            """
             {
               "resourceType": "AllergyIntolerance",
               "code": { "text": "Shellfish" }
             }
-        """.trimIndent()
+            """.trimIndent()
         val allergy = FhirMedicalParse.parseAllergy(json)
         assertEquals("Shellfish", allergy?.displayName)
         // No criticality field -> Unknown; no reaction.
@@ -55,13 +56,14 @@ class FhirMedicalParseTest {
 
     @Test
     fun resolvedAllergyIsDropped() {
-        val json = """
+        val json =
+            """
             {
               "resourceType": "AllergyIntolerance",
               "clinicalStatus": { "coding": [{ "code": "resolved" }] },
               "code": { "text": "Latex" }
             }
-        """.trimIndent()
+            """.trimIndent()
         assertNull(FhirMedicalParse.parseAllergy(json))
     }
 
@@ -79,7 +81,8 @@ class FhirMedicalParseTest {
 
     @Test
     fun activeMedicationRequestIsParsed() {
-        val json = """
+        val json =
+            """
             {
               "resourceType": "MedicationRequest",
               "status": "active",
@@ -91,31 +94,33 @@ class FhirMedicalParseTest {
                 }]
               }
             }
-        """.trimIndent()
+            """.trimIndent()
         assertEquals("Lisinopril 10mg", FhirMedicalParse.parseCurrentMedication(json)?.displayName)
     }
 
     @Test
     fun completedMedicationIsDropped() {
-        val json = """
+        val json =
+            """
             {
               "resourceType": "MedicationRequest",
               "status": "completed",
               "medicationCodeableConcept": { "text": "Amoxicillin" }
             }
-        """.trimIndent()
+            """.trimIndent()
         assertNull(FhirMedicalParse.parseCurrentMedication(json))
     }
 
     @Test
     fun medicationStatementCurrentIsParsed() {
-        val json = """
+        val json =
+            """
             {
               "resourceType": "MedicationStatement",
               "status": "active",
               "medicationCodeableConcept": { "text": "Metformin" }
             }
-        """.trimIndent()
+            """.trimIndent()
         assertEquals("Metformin", FhirMedicalParse.parseCurrentMedication(json)?.displayName)
     }
 
@@ -127,11 +132,15 @@ class FhirMedicalParseTest {
 
     @Test
     fun sortPutsHighCriticalityFirst() {
-        val input = listOf(
-            com.vayunmathur.emergency.data.ImportedAllergy("Pollen", AllergyCriticality.Low, null),
-            com.vayunmathur.emergency.data.ImportedAllergy("Unknown one", AllergyCriticality.Unknown, null),
-            com.vayunmathur.emergency.data.ImportedAllergy("Penicillin", AllergyCriticality.High, null),
-        )
+        val input =
+            listOf(
+                com.vayunmathur.emergency.data
+                    .ImportedAllergy("Pollen", AllergyCriticality.Low, null),
+                com.vayunmathur.emergency.data
+                    .ImportedAllergy("Unknown one", AllergyCriticality.Unknown, null),
+                com.vayunmathur.emergency.data
+                    .ImportedAllergy("Penicillin", AllergyCriticality.High, null),
+            )
         val sorted = FhirMedicalParse.sortAllergies(input)
         assertEquals("Penicillin", sorted.first().displayName)
         assertEquals("Unknown one", sorted.last().displayName)
@@ -140,7 +149,8 @@ class FhirMedicalParseTest {
 
     @Test
     fun blankDisplayFallsBackToNextNonBlankCodingOrText() {
-        val json = """
+        val json =
+            """
             {
               "resourceType": "AllergyIntolerance",
               "code": {
@@ -152,37 +162,40 @@ class FhirMedicalParseTest {
                 "text": "  "
               }
             }
-        """.trimIndent()
+            """.trimIndent()
         assertEquals("Penicillin", FhirMedicalParse.parseAllergy(json)?.displayName)
     }
 
     @Test
     fun blankNameOnlyIsDropped() {
-        val json = """
+        val json =
+            """
             {
               "resourceType": "Condition",
               "code": { "text": "   " }
             }
-        """.trimIndent()
+            """.trimIndent()
         assertNull(FhirMedicalParse.parseCondition(json))
     }
 
     @Test
     fun refutedAndEnteredInErrorEntriesAreDropped() {
-        val refutedAllergy = """
+        val refutedAllergy =
+            """
             {
               "resourceType": "AllergyIntolerance",
               "verificationStatus": { "coding": [{ "code": "refuted" }] },
               "code": { "text": "Peanuts" }
             }
-        """.trimIndent()
-        val errorCondition = """
+            """.trimIndent()
+        val errorCondition =
+            """
             {
               "resourceType": "Condition",
               "verificationStatus": { "coding": [{ "code": "entered-in-error" }] },
               "code": { "text": "Asthma" }
             }
-        """.trimIndent()
+            """.trimIndent()
         assertNull(FhirMedicalParse.parseAllergy(refutedAllergy))
         assertNull(FhirMedicalParse.parseCondition(errorCondition))
     }

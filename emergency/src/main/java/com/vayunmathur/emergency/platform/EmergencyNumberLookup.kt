@@ -5,8 +5,8 @@ import android.content.pm.PackageManager
 import android.telephony.SubscriptionManager
 import android.telephony.TelephonyManager
 import android.telephony.emergency.EmergencyNumber
-import com.vayunmathur.library.log.Log
 import androidx.core.content.getSystemService
+import com.vayunmathur.library.log.Log
 
 private const val TAG = "EmergencyNumberLookup"
 
@@ -19,8 +19,9 @@ private const val TAG = "EmergencyNumberLookup"
  * `READ_PHONE_STATE` for `getEmergencyNumberList` - without the grant (or without
  * telephony at all) this returns the fallback rather than failing.
  */
-class EmergencyNumberLookup(private val context: Context) {
-
+class EmergencyNumberLookup(
+    private val context: Context,
+) {
     fun policeNumber(override: String?): String {
         if (!override.isNullOrBlank()) return override
         return defaultPoliceNumber()
@@ -30,9 +31,10 @@ class EmergencyNumberLookup(private val context: Context) {
         val numbers = readPoliceNumbers() ?: return FALLBACK_NUMBER
         if (numbers.isEmpty()) return FALLBACK_NUMBER
         // Database-sourced entries are well-categorised; prefer them like SettingsLib does.
-        val preferred = numbers.firstOrNull {
-            EmergencyNumber.EMERGENCY_NUMBER_SOURCE_DATABASE in it.emergencyNumberSources
-        } ?: numbers.first()
+        val preferred =
+            numbers.firstOrNull {
+                EmergencyNumber.EMERGENCY_NUMBER_SOURCE_DATABASE in it.emergencyNumberSources
+            } ?: numbers.first()
         return preferred.number.ifBlank { FALLBACK_NUMBER }
     }
 
@@ -45,15 +47,16 @@ class EmergencyNumberLookup(private val context: Context) {
         // getEmergencyNumberList needs READ_PRIVILEGED_PHONE_STATE on top of the
         // READ_PHONE_STATE grant checked above; without the privileged half the platform
         // throws SecurityException, which degrades to the fallback number like a missing grant.
-        val lists = try {
-            telecom.getEmergencyNumberList(EmergencyNumber.EMERGENCY_SERVICE_CATEGORY_POLICE)
-        } catch (e: SecurityException) {
-            Log.status(TAG, "no privileged grant for the emergency-number list", e)
-            null
-        } catch (e: IllegalStateException) {
-            Log.status(TAG, "could not read the emergency-number list", e)
-            null
-        }
+        val lists =
+            try {
+                telecom.getEmergencyNumberList(EmergencyNumber.EMERGENCY_SERVICE_CATEGORY_POLICE)
+            } catch (e: SecurityException) {
+                Log.status(TAG, "no privileged grant for the emergency-number list", e)
+                null
+            } catch (e: IllegalStateException) {
+                Log.status(TAG, "could not read the emergency-number list", e)
+                null
+            }
         if (lists.isNullOrEmpty()) return null
         val subId = SubscriptionManager.getDefaultSubscriptionId()
         return lists[subId] ?: lists.values.firstOrNull().orEmpty()

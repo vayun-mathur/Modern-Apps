@@ -11,17 +11,24 @@ data class ImportedAllergy(
     val displayName: String,
     val criticality: AllergyCriticality,
     val reaction: String?,
-)
+) {
+    override fun toString(): String =
+        "ImportedAllergy(criticality=$criticality, hasReaction=${!reaction.isNullOrBlank()})"
+}
 
 /** A single current medication read from Health Connect. Read-only, like [ImportedAllergy]. */
 data class ImportedMedication(
     val displayName: String,
-)
+) {
+    override fun toString(): String = "ImportedMedication(redacted)"
+}
 
 /** A single active condition read from Health Connect. Read-only, like [ImportedAllergy]. */
 data class ImportedCondition(
     val displayName: String,
-)
+) {
+    override fun toString(): String = "ImportedCondition(redacted)"
+}
 
 /** How dangerous a reaction is, mirroring FHIR `AllergyIntolerance.criticality`. */
 enum class AllergyCriticality { High, Low, Unknown }

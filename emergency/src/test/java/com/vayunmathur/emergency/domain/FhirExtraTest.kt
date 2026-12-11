@@ -8,13 +8,15 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class FhirExtraTest {
-
     @Test
     fun medicationStatusesGateCurrency() {
-        fun med(status: String, type: String = "MedicationRequest") = """
+        fun med(
+            status: String,
+            type: String = "MedicationRequest",
+        ) = """
             { "resourceType": "$type", "status": "$status",
               "medicationCodeableConcept": { "text": "Aspirin" } }
-        """.trimIndent()
+            """.trimIndent()
         assertEquals("Aspirin", FhirMedicalParse.parseCurrentMedication(med("active"))?.displayName)
         assertEquals("Aspirin", FhirMedicalParse.parseCurrentMedication(med("intended"))?.displayName)
         assertEquals("Aspirin", FhirMedicalParse.parseCurrentMedication(med("on-hold"))?.displayName)
@@ -43,45 +45,50 @@ class FhirExtraTest {
 
     @Test
     fun medicationNamePrefersRxNormThenTextThenFirstCoding() {
-        val rxnormSecond = """
+        val rxnormSecond =
+            """
             { "resourceType": "MedicationStatement", "status": "active",
               "medicationCodeableConcept": { "coding": [
                 { "system": "http://snomed.info/sct", "display": "SNOMED name" },
                 { "system": "http://www.nlm.nih.gov/research/umls/rxnorm", "display": "RxNorm name" }
               ], "text": "Text name" } }
-        """.trimIndent()
+            """.trimIndent()
         assertEquals("RxNorm name", FhirMedicalParse.parseCurrentMedication(rxnormSecond)?.displayName)
-        val textOverCoding = """
+        val textOverCoding =
+            """
             { "resourceType": "MedicationStatement", "status": "active",
               "medicationCodeableConcept": { "coding": [
                 { "system": "http://snomed.info/sct", "display": "SNOMED name" }
               ], "text": "Text name" } }
-        """.trimIndent()
+            """.trimIndent()
         assertEquals("Text name", FhirMedicalParse.parseCurrentMedication(textOverCoding)?.displayName)
-        val codingOnly = """
+        val codingOnly =
+            """
             { "resourceType": "MedicationStatement", "status": "active",
               "medicationCodeableConcept": { "coding": [
                 { "system": "http://snomed.info/sct", "display": "SNOMED name" }
               ] } }
-        """.trimIndent()
+            """.trimIndent()
         assertEquals("SNOMED name", FhirMedicalParse.parseCurrentMedication(codingOnly)?.displayName)
     }
 
     @Test
     fun conditionGatingAndNaming() {
-        fun cond(statusJson: String) = """
+        fun cond(statusJson: String) =
+            """
             { "resourceType": "Condition", $statusJson
               "code": { "text": "Asthma" } }
-        """.trimIndent()
+            """.trimIndent()
         assertEquals(
             "Asthma",
             FhirMedicalParse.parseCondition(cond(""))?.displayName,
         )
         assertEquals(
             "Asthma",
-            FhirMedicalParse.parseCondition(
-                cond(""""clinicalStatus": { "coding": [{ "code": "active" }] },"""),
-            )?.displayName,
+            FhirMedicalParse
+                .parseCondition(
+                    cond(""""clinicalStatus": { "coding": [{ "code": "active" }] },"""),
+                )?.displayName,
         )
         assertNull(
             FhirMedicalParse.parseCondition(
@@ -96,9 +103,10 @@ class FhirExtraTest {
         // clinicalStatus present but with no coding code counts as active
         assertEquals(
             "Asthma",
-            FhirMedicalParse.parseCondition(
-                cond(""""clinicalStatus": { "coding": [{ "system": "x" }] },"""),
-            )?.displayName,
+            FhirMedicalParse
+                .parseCondition(
+                    cond(""""clinicalStatus": { "coding": [{ "system": "x" }] },"""),
+                )?.displayName,
         )
         assertNull(
             FhirMedicalParse.parseCondition(
@@ -114,29 +122,32 @@ class FhirExtraTest {
 
     @Test
     fun allergyReactionFromCodingAndCriticalityVariants() {
-        val viaCoding = """
+        val viaCoding =
+            """
             { "resourceType": "AllergyIntolerance", "criticality": "low",
               "code": { "text": "Dust" },
               "reaction": [{ "manifestation": [{ "coding": [{ "display": "Sneezing" }] }] }] }
-        """.trimIndent()
+            """.trimIndent()
         val allergy = FhirMedicalParse.parseAllergy(viaCoding)
         assertEquals(AllergyCriticality.Low, allergy?.criticality)
         assertEquals("Sneezing", allergy?.reaction)
         // reaction entries without a usable manifestation produce no reaction
-        val noReaction = """
+        val noReaction =
+            """
             { "resourceType": "AllergyIntolerance", "criticality": "unable-to-assess",
               "code": { "text": "Dust" },
               "reaction": [{ "substance": { "text": "x" } }, { "manifestation": [] }] }
-        """.trimIndent()
+            """.trimIndent()
         val second = FhirMedicalParse.parseAllergy(noReaction)
         assertEquals(AllergyCriticality.Unknown, second?.criticality)
         assertNull(second?.reaction)
         // inactive allergy drops like a resolved one
-        val inactive = """
+        val inactive =
+            """
             { "resourceType": "AllergyIntolerance",
               "clinicalStatus": { "coding": [{ "code": "inactive" }] },
               "code": { "text": "Dust" } }
-        """.trimIndent()
+            """.trimIndent()
         assertNull(FhirMedicalParse.parseAllergy(inactive))
     }
 
@@ -157,12 +168,13 @@ class FhirExtraTest {
 
     @Test
     fun sortAllergiesOrdersHighLowUnknownStable() {
-        val input = listOf(
-            ImportedAllergy("a-unknown", AllergyCriticality.Unknown, null),
-            ImportedAllergy("b-low", AllergyCriticality.Low, null),
-            ImportedAllergy("c-high", AllergyCriticality.High, null),
-            ImportedAllergy("d-high", AllergyCriticality.High, null),
-        )
+        val input =
+            listOf(
+                ImportedAllergy("a-unknown", AllergyCriticality.Unknown, null),
+                ImportedAllergy("b-low", AllergyCriticality.Low, null),
+                ImportedAllergy("c-high", AllergyCriticality.High, null),
+                ImportedAllergy("d-high", AllergyCriticality.High, null),
+            )
         assertEquals(
             listOf("c-high", "d-high", "b-low", "a-unknown"),
             FhirMedicalParse.sortAllergies(input).map { it.displayName },

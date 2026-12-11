@@ -23,8 +23,11 @@ import kotlinx.serialization.json.JsonPrimitive
  * feeds it JSON lives in `platform/HealthConnectMedical`.
  */
 object FhirMedicalParse {
-
-    private val json = Json { ignoreUnknownKeys = true; isLenient = true }
+    private val json =
+        Json {
+            ignoreUnknownKeys = true
+            isLenient = true
+        }
 
     /** RxNorm, the one medication terminology Health Connect ships codings for. */
     private const val RXNORM_SYSTEM = "http://www.nlm.nih.gov/research/umls/rxnorm"
@@ -44,10 +47,11 @@ object FhirMedicalParse {
         val code = root["code"] as? JsonObject
         val displayName = displayFrom(code) ?: return null
 
-        val reaction = (root["reaction"] as? JsonArray)?.firstNotNullOfOrNull { entry ->
-            ((entry as? JsonObject)?.get("manifestation") as? JsonArray)
-                ?.firstNotNullOfOrNull { conceptText(it as? JsonObject) }
-        }
+        val reaction =
+            (root["reaction"] as? JsonArray)?.firstNotNullOfOrNull { entry ->
+                ((entry as? JsonObject)?.get("manifestation") as? JsonArray)
+                    ?.firstNotNullOfOrNull { conceptText(it as? JsonObject) }
+            }
 
         return ImportedAllergy(
             displayName = displayName,
@@ -113,10 +117,11 @@ object FhirMedicalParse {
     private fun displayFrom(concept: JsonObject?): String? {
         if (concept == null) return null
         val codings = concept["coding"] as? JsonArray
-        val rxnorm = codings?.firstNotNullOfOrNull { entry ->
-            val obj = entry as? JsonObject
-            if (obj.str("system") == RXNORM_SYSTEM) obj.nonBlankStr("display") else null
-        }
+        val rxnorm =
+            codings?.firstNotNullOfOrNull { entry ->
+                val obj = entry as? JsonObject
+                if (obj.str("system") == RXNORM_SYSTEM) obj.nonBlankStr("display") else null
+            }
         return rxnorm
             ?: concept.nonBlankStr("text")
             ?: codings?.firstNotNullOfOrNull { (it as? JsonObject).nonBlankStr("display") }
@@ -131,34 +136,37 @@ object FhirMedicalParse {
 
     /** True unless clinicalStatus explicitly says inactive or resolved. Absent status = active. */
     private fun isActive(clinicalStatus: JsonObject?): Boolean {
-        val code = (clinicalStatus?.get("coding") as? JsonArray)
-            ?.firstNotNullOfOrNull { (it as? JsonObject).str("code") }
-            ?: return true
+        val code =
+            (clinicalStatus?.get("coding") as? JsonArray)
+                ?.firstNotNullOfOrNull { (it as? JsonObject).str("code") }
+                ?: return true
         return code != "inactive" && code != "resolved"
     }
 
     /** True unless verificationStatus explicitly marks the entry refuted or entered-in-error. */
     private fun isVerified(verificationStatus: JsonObject?): Boolean {
-        val code = (verificationStatus?.get("coding") as? JsonArray)
-            ?.firstNotNullOfOrNull { (it as? JsonObject).str("code") }
-            ?: return true
+        val code =
+            (verificationStatus?.get("coding") as? JsonArray)
+                ?.firstNotNullOfOrNull { (it as? JsonObject).str("code") }
+                ?: return true
         return code != "refuted" && code != "entered-in-error"
     }
 
-    private fun isCurrentMedicationStatus(status: String?): Boolean = when (status) {
-        "active", "intended", "on-hold" -> true
-        // A statement uses a narrower set; "active"/"intended" already covered above.
-        else -> false
-    }
+    private fun isCurrentMedicationStatus(status: String?): Boolean =
+        when (status) {
+            "active", "intended", "on-hold" -> true
+            // A statement uses a narrower set; "active"/"intended" already covered above.
+            else -> false
+        }
 
-    private fun criticalityFrom(value: String?): AllergyCriticality = when (value) {
-        "high" -> AllergyCriticality.High
-        "low" -> AllergyCriticality.Low
-        else -> AllergyCriticality.Unknown
-    }
+    private fun criticalityFrom(value: String?): AllergyCriticality =
+        when (value) {
+            "high" -> AllergyCriticality.High
+            "low" -> AllergyCriticality.Low
+            else -> AllergyCriticality.Unknown
+        }
 
-    private fun JsonObject?.nonBlankStr(key: String): String? =
-        str(key)?.trim()?.takeIf { it.isNotEmpty() }
+    private fun JsonObject?.nonBlankStr(key: String): String? = str(key)?.trim()?.takeIf { it.isNotEmpty() }
 
     private fun JsonObject?.str(key: String): String? {
         val primitive = this?.get(key) as? JsonPrimitive ?: return null

@@ -3,7 +3,7 @@
 package com.vayunmathur.emergency.platform
 
 import android.content.Context
-import com.vayunmathur.library.log.Log
+import android.os.RemoteException
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.HealthConnectFeatures
 import androidx.health.connect.client.permission.HealthPermission
@@ -14,35 +14,43 @@ import com.vayunmathur.emergency.data.ImportedAllergy
 import com.vayunmathur.emergency.data.ImportedCondition
 import com.vayunmathur.emergency.data.ImportedMedication
 import com.vayunmathur.emergency.domain.FhirMedicalParse
+import com.vayunmathur.library.log.Log
+import java.io.IOException
 
 private const val TAG = "EmergencyHealthConnect"
 
 /**
- * Read-only window onto Health Connect's Personal Health Record store, for the two things an
- * emergency card wants that the free-text fields cannot keep current: the patient's allergies
- * and what they are taking right now.
+ * Read-only window onto Health Connect's Personal Health Record store, for allergies,
+ * active conditions, and current medications.
  *
- * Mirrors the health app's `PersonalHealthRecords`, pared to reads: PHR needs Android 15 with an
- * updated Health Connect module, so [isAvailable] gates everything and every method degrades to
- * empty rather than throwing on older devices or when the permission is refused. The emergency
- * app therefore always works from its own stored fields, with this layered on when present.
- *
- * Reads span every data source, not just any this app owns, because the whole point is to show
- * records a hospital or pharmacy synced in - which by definition live elsewhere.
+ * PHR needs Android 15 with an updated Health Connect module, so [isAvailable] gates everything
+ * and every method degrades to empty rather than throwing on older devices or when permissions
+ * are refused. Narrow exception catches ensure CancellationException always propagates and
+ * FHIR payloads are never logged.
  */
-class HealthConnectMedical(context: Context) {
-
+class HealthConnectMedical(
+    context: Context,
+) {
     private val appContext = context.applicationContext
 
     private val client: HealthConnectClient? by lazy {
-        runCatching {
+        try {
             if (HealthConnectClient.getSdkStatus(appContext) == HealthConnectClient.SDK_AVAILABLE) {
                 HealthConnectClient.getOrCreate(appContext)
             } else {
                 null
             }
-        }.getOrElse {
-            Log.status(TAG, "Health Connect client unavailable", it)
+        } catch (e: SecurityException) {
+            Log.status(TAG, "Health Connect client unavailable", e)
+            null
+        } catch (e: IllegalStateException) {
+            Log.status(TAG, "Health Connect client unavailable", e)
+            null
+        } catch (e: IllegalArgumentException) {
+            Log.status(TAG, "Health Connect client unavailable", e)
+            null
+        } catch (e: UnsupportedOperationException) {
+            Log.status(TAG, "Health Connect client unavailable", e)
             null
         }
     }
@@ -50,28 +58,47 @@ class HealthConnectMedical(context: Context) {
     /** True when the device's Health Connect module exposes the Personal Health Record feature. */
     fun isAvailable(): Boolean {
         val client = client ?: return false
-        return runCatching {
+        return try {
             client.features.getFeatureStatus(
                 HealthConnectFeatures.FEATURE_PERSONAL_HEALTH_RECORD,
             ) == HealthConnectFeatures.FEATURE_STATUS_AVAILABLE
-        }.getOrElse {
-            Log.status(TAG, "Could not query the Personal Health Record feature status", it)
+        } catch (e: SecurityException) {
+            Log.status(TAG, "Could not query the Personal Health Record feature status", e)
+            false
+        } catch (e: IllegalStateException) {
+            Log.status(TAG, "Could not query the Personal Health Record feature status", e)
+            false
+        } catch (e: UnsupportedOperationException) {
+            Log.status(TAG, "Could not query the Personal Health Record feature status", e)
             false
         }
     }
 
-    /** Whether both medical read permissions this feature needs are currently granted. */
+    /** Whether all medical read permissions this feature needs are currently granted. */
     suspend fun hasPermissions(): Boolean {
         val client = client ?: return false
-        return runCatching {
+        return try {
             client.permissionController.getGrantedPermissions().containsAll(PERMISSIONS)
-        }.getOrDefault(false)
+        } catch (e: SecurityException) {
+            Log.status(TAG, "Could not query Health Connect permissions", e)
+            false
+        } catch (e: RemoteException) {
+            Log.status(TAG, "Could not query Health Connect permissions", e)
+            false
+        } catch (e: IllegalStateException) {
+            Log.status(TAG, "Could not query Health Connect permissions", e)
+            false
+        } catch (e: IOException) {
+            Log.status(TAG, "Could not query Health Connect permissions", e)
+            false
+        }
     }
 
     /** Active allergies, most critical first; empty when unavailable, denied, or none recorded. */
     suspend fun readAllergies(): List<ImportedAllergy> {
-        val parsed = readCategory(MedicalResource.MEDICAL_RESOURCE_TYPE_ALLERGIES_INTOLERANCES)
-            .mapNotNull { FhirMedicalParse.parseAllergy(it) }
+        val parsed =
+            readCategory(MedicalResource.MEDICAL_RESOURCE_TYPE_ALLERGIES_INTOLERANCES)
+                .mapNotNull { FhirMedicalParse.parseAllergy(it) }
         return FhirMedicalParse.sortAllergies(parsed).distinctBy { it.displayName }
     }
 
@@ -91,11 +118,12 @@ class HealthConnectMedical(context: Context) {
     private suspend fun readCategory(medicalResourceType: Int): List<String> {
         if (!isAvailable()) return emptyList()
         val client = client ?: return emptyList()
-        return runCatching {
+        return try {
             val out = mutableListOf<String>()
-            var response = client.readMedicalResources(
-                ReadMedicalResourcesInitialRequest(medicalResourceType, emptySet(), PAGE_SIZE),
-            )
+            var response =
+                client.readMedicalResources(
+                    ReadMedicalResourcesInitialRequest(medicalResourceType, emptySet(), PAGE_SIZE),
+                )
             out += response.medicalResources.map { it.fhirResource.data }
             var token = response.nextPageToken
             while (token != null) {
@@ -104,10 +132,20 @@ class HealthConnectMedical(context: Context) {
                 token = response.nextPageToken
             }
             out
-        }.getOrElse {
-            // Reads can fail when the device is locked (medical data is credential-encrypted) or
-            // the permission was revoked; the card just falls back to its own fields.
-            Log.status(TAG, "Could not read medical resources of type $medicalResourceType", it)
+        } catch (e: SecurityException) {
+            Log.status(TAG, "Could not read medical resources of type $medicalResourceType", e)
+            emptyList()
+        } catch (e: RemoteException) {
+            Log.status(TAG, "Could not read medical resources of type $medicalResourceType", e)
+            emptyList()
+        } catch (e: IllegalStateException) {
+            Log.status(TAG, "Could not read medical resources of type $medicalResourceType", e)
+            emptyList()
+        } catch (e: IllegalArgumentException) {
+            Log.status(TAG, "Could not read medical resources of type $medicalResourceType", e)
+            emptyList()
+        } catch (e: IOException) {
+            Log.status(TAG, "Could not read medical resources of type $medicalResourceType", e)
             emptyList()
         }
     }
@@ -115,11 +153,12 @@ class HealthConnectMedical(context: Context) {
     /** Health Connect permissions and paging constants for [HealthConnectMedical]. */
     companion object {
         /** The read permissions the emergency card needs. Requested from the edit screen. */
-        val PERMISSIONS = setOf(
-            HealthPermission.PERMISSION_READ_MEDICAL_DATA_ALLERGIES_INTOLERANCES,
-            HealthPermission.PERMISSION_READ_MEDICAL_DATA_MEDICATIONS,
-            HealthPermission.PERMISSION_READ_MEDICAL_DATA_CONDITIONS,
-        )
+        val PERMISSIONS =
+            setOf(
+                HealthPermission.PERMISSION_READ_MEDICAL_DATA_ALLERGIES_INTOLERANCES,
+                HealthPermission.PERMISSION_READ_MEDICAL_DATA_MEDICATIONS,
+                HealthPermission.PERMISSION_READ_MEDICAL_DATA_CONDITIONS,
+            )
 
         private const val PAGE_SIZE = 500
     }

@@ -25,30 +25,66 @@ import kotlin.test.assertTrue
 
 class RecordingEmergencyActions : EmergencyActions {
     val calls = mutableListOf<String>()
-    override fun saveMedicalInfo(bloodType: String, organDonor: String) {
+
+    override fun saveMedicalInfo(
+        bloodType: String,
+        organDonor: String,
+    ) {
         calls += "save:$bloodType/$organDonor"
     }
-    override fun pickOwner(contactUri: Uri) { calls += "pickOwner" }
-    override fun confirmOwnerAddress(address: String) { calls += "confirm:$address" }
-    override fun dismissOwnerPick() { calls += "dismissPick" }
-    override fun clearOwnerPickFailed() { calls += "clearOwnerFail" }
-    override fun addContact(phoneUri: Uri) { calls += "add" }
-    override fun removeContact(phoneUri: Uri) { calls += "remove" }
-    override fun refresh() { calls += "refresh" }
-    override fun clearAddFailed() { calls += "clearAddFail" }
-    override fun refreshHealthConnect() { calls += "refreshHC" }
+
+    override fun pickOwner(contactUri: Uri) {
+        calls += "pickOwner"
+    }
+
+    override fun confirmOwnerAddress(address: String) {
+        calls += "confirm:$address"
+    }
+
+    override fun dismissOwnerPick() {
+        calls += "dismissPick"
+    }
+
+    override fun clearOwnerPickFailed() {
+        calls += "clearOwnerFail"
+    }
+
+    override fun addContact(phoneUri: Uri) {
+        calls += "add"
+    }
+
+    override fun removeContact(phoneUri: Uri) {
+        calls += "remove"
+    }
+
+    override fun refresh() {
+        calls += "refresh"
+    }
+
+    override fun clearAddFailed() {
+        calls += "clearAddFail"
+    }
+
+    override fun refreshHealthConnect() {
+        calls += "refreshHC"
+    }
 }
 
 class RecordingSosActions : SosActions {
     val calls = mutableListOf<String>()
-    override fun continueInBackground(remainingMillis: Long) { calls += "bg:$remainingMillis" }
-    override fun cancel() { calls += "cancel" }
+
+    override fun continueInBackground(remainingMillis: Long) {
+        calls += "bg:$remainingMillis"
+    }
+
+    override fun cancel() {
+        calls += "cancel"
+    }
 }
 
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w800dp-h1280dp")
 class EmergencyScreensTest {
-
     @get:Rule val rule = createComposeRule()
 
     // --- SOS ---
@@ -78,9 +114,13 @@ class EmergencyScreensTest {
         val actions = RecordingSosActions()
         rule.setContent {
             SosScreen(
-                state = SosUiState(
-                    number = "112", totalMillis = 3_600_000, gestureEnabled = true, loaded = true,
-                ),
+                state =
+                    SosUiState(
+                        number = "112",
+                        totalMillis = 3_600_000,
+                        gestureEnabled = true,
+                        loaded = true,
+                    ),
                 actions = actions,
             )
         }
@@ -96,17 +136,22 @@ class EmergencyScreensTest {
         // its host instead of handing off to the background service.
         rule.setContent {
             SosScreen(
-                state = SosUiState(
-                    number = "112", totalMillis = 250, gestureEnabled = true, loaded = true,
-                ),
+                state =
+                    SosUiState(
+                        number = "112",
+                        totalMillis = 250,
+                        gestureEnabled = true,
+                        loaded = true,
+                    ),
                 actions = actions,
             )
         }
 
         // the make-call broadcast is the observable firing: it goes out on the
         // main looper once the tick loop reaches zero
-        val app = androidx.test.core.app.ApplicationProvider
-            .getApplicationContext<android.app.Application>()
+        val app =
+            androidx.test.core.app.ApplicationProvider
+                .getApplicationContext<android.app.Application>()
         val deadline = System.currentTimeMillis() + 10_000
         var fired = false
         while (!fired && System.currentTimeMillis() < deadline) {
@@ -115,7 +160,8 @@ class EmergencyScreensTest {
             val shadow = org.robolectric.Shadows.shadowOf(app)
             fired = shadow.broadcastIntents.any {
                 it.action == com.vayunmathur.emergency.notifications.SosActionReceiver.ACTION_MAKE_CALL
-            } || shadow.nextStartedActivity != null
+            } ||
+                shadow.nextStartedActivity != null
             if (!fired) Thread.sleep(50)
         }
         assertTrue(fired)
@@ -130,11 +176,12 @@ class EmergencyScreensTest {
         val stage = androidx.compose.runtime.mutableIntStateOf(0)
         rule.setContent {
             ViewInfoScreen(
-                state = if (stage.intValue == 0) {
-                    EmergencyUiState(loading = true)
-                } else {
-                    EmergencyUiState(loading = false)
-                },
+                state =
+                    if (stage.intValue == 0) {
+                        EmergencyUiState(loading = true)
+                    } else {
+                        EmergencyUiState(loading = false)
+                    },
             )
         }
         // First load renders an empty list under the scaffold refresh indicator (no premature no-info state).
@@ -145,17 +192,19 @@ class EmergencyScreensTest {
 
     @Test
     fun `view screen shows owner contacts and health groups`() {
-        val state = EmergencyUiState(
-            loading = false,
-            info = EmergencyInfo(
-                name = "Jamie Owner",
-                address = "1 Main St",
-                bloodType = "o+",
-                organDonor = "yes",
-                contacts = listOf(sampleContact()),
-            ),
-            health = sampleHealthConnect(),
-        )
+        val state =
+            EmergencyUiState(
+                loading = false,
+                info =
+                    EmergencyInfo(
+                        name = "Jamie Owner",
+                        address = "1 Main St",
+                        bloodType = "o+",
+                        organDonor = "yes",
+                        contacts = listOf(sampleContact()),
+                    ),
+                health = sampleHealthConnect(),
+            )
         rule.setContent { ViewInfoScreen(state = state) }
         rule.onNodeWithText("Jamie Owner").performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("1 Main St").performScrollTo().assertIsDisplayed()
@@ -168,14 +217,16 @@ class EmergencyScreensTest {
 
     @Test
     fun `view screen with two contacts numbers the groups`() {
-        val second = sampleContact().copy(
-            phoneUri = Uri.parse("content://com.android.contacts/data/2"),
-            displayName = "Second Person",
-        )
-        val state = EmergencyUiState(
-            loading = false,
-            info = EmergencyInfo(contacts = listOf(sampleContact(), second)),
-        )
+        val second =
+            sampleContact().copy(
+                phoneUri = Uri.parse("content://com.android.contacts/data/2"),
+                displayName = "Second Person",
+            )
+        val state =
+            EmergencyUiState(
+                loading = false,
+                info = EmergencyInfo(contacts = listOf(sampleContact(), second)),
+            )
         rule.setContent { ViewInfoScreen(state = state) }
         rule.onNodeWithText("Alex Rivera").performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("Second Person").performScrollTo().assertIsDisplayed()
@@ -184,10 +235,11 @@ class EmergencyScreensTest {
     @Test
     fun `view screen skips unresolved pre-unlock blank contacts`() {
         val unresolved = sampleContact().copy(displayName = "", phoneNumber = "", phoneType = "")
-        val state = EmergencyUiState(
-            loading = false,
-            info = EmergencyInfo(contacts = listOf(unresolved)),
-        )
+        val state =
+            EmergencyUiState(
+                loading = false,
+                info = EmergencyInfo(contacts = listOf(unresolved)),
+            )
         rule.setContent { ViewInfoScreen(state = state) }
         rule.onNodeWithText("No emergency info").assertIsDisplayed()
     }
@@ -215,18 +267,20 @@ class EmergencyScreensTest {
     @Test
     fun `edit screen lists contacts with remove and failure rows`() {
         val actions = RecordingEmergencyActions()
-        val state = EmergencyUiState(
-            loading = false,
-            hasContactsAccess = true,
-            addFailed = true,
-            ownerPickFailed = true,
-            info = EmergencyInfo(
-                name = "Jamie Owner",
-                address = "1 Main St",
-                contacts = listOf(sampleContact()),
-            ),
-            health = HealthConnectMedicalState(available = true, granted = false),
-        )
+        val state =
+            EmergencyUiState(
+                loading = false,
+                hasContactsAccess = true,
+                addFailed = true,
+                ownerPickFailed = true,
+                info =
+                    EmergencyInfo(
+                        name = "Jamie Owner",
+                        address = "1 Main St",
+                        contacts = listOf(sampleContact()),
+                    ),
+                health = HealthConnectMedicalState(available = true, granted = false),
+            )
         var healthConnects = 0
         rule.setContent {
             EditInfoScreen(
@@ -252,16 +306,18 @@ class EmergencyScreensTest {
     @Test
     fun `edit screen health connected and owner candidates dialog`() {
         val actions = RecordingEmergencyActions()
-        val state = EmergencyUiState(
-            loading = false,
-            hasContactsAccess = true,
-            info = EmergencyInfo(name = "Jamie Owner"),
-            health = HealthConnectMedicalState(available = true, granted = true),
-            ownerCandidates = OwnerPickCandidates(
-                name = "Jamie Owner",
-                addresses = listOf("1 Main St", "2 Oak Ave"),
-            ),
-        )
+        val state =
+            EmergencyUiState(
+                loading = false,
+                hasContactsAccess = true,
+                info = EmergencyInfo(name = "Jamie Owner"),
+                health = HealthConnectMedicalState(available = true, granted = true),
+                ownerCandidates =
+                    OwnerPickCandidates(
+                        name = "Jamie Owner",
+                        addresses = listOf("1 Main St", "2 Oak Ave"),
+                    ),
+            )
         rule.setContent {
             EditInfoScreen(
                 state = state,
@@ -321,14 +377,16 @@ class EmergencyScreensTest {
         val stage = androidx.compose.runtime.mutableIntStateOf(0)
         rule.setContent {
             EditInfoScreen(
-                state = if (stage.intValue == 0) {
-                    EmergencyUiState(loading = true, hasContactsAccess = true)
-                } else {
-                    EmergencyUiState(
-                        loading = false, hasContactsAccess = true,
-                        info = EmergencyInfo(name = "Jamie Owner", address = "1 Main St"),
-                    )
-                },
+                state =
+                    if (stage.intValue == 0) {
+                        EmergencyUiState(loading = true, hasContactsAccess = true)
+                    } else {
+                        EmergencyUiState(
+                            loading = false,
+                            hasContactsAccess = true,
+                            info = EmergencyInfo(name = "Jamie Owner", address = "1 Main St"),
+                        )
+                    },
                 actions = actions,
                 onPickContact = {},
                 onPickOwner = { ownerPicks++ },
@@ -357,17 +415,27 @@ class EmergencyScreensTest {
     @Test
     fun `routes round-trip through their generated serializer`() {
         val json = kotlinx.serialization.json.Json
-        val routes: List<com.vayunmathur.emergency.Route> = listOf(
-            com.vayunmathur.emergency.Route.Loading,
-            com.vayunmathur.emergency.Route.Sos,
-            com.vayunmathur.emergency.Route.ViewInfo,
-            com.vayunmathur.emergency.Route.EditInfo,
-        )
+        val routes: List<com.vayunmathur.emergency.Route> =
+            listOf(
+                com.vayunmathur.emergency.Route.Loading,
+                com.vayunmathur.emergency.Route.Sos,
+                com.vayunmathur.emergency.Route.ViewInfo,
+                com.vayunmathur.emergency.Route.EditInfo,
+            )
         for (route in routes) {
-            val encoded = json.encodeToString(com.vayunmathur.emergency.Route.serializer(), route)
+            val encoded =
+                json.encodeToString(
+                    com.vayunmathur.emergency.Route
+                        .serializer(),
+                    route,
+                )
             assertEquals(
                 route,
-                json.decodeFromString(com.vayunmathur.emergency.Route.serializer(), encoded),
+                json.decodeFromString(
+                    com.vayunmathur.emergency.Route
+                        .serializer(),
+                    encoded,
+                ),
                 encoded,
             )
         }
@@ -375,17 +443,23 @@ class EmergencyScreensTest {
 
     @Test
     fun `navigation holds on loading screen until emergency info finishes loading`() {
-        val app = androidx.test.core.app.ApplicationProvider
-            .getApplicationContext<android.app.Application>()
-        val instanceField = com.vayunmathur.emergency.data.EmergencyRepository::class.java
-            .getDeclaredField("instance").apply { isAccessible = true }
+        val app =
+            androidx.test.core.app.ApplicationProvider
+                .getApplicationContext<android.app.Application>()
+        val instanceField =
+            com.vayunmathur.emergency.data.EmergencyRepository::class.java
+                .getDeclaredField("instance")
+                .apply { isAccessible = true }
         val previous = instanceField.get(null)
         instanceField.set(null, null)
         try {
-            val vm = com.vayunmathur.emergency.platform.EmergencyViewModel(app)
+            val vm =
+                com.vayunmathur.emergency.platform
+                    .EmergencyViewModel(app)
             val deadline = System.currentTimeMillis() + 8_000
             while (!vm.hasLoaded.value && System.currentTimeMillis() < deadline) {
-                org.robolectric.shadows.ShadowLooper.idleMainLooper()
+                org.robolectric.shadows.ShadowLooper
+                    .idleMainLooper()
                 Thread.sleep(20)
             }
             assertTrue(vm.hasLoaded.value)
@@ -400,8 +474,10 @@ class EmergencyScreensTest {
             rule.onNodeWithText("No emergency info").assertDoesNotExist()
             vm.setHasLoadedForTest(true)
             rule.waitUntil(timeoutMillis = 8000) {
-                runCatching { rule.onNodeWithText("No emergency info").assertIsDisplayed(); true }
-                    .getOrDefault(false)
+                runCatching {
+                    rule.onNodeWithText("No emergency info").assertIsDisplayed()
+                    true
+                }.getOrDefault(false)
             }
         } finally {
             instanceField.set(null, previous)

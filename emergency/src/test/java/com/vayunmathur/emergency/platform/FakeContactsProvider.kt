@@ -15,7 +15,6 @@ import java.io.ByteArrayOutputStream
  * without a device address book.
  */
 class FakeContactsProvider : ContentProvider() {
-
     data class PhoneRow(
         val name: String,
         val number: String,
@@ -29,13 +28,17 @@ class FakeContactsProvider : ContentProvider() {
         val phones = mutableMapOf<String, PhoneRow>()
         var ownerName: String = "Jamie Owner"
         var rawIdForContact: Long? = 7L
+
         /** Rows of (formatted, street, city, region, postcode, country). */
         var addresses = listOf<Array<Any?>>()
         var photoBytes: ByteArray? = makePhotoBytes()
+
         /** URIs whose query throws SecurityException (permission revoked mid-read). */
         val failUris = mutableSetOf<String>()
+
         /** URIs whose next query throws SecurityException, then reads normally. */
         val failOnceUris = mutableSetOf<String>()
+
         /** URIs whose query returns a null cursor. */
         val nullUris = mutableSetOf<String>()
 
@@ -46,12 +49,13 @@ class FakeContactsProvider : ContentProvider() {
             nullUris.clear()
             ownerName = "Jamie Owner"
             rawIdForContact = 7L
-            addresses = listOf(
-                arrayOf("1 Main St, Springfield", null, null, null, null, null),
-                arrayOf(null, "2 Oak Ave", "Shelbyville", "NT", "12345", "US"),
-                arrayOf("1 Main St, Springfield", null, null, null, null, null),
-                arrayOf(null, " ", "", null, null, null),
-            )
+            addresses =
+                listOf(
+                    arrayOf("1 Main St, Springfield", null, null, null, null, null),
+                    arrayOf(null, "2 Oak Ave", "Shelbyville", "NT", "12345", "US"),
+                    arrayOf("1 Main St, Springfield", null, null, null, null, null),
+                    arrayOf(null, " ", "", null, null, null),
+                )
             photoBytes = makePhotoBytes()
         }
 
@@ -65,10 +69,14 @@ class FakeContactsProvider : ContentProvider() {
 
     override fun onCreate(): Boolean = true
 
-    private fun cursorFor(projection: Array<out String>?, rows: List<Map<String, Any?>>): Cursor {
-        val columns = projection?.map { it }?.toTypedArray()
-            ?: rows.firstOrNull()?.keys?.toTypedArray()
-            ?: arrayOf(ContactsContract.Contacts._ID)
+    private fun cursorFor(
+        projection: Array<out String>?,
+        rows: List<Map<String, Any?>>,
+    ): Cursor {
+        val columns =
+            projection?.map { it }?.toTypedArray()
+                ?: rows.firstOrNull()?.keys?.toTypedArray()
+                ?: arrayOf(ContactsContract.Contacts._ID)
         val cursor = MatrixCursor(columns)
         for (row in rows) {
             cursor.addRow(columns.map { row[it] })
@@ -109,7 +117,10 @@ class FakeContactsProvider : ContentProvider() {
         }
     }
 
-    private fun isOwnerNameQuery(path: String, projection: Array<out String>?): Boolean =
+    private fun isOwnerNameQuery(
+        path: String,
+        projection: Array<out String>?,
+    ): Boolean =
         path.startsWith("/raw_contacts/") &&
             projection?.contains(ContactsContract.RawContacts.DISPLAY_NAME_PRIMARY) == true
 
@@ -124,14 +135,15 @@ class FakeContactsProvider : ContentProvider() {
         rawIdForContact?.let { listOf(mapOf(ContactsContract.RawContacts._ID to it)) } ?: emptyList()
 
     private fun addressRows(): List<Map<String, Any?>> {
-        val cols = listOf(
-            ContactsContract.CommonDataKinds.StructuredPostal.FORMATTED_ADDRESS,
-            ContactsContract.CommonDataKinds.StructuredPostal.STREET,
-            ContactsContract.CommonDataKinds.StructuredPostal.CITY,
-            ContactsContract.CommonDataKinds.StructuredPostal.REGION,
-            ContactsContract.CommonDataKinds.StructuredPostal.POSTCODE,
-            ContactsContract.CommonDataKinds.StructuredPostal.COUNTRY,
-        )
+        val cols =
+            listOf(
+                ContactsContract.CommonDataKinds.StructuredPostal.FORMATTED_ADDRESS,
+                ContactsContract.CommonDataKinds.StructuredPostal.STREET,
+                ContactsContract.CommonDataKinds.StructuredPostal.CITY,
+                ContactsContract.CommonDataKinds.StructuredPostal.REGION,
+                ContactsContract.CommonDataKinds.StructuredPostal.POSTCODE,
+                ContactsContract.CommonDataKinds.StructuredPostal.COUNTRY,
+            )
         return addresses.map { row -> cols.zip(row.toList()).toMap() }
     }
 
@@ -144,7 +156,10 @@ class FakeContactsProvider : ContentProvider() {
         }
     }
 
-    private fun phoneRows(uri: Uri, projection: Array<out String>?): List<Map<String, Any?>> {
+    private fun phoneRows(
+        uri: Uri,
+        projection: Array<out String>?,
+    ): List<Map<String, Any?>> {
         val row = phones[uri.toString()]
         if (projection == null) {
             return if (row == null) emptyList() else listOf(mapOf(ContactsContract.Contacts._ID to 1L))
@@ -165,9 +180,22 @@ class FakeContactsProvider : ContentProvider() {
     }
 
     override fun getType(uri: Uri): String = "vnd.android.cursor.item/phone_v2"
-    override fun insert(uri: Uri, values: ContentValues?): Uri? = null
-    override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int = 0
+
+    override fun insert(
+        uri: Uri,
+        values: ContentValues?,
+    ): Uri? = null
+
+    override fun delete(
+        uri: Uri,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+    ): Int = 0
+
     override fun update(
-        uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?,
+        uri: Uri,
+        values: ContentValues?,
+        selection: String?,
+        selectionArgs: Array<out String>?,
     ): Int = 0
 }

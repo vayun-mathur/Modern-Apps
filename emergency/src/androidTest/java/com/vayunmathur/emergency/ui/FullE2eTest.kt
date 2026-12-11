@@ -9,12 +9,12 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
-import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.IOException
 
 /**
  * Full e2e test: starts from the runner-cleared clean state, grants every requested permission, and
@@ -35,7 +35,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class FullE2eTest {
-
     @Test
     fun launch_grantsPermissions_showsEmergencyInfo() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -51,9 +50,10 @@ class FullE2eTest {
 
         // No launcher intent exists for this package (see the class doc), so
         // the exported host is addressed by component instead.
-        val intent = Intent(Intent.ACTION_MAIN)
-            .setComponent(ComponentName(packageName, MAIN_ACTIVITY_CLASS))
-            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
+        val intent =
+            Intent(Intent.ACTION_MAIN)
+                .setComponent(ComponentName(packageName, MAIN_ACTIVITY_CLASS))
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
         targetContext.startActivity(intent)
 
         // Past any permission wall: the shared gate title never appears and
@@ -70,7 +70,6 @@ class FullE2eTest {
         assertEquals(packageName, device.currentPackageName)
     }
 
-
     /**
      * Starts from clean app state: wipes the target package's data (which also
      * resets its grants, so this runs before the grant pass).
@@ -80,11 +79,12 @@ class FullE2eTest {
         packageManager: PackageManager,
         packageName: String,
     ) {
-        val info = try {
-            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
+        val info =
+            try {
+                packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+            } catch (e: PackageManager.NameNotFoundException) {
+                throw AssertionError("package $packageName not installed", e)
+            }
         for (permission in info.requestedPermissions.orEmpty()) {
             try {
                 uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
@@ -121,8 +121,9 @@ class FullE2eTest {
          * appops. Ignored where the appop does not exist; the content
          * assertion reports it.
          */
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-        )
+        private val SPECIAL_ACCESS_COMMANDS =
+            arrayOf(
+                "appops set %s SCHEDULE_EXACT_ALARM allow",
+            )
     }
 }

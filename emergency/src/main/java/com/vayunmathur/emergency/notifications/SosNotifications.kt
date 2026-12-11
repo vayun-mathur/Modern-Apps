@@ -8,22 +8,17 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
 import com.vayunmathur.emergency.R
+import com.vayunmathur.library.log.Log
+
+private const val TAG = "EmergencySosNotifications"
 
 /**
  * The SOS countdown notification.
  *
- * Mirrors GrapheneOS's `EmergencyActionForegroundService.buildCountDownNotification`: an
- * ongoing, high-importance alarm-category row naming the number about to be dialled, with a
- * cancel action that fires `CANCEL_EMERGENCY_COUNTDOWN` at our own receiver. Unlike
- * GrapheneOS's RemoteViews chronometer layout, this uses the platform `NotificationCompat`
- * countdown (`setUsesChronometer` + `setChronometerCountDown`) so there is no custom layout
- * to maintain - the semantics (counting down to the call, one-tap cancel) are identical.
- *
- * Posted by the foreground service (which owns the channel); also used for the content
- * intent target so tapping the row reopens the SOS screen.
+ * Ongoing, high-importance alarm-category notification naming the number about to be dialled,
+ * with a cancel action that fires `CANCEL_EMERGENCY_COUNTDOWN` at our explicit receiver.
  */
 object SosNotifications {
-
     const val CHANNEL_ID = "emergency_sos"
     const val NOTIFICATION_ID = 0x112
 
@@ -46,14 +41,16 @@ object SosNotifications {
         targetWallClockMillis: Long,
         contentIntent: PendingIntent,
     ): Notification {
-        val cancel = PendingIntent.getBroadcast(
-            context,
-            0,
-            Intent(context, SosActionReceiver::class.java)
-                .setAction(SosActionReceiver.ACTION_CANCEL_COUNTDOWN),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-        return NotificationCompat.Builder(context, CHANNEL_ID)
+        val cancel =
+            PendingIntent.getBroadcast(
+                context,
+                0,
+                Intent(context, SosActionReceiver::class.java)
+                    .setAction(SosActionReceiver.ACTION_CANCEL_COUNTDOWN),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+        return NotificationCompat
+            .Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_alert)
             .setContentTitle(context.getString(R.string.sos_channel_name))
             .setContentText(context.getString(R.string.sos_notification_text, number))
@@ -70,19 +67,35 @@ object SosNotifications {
                 android.R.drawable.ic_delete,
                 context.getString(R.string.sos_cancel),
                 cancel,
-            )
-            .build()
+            ).build()
     }
 
     /** Posts or updates the countdown row; never throws (a missing notice must not kill SOS). */
-    fun notify(context: Context, notification: Notification) {
+    fun notify(
+        context: Context,
+        notification: Notification,
+    ) {
         ensureChannel(context)
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
-        runCatching { nm.notify(NOTIFICATION_ID, notification) }
+        try {
+            nm.notify(NOTIFICATION_ID, notification)
+        } catch (e: SecurityException) {
+            Log.status(TAG, "could not post SOS countdown notification", e)
+        } catch (e: IllegalStateException) {
+            Log.status(TAG, "could not post SOS countdown notification", e)
+        } catch (e: IllegalArgumentException) {
+            Log.status(TAG, "could not post SOS countdown notification", e)
+        }
     }
 
     fun cancel(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
-        runCatching { nm.cancel(NOTIFICATION_ID) }
+        try {
+            nm.cancel(NOTIFICATION_ID)
+        } catch (e: SecurityException) {
+            Log.status(TAG, "could not cancel SOS countdown notification", e)
+        } catch (e: IllegalStateException) {
+            Log.status(TAG, "could not cancel SOS countdown notification", e)
+        }
     }
 }

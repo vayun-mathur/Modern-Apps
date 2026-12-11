@@ -42,7 +42,8 @@ class ReaderFailureModesTest {
             },
         )
         org.robolectric.shadows.ShadowContentResolver.registerProviderInternal(
-            "com.android.contacts", provider,
+            "com.android.contacts",
+            provider,
         )
         FakeContactsProvider.phones[phoneUri.toString()] =
             FakeContactsProvider.PhoneRow("Alex Rivera", "(555) 010-2030")
@@ -102,22 +103,28 @@ class ReaderFailureModesTest {
     }
 
     @Test
-    fun `repository ignores legacy string-set contact storage`() = runBlocking {
-        val deviceCtx = ctx.createDeviceProtectedStorageContext()
-        val prefs = deviceCtx.getSharedPreferences("emergency_info", Context.MODE_PRIVATE)
-        prefs.edit()
-            .putStringSet("emergency_contacts", setOf("content://legacy/1"))
-            .putString("name", "Legacy Name")
-            .commit()
-        val repo = EmergencyRepository.get(ctx)
-        repo.load()
-        // the ClassCastException from the legacy format is swallowed; the name
-        // stored alongside still loads and no contacts are invented
-        assertEquals("Legacy Name", repo.info.value.name)
-        prefs.edit().remove("emergency_contacts").putString("name", "").commit()
-        repo.load()
-        Unit
-    }
+    fun `repository ignores legacy string-set contact storage`() =
+        runBlocking {
+            val deviceCtx = ctx.createDeviceProtectedStorageContext()
+            val prefs = deviceCtx.getSharedPreferences("emergency_info", Context.MODE_PRIVATE)
+            prefs
+                .edit()
+                .putStringSet("emergency_contacts", setOf("content://legacy/1"))
+                .putString("name", "Legacy Name")
+                .commit()
+            val repo = EmergencyRepository.get(ctx)
+            repo.load()
+            // the ClassCastException from the legacy format is swallowed; the name
+            // stored alongside still loads and no contacts are invented
+            assertEquals("Legacy Name", repo.info.value.name)
+            prefs
+                .edit()
+                .remove("emergency_contacts")
+                .putString("name", "")
+                .commit()
+            repo.load()
+            Unit
+        }
 }
 
 @RunWith(RobolectricTestRunner::class)
@@ -126,9 +133,11 @@ class LookupSoundAndServiceExtraTest {
 
     @Test
     fun `lookup with telephony and phone-state grant still falls back safely`() {
-        Shadows.shadowOf(ctx.packageManager)
+        Shadows
+            .shadowOf(ctx.packageManager)
             .setSystemFeature(PackageManager.FEATURE_TELEPHONY, true)
-        Shadows.shadowOf(ctx as android.app.Application)
+        Shadows
+            .shadowOf(ctx as android.app.Application)
             .grantPermissions(Manifest.permission.READ_PHONE_STATE)
         // Robolectric's telephony shadow has no emergency-number database, so
         // the lookup walks the granted path and lands on the fallback
@@ -140,9 +149,10 @@ class LookupSoundAndServiceExtraTest {
     fun `sos sound respects the disabled setting`() {
         // turn the warning sound off through Secure settings, as Settings would
         val resolver = ctx.contentResolver
-        val written = runCatching {
-            Settings.Secure.putInt(resolver, "emergency_gesture_sound_enabled", 0)
-        }.isSuccess
+        val written =
+            runCatching {
+                Settings.Secure.putInt(resolver, "emergency_gesture_sound_enabled", 0)
+            }.isSuccess
         val sound = SosSound(ctx)
         sound.play()
         if (written) {
@@ -163,7 +173,8 @@ class LookupSoundAndServiceExtraTest {
 
     @Test
     fun `countdown service runs its telephony path when telephony exists`() {
-        Shadows.shadowOf(ctx.packageManager)
+        Shadows
+            .shadowOf(ctx.packageManager)
             .setSystemFeature(PackageManager.FEATURE_TELEPHONY, true)
         val controller = Robolectric.buildService(SosCountdownService::class.java)
         val service = controller.create().get()
@@ -177,22 +188,27 @@ class LookupSoundAndServiceExtraTest {
 
     @Test
     fun `gesture ui-showing zero skips the timestamp write`() {
-        val provider = Robolectric.buildContentProvider(GestureProvider::class.java)
-            .create("com.vayunmathur.emergency.gesture").get()
-        val out = provider.call(
-            "com.vayunmathur.emergency.gesture",
-            GestureProvider.METHOD_SET_GESTURE_UI_SHOWING,
-            null,
-            Bundle().apply { putInt(GestureProvider.EXTRA_UI_SHOWING_VALUE, 0) },
-        )
+        val provider =
+            Robolectric
+                .buildContentProvider(GestureProvider::class.java)
+                .create("com.vayunmathur.emergency.gesture")
+                .get()
+        val out =
+            provider.call(
+                "com.vayunmathur.emergency.gesture",
+                GestureProvider.METHOD_SET_GESTURE_UI_SHOWING,
+                null,
+                Bundle().apply { putInt(GestureProvider.EXTRA_UI_SHOWING_VALUE, 0) },
+            )
         assertNotNull(out)
         // set-sound with the value present exercises the same secure-write path
-        val soundOut = provider.call(
-            "com.vayunmathur.emergency.gesture",
-            GestureProvider.METHOD_SET_SOUND,
-            null,
-            Bundle().apply { putInt(GestureProvider.EXTRA_VALUE, 1) },
-        )
+        val soundOut =
+            provider.call(
+                "com.vayunmathur.emergency.gesture",
+                GestureProvider.METHOD_SET_SOUND,
+                null,
+                Bundle().apply { putInt(GestureProvider.EXTRA_VALUE, 1) },
+            )
         assertNotNull(soundOut)
     }
 }

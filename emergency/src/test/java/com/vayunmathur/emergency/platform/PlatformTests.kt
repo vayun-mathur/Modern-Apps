@@ -45,7 +45,8 @@ class ContactReaderTest {
             },
         )
         org.robolectric.shadows.ShadowContentResolver.registerProviderInternal(
-            "com.android.contacts", provider,
+            "com.android.contacts",
+            provider,
         )
     }
 
@@ -71,8 +72,10 @@ class ContactReaderTest {
         // custom type label is used when present
         FakeContactsProvider.phones[phoneUri.toString()] =
             FakeContactsProvider.PhoneRow(
-                "Custom", "123",
-                ContactsContract.CommonDataKinds.Phone.TYPE_CUSTOM, "Cabin",
+                "Custom",
+                "123",
+                ContactsContract.CommonDataKinds.Phone.TYPE_CUSTOM,
+                "Cabin",
             )
         assertEquals("Cabin", ContactReader(ctx.contentResolver, ctx.resources).read(phoneUri)?.phoneType)
     }
@@ -119,7 +122,8 @@ class OwnerIdentityReaderTest {
             },
         )
         org.robolectric.shadows.ShadowContentResolver.registerProviderInternal(
-            "com.android.contacts", provider,
+            "com.android.contacts",
+            provider,
         )
     }
 
@@ -168,23 +172,30 @@ class GestureAndLookupTest {
 
     @BeforeTest
     fun setUp() {
-        gestureProvider = Robolectric.buildContentProvider(GestureProvider::class.java)
-            .create("com.vayunmathur.emergency.gesture").get()
-        Robolectric.buildContentProvider(EmergencySearchIndexablesProvider::class.java)
+        gestureProvider =
+            Robolectric
+                .buildContentProvider(GestureProvider::class.java)
+                .create("com.vayunmathur.emergency.gesture")
+                .get()
+        Robolectric
+            .buildContentProvider(EmergencySearchIndexablesProvider::class.java)
             .create("com.vayunmathur.emergency.search")
     }
 
     // ShadowContentResolver does not dispatch ContentResolver.call() to the
     // provider in the sandbox, so the provider's call() is invoked directly on
     // the attached instance Robolectric built - same code Settings would hit.
-    private fun callProvider(method: String, extras: Bundle? = null): Bundle? =
-        gestureProvider.call("com.vayunmathur.emergency.gesture", method, null, extras)
+    private fun callProvider(
+        method: String,
+        extras: Bundle? = null,
+    ): Bundle? = gestureProvider.call("com.vayunmathur.emergency.gesture", method, null, extras)
 
     @Test
     fun `number override round-trips through provider and statics`() {
-        val set = Bundle().apply {
-            putString(GestureProvider.EXTRA_CALL_NUMBER, "999")
-        }
+        val set =
+            Bundle().apply {
+                putString(GestureProvider.EXTRA_CALL_NUMBER, "999")
+            }
         callProvider(GestureProvider.METHOD_SET_NUMBER_OVERRIDE, set)
         val got = callProvider(GestureProvider.METHOD_GET_NUMBER_OVERRIDE)
         assertEquals("999", got?.getString(GestureProvider.EXTRA_CALL_NUMBER))
@@ -218,12 +229,14 @@ class GestureAndLookupTest {
         assertNotNull(result)
         // if the secure write landed, the getter now agrees; if it was denied the
         // bundle carries OFF. Either is a defined outcome, never a throw.
-        val denied = result.getInt(GestureProvider.EXTRA_VALUE, -1) == GestureProvider.SETTING_OFF &&
-            !result.containsKey("unexpected")
+        val denied =
+            result.getInt(GestureProvider.EXTRA_VALUE, -1) == GestureProvider.SETTING_OFF &&
+                !result.containsKey("unexpected")
         assertTrue(denied || GestureProvider.isGestureEnabledStatic(ctx))
-        val uiShowing = Bundle().apply {
-            putInt(GestureProvider.EXTRA_UI_SHOWING_VALUE, 1)
-        }
+        val uiShowing =
+            Bundle().apply {
+                putInt(GestureProvider.EXTRA_UI_SHOWING_VALUE, 1)
+            }
         assertNotNull(callProvider(GestureProvider.METHOD_SET_GESTURE_UI_SHOWING, uiShowing))
         assertNotNull(
             callProvider(
@@ -257,10 +270,14 @@ class GestureAndLookupTest {
 
     @Test
     fun `search indexables provider serves empty cursor and bundle`() {
-        val cursor = ctx.contentResolver.query(
-            Uri.parse("content://com.vayunmathur.emergency.search/indexables"),
-            null, null, null, null,
-        )
+        val cursor =
+            ctx.contentResolver.query(
+                Uri.parse("content://com.vayunmathur.emergency.search/indexables"),
+                null,
+                null,
+                null,
+                null,
+            )
         assertNotNull(cursor)
         cursor.use {
             assertEquals(0, it.count)
@@ -285,21 +302,23 @@ class GestureAndLookupTest {
         assertEquals(EmergencyNumberLookup.FALLBACK_NUMBER, lookup.policeNumber("  "))
         assertEquals(EmergencyNumberLookup.FALLBACK_NUMBER, lookup.defaultPoliceNumber())
         // telephony feature present but no READ_PHONE_STATE grant: still fallback
-        Shadows.shadowOf(ctx.packageManager)
+        Shadows
+            .shadowOf(ctx.packageManager)
             .setSystemFeature(PackageManager.FEATURE_TELEPHONY, true)
         assertEquals(EmergencyNumberLookup.FALLBACK_NUMBER, lookup.defaultPoliceNumber())
     }
 
     @Test
-    fun `health connect degrades to unavailable in the sandbox`() = runBlocking {
-        val medical = HealthConnectMedical(ctx)
-        assertFalse(medical.isAvailable())
-        assertFalse(medical.hasPermissions())
-        assertTrue(medical.readAllergies().isEmpty())
-        assertTrue(medical.readCurrentMedications().isEmpty())
-        assertTrue(medical.readConditions().isEmpty())
-        assertEquals(3, HealthConnectMedical.PERMISSIONS.size)
-    }
+    fun `health connect degrades to unavailable in the sandbox`() =
+        runBlocking {
+            val medical = HealthConnectMedical(ctx)
+            assertFalse(medical.isAvailable())
+            assertFalse(medical.hasPermissions())
+            assertTrue(medical.readAllergies().isEmpty())
+            assertTrue(medical.readCurrentMedications().isEmpty())
+            assertTrue(medical.readConditions().isEmpty())
+            assertEquals(3, HealthConnectMedical.PERMISSIONS.size)
+        }
 
     @Test
     fun `sos sound play and stop are safe and restore volume`() {

@@ -22,9 +22,17 @@ data class EmergencyInfo(
 ) {
     /** True once anything a first responder could use has been entered. */
     fun hasAnythingSet(): Boolean =
-        name.isNotBlank() || address.isNotBlank() ||
+        name.isNotBlank() ||
+            address.isNotBlank() ||
             normalizeBloodType(bloodType).isNotBlank() ||
-            normalizeOrganDonor(organDonor).isNotBlank() || contacts.isNotEmpty()
+            normalizeOrganDonor(organDonor).isNotBlank() ||
+            contacts.isNotEmpty()
+
+    override fun toString(): String =
+        "EmergencyInfo(hasName=${name.isNotBlank()}, hasAddress=${address.isNotBlank()}, " +
+            "hasBloodType=${normalizeBloodType(bloodType).isNotBlank()}, " +
+            "hasOrganDonor=${normalizeOrganDonor(organDonor).isNotBlank()}, " +
+            "contactsCount=${contacts.size})"
 }
 
 /** One emergency contact: the phone-table URI plus a snapshot for display. */
@@ -36,7 +44,11 @@ data class EmergencyContact(
     val phoneType: String,
     /** The contact's photo, or null when it has none. Never persisted; re-read onload. */
     val photo: Bitmap? = null,
-)
+) {
+    override fun toString(): String =
+        "EmergencyContact(hasName=${displayName.isNotBlank()}, " +
+            "hasNumber=${phoneNumber.isNotBlank()}, hasPhoto=${photo != null})"
+}
 
 /** Preference keys. Order matches the fields shown in the view screen. */
 object EmergencyKeys {
