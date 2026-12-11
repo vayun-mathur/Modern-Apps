@@ -1,9 +1,12 @@
 package com.vayunmathur.watch.wear.ui
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.watch.wear.intents.WatchWearEntryIntents
 import com.vayunmathur.watch.wear.platform.FacePickerOpener
 import com.vayunmathur.watch.wear.platform.FacePickerRequest
 
@@ -23,18 +26,30 @@ import com.vayunmathur.watch.wear.platform.FacePickerRequest
 class FacePickerActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val component = intent.getStringExtra(EXTRA_COMPONENT) ?: ""
+        val component = WatchWearEntryIntents.parseFacePickerComponent(intent)
         if (!FacePickerOpener.open(this, component)) {
-            startActivity(
-                Intent(this, WearMainActivity::class.java)
-                    .putExtra(WearMainActivity.EXTRA_SHOW_FACES, true)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            )
+            openInAppFaceList()
         }
         finish()
     }
 
+    private fun openInAppFaceList() {
+        val fallback =
+            Intent(this, WearMainActivity::class.java)
+                .putExtra(WearMainActivity.EXTRA_SHOW_FACES, true)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            startActivity(fallback)
+        } catch (e: ActivityNotFoundException) {
+            Log.error(TAG, "In-app watch face list activity unavailable", e)
+        } catch (e: SecurityException) {
+            Log.error(TAG, "In-app watch face list launch denied", e)
+        }
+    }
+
+    /** Extra keys and background-safe launcher for [FacePickerActivity]. */
     companion object {
+        private const val TAG = "FacePickerActivity"
         internal const val EXTRA_COMPONENT = "component"
 
         /**
@@ -43,7 +58,11 @@ class FacePickerActivity : ComponentActivity() {
          * [FacePickerRequest]; [label] names the face in the fallback
          * notification when the platform refuses the background start.
          */
-        fun start(context: Context, component: String, label: String = "") {
+        fun start(
+            context: Context,
+            component: String,
+            label: String = "",
+        ) {
             FacePickerRequest.request(context, component, label)
         }
     }

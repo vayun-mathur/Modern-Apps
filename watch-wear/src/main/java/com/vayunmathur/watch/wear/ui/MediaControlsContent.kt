@@ -7,9 +7,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.wear.compose.foundation.lazy.AutoCenteringParams
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
@@ -45,17 +51,22 @@ fun MediaControlsContent(
     state: MediaControlsState,
     onOp: (MediaControlOp) -> Unit,
 ) {
-    val listState = rememberScalingLazyListState()
+    val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
     val fallbackTitle = stringResource(R.string.media_controls)
     Box(modifier = Modifier.fillMaxSize()) {
         ScalingLazyColumn(
             state = listState,
+            contentPadding = WATCH_WEAR_LIST_CONTENT_PADDING,
+            autoCentering = AutoCenteringParams(itemIndex = 0),
+            // Enclosing MediaControlsActivity binds the rotary crown to phone volume.
+            rotaryScrollableBehavior = null,
             modifier = Modifier.fillMaxSize(),
         ) {
             item {
                 ListHeader {
                     Text(
                         fallbackTitle,
+                        modifier = Modifier.semantics { heading() },
                         textAlign = TextAlign.Center,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -71,7 +82,11 @@ fun MediaControlsContent(
                         ),
                         style = MaterialTheme.typography.caption1,
                         color = MaterialTheme.colors.onSurfaceVariant,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp)
+                                .semantics { liveRegion = LiveRegionMode.Polite },
                         textAlign = TextAlign.Center,
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis,
@@ -112,15 +127,18 @@ fun MediaControlsContent(
                 }
                 if (session.durationMs > 0L) {
                     item {
+                        val posText = formatMediaTime(session.positionMs)
+                        val durText = formatMediaTime(session.durationMs)
+                        val spokenProgress = stringResource(R.string.media_progress_cd, posText, durText)
                         Text(
-                            stringResource(
-                                R.string.media_progress,
-                                formatMediaTime(session.positionMs),
-                                formatMediaTime(session.durationMs),
-                            ),
+                            stringResource(R.string.media_progress, posText, durText),
                             style = MaterialTheme.typography.caption2,
                             color = MaterialTheme.colors.onSurfaceVariant,
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp)
+                                    .semantics { contentDescription = spokenProgress },
                             textAlign = TextAlign.Center,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -169,15 +187,20 @@ fun MediaControlsContent(
                 }
                 if (state.maxVolume > 0) {
                     item {
+                        val clampedVolume = state.volume.coerceIn(0, state.maxVolume)
+                        val spokenVolume = stringResource(R.string.media_volume_cd, clampedVolume, state.maxVolume)
                         Text(
-                            stringResource(
-                                R.string.media_volume,
-                                state.volume.coerceIn(0, state.maxVolume),
-                                state.maxVolume,
-                            ),
+                            stringResource(R.string.media_volume, clampedVolume, state.maxVolume),
                             style = MaterialTheme.typography.caption1,
                             color = MaterialTheme.colors.onSurfaceVariant,
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp)
+                                    .semantics {
+                                        contentDescription = spokenVolume
+                                        liveRegion = LiveRegionMode.Polite
+                                    },
                             textAlign = TextAlign.Center,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -202,6 +225,7 @@ fun MediaControlsContent(
                         ListHeader {
                             Text(
                                 stringResource(R.string.media_other_players),
+                                modifier = Modifier.semantics { heading() },
                                 textAlign = TextAlign.Center,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,

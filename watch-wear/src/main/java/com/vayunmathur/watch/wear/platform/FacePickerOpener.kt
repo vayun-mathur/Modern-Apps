@@ -1,8 +1,12 @@
 package com.vayunmathur.watch.wear.platform
 
+import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.watchfaces.PickerCandidate
 import com.vayunmathur.library.wearlink.watchfaces.WearWatchFacesProtocol
 import com.vayunmathur.library.wearlink.watchfaces.pickerCandidates
@@ -34,6 +38,7 @@ import com.vayunmathur.library.wearlink.watchfaces.pickerCandidates
  * suspected cause of the hanging system "Add new" entry.
  */
 object FacePickerOpener {
+    private const val TAG = "FacePickerOpener"
 
     /** Intent for one picker [candidate]: explicit component first, then its extra. */
     fun intentFor(candidate: PickerCandidate): Intent =
@@ -55,14 +60,51 @@ object FacePickerOpener {
      * surface was started; false means the caller should show the
      * in-app face list instead.
      */
-    fun open(context: Context, component: String): Boolean {
+    fun open(
+        context: Context,
+        component: String,
+    ): Boolean {
         val pm = context.packageManager
         for (candidate in pickerCandidates(component)) {
             val intent = intentFor(candidate)
-            val resolves = runCatching { pm.resolveActivity(intent, 0) }.getOrNull() != null
-            if (!resolves) continue
-            if (runCatching { context.startActivity(intent) }.isSuccess) return true
+            // Never allow an explicit-component candidate to degrade into an
+            // implicit live-wallpaper change intent if unflatten fails.
+            val explicitOk = candidate.explicitComponent == null || intent.component != null
+            if (explicitOk && resolves(pm, intent) && startCandidate(context, intent)) return true
         }
         return false
     }
+
+    private fun resolves(
+        pm: PackageManager,
+        intent: Intent,
+    ): Boolean =
+        try {
+            val resolved =
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    pm.resolveActivity(intent, PackageManager.ResolveInfoFlags.of(0L))
+                } else {
+                    @Suppress("DEPRECATION")
+                    pm.resolveActivity(intent, 0)
+                }
+            resolved != null
+        } catch (e: SecurityException) {
+            Log.status(TAG, "Picker candidate resolve denied for ${intent.action}", e)
+            false
+        }
+
+    private fun startCandidate(
+        context: Context,
+        intent: Intent,
+    ): Boolean =
+        try {
+            context.startActivity(intent)
+            true
+        } catch (e: ActivityNotFoundException) {
+            Log.status(TAG, "Picker candidate missing for ${intent.action}", e)
+            false
+        } catch (e: SecurityException) {
+            Log.status(TAG, "Picker candidate launch denied for ${intent.action}", e)
+            false
+        }
 }

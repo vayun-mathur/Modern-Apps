@@ -4,8 +4,10 @@
 > `watch-wear/` + `watch/` (the phone side of the same app).
 
 - Gradle: :watch:wear (dir watch-wear/) / dir: watch-wear/ (convention: `common-conventions-wear`)
-- Package roots present: ui, platform, service, domain
+- Package roots present: ui, platform, service, domain, intents
 - Entry file: ui/WearMainActivity.kt
+- Backup/transfer: `android:allowBackup="false"` plus deny-all `res/xml/data_extraction_rules.xml`
+- Entry intent contracts: `intents/WatchWearEntryIntents.kt` validates every exported and internal component intent before consumption
 
 ## Why this module exists (read before changing identity)
 Watch half of the Watch conduit — the sole phone<->watch messaging
@@ -30,6 +32,8 @@ Every other watch app reaches the phone through `WearLinkClientNode`.
   running, and promotion retries on the next start command or bind;
   `ConduitService.start` falls back from `startForegroundService` to
   a plain start so boot/replacement receivers never throw.
+  `ConduitService.onDestroy` cancels its scope and stops `MediaControlsBridge`,
+  `WatchFacesBridge`, and `ConduitHost` cleanly.
 - Routing/protocol: `com.vayunmathur.library.wearlink.conduit` in
   `:library:wearlink`, shared with `:watch`; route key is the first
   path segment.
@@ -64,8 +68,8 @@ Every other watch app reaches the phone through `WearLinkClientNode`.
 - This app is a watch-face provider: 34 original faces
   (`WatchFaceSpec`, one `WatchFaceService` per face in
   `service/WatchFaceServices.kt`, shared `CanvasRenderer2` in
-  `service/WatchFaceRenderer.kt` plus `WatchFaceExtraRenderer` for
-  the later families) declared in the manifest with
+  `service/WatchFaceRenderer.kt` plus `WatchFaceExtraRenderer` and
+  `WatchFaceArtRenderer` for the later families) declared in the manifest with
   `BIND_WALLPAPER` + `android.service.wallpaper.WallpaperService` +
   the standard `WATCH_FACE` category, `@xml/watch_face` wallpaper
   meta-data and own vector previews (`res/drawable/face_*_preview`).
@@ -140,10 +144,7 @@ Every other watch app reaches the phone through `WearLinkClientNode`.
 
 ## Verify (this module only)
 ```
-./gradlew :watch:wear:assembleDev
-./gradlew :watch:wear:lintVitalRelease
+./gradlew :watch:wear:compileDevKotlin :watch:wear:lint :watch:wear:lintVitalRelease :watch:wear:testDevUnitTest :watch:wear:detekt :watch:wear:ktlintCheck
 ```
-Unit tests for the catalogue validator run in `:library:wearlink`
-(`WatchFaceCatalogueFilesTest`); this module's `testDebugUnitTest`
-does not resolve its `debug` variant against the repo's dev/release
-libraries.
+Unit tests for the catalogue validator also run in `:library:wearlink`
+(`WatchFaceCatalogueFilesTest`).

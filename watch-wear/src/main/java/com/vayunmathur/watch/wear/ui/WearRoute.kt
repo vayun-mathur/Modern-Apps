@@ -9,6 +9,7 @@ sealed interface WearRoute {
         override val key: String = KEY_LOADING
     }
 
+    /** Conduit link status, Bluetooth permission action, and registered apps list. */
     data object Status : WearRoute {
         override val key: String = KEY_STATUS
     }
@@ -18,6 +19,7 @@ sealed interface WearRoute {
         override val key: String = KEY_FACES
     }
 
+    /** Key serialization helpers for saving and restoring [WearRoute] entries. */
     companion object {
         private const val KEY_LOADING = "loading"
         private const val KEY_STATUS = "status"

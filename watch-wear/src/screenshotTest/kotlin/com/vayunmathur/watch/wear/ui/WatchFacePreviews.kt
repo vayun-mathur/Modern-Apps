@@ -4,10 +4,10 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -18,7 +18,6 @@ private const val ROUND_FACE = "spec:width=227dp,height=227dp,dpi=320"
 
 /** One screenshot per watch face: the face's picker preview, round-cropped. */
 class WatchFacePreviews {
-
     @Composable
     private fun FaceShot(drawable: Int) {
         Box(Modifier.fillMaxSize().clip(CircleShape).background(Color.Black)) {

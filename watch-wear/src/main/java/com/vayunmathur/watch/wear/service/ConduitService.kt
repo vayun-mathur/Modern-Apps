@@ -21,6 +21,7 @@ import com.vayunmathur.library.wearlink.conduit.ConduitStartMode
 import com.vayunmathur.library.wearlink.conduit.ForegroundPromotion
 import com.vayunmathur.library.wearlink.conduit.startWithForegroundFallback
 import com.vayunmathur.watch.wear.R
+import com.vayunmathur.watch.wear.intents.WatchWearEntryIntents
 import com.vayunmathur.watch.wear.ui.WearMainActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -73,7 +74,6 @@ internal fun shouldStartConduitOnResume(
  * start command or bind.
  */
 class ConduitService : Service() {
-
     private lateinit var host: ConduitHost
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -115,7 +115,15 @@ class ConduitService : Service() {
         }
     }
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    override fun onStartCommand(
+        intent: Intent?,
+        flags: Int,
+        startId: Int,
+    ): Int {
+        if (!WatchWearEntryIntents.isSupportedConduitIntent(intent)) {
+            Log.status(TAG, "Ignoring unexpected conduit start action: ${intent?.action}")
+            return START_STICKY
+        }
         tryPromoteForeground()
         host.start()
         // Sticky even while non-foreground: a killed plain-started
@@ -123,7 +131,11 @@ class ConduitService : Service() {
         return START_STICKY
     }
 
-    override fun onBind(intent: Intent?): IBinder {
+    override fun onBind(intent: Intent?): IBinder? {
+        if (!WatchWearEntryIntents.isSupportedConduitIntent(intent)) {
+            Log.status(TAG, "Refusing conduit bind for unexpected action: ${intent?.action}")
+            return null
+        }
         tryPromoteForeground()
         // Ensure the service outlives the bind, promoting when the
         // platform allows it and plain-starting when it does not.
@@ -133,13 +145,19 @@ class ConduitService : Service() {
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
-        host.clearClients()
+        if (::host.isInitialized) {
+            host.clearClients()
+        }
         return false
     }
 
     override fun onDestroy() {
         scope.cancel()
-        host.stop()
+        MediaControlsBridge.stop()
+        WatchFacesBridge.stop()
+        if (::host.isInitialized) {
+            host.stop()
+        }
         super.onDestroy()
     }
 
@@ -184,13 +202,15 @@ class ConduitService : Service() {
     }
 
     private fun buildNotification(): Notification {
-        val open = PendingIntent.getActivity(
-            this,
-            0,
-            Intent(this, WearMainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-        return NotificationCompat.Builder(this, CHANNEL_ID)
+        val open =
+            PendingIntent.getActivity(
+                this,
+                0,
+                Intent(this, WearMainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+        return NotificationCompat
+            .Builder(this, CHANNEL_ID)
             .setContentTitle(getString(R.string.conduit_notification_title))
             .setContentText(getString(R.string.conduit_notification_text))
             .setContentIntent(open)
@@ -210,6 +230,7 @@ class ConduitService : Service() {
         )
     }
 
+    /** Lifecycle start helper and initial-load state exposed to [WearMainActivity]. */
     companion object {
         private const val TAG = "WatchConduitService"
         private const val CHANNEL_ID = "watch_conduit"
@@ -254,10 +275,11 @@ class ConduitService : Service() {
                 return
             }
             val intent = Intent(appContext, ConduitService::class.java)
-            val mode = startWithForegroundFallback(
-                foregroundStart = { ContextCompat.startForegroundService(appContext, intent) },
-                plainStart = { appContext.startService(intent) },
-            )
+            val mode =
+                startWithForegroundFallback(
+                    foregroundStart = { ContextCompat.startForegroundService(appContext, intent) },
+                    plainStart = { appContext.startService(intent) },
+                )
             if (mode == ConduitStartMode.FAILED) {
                 Log.status(TAG, "conduit start denied from background; will retry on next bind or launch")
                 markLoaded()

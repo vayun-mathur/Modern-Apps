@@ -9,7 +9,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class WatchFaceGeometryTest {
-
     private val zone: ZoneId = ZoneId.of("UTC")
 
     @Test
@@ -44,8 +43,20 @@ class WatchFaceGeometryTest {
     @Test
     fun `catalogue has thirty four faces with distinct labels`() {
         assertEquals(34, WatchFaceSpec.entries.size)
-        assertEquals(34, WatchFaceSpec.entries.map { it.labelRes }.distinct().size)
-        assertEquals(34, WatchFaceSpec.entries.map { it.style }.distinct().size)
+        assertEquals(
+            34,
+            WatchFaceSpec.entries
+                .map { it.labelRes }
+                .distinct()
+                .size,
+        )
+        assertEquals(
+            34,
+            WatchFaceSpec.entries
+                .map { it.style }
+                .distinct()
+                .size,
+        )
     }
 
     @Test

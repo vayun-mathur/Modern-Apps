@@ -1,6 +1,8 @@
 package com.vayunmathur.watch.wear.ui
 
 import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -26,10 +28,15 @@ import androidx.core.content.ContextCompat
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.SwipeToDismissBox
+import androidx.wear.compose.material.TimeText
+import androidx.wear.compose.material.Vignette
+import androidx.wear.compose.material.VignettePosition
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.WearBackStack
 import com.vayunmathur.library.wearlink.WearLinkPermissions
 import com.vayunmathur.library.wearlink.conduit.ConduitRuntime
 import com.vayunmathur.watch.wear.R
+import com.vayunmathur.watch.wear.intents.WatchWearEntryIntents
 import com.vayunmathur.watch.wear.platform.MediaControlsNotifier
 import com.vayunmathur.watch.wear.service.ConduitService
 import com.vayunmathur.watch.wear.service.MediaControlsBridge
@@ -38,6 +45,7 @@ import com.vayunmathur.watch.wear.service.shouldStartConduitOnResume
 
 /** Watch entry: starts the conduit service, then shows link status or the face list. */
 class WearMainActivity : ComponentActivity() {
+    private var requestedRoute by mutableStateOf<WearRoute>(WearRoute.Status)
 
     private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { results ->
@@ -51,18 +59,20 @@ class WearMainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        requestMissingPermissions()
+        if (savedInstanceState == null) {
+            requestMissingPermissions()
+        }
         ConduitService.start(this)
         WatchFacesBridge.start(this)
-        val targetRoute = if (intent.getBooleanExtra(EXTRA_SHOW_FACES, false)) {
-            WearRoute.Faces
-        } else {
-            WearRoute.Status
-        }
+        requestedRoute = WatchWearEntryIntents.parseMainLaunch(intent)
         setContent {
             MaterialTheme {
-                Scaffold {
+                Scaffold(
+                    timeText = { TimeText() },
+                    vignette = { Vignette(vignettePosition = VignettePosition.TopAndBottom) },
+                ) {
                     Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colors.background)) {
+                        val targetRoute = requestedRoute
                         val conduitLoaded by ConduitService.hasLoaded.collectAsState()
                         val facesLoaded by WatchFacesBridge.hasLoaded.collectAsState()
                         val hasLoaded = if (targetRoute == WearRoute.Faces) facesLoaded else conduitLoaded
@@ -72,9 +82,12 @@ class WearMainActivity : ComponentActivity() {
                             )
                         }
                         var navRevision by remember { mutableIntStateOf(0) }
-                        LaunchedEffect(hasLoaded) {
+                        LaunchedEffect(hasLoaded, targetRoute) {
                             if (hasLoaded && backStack.current == WearRoute.Loading) {
                                 backStack = WearBackStack(targetRoute)
+                                navRevision++
+                            } else if (targetRoute == WearRoute.Faces && backStack.current == WearRoute.Status) {
+                                backStack.navigate(WearRoute.Faces)
                                 navRevision++
                             }
                         }
@@ -132,44 +145,62 @@ class WearMainActivity : ComponentActivity() {
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        requestedRoute = WatchWearEntryIntents.parseMainLaunch(intent)
+    }
+
     override fun onResume() {
         super.onResume()
+        WatchFacesBridge.start(this)
         if (shouldStartConduitOnResume(WearLinkPermissions.isGranted(this), ConduitRuntime.state.value.linkState)) {
             ConduitService.start(this)
         }
     }
 
     private fun requestMissingPermissions() {
-        val missing = buildList {
-            if (!WearLinkPermissions.isGranted(this@WearMainActivity)) {
-                add(Manifest.permission.BLUETOOTH_CONNECT)
+        val missing =
+            buildList {
+                if (!WearLinkPermissions.isGranted(this@WearMainActivity)) {
+                    add(Manifest.permission.BLUETOOTH_CONNECT)
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    ContextCompat.checkSelfPermission(
+                        this@WearMainActivity,
+                        Manifest.permission.POST_NOTIFICATIONS,
+                    ) != PackageManager.PERMISSION_GRANTED
+                ) {
+                    add(Manifest.permission.POST_NOTIFICATIONS)
+                }
             }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                ContextCompat.checkSelfPermission(
-                    this@WearMainActivity,
-                    Manifest.permission.POST_NOTIFICATIONS,
-                ) != PackageManager.PERMISSION_GRANTED
-            ) {
-                add(Manifest.permission.POST_NOTIFICATIONS)
-            }
-        }
         if (missing.isNotEmpty()) {
-            permissionLauncher.launch(missing.toTypedArray())
+            try {
+                permissionLauncher.launch(missing.toTypedArray())
+            } catch (e: ActivityNotFoundException) {
+                Log.status(TAG, "Permission prompt activity unavailable", e)
+            } catch (e: SecurityException) {
+                Log.status(TAG, "Permission prompt launch denied", e)
+            }
         }
     }
 
+    /** Launch extras and back-stack state saver for [WearMainActivity]. */
     companion object {
+        private const val TAG = "WearMainActivity"
+
         /** Open the face list instead of status (picker fallback trampoline). */
         const val EXTRA_SHOW_FACES = "showFaces"
 
-        private fun wearBackStackSaver(fallback: WearRoute) = listSaver<WearBackStack<WearRoute>, String>(
-            save = { stack -> stack.entries.map { it.key } },
-            restore = { keys ->
-                val routes = keys.map { WearRoute.fromKey(it) }
-                WearBackStack(routes.firstOrNull() ?: fallback).apply {
-                    routes.drop(1).forEach { navigate(it) }
-                }
-            },
-        )
+        private fun wearBackStackSaver(fallback: WearRoute) =
+            listSaver<WearBackStack<WearRoute>, String>(
+                save = { stack -> stack.entries.map { it.key } },
+                restore = { keys ->
+                    val routes = keys.map { WearRoute.fromKey(it) }
+                    WearBackStack(routes.firstOrNull() ?: fallback).apply {
+                        routes.drop(1).forEach { navigate(it) }
+                    }
+                },
+            )
     }
 }

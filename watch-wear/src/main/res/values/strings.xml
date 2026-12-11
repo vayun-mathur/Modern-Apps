@@ -14,6 +14,8 @@
     <string name="registered_apps">Registered apps</string>
     <string name="no_apps">No apps</string>
     <string name="app_traffic">%1$s · %2$d msg, %3$d data</string>
+    <string name="app_traffic_cd">%1$s, %2$d messages, %3$d data items</string>
+    <string name="loading">Loading</string>
     <string name="conduit_notification_title">Watch link</string>
     <string name="conduit_notification_text">Phone link active</string>
     <string name="media_controls">Media controls</string>
@@ -29,7 +31,9 @@
     <string name="media_vol_up">Volume up</string>
     <string name="media_vol_down">Volume down</string>
     <string name="media_volume">Volume %1$d/%2$d</string>
+    <string name="media_volume_cd">Volume %1$d of %2$d</string>
     <string name="media_progress">%1$s / %2$s</string>
+    <string name="media_progress_cd">Position %1$s of %2$s</string>
     <string name="media_other_players">Other players</string>
     <string name="face_analog">Watch Analog</string>
     <string name="face_pilot">Watch Pilot</string>
@@ -69,6 +73,7 @@
     <string name="faces_none">No watch faces</string>
     <string name="face_current">Current</string>
     <string name="face_open_picker">Open picker</string>
+    <string name="face_picker_unavailable">System watch face picker unavailable</string>
     <string name="face_description">Watch face</string>
     <string name="face_picker_channel">Watch face picker</string>
     <string name="face_picker_notification_title">Watch face picker</string>

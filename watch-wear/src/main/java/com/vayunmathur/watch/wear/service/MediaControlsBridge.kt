@@ -1,6 +1,7 @@
 package com.vayunmathur.watch.wear.service
 
 import android.content.Context
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.WearLinkListener
 import com.vayunmathur.library.wearlink.WearLinkState
 import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
@@ -13,12 +14,15 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 
@@ -87,7 +91,8 @@ internal class MediaBridgeStateTracker {
  * race, and the activity sends as soon as it is tapped.
  */
 object MediaControlsBridge {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private const val TAG = "MediaControlsBridge"
+    private var scope: CoroutineScope = newScope()
     private val _state = MutableStateFlow(MediaControlsState())
     val state: StateFlow<MediaControlsState> = _state.asStateFlow()
 
@@ -96,25 +101,43 @@ object MediaControlsBridge {
     private val flushGeneration = MutableStateFlow(0L)
 
     @Volatile private var node: WearLinkClientNode? = null
+
     @Volatile private var observingLink = false
+
     @Volatile private var flushing = false
+
     @Volatile private var appContext: Context? = null
 
-    private val listener = object : WearLinkListener {
-        override fun onData(path: String, body: ByteArray) {
-            if (path != WearMediaControlsProtocol.STATE_PATH) return
-            val decoded = runCatching {
-                WearMediaControlsProtocol.json.decodeFromString<MediaControlsState>(body.decodeToString())
-            }.getOrNull() ?: return
-            stateTracker.onData(decoded)?.let { applyState(it) }
+    private val listener =
+        object : WearLinkListener {
+            override fun onData(
+                path: String,
+                body: ByteArray,
+            ) {
+                if (path != WearMediaControlsProtocol.STATE_PATH) return
+                val decoded =
+                    try {
+                        WearMediaControlsProtocol.json.decodeFromString<MediaControlsState>(body.decodeToString())
+                    } catch (e: SerializationException) {
+                        Log.status(TAG, "Ignoring malformed media state payload (${body.size} bytes)", e)
+                        return
+                    } catch (e: IllegalArgumentException) {
+                        Log.status(TAG, "Ignoring invalid media state payload (${body.size} bytes)", e)
+                        return
+                    }
+                stateTracker.onData(decoded)?.let { applyState(it) }
+            }
         }
-    }
 
     fun start(context: Context) {
-        appContext = context.applicationContext
+        val applicationContext = context.applicationContext
         val client =
             synchronized(this) {
-                node ?: WearLinkClientNode(context.applicationContext, WearMediaControlsProtocol.APP_ID, listener)
+                appContext = applicationContext
+                if (!scope.isActive) {
+                    scope = newScope()
+                }
+                node ?: WearLinkClientNode(applicationContext, WearMediaControlsProtocol.APP_ID, listener)
                     .also { node = it }
             }
         // No-op while bound, retries a failed first bind (see the
@@ -124,17 +147,39 @@ object MediaControlsBridge {
         observeLink(client)
     }
 
+    /** Release the conduit binding and cancel active observer/flush coroutines. */
+    fun stop() {
+        val clientToStop: WearLinkClientNode?
+        val scopeToCancel: CoroutineScope
+        synchronized(this) {
+            clientToStop = node
+            node = null
+            observingLink = false
+            flushing = false
+            scopeToCancel = scope
+            scope = newScope()
+        }
+        scopeToCancel.cancel()
+        clientToStop?.stop()
+        flushGeneration.update { it + 1L }
+    }
+
     private fun applyState(next: MediaControlsState) {
         _state.value = next
         appContext?.let { MediaControlsNotifier.update(it, next) }
     }
 
     private fun observeLink(client: WearLinkClientNode) {
-        synchronized(this) {
-            if (observingLink) return
-            observingLink = true
-        }
-        scope.launch {
+        val activeScope =
+            synchronized(this) {
+                if (observingLink) return
+                observingLink = true
+                if (!scope.isActive) {
+                    scope = newScope()
+                }
+                scope
+            }
+        activeScope.launch {
             var wasConnected = false
             client.state.collect { linkState ->
                 stateTracker.onLinkState(linkState)?.let { applyState(it) }
@@ -164,56 +209,93 @@ object MediaControlsBridge {
 
     /** Send every queued op in order; ops that fail again stay queued at the head for the next connect. */
     private fun flushPending() {
-        synchronized(this) {
-            if (flushing) return
-            flushing = true
-        }
-        scope.launch {
+        val activeScope =
+            synchronized(this) {
+                if (flushing) return
+                flushing = true
+                if (!scope.isActive) {
+                    scope = newScope()
+                }
+                scope
+            }
+        activeScope.launch {
             var hadFailure = false
             try {
                 val client = node ?: return@launch
                 if (!client.isConnected) return@launch
-                while (true) {
-                    val ops = pendingOps.drain()
-                    if (ops.isEmpty()) break
-                    var failedAt = -1
-                    for ((index, op) in ops.withIndex()) {
-                        val sent =
-                            try {
-                                client.sendMessage(
-                                    WearMediaControlsProtocol.OP_PATH,
-                                    WearMediaControlsProtocol.json.encodeToString(op).encodeToByteArray(),
-                                )
-                            } catch (e: CancellationException) {
-                                throw e
-                            } catch (_: Exception) {
-                                false
-                            }
-                        if (!sent) {
-                            failedAt = index
-                            break
-                        }
-                    }
-                    if (failedAt >= 0) {
-                        hadFailure = true
-                        // Preserve FIFO order: place the failed tail ahead of any newer ops
-                        // offered concurrently while this batch was in flight.
-                        synchronized(pendingOps) {
-                            val newer = pendingOps.drain()
-                            ops.drop(failedAt).forEach { pendingOps.offer(it) }
-                            newer.forEach { pendingOps.offer(it) }
-                        }
-                        break
-                    }
-                }
+                hadFailure = drainQueue(client)
             } finally {
-                val reschedule = synchronized(this@MediaControlsBridge) {
-                    flushing = false
-                    !hadFailure && pendingOps.size() > 0 && node?.isConnected == true
-                }
+                val reschedule =
+                    synchronized(this@MediaControlsBridge) {
+                        flushing = false
+                        !hadFailure && pendingOps.size() > 0 && node?.isConnected == true
+                    }
                 flushGeneration.update { it + 1L }
                 if (reschedule) flushPending()
             }
         }
     }
+
+    private suspend fun drainQueue(client: WearLinkClientNode): Boolean {
+        var ops = pendingOps.drain()
+        while (ops.isNotEmpty()) {
+            val failedAt = sendBatch(client, ops)
+            if (failedAt >= 0) {
+                requeueFailedTail(ops, failedAt)
+                return true
+            }
+            ops = pendingOps.drain()
+        }
+        return false
+    }
+
+    private suspend fun sendBatch(
+        client: WearLinkClientNode,
+        ops: List<MediaControlOp>,
+    ): Int {
+        for ((index, op) in ops.withIndex()) {
+            if (!sendSingleOp(client, op)) return index
+        }
+        return -1
+    }
+
+    private suspend fun sendSingleOp(
+        client: WearLinkClientNode,
+        op: MediaControlOp,
+    ): Boolean =
+        try {
+            client.sendMessage(
+                WearMediaControlsProtocol.OP_PATH,
+                WearMediaControlsProtocol.json.encodeToString(op).encodeToByteArray(),
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: SerializationException) {
+            Log.status(TAG, "Media op ${op.kind} encoding failed", e)
+            false
+        } catch (e: IllegalArgumentException) {
+            Log.status(TAG, "Media op ${op.kind} rejected", e)
+            false
+        } catch (e: IllegalStateException) {
+            Log.status(TAG, "Media op ${op.kind} send failed", e)
+            false
+        } catch (e: SecurityException) {
+            Log.status(TAG, "Media op ${op.kind} send denied", e)
+            false
+        }
+
+    private fun requeueFailedTail(
+        ops: List<MediaControlOp>,
+        failedAt: Int,
+    ) {
+        // Preserve FIFO order: place the failed tail ahead of any newer ops
+        // offered concurrently while this batch was in flight.
+        synchronized(pendingOps) {
+            val newer = pendingOps.drain()
+            ops.drop(failedAt).forEach { pendingOps.offer(it) }
+            newer.forEach { pendingOps.offer(it) }
+        }
+    }
+
+    private fun newScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 }
