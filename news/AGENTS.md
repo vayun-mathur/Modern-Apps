@@ -43,10 +43,10 @@ independent source count, then newest first (search keeps its relevance order):
 the server's `story_independent` (Room v4) counts verbatim wire copies
 once, so copy-pasted syndication does not outrank independent reporting;
 card labels still show the raw source count.
-The server feed enters Room uncapped: the whole published feed is
-kept and nothing is pruned by article count (there is no article
-maximum at any stage — server pool, published feed, or Room cache);
-the on-device fallback crawl is likewise uncapped.
+The server feed enters Room through `domain/StoryFeedCap` at the
+feed's full 4,000 size (whole stories in feed-rank order, newest
+fill) — never a flat newest-first cap, which cut popular stories'
+older members; the on-device crawl keeps its 500-article cache cap.
 Science/Technology filing uses the source tag OR the server's
 headline `topics` classification (`FeedArticle.topics`, Room v3);
 geographic tabs (World/US) follow the story representative's
