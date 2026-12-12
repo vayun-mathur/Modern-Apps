@@ -14,6 +14,7 @@ fun SourcesPage(
     val home by viewModel.home.collectAsState()
     val autoInstallUpdates by viewModel.autoInstallUpdates.collectAsState()
     val enabledSources by viewModel.enabledSources.collectAsState()
+    val watchConnected by viewModel.watchConnected.collectAsState()
     val updateCheckStatus by viewModel.updateCheckStatus.collectAsState()
 
     // WorkManager state and the OS restriction flag are reads, not flows — pull
@@ -27,5 +28,6 @@ fun SourcesPage(
         updateCheckStatus = updateCheckStatus,
         onAutoInstallUpdatesChange = { viewModel.setAutoInstallUpdates(it) },
         onSourceEnabledChange = { source, enabled -> viewModel.setSourceEnabled(source, enabled) },
+        watchConnected = watchConnected,
     )
 }

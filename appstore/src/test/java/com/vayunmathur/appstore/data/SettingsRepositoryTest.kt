@@ -30,6 +30,9 @@ class SettingsRepositoryTest {
         val settings = repo()
         // Fresh-install defaults: only first-party sources on.
         assertEquals(AppSource.DEFAULT_ENABLED, settings.readEnabledSources())
+        // Watch Faces is first-party: on by default like Modern Apps (its
+        // listings additionally need a connected watch — see WatchFaces.visible).
+        assertTrue(AppSource.WATCH_FACES in settings.readEnabledSources())
 
         settings.setSourceEnabled(AppSource.FDROID, true)
         assertTrue(AppSource.FDROID in settings.readEnabledSources())

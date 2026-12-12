@@ -20,6 +20,12 @@ import kotlinx.coroutines.launch
 private const val ACTION_TAG = "AppStoreActionOps"
 
 internal fun AppStoreViewModel.installImpl(app: UnifiedApp) {
+    // A watch face's Install is the wear send: it can never install on
+    // this device, so route the tap there instead of the phone installer.
+    if (app.source == com.vayunmathur.appstore.data.AppSource.WATCH_FACES) {
+        wearSync.sendToWatch(app)
+        return
+    }
     viewModelScope.launch {
         val outcome = installer.install(app)
         AppMessages.show(

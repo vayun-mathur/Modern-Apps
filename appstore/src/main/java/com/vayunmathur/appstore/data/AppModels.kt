@@ -35,15 +35,28 @@ enum class AppSource {
      * no Google contact at runtime. Per-version signer keys + APK hashes come from the
      * signed index, so installs verify end to end.
      */
-    PROPRIETARY;
+    PROPRIETARY,
+
+    /**
+     * Watch faces: every Watch Face Format face in this repo, from the
+     * server-published Watch Faces repository (a signed F-Droid-format
+     * repo like the other first-party ones). The faces install only on a
+     * watch, so the source — option and listings alike — is shown only
+     * while a watch is connected. On by default like the other
+     * first-party sources; the connection gate is separate from this
+     * switch (see [com.vayunmathur.appstore.data.WatchFaces.visible]).
+     */
+    WATCH_FACES;
 
     /** Provides defaults for a fresh install, including its enabled sources. */
     companion object {
         /**
-         * Sources switched on for a fresh install. Only the two first-party
-         * repos — everything third-party is opt-in via Sources settings.
+         * Sources switched on for a fresh install: the first-party repos
+         * plus Watch Faces — everything third-party is opt-in via Sources
+         * settings. Watch Faces additionally needs a connected watch
+         * before anything it offers is shown.
          */
-        val DEFAULT_ENABLED: Set<AppSource> = setOf(MODERN_APPS, PROPRIETARY)
+        val DEFAULT_ENABLED: Set<AppSource> = setOf(MODERN_APPS, PROPRIETARY, WATCH_FACES)
 
         /**
          * Precedence when more than one source offers the same package, most preferred first.
@@ -54,12 +67,13 @@ enum class AppSource {
          * signed with this store's own key.
          */
         val PRIORITY: List<AppSource> =
-            listOf(MODERN_APPS, PROPRIETARY, FDROID, IZZY, ACCRESCENT, PLAYSTORE)
+            listOf(MODERN_APPS, PROPRIETARY, WATCH_FACES, FDROID, IZZY, ACCRESCENT, PLAYSTORE)
 
         /**
          * Sources the user may switch off, in the order the sources screen lists them.
          */
-        val TOGGLEABLE: List<AppSource> = listOf(MODERN_APPS, PROPRIETARY, FDROID, IZZY, PLAYSTORE, ACCRESCENT)
+        val TOGGLEABLE: List<AppSource> =
+            listOf(MODERN_APPS, PROPRIETARY, WATCH_FACES, FDROID, IZZY, PLAYSTORE, ACCRESCENT)
     }
 }
 
@@ -286,7 +300,22 @@ object DefaultRepos {
         supportsReproducibilityFeed = false,
     )
 
-    val ALL: List<RepoDescriptor> = listOf(FDROID, MODERN_APPS, PROPRIETARY, IZZY)
+    /**
+     * The Watch Faces repository: signed with the same key as the other
+     * first-party repos (same pinned fingerprint), published by the server
+     * from the face APKs committed in `watch-faces/apks/`. Static-only —
+     * this repo is new, so it has no legacy origin address.
+     */
+    val WATCH_FACES = RepoDescriptor(
+        url = "https://static.maproj.org/watchfaces/repo",
+        displayName = "Watch Faces",
+        pinnedFingerprint =
+            "176fcb2525573e5be8e1cb3a496dd97b137e81ca5b887a1d32cb894b4e5717b4",
+        source = AppSource.WATCH_FACES,
+        supportsReproducibilityFeed = false,
+    )
+
+    val ALL: List<RepoDescriptor> = listOf(FDROID, MODERN_APPS, PROPRIETARY, IZZY, WATCH_FACES)
 
     /** Cache key written by the retired GitHub releases provider. */
     const val LEGACY_MODERN_APPS_REPO_KEY = "https://github.com/vayun-mathur/Modern-Apps"

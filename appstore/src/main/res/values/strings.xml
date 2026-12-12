@@ -24,6 +24,7 @@
     <string name="source_chip_play">Play Store</string>
     <string name="source_chip_accrescent">Accrescent</string>
     <string name="source_chip_proprietary">Proprietary</string>
+    <string name="source_chip_watch_faces">Watch Faces</string>
     <string name="filter_all">All</string>
     <string name="filter_with_count">%1$s (%2$d)</string>
 
@@ -46,6 +47,8 @@
     <string name="section_category_subtitle">Apps in this category</string>
     <string name="section_accrescent">On Accrescent</string>
     <string name="section_accrescent_subtitle">Developer-signed apps</string>
+    <string name="section_watch_faces">Watch Faces</string>
+    <string name="section_watch_faces_subtitle">For your watch</string>
     <string name="home_empty_title">Nothing here yet</string>
     <string name="home_empty_message">Sync sources or search for an app.</string>
     <string name="updates_banner_subtitle">Tap to review and install</string>
@@ -54,6 +57,7 @@
     <string name="sync_step_izzy">Checking IzzyOnDroid builds…</string>
     <string name="sync_step_modern_apps">Checking Modern Apps…</string>
     <string name="sync_step_proprietary">Checking proprietary mirror…</string>
+    <string name="sync_step_watch_faces">Checking watch faces…</string>
     <plurals name="sync_done"><item quantity="one">Catalogue updated — %1$d app</item><item quantity="other">Catalogue updated — %1$d apps</item></plurals>
     <string name="sync_failed_all">Couldn\'t sync sources.</string>
     <string name="sync_failed_fdroid">Couldn\'t sync F-Droid.</string>
@@ -210,6 +214,7 @@
     <!-- Sources page. -->
     <string name="source_modern_apps" translatable="false">Modern Apps</string>
     <string name="source_play">Play Store (anonymous)</string>
+    <string name="source_watch_faces_summary">Faces for your watch, from this store</string>
 
     <!-- TV browse and detail. -->
     <string name="tv_detail_back">Back</string>

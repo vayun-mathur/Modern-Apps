@@ -211,7 +211,12 @@ class CatalogRepositoryTest {
     @Test
     fun `syncReport anyFailed reflects enabled sources only`() {
         assertTrue(SyncReport().anyFailed)
-        assertFalse(SyncReport(fdroidCount = 1, modernCount = 2, proprietaryCount = 3, izzyCount = 4).anyFailed)
+        assertFalse(
+            SyncReport(
+                fdroidCount = 1, modernCount = 2, proprietaryCount = 3, izzyCount = 4,
+                watchFacesCount = 5,
+            ).anyFailed,
+        )
         assertFalse(SyncReport(skipped = DefaultRepos.ALL.map { it.source }.toSet()).anyFailed)
         assertTrue(SyncReport(skipped = setOf(AppSource.FDROID)).anyFailed)
     }

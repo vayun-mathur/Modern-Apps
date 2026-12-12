@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.withContext
 
 /** Which source a sync run is currently working on, for a progress line. */
-enum class SyncStep { FDROID, MODERN_APPS, PROPRIETARY, IZZY }
+enum class SyncStep { FDROID, MODERN_APPS, PROPRIETARY, IZZY, WATCH_FACES }
 
 /** What one sync run managed to do, per source. */
 data class SyncReport(
@@ -23,6 +23,8 @@ data class SyncReport(
     val proprietaryCount: Int? = null,
     /** How many Izzy apps passed the reproducible-build gate this sync. */
     val izzyCount: Int? = null,
+    /** How many watch faces the Watch Faces repo published this sync. */
+    val watchFacesCount: Int? = null,
     /** Sources the user has switched off, which this run skipped rather than attempted. */
     val skipped: Set<AppSource> = emptySet(),
 ) {
@@ -30,7 +32,8 @@ data class SyncReport(
         get() = (AppSource.FDROID !in skipped && fdroidCount == null) ||
             (AppSource.MODERN_APPS !in skipped && modernCount == null) ||
             (AppSource.PROPRIETARY !in skipped && proprietaryCount == null) ||
-            (AppSource.IZZY !in skipped && izzyCount == null)
+            (AppSource.IZZY !in skipped && izzyCount == null) ||
+            (AppSource.WATCH_FACES !in skipped && watchFacesCount == null)
 
     /** True when every offline source is switched off, so there was nothing to sync. */
     val allSkipped: Boolean
@@ -70,6 +73,7 @@ class CatalogRepository(
     private val modernProvider = FDroidAppProvider(db, appContext, DefaultRepos.MODERN_APPS)
     private val proprietaryProvider = FDroidAppProvider(db, appContext, DefaultRepos.PROPRIETARY)
     private val izzyProvider = FDroidAppProvider(db, appContext, DefaultRepos.IZZY)
+    private val watchFacesProvider = FDroidAppProvider(db, appContext, DefaultRepos.WATCH_FACES)
 
     /**
      * Whether this device is a TV. Read once: the leanback feature set cannot change
@@ -168,6 +172,11 @@ class CatalogRepository(
                 .map { it.trim() }
                 .filter { it.isNotBlank() }
                 .filterNot { it.equals(TV_CATEGORY, ignoreCase = true) }
+                // The Watch Faces category is the faces source's own label,
+                // not a browsable category: faces are reached through their
+                // source row (and only with a watch connected), never a chip
+                // that would list them with no watch present.
+                .filterNot { it.equals(WatchFaces.CATEGORY, ignoreCase = true) }
                 .groupingBy { it }
                 .eachCount()
                 .entries
@@ -285,12 +294,20 @@ class CatalogRepository(
             null
         }
 
+        val watchFaces = if (DefaultRepos.WATCH_FACES.source in enabled) {
+            onProgress(SyncStep.WATCH_FACES)
+            safeQuery(null) { watchFacesProvider.syncIntoDb() }
+        } else {
+            null
+        }
+
         SyncReport(
             fdroidCount = fdroid,
             fdroidReproducible = fdroidProvider.lastReproducibleCount,
             modernCount = modern,
             proprietaryCount = proprietary,
             izzyCount = izzy,
+            watchFacesCount = watchFaces,
             skipped = DefaultRepos.ALL.mapNotNullTo(mutableSetOf()) {
                 it.source.takeIf { source -> source !in enabled }
             },

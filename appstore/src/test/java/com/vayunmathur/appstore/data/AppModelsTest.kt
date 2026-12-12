@@ -31,9 +31,9 @@ class AppModelsTest {
     }
 
     @Test
-    fun `default install enables only the two first-party repos`() {
+    fun `default install enables only the first-party sources`() {
         assertEquals(
-            setOf(AppSource.MODERN_APPS, AppSource.PROPRIETARY),
+            setOf(AppSource.MODERN_APPS, AppSource.PROPRIETARY, AppSource.WATCH_FACES),
             AppSource.DEFAULT_ENABLED,
         )
     }
@@ -115,9 +115,12 @@ class AppModelsTest {
     }
 
     @Test
-    fun `repo set covers the four offline sources`() {
+    fun `repo set covers the five offline sources`() {
         assertEquals(
-            setOf(AppSource.FDROID, AppSource.MODERN_APPS, AppSource.PROPRIETARY, AppSource.IZZY),
+            setOf(
+                AppSource.FDROID, AppSource.MODERN_APPS, AppSource.PROPRIETARY, AppSource.IZZY,
+                AppSource.WATCH_FACES,
+            ),
             DefaultRepos.ALL.map { it.source }.toSet(),
         )
     }
@@ -126,6 +129,7 @@ class AppModelsTest {
     fun `own repos are served from the static bucket, legacy origins kept for migration`() {
         assertEquals("https://static.maproj.org/fdroid/repo", DefaultRepos.MODERN_APPS.url)
         assertEquals("https://static.maproj.org/proprietary/repo", DefaultRepos.PROPRIETARY.url)
+        assertEquals("https://static.maproj.org/watchfaces/repo", DefaultRepos.WATCH_FACES.url)
         // The pre-static addresses stay named so stored state keyed by them
         // can be pruned; neither is a current repo any more.
         assertEquals("https://maproj.org/fdroid/repo", DefaultRepos.LEGACY_MODERN_APPS_ORIGIN_URL)
@@ -140,6 +144,7 @@ class AppModelsTest {
         assertFalse(DefaultRepos.MODERN_APPS.supportsReproducibilityFeed)
         assertFalse(DefaultRepos.PROPRIETARY.supportsReproducibilityFeed)
         assertFalse(DefaultRepos.IZZY.supportsReproducibilityFeed)
+        assertFalse(DefaultRepos.WATCH_FACES.supportsReproducibilityFeed)
     }
 
     @Test
@@ -156,7 +161,10 @@ class AppModelsTest {
 
     @Test
     fun `a clean full sync reports no failure`() {
-        val report = SyncReport(fdroidCount = 10, modernCount = 5, proprietaryCount = 2, izzyCount = 3)
+        val report = SyncReport(
+            fdroidCount = 10, modernCount = 5, proprietaryCount = 2, izzyCount = 3,
+            watchFacesCount = 34,
+        )
 
         assertFalse(report.anyFailed)
         assertFalse(report.allSkipped)
@@ -164,7 +172,10 @@ class AppModelsTest {
 
     @Test
     fun `a failed source counts unless it was skipped`() {
-        val failed = SyncReport(fdroidCount = null, modernCount = 5, proprietaryCount = 2, izzyCount = 3)
+        val failed = SyncReport(
+            fdroidCount = null, modernCount = 5, proprietaryCount = 2, izzyCount = 3,
+            watchFacesCount = 34,
+        )
         assertTrue(failed.anyFailed)
 
         val skipped = failed.copy(skipped = setOf(AppSource.FDROID))
@@ -174,7 +185,10 @@ class AppModelsTest {
     @Test
     fun `all sources off reads as entirely skipped`() {
         val report = SyncReport(
-            skipped = setOf(AppSource.MODERN_APPS, AppSource.PROPRIETARY, AppSource.FDROID, AppSource.IZZY),
+            skipped = setOf(
+                AppSource.MODERN_APPS, AppSource.PROPRIETARY, AppSource.FDROID, AppSource.IZZY,
+                AppSource.WATCH_FACES,
+            ),
         )
 
         assertTrue(report.allSkipped)
@@ -187,6 +201,7 @@ class AppModelsTest {
             fdroidCount = 10,
             modernCount = 5,
             proprietaryCount = 2,
+            watchFacesCount = 34,
             skipped = setOf(AppSource.IZZY),
         )
 

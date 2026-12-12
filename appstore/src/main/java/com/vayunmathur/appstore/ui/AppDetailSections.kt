@@ -59,6 +59,9 @@ internal fun AppInstallActions(
     onUninstall: () -> Unit,
 ) {
     val app = state.app ?: return
+    // Watch faces have no phone install action: the wear section below
+    // is their only action (send to the connected watch).
+    if (app.source == AppSource.WATCH_FACES) return
     val stage = state.stage
     val busy = stage != null && stage !is InstallStage.Failed
 

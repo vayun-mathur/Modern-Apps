@@ -27,6 +27,7 @@ import com.vayunmathur.appstore.data.SettingsRepository
 import com.vayunmathur.appstore.data.SyncStep
 import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.appstore.data.UpdateCheckWorker
+import com.vayunmathur.appstore.data.WatchFaces
 import com.vayunmathur.appstore.data.partitionUpdates
 import com.vayunmathur.appstore.data.accrescent.AccrescentRepository
 import com.vayunmathur.appstore.data.installer.InstallCoordinator
@@ -92,6 +93,12 @@ class AppStoreViewModel(
     /** The sources the user has left switched on. See [AppSource.TOGGLEABLE]. */
     val enabledSources: StateFlow<Set<AppSource>> = settings.enabledSources
 
+    /**
+     * True only while a watch is connected. The Watch Faces source (option
+     * and listings alike) exists only in this state — see [WatchFaces.visible].
+     */
+    val watchConnected: StateFlow<Boolean> get() = wearSync.watchConnected
+
     /** SHA-256 of this app's own signing certificate — the Modern Apps trust root. */
     val ownSigningCertificates: Set<String> by lazy { ApkCertificates.selfSigners(context) }
 
@@ -129,6 +136,7 @@ class AppStoreViewModel(
     internal val proprietaryRecentFlow = MutableStateFlow<List<UnifiedApp>>(emptyList())
     internal val fdroidRecentFlow = MutableStateFlow<List<UnifiedApp>>(emptyList())
     internal val izzyRecentFlow = MutableStateFlow<List<UnifiedApp>>(emptyList())
+    internal val watchFacesRecentFlow = MutableStateFlow<List<UnifiedApp>>(emptyList())
 
     /** Accrescent listings for the home carousel, from the gRPC listing API. */
     internal val accrescentAppsFlow = MutableStateFlow<List<UnifiedApp>>(emptyList())
@@ -273,10 +281,16 @@ class AppStoreViewModel(
             selectedCategoryFlow,
             accrescentAppsFlow,
         ) { apps, category, accrescent -> Triple(apps, category, accrescent) },
-    ) { modern, recent, playSections, (categoryApps, category, accrescentApps) ->
+        combine(enabledSources, wearSync.watchConnected, watchFacesRecentFlow) { enabled, connected, faces ->
+            // Watch faces exist only while a watch is connected and the
+            // source is on (it is by default); both halves are reactive,
+            // so plugging or unplugging the watch adds or removes the row.
+            if (WatchFaces.visible(enabled, connected)) faces else emptyList()
+        },
+    ) { modern, recent, playSections, (categoryApps, category, accrescentApps), faces ->
         buildSections(
             modern, recent.modern, recent.proprietary, recent.fdroid, recent.izzy,
-            playSections, accrescentApps, categoryApps, category,
+            playSections, accrescentApps, categoryApps, category, faces,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
@@ -322,18 +336,22 @@ class AppStoreViewModel(
 
     val search: StateFlow<SearchUiState> = combine(
         queryFlow,
-        combine(searchResultsFlow, searchFilterFlow) { results, filter ->
-            results to filter
+        combine(searchResultsFlow, searchFilterFlow, wearSync.watchConnected) { results, filter, connected ->
+            Triple(results, filter, connected)
         },
         isSearchingFlow,
         hasSearchedFlow,
         combine(searchPlayErrorFlow, chrome) { playError, rows ->
             playError to rows
         },
-    ) { query, (results, filter), searching, searched, (playError, rows) ->
+    ) { query, (results, filter, connected), searching, searched, (playError, rows) ->
         SearchUiState(
             query = query,
-            results = results.filter { filter.source == null || it.source == filter.source },
+            // Faces vanish the moment the watch disconnects, even from
+            // results a search already produced.
+            results = results
+                .filter { connected || it.source != AppSource.WATCH_FACES }
+                .filter { filter.source == null || it.source == filter.source },
             filter = filter,
             isSearching = searching,
             hasSearched = searched,
@@ -341,6 +359,7 @@ class AppStoreViewModel(
             installedPackages = rows.installedPackages,
             installedIcons = rows.icons,
             stages = rows.stages,
+            watchConnected = connected,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, SearchUiState())
 
@@ -408,10 +427,11 @@ class AppStoreViewModel(
             catalog.packageIndex,
             playInstalledPackagesFlow,
             accrescentPackagesFlow,
-            libraryFilterFlow,
-            enabledSources,
-        ) { index, playPackages, accrescentPackages, filter, enabled ->
-            LibraryInputs(index, playPackages, accrescentPackages, filter, enabled)
+            combine(libraryFilterFlow, enabledSources, wearSync.watchConnected) { filter, enabled, connected ->
+                Triple(filter, enabled, connected)
+            },
+        ) { index, playPackages, accrescentPackages, (filter, enabled, connected) ->
+            LibraryInputs(index, playPackages, accrescentPackages, filter, enabled, connected)
         },
         hasLoadedLibraryFlow,
     ) { rows, inputs, hasLoaded ->
@@ -442,6 +462,7 @@ class AppStoreViewModel(
         }
         LibraryUiState(
             hasLoaded = hasLoaded,
+            watchConnected = inputs.watchConnected,
             apps = all.filter { inputs.filter.source == null || it.source == inputs.filter.source },
             filter = inputs.filter,
             counts = SourceFilter.entries.associateWith { f ->
@@ -666,6 +687,7 @@ class AppStoreViewModel(
         val accrescentPackages: Set<String> = emptySet(),
         val filter: SourceFilter = SourceFilter.ALL,
         val enabled: Set<AppSource> = emptySet(),
+        val watchConnected: Boolean = false,
     )
 
     private data class HomeChrome(

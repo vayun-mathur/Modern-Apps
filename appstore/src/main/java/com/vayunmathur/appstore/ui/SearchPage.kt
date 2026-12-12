@@ -46,4 +46,5 @@ internal fun SourceFilter.labelRes(): Int = when (this) {
     SourceFilter.IZZY -> R.string.source_chip_izzy
     SourceFilter.PLAYSTORE -> R.string.source_chip_play
     SourceFilter.ACCRESCENT -> R.string.source_chip_accrescent
+    SourceFilter.WATCH_FACES -> R.string.source_chip_watch_faces
 }

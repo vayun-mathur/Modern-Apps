@@ -39,7 +39,13 @@ internal fun AppStoreViewModel.setSearchImpl(query: String) {
         // there is no reason to make the user wait on Play before seeing anything.
         // Filtered to enabled sources: the Room cache can still hold a disabled
         // source's rows before the startup purge lands.
-        val local = catalog.searchLocal(trimmed).filter { it.source in enabled }
+        // Face rows join the local half only while a watch is connected;
+        // the search state additionally drops them live on disconnect.
+        val local = catalog.searchLocal(trimmed)
+            .filter { it.source in enabled }
+            .filter {
+                it.source != AppSource.WATCH_FACES || wearSync.watchConnected.value
+            }
         searchResultsFlow.value = rank(local, trimmed)
 
         // Accrescent search is client-side over the listings already cached from the home

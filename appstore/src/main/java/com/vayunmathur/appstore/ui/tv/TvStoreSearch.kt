@@ -130,7 +130,11 @@ private fun TvStoreSearchFilters(
         modifier.fillMaxWidth().padding(vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        lazyRowItems(SourceFilter.entries.toList(), key = { it.name }) { entry ->
+        // TVs have no connected watch, so the Watch Faces source never appears.
+        lazyRowItems(
+            SourceFilter.entries.filter { it != SourceFilter.WATCH_FACES },
+            key = { it.name },
+        ) { entry ->
             TvChip(
                 label = stringResource(entry.labelRes()),
                 selected = filter == entry,

@@ -28,7 +28,10 @@ enum class TrustProfile {
     ACCRESCENT,
 
     /** This store's own Play mirror, published in a signed F-Droid-format index. */
-    PROPRIETARY;
+    PROPRIETARY,
+
+    /** Watch Faces repo, signed with this store's own key. */
+    WATCH_FACES;
 
     @get:StringRes
     val title: Int
@@ -39,6 +42,7 @@ enum class TrustProfile {
             PLAY -> R.string.trust_play_title
             ACCRESCENT -> R.string.source_chip_accrescent
             PROPRIETARY -> R.string.source_chip_proprietary
+            WATCH_FACES -> R.string.source_chip_watch_faces
         }
 
     /** Maps each app source to the profile shown for its apps. */
@@ -59,6 +63,9 @@ enum class TrustProfile {
             // Mirror apps are signed by their developers too; trust is this store's signed
             // index pinning each version's signing certificate + APK hash.
             AppSource.PROPRIETARY -> PROPRIETARY
+            // Face APKs carry this store's signing key and the index pins
+            // each version's signer, as for the other first-party repos.
+            AppSource.WATCH_FACES -> WATCH_FACES
         }
     }
 }

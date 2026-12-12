@@ -35,12 +35,21 @@ fun AppStoreViewModel.loadDetail(packageName: String) {
     isLoadingDetailsFlow.value = true
     detailJob = viewModelScope.launch {
         try {
+            val enabled = settings.readEnabledSources()
             val cached = catalog.byPackage(packageName)
-            if (cached != null) {
+            // A cached face resolves only under the source's gate (on, and
+            // a watch connected); otherwise it falls through to the
+            // ordinary unknown-package path like any unavailable listing.
+            if (cached != null &&
+                (cached.source != AppSource.WATCH_FACES ||
+                    com.vayunmathur.appstore.data.WatchFaces.visible(
+                        enabled,
+                        wearSync.watchConnected.value,
+                    ))
+            ) {
                 detailAppFlow.value = cached
                 return@launch
             }
-            val enabled = settings.readEnabledSources()
             // Accrescent listings from the home carousel are shells (no version
             // code, no signer yet); fetch the full listing before the page settles.
             if (AppSource.ACCRESCENT in enabled &&

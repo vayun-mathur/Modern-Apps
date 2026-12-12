@@ -48,6 +48,7 @@ enum class SourceFilter(val source: AppSource?) {
     IZZY(AppSource.IZZY),
     PLAYSTORE(AppSource.PLAYSTORE),
     ACCRESCENT(AppSource.ACCRESCENT),
+    WATCH_FACES(AppSource.WATCH_FACES),
 }
 
 /** Everything the home screen draws. */
@@ -92,6 +93,8 @@ data class SearchUiState(
     val installedPackages: Set<String> = emptySet(),
     val installedIcons: Map<String, Drawable> = emptyMap(),
     val stages: Map<String, InstallStage> = emptyMap(),
+    /** True while a watch is connected; gates the Watch Faces filter chip. */
+    val watchConnected: Boolean = false,
 )
 
 /** Everything the app detail screen draws. [app] is null until one has been selected. */
@@ -172,6 +175,8 @@ data class LibraryUiState(
     val installedIcons: Map<String, Drawable> = emptyMap(),
     /** False until the first installed-apps sweep lands, so an empty library can show a spinner. */
     val hasLoaded: Boolean = true,
+    /** True while a watch is connected; gates the Watch Faces filter chip. */
+    val watchConnected: Boolean = false,
 )
 
 /**

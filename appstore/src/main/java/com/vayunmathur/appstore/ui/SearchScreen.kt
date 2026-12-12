@@ -80,7 +80,11 @@ fun SearchScreen(
                 contentPadding = PaddingValues(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                items(SourceFilter.entries.toList(), key = { it.name }) { filter ->
+                // The Watch Faces chip exists only while a watch is connected.
+                items(
+                    SourceFilter.entries.filter { it != SourceFilter.WATCH_FACES || state.watchConnected },
+                    key = { it.name },
+                ) { filter ->
                     FilterChip(
                         selected = state.filter == filter,
                         onClick = { actions.setSearchFilter(filter) },

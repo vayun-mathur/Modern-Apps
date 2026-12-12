@@ -175,6 +175,16 @@ class InstallCoordinator(
             record(app.packageName, outcome.verification)
             return finishInstall(app.packageName, outcome)
         }
+        // Watch faces install only on a watch, through the wear send
+        // pipeline; never run the phone/TV installer for one.
+        if (app.source == AppSource.WATCH_FACES) {
+            val outcome = SessionInstaller.Outcome(
+                false,
+                VerificationResult.Rejected("watch faces install on a watch, not on this device"),
+            )
+            record(app.packageName, outcome.verification)
+            return finishInstall(app.packageName, outcome)
+        }
         if (!tryBeginInstall(app.packageName)) {
             return SessionInstaller.Outcome(false, VerificationResult.Rejected("already installing"))
         }
@@ -664,6 +674,16 @@ internal fun urlInstallRequirement(
         requiredSigners = app.expectedSigners.toSet(),
         expectedSha256 = expectedSha256ByFile(app),
         signerOrigin = "this store's Play mirror",
+        requireTvCompatible = requireTvCompatible,
+    )
+    // Faces are signed with this store's release key and the signed index
+    // pins each version's signer; only the wear pipeline stages them (a
+    // face never installs on a phone or TV).
+    AppSource.WATCH_FACES -> InstallRequirement(
+        expectedPackage = app.packageName,
+        requiredSigners = app.expectedSigners.toSet(),
+        expectedSha256 = expectedSha256ByFile(app),
+        signerOrigin = "this store's Watch Faces repo",
         requireTvCompatible = requireTvCompatible,
     )
     else -> InstallRequirement(

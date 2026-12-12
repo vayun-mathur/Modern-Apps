@@ -121,7 +121,10 @@ class CatalogSyncPruneTest {
         // Offline every provider fails, so every count is null and the
         // run reports failure rather than a partial success.
         assertEquals(
-            listOf(SyncStep.IZZY, SyncStep.FDROID, SyncStep.PROPRIETARY, SyncStep.MODERN_APPS),
+            listOf(
+                SyncStep.IZZY, SyncStep.FDROID, SyncStep.PROPRIETARY, SyncStep.MODERN_APPS,
+                SyncStep.WATCH_FACES,
+            ),
             steps,
         )
         assertTrue(report.anyFailed)

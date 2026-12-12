@@ -133,6 +133,7 @@ internal suspend fun AppStoreViewModel.loadOfflineRecents(enabled: Set<AppSource
     fdroidRecentFlow.value = recentOrEmpty(AppSource.FDROID)
     izzyRecentFlow.value = recentOrEmpty(AppSource.IZZY)
     proprietaryRecentFlow.value = recentOrEmpty(AppSource.PROPRIETARY)
+    watchFacesRecentFlow.value = recentOrEmpty(AppSource.WATCH_FACES)
     recentlyUpdatedFlow.value =
         modernRecentFlow.value + proprietaryRecentFlow.value + fdroidRecentFlow.value +
             izzyRecentFlow.value
@@ -215,6 +216,7 @@ internal fun AppStoreViewModel.buildSections(
     accrescent: List<UnifiedApp>,
     categoryApps: List<UnifiedApp>,
     category: String?,
+    watchFaces: List<UnifiedApp> = emptyList(),
 ): List<AppSection> {
     // A chosen category replaces the browsing rows: the user asked a narrow question
     // and a wall of unrelated carousels underneath it is just noise.
@@ -234,6 +236,12 @@ internal fun AppStoreViewModel.buildSections(
     return listOfNotNull(
         modernSection(modern, modernRecent),
         recentSection("proprietary-recent", R.string.section_proprietary_recent, proprietaryRecent),
+        // Watch faces: the caller passes rows only while a watch is
+        // connected and the source is on, so empty simply omits the row.
+        recentSection(
+            "watch-faces", R.string.section_watch_faces, watchFaces,
+            subtitleRes = R.string.section_watch_faces_subtitle,
+        ),
     ) + playSections + listOfNotNull(
         recentSection(
             "accrescent", R.string.section_accrescent, accrescent,
@@ -347,6 +355,19 @@ fun AppStoreViewModel.loadBrowse(sectionId: String) {
                 catalog.allBySource(AppSource.IZZY)
             sectionId == "accrescent" ->
                 accrescent.allListings()
+            sectionId == "watch-faces" ->
+                // Same gate as the home row: a Browse entry restored after
+                // the watch disconnected (or the source was switched off)
+                // settles empty rather than listing unavailable faces.
+                if (com.vayunmathur.appstore.data.WatchFaces.visible(
+                        settings.readEnabledSources(),
+                        wearSync.watchConnected.value,
+                    )
+                ) {
+                    catalog.allBySource(AppSource.WATCH_FACES)
+                } else {
+                    emptyList()
+                }
             else ->
                 playFullClustersFlow.value[sectionId] ?: section?.apps ?: emptyList()
         }
@@ -368,6 +389,7 @@ private fun AppStoreViewModel.browseFallbackTitle(sectionId: String): String = w
     "fdroid-recent" -> context.getString(R.string.section_fdroid_recent)
     "izzy-recent" -> context.getString(R.string.section_izzy_recent)
     "accrescent" -> context.getString(R.string.section_accrescent)
+    "watch-faces" -> context.getString(R.string.section_watch_faces)
     "play-top" -> context.getString(R.string.section_play_top_charts)
     else -> sectionId.removePrefix("play-")
 }
@@ -403,10 +425,14 @@ private fun syncStepStringRes(step: SyncStep): Int = when (step) {
     SyncStep.IZZY -> R.string.sync_step_izzy
     SyncStep.MODERN_APPS -> R.string.sync_step_modern_apps
     SyncStep.PROPRIETARY -> R.string.sync_step_proprietary
+    SyncStep.WATCH_FACES -> R.string.sync_step_watch_faces
 }
 
 internal fun AppStoreViewModel.syncReportMessage(report: SyncReport, enabled: Set<AppSource>): String {
-    val counts = listOf(report.fdroidCount, report.modernCount, report.proprietaryCount, report.izzyCount)
+    val counts = listOf(
+        report.fdroidCount, report.modernCount, report.proprietaryCount, report.izzyCount,
+        report.watchFacesCount,
+    )
     return when {
         report.allSkipped -> context.getString(R.string.sync_all_sources_off)
         !report.anyFailed -> {

@@ -40,6 +40,8 @@ fun SourcesScreen(
     updateCheckStatus: UpdateCheckStatus = UpdateCheckStatus(),
     onAutoInstallUpdatesChange: (Boolean) -> Unit = {},
     onSourceEnabledChange: (AppSource, Boolean) -> Unit = { _, _ -> },
+    /** Watch Faces appears as a source only while a watch is connected. */
+    watchConnected: Boolean = false,
 ) {
     val noneEnabled = AppSource.TOGGLEABLE.none { it in enabledSources }
     AppScaffold(topBar = {}) { padding ->
@@ -105,6 +107,18 @@ fun SourcesScreen(
                     enabled = AppSource.PROPRIETARY in enabledSources,
                     onEnabledChange = { onSourceEnabledChange(AppSource.PROPRIETARY, it) },
                 )
+                // Watch Faces is a first-party source like Modern Apps,
+                // but it exists only while a watch is connected: with no
+                // watch there is nothing it could install to, so the
+                // option itself is hidden.
+                if (watchConnected) {
+                    SourceCard(
+                        title = stringResource(R.string.source_chip_watch_faces),
+                        subtitle = stringResource(R.string.source_watch_faces_summary),
+                        enabled = AppSource.WATCH_FACES in enabledSources,
+                        onEnabledChange = { onSourceEnabledChange(AppSource.WATCH_FACES, it) },
+                    )
+                }
                 SourceCard(
                     title = stringResource(R.string.source_play),
                     subtitle = "play.google.com",

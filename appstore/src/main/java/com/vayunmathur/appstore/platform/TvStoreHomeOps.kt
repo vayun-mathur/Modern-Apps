@@ -64,10 +64,14 @@ private fun tvSyncStepStringRes(step: SyncStep): Int = when (step) {
     SyncStep.IZZY -> R.string.sync_step_izzy
     SyncStep.MODERN_APPS -> R.string.sync_step_modern_apps
     SyncStep.PROPRIETARY -> R.string.sync_step_proprietary
+    SyncStep.WATCH_FACES -> R.string.sync_step_watch_faces
 }
 
 internal fun TvStoreViewModel.tvSyncReportMessage(report: SyncReport, enabled: Set<AppSource>): String {
-    val counts = listOf(report.fdroidCount, report.modernCount, report.proprietaryCount, report.izzyCount)
+    val counts = listOf(
+        report.fdroidCount, report.modernCount, report.proprietaryCount, report.izzyCount,
+        report.watchFacesCount,
+    )
     return when {
         report.allSkipped -> context.getString(R.string.sync_all_sources_off)
         !report.anyFailed -> {

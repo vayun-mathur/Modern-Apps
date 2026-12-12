@@ -25,6 +25,7 @@ fun SourceChip(source: AppSource, modifier: Modifier = Modifier) {
             AppSource.PLAYSTORE -> R.string.source_chip_play
             AppSource.ACCRESCENT -> R.string.source_chip_accrescent
             AppSource.PROPRIETARY -> R.string.source_chip_proprietary
+            AppSource.WATCH_FACES -> R.string.source_chip_watch_faces
         }
     )
     Text(
