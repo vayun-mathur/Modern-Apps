@@ -459,7 +459,7 @@ class TodoRepoDeviceTest {
         vm.export(android.net.Uri.fromFile(file), ExportFormat.TODO_TXT) { done = true }
         pollUntil { done && file.length() > 0 }
         val read = vm.readImport(android.net.Uri.fromFile(file))
-        assertTrue(read.any { it.title == "VM export task" })
+        assertTrue(read?.any { it.title == "VM export task" } == true)
         var imported = -1
         vm.import(listOf(ImportedTask(title = "VM imported task"))) { imported = it }
         pollUntil { imported == 1 }
