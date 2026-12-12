@@ -29,6 +29,9 @@ object Networking {
     /** The server's feed on R2 (the only distribution copy); key `news/v1/news.json` in the static bucket. */
     const val STATIC_FEED_URL = "${StaticMirror.BASE}/news/v1/news.json"
 
+    /** Compact binary feed (preferred; JSON above is the fallback). */
+    const val STATIC_FEED_BIN_URL = "${StaticMirror.BASE}/news/v2/news.bin"
+
     /**
      * Older static copies mean the server stopped republishing them
      * (refresh is every 12 min): treat the feed as unavailable so the
@@ -54,6 +57,18 @@ object Networking {
             StaticMirror.getStatic(STATIC_FEED_URL, STATIC_MAX_AGE_MS)
                 ?: throw IOException("static news feed unavailable or stale: $STATIC_FEED_URL")
         return response.text
+    }
+
+    /**
+     * The binary feed's raw bytes, fresh within [STATIC_MAX_AGE_MS].
+     * Throws [IOException] when the copy is missing, failing, or
+     * stale, so the repository falls back to the JSON feed.
+     */
+    suspend fun fetchServerFeedBytes(): ByteArray {
+        val response =
+            StaticMirror.getStatic(STATIC_FEED_BIN_URL, STATIC_MAX_AGE_MS)
+                ?: throw IOException("static binary news feed unavailable or stale: $STATIC_FEED_BIN_URL")
+        return response.bytes
     }
 
     /**

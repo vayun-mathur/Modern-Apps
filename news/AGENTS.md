@@ -12,8 +12,11 @@ _Install: ./install news_
 
 ## Overview
 **Purpose:** News reader. Primary feed is our server's merged
-`news.json` snapshot, distributed only as its static copy on R2
-(`https://static.maproj.org/news/v1/news.json`, republished by the
+feed snapshot, distributed only as static copies on R2 — the compact
+binary `https://static.maproj.org/news/v2/news.bin` (preferred,
+`domain/BinaryFeedParser`) and the JSON
+`https://static.maproj.org/news/v1/news.json` (fallback; also what
+released clients read) — republished by the
 server's background refresh on every cycle; there is no news endpoint
 on the origin — see `domain/ServerFeedParser` for the contract +
 assumptions). When the static copy is missing, failing, or older

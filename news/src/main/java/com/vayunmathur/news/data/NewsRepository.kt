@@ -5,6 +5,7 @@ import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.room.RoomRepository
 import com.vayunmathur.news.domain.ArticleBlock
 import com.vayunmathur.news.domain.ArticleExtractor
+import com.vayunmathur.news.domain.BinaryFeedParser
 import com.vayunmathur.news.domain.ExtractedArticle
 import com.vayunmathur.news.domain.FeedArticle
 import com.vayunmathur.news.domain.FeedMerger
@@ -54,11 +55,13 @@ class NewsRepository internal constructor(
     private val sourceTimeoutMs: Long = SOURCE_TIMEOUT_MS,
     private val serverFeedFetch: suspend () -> String = { Networking.fetchServerFeedText() },
     private val prefs: NewsPrefs? = null,
+    private val serverFeedBinFetch: suspend () -> ByteArray = { throw IOException("binary feed unavailable") },
 ) : RoomRepository<NewsDatabase>(context, NewsDatabase::class, DB_NAME) {
     constructor(context: Context) : this(
         context,
         Networking::fetchText,
         prefs = NewsPrefs(context),
+        serverFeedBinFetch = Networking::fetchServerFeedBytes,
     )
 
     /** Stamp of the feed this process already merged (cold-start persistence is [prefs]). */
@@ -158,7 +161,46 @@ class NewsRepository internal constructor(
      * sources) and the Room re-publish are skipped entirely: the cached
      * feed already shows exactly these articles.
      */
-    private suspend fun fetchServerFeed(): ServerFeed? {
+    private suspend fun fetchServerFeed(): ServerFeed? = fetchServerFeedBinary() ?: fetchServerFeedJson()
+
+    /**
+     * Preferred path: the compact binary feed. Null on any failure
+     * (transport, timeout, unparseable, empty), so the JSON path runs.
+     */
+    private suspend fun fetchServerFeedBinary(): ServerFeed? {
+        val fetched =
+            try {
+                withTimeoutOrNull(sourceTimeoutMs) {
+                    withContext(feedDispatcher) {
+                        val parsed = BinaryFeedParser.parse(serverFeedBinFetch())
+                        if (parsed == null || parsed.articles.isEmpty()) {
+                            null
+                        } else {
+                            val stamp = parsed.generatedAtUnix.toString()
+                            if (stamp == knownFeedStamp()) {
+                                ServerFeed(emptyList(), stamp, unchanged = true)
+                            } else {
+                                ServerFeed(parsed.articles, stamp, unchanged = false)
+                            }
+                        }
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: IOException) {
+                Log.dev(TAG, "binary server feed failed ${e.javaClass.simpleName}", e)
+                null
+            } catch (e: IllegalArgumentException) {
+                Log.dev(TAG, "binary server feed invalid ${e.javaClass.simpleName}", e)
+                null
+            } catch (e: IllegalStateException) {
+                Log.dev(TAG, "binary server feed state failure ${e.javaClass.simpleName}", e)
+                null
+            }
+        return fetched?.takeIf { it.unchanged || it.articles.isNotEmpty() }
+    }
+
+    private suspend fun fetchServerFeedJson(): ServerFeed? {
         val fetched =
             try {
                 withTimeoutOrNull(sourceTimeoutMs) {
