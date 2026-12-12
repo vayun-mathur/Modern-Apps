@@ -77,4 +77,11 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     testImplementation(libs.kotlin.test)
     testImplementation(libs.kotlin.test.junit)
+    // On-device UiAutomator e2e (src/androidTest): the wear convention wires
+    // unit-test deps only, so the instrumented deps are declared here,
+    // mirroring common-conventions-app's androidTest block.
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.core)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.uiautomator)
 }
