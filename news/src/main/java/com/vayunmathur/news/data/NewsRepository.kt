@@ -13,7 +13,6 @@ import com.vayunmathur.news.domain.NewsSource
 import com.vayunmathur.news.domain.ServerFeedParser
 import com.vayunmathur.news.domain.SitemapParser
 import com.vayunmathur.news.domain.SourceCatalog
-import com.vayunmathur.news.domain.StoryFeedCap
 import com.vayunmathur.news.network.Networking
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -101,17 +100,14 @@ class NewsRepository internal constructor(
                 Log.dev(TAG, "refresh server feed unchanged stamp=${serverFeed.stamp}; skipping merge")
                 return emptyList()
             }
-            // Story-aware cap at the server feed's own size: a flat
-            // newest-first cap cut popular stories' older members
-            // (see StoryFeedCap). The crawl path keeps the 500 cap.
+            // No article-count cap anywhere: the whole published
+            // feed enters Room and nothing is pruned by count.
             val capped =
                 withContext(feedDispatcher) {
-                    val selected = StoryFeedCap.cap(serverFeed.articles, limit = MAX_SERVER_FEED_ARTICLES)
-                    if (selected.isNotEmpty()) {
-                        publish(selected)
-                        dao.pruneArticles(keep = MAX_SERVER_FEED_ARTICLES)
+                    if (serverFeed.articles.isNotEmpty()) {
+                        publish(serverFeed.articles)
                     }
-                    selected
+                    serverFeed.articles
                 }
             if (capped.isNotEmpty()) rememberFeedStamp(serverFeed.stamp)
             Log.dev(TAG, "refresh server feed landed articles=${capped.size}")
@@ -206,7 +202,6 @@ class NewsRepository internal constructor(
                         async { permits.withPermit { fetchAndPublish(source) } }
                     }.awaitAll()
                     .filterNotNull()
-            if (sources.isNotEmpty()) dao.pruneArticles(keep = MAX_CACHED_ARTICLES)
             failed
         }
 
@@ -287,7 +282,7 @@ class NewsRepository internal constructor(
             Log.dev(TAG, "refresh source=${source.id} failed timeout after ${elapsedMs}ms")
             return source.name
         }
-        val capped = FeedMerger.merge(listOf(articles), limit = MAX_ARTICLES_PER_SOURCE)
+        val capped = FeedMerger.merge(listOf(articles), limit = Int.MAX_VALUE)
         if (capped.isNotEmpty()) publish(capped)
         val totalMs = (System.nanoTime() - startedNanos) / 1_000_000
         Log.dev(TAG, "refresh source=${source.id} landed articles=${capped.size} in ${totalMs}ms")
@@ -430,14 +425,8 @@ class NewsRepository internal constructor(
         private const val MAX_CONCURRENT_SOURCES = 16
         private const val MAX_INDEX_DEPTH = 2
         private const val MAX_INDEX_CHILDREN = 3
-        private const val MAX_ARTICLES_PER_SOURCE = 200
-        private const val MAX_CACHED_ARTICLES = 500
-
         /** Bodies shorter than this are retried against AMP variants. */
         private const val MIN_USABLE_BODY_CHARS = 240
-
-        /** Server-feed cache size: the published feed's full 4,000, story-capped. */
-        private const val MAX_SERVER_FEED_ARTICLES = 4000
 
         /** Keep SQLite IN (...) bind lists safely below SQLITE_MAX_VARIABLE_NUMBER (999). */
         private const val SQLITE_MAX_BIND_PARAMS = 500
