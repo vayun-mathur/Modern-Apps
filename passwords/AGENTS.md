@@ -48,7 +48,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/passwords/domain/Cbor.kt
 - com/vayunmathur/passwords/domain/ImportSource.kt
 - com/vayunmathur/passwords/domain/PasskeyLink.kt
-- com/vayunmathur/passwords/domain/WebsiteInput.kt — pending-website merge/validation for the edit form (the IME Send action and the trailing + icon commit through it; Save does not)
+- com/vayunmathur/passwords/domain/WebsiteInput.kt — pending-website merge/validation for the edit form (the IME Add action and the trailing + icon commit through it; Save does not)
 ### platform/ — ViewModel, autofill, passkeys, backup
 - com/vayunmathur/passwords/platform/PasswordsViewModel.kt
 - com/vayunmathur/passwords/platform/PasswordsUiContract.kt

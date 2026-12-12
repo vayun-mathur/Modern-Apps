@@ -110,16 +110,28 @@ private fun basePageFor(cls: Int): KeyboardPage = when (cls) {
  *     falls back to a newline.
  *  3. otherwise                 -> perform imeOptions & IME_MASK_ACTION.
  */
+private const val IME_EXTRA_CUSTOM_ACTION = "com.vayunmathur.ime.action"
+private const val IME_CUSTOM_ACTION_ADD = "add"
+
 private fun KeyboardService.applyEnterAction(info: EditorInfo) {
     val optionsAction = info.imeOptions and EditorInfo.IME_MASK_ACTION
     val noAction = (info.imeOptions and EditorInfo.IME_FLAG_NO_ENTER_ACTION) != 0
     val customLabel = info.actionLabel?.toString()?.takeIf { it.isNotBlank() }
+    val isAddAction = !noAction && (
+        info.extras?.getString(IME_EXTRA_CUSTOM_ACTION) == IME_CUSTOM_ACTION_ADD ||
+            customLabel.equals("Add", ignoreCase = true)
+        )
 
     editorActionId = if (customLabel != null) info.actionId else optionsAction
-    enterSendsAction = shouldSendAction(noAction, customLabel, optionsAction)
+    enterSendsAction = isAddAction || shouldSendAction(noAction, customLabel, optionsAction)
 
-    kbState.enterActionLabel = if (enterSendsAction) customLabel else null
-    kbState.enterAction = enterActionFor(optionsAction, enterSendsAction)
+    if (isAddAction) {
+        kbState.enterActionLabel = null
+        kbState.enterAction = EnterAction.ADD
+    } else {
+        kbState.enterActionLabel = if (enterSendsAction) customLabel else null
+        kbState.enterAction = enterActionFor(optionsAction, enterSendsAction)
+    }
 }
 
 private fun shouldSendAction(noAction: Boolean, customLabel: String?, optionsAction: Int): Boolean {

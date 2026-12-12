@@ -15,6 +15,7 @@ import com.vayunmathur.keyboard.domain.Layouts
 import com.vayunmathur.keyboard.platform.ime.EnterAction
 import com.vayunmathur.keyboard.platform.ime.ImeActions
 import com.vayunmathur.keyboard.platform.ime.KeyboardState
+import com.vayunmathur.library.ui.IconAdd
 import com.vayunmathur.library.ui.IconArrowForward
 import com.vayunmathur.library.ui.IconCheck
 import com.vayunmathur.library.ui.IconEmoji
@@ -24,6 +25,7 @@ import com.vayunmathur.library.ui.IconSend
 import com.vayunmathur.library.ui.IconSkipNext
 import com.vayunmathur.library.ui.IconSkipPrevious
 import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 
 @Composable
@@ -90,6 +92,7 @@ internal fun RowScope.EnterKey(
             when (state.enterAction) {
                 EnterAction.DONE -> stringResource(R.string.enter_action_done)
                 EnterAction.GO -> stringResource(R.string.enter_action_go)
+                EnterAction.ADD -> stringResource(UiR.string.add)
                 else -> null
             }
         }
@@ -133,4 +136,5 @@ internal fun EnterActionIcon(action: EnterAction) =
         EnterAction.NEXT -> IconSkipNext()
         EnterAction.PREVIOUS -> IconSkipPrevious()
         EnterAction.RETURN -> IconReturn()
+        EnterAction.ADD -> IconAdd()
     }

@@ -14,7 +14,7 @@ import com.vayunmathur.keyboard.data.KeyboardSettings
 import com.vayunmathur.keyboard.domain.ShiftState
 
 /** What the Enter key should do, derived from the target field's [android.view.inputmethod.EditorInfo]. */
-enum class EnterAction { RETURN, GO, SEARCH, SEND, NEXT, DONE, PREVIOUS }
+enum class EnterAction { RETURN, GO, SEARCH, SEND, NEXT, DONE, PREVIOUS, ADD }
 
 /**
  * Text-field flavour that tweaks the letters layout: EMAIL surfaces `@`, URL surfaces

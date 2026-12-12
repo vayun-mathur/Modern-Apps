@@ -470,6 +470,15 @@ class ServiceOpsTest {
         assertEquals("Join", service.kbState.enterActionLabel)
         assertEquals(42, service.editorActionId)
         assertTrue(service.enterSendsAction)
+        service.configureForEditor(
+            info(InputType.TYPE_CLASS_TEXT, EditorInfo.IME_ACTION_DONE, "Add", EditorInfo.IME_ACTION_DONE).apply {
+                extras = android.os.Bundle().apply { putString("com.vayunmathur.ime.action", "add") }
+            },
+        )
+        assertEquals(EnterAction.ADD, service.kbState.enterAction)
+        assertEquals(null, service.kbState.enterActionLabel)
+        assertEquals(EditorInfo.IME_ACTION_DONE, service.editorActionId)
+        assertTrue(service.enterSendsAction)
     }
 
     @Test

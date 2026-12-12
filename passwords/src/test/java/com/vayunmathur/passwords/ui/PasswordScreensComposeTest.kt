@@ -157,7 +157,7 @@ class PasswordScreensComposeTest {
         assertTrue(!saved)
     }
 
-    @Test fun editScreenWebsiteFieldUsesSendImeAction() {
+    @Test fun editScreenWebsiteFieldUsesAddImeAction() {
         rule.setContent {
             PasswordEditScreen(
                 state = PasswordEditUiState(saved = sample, draft = sample),
@@ -167,7 +167,7 @@ class PasswordScreensComposeTest {
         val fields = rule.onAllNodes(hasSetTextAction())
         val websiteField = fields[fields.fetchSemanticsNodes().size - 1]
         assertEquals(
-            ImeAction.Send,
+            ImeAction.Done,
             websiteField.fetchSemanticsNode().config[SemanticsProperties.ImeAction],
         )
     }
