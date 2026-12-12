@@ -436,8 +436,8 @@ class NewsRepository internal constructor(
         /** Bodies shorter than this are retried against AMP variants. */
         private const val MIN_USABLE_BODY_CHARS = 240
 
-        /** Server-feed cache size: the published feed's full 2,500, story-capped. */
-        private const val MAX_SERVER_FEED_ARTICLES = 2500
+        /** Server-feed cache size: the published feed's full 4,000, story-capped. */
+        private const val MAX_SERVER_FEED_ARTICLES = 4000
 
         /** Keep SQLite IN (...) bind lists safely below SQLITE_MAX_VARIABLE_NUMBER (999). */
         private const val SQLITE_MAX_BIND_PARAMS = 500

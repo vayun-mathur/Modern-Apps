@@ -38,7 +38,7 @@ filtered). An empty feed with a non-empty corpus then reports
 `domain/FeedRanking` orders the story feed client-side by descending
 source count, then newest first (search keeps its relevance order).
 The server feed enters Room through `domain/StoryFeedCap` at the
-feed's full 2,500 size (whole stories in feed-rank order, newest
+feed's full 4,000 size (whole stories in feed-rank order, newest
 fill) — never a flat newest-first cap, which cut popular stories'
 older members; the on-device crawl keeps its 500-article cache cap.
 Science/Technology filing uses the source tag OR the server's
