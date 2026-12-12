@@ -186,4 +186,31 @@ class WearSyncManagerTest {
         )
         assertEquals(PhoneWearState.INSTALLED, manager.states.value["com.example.unknowncatalog"])
     }
+
+    @Test
+    fun `send to watch resolves the watch variant for our own apps`() = runBlocking {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val variant = testApp(pkg = "com.example.watch", versionCode = 5L)
+            .copy(apkUrl = "https://example.invalid/watch-variant.apk", sizeBytes = 123L)
+        val manager = WearSyncManager(
+            context = app,
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+            watchVariantLookup = { variant },
+        )
+        assertEquals(variant, manager.resolveWatchVariant(testApp(pkg = "com.example.watch")))
+    }
+
+    @Test
+    fun `send to watch keeps catalog build when no variant and for other sources`() = runBlocking {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val manager = WearSyncManager(
+            context = app,
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+            watchVariantLookup = { null },
+        )
+        val own = testApp(pkg = "com.example.watch")
+        assertEquals(own, manager.resolveWatchVariant(own))
+        val thirdParty = testApp(pkg = "com.example.other", source = AppSource.FDROID)
+        assertEquals(thirdParty, manager.resolveWatchVariant(thirdParty))
+    }
 }

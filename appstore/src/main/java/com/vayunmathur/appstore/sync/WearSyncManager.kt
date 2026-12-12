@@ -70,8 +70,11 @@ class WearSyncManager internal constructor(
     private val verifyApk: (File, InstallRequirement) -> VerificationResult = { file, req ->
         InstallVerifier.verify(context.applicationContext, listOf(file), req)
     },
+    /** Test seam: replaces the variant-repo lookup in [resolveWatchVariant]. */
+    private val watchVariantLookup: (suspend (UnifiedApp) -> UnifiedApp?)? = null,
 ) {
     private val appContext = context.applicationContext
+    private val variantRepository = com.vayunmathur.appstore.data.VariantRepository(appContext)
 
     /** Holds singleton access, timeout constants, and the default APK downloader. */
     companion object {
@@ -318,8 +321,14 @@ class WearSyncManager internal constructor(
         applyEvent(app.packageName, PhoneWearEvent.SendStarted)
         scope.launch(Dispatchers.IO) {
             try {
-                val file = stageApk(app)
-                offerAndStream(app, file)
+                // Send the watch build when one is published: the catalog
+                // row is the phone build, and staging it here would put
+                // phone native libraries (and no watch variant) on the
+                // watch. The variant row carries its own URL/hash/size,
+                // so staging and verification below work unchanged.
+                val effectiveApp = resolveWatchVariant(app)
+                val file = stageApk(effectiveApp)
+                offerAndStream(effectiveApp, file)
                 applyEvent(app.packageName, PhoneWearEvent.SendFinished(true))
                 node.sendMessage(WearSyncProtocol.REQUEST_STATE_PATH, byteArrayOf())
             } catch (e: CancellationException) {
@@ -333,6 +342,22 @@ class WearSyncManager internal constructor(
                 )
             }
         }
+    }
+
+    /**
+     * The watch build of [app] from the variant repo, or [app] itself when
+     * none is published at this version. Only our own repo's apps have
+     * variants; a lookup failure falls back to the catalog build.
+     */
+    internal suspend fun resolveWatchVariant(app: UnifiedApp): UnifiedApp {
+        if (app.source != com.vayunmathur.appstore.data.AppSource.MODERN_APPS) return app
+        watchVariantLookup?.let { lookup -> return lookup(app) ?: app }
+        return variantRepository
+            .variantFor(
+                app.packageName,
+                com.vayunmathur.appstore.data.VariantRepository.Kind.WATCH,
+                app.versionCode,
+            ) ?: app
     }
 
     private suspend fun offerAndStream(app: UnifiedApp, file: File) {

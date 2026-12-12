@@ -107,6 +107,34 @@ val nativeAbis = extensions.create("nativeAbis", NativeAbisExtension::class.java
     armv7.convention(false)
 }
 
+// Form-factor build profile, chosen per Gradle invocation (never per app):
+//   universal (default) - today's single merged APK: arm64 (+ armv7 when the
+//                         app opts in), real :library:xr, XR manifest entries.
+//   phone               - arm64 only, :library:xr substituted by
+//                         :library:xr-stub (no XR native libraries), no XR
+//                         manifest entries.
+//   watch               - armeabi-v7a only, :library:xr-stub, watch
+//                         uses-feature injected as required.
+//   spatial             - arm64 only, real :library:xr, XR manifest entries.
+//   tv                  - arm64 + armeabi-v7a (TV hardware spans both),
+//                         :library:xr-stub, leanback manifest entries.
+// The phone/watch/spatial/TV APKs are published to separate F-Droid-format
+// repos and the App Store selects one per device at install time; all
+// carry the same applicationId, signing and versionCode.
+val formFactor: String = providers.gradleProperty("formFactor").getOrElse("universal")
+require(formFactor in setOf("universal", "phone", "watch", "spatial", "tv")) {
+    "Unknown -PformFactor=$formFactor (expected universal, phone, watch, spatial or tv)"
+}
+if (formFactor == "phone" || formFactor == "watch" || formFactor == "tv") {
+    configurations.configureEach {
+        resolutionStrategy {
+            dependencySubstitution {
+                substitute(project(":library:xr")).using(project(":library:xr-stub"))
+            }
+        }
+    }
+}
+
 extensions.configure<com.android.build.api.variant.ApplicationAndroidComponentsExtension> {
     // Only `dev` and `release` ship. AGP always creates a `debug` build type and
     // forbids removing it, so disable its variants instead — no debug variant means
@@ -121,9 +149,30 @@ extensions.configure<com.android.build.api.variant.ApplicationAndroidComponentsE
     // read once the app's own build file has been evaluated — reading nativeAbis.armv7
     // straight from the defaultConfig block below would always observe the convention.
     finalizeDsl { ext ->
-        if (nativeAbis.armv7.get()) {
-            ext.defaultConfig.ndk.abiFilters.add(ABI_ARMV7)
-            ext.buildTypes.getByName("dev").ndk.abiFilters.add(ABI_ARMV7)
+        when (formFactor) {
+            // Phone and spatial builds are arm64-only even for apps that opt
+            // into armv7 for their merged/watch builds.
+            "phone", "spatial" -> Unit
+            // TV builds span both ABIs: TV hardware includes 32-bit-only
+            // boxes and arm64 streamers, and there are no spatial native
+            // libraries to duplicate (xr-stub), so both are packaged.
+            "tv" -> {
+                ext.defaultConfig.ndk.abiFilters.add(ABI_ARMV7)
+                ext.buildTypes.getByName("dev").ndk.abiFilters.add(ABI_ARMV7)
+            }
+            // Watch builds are 32-bit only (the watch target's primary ABI);
+            // every watch supports armeabi-v7a, so one build serves all of
+            // them without duplicating arm64 native libraries.
+            "watch" -> {
+                ext.defaultConfig.ndk.abiFilters.clear()
+                ext.defaultConfig.ndk.abiFilters.add(ABI_ARMV7)
+                ext.buildTypes.getByName("dev").ndk.abiFilters.clear()
+                ext.buildTypes.getByName("dev").ndk.abiFilters.add(ABI_ARMV7)
+            }
+            else -> if (nativeAbis.armv7.get()) {
+                ext.defaultConfig.ndk.abiFilters.add(ABI_ARMV7)
+                ext.buildTypes.getByName("dev").ndk.abiFilters.add(ABI_ARMV7)
+            }
         }
     }
     onVariants { variant ->
@@ -140,20 +189,50 @@ extensions.configure<com.android.build.api.variant.ApplicationAndroidComponentsE
             cacheDir.set(materialSymbolsCache)
         }
         variant.sources.res?.addGeneratedSourceDirectory(gen, GenerateLauncherIconTask::outputDir)
-        // Android XR: every app ships the same APK on phones and headsets, so
-        // the spatial uses-feature (required=false), the optional XR input
-        // features and the FULL_SPACE_MANAGED start mode are injected into
-        // the merged manifest here rather than hand-written per app (see
-        // InjectXrManifestTask). No app uses Home Space.
-        val injectXrManifest =
-            tasks.register<InjectXrManifestTask>("inject${variant.name.replaceFirstChar { it.uppercase() }}XrManifest")
-        variant.artifacts
-            .use(injectXrManifest)
-            .wiredWithFiles(
-                InjectXrManifestTask::mergedManifest,
-                InjectXrManifestTask::updatedManifest,
-            )
-            .toTransform(com.android.build.api.artifact.SingleArtifact.MERGED_MANIFEST)
+        // Form-factor manifest entries are injected here rather than
+        // hand-written per app. Universal and spatial builds get the XR
+        // uses-features (required=false for universal, so the same APK
+        // installs everywhere; spatial builds are only ever served to
+        // headsets by the App Store) plus the FULL_SPACE_MANAGED start
+        // mode (see InjectXrManifestTask; no app uses Home Space). Watch
+        // builds instead declare the watch feature as required, which
+        // keeps them out of phone installs. Phone builds get neither.
+        when (formFactor) {
+            "phone" -> Unit
+            "tv" -> {
+                val injectTvManifest =
+                    tasks.register<InjectTvManifestTask>("inject${variant.name.replaceFirstChar { it.uppercase() }}TvManifest")
+                variant.artifacts
+                    .use(injectTvManifest)
+                    .wiredWithFiles(
+                        InjectTvManifestTask::mergedManifest,
+                        InjectTvManifestTask::updatedManifest,
+                    )
+                    .toTransform(com.android.build.api.artifact.SingleArtifact.MERGED_MANIFEST)
+            }
+            "watch" -> {
+                val injectWatchManifest =
+                    tasks.register<InjectWatchManifestTask>("inject${variant.name.replaceFirstChar { it.uppercase() }}WatchManifest")
+                variant.artifacts
+                    .use(injectWatchManifest)
+                    .wiredWithFiles(
+                        InjectWatchManifestTask::mergedManifest,
+                        InjectWatchManifestTask::updatedManifest,
+                    )
+                    .toTransform(com.android.build.api.artifact.SingleArtifact.MERGED_MANIFEST)
+            }
+            else -> {
+                val injectXrManifest =
+                    tasks.register<InjectXrManifestTask>("inject${variant.name.replaceFirstChar { it.uppercase() }}XrManifest")
+                variant.artifacts
+                    .use(injectXrManifest)
+                    .wiredWithFiles(
+                        InjectXrManifestTask::mergedManifest,
+                        InjectXrManifestTask::updatedManifest,
+                    )
+                    .toTransform(com.android.build.api.artifact.SingleArtifact.MERGED_MANIFEST)
+            }
+        }
     }
 }
 

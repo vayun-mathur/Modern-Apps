@@ -73,6 +73,7 @@ class InstallCoordinator(
 ) {
     private val sessionInstaller = SessionInstaller(context)
     private val playDownloader = PlayDownloader(context)
+    private val variantRepository = com.vayunmathur.appstore.data.VariantRepository(context)
 
     /**
      * Whether this device is a TV. Read once: the leanback feature set cannot change
@@ -101,6 +102,17 @@ class InstallCoordinator(
             return "this app needs phone hardware ($phoneFeature) this TV does not have"
         }
         return null
+    }
+
+    /**
+     * This device's form-factor build of [app], or [app] itself when this
+     * device takes the base build, the app is not from our own repo, or no
+     * current variant exists. Only Modern Apps rows have variants.
+     */
+    private suspend fun resolveVariant(app: UnifiedApp): UnifiedApp {
+        if (app.source != AppSource.MODERN_APPS) return app
+        val kind = variantRepository.localKind() ?: return app
+        return variantRepository.variantFor(app.packageName, kind, app.versionCode) ?: app
     }
 
     private val stageLock = Any()
@@ -188,11 +200,17 @@ class InstallCoordinator(
         if (!tryBeginInstall(app.packageName)) {
             return SessionInstaller.Outcome(false, VerificationResult.Rejected("already installing"))
         }
+        // Form-factor variant: on a watch or XR headset, swap the catalog
+        // (phone) row for this device's build from the variant repo. The
+        // variant row carries its own URL/hash/size, so everything below
+        // verifies and downloads the variant exactly as it would the base.
+        // No variant (or lookup failure) installs the base build.
+        val effectiveApp = resolveVariant(app)
         return try {
-            val outcome = when (app.source) {
-                AppSource.PLAYSTORE -> installFromPlay(app, unarchiveId)
-                AppSource.ACCRESCENT -> installFromAccrescent(app, unarchiveId)
-                else -> installFromUrl(app, unarchiveId)
+            val outcome = when (effectiveApp.source) {
+                AppSource.PLAYSTORE -> installFromPlay(effectiveApp, unarchiveId)
+                AppSource.ACCRESCENT -> installFromAccrescent(effectiveApp, unarchiveId)
+                else -> installFromUrl(effectiveApp, unarchiveId)
             }
             record(app.packageName, outcome.verification)
             finishInstall(app.packageName, outcome)

@@ -315,6 +315,47 @@ object DefaultRepos {
         supportsReproducibilityFeed = false,
     )
 
+    /**
+     * Variant repositories: same packages as [MODERN_APPS], but the watch /
+     * spatial form-factor builds of those apps. These are **not** catalog
+     * sources (never in [ALL], no Sources toggle, never synced into the
+     * catalogue — `CachedAppEntity` is keyed by package alone, so a second
+     * catalog copy of the same package would overwrite the first). They
+     * exist only for install-time variant selection: see
+     * [VariantRepository], which looks a package up here and swaps the
+     * download URL/hash/size before the installer runs. Signed with the
+     * same key as the other first-party repos; static-only like
+     * [WATCH_FACES].
+     */
+    val WATCH_VARIANTS = RepoDescriptor(
+        url = "https://static.maproj.org/fdroid-watch/repo",
+        displayName = "Modern Apps (Watch builds)",
+        pinnedFingerprint =
+            "176fcb2525573e5be8e1cb3a496dd97b137e81ca5b887a1d32cb894b4e5717b4",
+        source = AppSource.MODERN_APPS,
+        supportsReproducibilityFeed = false,
+    )
+
+    /** Spatial (Android XR) counterpart of [WATCH_VARIANTS]. */
+    val SPATIAL_VARIANTS = RepoDescriptor(
+        url = "https://static.maproj.org/fdroid-spatial/repo",
+        displayName = "Modern Apps (Spatial builds)",
+        pinnedFingerprint =
+            "176fcb2525573e5be8e1cb3a496dd97b137e81ca5b887a1d32cb894b4e5717b4",
+        source = AppSource.MODERN_APPS,
+        supportsReproducibilityFeed = false,
+    )
+
+    /** TV (leanback) counterpart of [WATCH_VARIANTS]. */
+    val TV_VARIANTS = RepoDescriptor(
+        url = "https://static.maproj.org/fdroid-tv/repo",
+        displayName = "Modern Apps (TV builds)",
+        pinnedFingerprint =
+            "176fcb2525573e5be8e1cb3a496dd97b137e81ca5b887a1d32cb894b4e5717b4",
+        source = AppSource.MODERN_APPS,
+        supportsReproducibilityFeed = false,
+    )
+
     val ALL: List<RepoDescriptor> = listOf(FDROID, MODERN_APPS, PROPRIETARY, IZZY, WATCH_FACES)
 
     /** Cache key written by the retired GitHub releases provider. */

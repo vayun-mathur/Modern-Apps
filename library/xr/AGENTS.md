@@ -27,3 +27,6 @@
 ./gradlew :library:xr:compileDevKotlin :library:xr:testDevUnitTest
 ./gradlew :library:xr:lint :library:xr:lintVitalRelease
 ```
+
+## Form-factor builds
+Phone and watch release builds substitute `:library:xr-stub` for this module (`-PformFactor=phone|watch` in `common-conventions-app`), so any public API change here must be mirrored in `library/xr-stub/` in the same commit or those builds fail to compile.
