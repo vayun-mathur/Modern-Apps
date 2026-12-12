@@ -16,6 +16,7 @@ import com.vayunmathur.news.data.CachedArticle
 import com.vayunmathur.news.data.NewsPrefs
 import com.vayunmathur.news.data.NewsRepository
 import com.vayunmathur.news.data.toFeedArticle
+import com.vayunmathur.news.domain.DeviceLanguages
 import com.vayunmathur.news.domain.ExtractedArticle
 import com.vayunmathur.news.domain.FeedRanking
 import com.vayunmathur.news.domain.NewsCategory
@@ -56,6 +57,8 @@ class NewsViewModel(
     private val repository: NewsRepository,
     private val prefs: NewsPrefs,
     private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
+    /** Every language installed on the device (not just the selected UI language). */
+    val allowedLanguages: Set<String> = deviceLanguagePrimaries(application),
 ) : AndroidViewModel(application) {
     private val _isRefreshing = MutableStateFlow(false)
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
@@ -110,6 +113,9 @@ class NewsViewModel(
             localLocation,
         ) { results, category, location ->
             results.filter { article ->
+                if (!DeviceLanguages.allows(SourceCatalog.byId(article.sourceId)?.language, allowedLanguages)) {
+                    return@filter false
+                }
                 // Topic tabs also accept the server's headline topics, as in Story.matchesFeedFilter.
                 if ((category == NewsCategory.SCIENCE || category == NewsCategory.TECHNOLOGY) &&
                     category.name.lowercase() in article.topics.split(",").map { it.trim() }
@@ -128,7 +134,9 @@ class NewsViewModel(
             allStories,
             searchResults,
         ) { stories, hits ->
-            stories.orderedBySearchHits(hits.map { it.url })
+            stories
+                .filter { it.matchesLanguages(allowedLanguages) }
+                .orderedBySearchHits(hits.map { it.url })
         }.flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     private var searchJob: Job? = null
@@ -231,7 +239,9 @@ class NewsViewModel(
             combine(groupedCache, _categoryFilter, prefs.localLocation) { (grouped, byUrl), category, location ->
                 val ranked =
                     FeedRanking.rankGroupedStories(
-                        grouped.filter { it.matchesFeedFilter(category, location) },
+                        grouped.filter {
+                            it.matchesFeedFilter(category, location) && it.matchesLanguages(allowedLanguages)
+                        },
                     )
                 FeedCacheSnapshot(grouped, byUrl, ranked, location)
             }.flowOn(Dispatchers.Default)
@@ -400,6 +410,32 @@ private data class FeedCacheSnapshot(
     val stories: List<Story>,
     val localLocation: String?,
 )
+
+/**
+ * Every language installed on the device, as primary subtags: the
+ * system locale list (Settings → Languages / region settings), which
+ * carries all installed languages in user order — not only the
+ * currently selected UI language (the app/resources locale alone
+ * would give just the selected one).
+ */
+internal fun deviceLanguagePrimaries(context: android.content.Context): Set<String> {
+    val localeList =
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            context.getSystemService(android.app.LocaleManager::class.java)?.systemLocales
+                ?: android.content.res.Resources.getSystem().configuration.locales
+        } else {
+            @Suppress("DEPRECATION")
+            android.content.res.Resources.getSystem().configuration.locales
+        }
+    val tags =
+        (0 until localeList.size()).mapNotNull { i ->
+            localeList.get(i)?.let { locale -> locale.toLanguageTag() + "|" + locale.language }
+        }
+    // Both the BCP-47 tag and the legacy Java code are fed through
+    // the normaliser so e.g. Hebrew matches whether the OS reports
+    // `he` or `iw`.
+    return DeviceLanguages.primaryLanguages(tags.flatMap { it.split('|') })
+}
 
 /** Factory wiring the repository, prefs, and saved-state handle into [NewsViewModel]. */
 class NewsViewModelFactory(

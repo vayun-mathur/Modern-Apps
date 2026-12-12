@@ -68,7 +68,9 @@ fun FeedScreen(
     val localLocation by viewModel.localLocation.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val searchStories by viewModel.searchStories.collectAsStateWithLifecycle()
+    val allStories by viewModel.allStories.collectAsStateWithLifecycle()
     FeedContent(
+        corpusNotEmpty = allStories.isNotEmpty(),
         stories = stories,
         searchStories = searchStories,
         cachedByUrl = cachedByUrl,
@@ -95,6 +97,9 @@ fun FeedScreen(
 @Composable
 internal fun FeedContent(
     stories: List<Story>,
+    // True when the unfiltered corpus has stories: an empty feed then
+    // means the device-language filter hid everything, not no data.
+    corpusNotEmpty: Boolean = false,
     searchStories: List<Story>,
     cachedByUrl: Map<String, CachedArticle>,
     isRefreshing: Boolean,
@@ -203,6 +208,8 @@ internal fun FeedContent(
                         needsLocation -> stringResource(R.string.feed_local_no_location)
                         categoryFilter == NewsCategory.LOCAL && activeLocalLocation != null ->
                             stringResource(R.string.feed_local_empty, activeLocalLocation)
+                        corpusNotEmpty && categoryFilter == null ->
+                            stringResource(R.string.feed_empty_languages)
                         else -> stringResource(R.string.feed_empty)
                     }
                 EmptyState(

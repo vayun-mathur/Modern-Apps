@@ -75,6 +75,17 @@ data class Story(
     val heroImageUrl: String?
         get() = articles.lastOrNull { it.imageUrl != null }?.imageUrl
 
+    /**
+     * Whether this story may show under the device-language filter:
+     * any member article's language is one of [allowedLanguages]
+     * (primary subtags from [DeviceLanguages]). Stories with no
+     * language information always show.
+     */
+    fun matchesLanguages(allowedLanguages: Set<String>): Boolean =
+        allowedLanguages.isEmpty() ||
+            languages.isEmpty() ||
+            languages.any { DeviceLanguages.allows(it, allowedLanguages) }
+
     /** Whether any member's source matches [category] (null = All). */
     fun matchesCategory(category: NewsCategory?): Boolean =
         category == null || articles.any { SourceCatalog.matchesCategory(it.sourceId, category) }

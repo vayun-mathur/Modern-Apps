@@ -25,7 +25,16 @@ exactly those articles — and a batch identical to the cache writes
 nothing. Catalog lookups (`SourceCatalog.byId`/`byName`) are indexed
 maps built once at first use, not scans over the whole catalog, and
 story grouping over the Room cache runs off the main thread. Every source is always in the
-corpus (no per-source toggle); category + search are the filters, and
+corpus (no per-source toggle); category + search are the filters, plus
+the device-language filter (`domain/DeviceLanguages`, applied in
+`NewsViewModel` to feed and search stories): a story shows only when
+any member article's language is among every language installed on
+the device (the system locale list from Settings → Languages / region
+settings, read in `platform/NewsViewModel.deviceLanguagePrimaries` —
+all installed languages, not just the selected UI language; unknown
+language always shows, and saved/bookmarked articles are never
+filtered). An empty feed with a non-empty corpus then reports
+`feed_empty_languages`, and
 `domain/FeedRanking` orders the story feed client-side by descending
 source count, then newest first (search keeps its relevance order).
 The server feed enters Room through `domain/StoryFeedCap` at the

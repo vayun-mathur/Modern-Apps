@@ -6,6 +6,7 @@
     <string name="feed_all_categories">All</string>
     <string name="feed_refresh_failed">Couldn\'t refresh. Showing cached feed.</string>
     <string name="feed_search_empty">No matching articles.</string>
+    <string name="feed_empty_languages">No stories in your device languages yet. Pull to refresh.</string>
     <string name="feed_local_with_location">Local · %1$s</string>
     <string name="feed_local_no_location">Set your location in Settings for local news.</string>
     <string name="feed_local_open_settings">Open Settings</string>
