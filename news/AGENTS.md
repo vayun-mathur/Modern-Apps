@@ -80,7 +80,14 @@ source names, sitemap keywords, downloaded bodies (`domain/NewsSearch`).
 - Room-cached feed + extracted article bodies (offline reading), bookmarks
 - Readability-style extraction in `domain/ArticleExtractor` over a small
   tolerant HTML DOM (`domain/HtmlDom`); reader with text size, serif/sans
-  (extracted-text only — no original-page WebView or open-in-browser)
+  (extracted-text only — no original-page WebView or open-in-browser).
+  Extraction drops paywall/meter boilerplate paragraphs ("last free
+  story", subscription-required walls), falls back to all document
+  paragraphs and then to a JSON-LD `articleBody` when the winning
+  container is paragraph-poor, and `data/NewsRepository.articleBody`
+  retries AMP/`?output=1` variants for short extractions and never
+  caches or returns an empty body (it throws, so the reader shows its
+  error/retry state instead of a blank page)
 
 ## Source verification
 A source counts as verified when its sitemap/RSS fetches 200 and parses

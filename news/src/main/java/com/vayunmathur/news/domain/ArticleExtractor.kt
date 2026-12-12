@@ -61,6 +61,39 @@ object ArticleExtractor {
             "follow us",
             "advertisement",
             "click here",
+            "support our journalism",
+            "start your free trial",
+            "create a free account",
+            "sign in to continue",
+            "log in to continue",
+        )
+
+    /**
+     * Paywall / meter boilerplate that leaks into extracted bodies when
+     * a metered page renders its wall inside the article container
+     * ("This is your last free story", "You have 2 free articles
+     * left", ...). Any paragraph carrying one of these is wall text,
+     * never article prose, wherever it appears in the paragraph.
+     */
+    private val paywallPhrases =
+        listOf(
+            "last free article",
+            "last free story",
+            "free articles left",
+            "free stories left",
+            "free article remaining",
+            "articles remaining this month",
+            "subscribe to read",
+            "subscribe to continue",
+            "subscription required",
+            "subscribers only",
+            "for subscribers only",
+            "this article is for subscribers",
+            "you've reached your limit",
+            "you have reached your limit",
+            "you've reached the limit",
+            "unlock this article",
+            "continue reading with a subscription",
         )
 
     fun extract(
@@ -89,6 +122,21 @@ object ArticleExtractor {
         val blocks = mutableListOf<ArticleBlock>()
         val seen = HashSet<String>()
         if (main != null) collectBlocks(main, url, blocks, seen)
+        // Paragraph-poor winners (JS-shell / unusual markup): fall back
+        // to every paragraph in the document, then to a JSON-LD
+        // `articleBody`, so a readable page does not render as an
+        // empty reader.
+        if (blocks.count { it is ArticleBlock.Paragraph } < 2) {
+            val body = doc.first("body") ?: doc
+            collectBlocks(body, url, blocks, seen)
+        }
+        if (blocks.none { it is ArticleBlock.Paragraph }) {
+            for (paragraph in jsonLdArticleBody(html)) {
+                if (isKeepableParagraph(paragraph) && seen.add(paragraph)) {
+                    blocks += ArticleBlock.Paragraph(paragraph)
+                }
+            }
+        }
         if (hero != null && blocks.none { it is ArticleBlock.Image && it.url == hero }) {
             blocks.add(0, ArticleBlock.Image(hero))
         }
@@ -180,8 +228,62 @@ object ArticleExtractor {
     private fun isKeepableParagraph(text: String): Boolean {
         if (text.length < 40) return false
         val lower = text.lowercase()
-        if (dropPhrases.any { lower.startsWith(it) }) return false
+        if (paywallPhrases.any { lower.contains(it) }) return false
+        if (dropPhrases.any { lower.contains(it) }) return false
         return true
+    }
+
+    /**
+     * Paragraphs from a JSON-LD `articleBody` string embedded in the
+     * page (common on JS-heavy publisher pages whose rendered HTML
+     * carries no plain `<p>` body). Returns the decoded paragraphs in
+     * order; empty when the page carries no such field.
+     */
+    internal fun jsonLdArticleBody(html: String): List<String> {
+        val key = "\"articleBody\""
+        val keyIndex = html.indexOf(key)
+        if (keyIndex < 0) return emptyList()
+        var i = html.indexOf(':', keyIndex + key.length)
+        if (i < 0) return emptyList()
+        i++
+        while (i < html.length && html[i].isWhitespace()) i++
+        if (i >= html.length || html[i] != '"') return emptyList()
+        i++
+        val out = StringBuilder()
+        while (i < html.length) {
+            val c = html[i]
+            when {
+                c == '\\' && i + 1 < html.length -> {
+                    when (val esc = html[i + 1]) {
+                        'n' -> out.append('\n')
+                        't' -> out.append('\t')
+                        'r' -> out.append('\r')
+                        'u' -> {
+                            val hex = html.substring(i + 2, minOf(i + 6, html.length))
+                            val code = hex.toIntOrNull(16)
+                            if (code != null) {
+                                out.append(code.toChar())
+                                i += 4
+                            } else {
+                                out.append('u')
+                            }
+                        }
+                        else -> out.append(esc)
+                    }
+                    i += 2
+                }
+                c == '"' -> break
+                else -> {
+                    out.append(c)
+                    i++
+                }
+            }
+        }
+        return out
+            .toString()
+            .split(Regex("\\n\\s*\\n|\\n"))
+            .map { it.trim() }
+            .filter { it.length >= 40 }
     }
 
     private fun isChrome(element: HtmlElement): Boolean {

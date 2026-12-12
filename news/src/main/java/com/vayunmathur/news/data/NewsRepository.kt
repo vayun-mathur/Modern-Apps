@@ -376,13 +376,49 @@ class NewsRepository internal constructor(
         }
     }
 
-    /** Cached body if present, otherwise fetch + extract + cache. Throws on fetch failure with no cache. */
+    /**
+     * Cached body if present and non-empty, otherwise fetch + extract
+     * + cache. A page that extracts to nothing (JS shell, paywall wall
+     * with no prose, homepage URL) is retried against its AMP /
+     * `?output=1` variant before giving up, and an empty result is
+     * never cached or returned as a blank reader: it throws
+     * [IOException] so the reader shows its error + retry state.
+     * Throws on fetch failure with no usable cache.
+     */
     suspend fun articleBody(url: String): ExtractedArticle {
-        dao.body(url)?.let { return it.toExtracted(json) }
+        dao.body(url)?.let { cached ->
+            val extracted = cached.toExtracted(json)
+            if (extracted.blocks.isNotEmpty()) return extracted
+        }
         // Extraction is CPU-heavy HTML work: never on the caller's (Main) dispatcher.
-        val extracted = withContext(feedDispatcher) { ArticleExtractor.extract(fetch(url), url) }
+        var extracted = withContext(feedDispatcher) { ArticleExtractor.extract(fetch(url), url) }
+        if (extracted.bodyChars < MIN_USABLE_BODY_CHARS) {
+            for (variant in ampVariants(url)) {
+                val candidate =
+                    try {
+                        withContext(feedDispatcher) { ArticleExtractor.extract(fetch(variant), url) }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: IOException) {
+                        Log.dev(TAG, "article variant failed url=$variant", e)
+                        continue
+                    }
+                if (candidate.bodyChars > extracted.bodyChars) extracted = candidate
+                if (extracted.bodyChars >= MIN_USABLE_BODY_CHARS) break
+            }
+        }
+        if (extracted.blocks.isEmpty()) {
+            throw IOException("No readable article content at $url")
+        }
         dao.upsertBody(extracted.toCached(json))
         return extracted
+    }
+
+    /** AMP / print variants tried when the canonical page extracts poorly. */
+    private fun ampVariants(url: String): List<String> {
+        val trimmed = url.trim().trimEnd('/')
+        val output = if (trimmed.contains('?')) "$trimmed&output=1" else "$trimmed?output=1"
+        return listOf(output, "$trimmed/amp", "$trimmed?amp=1").filter { it != url }
     }
 
     /** Singleton accessor and crawl/cache sizing constants for [NewsRepository]. */
@@ -396,6 +432,9 @@ class NewsRepository internal constructor(
         private const val MAX_INDEX_CHILDREN = 3
         private const val MAX_ARTICLES_PER_SOURCE = 200
         private const val MAX_CACHED_ARTICLES = 500
+
+        /** Bodies shorter than this are retried against AMP variants. */
+        private const val MIN_USABLE_BODY_CHARS = 240
 
         /** Server-feed cache size: the published feed's full 2,500, story-capped. */
         private const val MAX_SERVER_FEED_ARTICLES = 2500
