@@ -112,6 +112,8 @@ object ServerFeedParser {
                 obj.string("story_one_liner") ?: obj.string("story_oneliner")
                     ?: obj.string("story_summary"),
             serverStoryTitle = obj.string("story_title"),
+            storyIndependentSources =
+                (obj["story_independent"] as? JsonPrimitive)?.contentOrNull?.toIntOrNull()?.takeIf { it > 0 },
         )
     }
 

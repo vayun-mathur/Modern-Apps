@@ -370,6 +370,7 @@ class NewsRepository internal constructor(
                     storyOneLiner = article.storyOneLiner,
                     storyTitle = article.serverStoryTitle,
                     topics = article.topics.joinToString(","),
+                    storyIndependent = article.storyIndependentSources,
                 )
             }
         val existingByUrl = dao.allArticles().associateBy { it.url }
@@ -496,6 +497,7 @@ internal fun CachedArticle.toFeedArticle(): FeedArticle =
         storyOneLiner = storyOneLiner,
         serverStoryTitle = storyTitle,
         topics = topics.split(",").map { it.trim() }.filter { it.isNotEmpty() },
+        storyIndependentSources = storyIndependent,
     )
 
 internal fun ExtractedArticle.toCached(json: Json): CachedBody =

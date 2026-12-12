@@ -46,6 +46,38 @@ class FeedRankingTest {
         assertEquals(listOf("old-five", "mid-two", "fresh-single"), ranked.map { it.id })
     }
 
+    @Test fun verbatimWireCopiesDoNotOutrankIndependentReporting() {
+        fun wireArticle(
+            source: String,
+            url: String,
+            published: Long,
+            independent: Int?,
+        ) = FeedArticle(url, source, "Wire story $url", published, serverStoryId = "wire", storyIndependentSources = independent)
+        val wire =
+            Story(
+                id = "wire",
+                representative = wireArticle("a", "https://e/w0", hoursAgo(0.5), 1),
+                articles =
+                    (0 until 5).map { i ->
+                        wireArticle(listOf("a", "b", "c", "d", "e")[i], "https://e/w$i", hoursAgo(0.5 + i), 1)
+                    },
+            )
+        val independent =
+            Story(
+                id = "independent",
+                representative = wireArticle("x", "https://e/i0", hoursAgo(10.0), 3),
+                articles =
+                    (0 until 3).map { i ->
+                        FeedArticle("https://e/i$i", listOf("x", "y", "z")[i], "Own reporting $i", hoursAgo(10.0 + i), serverStoryId = "ind", storyIndependentSources = 3)
+                    },
+            )
+        val ranked = FeedRanking.rankGroupedStories(listOf(wire, independent))
+        assertEquals(listOf("independent", "wire"), ranked.map { it.id })
+        // Display still shows the true outlet count; only ranking discounts copies.
+        assertEquals("5 sources", wire.sourceCountLabel)
+        assertEquals(1, wire.rankSourceCount)
+    }
+
     @Test fun recencyBreaksSourceCountTiesNewestFirst() {
         val ranked =
             FeedRanking.rankGroupedStories(

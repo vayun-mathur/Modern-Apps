@@ -47,6 +47,15 @@ data class Story(
     val sources: List<String> get() = articles.map { it.sourceId }.distinct().sorted()
     val sourceCount: Int get() = sources.size
 
+    /**
+     * Ranking weight: independent tellings when the server supplied
+     * them (`story_independent`, where verbatim wire copies count
+     * once), else the raw distinct source count. Display labels keep
+     * using [sourceCount] — this is ordering only.
+     */
+    val rankSourceCount: Int
+        get() = articles.mapNotNull { it.storyIndependentSources }.maxOrNull() ?: sourceCount
+
     /** Card/header label for [sourceCount]: "1 source" or "N sources". */
     val sourceCountLabel: String get() = if (sourceCount == 1) "1 source" else "$sourceCount sources"
     val articleCount: Int get() = articles.size

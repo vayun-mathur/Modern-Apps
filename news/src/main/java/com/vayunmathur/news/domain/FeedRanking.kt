@@ -13,7 +13,9 @@ package com.vayunmathur.news.domain
  *
  * The one feed ordering is source-count-first:
  * ```
- * 1. descending distinct source count ([Story.sourceCount])
+ * 1. descending independent source count ([Story.rankSourceCount]:
+ *    verbatim wire copies count once, so a copy-pasted wire story
+ *    does not outrank independently reported coverage)
  * 2. descending recency ([Story.latestMillis], newest first)
  * 3. descending [Story.firstSeenMillis], then [Story.id], so the
  *    order is deterministic for equal-count, equal-time stories
@@ -30,7 +32,7 @@ object FeedRanking {
     /** Order already-grouped [stories] (grouping done once, ordering/filtering many times). */
     fun rankGroupedStories(stories: List<Story>): List<Story> =
         stories.sortedWith(
-            compareByDescending<Story> { it.sourceCount }
+            compareByDescending<Story> { it.rankSourceCount }
                 .thenByDescending { it.latestMillis }
                 .thenByDescending { it.firstSeenMillis }
                 .thenBy { it.id },

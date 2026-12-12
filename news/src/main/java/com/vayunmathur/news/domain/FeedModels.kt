@@ -35,6 +35,13 @@ data class FeedArticle(
     /** Server canonical story headline (`story_title`), if it differs. */
     val serverStoryTitle: String? = null,
     /**
+     * Independent tellings in this article's story (`story_independent`):
+     * verbatim copies of one telling count once, so ranking by this
+     * does not reward wire copy-paste. Null when the server did not
+     * supply it (ranking falls back to the raw source count).
+     */
+    val storyIndependentSources: Int? = null,
+    /**
      * Server headline-classified topics (`topics` in news.json:
      * `science` / `technology`). Lets a generalist source's science
      * or tech story file under Science/Technology, which source-tag

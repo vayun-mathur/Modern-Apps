@@ -33,6 +33,8 @@ data class CachedArticle(
     val storyTitle: String? = null,
     /** Server headline topics, comma-joined (`science,technology`); empty when none. */
     val topics: String = "",
+    /** Independent tellings in the story (verbatim copies count once); null when unsupplied. */
+    val storyIndependent: Int? = null,
 )
 
 /** Cached extracted body (blocks as JSON), so read articles open offline. */
@@ -111,7 +113,7 @@ interface NewsDao {
 }
 
 /** Encrypted Room database holding the news feed stub and extracted body cache. */
-@Database(entities = [CachedArticle::class, CachedBody::class], version = 3, exportSchema = true)
+@Database(entities = [CachedArticle::class, CachedBody::class], version = 4, exportSchema = true)
 abstract class NewsDatabase : RoomDatabase() {
     abstract fun newsDao(): NewsDao
 
@@ -128,6 +130,10 @@ abstract class NewsDatabase : RoomDatabase() {
                 // v3: server headline topics for Science/Technology filing.
                 Migration(2, 3) {
                     it.execSQL("ALTER TABLE `CachedArticle` ADD COLUMN `topics` TEXT NOT NULL DEFAULT ''")
+                },
+                // v4: independent-tellings count for story ranking.
+                Migration(3, 4) {
+                    it.execSQL("ALTER TABLE `CachedArticle` ADD COLUMN `storyIndependent` INTEGER")
                 },
             )
     }

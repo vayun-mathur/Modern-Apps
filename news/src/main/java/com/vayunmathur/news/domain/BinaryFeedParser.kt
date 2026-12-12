@@ -27,7 +27,8 @@ object BinaryFeedParser {
             val reader = Reader(bytes)
             val magic = reader.bytes(4)
             if (magic.decodeToString() != "MAN2") return null
-            if (reader.u8() != 1) return null
+            val version = reader.u8()
+            if (version !in 1..2) return null
             val generatedAt = reader.zigzag()
             val sources = reader.strings()
             val languages = reader.strings()
@@ -58,6 +59,8 @@ object BinaryFeedParser {
                     if (topicsMask and 1 != 0) add("science")
                     if (topicsMask and 2 != 0) add("technology")
                 }
+                // Version 2 tail: independent-tellings count (0 = absent).
+                val independent = if (version >= 2) reader.varint().toInt().takeIf { it > 0 } else null
                 if (!SitemapParser.isHttpUrl(url) || title.isBlank()) return@repeat
                 val source = ServerFeedParser.resolveSource(sourceRaw)
                 articles +=
@@ -73,6 +76,7 @@ object BinaryFeedParser {
                         storyOneLiner = oneLiner,
                         serverStoryTitle = storyTitle,
                         topics = topics,
+                        storyIndependentSources = independent,
                     )
             }
             Parsed(generatedAt, articles)
