@@ -12,6 +12,7 @@ import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.screentime.R
 import com.vayunmathur.screentime.data.AppTimer
+import com.vayunmathur.screentime.data.LaunchableAppsCache
 import com.vayunmathur.screentime.data.PausedApps
 import com.vayunmathur.screentime.data.ScreenTimeRules
 import com.vayunmathur.screentime.data.WindDownSchedule
@@ -33,6 +34,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
+import java.util.Locale
 
 private const val TAG = "ScreenTimeViewModel"
 
@@ -88,10 +90,15 @@ data class AppDetailsUiState(
 )
 
 /** ViewModel backing the screen-time dashboard and app-details state. */
-class ScreenTimeViewModel(
+class ScreenTimeViewModel internal constructor(
     app: Application,
-    private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
+    private val savedStateHandle: SavedStateHandle,
+    private val launchableAppsLoader: (suspend () -> List<Pair<String, String>>)?,
 ) : AndroidViewModel(app) {
+    constructor(app: Application) : this(app, SavedStateHandle(), null)
+
+    constructor(app: Application, savedStateHandle: SavedStateHandle) : this(app, savedStateHandle, null)
+
     private val rules = ScreenTimeRules.get(app)
     private val history = UsageHistory(app)
     private val installed = MutableStateFlow<List<Pair<String, String>>>(emptyList())
@@ -210,9 +217,29 @@ class ScreenTimeViewModel(
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), AppDetailsUiState())
 
     init {
-        viewModelScope.launch {
-            installed.value = loadLaunchableApps()
-            installedLoaded.value = true
+        viewModelScope.launch(Dispatchers.IO) {
+            val appContext = getApplication<Application>()
+            val cached = LaunchableAppsCache.read(appContext)
+            val cachedList = cached?.apps?.map { it.packageName to it.label }
+            if (cachedList != null) {
+                installed.value = cachedList
+                installedLoaded.value = true
+            }
+            val fresh = launchableAppsLoader?.invoke() ?: loadLaunchableApps()
+            val localeTag = Locale.getDefault().toLanguageTag()
+            val seq = LaunchableAppsCache.currentChangedPackagesSeq(appContext.packageManager)
+            if (
+                cached == null ||
+                fresh != cachedList ||
+                cached.localeTag != localeTag ||
+                cached.changedPackagesSeq != seq
+            ) {
+                installed.value = fresh
+                installedLoaded.value = true
+                LaunchableAppsCache.write(appContext, fresh, localeTag, seq)
+            } else if (!installedLoaded.value) {
+                installedLoaded.value = true
+            }
         }
         refresh()
     }
