@@ -61,9 +61,13 @@ class TodoViewModel(
     private val repository: TodoRepository,
     val settings: TodoSettings,
     private val savedState: SavedStateHandle,
+    private val runMaintenance: suspend () -> Unit = { repository.maintain() },
 ) : AndroidViewModel(application) {
 
     private val io = repository.io
+
+    private val hasRestoredSort: Boolean = savedState.contains(KEY_SORT)
+    private var sortExplicitlySet: Boolean = false
 
     val searchQuery: StateFlow<String> = savedState.getStateFlow(KEY_QUERY, "")
     val sort: StateFlow<SortMode> = savedState.getStateFlow(KEY_SORT, SortMode.MANUAL.name)
@@ -81,31 +85,31 @@ class TodoViewModel(
     private val _hasLoadedTodos = MutableStateFlow(false)
     private val _hasLoadedLists = MutableStateFlow(false)
     private val _hasLoadedHabitLogs = MutableStateFlow(false)
+    private val _hasLoadedSettings = MutableStateFlow(false)
 
     /** Flips true once the todos DAO emits at least once; the list starts empty. */
     val hasLoadedTodos: StateFlow<Boolean> = _hasLoadedTodos.asStateFlow()
 
-    /** The user's configured default view, or null until DataStore emits its first value. */
-    val defaultView: StateFlow<TodoView?> = settings.defaultView
-        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    private val _defaultView = MutableStateFlow<TodoView?>(null)
 
-    private val showCompletedState: StateFlow<Boolean?> = settings.showCompleted
-        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    /** The user's configured default view, or null until DataStore emits its first value. */
+    val defaultView: StateFlow<TodoView?> = _defaultView.asStateFlow()
+
+    private val _showCompleted = MutableStateFlow<Boolean?>(null)
 
     /**
-     * Flips true once the initial Room queries (todos, lists, habit logs) and startup
-     * settings (default view, showCompleted) have all emitted at least once — even when
-     * the database is empty.
+     * Flips true once the initial Room queries (todos, lists, habit logs) and the batched
+     * startup settings snapshot (default view, default sort, showCompleted) have all loaded
+     * — even when the database is empty.
      */
     val hasLoaded: StateFlow<Boolean> =
         combine(
             _hasLoadedTodos,
             _hasLoadedLists,
             _hasLoadedHabitLogs,
-            defaultView,
-            showCompletedState,
-        ) { todosLoaded, listsLoaded, logsLoaded, initialView, showDone ->
-            todosLoaded && listsLoaded && logsLoaded && initialView != null && showDone != null
+            _hasLoadedSettings,
+        ) { todosLoaded, listsLoaded, logsLoaded, settingsLoaded ->
+            todosLoaded && listsLoaded && logsLoaded && settingsLoaded
         }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     val todos: StateFlow<List<Todo>> = repository.todos
@@ -138,10 +142,16 @@ class TodoViewModel(
             query = searchQuery.value,
             sort = sort.value,
             now = System.currentTimeMillis(),
-            showDone = showCompletedState.value ?: true,
+            showDone = _showCompleted.value ?: true,
             logs = habitLogs.value,
         )
-        return combine(todos, lists, params, settings.showCompleted, habitLogs) { todos, lists, p, showDone, logs ->
+        return combine(
+            todos,
+            lists,
+            params,
+            _showCompleted.map { it ?: true },
+            habitLogs,
+        ) { todos, lists, p, showDone, logs ->
             buildListModel(view, todos, lists, p.query, p.sort, p.now, showDone, logs)
         }.stateIn(
             viewModelScope,
@@ -159,9 +169,20 @@ class TodoViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
 
     init {
-        viewModelScope.launch(io) { repository.maintain() }
         viewModelScope.launch {
-            if (!savedState.contains(KEY_SORT)) savedState[KEY_SORT] = settings.defaultSort.first().name
+            val startup = withContext(io) { settings.startupSnapshot() }
+            if (!hasRestoredSort && !sortExplicitlySet) {
+                savedState[KEY_SORT] = startup.defaultSort.name
+            }
+            _defaultView.value = startup.defaultView
+            _showCompleted.value = startup.showCompleted
+            _hasLoadedSettings.value = true
+            launch { settings.defaultView.collect { _defaultView.value = it } }
+            launch { settings.showCompleted.collect { _showCompleted.value = it } }
+        }
+        viewModelScope.launch(io) {
+            hasLoaded.first { it }
+            runMaintenance()
         }
     }
 
@@ -275,6 +296,7 @@ class TodoViewModel(
     }
 
     fun setSort(sort: SortMode) {
+        sortExplicitlySet = true
         savedState[KEY_SORT] = sort.name
     }
 
