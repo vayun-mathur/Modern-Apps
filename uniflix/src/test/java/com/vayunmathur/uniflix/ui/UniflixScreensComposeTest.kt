@@ -90,6 +90,21 @@ class UniflixScreensComposeTest {
         composeRule.onNodeWithText("Movies").assertIsDisplayed()
     }
 
+    @Test fun mediaGridLoadingWithCachedItemsDisplaysPosters() {
+        composeRule.setContent {
+            DynamicTheme {
+                MediaGridScreen(
+                    title = "Movies",
+                    loading = true,
+                    items = listOf(item(1, "Cached Film")),
+                    onBack = {},
+                    onOpenDetail = {},
+                )
+            }
+        }
+        composeRule.onNodeWithText("Cached Film").assertIsDisplayed()
+    }
+
     @Test fun mediaGridEmptyShowsPlaceholder() {
         composeRule.setContent {
             DynamicTheme {

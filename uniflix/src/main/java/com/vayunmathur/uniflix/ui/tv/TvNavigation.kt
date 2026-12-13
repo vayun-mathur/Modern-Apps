@@ -33,8 +33,8 @@ import com.vayunmathur.uniflix.platform.ListsViewModel
  * The TV navigation host: [rememberLoadingNavBackStack] + [MainNavigation] over [TvRoute].
  *
  * Starts on [TvRoute.Loading] (keeping the rail visible with the target tab selected
- * and `TvAppFrame(isRefreshing = true)`) until initial local Room and DataStore state
- * have emitted, then resolves in place to [tvRouteForTab].
+ * and `TvAppFrame(isRefreshing = true)`) until Home's local state (continue-watching,
+ * watchlist, and cached TMDB rows) has settled, then resolves in place to [tvRouteForTab].
  *
  * The six rail tabs are sibling [TvRoute]s hosted by the route-backed
  * [TvAppFrame]; selecting one resets the stack to that tab (SiblingPage
