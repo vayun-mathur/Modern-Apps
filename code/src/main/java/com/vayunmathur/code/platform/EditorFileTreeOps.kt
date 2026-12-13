@@ -28,6 +28,8 @@ private const val TREE_OPS_TAG = "EditorFileTreeOps"
 
 /** Opens [dir] as the project root and loads its top level, persisting it for relaunch. */
 fun EditorViewModel.openFolder(dir: File) {
+    folderRestoreJob?.cancel()
+    folderRestoreJob = null
     viewModelScope.launch {
         try {
             loadFolder(dir)
@@ -48,6 +50,8 @@ fun EditorViewModel.openFolder(dir: File) {
 }
 
 fun EditorViewModel.closeFolder() {
+    folderRestoreJob?.cancel()
+    folderRestoreJob = null
     rootDir = null
     rootName = null
     nodes.clear()

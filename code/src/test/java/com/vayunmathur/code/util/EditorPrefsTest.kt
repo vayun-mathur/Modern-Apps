@@ -1,28 +1,34 @@
 package com.vayunmathur.code.util
 
 import androidx.test.core.app.ApplicationProvider
+import com.vayunmathur.code.data.EditorPrefs
+import com.vayunmathur.code.data.FakeTokenSealer
+import com.vayunmathur.code.data.readInitialSnapshot
+import com.vayunmathur.code.domain.UserSnippet
+import com.vayunmathur.code.domain.syntax.EditorThemes
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import com.vayunmathur.code.data.EditorPrefs
-import com.vayunmathur.code.domain.UserSnippet
-import com.vayunmathur.code.platform.setGitAuthorEmail
-import com.vayunmathur.code.platform.setGitAuthorName
-import com.vayunmathur.code.platform.setGitToken
-import com.vayunmathur.code.platform.setGitUsername
 
 /** Robolectric tests for [EditorPrefs] DataStore round-trips (defaults, setters, clears). */
 @RunWith(RobolectricTestRunner::class)
 class EditorPrefsTest {
+    @AfterTest
+    fun resetTestSeams() {
+        EditorPrefs.onDataReadForTest = null
+        EditorPrefs.sealerForTest = null
+    }
 
     private fun prefs(): EditorPrefs {
         // Robolectric has no AndroidKeyStore; seal with the fake (contract-identical) sealer.
-        EditorPrefs.sealerForTest = com.vayunmathur.code.data.FakeTokenSealer()
+        EditorPrefs.sealerForTest = FakeTokenSealer()
         return EditorPrefs(ApplicationProvider.getApplicationContext())
     }
 
@@ -168,7 +174,118 @@ class EditorPrefsTest {
         p.setThemeMode("invalid-mode")
         assertEquals(EditorPrefs.THEME_SYSTEM, p.themeMode.first())
         p.setEditorTheme("unknown-theme")
-        assertEquals(com.vayunmathur.code.domain.syntax.EditorThemes.DEFAULT, p.editorTheme.first())
+        assertEquals(EditorThemes.DEFAULT, p.editorTheme.first())
         p.resetAll()
     }
+
+    @Test
+    fun readInitialSnapshotReadsAllKeysInSinglePass() =
+        runTest {
+            val p = prefs()
+            val snippet = UserSnippet("log", "println($0)", "kotlin")
+            populateAllPrefs(p, snippet)
+
+            val reads = AtomicInteger(0)
+            EditorPrefs.onDataReadForTest = { reads.incrementAndGet() }
+            val snapshot =
+                try {
+                    p.readInitialSnapshot()
+                } finally {
+                    EditorPrefs.onDataReadForTest = null
+                }
+
+            assertEquals(1, reads.get(), "readInitialSnapshot must collect DataStore once")
+            assertEquals("/workspace", snapshot.folderPath)
+            assertEquals(true, snapshot.softWrap)
+            assertEquals(18, snapshot.fontSize)
+            assertEquals(2, snapshot.tabWidth)
+            assertEquals(EditorPrefs.THEME_DARK, snapshot.themeMode)
+            assertEquals(false, snapshot.autoIndent)
+            assertEquals(false, snapshot.autoCloseBrackets)
+            assertEquals(true, snapshot.autoSave)
+            assertEquals(true, snapshot.trimTrailingOnSave)
+            assertEquals(true, snapshot.finalNewlineOnSave)
+            assertEquals("monokai", snapshot.editorTheme)
+            assertEquals(true, snapshot.experimentalEditor)
+            assertEquals(true, snapshot.showWhitespace)
+            assertEquals(true, snapshot.showIndentGuides)
+            assertEquals(true, snapshot.showMinimap)
+            assertEquals("octocat", snapshot.gitUsername)
+            assertEquals("tok_secret", snapshot.gitToken)
+            assertEquals("Octo Cat", snapshot.gitAuthorName)
+            assertEquals("octo@example.com", snapshot.gitAuthorEmail)
+            assertEquals(listOf("/workspace/a.kt", "/workspace/b.kt"), snapshot.recentFiles)
+            assertEquals(listOf(snippet), snapshot.userSnippets)
+            assertEquals(mapOf("/workspace/a.kt" to listOf(3, 9)), snapshot.foldState)
+            assertEquals(listOf("/workspace/a.kt", "/workspace/b.kt"), snapshot.sessionPaths)
+            assertEquals("/workspace/b.kt", snapshot.sessionCurrent)
+
+            clearAllPrefs(p)
+        }
+
+    private suspend fun populateAllPrefs(
+        p: EditorPrefs,
+        snippet: UserSnippet,
+    ) {
+        p.setFolderPath("/workspace")
+        p.setSoftWrap(true)
+        p.setFontSize(18)
+        p.setTabWidth(2)
+        p.setThemeMode(EditorPrefs.THEME_DARK)
+        p.setAutoIndent(false)
+        p.setAutoCloseBrackets(false)
+        p.setAutoSave(true)
+        p.setTrimTrailingOnSave(true)
+        p.setFinalNewlineOnSave(true)
+        p.setEditorTheme("monokai")
+        p.setExperimentalEditor(true)
+        p.setShowWhitespace(true)
+        p.setShowIndentGuides(true)
+        p.setShowMinimap(true)
+        p.setGitUsername("octocat")
+        p.setGitToken("tok_secret")
+        p.setGitAuthorName("Octo Cat")
+        p.setGitAuthorEmail("octo@example.com")
+        p.setRecentFiles(listOf("/workspace/a.kt", "/workspace/b.kt"))
+        p.setUserSnippets(listOf(snippet))
+        p.setFoldState(mapOf("/workspace/a.kt" to listOf(3, 9)))
+        p.setSession(listOf("/workspace/a.kt", "/workspace/b.kt"), "/workspace/b.kt")
+    }
+
+    private suspend fun clearAllPrefs(p: EditorPrefs) {
+        p.resetAll()
+        p.clearFolderPath()
+        p.setSession(emptyList(), null)
+        p.setRecentFiles(emptyList())
+        p.setUserSnippets(emptyList())
+        p.setFoldState(emptyMap())
+        p.setGitUsername("")
+        p.setGitToken("")
+        p.setGitAuthorName("")
+        p.setGitAuthorEmail("")
+    }
+
+    @Test
+    fun readInitialSnapshotRecoversOutOfRangeValuesInSinglePass() =
+        runTest {
+            val p = prefs()
+            p.setTabWidth(99)
+            p.setThemeMode("invalid")
+            p.setEditorTheme("missing-theme")
+
+            val reads = AtomicInteger(0)
+            EditorPrefs.onDataReadForTest = { reads.incrementAndGet() }
+            val snapshot =
+                try {
+                    p.readInitialSnapshot()
+                } finally {
+                    EditorPrefs.onDataReadForTest = null
+                }
+
+            assertEquals(1, reads.get())
+            assertEquals(EditorPrefs.DEFAULT_TAB_WIDTH, snapshot.tabWidth)
+            assertEquals(EditorPrefs.THEME_SYSTEM, snapshot.themeMode)
+            assertEquals(EditorThemes.DEFAULT, snapshot.editorTheme)
+            p.resetAll()
+        }
 }

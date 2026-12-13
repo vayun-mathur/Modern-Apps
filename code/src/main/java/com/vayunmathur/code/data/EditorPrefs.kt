@@ -20,6 +20,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import java.io.IOException
 
@@ -53,33 +54,40 @@ class EditorPrefs(
 
     private val activeSealer: TokenSealer get() = sealerForTest ?: defaultSealer
 
-    private val safeData: Flow<Preferences> =
-        appContext.editorDataStore.data.catch { error ->
-            if (error is IOException) {
-                Log.error(PREFS_TAG, "Failed reading preferences; falling back to defaults", error)
-                emit(emptyPreferences())
-            } else {
-                throw error
+    internal val safeData: Flow<Preferences> =
+        appContext.editorDataStore.data
+            .onStart { onDataReadForTest?.invoke() }
+            .catch { error ->
+                if (error is IOException) {
+                    Log.error(PREFS_TAG, "Failed reading preferences; falling back to defaults", error)
+                    emit(emptyPreferences())
+                } else {
+                    throw error
+                }
+            }
+
+    internal val decodeGitToken: (String) -> String = { raw ->
+        when {
+            raw.isEmpty() -> ""
+            activeSealer.isSealed(raw) -> activeSealer.unseal(raw) ?: ""
+            else -> {
+                migrateLegacyGitToken(
+                    scope = migrationScope,
+                    store = appContext.editorDataStore,
+                    sealer = activeSealer,
+                    key = GIT_TOKEN_KEY,
+                    legacyRaw = raw,
+                )
+                raw
             }
         }
+    }
 
     val folderPath: Flow<String?> = safeData.map { it[FOLDER_PATH_KEY] }
     val softWrap: Flow<Boolean> = safeData.map { it[SOFT_WRAP_KEY] ?: false }
-    val fontSize: Flow<Int> =
-        safeData.map { prefs ->
-            val raw = prefs[FONT_SIZE_KEY] ?: DEFAULT_FONT_SIZE
-            if (raw in MIN_FONT_SIZE..MAX_FONT_SIZE) raw else DEFAULT_FONT_SIZE
-        }
-    val tabWidth: Flow<Int> =
-        safeData.map { prefs ->
-            val raw = prefs[TAB_WIDTH_KEY] ?: DEFAULT_TAB_WIDTH
-            if (raw in VALID_TAB_WIDTHS) raw else DEFAULT_TAB_WIDTH
-        }
-    val themeMode: Flow<String> =
-        safeData.map { prefs ->
-            val raw = prefs[THEME_MODE_KEY] ?: THEME_SYSTEM
-            if (raw in VALID_THEME_MODES) raw else THEME_SYSTEM
-        }
+    val fontSize: Flow<Int> = safeData.map { decodeFontSize(it[FONT_SIZE_KEY]) }
+    val tabWidth: Flow<Int> = safeData.map { decodeTabWidth(it[TAB_WIDTH_KEY]) }
+    val themeMode: Flow<String> = safeData.map { decodeThemeMode(it[THEME_MODE_KEY]) }
     val autoIndent: Flow<Boolean> = safeData.map { it[AUTO_INDENT_KEY] ?: true }
     val autoCloseBrackets: Flow<Boolean> = safeData.map { it[AUTO_CLOSE_KEY] ?: true }
     val autoSave: Flow<Boolean> = safeData.map { it[AUTO_SAVE_KEY] ?: false }
@@ -89,26 +97,16 @@ class EditorPrefs(
     val showWhitespace: Flow<Boolean> = safeData.map { it[SHOW_WHITESPACE_KEY] ?: false }
     val showIndentGuides: Flow<Boolean> = safeData.map { it[SHOW_INDENT_GUIDES_KEY] ?: false }
     val showMinimap: Flow<Boolean> = safeData.map { it[SHOW_MINIMAP_KEY] ?: false }
-    val editorTheme: Flow<String> =
-        safeData.map { prefs ->
-            val raw = prefs[EDITOR_THEME_KEY] ?: EditorThemes.DEFAULT
-            if (raw in VALID_EDITOR_THEMES) raw else EditorThemes.DEFAULT
-        }
+    val editorTheme: Flow<String> = safeData.map { decodeEditorTheme(it[EDITOR_THEME_KEY]) }
 
     /** Open tab file paths, in order, for session restore. */
-    val sessionPaths: Flow<List<String>> =
-        safeData.map { prefs ->
-            prefs[SESSION_PATHS_KEY]?.split("\n")?.filter { it.isNotEmpty() } ?: emptyList()
-        }
+    val sessionPaths: Flow<List<String>> = safeData.map { decodePathList(it[SESSION_PATHS_KEY]) }
 
     /** File path of the tab that was in the foreground, for session restore. */
     val sessionCurrent: Flow<String?> = safeData.map { it[SESSION_CURRENT_KEY] }
 
     /** Most-recently-opened file paths, newest first, for quick-open. */
-    val recentFiles: Flow<List<String>> =
-        safeData.map { prefs ->
-            prefs[RECENT_FILES_KEY]?.split("\n")?.filter { it.isNotEmpty() } ?: emptyList()
-        }
+    val recentFiles: Flow<List<String>> = safeData.map { decodePathList(it[RECENT_FILES_KEY]) }
 
     /** User-defined snippets, stored as a JSON array. */
     val userSnippets: Flow<List<UserSnippet>> =
@@ -125,24 +123,7 @@ class EditorPrefs(
     // tokens are used once and rewritten sealed on first read. Username and
     // author identity are not secrets and stay plain.
     val gitUsername: Flow<String> = safeData.map { it[GIT_USERNAME_KEY] ?: "" }
-    val gitToken: Flow<String> =
-        safeData.map { prefs ->
-            val raw = prefs[GIT_TOKEN_KEY] ?: ""
-            when {
-                raw.isEmpty() -> ""
-                activeSealer.isSealed(raw) -> activeSealer.unseal(raw) ?: ""
-                else -> {
-                    migrateLegacyGitToken(
-                        scope = migrationScope,
-                        store = appContext.editorDataStore,
-                        sealer = activeSealer,
-                        key = GIT_TOKEN_KEY,
-                        legacyRaw = raw,
-                    )
-                    raw
-                }
-            }
-        }
+    val gitToken: Flow<String> = safeData.map { decodeGitToken(it[GIT_TOKEN_KEY] ?: "") }
     val gitAuthorName: Flow<String> = safeData.map { it[GIT_AUTHOR_NAME_KEY] ?: "" }
     val gitAuthorEmail: Flow<String> = safeData.map { it[GIT_AUTHOR_EMAIL_KEY] ?: "" }
 
@@ -325,6 +306,9 @@ class EditorPrefs(
         /** Test seam: Robolectric has no AndroidKeyStore; tests install a fake sealer here. */
         internal var sealerForTest: TokenSealer? = null
 
+        /** Test seam: invoked each time the underlying DataStore data flow starts a collection. */
+        internal var onDataReadForTest: (() -> Unit)? = null
+
         const val MIN_FONT_SIZE = 10
         const val MAX_FONT_SIZE = 24
         const val DEFAULT_FONT_SIZE = 14
@@ -333,34 +317,34 @@ class EditorPrefs(
         const val THEME_LIGHT = "light"
         const val THEME_DARK = "dark"
 
-        private val VALID_TAB_WIDTHS = setOf(2, 4, 8)
-        private val VALID_THEME_MODES = setOf(THEME_SYSTEM, THEME_LIGHT, THEME_DARK)
-        private val VALID_EDITOR_THEMES = EditorThemes.ALL.map { it.first }.toSet()
+        internal val VALID_TAB_WIDTHS = setOf(2, 4, 8)
+        internal val VALID_THEME_MODES = setOf(THEME_SYSTEM, THEME_LIGHT, THEME_DARK)
+        internal val VALID_EDITOR_THEMES = EditorThemes.ALL.map { it.first }.toSet()
 
-        private val FOLDER_PATH_KEY = stringPreferencesKey("folder_path")
-        private val SOFT_WRAP_KEY = booleanPreferencesKey("soft_wrap")
-        private val FONT_SIZE_KEY = intPreferencesKey("font_size")
-        private val TAB_WIDTH_KEY = intPreferencesKey("tab_width")
-        private val THEME_MODE_KEY = stringPreferencesKey("theme_mode")
-        private val AUTO_INDENT_KEY = booleanPreferencesKey("auto_indent")
-        private val AUTO_CLOSE_KEY = booleanPreferencesKey("auto_close_brackets")
-        private val AUTO_SAVE_KEY = booleanPreferencesKey("auto_save")
-        private val TRIM_TRAILING_KEY = booleanPreferencesKey("trim_trailing_on_save")
-        private val FINAL_NEWLINE_KEY = booleanPreferencesKey("final_newline_on_save")
-        private val EXPERIMENTAL_EDITOR_KEY = booleanPreferencesKey("experimental_editor")
-        private val SHOW_WHITESPACE_KEY = booleanPreferencesKey("show_whitespace")
-        private val SHOW_INDENT_GUIDES_KEY = booleanPreferencesKey("show_indent_guides")
-        private val SHOW_MINIMAP_KEY = booleanPreferencesKey("show_minimap")
-        private val EDITOR_THEME_KEY = stringPreferencesKey("editor_theme")
-        private val SESSION_PATHS_KEY = stringPreferencesKey("session_paths")
-        private val SESSION_CURRENT_KEY = stringPreferencesKey("session_current")
-        private val RECENT_FILES_KEY = stringPreferencesKey("recent_files")
-        private val USER_SNIPPETS_KEY = stringPreferencesKey("user_snippets")
-        private val FOLD_STATE_KEY = stringPreferencesKey("fold_state")
-        private val GIT_USERNAME_KEY = stringPreferencesKey("git_username")
-        private val GIT_TOKEN_KEY = stringPreferencesKey("git_token")
-        private val GIT_AUTHOR_NAME_KEY = stringPreferencesKey("git_author_name")
-        private val GIT_AUTHOR_EMAIL_KEY = stringPreferencesKey("git_author_email")
+        internal val FOLDER_PATH_KEY = stringPreferencesKey("folder_path")
+        internal val SOFT_WRAP_KEY = booleanPreferencesKey("soft_wrap")
+        internal val FONT_SIZE_KEY = intPreferencesKey("font_size")
+        internal val TAB_WIDTH_KEY = intPreferencesKey("tab_width")
+        internal val THEME_MODE_KEY = stringPreferencesKey("theme_mode")
+        internal val AUTO_INDENT_KEY = booleanPreferencesKey("auto_indent")
+        internal val AUTO_CLOSE_KEY = booleanPreferencesKey("auto_close_brackets")
+        internal val AUTO_SAVE_KEY = booleanPreferencesKey("auto_save")
+        internal val TRIM_TRAILING_KEY = booleanPreferencesKey("trim_trailing_on_save")
+        internal val FINAL_NEWLINE_KEY = booleanPreferencesKey("final_newline_on_save")
+        internal val EXPERIMENTAL_EDITOR_KEY = booleanPreferencesKey("experimental_editor")
+        internal val SHOW_WHITESPACE_KEY = booleanPreferencesKey("show_whitespace")
+        internal val SHOW_INDENT_GUIDES_KEY = booleanPreferencesKey("show_indent_guides")
+        internal val SHOW_MINIMAP_KEY = booleanPreferencesKey("show_minimap")
+        internal val EDITOR_THEME_KEY = stringPreferencesKey("editor_theme")
+        internal val SESSION_PATHS_KEY = stringPreferencesKey("session_paths")
+        internal val SESSION_CURRENT_KEY = stringPreferencesKey("session_current")
+        internal val RECENT_FILES_KEY = stringPreferencesKey("recent_files")
+        internal val USER_SNIPPETS_KEY = stringPreferencesKey("user_snippets")
+        internal val FOLD_STATE_KEY = stringPreferencesKey("fold_state")
+        internal val GIT_USERNAME_KEY = stringPreferencesKey("git_username")
+        internal val GIT_TOKEN_KEY = stringPreferencesKey("git_token")
+        internal val GIT_AUTHOR_NAME_KEY = stringPreferencesKey("git_author_name")
+        internal val GIT_AUTHOR_EMAIL_KEY = stringPreferencesKey("git_author_email")
     }
 }
 
