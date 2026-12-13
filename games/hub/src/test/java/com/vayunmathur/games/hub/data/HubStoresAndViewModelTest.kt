@@ -124,7 +124,7 @@ class HubStoresAndViewModelTest {
     fun profileSeedingAndViewModelProfileEdits() {
         await("initial load complete") { vm.hasLoaded.value }
         assertTrue(vm.hasLoaded.value)
-        await("profile seeded") { runBlocking { repo.profile.getProfile() } != null }
+        await("profile seeded") { runBlocking { repo.profile.getProfile() } != null && vm.profileFlow.value != null }
         assertEquals("Player", vm.profileFlow.value?.displayName)
         vm.updateDisplayName("Ada")
         await("name updated") { runBlocking { repo.profile.getProfile() }?.displayName == "Ada" }
@@ -141,7 +141,13 @@ class HubStoresAndViewModelTest {
             repo.achievements.upsertProgress(AchievementProgressEntity("chess", "big", progress = 1, isUnlocked = true, unlockedAt = 1))
             repo.games.upsertGame(HubGameEntity("chess2", "com.chess", "Chess 2"))
         }
-        await("xp in vm") { vm.totalXpFlow.value >= 150 }
+        await("xp and games in vm") {
+            vm.totalXpFlow.value >= 150 &&
+                vm.levelFlow.value == 2 &&
+                vm.titleFlow.value == "Novice" &&
+                vm.unlockedAchievementsFlow.value.any { it.achievementId == "big" } &&
+                vm.gamesFlow.value.any { it.gameId == "chess2" }
+        }
         assertEquals(2, vm.levelFlow.value)
         assertTrue(vm.xpProgressFlow.value in 0f..1f)
         assertEquals("Novice", vm.titleFlow.value)

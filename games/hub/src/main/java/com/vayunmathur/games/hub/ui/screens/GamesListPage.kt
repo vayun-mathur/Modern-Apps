@@ -38,7 +38,16 @@ fun GamesListPage(
     }
     val installedGameIds =
         rememberInstalledGameIds(candidates)
-            ?: initialInstalledGameIds?.intersect(candidates.keys)
+            ?: initialInstalledGameIds?.let { initial ->
+                candidates.keys.filterTo(mutableSetOf()) { gameId ->
+                    val known = KnownGames.find(gameId)
+                    if (known != null && known.packageName == candidates[gameId]) {
+                        gameId in initial
+                    } else {
+                        gameId in packagesByGameId
+                    }
+                }
+            }
             ?: packagesByGameId.keys
     val openGame = rememberGameOpener()
 

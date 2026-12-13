@@ -54,7 +54,7 @@ class MainActivity : MaActivity() {
 /** Contract for main route. */
 @Serializable
 sealed interface MainRoute : NavKey {
-    /** Startup loading hold while initial Room and installed-games data loads. */
+    /** Startup loading hold while initial Dashboard Room data loads. */
     @Serializable data object Loading : MainRoute
     /** Hub dashboard route. */
     @Serializable data object Dashboard : MainRoute
@@ -91,7 +91,7 @@ fun HubNavigation(
     collectInitialHubFlows(viewModel)
     // Dashboard is the start tab (the pager's page 0), so a fresh or
     // deep-linked launch with no tab named lands where it always did once
-    // initial Room and installed-games data finishes loading.
+    // initial Dashboard Room data finishes loading.
     val backStack = rememberLoadingNavBackStack<MainRoute>(
         loading = MainRoute.Loading,
         ready = hasLoaded,
@@ -116,16 +116,17 @@ fun HubNavigation(
 
 @Composable
 private fun collectInitialHubFlows(viewModel: GameHubViewModel) {
-    // Keep initial Room flows subscribed while on MainRoute.Loading so every
-    // snapshot emits and populates the ViewModel before resolving to Dashboard.
+    // Keep the primary Dashboard Room flows (and their in-memory derived
+    // summaries) subscribed while on MainRoute.Loading so every snapshot emits
+    // and populates the ViewModel before resolving to Dashboard.
     viewModel.gamesFlow.collectAsStateWithLifecycle()
+    viewModel.sessionsFlow.collectAsStateWithLifecycle()
+    viewModel.allAchievementsFlow.collectAsStateWithLifecycle()
+    viewModel.recentActivityFlow.collectAsStateWithLifecycle()
     viewModel.statsFlow.collectAsStateWithLifecycle()
     viewModel.totalXpFlow.collectAsStateWithLifecycle()
-    viewModel.allAchievementsFlow.collectAsStateWithLifecycle()
-    viewModel.unlockedAchievementsFlow.collectAsStateWithLifecycle()
-    viewModel.sessionsFlow.collectAsStateWithLifecycle()
-    viewModel.dailyStreaksFlow.collectAsStateWithLifecycle()
-    viewModel.recentActivityFlow.collectAsStateWithLifecycle()
+    viewModel.levelFlow.collectAsStateWithLifecycle()
+    viewModel.titleFlow.collectAsStateWithLifecycle()
 }
 
 @Composable
