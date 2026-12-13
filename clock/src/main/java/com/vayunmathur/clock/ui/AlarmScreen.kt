@@ -43,8 +43,10 @@ fun AlarmScreen(
     state: AlarmUiState,
     actions: AlarmActions,
     initialExpandedAlarmId: Long? = null,
+    isLoading: Boolean = false,
 ) {
     val alarms = state.alarms
+    val showLoading = isLoading && alarms.isEmpty()
     val expanded = isExpandedWidth()
     val settingsLabel = stringResource(R.string.alarm_settings)
     val setAlarmLabel = stringResource(R.string.set_an_alarm)
@@ -67,14 +69,18 @@ fun AlarmScreen(
         },
         horizontalPadding = 16.dp,
         verticalArrangement = Arrangement.spacedBy(12.dp),
+        isRefreshing = showLoading,
+        refreshEnabled = false,
     ) {
         if (alarms.isEmpty()) {
-            item {
-                Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
-                    Button(onClick = { backStack.add(Route.NewAlarmDialog()) }) {
-                        IconAdd()
-                        Spacer(Modifier.width(8.dp))
-                        Text(setAlarmLabel)
+            if (!showLoading) {
+                item {
+                    Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
+                        Button(onClick = { backStack.add(Route.NewAlarmDialog()) }) {
+                            IconAdd()
+                            Spacer(Modifier.width(8.dp))
+                            Text(setAlarmLabel)
+                        }
                     }
                 }
             }

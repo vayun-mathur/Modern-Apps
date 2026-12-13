@@ -37,6 +37,7 @@ fun AlarmPage(
     clockViewModel: ClockViewModel,
 ) {
     val alarms by clockViewModel.alarms.collectAsState()
+    val hasLoadedAlarms by clockViewModel.hasLoadedAlarms.collectAsState()
     val context = LocalContext.current
     val soundTitle = stringResource(R.string.sound)
     val alarmScheduler = AlarmScheduler
@@ -174,5 +175,6 @@ fun AlarmPage(
         backStack = backStack,
         state = AlarmUiState(alarms = alarms, is24Hour = DateFormat.is24HourFormat(context)),
         actions = actions,
+        isLoading = !hasLoadedAlarms,
     )
 }

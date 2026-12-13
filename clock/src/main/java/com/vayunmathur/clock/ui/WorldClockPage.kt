@@ -2,6 +2,7 @@ package com.vayunmathur.clock.ui
 
 import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -38,8 +39,10 @@ fun WorldClockPage(
     // clock getter (see ClockPage).
     val clock = rememberClock()
     val now = remember(clock) { { Instant.fromEpochMilliseconds(clock()) } }
+    LaunchedEffect(clockViewModel) { clockViewModel.ensureCitiesLoaded() }
     val cities by clockViewModel.cities.collectAsState()
     val selectedCities by clockViewModel.worldClockCities.collectAsState()
+    val hasLoadedWorldClock by clockViewModel.hasLoadedWorldClock.collectAsState()
 
     WorldClockScreen(
         backStack = backStack,
@@ -55,6 +58,7 @@ fun WorldClockPage(
                         }
                     },
             ),
+        isLoading = !hasLoadedWorldClock,
         onReorder = { reordered ->
             scope.launch {
                 @Suppress("TooGenericExceptionCaught")

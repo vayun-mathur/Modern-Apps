@@ -14,6 +14,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -69,6 +70,7 @@ fun SelectTimeZonesDialog(
     clockViewModel: ClockViewModel,
 ) {
     val context = LocalContext.current
+    LaunchedEffect(clockViewModel) { clockViewModel.ensureCitiesLoaded() }
     val selectedCities by WorldClockCities.flow(ds).collectAsState(initial = null)
     val cities by clockViewModel.cities.collectAsState()
     var searchQuery by rememberSaveable { mutableStateOf("") }

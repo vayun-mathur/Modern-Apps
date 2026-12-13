@@ -58,14 +58,14 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ## Key files
 ### Root — entry + navigation
 - com/vayunmathur/clock/MainActivity.kt
-- com/vayunmathur/clock/Navigation.kt — `rememberLoadingNavBackStack` startup `Route.Loading` gated on `ClockViewModel.hasLoaded` for Alarm/WorldClock/Timer launches while preserving tab and dialog/settings deep links
+- com/vayunmathur/clock/Navigation.kt — `rememberLoadingNavBackStack` startup `Route.Loading` gated per active start tab (`ClockViewModel.readinessForTab`: alarms for Alarm, timers for Timer, `worldClockCities` + `cities.bin` for WorldClock) while preserving tab and dialog/settings deep links
 - com/vayunmathur/clock/Route.kt — `Loading` startup route, five tab routes, settings, and dialog destinations
 ### data/ — Room store & preferences
 - com/vayunmathur/clock/data/ClockDatabase.kt
 - com/vayunmathur/clock/data/ClockRepository.kt
 - com/vayunmathur/clock/data/ClockPrefs.kt — single preferences owner over `DataStoreUtils` (`datastore_default.preferences_pb`, with corruption recovery and value bounds/defaults for alarm defaults, stopwatch state, and world-clock city ordering)
 ### platform/ — ViewModel, schedulers, receivers
-- com/vayunmathur/clock/platform/ClockViewModel.kt
+- com/vayunmathur/clock/platform/ClockViewModel.kt — exposes per-tab readiness (`hasLoadedAlarms`, `hasLoadedTimers`, `hasLoadedWorldClock`, `readinessForTab`/`isReadyForTab`, plus combined `hasLoaded`) and lazy-loads `assets/cities.bin` on demand via `ensureCitiesLoaded()`
 - com/vayunmathur/clock/platform/ClockUiContract.kt
 - com/vayunmathur/clock/platform/AlarmScheduler.kt
 - com/vayunmathur/clock/platform/AlarmReceiver.kt
