@@ -17,8 +17,8 @@ import com.vayunmathur.library.ui.LazyListScaffold
  * Startup loading screen for `Route.Loading`: keeps the home alarm chrome
  * (settings top-bar action and add-alarm FAB, inside the tabbed bottom
  * navigation host) visible with the scaffold's pull-to-refresh indicator while
- * Room and DataStore emit initial alarms, timers, and world clocks, leaving
- * the content area clean with no empty-state prompt.
+ * the active tab's initial source(s) emit, leaving the content area clean with
+ * no empty-state prompt.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

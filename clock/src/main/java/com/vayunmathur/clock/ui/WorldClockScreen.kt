@@ -61,6 +61,7 @@ import kotlinx.datetime.toLocalDateTime
 fun WorldClockScreen(
     backStack: NavBackStack<Route>,
     state: ClockUiState,
+    isLoading: Boolean = false,
     onReorder: (List<String>) -> Unit = {},
 ) {
     val haptics = LocalHapticFeedback.current
@@ -89,9 +90,17 @@ fun WorldClockScreen(
         }
     }
 
+    val clocksToShow =
+        if (localClocks.isEmpty() && state.worldClocks.isNotEmpty() && !hasDragged) {
+            state.worldClocks
+        } else {
+            localClocks
+        }
+    val showLoading = isLoading && clocksToShow.isEmpty()
+
     LazyListScaffold(
         floatingActionButton = {
-            if (localClocks.isNotEmpty()) {
+            if (clocksToShow.isNotEmpty()) {
                 FloatingActionButton(
                     onClick = { backStack.add(Route.SelectTimeZonesDialog) },
                     modifier = Modifier.semantics { onClick(label = addCityLabel, action = null) },
@@ -100,19 +109,23 @@ fun WorldClockScreen(
         },
         state = listState,
         verticalArrangement = Arrangement.spacedBy(4.dp),
+        isRefreshing = showLoading,
+        refreshEnabled = false,
     ) {
-        if (localClocks.isEmpty()) {
-            item {
-                Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
-                    Button(onClick = { backStack.add(Route.SelectTimeZonesDialog) }) {
-                        IconAdd()
-                        Spacer(Modifier.width(8.dp))
-                        Text(addCityLabel)
+        if (clocksToShow.isEmpty()) {
+            if (!showLoading) {
+                item {
+                    Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
+                        Button(onClick = { backStack.add(Route.SelectTimeZonesDialog) }) {
+                            IconAdd()
+                            Spacer(Modifier.width(8.dp))
+                            Text(addCityLabel)
+                        }
                     }
                 }
             }
         } else {
-            itemsIndexed(localClocks, key = { _, worldClock -> worldClock.city }) { index, worldClock ->
+            itemsIndexed(clocksToShow, key = { _, worldClock -> worldClock.city }) { index, worldClock ->
                 val timeHere = state.now().toLocalDateTime(worldClock.zone)
                 val is24h = state.is24Hour
                 val amPm =
@@ -152,7 +165,7 @@ fun WorldClockScreen(
                                             DateString.timeNumeric(timeHere.time, is24h) + amPm,
                                             maxLines = 1,
                                         )
-                                        if (localClocks.size > 1) {
+                                        if (clocksToShow.size > 1) {
                                             // Drag handle demoted from IconButton: not a
                                             // button — draggableHandle owns the gesture.
                                             Box(

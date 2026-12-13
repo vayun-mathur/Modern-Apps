@@ -43,15 +43,17 @@ fun TimerScreen(
     actions: TimerActions,
     initialAddingTimer: Boolean = false,
     initialKeypadInput: String = "",
+    isLoading: Boolean = false,
 ) {
     val timers = state.timers
     var isAddingTimer by rememberSaveable(initialAddingTimer) { mutableStateOf(initialAddingTimer) }
-    val showKeypad = timers.isEmpty() || isAddingTimer
+    val showLoading = isLoading && timers.isEmpty()
+    val showKeypad = !showLoading && (timers.isEmpty() || isAddingTimer)
     val expanded = isExpandedWidth()
     val newTimerLabel = stringResource(R.string.label_new_timer)
     LazyListScaffold(
         floatingActionButton = {
-            PopVisibility(visible = !showKeypad) {
+            PopVisibility(visible = !showLoading && !showKeypad) {
                 FloatingActionButton(
                     onClick = { isAddingTimer = true },
                     modifier = Modifier.semantics { onClick(label = newTimerLabel, action = null) },
@@ -60,8 +62,12 @@ fun TimerScreen(
         },
         horizontalPadding = if (showKeypad) 0.dp else 16.dp,
         verticalArrangement = Arrangement.spacedBy(16.dp),
+        isRefreshing = showLoading,
+        refreshEnabled = false,
     ) {
-        if (showKeypad) {
+        if (showLoading) {
+            // Keep content clean while initial timers emit from Room.
+        } else if (showKeypad) {
             item {
                 Box(Modifier.fillParentMaxSize()) {
                     TimerKeypadContent(

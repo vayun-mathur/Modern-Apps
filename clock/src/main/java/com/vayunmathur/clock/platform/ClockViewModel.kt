@@ -20,21 +20,23 @@ import com.vayunmathur.library.util.AppMessages
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.plus
 import kotlinx.datetime.LocalTime
 import java.io.DataInputStream
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -45,19 +47,42 @@ import kotlin.time.Instant
  * ViewModel for the Clock app.
  *
  * Owns:
- *  - city → timezone map (loaded once from assets/cities.bin off the main thread)
+ *  - city → timezone map (lazily loaded once from assets/cities.bin off the main thread)
  *  - a shared 100ms wall-clock tick (paused while no UI subscribes)
  *  - stopwatch run state, lap list, and derived counting time
  *  - inbound AlarmClock.ACTION_* intent dispatch (set alarm / set timer / show alarms)
  *  - alarm and timer DAOs for persistence
  */
-class ClockViewModel(
+class ClockViewModel internal constructor(
     application: Application,
     private val repository: ClockRepository,
+    private val alarmsSource: () -> Flow<List<Alarm>>,
+    private val timersSource: () -> Flow<List<Timer>>,
+    private val worldClockCitiesSource: () -> Flow<List<String>>,
+    private val citiesLoader: suspend () -> Map<String, String>,
 ) : AndroidViewModel(application),
     StopwatchActions {
+    constructor(
+        application: Application,
+        repository: ClockRepository,
+    ) : this(
+        application = application,
+        repository = repository,
+        alarmsSource = { repository.alarms },
+        timersSource = { repository.timers },
+        worldClockCitiesSource = {
+            val dataStore = ClockPrefs.get(application).dataStore
+            flow {
+                WorldClockCities.migrate(dataStore)
+                emitAll(WorldClockCities.flow(dataStore))
+            }
+        },
+        citiesLoader = { loadCitiesFromAssets(application) },
+    )
+
     private val prefs = ClockPrefs.get(application)
     private val ds = prefs.dataStore
+    private val ioScope = viewModelScope + Dispatchers.IO
 
     /**
      * Build a new [Alarm] pre-filled with the user's default ringtone, vibrate,
@@ -98,72 +123,112 @@ class ClockViewModel(
     // --- Database-backed lists -----------------------------------------------
 
     private val loadedLock = Any()
-    private var hasLoadedAlarms = false
-    private var hasLoadedTimers = false
-    private var hasLoadedCities = false
-    private var hasLoadedWorldClockCities = false
+    private var loadedCities = false
+    private var loadedWorldClockCities = false
+
+    private val _hasLoadedAlarms = MutableStateFlow(false)
+
+    /** Flips true once [alarms] has emitted its initial snapshot (even when empty). */
+    val hasLoadedAlarms: StateFlow<Boolean> = _hasLoadedAlarms.asStateFlow()
+
+    private val _hasLoadedTimers = MutableStateFlow(false)
+
+    /** Flips true once [timers] has emitted its initial snapshot (even when empty). */
+    val hasLoadedTimers: StateFlow<Boolean> = _hasLoadedTimers.asStateFlow()
+
+    private val _hasLoadedWorldClock = MutableStateFlow(false)
+
+    /**
+     * Flips true once both [worldClockCities] and [cities] (`assets/cities.bin`) have emitted
+     * their initial values, so the World Clock tab never flashes an empty state while timezone
+     * resolution is still pending.
+     */
+    val hasLoadedWorldClock: StateFlow<Boolean> = _hasLoadedWorldClock.asStateFlow()
+
     private val _hasLoaded = MutableStateFlow(false)
 
     /**
      * Flips true once initial alarms, timers, and world-clock city data have all
-     * emitted at least once (even when empty), so [Route.Loading] never resolves
-     * to a premature empty state.
+     * emitted at least once (even when empty). Kept for callers that wait on every
+     * source; startup navigation gates per tab via [readinessForTab].
      */
     val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
 
-    private fun allInitialSourcesLoaded(): Boolean {
-        val dbLoaded = hasLoadedAlarms && hasLoadedTimers
-        val worldLoaded = hasLoadedCities && hasLoadedWorldClockCities
-        return dbLoaded && worldLoaded
-    }
+    /**
+     * Returns the readiness flow for [startTab]: [hasLoadedAlarms] for [Route.Alarm],
+     * [hasLoadedTimers] for [Route.Timer], [hasLoadedWorldClock] for [Route.WorldClock],
+     * and an immediately-true flow for tabs that need no initial load.
+     */
+    fun readinessForTab(startTab: Route): StateFlow<Boolean> =
+        when (startTab) {
+            Route.Alarm -> hasLoadedAlarms
+            Route.Timer -> hasLoadedTimers
+            Route.WorldClock -> hasLoadedWorldClock
+            else -> ALWAYS_READY
+        }
+
+    /** Whether [startTab]'s initial data sources have emitted. */
+    fun isReadyForTab(startTab: Route): Boolean = readinessForTab(startTab).value
 
     private fun updateHasLoadedLocked() {
-        if (allInitialSourcesLoaded()) {
+        if (loadedCities && loadedWorldClockCities) {
+            _hasLoadedWorldClock.value = true
+        }
+        if (_hasLoadedAlarms.value && _hasLoadedTimers.value && _hasLoadedWorldClock.value) {
             _hasLoaded.value = true
         }
     }
 
     val timers: StateFlow<List<Timer>> =
-        flow { emitAll(repository.timers) }
-            .onEach {
+        flow {
+            timersSource().collect { list ->
+                emit(list)
                 synchronized(loadedLock) {
-                    hasLoadedTimers = true
-                    updateHasLoadedLocked()
+                    if (!_hasLoadedTimers.value) {
+                        _hasLoadedTimers.value = true
+                        updateHasLoadedLocked()
+                    }
                 }
-            }.flowOn(Dispatchers.IO)
-            .stateIn(
-                viewModelScope,
-                SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
-                emptyList(),
-            )
+            }
+        }.stateIn(
+            ioScope,
+            SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+            emptyList(),
+        )
 
     val alarms: StateFlow<List<Alarm>> =
-        flow { emitAll(repository.alarms) }
-            .onEach {
+        flow {
+            alarmsSource().collect { list ->
+                emit(list)
                 synchronized(loadedLock) {
-                    hasLoadedAlarms = true
-                    updateHasLoadedLocked()
+                    if (!_hasLoadedAlarms.value) {
+                        _hasLoadedAlarms.value = true
+                        updateHasLoadedLocked()
+                    }
                 }
-            }.flowOn(Dispatchers.IO)
-            .stateIn(
-                viewModelScope,
-                SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
-                emptyList(),
-            )
+            }
+        }.stateIn(
+            ioScope,
+            SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+            emptyList(),
+        )
 
     val worldClockCities: StateFlow<List<String>> =
-        WorldClockCities
-            .flow(ds)
-            .onEach {
+        flow {
+            worldClockCitiesSource().collect { list ->
+                emit(list)
                 synchronized(loadedLock) {
-                    hasLoadedWorldClockCities = true
-                    updateHasLoadedLocked()
+                    if (!loadedWorldClockCities) {
+                        loadedWorldClockCities = true
+                        updateHasLoadedLocked()
+                    }
                 }
-            }.stateIn(
-                viewModelScope,
-                SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
-                emptyList(),
-            )
+            }
+        }.stateIn(
+            ioScope,
+            SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+            emptyList(),
+        )
 
     // Room throws undocumented RuntimeExceptions on IO/SQLite failures.
     @Suppress("TooGenericExceptionCaught")
@@ -217,10 +282,32 @@ class ClockViewModel(
 
     // --- City → timezone map ---------------------------------------------------
 
-    private val _cities = MutableStateFlow<Map<String, String>?>(null)
+    private val citiesLoadStarted = AtomicBoolean(false)
 
     /** Lazily-loaded mapping of city name → IANA timezone ID. Null until loaded. */
-    val cities: StateFlow<Map<String, String>?> = _cities.asStateFlow()
+    val cities: StateFlow<Map<String, String>?> =
+        flow {
+            emit(citiesLoader())
+            synchronized(loadedLock) {
+                loadedCities = true
+                updateHasLoadedLocked()
+            }
+        }.stateIn(
+            ioScope,
+            SharingStarted.Lazily,
+            null,
+        )
+
+    /**
+     * Triggers asynchronous loading of `assets/cities.bin` on [Dispatchers.IO] if it
+     * has not already started. Safe to call repeatedly from any thread.
+     */
+    fun ensureCitiesLoaded() {
+        if (!citiesLoadStarted.compareAndSet(false, true)) return
+        ioScope.launch {
+            cities.first { it != null }
+        }
+    }
 
     // --- Shared wall-clock tick -----------------------------------------------
 
@@ -507,66 +594,7 @@ class ClockViewModel(
     // --- Init -----------------------------------------------------------------
 
     init {
-        loadCities()
         loadStopwatchState()
-        viewModelScope.launch(Dispatchers.IO) { WorldClockCities.migrate(ds) }
-    }
-
-    private fun loadCities() {
-        val ctx = getApplication<Application>()
-        viewModelScope.launch(Dispatchers.IO) {
-            // Broad catch is deliberate: a corrupt asset throws undocumented
-            // RuntimeExceptions from the parser, not just IOException.
-            @Suppress("TooGenericExceptionCaught")
-            val map =
-                try {
-                    ctx.assets.open("cities.bin").use { parseCitiesBin(it) }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Log.error(TAG, "Failed to load cities.bin", e)
-                    emptyMap()
-                }
-            _cities.value = map
-            synchronized(loadedLock) {
-                hasLoadedCities = true
-                updateHasLoadedLocked()
-            }
-        }
-    }
-
-    /**
-     * Parse the packed cities.bin asset into a name → timezone map.
-     *
-     * Format (all integers big-endian, see scripts/generate_cities_bin.py):
-     *   magic "CTB1" | tzCount:i32 | tz[]{ len:u8, utf8 } |
-     *   cityCount:i32 | city[]{ nameLen:u16, utf8, tzIndex:u16 }
-     *
-     * City records are stored in source order, so duplicate names resolve to
-     * the last occurrence — identical to the previous CSV `associate` logic.
-     */
-    private fun parseCitiesBin(input: java.io.InputStream): Map<String, String> {
-        val data = DataInputStream(input.buffered())
-        val magic = ByteArray(4).also { data.readFully(it) }
-        require(String(magic, Charsets.US_ASCII) == "CTB1") { "bad cities.bin magic" }
-
-        val tzCount = data.readInt()
-        val timezones =
-            Array(tzCount) {
-                val bytes = ByteArray(data.readUnsignedByte())
-                data.readFully(bytes)
-                String(bytes, Charsets.UTF_8)
-            }
-
-        val cityCount = data.readInt()
-        val map = LinkedHashMap<String, String>(cityCount)
-        repeat(cityCount) {
-            val name = ByteArray(data.readUnsignedShort())
-            data.readFully(name)
-            val tzIndex = data.readUnsignedShort()
-            map[String(name, Charsets.UTF_8)] = timezones[tzIndex]
-        }
-        return map
     }
 
     /** Tick timings and DataStore keys for alarm defaults. */
@@ -574,11 +602,60 @@ class ClockViewModel(
         private const val TAG = "ClockViewModel"
         private const val TICK_MS = 100L
         private const val STOP_TIMEOUT_MS = 5_000L
+        private val ALWAYS_READY: StateFlow<Boolean> = MutableStateFlow(true).asStateFlow()
 
         const val KEY_DEFAULT_RINGTONE = ClockPrefs.KEY_DEFAULT_RINGTONE
         const val KEY_DEFAULT_VIBRATE = ClockPrefs.KEY_DEFAULT_VIBRATE
         const val KEY_DEFAULT_SNOOZE = ClockPrefs.KEY_DEFAULT_SNOOZE
         const val KEY_DEFAULT_GRADUAL = ClockPrefs.KEY_DEFAULT_GRADUAL
+
+        private fun loadCitiesFromAssets(application: Application): Map<String, String> {
+            // Broad catch is deliberate: a corrupt asset throws undocumented
+            // RuntimeExceptions from the parser, not just IOException.
+            @Suppress("TooGenericExceptionCaught")
+            return try {
+                application.assets.open("cities.bin").use { parseCitiesBin(it) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.error(TAG, "Failed to load cities.bin", e)
+                emptyMap()
+            }
+        }
+
+        /**
+         * Parse the packed cities.bin asset into a name → timezone map.
+         *
+         * Format (all integers big-endian, see scripts/generate_cities_bin.py):
+         *   magic "CTB1" | tzCount:i32 | tz[]{ len:u8, utf8 } |
+         *   cityCount:i32 | city[]{ nameLen:u16, utf8, tzIndex:u16 }
+         *
+         * City records are stored in source order, so duplicate names resolve to
+         * the last occurrence — identical to the previous CSV `associate` logic.
+         */
+        private fun parseCitiesBin(input: java.io.InputStream): Map<String, String> {
+            val data = DataInputStream(input.buffered())
+            val magic = ByteArray(4).also { data.readFully(it) }
+            require(String(magic, Charsets.US_ASCII) == "CTB1") { "bad cities.bin magic" }
+
+            val tzCount = data.readInt()
+            val timezones =
+                Array(tzCount) {
+                    val bytes = ByteArray(data.readUnsignedByte())
+                    data.readFully(bytes)
+                    String(bytes, Charsets.UTF_8)
+                }
+
+            val cityCount = data.readInt()
+            val map = LinkedHashMap<String, String>(cityCount)
+            repeat(cityCount) {
+                val name = ByteArray(data.readUnsignedShort())
+                data.readFully(name)
+                val tzIndex = data.readUnsignedShort()
+                map[String(name, Charsets.UTF_8)] = timezones[tzIndex]
+            }
+            return map
+        }
     }
 }
 
