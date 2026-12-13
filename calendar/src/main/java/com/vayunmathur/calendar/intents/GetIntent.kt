@@ -15,7 +15,7 @@ class GetIntent: AssistantIntent<Unit, List<EventData>>(serializer<Unit>(), seri
         // exceed the transaction buffer (TransactionTooLarge). Cap the payload to
         // the most recently starting events; each entry is small, so this stays
         // well under the limit while keeping the freshest data.
-        return Event.getAllEvents(this)
+        return Event.getAllEvents(this, includeReminders = false)
             .sortedByDescending { it.start }
             .take(MAX_RESULTS)
             .map { event ->

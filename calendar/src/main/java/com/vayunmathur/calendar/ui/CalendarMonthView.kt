@@ -259,9 +259,7 @@ internal fun MonthWeekRow(
                 }
                 Spacer(Modifier.height(2.dp))
                 dayInstances.forEach { instance ->
-                    // The provider can return instances whose event just got deleted
-                    // (sync-adapter delete semantics). Skip the stale row instead of crashing.
-                    val ev = vEventsByID[instance.eventID] ?: return@forEach
+                    val ev = vEventsByID[instance.eventID]
                     SummaryEventItem(context, instance, ev, calendars, onEventClick, eventTitleMorphKey(instance, date))
                 }
             }

@@ -199,14 +199,12 @@ fun AgendaView(
                         color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                     )
                     dayInstances.forEach { instance ->
-                        // Skip instances whose event was just deleted (sync-adapter delete
-                        // semantics) instead of crashing.
-                        val ev = vEventsByID[instance.eventID] ?: return@forEach
+                        val ev = vEventsByID[instance.eventID]
                         val titleKey = eventTitleMorphKey(instance, date)
                         ListItem(
                             content = {
                                 Text(
-                                    ev.title.ifEmpty { context.getString(R.string.no_title) },
+                                    resolveInstanceTitle(instance, ev).ifEmpty { context.getString(R.string.no_title) },
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = if (titleKey == null) Modifier else Modifier.sharedText(titleKey),
@@ -232,7 +230,7 @@ fun AgendaView(
                                     Modifier
                                         .size(16.dp)
                                         .background(
-                                            Color(ev.color ?: calendars[ev.calendarID]?.color ?: 0xFF808080.toInt()),
+                                            Color(resolveInstanceColor(instance, ev, calendars)),
                                             CircleShape,
                                         ),
                                 )

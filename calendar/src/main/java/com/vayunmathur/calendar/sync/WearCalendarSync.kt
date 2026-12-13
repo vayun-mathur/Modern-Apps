@@ -317,7 +317,7 @@ class WearCalendarSync private constructor(context: Context) {
             Log.status(TAG, "watch delete skipped: user storage locked")
             return false
         }
-        val events = Event.queryAllEventsOrNull(appContext) ?: return false
+        val events = Event.queryAllEventsOrNull(appContext, includeReminders = false) ?: return false
         val calendars = Calendar.queryAllCalendarsOrNull(appContext) ?: return false
         val event = events.find { it.id == eventId } ?: return false
         val calendar = calendars.find { it.id == event.calendarID }
@@ -427,7 +427,7 @@ class WearCalendarSync private constructor(context: Context) {
             val queryStart = if (utcTodayStart < windowStart) utcTodayStart else windowStart
             val instances = Instance.queryInstancesOrNull(appContext, queryStart, windowEnd)
                 ?: return null
-            val events = Event.queryAllEventsOrNull(appContext) ?: return null
+            val events = Event.queryAllEventsOrNull(appContext, includeReminders = false) ?: return null
             val calendars = Calendar.queryAllCalendarsOrNull(appContext) ?: return null
             val eventsById = events.associateBy { it.id }
             val calendarsById = calendars.associateBy { it.id }

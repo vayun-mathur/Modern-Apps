@@ -17,6 +17,9 @@ import com.vayunmathur.calendar.domain.parseProviderRecurrenceDates
 import com.vayunmathur.calendar.domain.safeTimeZone
 import com.vayunmathur.calendar.domain.toIcalBasic
 import com.vayunmathur.calendar.domain.toIcalUtcDateTime
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.Serializable
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
@@ -133,40 +136,134 @@ data class Event(
     companion object {
         private const val MILLIS_PER_DAY = 86_400_000L
 
-        fun getAllEvents(context: Context): List<Event> =
-            queryAllEventsOrNull(context) ?: emptyList()
+        private val EVENT_PROJECTION = arrayOf(
+            CalendarContract.Events._ID,
+            CalendarContract.Events.CALENDAR_ID,
+            CalendarContract.Events.TITLE,
+            CalendarContract.Events.DESCRIPTION,
+            CalendarContract.Events.EVENT_LOCATION,
+            CalendarContract.Events.EVENT_COLOR,
+            CalendarContract.Events.DTSTART,
+            CalendarContract.Events.DTEND,
+            CalendarContract.Events.ALL_DAY,
+            CalendarContract.Events.EVENT_TIMEZONE,
+            CalendarContract.Events.DELETED,
+            CalendarContract.Events.RRULE,
+            CalendarContract.Events.DURATION,
+            CalendarContract.Events.EXDATE,
+            CalendarContract.Events.RDATE,
+        )
+
+        private const val SELECTION_NON_DELETED =
+            "${CalendarContract.Events.DELETED} IS NULL OR ${CalendarContract.Events.DELETED} = 0"
+
+        fun getAllEvents(context: Context, includeReminders: Boolean = true): List<Event> =
+            queryAllEventsOrNull(context, includeReminders) ?: emptyList()
 
         /**
          * Returns all non-deleted events from the provider, or `null` when the
          * provider returned a null cursor or threw (missing permission, locked
          * storage, provider error) so sync callers never mistake an unreadable
-         * provider for an empty calendar.
+         * provider for an empty calendar. Pass `includeReminders = false` when
+         * the caller does not inspect [Event.reminders] to skip the Reminders
+         * table scan.
          */
-        fun queryAllEventsOrNull(context: Context): List<Event>? {
-            val events = mutableListOf<Event>()
-            val remindersByEvent = loadReminders(context)
-
-            val uri = CalendarContract.Events.CONTENT_URI
-            val projection = arrayOf(
-                CalendarContract.Events._ID,
-                CalendarContract.Events.CALENDAR_ID,
-                CalendarContract.Events.TITLE,
-                CalendarContract.Events.DESCRIPTION,
-                CalendarContract.Events.EVENT_LOCATION,
-                CalendarContract.Events.EVENT_COLOR,
-                CalendarContract.Events.DTSTART,
-                CalendarContract.Events.DTEND,
-                CalendarContract.Events.ALL_DAY,
-                CalendarContract.Events.EVENT_TIMEZONE,
-                CalendarContract.Events.DELETED,
-                CalendarContract.Events.RRULE,
-                CalendarContract.Events.DURATION,
-                CalendarContract.Events.EXDATE,
-                CalendarContract.Events.RDATE,
+        fun queryAllEventsOrNull(context: Context, includeReminders: Boolean = true): List<Event>? {
+            val remindersByEvent = if (includeReminders) loadReminders(context) else emptyMap()
+            return queryEventsCursorOrNull(
+                context = context,
+                selection = SELECTION_NON_DELETED,
+                selectionArgs = null,
+                remindersByEvent = remindersByEvent,
             )
+        }
+
+        /**
+         * Queries events and (when [includeReminders] is true) reminders concurrently on
+         * [Dispatchers.IO] so the two provider table scans overlap instead of serializing.
+         */
+        suspend fun queryAllEventsParallelOrNull(
+            context: Context,
+            includeReminders: Boolean = true,
+        ): List<Event>? = coroutineScope {
+            val remindersDeferred = if (includeReminders) {
+                async(Dispatchers.IO) { loadReminders(context) }
+            } else {
+                null
+            }
+            val eventsDeferred = async(Dispatchers.IO) {
+                queryEventsCursorOrNull(
+                    context = context,
+                    selection = SELECTION_NON_DELETED,
+                    selectionArgs = null,
+                    remindersByEvent = emptyMap(),
+                )
+            }
+            val rawEvents = eventsDeferred.await() ?: run {
+                remindersDeferred?.cancel()
+                return@coroutineScope null
+            }
+            val remindersByEvent = remindersDeferred?.await().orEmpty()
+            attachReminders(rawEvents, remindersByEvent)
+        }
+
+        /**
+         * Loads a single non-deleted event by primary key, querying its reminders concurrently.
+         * Returns `null` when the row is absent, deleted, untitled, or the provider fails.
+         */
+        suspend fun queryEventByIdParallel(
+            context: Context,
+            eventId: Long,
+            includeReminders: Boolean = true,
+        ): Event? = coroutineScope {
+            val remindersDeferred = if (includeReminders) {
+                async(Dispatchers.IO) { loadRemindersForEvent(context, eventId) }
+            } else {
+                null
+            }
+            val eventDeferred = async(Dispatchers.IO) {
+                queryEventsCursorOrNull(
+                    context = context,
+                    selection = "${CalendarContract.Events._ID} = ?",
+                    selectionArgs = arrayOf(eventId.toString()),
+                    remindersByEvent = emptyMap(),
+                )?.firstOrNull { it.id == eventId }
+            }
+            val event = eventDeferred.await() ?: run {
+                remindersDeferred?.cancel()
+                return@coroutineScope null
+            }
+            val reminders = remindersDeferred?.await().orEmpty()
+            if (reminders.isEmpty()) event else event.copy(reminders = reminders.sorted())
+        }
+
+        private fun attachReminders(
+            events: List<Event>,
+            remindersByEvent: Map<Long, List<Int>>,
+        ): List<Event> {
+            if (remindersByEvent.isEmpty()) return events
+            return events.map { ev ->
+                val reminders = ev.id?.let { remindersByEvent[it] }
+                if (reminders == null) ev else ev.copy(reminders = reminders.sorted())
+            }
+        }
+
+        private fun queryEventsCursorOrNull(
+            context: Context,
+            selection: String?,
+            selectionArgs: Array<String>?,
+            remindersByEvent: Map<Long, List<Int>>,
+        ): List<Event>? {
+            val events = mutableListOf<Event>()
+            val uri = CalendarContract.Events.CONTENT_URI
             return try {
-                val cursor = context.contentResolver.query(uri, projection, null, null, null)
-                    ?: return null
+                val cursor = context.contentResolver.query(
+                    uri,
+                    EVENT_PROJECTION,
+                    selection,
+                    selectionArgs,
+                    null,
+                ) ?: return null
                 cursor.use { drainEvents(it, remindersByEvent, events) }
                 events
             } catch (expected: Exception) {
@@ -182,9 +279,11 @@ data class Event(
             events: MutableList<Event>,
         ) {
             val cols = EventRowColumns(cursor)
+            val defaultZone = TimeZone.currentSystemDefault()
+            val zoneCache = HashMap<String, TimeZone>()
             while (cursor.moveToNext()) {
                 try {
-                    readEventRow(cursor, cols, remindersByEvent)?.let { event ->
+                    readEventRow(cursor, cols, remindersByEvent, defaultZone, zoneCache)?.let { event ->
                         events.add(event)
                     }
                 } catch (expected: Exception) {
@@ -217,6 +316,8 @@ data class Event(
             c: android.database.Cursor,
             cols: EventRowColumns,
             remindersByEvent: Map<Long, List<Int>>,
+            defaultZone: TimeZone,
+            zoneCache: MutableMap<String, TimeZone>,
         ): Event? {
             if (c.getInt(cols.deleted) == 1) return null
             val title = c.getString(cols.title) ?: return null
@@ -227,14 +328,33 @@ data class Event(
             val color = c.getIntOrNull(cols.color)
             val start = c.getLong(cols.start)
             val allDay = c.getInt(cols.allDay) == 1
-            val tz = runCatching {
-                // All-day instants are UTC-midnight wall dates: resolve the
-                // stored zone in UTC so a legacy local-zone row cannot shift
-                // the parsed RRULE/EXDATE/RDATE days across midnight.
-                if (allDay) TimeZone.UTC
-                else TimeZone.of(c.getStringOrNull(cols.tz) ?: TimeZone.currentSystemDefault().id)
-            }.getOrDefault(TimeZone.currentSystemDefault())
+            // All-day instants are UTC-midnight wall dates: resolve the
+            // stored zone in UTC so a legacy local-zone row cannot shift
+            // the parsed RRULE/EXDATE/RDATE days across midnight.
+            val tz = if (allDay) {
+                TimeZone.UTC
+            } else {
+                val rawTz = c.getStringOrNull(cols.tz)
+                if (rawTz.isNullOrEmpty()) {
+                    defaultZone
+                } else {
+                    zoneCache.getOrPut(rawTz) {
+                        runCatching { TimeZone.of(rawTz) }.getOrDefault(defaultZone)
+                    }
+                }
+            }
             val end = resolveEndMillis(c, cols, start, allDay)
+            val rrule = c.getStringOrNull(cols.rrule)
+                ?.takeIf { it.isNotBlank() }
+                ?.let { RRule.parse(it, tz) }
+            val exdate = c.getStringOrNull(cols.exdate)
+                ?.takeIf { it.isNotBlank() }
+                ?.let { parseExdates(it, tz) }
+                ?: emptyList()
+            val rdate = c.getStringOrNull(cols.rdate)
+                ?.takeIf { it.isNotBlank() }
+                ?.let { parseRdates(it, tz) }
+                ?: emptyList()
             return Event(
                 id,
                 calendarID,
@@ -246,9 +366,9 @@ data class Event(
                 end,
                 tz.id,
                 allDay,
-                RRule.parse(c.getStringOrNull(cols.rrule) ?: "", tz),
-                parseExdates(c.getStringOrNull(cols.exdate), tz),
-                parseRdates(c.getStringOrNull(cols.rdate), tz),
+                rrule,
+                exdate,
+                rdate,
                 remindersByEvent[id]?.sorted() ?: emptyList(),
             )
         }
@@ -302,6 +422,29 @@ data class Event(
                 }
             }.onFailure { Log.error("Event", "Error querying reminders", it) }
             return map
+        }
+
+        /** Load reminders for a single [eventId] via indexed `EVENT_ID = ?` lookup. */
+        private fun loadRemindersForEvent(context: Context, eventId: Long): List<Int> {
+            val list = mutableListOf<Int>()
+            runCatching {
+                context.contentResolver.query(
+                    CalendarContract.Reminders.CONTENT_URI,
+                    arrayOf(CalendarContract.Reminders.EVENT_ID, CalendarContract.Reminders.MINUTES),
+                    "${CalendarContract.Reminders.EVENT_ID} = ?",
+                    arrayOf(eventId.toString()),
+                    null,
+                )?.use { c ->
+                    val eIdx = c.getColumnIndexOrThrow(CalendarContract.Reminders.EVENT_ID)
+                    val mIdx = c.getColumnIndexOrThrow(CalendarContract.Reminders.MINUTES)
+                    while (c.moveToNext()) {
+                        if (c.getLong(eIdx) != eventId) continue
+                        val minutes = c.getInt(mIdx).let { if (it < 0) 0 else it }
+                        list.add(minutes)
+                    }
+                }
+            }.onFailure { Log.error("Event", "Error querying reminders for event $eventId", it) }
+            return list
         }
     }
 }

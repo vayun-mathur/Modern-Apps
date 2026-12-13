@@ -19,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -66,11 +67,20 @@ private const val KEY_CUSTOM_REMINDER = "EditEvent.customReminder"
 fun EditEventScreen(viewModel: CalendarViewModel, editRoute: Route.EditEvent, backStack: NavBackStack<Route>) {
     val eventId = editRoute.id
     val events by viewModel.events.collectAsStateWithLifecycle()
+    val eventsLoaded by viewModel.eventsLoaded.collectAsStateWithLifecycle()
     val calendars by viewModel.calendars.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
 
-    val event = events.find { it.id == eventId }
+    val cachedEvent = eventId?.let { id -> events.find { it.id == id } }
+    val loadedEvent by produceState(cachedEvent, cachedEvent, eventsLoaded, eventId) {
+        value = if (cachedEvent != null || eventId == null || eventsLoaded) {
+            cachedEvent
+        } else {
+            viewModel.loadEventById(eventId)
+        }
+    }
+    val event = cachedEvent ?: loadedEvent
 
     // The event list loads async: first composition usually seeds from null, then the
     // event arrives. Every seeded remember below is keyed on the loaded id so the
