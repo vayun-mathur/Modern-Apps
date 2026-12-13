@@ -20,6 +20,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.runner.RunWith
@@ -362,6 +363,71 @@ class TodoViewModelTest {
             await("pending sync") { vm.pendingSync.value >= 1 }
         } finally {
             job.cancel()
+        }
+    }
+
+    @Test fun startupSnapshotReadsBatchedStartupPreferences() = runBlocking {
+        val settings = TodoSettings(context)
+        settings.setDefaultView(TodoView.Upcoming)
+        settings.setDefaultSort(SortMode.PRIORITY)
+        settings.setShowCompleted(false)
+
+        val snap = settings.startupSnapshot()
+        assertEquals(TodoView.Upcoming, snap.defaultView)
+        assertEquals(SortMode.PRIORITY, snap.defaultSort)
+        assertFalse(snap.showCompleted)
+    }
+
+    @Test fun startupDefersMaintenanceUntilAfterHasLoadedAndAppliesBatchedSettings() = runBlocking {
+        val settings = TodoSettings(context)
+        settings.setDefaultView(TodoView.Upcoming)
+        settings.setDefaultSort(SortMode.PRIORITY)
+        settings.setShowCompleted(false)
+
+        val ioDispatcher = StandardTestDispatcher()
+        val gatedHarness = TestTodoRepository.create(context, io = ioDispatcher)
+        try {
+            var maintainCalls = 0
+            var sawHasLoadedAtMaintain: Boolean? = null
+            lateinit var vm: TodoViewModel
+            vm = TodoViewModel(
+                application = app,
+                repository = gatedHarness.repository,
+                settings = settings,
+                savedState = SavedStateHandle(),
+            ) {
+                maintainCalls++
+                sawHasLoadedAtMaintain = vm.hasLoaded.value
+                gatedHarness.repository.maintain()
+            }
+
+            // Before the startup settings snapshot completes on io, hasLoaded stays false
+            // and DB maintenance must not run yet.
+            assertFalse(vm.hasLoaded.value)
+            assertEquals(0, maintainCalls)
+
+            ioDispatcher.scheduler.advanceUntilIdle()
+            await("hasLoaded flips true") {
+                ioDispatcher.scheduler.advanceUntilIdle()
+                vm.hasLoaded.value
+            }
+            await("deferred maintenance runs after hasLoaded") {
+                ioDispatcher.scheduler.advanceUntilIdle()
+                maintainCalls == 1
+            }
+
+            assertEquals(true, sawHasLoadedAtMaintain)
+            assertEquals(TodoView.Upcoming, vm.defaultView.value)
+            assertEquals(SortMode.PRIORITY, vm.sort.value)
+
+            // Subsequent setting updates continue flowing into the ViewModel.
+            settings.setDefaultView(TodoView.Inbox)
+            await("live defaultView update") {
+                ioDispatcher.scheduler.advanceUntilIdle()
+                vm.defaultView.value == TodoView.Inbox
+            }
+        } finally {
+            gatedHarness.close()
         }
     }
 }

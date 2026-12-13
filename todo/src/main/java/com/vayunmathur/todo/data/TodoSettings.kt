@@ -9,6 +9,13 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 
+/** Batched startup preferences read from a single DataStore snapshot. */
+data class StartupSettings(
+    val defaultView: TodoView,
+    val defaultSort: SortMode,
+    val showCompleted: Boolean,
+)
+
 /** App preferences, in the shared `datastore_default` file the backup rules already carry. */
 class TodoSettings(context: Context) {
     private val store = DataStoreUtils.getInstance(context.applicationContext)
@@ -20,6 +27,18 @@ class TodoSettings(context: Context) {
     val defaultSort: Flow<SortMode> = string(KEY_DEFAULT_SORT, SortMode.MANUAL.name)
         .map { runCatching { SortMode.valueOf(it) }.getOrDefault(SortMode.MANUAL) }
     val showCompleted: Flow<Boolean> = store.booleanFlow(KEY_SHOW_COMPLETED, true)
+
+    /** Reads startup preferences (`defaultView`, `defaultSort`, `showCompleted`) in one DataStore read. */
+    suspend fun startupSnapshot(): StartupSettings {
+        val snap = store.snapshot()
+        return StartupSettings(
+            defaultView = TodoView.fromKey(snap.getString(KEY_DEFAULT_VIEW) ?: TodoView.Today.key),
+            defaultSort = runCatching {
+                SortMode.valueOf(snap.getString(KEY_DEFAULT_SORT) ?: SortMode.MANUAL.name)
+            }.getOrDefault(SortMode.MANUAL),
+            showCompleted = snap.getBoolean(KEY_SHOW_COMPLETED, true),
+        )
+    }
     val digestEnabled: Flow<Boolean> = store.booleanFlow(KEY_DIGEST, false)
 
     /** Minutes after midnight for the daily digest, clamped against corrupt persisted values. */
