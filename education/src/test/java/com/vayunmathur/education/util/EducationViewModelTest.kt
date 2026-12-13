@@ -24,10 +24,15 @@ import com.vayunmathur.education.domain.TraceAnswer
 import com.vayunmathur.education.data.Deadline
 import com.vayunmathur.education.data.Learner
 import com.vayunmathur.education.data.SkillProgress
+import com.vayunmathur.education.domain.ContentPack
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import org.junit.After
 import org.junit.Before
 import org.junit.runner.RunWith
@@ -131,11 +136,36 @@ class EducationViewModelTest {
         assertTrue(empty.courses.isEmpty() && empty.questions.isEmpty() && empty.subjects.isEmpty())
     }
 
-    @Test fun contentRepositoryLoadsBundledAssets() {
+    @Test fun contentRepositoryLoadsBundledAssets() = runBlocking<Unit> {
         val loaded = ContentRepository.load(ctx)
+        val loadedAsync = ContentRepository.loadAsync(ctx)
         assertTrue(loaded.courses.isNotEmpty(), "bundled content packs should parse")
         assertTrue(loaded.questions.isNotEmpty())
         assertTrue(loaded.courses.all { it.units.isNotEmpty() })
+        assertEquals(loaded.packs.map { it.id }, loadedAsync.packs.map { it.id })
+        assertEquals(loaded.courses.map { it.id }, loadedAsync.courses.map { it.id })
+    }
+
+    @Test fun contentRepositoryParsesMultiplePacksInParallelAndPreservesOrder() = runBlocking<Unit> {
+        val bothRunning = CountDownLatch(2)
+        val packs = ContentRepository.parsePacks(
+            files = listOf("a.json", "malformed.json", "b.json"),
+        ) { name ->
+            when (name) {
+                "a.json" -> {
+                    bothRunning.countDown()
+                    assertTrue(bothRunning.await(5, TimeUnit.SECONDS), "expected parallel pack parsing")
+                    ContentPack(id = "pack-a", name = "A")
+                }
+                "b.json" -> {
+                    bothRunning.countDown()
+                    assertTrue(bothRunning.await(5, TimeUnit.SECONDS), "expected parallel pack parsing")
+                    ContentPack(id = "pack-b", name = "B")
+                }
+                else -> null
+            }
+        }
+        assertEquals(listOf("pack-a", "pack-b"), packs.map { it.id })
     }
 
     // --- Pure VM logic ------------------------------------------------------
@@ -347,6 +377,42 @@ class EducationViewModelTest {
         assertTrue(emptyVm.content.courses.isEmpty())
         assertTrue(emptyVm.progress.value.isEmpty())
         assertTrue(emptyVm.deadlines.value.isEmpty())
+    }
+
+    @Test fun initLoadsContentAndRepositoryConcurrentlyAndWaitsForBoth() = runBlocking<Unit> {
+        val contentStarted = CompletableDeferred<Unit>()
+        val repoStarted = CompletableDeferred<Unit>()
+        val contentRelease = CompletableDeferred<Unit>()
+
+        val concurrentVm = EducationViewModel(
+            application = app,
+            seedLearnerIfMissing = true,
+            contentLoader = {
+                contentStarted.complete(Unit)
+                withTimeout(5_000) { repoStarted.await() }
+                contentRelease.await()
+                Fx.content()
+            },
+            repositoryLoader = {
+                repoStarted.complete(Unit)
+                withTimeout(5_000) { contentStarted.await() }
+                Fx.repository(ctx)
+            },
+        )
+
+        withTimeout(5_000) {
+            contentStarted.await()
+            repoStarted.await()
+        }
+        // Repository can finish seeding and emitting DB flows before content finishes,
+        // while hasLoaded stays false until content loading also completes.
+        awaitVm("learner seeded while content still pending") { concurrentVm.learner.value != null }
+        assertFalse(concurrentVm.hasLoaded.value)
+
+        contentRelease.complete(Unit)
+        awaitVm("concurrent vm hasLoaded") { concurrentVm.hasLoaded.value }
+        assertTrue(concurrentVm.hasLoaded.value)
+        assertEquals(3, concurrentVm.content.courses.size)
     }
 
     @Test fun factoryRejectsForeignViewModelClass() {

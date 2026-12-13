@@ -13,7 +13,15 @@ import com.vayunmathur.education.domain.Skill
 import com.vayunmathur.education.domain.Subject
 
 import android.content.Context
+import android.content.res.AssetManager
 import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 
 /**
@@ -108,31 +116,70 @@ class ContentRepository(val packs: List<ContentPack>) {
         }
 
         /**
-         * Reads and parses every `*.json` file under `assets/content/`. Malformed
-         * packs are logged and skipped so one bad pack can't break the app.
-         *
+         * Reads and parses every `*.json` file under `assets/content/`, parsing
+         * multiple packs concurrently on [parseDispatcher] while preserving sorted
+         * filename order. Malformed packs are logged and skipped so one bad pack
+         * can't break the app.
+         */
+        suspend fun loadAsync(
+            context: Context,
+            parseDispatcher: CoroutineDispatcher = Dispatchers.Default,
+        ): ContentRepository {
+            val assets = context.assets
+            val files = listPackFiles(assets)
+            val packs = parsePacks(files, parseDispatcher) { name -> parsePack(assets, name) }
+            return ContentRepository(packs)
+        }
+
+        /**
+         * Synchronous entry point for non-suspending callers; delegates to
+         * [loadAsync] so multi-pack parsing still runs in parallel.
+         */
+        fun load(context: Context): ContentRepository = runBlocking { loadAsync(context) }
+
+        internal suspend fun parsePacks(
+            files: List<String>,
+            dispatcher: CoroutineDispatcher = Dispatchers.Default,
+            parse: (String) -> ContentPack?,
+        ): List<ContentPack> =
+            if (files.size <= 1) {
+                files.mapNotNull(parse)
+            } else {
+                coroutineScope {
+                    files.map { name ->
+                        async(dispatcher) { parse(name) }
+                    }.awaitAll().filterNotNull()
+                }
+            }
+
+        /**
          * Broad catches are deliberate: asset reads and kotlinx.serialization throw
          * undocumented RuntimeExceptions (not just IOException).
          */
         @Suppress("TooGenericExceptionCaught")
-        fun load(context: Context): ContentRepository {
-            val assets = context.assets
-            val files = try {
-                assets.list(ASSET_DIR)?.filter { it.endsWith(".json") } ?: emptyList()
+        private fun listPackFiles(assets: AssetManager): List<String> =
+            try {
+                assets.list(ASSET_DIR)
+                    ?.filter { it.endsWith(".json") }
+                    ?.sorted()
+                    ?: emptyList()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.error(TAG, "Failed to list content assets", e)
                 emptyList()
             }
-            val packs = files.mapNotNull { name ->
-                try {
-                    val text = assets.open("$ASSET_DIR/$name").bufferedReader().use { it.readText() }
-                    json.decodeFromString<ContentPack>(text)
-                } catch (e: Exception) {
-                    Log.error(TAG, "Failed to parse content pack: $name", e)
-                    null
-                }
+
+        @Suppress("TooGenericExceptionCaught")
+        private fun parsePack(assets: AssetManager, name: String): ContentPack? =
+            try {
+                val text = assets.open("$ASSET_DIR/$name").bufferedReader().use { it.readText() }
+                json.decodeFromString<ContentPack>(text)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.error(TAG, "Failed to parse content pack: $name", e)
+                null
             }
-            return ContentRepository(packs)
-        }
     }
 }
