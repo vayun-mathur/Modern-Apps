@@ -13,7 +13,7 @@ _Install: ./install euicc (dev by default)._
 ## Overview
 **Purpose:** Privileged eSIM manager (LPA) — list/enable/disable/delete/rename profiles, QR/activation-code downloads (SGP.22 ES9+), EID info, pending notifications. Protocol core in Rust; internet only for carrier downloads (`TrustBundle.ESIM` initialized in both `EuiccViewModel` and `EuiccManagerService.onCreate`).
 **Key features:** `intents/EuiccIntentContract` validates exported `AddEsimActivity` universal/`lpa:` links, `LuiActivity` intents, and `EuiccManagerService` ICCID/nickname/code inputs; `ui/` home/download/detail/QR screens (two-pane `ListPage` + `EuiccDetailPlaceholder` and `DesktopMaxWidthContainer` / `isExpandedWidth()` wide-screen layouts) → `platform/EuiccViewModel` (with `SavedStateHandle` terminal download recovery) → `service/EuiccManagerService` → `telephony/EuiccChannelManager` → `EuiccNative` Rust bridge; carrier confirmations in `ui/download/`.
-**Entry points:** `Route` → `Navigation.kt` → `platform/LuiActivity.kt` → `ui/EuiccLoadingScreen.kt` (`Route.Loading` via `rememberLoadingNavBackStack` until `EuiccViewModel.hasLoaded` flips true after the initial eUICC profile query settles) → `ui/EuiccHomeScreen.kt` → `platform/EuiccViewModel.kt` → `service/EuiccManagerService.kt`.
+**Entry points:** `Route` → `Navigation.kt` → `platform/LuiActivity.kt` → `ui/EuiccLoadingScreen.kt` (`Route.Loading` via `rememberLoadingNavBackStack` until `EuiccViewModel.hasLoaded` flips true from the `data/EuiccSnapshotCache` disk snapshot on repeat launches or after the initial live eUICC profile query settles on first launch; live hardware APDU refresh runs in the background and updates both UI and cache) → `ui/EuiccHomeScreen.kt` → `platform/EuiccViewModel.kt` → `service/EuiccManagerService.kt`.
 **Gotchas:** eUICC access is privileged hardware access — sideloaded builds can't manage profiles; profile deletion is destructive, gate it behind confirmation; `android:allowBackup="false"` and `data_extraction_rules.xml` exclude all app data from backups and device transfers.
 
 ## Android XR (same APK on headsets)
@@ -24,10 +24,11 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/euicc/Navigation.kt
 - com/vayunmathur/euicc/Route.kt
 - com/vayunmathur/euicc/EuiccNative.kt — SGP.22 Rust bridge
-### data/ — profiles + notifications
+### data/ — profiles + notifications + startup cache
 - com/vayunmathur/euicc/data/Profile.kt
 - com/vayunmathur/euicc/data/EuiccInfo.kt
 - com/vayunmathur/euicc/data/Notification.kt
+- com/vayunmathur/euicc/data/EuiccSnapshotCache.kt — non-throwing atomic JSON cache in `cacheDir` (`euicc-snapshot-cache.json`) storing the last-known EID, `EuiccInfo`, profiles, and notifications with corruption recovery for stale-while-revalidate startup
 ### intents/ — exported IPC validation
 - com/vayunmathur/euicc/intents/EuiccIntentContract.kt — validates `AddEsimActivity` universal/`lpa:` URIs, `LuiActivity` intents, and `EuiccManagerService` ICCID/nickname/activation-code inputs
 ### platform/ + telephony/ + service/ — LPA stack
