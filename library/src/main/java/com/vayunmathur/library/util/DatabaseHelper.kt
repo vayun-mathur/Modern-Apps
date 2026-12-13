@@ -1,13 +1,16 @@
 package com.vayunmathur.library.util
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
-import com.vayunmathur.library.log.Log
 import androidx.core.content.edit
+import com.vayunmathur.library.log.Log
+import java.security.GeneralSecurityException
 import java.security.KeyStore
 import java.security.KeyStoreException
+import java.security.ProviderException
 import java.security.SecureRandom
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -57,6 +60,7 @@ open class DatabaseHelper(val context: Context) {
         prefs.edit {
             remove(passphraseKey)
             remove(ivKey)
+            clearCachedRawKeys(prefs, this)
         }
     }
 
@@ -87,6 +91,7 @@ open class DatabaseHelper(val context: Context) {
         prefs.edit {
             putString(passphraseKey, Base64.encodeToString(encryptedBytes, Base64.NO_WRAP))
             putString(ivKey, Base64.encodeToString(iv, Base64.NO_WRAP))
+            clearCachedRawKeys(prefs, this)
         }
     }
 
@@ -139,6 +144,120 @@ open class DatabaseHelper(val context: Context) {
         return decryptPassphrase(getCipherForDecryption())
     }
 
+    /**
+     * Wraps a 32-byte derived SQLCipher raw key with this helper's AndroidKeyStore
+     * AES-GCM key and stores it alongside [saltHex] (32 lowercase hex chars) for [dbName].
+     */
+    fun storeCachedRawKey(
+        dbName: String,
+        saltHex: String,
+        rawKey: ByteArray,
+    ) {
+        require(isValidSaltHex(saltHex)) { "Expected $RAW_KEY_SALT_HEX_LENGTH lowercase hex chars for salt" }
+        require(rawKey.size == RAW_KEY_BYTES) { "Expected $RAW_KEY_BYTES-byte raw key" }
+        val cipher = getCipherForEncryption()
+        val encryptedBytes = cipher.doFinal(rawKey)
+        val ivBase64 = Base64.encodeToString(cipher.iv, Base64.NO_WRAP)
+        val ctBase64 = Base64.encodeToString(encryptedBytes, Base64.NO_WRAP)
+        val prefs = context.getSharedPreferences(sharedPrefsName, Context.MODE_PRIVATE)
+        prefs.edit {
+            putString(rawKeyPrefKey(dbName), "$saltHex:$ivBase64:$ctBase64")
+        }
+    }
+
+    /**
+     * Returns the cached 32-byte SQLCipher raw key for [dbName] when its stored salt
+     * matches [expectedSaltHex], or null on a cache miss, salt mismatch, or unreadable
+     * entry (corrupt entries are removed automatically).
+     */
+    fun getCachedRawKey(
+        dbName: String,
+        expectedSaltHex: String,
+    ): ByteArray? {
+        if (!isValidSaltHex(expectedSaltHex)) return null
+        val prefKey = rawKeyPrefKey(dbName)
+        val prefs = context.getSharedPreferences(sharedPrefsName, Context.MODE_PRIVATE)
+        val stored = prefs.getString(prefKey, null) ?: return null
+        val parts = stored.split(':')
+        if (parts.size != RAW_KEY_RECORD_PARTS) {
+            prefs.edit { remove(prefKey) }
+            return null
+        }
+        val storedSaltHex = parts[0]
+        if (!isValidSaltHex(storedSaltHex)) {
+            prefs.edit { remove(prefKey) }
+            return null
+        }
+        if (storedSaltHex != expectedSaltHex) return null
+        return try {
+            val iv = Base64.decode(parts[1], Base64.NO_WRAP)
+            val encryptedBytes = Base64.decode(parts[2], Base64.NO_WRAP)
+            val cipher = Cipher.getInstance("$AES_ALGORITHM/$AES_BLOCK_MODE/$AES_PADDING")
+            cipher.init(
+                Cipher.DECRYPT_MODE,
+                getSecretKey(),
+                GCMParameterSpec(GCM_TAG_BITS, iv),
+            )
+            val decrypted = cipher.doFinal(encryptedBytes)
+            if (decrypted.size != RAW_KEY_BYTES) {
+                prefs.edit { remove(prefKey) }
+                null
+            } else {
+                decrypted
+            }
+        } catch (expected: GeneralSecurityException) {
+            Log.status(TAG, "Discarding unreadable cached raw key", expected)
+            prefs.edit { remove(prefKey) }
+            null
+        } catch (expected: IllegalArgumentException) {
+            Log.status(TAG, "Discarding malformed cached raw key", expected)
+            prefs.edit { remove(prefKey) }
+            null
+        } catch (expected: ProviderException) {
+            Log.status(TAG, "Discarding cached raw key after keystore provider failure", expected)
+            prefs.edit { remove(prefKey) }
+            null
+        } catch (expected: IllegalStateException) {
+            Log.status(TAG, "Discarding cached raw key after keystore state failure", expected)
+            prefs.edit { remove(prefKey) }
+            null
+        }
+    }
+
+    /** Removes any cached derived raw key for [dbName]. */
+    fun clearCachedRawKey(dbName: String) {
+        val prefs = context.getSharedPreferences(sharedPrefsName, Context.MODE_PRIVATE)
+        prefs.edit { remove(rawKeyPrefKey(dbName)) }
+    }
+
+    private val rawKeyPrefPrefix: String
+        get() = "raw_key_${passphraseKey}_"
+
+    private fun rawKeyPrefKey(dbName: String): String {
+        val encoded =
+            Base64.encodeToString(
+                dbName.toByteArray(Charsets.UTF_8),
+                Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING,
+            )
+        return "$rawKeyPrefPrefix$encoded"
+    }
+
+    private fun clearCachedRawKeys(
+        prefs: SharedPreferences,
+        editor: SharedPreferences.Editor,
+    ) {
+        val prefix = rawKeyPrefPrefix
+        for (key in prefs.all.keys) {
+            if (key.startsWith(prefix)) {
+                editor.remove(key)
+            }
+        }
+    }
+
+    private fun isValidSaltHex(saltHex: String): Boolean =
+        saltHex.length == RAW_KEY_SALT_HEX_LENGTH &&
+            saltHex.all { it in '0'..'9' || it in 'a'..'f' }
+
     /** KeyStore algorithm and cipher constants for [DatabaseHelper]. */
     companion object {
         private const val TAG = "DatabaseHelper"
@@ -146,5 +265,8 @@ open class DatabaseHelper(val context: Context) {
         private const val AES_BLOCK_MODE = KeyProperties.BLOCK_MODE_GCM
         private const val AES_PADDING = KeyProperties.ENCRYPTION_PADDING_NONE
         private const val GCM_TAG_BITS = 128
+        private const val RAW_KEY_BYTES = 32
+        private const val RAW_KEY_SALT_HEX_LENGTH = 32
+        private const val RAW_KEY_RECORD_PARTS = 3
     }
 }
