@@ -19,7 +19,8 @@ import com.vayunmathur.library.ui.R as UiR
  * Startup loading screen for `Route.Loading`: keeps the Home top app bar and
  * actions visible (inside `MainNavigation`'s bottom navigation bar with Home
  * selected) and shows the scaffold's refresh indicator over a clean empty
- * body while initial local Room and DataStore state load.
+ * body while Home's local state (continue-watching, watchlist, and cached TMDB
+ * rows) loads.
  */
 @Composable
 fun UniflixLoadingScreen(

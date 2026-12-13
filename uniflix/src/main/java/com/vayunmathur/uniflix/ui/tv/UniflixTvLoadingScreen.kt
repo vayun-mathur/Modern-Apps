@@ -8,8 +8,8 @@ import androidx.compose.ui.Modifier
 /**
  * Startup loading body for [TvRoute.Loading]: leaves the content area clean
  * with no empty-state text or skeleton boxes while `TvAppFrame(isRefreshing = true)`
- * displays the rail and top refresh indicator until initial local Room and
- * DataStore state have emitted.
+ * displays the rail and top refresh indicator until Home's local state
+ * (continue-watching, watchlist, and cached TMDB rows) has settled.
  */
 @Composable
 fun UniflixTvLoadingScreen() {

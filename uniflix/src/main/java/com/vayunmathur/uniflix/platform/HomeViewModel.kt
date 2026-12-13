@@ -9,13 +9,15 @@ import androidx.lifecycle.viewModelScope
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.friendlyError
 import com.vayunmathur.library.util.AppMessages
-import com.vayunmathur.uniflix.data.AddonPrefs
+import com.vayunmathur.uniflix.data.CachedHomeCatalog
+import com.vayunmathur.uniflix.data.CatalogDiskCache
 import com.vayunmathur.uniflix.data.ContinueWatchingEntry
 import com.vayunmathur.uniflix.data.TmdbApi
 import com.vayunmathur.uniflix.data.UniflixRepository
 import com.vayunmathur.uniflix.data.WatchlistEntry
 import com.vayunmathur.uniflix.domain.MediaItem
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -28,8 +30,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private const val TAG = "HomeViewModel"
 
@@ -47,22 +49,40 @@ data class HomeUiState(
 )
 
 /** Home View Model: a application implementation for home view model. */
-class HomeViewModel(app: Application) : AndroidViewModel(app) {
+class HomeViewModel internal constructor(
+    app: Application,
+    private val catalogCache: CatalogDiskCache,
+    private val ioDispatcher: CoroutineDispatcher,
+    private val continueWatchingSource: (UniflixRepository) -> Flow<List<ContinueWatchingEntry>>,
+    private val watchlistSource: (UniflixRepository) -> Flow<List<WatchlistEntry>>,
+) : AndroidViewModel(app) {
+    constructor(app: Application) : this(
+        app = app,
+        catalogCache = CatalogDiskCache(app),
+        ioDispatcher = Dispatchers.IO,
+        continueWatchingSource = { it.continueWatching },
+        watchlistSource = { it.watchlist },
+    )
+
     private val api = TmdbApi()
-    private val prefs = AddonPrefs(app)
     val repository = UniflixRepository.get(app)
 
     var state by mutableStateOf(HomeUiState(loading = true))
         private set
 
     private var refreshJob: Job? = null
+    private var hasFreshTrendingMovies = false
+    private var hasFreshTrendingTv = false
+    private var hasFreshTopMovies = false
+    private var hasFreshTopTv = false
 
     private val _hasLoaded = MutableStateFlow(false)
 
     /**
-     * Flips true once initial local Room and DataStore state (continue-watching,
-     * watchlist, user lists, addons, and addon preferences) have emitted at
-     * least once (even when empty), without blocking startup on network calls.
+     * Flips true once Home's local sources (continue-watching, watchlist, and
+     * the disk-cached TMDB Home rows) have settled (even when empty), without
+     * blocking startup on non-Home tables (`userLists`, `addons`, `AddonPrefs`)
+     * or live network calls.
      */
     val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
 
@@ -87,22 +107,63 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun loadInitialLocalState() {
-        viewModelScope.launch(Dispatchers.IO) {
-            val readiness = StartupReadiness(
+        val readiness =
+            StartupReadiness(
                 onLocalListsReady = { _hasLoadedLocalLists.value = true },
                 onAllReady = { _hasLoaded.value = true },
             )
-            collectStartupFlow("continueWatching", { repository.continueWatching }, _continueWatching) {
+        hydrateCachedHomeRows(readiness)
+        viewModelScope.launch(ioDispatcher) {
+            collectStartupFlow(
+                "continueWatching",
+                { continueWatchingSource(repository) },
+                _continueWatching,
+            ) {
                 readiness.markContinueLoaded()
             }
-            collectStartupFlow("watchlist", { repository.watchlist }, _watchlist) {
+            collectStartupFlow(
+                "watchlist",
+                { watchlistSource(repository) },
+                _watchlist,
+            ) {
                 readiness.markWatchlistLoaded()
             }
-            awaitStartupFirst("userLists", { repository.userLists }) { readiness.markListsLoaded() }
-            awaitStartupFirst("addons", { repository.addons }) { readiness.markAddonsLoaded() }
-            awaitStartupFirst("defaultAddonDbId", { prefs.defaultAddonDbId }) { readiness.markPrefsLoaded() }
         }
     }
+
+    private fun hydrateCachedHomeRows(readiness: StartupReadiness) {
+        viewModelScope.launch {
+            try {
+                val cached = withContext(ioDispatcher) { catalogCache.readHome() }
+                if (cached != null) applyCachedHome(cached)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (
+                @Suppress("TooGenericExceptionCaught")
+                e: Throwable,
+            ) {
+                Log.status(TAG, "Cached home catalog unavailable at startup: ${e.message}")
+            } finally {
+                readiness.markCacheLoaded()
+            }
+        }
+    }
+
+    private fun applyCachedHome(cached: CachedHomeCatalog) {
+        state =
+            state.copy(
+                trendingMovies = mergeCachedRow(hasFreshTrendingMovies, state.trendingMovies, cached.trendingMovies),
+                trendingTv = mergeCachedRow(hasFreshTrendingTv, state.trendingTv, cached.trendingTv),
+                topMovies = mergeCachedRow(hasFreshTopMovies, state.topMovies, cached.topMovies),
+                topTv = mergeCachedRow(hasFreshTopTv, state.topTv, cached.topTv),
+            )
+    }
+
+    private fun mergeCachedRow(
+        hasFresh: Boolean,
+        current: List<MediaItem>,
+        cached: List<MediaItem>,
+    ): List<MediaItem> = if (hasFresh) current else current.ifEmpty { cached }
 
     private fun <T> CoroutineScope.collectStartupFlow(
         label: String,
@@ -128,27 +189,6 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun <T> CoroutineScope.awaitStartupFirst(
-        label: String,
-        source: () -> Flow<T>,
-        onSettled: () -> Unit,
-    ) {
-        launch {
-            try {
-                source().first()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (
-                @Suppress("TooGenericExceptionCaught")
-                e: Throwable,
-            ) {
-                Log.status(TAG, "Local $label read unavailable at startup: ${e.message}")
-            } finally {
-                onSettled()
-            }
-        }
-    }
-
     private class StartupReadiness(
         private val onLocalListsReady: () -> Unit,
         private val onAllReady: () -> Unit,
@@ -156,45 +196,38 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         private val lock = Any()
         private var continueLoaded = false
         private var watchlistLoaded = false
-        private var listsLoaded = false
-        private var addonsLoaded = false
-        private var prefsLoaded = false
+        private var cacheLoaded = false
 
-        fun markContinueLoaded() = synchronized(lock) {
-            continueLoaded = true
-            checkReady()
-        }
+        fun markContinueLoaded() =
+            synchronized(lock) {
+                continueLoaded = true
+                checkReady()
+            }
 
-        fun markWatchlistLoaded() = synchronized(lock) {
-            watchlistLoaded = true
-            checkReady()
-        }
+        fun markWatchlistLoaded() =
+            synchronized(lock) {
+                watchlistLoaded = true
+                checkReady()
+            }
 
-        fun markListsLoaded() = synchronized(lock) {
-            listsLoaded = true
-            checkReady()
-        }
-
-        fun markAddonsLoaded() = synchronized(lock) {
-            addonsLoaded = true
-            checkReady()
-        }
-
-        fun markPrefsLoaded() = synchronized(lock) {
-            prefsLoaded = true
-            checkReady()
-        }
+        fun markCacheLoaded() =
+            synchronized(lock) {
+                cacheLoaded = true
+                checkReady()
+            }
 
         private fun checkReady() {
             val localListsReady = continueLoaded && watchlistLoaded
             if (localListsReady) onLocalListsReady()
-            val otherSourcesReady = listsLoaded && addonsLoaded && prefsLoaded
-            if (localListsReady && otherSourcesReady) onAllReady()
+            if (localListsReady && cacheLoaded) onAllReady()
         }
     }
 
     /** One row's outcome: items on success, the failure on error. */
-    private data class RowResult(val items: List<MediaItem>?, val error: Throwable?)
+    private data class RowResult(
+        val items: List<MediaItem>?,
+        val error: Throwable?,
+    )
 
     private suspend fun fetchRow(call: suspend () -> List<MediaItem>): RowResult =
         try {
@@ -210,53 +243,113 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     fun refresh() {
         refreshJob?.cancel()
-        refreshJob = viewModelScope.launch {
-            state = state.copy(
-                loading = true,
-                trendingMoviesError = null,
-                trendingTvError = null,
-                topMoviesError = null,
-                topTvError = null,
+        refreshJob =
+            viewModelScope.launch {
+                state =
+                    state.copy(
+                        loading = true,
+                        trendingMoviesError = null,
+                        trendingTvError = null,
+                        topMoviesError = null,
+                        topTvError = null,
+                    )
+                // All four rows concurrently: one slow or failing row must
+                // not delay or discard the others.
+                val (movies, tv, topM, topT) =
+                    coroutineScope {
+                        val moviesDeferred = async { fetchRow { api.trendingMovies() } }
+                        val tvDeferred = async { fetchRow { api.trendingTv() } }
+                        val topMoviesDeferred = async { fetchRow { api.topRatedMovies() } }
+                        val topTvDeferred = async { fetchRow { api.topRatedTv() } }
+                        listOf(
+                            moviesDeferred.await(),
+                            tvDeferred.await(),
+                            topMoviesDeferred.await(),
+                            topTvDeferred.await(),
+                        )
+                    }
+                currentCoroutineContext().ensureActive()
+                applyRefreshResults(movies, tv, topM, topT)
+            }
+    }
+
+    private fun applyRefreshResults(
+        movies: RowResult,
+        tv: RowResult,
+        topM: RowResult,
+        topT: RowResult,
+    ) {
+        val app = getApplication<Application>()
+        reportRowError(app, "Trending movies", movies)
+        reportRowError(app, "Trending series", tv)
+        reportRowError(app, "Top-rated movies", topM)
+        reportRowError(app, "Top-rated series", topT)
+        if (movies.items != null) hasFreshTrendingMovies = true
+        if (tv.items != null) hasFreshTrendingTv = true
+        if (topM.items != null) hasFreshTopMovies = true
+        if (topT.items != null) hasFreshTopTv = true
+        // Preserve previously displayed / cached items when a remote row fails.
+        val merged =
+            CachedHomeCatalog(
+                trendingMovies = movies.items ?: state.trendingMovies,
+                trendingTv = tv.items ?: state.trendingTv,
+                topMovies = topM.items ?: state.topMovies,
+                topTv = topT.items ?: state.topTv,
             )
-            // All four rows concurrently: one slow or failing row must
-            // not delay or discard the others.
-            val (movies, tv, topM, topT) = coroutineScope {
-                val moviesDeferred = async { fetchRow { api.trendingMovies() } }
-                val tvDeferred = async { fetchRow { api.trendingTv() } }
-                val topMoviesDeferred = async { fetchRow { api.topRatedMovies() } }
-                val topTvDeferred = async { fetchRow { api.topRatedTv() } }
-                listOf(
-                    moviesDeferred.await(),
-                    tvDeferred.await(),
-                    topMoviesDeferred.await(),
-                    topTvDeferred.await(),
-                )
-            }
-            currentCoroutineContext().ensureActive()
-            val app = getApplication<Application>()
-            fun report(label: String, result: RowResult) {
-                result.error?.let {
-                    Log.error(TAG, "$label failed to load: ${it.message}", it)
-                    AppMessages.show("$label failed to load: ${app.friendlyError(it)}")
-                }
-            }
-            report("Trending movies", movies)
-            report("Trending series", tv)
-            report("Top-rated movies", topM)
-            report("Top-rated series", topT)
-            state = state.copy(
+        state =
+            state.copy(
                 loading = false,
-                trendingMovies = movies.items ?: emptyList(),
-                trendingTv = tv.items ?: emptyList(),
-                topMovies = topM.items ?: emptyList(),
-                topTv = topT.items ?: emptyList(),
+                trendingMovies = merged.trendingMovies,
+                trendingTv = merged.trendingTv,
+                topMovies = merged.topMovies,
+                topTv = merged.topTv,
                 trendingMoviesError = movies.error?.let { app.friendlyError(it) },
                 trendingTvError = tv.error?.let { app.friendlyError(it) },
                 topMoviesError = topM.error?.let { app.friendlyError(it) },
                 topTvError = topT.error?.let { app.friendlyError(it) },
             )
+        persistHomeCache(movies, tv, topM, topT, merged)
+    }
+
+    private fun reportRowError(
+        app: Application,
+        label: String,
+        result: RowResult,
+    ) {
+        result.error?.let {
+            Log.error(TAG, "$label failed to load: ${it.message}", it)
+            AppMessages.show("$label failed to load: ${app.friendlyError(it)}")
         }
     }
+
+    private fun persistHomeCache(
+        movies: RowResult,
+        tv: RowResult,
+        topM: RowResult,
+        topT: RowResult,
+        merged: CachedHomeCatalog,
+    ) {
+        val results = listOf(movies, tv, topM, topT)
+        if (results.none { it.items != null }) return
+        val anyFailed = results.any { it.items == null }
+        viewModelScope.launch(ioDispatcher) {
+            val previous = if (anyFailed) catalogCache.readHome() else null
+            catalogCache.writeHome(
+                CachedHomeCatalog(
+                    trendingMovies = resolveRowForCache(movies, merged.trendingMovies, previous?.trendingMovies),
+                    trendingTv = resolveRowForCache(tv, merged.trendingTv, previous?.trendingTv),
+                    topMovies = resolveRowForCache(topM, merged.topMovies, previous?.topMovies),
+                    topTv = resolveRowForCache(topT, merged.topTv, previous?.topTv),
+                ),
+            )
+        }
+    }
+
+    private fun resolveRowForCache(
+        result: RowResult,
+        merged: List<MediaItem>,
+        previous: List<MediaItem>?,
+    ): List<MediaItem> = result.items ?: merged.ifEmpty { previous.orEmpty() }
 
     fun watchlistSnapshot() = combine(watchlist, continueWatching) { w, _ -> w }
 }
