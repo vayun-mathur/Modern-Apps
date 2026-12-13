@@ -30,6 +30,9 @@ import com.vayunmathur.backup.platform.crypto.KeyManager
 import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -54,10 +57,25 @@ data class BackupUiState(
 }
 
 /** ViewModel holding backup configuration, key state and one-shot UI messages. */
-class BackupViewModel @JvmOverloads constructor(
+class BackupViewModel internal constructor(
     app: Application,
-    private val savedStateHandle: SavedStateHandle? = null,
+    private val savedStateHandle: SavedStateHandle?,
+    private val probeMasterKey: (suspend () -> Boolean)?,
+    private val initialSettingsFlow: Flow<BackupSettings>?,
+    private val warmUpBip39: () -> Unit,
 ) : AndroidViewModel(app) {
+    @JvmOverloads
+    constructor(
+        app: Application,
+        savedStateHandle: SavedStateHandle? = null,
+    ) : this(
+        app = app,
+        savedStateHandle = savedStateHandle,
+        probeMasterKey = null,
+        initialSettingsFlow = null,
+        warmUpBip39 = Bip39::warmUp,
+    )
+
     private val config = BackupConfig(app)
     private val keyManager = KeyManager(app)
 
@@ -75,21 +93,33 @@ class BackupViewModel @JvmOverloads constructor(
 
     init {
         viewModelScope.launch {
-            val storedKey = runIo {
-                Bip39.warmUp()
-                keyManager.hasMasterKey()
-            }.onFailure { err ->
-                Log.error(TAG, "failed to probe master key during startup", err)
-            }.getOrDefault(false)
-            var appliedInitialKey = false
-            config.settings.collect { settings ->
-                state = state.copy(
-                    settings = settings,
-                    hasKey = if (appliedInitialKey) state.hasKey else (state.hasKey || storedKey),
+            val settingsSource = initialSettingsFlow ?: config.settings
+            val (storedKey, initialSettings) =
+                coroutineScope {
+                    val keyDeferred =
+                        async {
+                            runIo { probeMasterKey?.invoke() ?: keyManager.hasMasterKey() }
+                                .onFailure { err ->
+                                    Log.error(TAG, "failed to probe master key during startup", err)
+                                }.getOrDefault(false)
+                        }
+                    val settingsDeferred = async { settingsSource.first() }
+                    keyDeferred.await() to settingsDeferred.await()
+                }
+            state =
+                state.copy(
+                    settings = initialSettings,
+                    hasKey = state.hasKey || storedKey,
                     hasLoaded = true,
                 )
-                appliedInitialKey = true
-                _hasLoaded.value = true
+            _hasLoaded.value = true
+            if (!state.hasKey) {
+                launch(Dispatchers.IO) { warmUpBip39() }
+            }
+            settingsSource.collect { settings ->
+                if (settings != state.settings) {
+                    state = state.copy(settings = settings)
+                }
             }
         }
     }
