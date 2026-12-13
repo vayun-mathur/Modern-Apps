@@ -12,6 +12,7 @@ import com.vayunmathur.library.log.Log
 import com.vayunmathur.parentalcontrols.data.AppRule
 import com.vayunmathur.parentalcontrols.data.BedtimeSchedule
 import com.vayunmathur.parentalcontrols.data.DowntimeSchedule
+import com.vayunmathur.parentalcontrols.data.LaunchableAppsCache
 import com.vayunmathur.parentalcontrols.data.SchoolTimeSchedule
 import com.vayunmathur.parentalcontrols.data.SupervisionRules
 import kotlinx.coroutines.CancellationException
@@ -52,9 +53,12 @@ data class SupervisionUiState(
 )
 
 /** ViewModel combining supervision rules and installed apps into screen state. */
-class SupervisionViewModel(
+class SupervisionViewModel internal constructor(
     app: Application,
+    private val launchableAppsLoader: (suspend () -> List<Pair<String, String>>)?,
 ) : AndroidViewModel(app) {
+    constructor(app: Application) : this(app, null)
+
     private val rules = SupervisionRules.get(app)
     private val installed = MutableStateFlow<List<Pair<String, String>>?>(null)
     private val controlsEnabled = MutableStateFlow(SupervisionMaster.isEnabled(app))
@@ -64,13 +68,25 @@ class SupervisionViewModel(
     val state: StateFlow<SupervisionUiState> = _state.asStateFlow()
 
     /**
-     * Flips true once initial Room supervision rules and the launchable-app query
-     * have both emitted, even when no rules or apps are present.
+     * Flips true once initial Room supervision rules and the launchable-app list
+     * (hydrated from [LaunchableAppsCache] on repeat launches or queried live on
+     * first launch) have both emitted, even when no rules or apps are present.
      */
     val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
 
     init {
-        viewModelScope.launch { installed.value = loadLaunchableApps(getApplication()) }
+        viewModelScope.launch(Dispatchers.IO) {
+            val appContext = getApplication<Application>()
+            val cached = LaunchableAppsCache.read(appContext)
+            if (cached != null) {
+                installed.value = cached
+            }
+            val fresh = launchableAppsLoader?.invoke() ?: loadLaunchableApps(appContext)
+            if (cached == null || fresh != cached) {
+                installed.value = fresh
+                LaunchableAppsCache.write(appContext, fresh)
+            }
+        }
         viewModelScope.launch {
             combine(
                 rules.schedule,

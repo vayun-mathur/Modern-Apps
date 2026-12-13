@@ -6,6 +6,7 @@ import androidx.room3.Room
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.library.util.databases
 import com.vayunmathur.parentalcontrols.data.AppRule
+import com.vayunmathur.parentalcontrols.data.LaunchableAppsCache
 import com.vayunmathur.parentalcontrols.data.ParentalControlsDatabase
 import com.vayunmathur.parentalcontrols.data.SupervisionRules
 import kotlin.test.AfterTest
@@ -15,6 +16,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -40,6 +42,7 @@ class SupervisionViewModelTest {
     @BeforeTest
     fun setUp() {
         app = ApplicationProvider.getApplicationContext<Application>()
+        LaunchableAppsCache.clear(app)
         val mem = sharedDb ?: Room.inMemoryDatabaseBuilder(app, ParentalControlsDatabase::class.java)
             .setSingleConnectionPool()
             .setSingleConnectionPool()
@@ -54,6 +57,7 @@ class SupervisionViewModelTest {
 
     @AfterTest
     fun absorbReconcileLinkageErrors() {
+        LaunchableAppsCache.clear(app)
         // Every edit reconciles through Enforcer, whose SupervisionManager class only exists
         // in the MaOS framework (compileOnly stubs), so on this JVM those fire-and-forget
         // coroutines die with a linkage error. Give them a moment to land, then enter a
@@ -164,5 +168,53 @@ class SupervisionViewModelTest {
         )
         assertTrue(SupervisionUiState().loading)
         assertTrue(SupervisionUiState().controlsEnabled)
+    }
+
+    @Test
+    fun cachedLaunchableAppsUnlockStartupWhileBackgroundRefreshUpdatesCache() {
+        LaunchableAppsCache.write(app, listOf("com.cached.game" to "Cached Game"))
+        val loaderStarted = CompletableDeferred<Unit>()
+        val loaderGate = CompletableDeferred<List<Pair<String, String>>>()
+        val cachedVm = SupervisionViewModel(app) {
+            loaderStarted.complete(Unit)
+            loaderGate.await()
+        }
+        try {
+            await("hasLoaded from cache while live scan is blocked") {
+                cachedVm.hasLoaded.value && loaderStarted.isCompleted
+            }
+            assertEquals(listOf("Cached Game"), cachedVm.state.value.apps.map { it.label })
+
+            loaderGate.complete(listOf("com.fresh.game" to "Fresh Game"))
+            await("background PM refresh updates apps and disk cache") {
+                cachedVm.state.value.apps.map { it.label } == listOf("Fresh Game") &&
+                    LaunchableAppsCache.read(app) == listOf("com.fresh.game" to "Fresh Game")
+            }
+        } finally {
+            if (!loaderGate.isCompleted) loaderGate.complete(emptyList())
+        }
+    }
+
+    @Test
+    fun firstLaunchWithoutCacheWaitsForLoaderAndPersistsCache() {
+        LaunchableAppsCache.clear(app)
+        val loaderStarted = CompletableDeferred<Unit>()
+        val loaderGate = CompletableDeferred<List<Pair<String, String>>>()
+        val freshVm = SupervisionViewModel(app) {
+            loaderStarted.complete(Unit)
+            loaderGate.await()
+        }
+        try {
+            await("loader started") { loaderStarted.isCompleted }
+            assertFalse(freshVm.hasLoaded.value)
+
+            loaderGate.complete(listOf("com.first.game" to "First Game"))
+            await("hasLoaded after first live load and cache write") {
+                freshVm.hasLoaded.value &&
+                    LaunchableAppsCache.read(app) == listOf("com.first.game" to "First Game")
+            }
+        } finally {
+            if (!loaderGate.isCompleted) loaderGate.complete(emptyList())
+        }
     }
 }
