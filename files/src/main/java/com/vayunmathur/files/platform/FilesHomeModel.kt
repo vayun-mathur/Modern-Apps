@@ -6,7 +6,11 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.vayunmathur.files.R
 import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -30,22 +34,54 @@ abstract class FilesHomeModel(
     internal val recentsState = MutableStateFlow<List<FileBrowserItem>>(emptyList())
     val recents: StateFlow<List<FileBrowserItem>> = recentsState.asStateFlow()
 
+    private val hasLoadedRecentsState = MutableStateFlow(false)
+    val hasLoadedRecents: StateFlow<Boolean> = hasLoadedRecentsState.asStateFlow()
+
     internal val bookmarksState = MutableStateFlow<List<FileBrowserItem>>(emptyList())
     val bookmarks: StateFlow<List<FileBrowserItem>> = bookmarksState.asStateFlow()
 
     private val hasLoadedState = MutableStateFlow(false)
     val hasLoaded: StateFlow<Boolean> = hasLoadedState.asStateFlow()
 
+    private var homeLoadJob: Job? = null
+    private var recentsLoadJob: Job? = null
+
+    internal var storageReader: suspend () -> StorageInfo = { readStorage() }
+    internal var bookmarksReader: suspend () -> List<FileBrowserItem> = { loadBookmarks() }
+    internal var recentsReader: suspend () -> List<FileBrowserItem> = { queryRecentItems(getApplication()) }
+
     override fun loadHome() {
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                storageState.value = readStorage()
-                bookmarksState.value = loadBookmarks()
-                recentsState.value = queryRecentItems(getApplication())
-            } finally {
-                hasLoadedState.value = true
+        homeLoadJob?.cancel()
+        recentsLoadJob?.cancel()
+        recentsLoadJob =
+            viewModelScope.launch(Dispatchers.IO) {
+                var cancelled = false
+                try {
+                    recentsState.value = recentsReader()
+                } catch (e: CancellationException) {
+                    cancelled = true
+                    throw e
+                } finally {
+                    if (!cancelled) hasLoadedRecentsState.value = true
+                }
             }
-        }
+        homeLoadJob =
+            viewModelScope.launch(Dispatchers.IO) {
+                var cancelled = false
+                try {
+                    coroutineScope {
+                        val storageDeferred = async { storageReader() }
+                        val bookmarksDeferred = async { bookmarksReader() }
+                        storageState.value = storageDeferred.await()
+                        bookmarksState.value = bookmarksDeferred.await()
+                    }
+                } catch (e: CancellationException) {
+                    cancelled = true
+                    throw e
+                } finally {
+                    if (!cancelled) hasLoadedState.value = true
+                }
+            }
     }
 
     override fun goHome() {

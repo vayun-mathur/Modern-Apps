@@ -79,6 +79,34 @@ class HomeTrashScreenTest {
     }
 
     @Test
+    fun `home screen omits recents until hasLoadedRecents flips true`() {
+        val actions = RecordingFilesActions()
+        val state =
+            androidx.compose.runtime.mutableStateOf(
+                HomeUiState(
+                    rootDisplayName = "Pixel",
+                    storage = StorageInfo(totalBytes = 1000, freeBytes = 250),
+                    bookmarks = listOf(item("Docs", dir = true)),
+                    recents = emptyList(),
+                    hasLoadedRecents = false,
+                ),
+            )
+        rule.setContent { HomeScreen(home = state.value, actions = actions) }
+        rule.onNodeWithText("Docs").assertIsDisplayed()
+        assertTrue(rule.onAllNodesWithText("Recent files").fetchSemanticsNodes().isEmpty())
+
+        rule.runOnIdle {
+            state.value =
+                state.value.copy(
+                    recents = listOf(item("streamed.txt")),
+                    hasLoadedRecents = true,
+                )
+        }
+        rule.onNodeWithText("Recent files").assertIsDisplayed()
+        rule.onNodeWithText("streamed.txt").assertIsDisplayed()
+    }
+
+    @Test
     fun `trash screen empty state`() {
         val actions = RecordingFilesActions()
         rule.setContent { TrashScreen(state = TrashUiState(), actions = actions) }
