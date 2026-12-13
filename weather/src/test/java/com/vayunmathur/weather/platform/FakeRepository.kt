@@ -14,6 +14,7 @@ class FakeRepository(context: Context) : WeatherRepository(context) {
     val rows = MutableStateFlow<List<SavedLocation>>(emptyList())
     val caches = mutableMapOf<Pair<Double, Double>, WeatherCache>()
     var nextId = 100L
+    var onGetCache: ((Double, Double) -> Unit)? = null
 
     override val locations: Flow<List<SavedLocation>> get() = rows
     override suspend fun getLocations(): List<SavedLocation> = rows.value
@@ -38,7 +39,10 @@ class FakeRepository(context: Context) : WeatherRepository(context) {
     override suspend fun replaceCurrentDeviceLocation(newRow: SavedLocation) {
         rows.value = rows.value.filterNot { it.isCurrent } + newRow.copy(isCurrent = true)
     }
-    override suspend fun getCache(lat: Double, lon: Double): WeatherCache? = caches[lat to lon]
+    override suspend fun getCache(lat: Double, lon: Double): WeatherCache? {
+        onGetCache?.invoke(lat, lon)
+        return caches[lat to lon]
+    }
     override suspend fun upsertCache(cache: WeatherCache) {
         caches[cache.latRounded to cache.lonRounded] = cache
     }

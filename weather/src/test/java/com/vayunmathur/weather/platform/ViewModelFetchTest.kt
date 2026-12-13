@@ -108,6 +108,63 @@ class ViewModelFetchTest {
         vm.ensureForecast(loc)
         assertTrue(await { vm.forecasts.value[11L]?.forecast != null })
     }
+
+    @Test fun initialCacheHydrationDecodesOffMainThread() {
+        val loc0 = SavedLocation(id = 41L, name = "Berlin", latitude = 52.52006, longitude = 13.40495, displayOrder = 0)
+        val loc1 = SavedLocation(id = 42L, name = "Paris", latitude = 48.85661, longitude = 2.35222, displayOrder = 1)
+        val getCacheOnMain = java.util.concurrent.atomic.AtomicReference<Boolean?>()
+        val decodeOnMain = java.util.concurrent.atomic.AtomicReference<Boolean?>()
+        val decodeCount = java.util.concurrent.atomic.AtomicInteger(0)
+        val trackingRepo =
+            FakeRepository(app).apply {
+                onGetCache = { _, _ -> getCacheOnMain.set(Looper.myLooper() == Looper.getMainLooper()) }
+            }
+        val cache0 = WeatherCache(
+            latRounded = roundCoord(loc0.latitude),
+            lonRounded = roundCoord(loc0.longitude),
+            forecastJson = weatherJson.encodeToString(forecast()),
+            airQualityJson = """{"current":null}""",
+            fetchedAtEpochMs = System.currentTimeMillis(),
+        )
+        val cache1 = WeatherCache(
+            latRounded = roundCoord(loc1.latitude),
+            lonRounded = roundCoord(loc1.longitude),
+            forecastJson = weatherJson.encodeToString(forecast()),
+            airQualityJson = """{"current":null}""",
+            fetchedAtEpochMs = System.currentTimeMillis(),
+        )
+        trackingRepo.caches[cache0.latRounded to cache0.lonRounded] = cache0
+        trackingRepo.caches[cache1.latRounded to cache1.lonRounded] = cache1
+        trackingRepo.rows.value = listOf(loc0, loc1)
+
+        WeatherViewModel.onCacheDecodeForTest = {
+            decodeOnMain.set(Looper.myLooper() == Looper.getMainLooper())
+            decodeCount.incrementAndGet()
+        }
+        try {
+            val startupVm = WeatherViewModel(app, trackingRepo) { _, _ ->
+                throw java.io.IOException("offline (test)")
+            }
+            assertTrue(await { startupVm.hasLoaded.value }, "hasLoaded never flipped")
+            assertNotNull(startupVm.forecasts.value[loc0.id]?.forecast)
+            assertNotNull(startupVm.forecasts.value[loc0.id]?.airQuality)
+            assertEquals(null, startupVm.forecasts.value[loc1.id])
+            assertEquals(false, getCacheOnMain.get(), "repository.getCache must run off main thread")
+            assertEquals(false, decodeOnMain.get(), "cache JSON decode must run off main thread")
+            assertEquals(1, decodeCount.get())
+
+            // Subsequent ensureForecast for location 1 also hydrates off main thread.
+            getCacheOnMain.set(null)
+            decodeOnMain.set(null)
+            startupVm.ensureForecast(loc1)
+            assertTrue(await { startupVm.forecasts.value[loc1.id]?.forecast != null })
+            assertEquals(false, getCacheOnMain.get(), "ensureForecast getCache must run off main thread")
+            assertEquals(false, decodeOnMain.get(), "ensureForecast JSON decode must run off main thread")
+            assertEquals(2, decodeCount.get())
+        } finally {
+            WeatherViewModel.onCacheDecodeForTest = null
+        }
+    }
 }
 
 @RunWith(AndroidJUnit4::class)

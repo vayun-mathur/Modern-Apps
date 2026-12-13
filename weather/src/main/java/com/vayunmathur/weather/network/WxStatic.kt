@@ -10,6 +10,9 @@ import com.vayunmathur.weather.domain.wx.WxGrid
 import com.vayunmathur.weather.domain.wx.WxPack
 import com.vayunmathur.weather.domain.wx.WxTiles
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -91,15 +94,47 @@ object WxStatic {
         val body: ByteArray,
     )
 
-    /** Test seam: one GET with request headers. */
+    /** Default pooled HTTP/2 Range fetcher via [NetworkClient.execute]. */
     @androidx.annotation.VisibleForTesting
-    internal var fetcher: suspend (String, Map<String, String>) -> Resp = { url, headers ->
-        val (status, h, body) = NetworkClient.performRequestBytesFull(url, headers = headers)
-        Resp(status, h.entries.associate { (k, v) -> k.lowercase() to v.joinToString(",") }, body)
+    internal val defaultFetcher: suspend (String, Map<String, String>) -> Resp = { url, headers ->
+        val resp = NetworkClient.execute(url, headers = headers)
+        Resp(
+            resp.status,
+            resp.headers.entries.associate { (k, v) -> k.lowercase() to v.joinToString(",") },
+            resp.bytes,
+        )
     }
 
+    /** Test seam: one GET with request headers. */
+    @androidx.annotation.VisibleForTesting
+    internal var fetcher: suspend (String, Map<String, String>) -> Resp = defaultFetcher
+
     private val base get() = baseOverride ?: BASE
-    private val lock = Mutex()
+
+    private class KeySlot(
+        val mutex: Mutex = Mutex(),
+        var waiters: Int = 0,
+    )
+
+    private val cacheLock = Any()
+    private val keySlots = HashMap<String, KeySlot>()
+
+    private suspend fun <T> withKeyLock(
+        key: String,
+        block: suspend () -> T,
+    ): T {
+        val slot =
+            synchronized(cacheLock) {
+                keySlots.getOrPut(key) { KeySlot() }.also { it.waiters++ }
+            }
+        try {
+            return slot.mutex.withLock { block() }
+        } finally {
+            synchronized(cacheLock) {
+                if (--slot.waiters == 0) keySlots.remove(key)
+            }
+        }
+    }
 
     @Volatile
     private var dir: File? = null
@@ -133,17 +168,6 @@ object WxStatic {
 
     private fun file(name: String): File? = dir?.let { File(it, name) }
 
-    private fun writeAtomic(
-        f: File?,
-        bytes: ByteArray,
-    ) {
-        if (f == null) return
-        f.parentFile?.mkdirs()
-        val tmp = File(f.path + ".tmp")
-        tmp.writeBytes(bytes)
-        tmp.renameTo(f)
-    }
-
     /** Ranged GET of [len] bytes at [off] of [key] → (body, ETag). */
     @Suppress("ThrowsCount")
     private suspend fun range(
@@ -171,7 +195,7 @@ object WxStatic {
     }
 
     private fun loadEntry(key: String): Entry? {
-        entries[key]?.let { return it }
+        synchronized(cacheLock) { entries[key] }?.let { return it }
         val f = file("e/$key") ?: return null
         if (!f.exists()) return null
         return runCatching {
@@ -179,7 +203,17 @@ object WxStatic {
             val raw = b.copyOfRange(0, WxPack.RUN_ENTRY_LEN)
             val rest = String(b, WxPack.RUN_ENTRY_LEN, b.size - WxPack.RUN_ENTRY_LEN, Charsets.UTF_8).split('\n')
             Entry(WxPack.decodeRunEntry(raw), raw, rest[0], rest[1].toLong())
-        }.getOrNull()?.also { entries[key] = it }
+        }.getOrNull()?.also { loaded -> synchronized(cacheLock) { entries[key] = loaded } }
+    }
+
+    private fun isEntryFresh(
+        cached: Entry,
+        now: Long,
+    ): Boolean {
+        val age = now - cached.fetchedAt
+        val next = if (cached.e.gen == 0L) cached.fetchedAt + ABSENT_RECHECK_SECS else cached.e.nextCheck
+        val due = now >= next || age >= ENTRY_MAX_AGE_SECS
+        return !due || age < POLL_MIN_SECS
     }
 
     // Offline with a cached entry: the IOException is the expected signal to
@@ -192,26 +226,27 @@ object WxStatic {
         force: Boolean = false,
     ): Entry {
         val key = "${ty}_$tx"
-        val cached = loadEntry(key)
-        if (cached != null && !force) {
-            val age = now - cached.fetchedAt
-            val next = if (cached.e.gen == 0L) cached.fetchedAt + ABSENT_RECHECK_SECS else cached.e.nextCheck
-            val due = now >= next || age >= ENTRY_MAX_AGE_SECS
-            if (!due || age < POLL_MIN_SECS) return cached
+        if (!force) {
+            val mem = synchronized(cacheLock) { entries[key] }
+            if (mem != null && isEntryFresh(mem, now)) return mem
         }
-        val (raw, etag) =
-            try {
-                range(RUN_KEY, WxPack.runEntryOffset(ty, tx), WxPack.RUN_ENTRY_LEN)
-            } catch (e: java.io.IOException) {
-                if (cached != null) return cached
-                throw e
-            }
-        val e = WxPack.decodeRunEntry(raw)
-        if (e.gen != 0L && (e.ty != ty || e.tx != tx)) throw NotCovered("run pack layout changed")
-        val fresh = Entry(e, raw, etag, now)
-        entries[key] = fresh
-        writeAtomic(file("e/$key"), raw + "$etag\n$now".toByteArray())
-        return fresh
+        return withKeyLock("e:$key") {
+            val cached = loadEntry(key)
+            if (cached != null && !force && isEntryFresh(cached, now)) return@withKeyLock cached
+            val (raw, etag) =
+                try {
+                    range(RUN_KEY, WxPack.runEntryOffset(ty, tx), WxPack.RUN_ENTRY_LEN)
+                } catch (e: java.io.IOException) {
+                    if (cached != null) return@withKeyLock cached
+                    throw e
+                }
+            val e = WxPack.decodeRunEntry(raw)
+            if (e.gen != 0L && (e.ty != ty || e.tx != tx)) throw NotCovered("run pack layout changed")
+            val fresh = Entry(e, raw, etag, now)
+            synchronized(cacheLock) { entries[key] = fresh }
+            writeAtomic(file("e/$key"), raw + "$etag\n$now".toByteArray())
+            fresh
+        }
     }
 
     private suspend fun runTile(
@@ -220,25 +255,47 @@ object WxStatic {
         tx: Int,
     ): WxTiles.Tile {
         val key = "${en.e.gen}_${ty}_$tx"
-        tiles[key]?.let { return it }
-        val f = file("t/$key.wxt")
-        val cached =
-            f?.takeIf { it.exists() }?.let { cachedFile ->
-                runCatching { WxTiles.decodeTile(cachedFile.readBytes()) }
-                    .onFailure { cachedFile.delete() }
-                    .getOrNull()
-            }
-        val tile =
-            cached ?: run {
-                val bytes = range(RUN_KEY, en.e.tile.off, en.e.tile.len, ifMatch = en.etag.ifEmpty { null }).first
-                WxTiles.decodeTile(bytes).also {
-                    // A new run: drop older tiles.
-                    file("t")?.listFiles()?.forEach { old -> if (old.name.endsWith("_${ty}_$tx.wxt")) old.delete() }
-                    writeAtomic(f, bytes)
+        synchronized(cacheLock) { tiles[key] }?.let { return it }
+        return withKeyLock("t:${ty}_$tx") {
+            synchronized(cacheLock) { tiles[key] }?.let { return@withKeyLock it }
+            val f = file("t/$key.wxt")
+            val tile =
+                readCached(f, WxTiles::decodeTile) ?: run {
+                    val bytes = range(RUN_KEY, en.e.tile.off, en.e.tile.len, ifMatch = en.etag.ifEmpty { null }).first
+                    WxTiles.decodeTile(bytes).also {
+                        // A new run: drop older tiles.
+                        file("t")?.listFiles()?.forEach { old -> if (old.name.endsWith("_${ty}_$tx.wxt")) old.delete() }
+                        writeAtomic(f, bytes)
+                    }
                 }
+            synchronized(cacheLock) {
+                tiles.keys.removeAll { it.endsWith("_${ty}_$tx") }
+                tiles[key] = tile
             }
-        tiles.keys.removeAll { it.endsWith("_${ty}_$tx") }
-        return tile.also { tiles[key] = it }
+            tile
+        }
+    }
+
+    private suspend fun historyDay(
+        en: Entry,
+        d: Long,
+        ty: Int,
+        tx: Int,
+    ): WxTiles.Tile {
+        val key = "${d}_${ty}_$tx"
+        synchronized(cacheLock) { hists[key] }?.let { return it }
+        return withKeyLock("h:$key") {
+            synchronized(cacheLock) { hists[key] }?.let { return@withKeyLock it }
+            val f = file("h/$key.wxt")
+            val tile =
+                readCached(f, WxTiles::decodeTile) ?: run {
+                    val s = en.e.histSpan(d) ?: throw NotCovered("no history day $d")
+                    val bytes = range("hist/$d.wxp", s.off, s.len).first
+                    WxTiles.decodeTile(bytes).also { writeAtomic(f, bytes) }
+                }
+            synchronized(cacheLock) { hists[key] = tile }
+            tile
+        }
     }
 
     /** The finished days before the run tile (immutable: cached for good, old days dropped). */
@@ -249,29 +306,10 @@ object WxStatic {
         now: Long,
     ): List<WxTiles.Tile> {
         val days = WxGrid.histDaysNeeded(now, en.e.histToDay.toLong() * 24)
-        val out =
-            days.map { d ->
-                val key = "${d}_${ty}_$tx"
-                hists[key] ?: run {
-                    val f = file("h/$key.wxt")
-                    val cached =
-                        f?.takeIf { it.exists() }?.let { cachedFile ->
-                            runCatching { WxTiles.decodeTile(cachedFile.readBytes()) }
-                                .onFailure { cachedFile.delete() }
-                                .getOrNull()
-                        }
-                    val tile =
-                        cached ?: run {
-                            val s = en.e.histSpan(d) ?: throw NotCovered("no history day $d")
-                            val bytes = range("hist/$d.wxp", s.off, s.len).first
-                            WxTiles.decodeTile(bytes).also { writeAtomic(f, bytes) }
-                        }
-                    tile.also { hists[key] = it }
-                }
-            }
+        val out = coroutineScope { days.map { d -> async { historyDay(en, d, ty, tx) } }.awaitAll() }
         if (!days.isEmpty()) {
             val oldest = days.first - 1
-            hists.keys.removeAll { it.substringBefore('_').toLong() < oldest }
+            synchronized(cacheLock) { hists.keys.removeAll { it.substringBefore('_').toLong() < oldest } }
             file("h")?.listFiles()?.forEach { f ->
                 val day = f.name.substringBefore('_').toLongOrNull()
                 if (day != null && day < oldest) f.delete()
@@ -281,66 +319,79 @@ object WxStatic {
     }
 
     private suspend fun loadGeoHeader(): WxPack.Header {
-        geoHeader?.let { return it }
-        val hdrFile = file("g/header")
-        val cached =
-            hdrFile?.takeIf { it.exists() }?.let { hf ->
-                runCatching { WxPack.decodeHeader(hf.readBytes()) }
-                    .onFailure { hf.delete() }
-                    .getOrNull()
-            }
-        val header =
-            cached ?: range(GEO_KEY, 0, WxPack.HEADER_LEN.toInt()).first.let { b ->
-                WxPack.decodeHeader(b).also { writeAtomic(hdrFile, b) }
-            }
-        geoHeader = header
-        return header
+        synchronized(cacheLock) { geoHeader }?.let { return it }
+        return withKeyLock("gh") {
+            synchronized(cacheLock) { geoHeader }?.let { return@withKeyLock it }
+            val hdrFile = file("g/header")
+            val header =
+                readCached(hdrFile, WxPack::decodeHeader)
+                    ?: range(GEO_KEY, 0, WxPack.HEADER_LEN.toInt()).first.let { b ->
+                        WxPack.decodeHeader(b).also { writeAtomic(hdrFile, b) }
+                    }
+            synchronized(cacheLock) { geoHeader = header }
+            header
+        }
     }
 
     @Suppress("ThrowsCount")
     private suspend fun geo(k: WxGrid.GeoKey): WxTiles.GeoBlock {
         val key = "${k.x}_${k.y}_${k.b}"
-        geos[key]?.let { return it }
-        val f = file("g/$key.wxg")
-        val cached =
-            f?.takeIf { it.exists() }?.let { cachedFile ->
-                runCatching { WxTiles.decodeGeo(cachedFile.readBytes()) }
-                    .onFailure { cachedFile.delete() }
-                    .getOrNull()
-            }
-        val block =
-            cached ?: run {
-                val h = loadGeoHeader()
-                if (h.kind != WxPack.KIND_GEO || h.entryLen != 8) throw NotCovered("geo pack layout")
-                val gby = k.y * 4 + k.b / 4
-                val gbx = k.x * 4 + k.b % 4
-                val at = h.entryOffset(gby, gbx) ?: throw NotCovered("no geo block $key")
-                val s = WxPack.decodeSpan(range(GEO_KEY, at, 8).first)
-                if (s.isEmpty) throw NotCovered("no geo block $key")
-                val bytes = range(GEO_KEY, s.off, s.len).first
-                WxTiles.decodeGeo(bytes).also { writeAtomic(f, bytes) }
-            }
-        return block.also { geos[key] = it }
+        synchronized(cacheLock) { geos[key] }?.let { return it }
+        return withKeyLock("g:$key") {
+            synchronized(cacheLock) { geos[key] }?.let { return@withKeyLock it }
+            val f = file("g/$key.wxg")
+            val block =
+                readCached(f, WxTiles::decodeGeo) ?: run {
+                    val h = loadGeoHeader()
+                    if (h.kind != WxPack.KIND_GEO || h.entryLen != 8) throw NotCovered("geo pack layout")
+                    val gby = k.y * 4 + k.b / 4
+                    val gbx = k.x * 4 + k.b % 4
+                    val at = h.entryOffset(gby, gbx) ?: throw NotCovered("no geo block $key")
+                    val s = WxPack.decodeSpan(range(GEO_KEY, at, 8).first)
+                    if (s.isEmpty) throw NotCovered("no geo block $key")
+                    val bytes = range(GEO_KEY, s.off, s.len).first
+                    WxTiles.decodeGeo(bytes).also { writeAtomic(f, bytes) }
+                }
+            synchronized(cacheLock) { geos[key] = block }
+            block
+        }
     }
+
+    private suspend fun fetchTileAndHistory(
+        en: Entry,
+        ty: Int,
+        tx: Int,
+        now: Long,
+    ): Pair<WxTiles.Tile, List<WxTiles.Tile>> =
+        coroutineScope {
+            val tileDeferred = async { runTile(en, ty, tx) }
+            val histDeferred = async { history(en, ty, tx, now) }
+            tileDeferred.await() to histDeferred.await()
+        }
 
     private suspend fun inputs(
         ty: Int,
         tx: Int,
         k: WxGrid.GeoKey,
         now: Long,
-    ): Triple<WxTiles.Tile, List<WxTiles.Tile>, WxTiles.GeoBlock> {
-        var en = entry(ty, tx, now)
-        if (en.e.gen == 0L || en.e.tile.isEmpty) throw NotCovered("no tile $ty/$tx")
-        val tile =
-            try {
-                runTile(en, ty, tx)
-            } catch (_: RunChanged) {
-                en = entry(ty, tx, now, force = true)
-                if (en.e.gen == 0L || en.e.tile.isEmpty) throw NotCovered("no tile $ty/$tx")
-                runTile(en, ty, tx)
-            }
-        return Triple(tile, history(en, ty, tx, now), geo(k))
-    }
+    ): Triple<WxTiles.Tile, List<WxTiles.Tile>, WxTiles.GeoBlock> =
+        coroutineScope {
+            var en = entry(ty, tx, now)
+            if (en.e.gen == 0L || en.e.tile.isEmpty) throw NotCovered("no tile $ty/$tx")
+            val geoDeferred = async { geo(k) }
+            val (tile, hist) =
+                try {
+                    fetchTileAndHistory(en, ty, tx, now)
+                } catch (_: RunChanged) {
+                    en = entry(ty, tx, now, force = true)
+                    if (en.e.gen == 0L || en.e.tile.isEmpty) {
+                        geoDeferred.cancel()
+                        throw NotCovered("no tile $ty/$tx")
+                    }
+                    fetchTileAndHistory(en, ty, tx, now)
+                }
+            Triple(tile, hist, geoDeferred.await())
+        }
 
     /**
      * The full bundle for (lat, lon) at [nowEpoch] from R2. Throws on any
@@ -357,12 +408,10 @@ object WxStatic {
             val (ty, tx) = WxGrid.tileOf(lat, lon, WxPack.NY, WxPack.NX, WxPack.CELLS)
             val k = WxGrid.geoOf(lat, lon) ?: throw NotCovered("off the DEM grid")
             val (t, hist, g) =
-                lock.withLock {
-                    try {
-                        inputs(ty, tx, k, nowEpoch)
-                    } catch (e: RunChanged) {
-                        throw NotCovered("run replaced twice", e)
-                    }
+                try {
+                    inputs(ty, tx, k, nowEpoch)
+                } catch (e: RunChanged) {
+                    throw NotCovered("run replaced twice", e)
                 }
             val s =
                 try {
@@ -441,7 +490,7 @@ object WxStatic {
         withContext(Dispatchers.IO) {
             if (!enabled) throw NotCovered("disabled")
             val k = WxGrid.geoOf(lat, lon) ?: throw NotCovered("off the DEM grid")
-            val g = lock.withLock { geo(k) }
+            val g = geo(k)
             val name = g.zone(k.px, k.py) ?: throw NotCovered("no zone")
             val tz = java.util.TimeZone.getTimeZone(name)
             // getTimeZone falls back to GMT for unknown ids; only trust an
@@ -480,17 +529,26 @@ object WxStatic {
         nowEpoch: Long = System.currentTimeMillis() / MS_PER_S,
     ): Map<Pair<Double, Double>, Double> {
         if (points.isEmpty()) return emptyMap()
-        val out = LinkedHashMap<Pair<Double, Double>, Double>()
-        for (p in points.take(MAX_BATCH_POINTS)) {
-            val t =
-                try {
-                    currentTemperature(p.first, p.second, nowEpoch)
-                } catch (e: kotlinx.coroutines.CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Log.dev(TAG, "Batch temperature sample failed", e)
-                    null
-                }
+        val sampled =
+            coroutineScope {
+                points
+                    .take(MAX_BATCH_POINTS)
+                    .map { p ->
+                        async {
+                            p to
+                                try {
+                                    currentTemperature(p.first, p.second, nowEpoch)
+                                } catch (e: kotlinx.coroutines.CancellationException) {
+                                    throw e
+                                } catch (e: Exception) {
+                                    Log.dev(TAG, "Batch temperature sample failed", e)
+                                    null
+                                }
+                        }
+                    }.awaitAll()
+            }
+        val out = LinkedHashMap<Pair<Double, Double>, Double>(sampled.size)
+        for ((p, t) in sampled) {
             if (t != null) out[p] = t
         }
         return out
@@ -530,7 +588,7 @@ object WxStatic {
             val (ty, tx) = WxGrid.tileOf(lat, lon, WxPack.NY, WxPack.NX, WxPack.CELLS)
             val tile =
                 try {
-                    lock.withLock { tileAt(ty, tx, nowEpoch) }
+                    tileAt(ty, tx, nowEpoch)
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -576,36 +634,42 @@ object WxStatic {
             if (!enabled || outW <= 0 || outH <= 0) return@withContext null
             if (!isValidBbox(west, south, east, north)) return@withContext null
             val epochH = parseHourIso(validTime) ?: return@withContext null
-            val byTile = HashMap<Pair<Int, Int>, WxTiles.Tile?>()
-
-            suspend fun tileFor(
-                lat: Double,
-                lon: Double,
-            ): WxTiles.Tile? {
-                val tt = WxGrid.tileOf(lat, lon, WxPack.NY, WxPack.NX, WxPack.CELLS)
-                if (!byTile.containsKey(tt)) {
-                    byTile[tt] =
-                        try {
-                            lock.withLock { tileAt(tt.first, tt.second, nowEpoch) }
-                        } catch (e: kotlinx.coroutines.CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            Log.dev(TAG, "Region tile lookup failed", e)
-                            null
-                        }
-                }
-                return byTile[tt]
-            }
             val merc = { latDeg: Double -> StrictMath.log(StrictMath.tan(Math.PI / 4 + Math.toRadians(latDeg) / 2)) }
             val invMerc = { y: Double -> Math.toDegrees(2 * StrictMath.atan(StrictMath.exp(y)) - Math.PI / 2) }
             val yN = merc(north.coerceIn(-MAX_MERCATOR_LAT, MAX_MERCATOR_LAT))
             val yS = merc(south.coerceIn(-MAX_MERCATOR_LAT, MAX_MERCATOR_LAT))
+            val lats = DoubleArray(outH) { r -> invMerc(yN + (r + 0.5) / outH * (yS - yN)) }
+            val lons = DoubleArray(outW) { c -> west + (c + 0.5) * (east - west) / outW }
+            val neededTiles = LinkedHashSet<Pair<Int, Int>>()
+            for (lat in lats) {
+                for (lon in lons) {
+                    neededTiles.add(WxGrid.tileOf(lat, lon, WxPack.NY, WxPack.NX, WxPack.CELLS))
+                }
+            }
+            val byTile =
+                coroutineScope {
+                    neededTiles
+                        .map { tt ->
+                            async {
+                                tt to
+                                    try {
+                                        tileAt(tt.first, tt.second, nowEpoch)
+                                    } catch (e: kotlinx.coroutines.CancellationException) {
+                                        throw e
+                                    } catch (e: Exception) {
+                                        Log.dev(TAG, "Region tile lookup failed", e)
+                                        null
+                                    }
+                            }
+                        }.awaitAll()
+                        .toMap()
+                }
             val out = FloatArray(outW * outH) { Float.NaN }
             for (r in 0 until outH) {
-                val lat = invMerc(yN + (r + 0.5) / outH * (yS - yN))
+                val lat = lats[r]
                 for (c in 0 until outW) {
-                    val lon = west + (c + 0.5) * (east - west) / outW
-                    val tile = tileFor(lat, lon) ?: continue
+                    val lon = lons[c]
+                    val tile = byTile[WxGrid.tileOf(lat, lon, WxPack.NY, WxPack.NX, WxPack.CELLS)] ?: continue
                     out[r * outW + c] = sampleVariable(tile, variable, lat, lon, epochH)
                 }
             }
@@ -614,126 +678,36 @@ object WxStatic {
 
     @androidx.annotation.VisibleForTesting
     internal fun resetForTest() {
-        entries.clear()
-        tiles.clear()
-        hists.clear()
-        geos.clear()
-        geoHeader = null
+        synchronized(cacheLock) {
+            entries.clear()
+            tiles.clear()
+            hists.clear()
+            geos.clear()
+            geoHeader = null
+            keySlots.clear()
+        }
         manifestCache = null
         dir = null
     }
 }
 
-private const val SECONDS_PER_HOUR = 3600L
-private const val KMH_PER_MS = 3.6
-
-private fun isoHour(epochHour: Long): String {
-    val d =
-        java.time.Instant
-            .ofEpochSecond(epochHour * SECONDS_PER_HOUR)
-            .atOffset(java.time.ZoneOffset.UTC)
-    return String.format(java.util.Locale.US, "%04d-%02d-%02dT%02d:00Z", d.year, d.monthValue, d.dayOfMonth, d.hour)
-}
-
-private fun parseHourIso(s: String): Long? =
-    runCatching {
-        val norm =
-            when {
-                s.endsWith("Z") && s.count { it == ':' } == 1 -> s.dropLast(1) + ":00Z"
-                else -> s
-            }
-        java.time.Instant
-            .parse(norm)
-            .epochSecond / SECONDS_PER_HOUR
-    }.getOrNull()
-
-private fun isValidBbox(
-    west: Double,
-    south: Double,
-    east: Double,
-    north: Double,
-): Boolean {
-    val finite = west.isFinite() && south.isFinite() && east.isFinite() && north.isFinite()
-    return finite && north > south && east > west
-}
-
-private fun readRaw(
-    section: WxTiles.Section,
-    name: String,
-    cj: Int,
-    ci: Int,
-    epochH: Long,
-): Double {
-    val b = section.variable(name) ?: return Double.NaN
-    val cc = section.cell(cj, ci) ?: return Double.NaN
-    val k = epochH - b.h0
-    if (k < 0 || k >= b.nt) return Double.NaN
-    val v = b.values[cc * b.nt + k.toInt()].toDouble()
-    return if (v.isFinite()) WxDerive.applyUnitSeries(name, floatArrayOf(v.toFloat()))[0].toDouble() else v
-}
-
-private fun sampleDerived(
-    tile: WxTiles.Tile,
-    icon: WxTiles.Section,
-    variable: String,
-    j: Int,
-    i: Int,
-    lat: Double,
-    lon: Double,
-    epochH: Long,
-    temp: Double,
-    rh: Double,
-): Float =
-    when (variable) {
-        "wind_speed_10m" -> {
-            val u = readRaw(icon, "wind_u_component_10m", j, i, epochH) / KMH_PER_MS
-            val v = readRaw(icon, "wind_v_component_10m", j, i, epochH) / KMH_PER_MS
-            (WxDerive.windSpdDir(u, v)?.first ?: Double.NaN).toFloat()
-        }
-        "apparent_temperature" -> {
-            val u = readRaw(icon, "wind_u_component_10m", j, i, epochH) / KMH_PER_MS
-            val v = readRaw(icon, "wind_v_component_10m", j, i, epochH) / KMH_PER_MS
-            val ms = if (u.isFinite() && v.isFinite()) StrictMath.hypot(u, v) else Double.NaN
-            (WxDerive.apparentTemperature(temp, rh, ms) ?: Double.NaN).toFloat()
-        }
-        "dew_point_2m" -> (WxDerive.dewPoint(temp, rh) ?: Double.NaN).toFloat()
-        "visibility" -> (WxDerive.visibility(readRaw(icon, "precipitation", j, i, epochH), rh) ?: Double.NaN).toFloat()
-        "uv_index" -> sampleUvIndex(tile, lat, lon, epochH)
-        else -> Float.NaN
+private fun <T> readCached(
+    f: File?,
+    decode: (ByteArray) -> T,
+): T? =
+    f?.takeIf { it.exists() }?.let { cachedFile ->
+        runCatching { decode(cachedFile.readBytes()) }
+            .onFailure { cachedFile.delete() }
+            .getOrNull()
     }
 
-private fun sampleUvIndex(
-    tile: WxTiles.Tile,
-    lat: Double,
-    lon: Double,
-    epochH: Long,
-): Float {
-    val inEurope = WxGrid.europeContains(lat, lon)
-    val sec =
-        tile.section(if (inEurope) WxTiles.MODEL_CAMS_EUROPE else WxTiles.MODEL_CAMS_GLOBAL)
-            ?: return Float.NaN
-    val def = if (inEurope) WxGrid.CAMS_EUROPE else WxGrid.CAMS_GLOBAL
-    val (cj, ci) = WxGrid.cellIndex(def, lat, lon, sec.ny, sec.nx)
-    return readRaw(sec, "uv_index", cj, ci, epochH).toFloat()
-}
-
-private fun sampleVariable(
-    tile: WxTiles.Tile,
-    variable: String,
-    lat: Double,
-    lon: Double,
-    epochH: Long,
-): Float {
-    val icon = tile.section(WxTiles.MODEL_ICON) ?: return Float.NaN
-    val (j, i) = WxGrid.cellIndex(WxGrid.ICON, lat, lon, icon.ny, icon.nx)
-    if (icon.cell(j, i) == null) return Float.NaN
-    val temp = readRaw(icon, "temperature_2m", j, i, epochH)
-    val rh = readRaw(icon, "relative_humidity_2m", j, i, epochH)
-    return when (variable) {
-        "temperature_2m" -> temp.toFloat()
-        "relative_humidity_2m" -> rh.toFloat()
-        "pressure_msl", "cloud_cover", "precipitation", "wind_gusts_10m" ->
-            readRaw(icon, variable, j, i, epochH).toFloat()
-        else -> sampleDerived(tile, icon, variable, j, i, lat, lon, epochH, temp, rh)
-    }
+private fun writeAtomic(
+    f: File?,
+    bytes: ByteArray,
+) {
+    if (f == null) return
+    f.parentFile?.mkdirs()
+    val tmp = File(f.path + ".tmp")
+    tmp.writeBytes(bytes)
+    tmp.renameTo(f)
 }

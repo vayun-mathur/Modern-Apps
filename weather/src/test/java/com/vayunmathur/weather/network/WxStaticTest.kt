@@ -1,8 +1,14 @@
 package com.vayunmathur.weather.network
 
+import com.sun.net.httpserver.HttpServer
 import com.vayunmathur.weather.domain.wx.WxGrid
 import com.vayunmathur.weather.domain.wx.WxPack
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -14,6 +20,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
+import java.net.InetSocketAddress
+import java.util.Collections
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.zip.GZIPInputStream
 
 /**
@@ -27,7 +36,7 @@ import java.util.zip.GZIPInputStream
  */
 class WxStaticTest {
     private val json = Json { ignoreUnknownKeys = true }
-    private val requests = mutableListOf<String>()
+    private val requests = Collections.synchronizedList(mutableListOf<String>())
     private val objects = HashMap<String, Pair<ByteArray, String>>() // key → (bytes, etag)
 
     private fun res(path: String): ByteArray? =
@@ -90,11 +99,16 @@ class WxStaticTest {
         val e = entry()
         val days = WxGrid.histDaysNeeded(now, e.histToDay * 24L).toList()
         assertTrue("first fetch needs the finished days", days.size >= 7)
-        val expected = listOf("run.wxp@${entryAt()}", "run.wxp@${e.tile.off}") +
-            days.map { d -> "hist/$d.wxp@${e.histSpan(d)!!.off}" } + listOf("geo.wxp@0")
-        assertEquals(expected, requests.take(3 + days.size))
-        assertEquals("geo entry + block", 2, requests.size - (3 + days.size))
-        val first = requests.size
+        val snap = synchronized(requests) { requests.toList() }
+        assertEquals("run.wxp@${entryAt()}", snap.first())
+        val expectedSet = (
+            listOf("run.wxp@${entryAt()}", "run.wxp@${e.tile.off}") +
+                days.map { d -> "hist/$d.wxp@${e.histSpan(d)!!.off}" } + listOf("geo.wxp@0")
+            ).toSet()
+        assertTrue("all core range requests issued: $snap", snap.containsAll(expectedSet))
+        assertEquals("entry + tile + days + geo(header, entry, block)", 5 + days.size, snap.size)
+        assertEquals("geo header + entry + block", 3, snap.count { it.startsWith("geo.wxp@") })
+        val first = snap.size
         // Same run, an hour later: computed locally, zero requests.
         WxStatic.bundle(lat, lon, now + 3600)
         assertEquals(first, requests.size)
@@ -168,6 +182,76 @@ class WxStaticTest {
             }
         }
         assertEquals(1, requests.count { it.startsWith("run.wxp@") })
+    }
+
+    @Test
+    fun `bundle fetches tile history days and geo concurrently`() = runBlocking {
+        val real = WxStatic.fetcher
+        val entryReq = "run.wxp@${entryAt()}"
+        val inFlight = AtomicInteger(0)
+        val maxInFlight = AtomicInteger(0)
+        val parallelReached = CompletableDeferred<Unit>()
+        WxStatic.fetcher = { url, headers ->
+            val key = url.removePrefix("https://r2.test/wx/v1/")
+            val off = headers.getValue("Range").removePrefix("bytes=").substringBefore('-')
+            if ("$key@$off" != entryReq) {
+                val cur = inFlight.incrementAndGet()
+                maxInFlight.accumulateAndGet(cur, ::maxOf)
+                if (cur >= 3) parallelReached.complete(Unit)
+                try {
+                    withTimeout(5_000) { parallelReached.await() }
+                    real(url, headers)
+                } finally {
+                    inFlight.decrementAndGet()
+                }
+            } else {
+                real(url, headers)
+            }
+        }
+        val b = WxStatic.bundle(lat, lon, now)
+        assertTrue(b.current != null && b.hourly != null)
+        assertTrue("expected >= 3 concurrent range fetches, got ${maxInFlight.get()}", maxInFlight.get() >= 3)
+    }
+
+    @Test
+    fun `concurrent bundles for same point coalesce range fetches`() = runBlocking {
+        val real = WxStatic.fetcher
+        WxStatic.fetcher = { url, headers ->
+            delay(20)
+            real(url, headers)
+        }
+        val (a, b) = listOf(
+            async { WxStatic.bundle(lat, lon, now) },
+            async { WxStatic.bundle(lat, lon, now) },
+        ).awaitAll()
+        assertEquals(a.current!!.temp, b.current!!.temp, 0.0)
+        val days = WxGrid.histDaysNeeded(now, entry().histToDay * 24L).toList()
+        assertEquals("coalesced to single cold fetch", 5 + days.size, requests.size)
+    }
+
+    @Test
+    fun `defaultFetcher uses NetworkClient execute with range and etag`() = runBlocking {
+        val payload = "0123456789abcdef".encodeToByteArray()
+        var seenRange: String? = null
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/pack.wxp") { ex ->
+            seenRange = ex.requestHeaders.getFirst("Range")
+            val slice = payload.copyOfRange(2, 6)
+            ex.responseHeaders.add("ETag", "\"pooled-v1\"")
+            ex.sendResponseHeaders(206, slice.size.toLong())
+            ex.responseBody.use { it.write(slice) }
+        }
+        server.start()
+        try {
+            val url = "http://127.0.0.1:${server.address.port}/pack.wxp"
+            val resp = WxStatic.defaultFetcher(url, mapOf("Range" to "bytes=2-5", "Accept-Encoding" to "identity"))
+            assertEquals("bytes=2-5", seenRange)
+            assertEquals(206, resp.status)
+            assertEquals("\"pooled-v1\"", resp.headers["etag"])
+            assertEquals("2345", resp.body.decodeToString())
+        } finally {
+            server.stop(0)
+        }
     }
 
     private companion object {
