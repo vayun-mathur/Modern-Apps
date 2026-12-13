@@ -704,4 +704,46 @@ object Networking {
         }
     }
 
+    /** Connect-time key check (spec section 2): fingerprint verified fail-closed. */
+    enum class PeerKeyStatus { PQC, NEEDS_UPDATE, UNKNOWN, KEY_MISMATCH, VERIFY_UNAVAILABLE }
+
+    data class PeerKeyCheck(val status: PeerKeyStatus, val verifiedBundleB64: String?)
+
+    suspend fun peerKeyCheck(userId: Long, expectedFingerprint: String?): PeerKeyCheck {
+        val res = wsGetKey(userId) ?: return PeerKeyCheck(
+            if (expectedFingerprint != null) PeerKeyStatus.VERIFY_UNAVAILABLE else PeerKeyStatus.UNKNOWN, null)
+        return when (res.status) {
+            WS_KEY_CLASSIC -> PeerKeyCheck(PeerKeyStatus.NEEDS_UPDATE, null)
+            WS_KEY_PQC -> {
+                val bundle = res.bundle
+                if (bundle == null || bundle.isEmpty()) return PeerKeyCheck(PeerKeyStatus.UNKNOWN, null)
+                if (expectedFingerprint == null) return PeerKeyCheck(PeerKeyStatus.PQC, null)
+                if (!com.vayunmathur.findfamily.core.InviteCrypto
+                        .fingerprintMatches(userId, bundle, expectedFingerprint)
+                ) PeerKeyCheck(PeerKeyStatus.KEY_MISMATCH, null)
+                else PeerKeyCheck(PeerKeyStatus.PQC,
+                    Base64.encode(bundle))
+            }
+            else -> PeerKeyCheck(
+                if (expectedFingerprint != null) PeerKeyStatus.VERIFY_UNAVAILABLE else PeerKeyStatus.UNKNOWN, null)
+        }
+    }
+
+    /** Canonical invite link for this device (spec section 2), fingerprint included. */
+    fun inviteLink(): String {
+        val fp = runCatching {
+            com.vayunmathur.findfamily.core.b64UrlEncode(
+                com.vayunmathur.findfamily.core.InviteCrypto.fingerprint(userid, pqcIdentity.publicBundle))
+        }.getOrNull()
+        return com.vayunmathur.findfamily.core.InviteLink.inviteLink(userid, fp)
+    }
+
+    /** Safety number for [user], identical on both devices; null until the peer bundle is known. */
+    suspend fun securityCode(user: com.vayunmathur.findfamily.data.User): String? {
+        if (!pqcReady) return null
+        val bundle = peerPqcBundle(user) ?: return null
+        return com.vayunmathur.findfamily.core.InviteCrypto
+            .securityCode(pqcIdentity.publicBundle, bundle)
+    }
+
 }

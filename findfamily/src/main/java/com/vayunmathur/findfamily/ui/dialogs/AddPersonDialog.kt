@@ -57,6 +57,7 @@ fun AddPersonDialog(
     ffViewModel: FindFamilyViewModel,
     platform: Platform,
     id: Long?,
+    fingerprint: String? = null,
 ) {
     val usersByID by ffViewModel.usersById.collectAsState()
     val selfUserId by Networking.useridFlow.collectAsState()
@@ -77,6 +78,7 @@ fun AddPersonDialog(
     val context = LocalContext.current
     val shareInviteChooser = stringResource(R.string.share_invite_link_chooser)
     var showOutdatedPeer by rememberSaveable { mutableStateOf(false) }
+    var showKeyMismatch by rememberSaveable { mutableStateOf(false) }
 
     Dialog({backStack.pop()}) {
         AddPersonContent(
@@ -88,8 +90,7 @@ fun AddPersonDialog(
             onUseridChange = { userid = it.uppercase().filter { c -> c in 'A'..'Z' } },
             onCopyMyId = { platform.copy(myEncodedId) },
             onShareInvite = {
-                val link = "https://maproj.org/ff/share#id=$myEncodedId"
-                ExternalIntents.shareText(context, link, shareInviteChooser)
+                ExternalIntents.shareText(context, Networking.inviteLink(), shareInviteChooser)
             },
             onPickContact = { requestPickContact2() },
             onConnect = {
@@ -107,7 +108,9 @@ fun AddPersonDialog(
                 )
                 ffViewModel.connectUser(
                     userToAdd,
+                    fingerprint = fingerprint,
                     onNeedsUpdate = { showOutdatedPeer = true },
+                    onKeyMismatch = { showKeyMismatch = true },
                     onDone = { backStack.pop() },
                 )
             },
@@ -116,6 +119,9 @@ fun AddPersonDialog(
 
     if (showOutdatedPeer) {
         OutdatedPeerDialog(onDismiss = { showOutdatedPeer = false })
+    }
+    if (showKeyMismatch) {
+        KeyMismatchDialog(onDismiss = { showKeyMismatch = false })
     }
 
 }

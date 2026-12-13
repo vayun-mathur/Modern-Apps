@@ -184,24 +184,33 @@ class FindFamilyViewModel(
      * Unknown (not-yet-registered) peers are allowed through — they may register with PQC
      * once they install the app.
      *
-     * Pairing carries no security-code or invite-fingerprint verification:
-     * a peer who passes the capability check is added directly.
+     * Spec section 2: an invite fingerprint is verified fail-closed against the
+     * relay bundle and the verified bundle is pinned on the row. Legacy links
+     * without a fingerprint keep the capability-only check.
      */
     fun connectUser(
         user: User,
+        fingerprint: String? = null,
         onNeedsUpdate: () -> Unit,
+        onKeyMismatch: () -> Unit = {},
         onDone: () -> Unit,
     ) {
         viewModelScope.launch(Dispatchers.IO) {
-            when (Networking.peerCryptoStatus(user.id)) {
-                Networking.PeerCrypto.NEEDS_UPDATE -> withContext(Dispatchers.Main) { onNeedsUpdate() }
+            val check = Networking.peerKeyCheck(user.id, fingerprint)
+            when (check.status) {
+                Networking.PeerKeyStatus.NEEDS_UPDATE ->
+                    withContext(Dispatchers.Main) { onNeedsUpdate() }
+                Networking.PeerKeyStatus.KEY_MISMATCH,
+                Networking.PeerKeyStatus.VERIFY_UNAVAILABLE ->
+                    withContext(Dispatchers.Main) { onKeyMismatch() }
                 else -> {
                     // Hidden sender-auth secret (GHSA-x94x-v6f7-wwpp): the outbound pair ID this
                     // device puts in every packet to this peer. Minted once at explicit connect
                     // time — never rotated (the peer pins the first value it sees), never
                     // overwritten here (a re-add must not invalidate the peer's pin).
-                    val withPair = user.outboundPairId?.let { user }
-                        ?: user.copy(
+                    val pinned = check.verifiedBundleB64?.let { user.copy(pqcEncryptionKey = it) } ?: user
+                    val withPair = pinned.outboundPairId?.let { pinned }
+                        ?: pinned.copy(
                             outboundPairId = com.vayunmathur.findfamily.domain.PairAuth.generatePairId()
                         )
                     repository.upsertUser(withPair)

@@ -46,6 +46,7 @@ import com.vayunmathur.findfamily.ui.dialogs.AddLinkContent
 import com.vayunmathur.findfamily.ui.dialogs.AddPersonContent
 import com.vayunmathur.findfamily.ui.dialogs.AddTrackerContent
 import com.vayunmathur.findfamily.ui.dialogs.NoShowAlertContent
+import com.vayunmathur.findfamily.ui.dialogs.SecurityCodeContent
 import com.vayunmathur.library.ui.ConfirmDialog
 import com.vayunmathur.library.ui.dialog.DatePickerDialog
 import com.vayunmathur.library.util.LocalNavResultRegistry
@@ -495,6 +496,15 @@ class MetadataPreviews {
                 map = { StaticMapBackdrop(showMarker = false) },
                 overlayContent = { FindFamilyLoadingSheet() },
             )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "17-security-code-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview17SecurityCodeDialog() {
+        DynamicTheme(darkTheme = true) {
+            SecurityCodeContent("12345 67890 12345 67890 12345 67890", "Maya Chen") {}
         }
     }
 }

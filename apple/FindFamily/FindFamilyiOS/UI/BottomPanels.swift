@@ -61,9 +61,15 @@ struct DefaultList: View {
 struct UserDetailPanel: View {
     let user: User
     let latest: LocationValue?
+    var waypoints: [Waypoint] { Database.shared.waypointsSubject.value }
     let onChangeContact: (String, String?) -> Void
     let onToggleSending: (Bool) -> Void
     let onSetAutoToggle: (TimeInterval?) -> Void
+    var onSetArrivalToggle: (Int64?) -> Void = { _ in }
+    var onSaveNoShow: (Date, TimeInterval, Int64?) -> Void = { _, _, _ in }
+    @State private var showNoShow = false
+    @State private var noShowDate = Date().addingTimeInterval(3600)
+    @State private var noShowGrace: TimeInterval = 900
 
     private var isSelf: Bool { user.id == Networking.shared.userid }
 
@@ -80,6 +86,42 @@ struct UserDetailPanel: View {
                 }
                 .padding(12)
                 .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemBackground)))
+
+                // Arrival toggle: flip sharing when I arrive at a saved place.
+                HStack {
+                    Text(user.sendingEnabled ? "Disable on arrival at" : "Enable on arrival at")
+                        .font(.subheadline)
+                    Spacer()
+                    Menu {
+                        Button("Never") { onSetArrivalToggle(nil) }
+                        ForEach(waypoints) { wp in
+                            Button(wp.name) { onSetArrivalToggle(wp.id) }
+                        }
+                    } label: {
+                        Text(waypoints.first { $0.id == user.sharingAutoToggleWaypointId }?.name ?? "Never")
+                            .font(.subheadline)
+                    }
+                }
+                .padding(12)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemBackground)))
+
+                Button("Set no-show alert") { showNoShow = true }
+                    .buttonStyle(.bordered)
+                    .sheet(isPresented: $showNoShow) {
+                        VStack(spacing: 16) {
+                            DatePicker("Expected at", selection: $noShowDate)
+                            Picker("Grace", selection: $noShowGrace) {
+                                Text("15 minutes").tag(TimeInterval(900))
+                                Text("30 minutes").tag(TimeInterval(1800))
+                                Text("1 hour").tag(TimeInterval(3600))
+                            }.pickerStyle(.segmented)
+                            Button("Save alert") {
+                                onSaveNoShow(noShowDate, noShowGrace, nil)
+                                showNoShow = false
+                            }.buttonStyle(.borderedProminent)
+                            Button("Cancel", role: .cancel) { showNoShow = false }
+                        }.padding()
+                    }
 
                 // Precision Finding entry — pushed onto the MainView's NavigationStack.
                 NavigationLink(value: user) {

@@ -1,6 +1,6 @@
 # AGENTS.md — apple/FindFamily (FindFamily for iOS)
 
-SwiftUI iOS app (adaptive iPhone bottom panel and iPad sidebar layout), bundle `cc.findfamily.app.1`, team `M42H545N93`, iOS 18+. Android counterpart: `findfamily/` (same relay protocol, same PQC formats).
+SwiftUI iOS app (adaptive iPhone bottom panel and iPad sidebar layout), bundle `cc.findfamily.app.1`, team `M42H545N93`, iOS 18+. Android counterpart: `findfamily/` (same relay protocol, same PQC formats). One app, two shells: canonical behaviour in `docs/findfamily-spec.md`, shared logic in `library/findfamily-core`; this shell implements pair-ID sender auth, no-show alerts and waypoint-arrival toggles to that spec. The Swift FIPS 203/204 PQC stays until the Rust XCFramework link lands (conformance-tested).
 
 ## Layout
 - `Package.swift`: SwiftPM library target `FindFamily` rooted at `FindFamilyiOS/` (xtool requires a library product).

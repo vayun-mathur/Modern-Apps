@@ -43,6 +43,7 @@ Monorepo: ~100 Gradle modules + Rust workspace. Do scoped work only.
 | biometric/ink | `library/biometric/`, `library/ink/` | biometric / stylus ink |
 | downloadservice | `library/downloadservice/` | foreground downloads (INTERNET itself) |
 | format | `library/format/` | relative-age bucketing + `"<amount>m ago"` wording (opt-in; calendar dates stay in `library/ui` `DateString`) |
+| findfamily-core | `library/findfamily-core/` | FindFamily shared KMP brain (wire, invite fingerprint/security code, PairAuth, NoShow, FirstRun, waypoint hysteresis) for `findfamily/` + `apple/FindFamily/`; spec in `docs/findfamily-spec.md` |
 | locationprovider | `library/locationprovider/` | location abstraction |
 | aosp-stubs | `library/aosp-stubs/` | compile-only hidden-API stubs |
 | sdk:games/cast/openassistant | `sdk/games/`, `sdk/cast/`, `sdk/openassistant/` | achievements / casting / assistant tools |

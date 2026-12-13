@@ -1,5 +1,6 @@
 import Foundation
 import CoreLocation
+import Security
 
 // MARK: - Coord
 
@@ -68,12 +69,18 @@ struct User: Identifiable, Codable, Hashable, Equatable {
     /// Deadline at which `sendingEnabled` auto-flips (the "Disable/Enable after" timer).
     /// `nil` means "Never" (no pending auto-toggle). Nullable for migration.
     var sharingAutoToggleAt: Date? = nil
+    /// Waypoint whose arrival (by Me) flips sendingEnabled (spec section 3).
+    var sharingAutoToggleWaypointId: Int64? = nil
+    /// Hidden sender-auth secrets (spec section 4); never user-visible.
+    var inboundPairId: String? = nil
+    var outboundPairId: String? = nil
 
     static let empty = User(
         id: 0, name: "", photo: nil, locationName: "Unnamed Location",
         sendingEnabled: false, requestStatus: .mutualConnection,
         lastLocationChangeTime: Date(), encryptionKey: nil, platform: nil, pqcEncryptionKey: nil,
-        lastWaypointId: nil, sharingAutoToggleAt: nil
+        lastWaypointId: nil, sharingAutoToggleAt: nil,
+        sharingAutoToggleWaypointId: nil, inboundPairId: nil, outboundPairId: nil
     )
 }
 
@@ -102,9 +109,15 @@ struct LocationValue: Identifiable, Codable, Hashable, Equatable {
     var timestamp: Date
     /// 0–100.
     var battery: Float
+    /// Wire source kind (LIVE/SHUTDOWN/BATTERY_LOW/NETWORK_SIGHTING); inbound only.
+    var source: String = "LIVE"
+    /// When the report was sent (epoch-based peers); equals timestamp for live reports.
+    var reportedAt: Date? = nil
+    /// Sender-auth pair ID carried inside the ciphertext (inbound only, not persisted).
+    var pairId: String? = nil
 
     /// Convert to wire form. ULong on the wire, epoch-millis timestamp.
-    func toCompatible(sleep: Bool? = nil, senderPlatform: String? = nil) -> LocationValueCompatible {
+    func toCompatible(sleep: Bool? = nil, senderPlatform: String? = nil, pairId: String? = nil) -> LocationValueCompatible {
         let safeLat = coord.lat.isFinite ? coord.lat : 0
         let safeLon = coord.lon.isFinite ? coord.lon : 0
         let safeSpeed: Float = speed.isFinite ? max(0, speed) : 0
@@ -119,7 +132,10 @@ struct LocationValue: Identifiable, Codable, Hashable, Equatable {
             timestamp: Int64((timestamp.timeIntervalSince1970 * 1000).rounded()),
             battery: safeBattery,
             sleep: sleep,
-            senderPlatform: senderPlatform
+            senderPlatform: senderPlatform,
+            pairId: pairId,
+            reportedAt: Int64(((reportedAt ?? timestamp).timeIntervalSince1970 * 1000).rounded()),
+            source: source
         )
     }
 }
@@ -142,6 +158,10 @@ struct LocationValueCompatible: Codable {
     var sleep: Bool?
     /// Sender's platform tag (`"android"` or `"ios"`). Optional for backward compatibility.
     var senderPlatform: String?
+    var pairId: String?
+    var reportedAt: Int64?
+    /// LocationSource by name; absent = LIVE, unrecognised = UNKNOWN (dropped at ingest).
+    var source: String?
 
     func toLocationValue() -> LocationValue {
         LocationValue(
@@ -151,7 +171,10 @@ struct LocationValueCompatible: Codable {
             speed: speed,
             acc: acc,
             timestamp: Date(timeIntervalSince1970: TimeInterval(timestamp) / 1000.0),
-            battery: battery
+            battery: battery,
+            source: source ?? "LIVE",
+            reportedAt: reportedAt.map { Date(timeIntervalSince1970: TimeInterval($0) / 1000.0) },
+            pairId: pairId
         )
     }
 }
@@ -174,4 +197,49 @@ struct TemporaryLink: Identifiable, Codable, Hashable, Equatable {
     /// The 32-byte ML-KEM link seed (base64url, unpadded) — what goes in the fragment as `#s=`.
     /// This is the link's entire secret; the recipient's browser expands it into the keypair.
     var pqcSeed: String? = nil
+}
+
+// MARK: - NoShowAlert
+
+struct NoShowAlert: Identifiable, Codable, Hashable, Equatable {
+    var id: Int64
+    var watchedUserId: Int64
+    var waypointId: Int64?
+    var expectedAt: Date
+    /// Grace period in seconds after expectedAt before the alert is due.
+    var graceSeconds: Double
+    var fired: Bool = false
+    var oneShot: Bool = true
+}
+
+/// Pure no-show policy (mirrors library/findfamily-core NoShowPolicy).
+enum NoShowPolicy {
+    static func isDue(_ a: NoShowAlert, now: Date) -> Bool {
+        now >= a.expectedAt.addingTimeInterval(a.graceSeconds)
+    }
+    static func hasArrived(_ a: NoShowAlert, fix: LocationValue?, waypoint: Waypoint?) -> Bool {
+        guard let fix, fix.timestamp >= a.expectedAt, fix.acc.isFinite, fix.acc >= 0, fix.acc <= 100 else { return false }
+        guard let wp = waypoint else { return true }
+        return haversine(fix.coord, wp.coord) + Double(fix.acc) < wp.range
+    }
+    static func shouldFire(_ a: NoShowAlert, now: Date, arrived: Bool) -> Bool {
+        !a.fired && !arrived && isDue(a, now: now)
+    }
+}
+
+/// Pure pair-ID verdicts (mirrors core PairAuth).
+enum PairAuth {
+    enum Verdict { case acceptPin, acceptMatch, acceptLegacy, dropMismatch, dropMissing }
+    static func checkInbound(expected: String?, incoming: String?) -> Verdict {
+        guard let expected else { return incoming == nil ? .acceptLegacy : .acceptPin }
+        guard let incoming else { return .dropMissing }
+        return incoming == expected ? .acceptMatch : .dropMismatch
+    }
+    static func generatePairId() -> String {
+        var bytes = [UInt8](repeating: 0, count: 16)
+        _ = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
+        return Data(bytes).base64EncodedString()
+            .replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_")
+            .replacingOccurrences(of: "=", with: "")
+    }
 }

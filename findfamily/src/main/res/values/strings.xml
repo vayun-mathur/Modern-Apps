@@ -337,6 +337,12 @@
     <string name="gps_fallback_warning_body">Network location is off. Enable it in Settings to save battery.</string>
 
     <!-- OutdatedPeerDialog: Title shown when connecting to someone whose app is too old for post-quantum encryption. Noun phrase -->
+    <string name="key_mismatch_title">Couldn\'t verify this person</string>
+    <string name="key_mismatch_body">The encryption key for this person doesn\'t match the one their invite link listed, so they weren\'t added. Ask them to send a new link.</string>
+    <string name="security_code_title">Security Code</string>
+    <string name="security_code_body">Compare this code with the one on %1$s\'s device: %2$s</string>
+    <string name="security_code_unavailable">%1$s\'s key isn\'t available yet. Try again once they\'ve shared their location.</string>
+    <string name="delete_person">Delete person</string>
     <string name="outdated_peer_title">Update needed</string>
     <!-- OutdatedPeerDialog: Body telling the user the other person must update their app before sharing can work. Brief sentence -->
     <string name="outdated_peer_body">Ask them to update FindFamily before connecting.</string>

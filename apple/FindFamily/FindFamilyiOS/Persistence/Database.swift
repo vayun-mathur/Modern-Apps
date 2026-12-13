@@ -19,6 +19,7 @@ final class Database {
     let temporaryLinksSubject = CurrentValueSubject<[TemporaryLink], Never>([])
     let locationValuesSubject = CurrentValueSubject<[LocationValue], Never>([])
     let latestLocationsSubject = CurrentValueSubject<[Int64: LocationValue], Never>([:])
+    let noShowAlertsSubject = CurrentValueSubject<[NoShowAlert], Never>([])
 
     private init() {
         open()
@@ -103,6 +104,32 @@ final class Database {
             // Auto-toggle deadline in epoch seconds (nullable = "Never"). Additive migration only.
             exec("ALTER TABLE users ADD COLUMN sharingAutoToggleAt INTEGER;")
         }
+        if !columnExists(table: "users", column: "sharingAutoToggleWaypointId") {
+            exec("ALTER TABLE users ADD COLUMN sharingAutoToggleWaypointId INTEGER;")
+        }
+        if !columnExists(table: "users", column: "inboundPairId") {
+            exec("ALTER TABLE users ADD COLUMN inboundPairId TEXT;")
+        }
+        if !columnExists(table: "users", column: "outboundPairId") {
+            exec("ALTER TABLE users ADD COLUMN outboundPairId TEXT;")
+        }
+        exec("""
+        CREATE TABLE IF NOT EXISTS noShowAlerts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+            watchedUserId INTEGER NOT NULL,
+            waypointId INTEGER,
+            expectedAt INTEGER NOT NULL,
+            graceSeconds REAL NOT NULL,
+            fired INTEGER NOT NULL DEFAULT 0,
+            oneShot INTEGER NOT NULL DEFAULT 1
+        );
+        """)
+        if !columnExists(table: "locationValues", column: "source") {
+            exec("ALTER TABLE locationValues ADD COLUMN source TEXT NOT NULL DEFAULT 'LIVE';")
+        }
+        if !columnExists(table: "locationValues", column: "reportedAt") {
+            exec("ALTER TABLE locationValues ADD COLUMN reportedAt INTEGER;")
+        }
         exec("""
         CREATE TABLE IF NOT EXISTS waypoints (
             id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
@@ -158,6 +185,7 @@ final class Database {
         usersSubject.send(loadUsers())
         waypointsSubject.send(loadWaypoints())
         temporaryLinksSubject.send(loadTemporaryLinks())
+        noShowAlertsSubject.send(loadNoShowAlerts())
         let locs = loadLocationValues()
         locationValuesSubject.send(locs)
         latestLocationsSubject.send(Self.computeLatest(locs))
@@ -192,8 +220,8 @@ final class Database {
 
     private func upsertUserLocked(_ u: User) {
         let sql = """
-        INSERT OR REPLACE INTO users (id, name, photo, locationName, sendingEnabled, requestStatus, lastLocationChangeTime, encryptionKey, platform, pqcEncryptionKey, lastWaypointId, sharingAutoToggleAt)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+        INSERT OR REPLACE INTO users (id, name, photo, locationName, sendingEnabled, requestStatus, lastLocationChangeTime, encryptionKey, platform, pqcEncryptionKey, lastWaypointId, sharingAutoToggleAt, sharingAutoToggleWaypointId, inboundPairId, outboundPairId)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
         """
         var stmt: OpaquePointer?
         guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return }
@@ -210,6 +238,9 @@ final class Database {
         bindOptionalText(stmt, 10, u.pqcEncryptionKey)
         bindOptionalInt64(stmt, 11, u.lastWaypointId)
         bindOptionalInt64(stmt, 12, u.sharingAutoToggleAt.map { Int64($0.timeIntervalSince1970) })
+        bindOptionalInt64(stmt, 13, u.sharingAutoToggleWaypointId)
+        bindOptionalText(stmt, 14, u.inboundPairId)
+        bindOptionalText(stmt, 15, u.outboundPairId)
         sqlite3_step(stmt)
     }
 
@@ -341,6 +372,83 @@ final class Database {
         }
     }
 
+    /// Atomically pin the inbound pair ID (trust-on-first-use).
+    func setInboundPairId(id: Int64, pairId: String) {
+        queue.sync {
+            let sql = "UPDATE users SET inboundPairId = ? WHERE id = ?;"
+            var stmt: OpaquePointer?
+            guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return }
+            defer { sqlite3_finalize(stmt) }
+            bindText(stmt, 1, pairId); sqlite3_bind_int64(stmt, 2, id); sqlite3_step(stmt)
+            usersSubject.send(loadUsers())
+        }
+    }
+
+    /// Arrival toggle: waypoint id (nil clears) without clobbering other columns.
+    func setSharingAutoToggleWaypointId(id: Int64, waypointId: Int64?) {
+        queue.sync {
+            let sql = "UPDATE users SET sharingAutoToggleWaypointId = ? WHERE id = ?;"
+            var stmt: OpaquePointer?
+            guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return }
+            defer { sqlite3_finalize(stmt) }
+            bindOptionalInt64(stmt, 1, waypointId); sqlite3_bind_int64(stmt, 2, id); sqlite3_step(stmt)
+            usersSubject.send(loadUsers())
+        }
+    }
+
+    // MARK: - NoShowAlerts
+
+    @discardableResult
+    func upsertNoShowAlert(_ a: NoShowAlert) -> NoShowAlert {
+        var result = a
+        queue.sync {
+            if a.id == 0 {
+                let sql = "INSERT INTO noShowAlerts (watchedUserId, waypointId, expectedAt, graceSeconds, fired, oneShot) VALUES (?, ?, ?, ?, ?, ?);"
+                var stmt: OpaquePointer?
+                guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return }
+                defer { sqlite3_finalize(stmt) }
+                sqlite3_bind_int64(stmt, 1, a.watchedUserId); bindOptionalInt64(stmt, 2, a.waypointId)
+                sqlite3_bind_int64(stmt, 3, Int64(a.expectedAt.timeIntervalSince1970))
+                sqlite3_bind_double(stmt, 4, a.graceSeconds)
+                sqlite3_bind_int(stmt, 5, a.fired ? 1 : 0); sqlite3_bind_int(stmt, 6, a.oneShot ? 1 : 0)
+                if sqlite3_step(stmt) == SQLITE_DONE { result.id = sqlite3_last_insert_rowid(db) }
+            } else {
+                let sql = "UPDATE noShowAlerts SET fired = ? WHERE id = ?;"
+                var stmt: OpaquePointer?
+                guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return }
+                defer { sqlite3_finalize(stmt) }
+                sqlite3_bind_int(stmt, 1, a.fired ? 1 : 0); sqlite3_bind_int64(stmt, 2, a.id); sqlite3_step(stmt)
+            }
+            noShowAlertsSubject.send(loadNoShowAlerts())
+        }
+        return result
+    }
+
+    func deleteNoShowAlert(id: Int64) {
+        queue.sync {
+            _ = execInt64("DELETE FROM noShowAlerts WHERE id = ?;", value: id)
+            noShowAlertsSubject.send(loadNoShowAlerts())
+        }
+    }
+
+    private func loadNoShowAlerts() -> [NoShowAlert] {
+        var out: [NoShowAlert] = []
+        let sql = "SELECT id, watchedUserId, waypointId, expectedAt, graceSeconds, fired, oneShot FROM noShowAlerts;"
+        var stmt: OpaquePointer?
+        guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return out }
+        defer { sqlite3_finalize(stmt) }
+        while sqlite3_step(stmt) == SQLITE_ROW {
+            out.append(NoShowAlert(
+                id: sqlite3_column_int64(stmt, 0), watchedUserId: sqlite3_column_int64(stmt, 1),
+                waypointId: optInt64(stmt, 2),
+                expectedAt: Date(timeIntervalSince1970: TimeInterval(sqlite3_column_int64(stmt, 3))),
+                graceSeconds: sqlite3_column_double(stmt, 4),
+                fired: sqlite3_column_int(stmt, 5) != 0, oneShot: sqlite3_column_int(stmt, 6) != 0
+            ))
+        }
+        return out
+    }
+
     func deleteUser(_ u: User) {
         queue.sync {
             exec("BEGIN IMMEDIATE;")
@@ -356,7 +464,7 @@ final class Database {
         var out: [User] = []
         // pqcEncryptionKey/lastWaypointId/sharingAutoToggleAt columns added via idempotent
         // migrations; SELECT explicitly to handle older dbs (see rc-fallback below).
-        let sql = "SELECT id, name, photo, locationName, sendingEnabled, requestStatus, lastLocationChangeTime, encryptionKey, platform, pqcEncryptionKey, lastWaypointId, sharingAutoToggleAt FROM users;"
+        let sql = "SELECT id, name, photo, locationName, sendingEnabled, requestStatus, lastLocationChangeTime, encryptionKey, platform, pqcEncryptionKey, lastWaypointId, sharingAutoToggleAt, sharingAutoToggleWaypointId, inboundPairId, outboundPairId FROM users;"
         var stmt: OpaquePointer?
         let rc = sqlite3_prepare_v2(db, sql, -1, &stmt, nil)
         if rc != SQLITE_OK {
@@ -398,7 +506,10 @@ final class Database {
                 platform: text(stmt, 8),
                 pqcEncryptionKey: text(stmt, 9),
                 lastWaypointId: optInt64(stmt, 10),
-                sharingAutoToggleAt: optInt64(stmt, 11).map { Date(timeIntervalSince1970: TimeInterval($0)) }
+                sharingAutoToggleAt: optInt64(stmt, 11).map { Date(timeIntervalSince1970: TimeInterval($0)) },
+                sharingAutoToggleWaypointId: optInt64(stmt, 12),
+                inboundPairId: text(stmt, 13),
+                outboundPairId: text(stmt, 14)
             ))
         }
         return out
@@ -494,7 +605,7 @@ final class Database {
     }
 
     private func insertLocationValueLocked(_ l: LocationValue) {
-        let sql = "INSERT INTO locationValues (userid, lat, lon, speed, acc, timestamp, battery) VALUES (?, ?, ?, ?, ?, ?, ?);"
+        let sql = "INSERT INTO locationValues (userid, lat, lon, speed, acc, timestamp, battery, source, reportedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);"
         var stmt: OpaquePointer?
         guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return }
         defer { sqlite3_finalize(stmt) }
@@ -505,6 +616,8 @@ final class Database {
         sqlite3_bind_double(stmt, 5, Double(l.acc))
         sqlite3_bind_int64(stmt, 6, Int64(l.timestamp.timeIntervalSince1970))
         sqlite3_bind_double(stmt, 7, Double(l.battery))
+        bindText(stmt, 8, l.source)
+        bindOptionalInt64(stmt, 9, l.reportedAt.map { Int64($0.timeIntervalSince1970) })
         sqlite3_step(stmt)
     }
 
@@ -521,7 +634,7 @@ final class Database {
 
     private func loadLocationValues() -> [LocationValue] {
         var out: [LocationValue] = []
-        let sql = "SELECT id, userid, lat, lon, speed, acc, timestamp, battery FROM locationValues;"
+        let sql = "SELECT id, userid, lat, lon, speed, acc, timestamp, battery, source, reportedAt FROM locationValues;"
         var stmt: OpaquePointer?
         guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return out }
         defer { sqlite3_finalize(stmt) }
@@ -533,7 +646,10 @@ final class Database {
                 speed: Float(sqlite3_column_double(stmt, 4)),
                 acc: Float(sqlite3_column_double(stmt, 5)),
                 timestamp: Date(timeIntervalSince1970: TimeInterval(sqlite3_column_int64(stmt, 6))),
-                battery: Float(sqlite3_column_double(stmt, 7))
+                battery: Float(sqlite3_column_double(stmt, 7)),
+                source: text(stmt, 8) ?? "LIVE",
+                reportedAt: optInt64(stmt, 9).map { Date(timeIntervalSince1970: TimeInterval($0)) },
+                pairId: nil
             ))
         }
         return out

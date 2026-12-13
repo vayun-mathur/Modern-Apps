@@ -118,6 +118,7 @@ rustNativeTests {
 dependencies {
 
     // HTTP + JSON
+    implementation(project(":library:findfamily-core"))
     implementation(project(":library:network"))
     implementation(project(":library:e2ee-p2p"))
 

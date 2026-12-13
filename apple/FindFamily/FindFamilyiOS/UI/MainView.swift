@@ -305,6 +305,14 @@ struct MainView: View {
                     onSetAutoToggle: { seconds in
                         let at = seconds.map { Date().addingTimeInterval($0) }
                         Database.shared.setSharingAutoToggleAt(id: user.id, at: at)
+                    },
+                    onSetArrivalToggle: { wpId in
+                        Database.shared.setSharingAutoToggleWaypointId(id: user.id, waypointId: wpId)
+                    },
+                    onSaveNoShow: { date, grace, wpId in
+                        _ = Database.shared.upsertNoShowAlert(NoShowAlert(
+                            id: 0, watchedUserId: user.id, waypointId: wpId,
+                            expectedAt: date, graceSeconds: grace, fired: false, oneShot: true))
                     }
                 )
                 .padding(.vertical, 12)

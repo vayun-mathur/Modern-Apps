@@ -27,6 +27,8 @@ fun PersonDetailSheet(
     state: PersonUiState,
     actions: PersonActions,
     onShowNoShowAlert: () -> Unit = {},
+    onShowSecurityCode: () -> Unit = {},
+    onDeletePerson: () -> Unit = {},
 ) {
     val user = state.user
     val selfUserId by Networking.useridFlow.collectAsState()
@@ -66,6 +68,16 @@ fun PersonDetailSheet(
             Modifier.fillMaxWidth()
         ) {
             Text(stringResource(R.string.change_connected_contact), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (user.id != selfUserId) {
+            Spacer(Modifier.height(4.dp))
+            OutlinedButton(onShowSecurityCode, Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.security_code_title), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Spacer(Modifier.height(4.dp))
+            OutlinedButton(onDeletePerson, Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.delete_person), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
     }
 }

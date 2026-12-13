@@ -82,7 +82,8 @@ struct AcceptPersonDialogModel: Equatable {
             requestStatus: resultingStatus,
             lastLocationChangeTime: now,
             encryptionKey: nil,
-            pqcEncryptionKey: verifiedBundleB64
+            pqcEncryptionKey: verifiedBundleB64,
+            outboundPairId: PairAuth.generatePairId()
         )
     }
 }

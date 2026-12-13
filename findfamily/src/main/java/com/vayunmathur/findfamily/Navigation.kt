@@ -91,7 +91,7 @@ fun Navigation(
     // accepts, so the connection/crypto flow is unchanged.
     LaunchedEffect(deepLinkAddInvite) {
         if (deepLinkAddInvite != null) {
-            backStack.add(Route.AddPersonDialog(deepLinkAddInvite.id))
+            backStack.add(Route.AddPersonDialog(deepLinkAddInvite.id, deepLinkAddInvite.fingerprint))
             onDeepLinkAddConsumed()
         }
     }
@@ -145,7 +145,7 @@ fun Navigation(
             )
         }
         entry<Route.AddPersonDialog>(metadata = DialogPage()) {
-            AddPersonDialog(backStack, ffViewModel, platform, it.id)
+            AddPersonDialog(backStack, ffViewModel, platform, it.id, it.fingerprint)
         }
         entry<Route.AddLinkDialog>(metadata = DialogPage()) {
             AddLinkDialog(backStack, ffViewModel)
@@ -166,6 +166,12 @@ fun Navigation(
         }
         entry<Route.DeviceFindWatch> {
             DeviceFindScreen(backStack)
+        }
+        entry<Route.SecurityCodeDialog>(metadata = DialogPage()) {
+            val users by ffViewModel.users.collectAsState()
+            users.firstOrNull { u -> u.id == it.userId }?.let { user ->
+                com.vayunmathur.findfamily.ui.dialogs.SecurityCodeDialog(user) { backStack.pop() }
+            }
         }
         entry<Route.NoShowAlertDialog>(metadata = DialogPage()) {
             val users by ffViewModel.users.collectAsState()

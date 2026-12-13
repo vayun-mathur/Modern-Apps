@@ -310,6 +310,10 @@ final class BackgroundTask {
             }
         }
 
+        // 2b. Arrival toggles + no-show sweep (spec sections 3/5).
+        applyArrivalToggles()
+        checkNoShowAlerts(now: Date())
+
         // 3. Delete expired temporary links.
         let now = Date()
         for link in Database.shared.temporaryLinksSubject.value where link.deleteAt <= now {
@@ -381,8 +385,21 @@ final class BackgroundTask {
 
         let accepted: [LocationValue] = incoming.compactMap { raw in
             guard eligibleIds.contains(raw.userid) else { return nil }
+            // Unrecognised source kinds are dropped, never guessed LIVE (spec section 4).
+            let knownSources = ["LIVE", "SHUTDOWN", "BATTERY_LOW", "NETWORK_SIGHTING"]
+            if !knownSources.contains(raw.source) { return nil }
+            // Sender-auth: pin on first use, drop on mismatch/missing (spec section 4).
+            if let sender = Database.shared.user(id: raw.userid) {
+                switch PairAuth.checkInbound(expected: sender.inboundPairId, incoming: raw.pairId) {
+                case .acceptPin:
+                    if let pid = raw.pairId { Database.shared.setInboundPairId(id: raw.userid, pairId: pid) }
+                case .acceptMatch, .acceptLegacy: break
+                case .dropMismatch, .dropMissing: return nil
+                }
+            }
             var clamped = raw
             if clamped.timestamp > maxTimestamp { clamped.timestamp = maxTimestamp }
+            if let ra = clamped.reportedAt, ra > maxTimestamp { clamped.reportedAt = maxTimestamp }
             return clamped
         }
         guard !accepted.isEmpty else { return }
@@ -422,6 +439,35 @@ final class BackgroundTask {
                     category: "UWB_REQUEST"
                 )
             }
+        }
+    }
+
+    /// When I enter a waypoint, flip sharing for every peer who armed that arrival.
+    private func applyArrivalToggles() {
+        guard let me = Database.shared.user(id: Networking.shared.userid),
+              let entered = me.lastWaypointId else { return }
+        for u in Database.shared.usersSubject.value
+        where u.id != me.id && u.sharingAutoToggleWaypointId == entered {
+            Database.shared.setSendingEnabledAndClearToggle(id: u.id, enabled: !u.sendingEnabled)
+            Database.shared.setSharingAutoToggleWaypointId(id: u.id, waypointId: nil)
+        }
+    }
+
+    /// Fire due no-show alerts whose arrival was never observed (spec section 5).
+    private func checkNoShowAlerts(now: Date) {
+        for alert in Database.shared.noShowAlertsSubject.value {
+            let fix = Database.shared.latestLocationsSubject.value[alert.watchedUserId]
+            let wp = alert.waypointId.flatMap { id in Database.shared.waypointsSubject.value.first { $0.id == id } }
+            guard NoShowPolicy.shouldFire(alert, now: now, arrived: NoShowPolicy.hasArrived(alert, fix: fix, waypoint: wp)) else { continue }
+            let name = Database.shared.user(id: alert.watchedUserId)?.name ?? "Someone"
+            let place = wp?.name ?? "their destination"
+            NotificationsUtil.send(
+                title: "No-show alert",
+                body: "\(name) hasn't arrived at \(place) yet.",
+                category: "NOSHOW"
+            )
+            if alert.oneShot { Database.shared.deleteNoShowAlert(id: alert.id) }
+            else { var a = alert; a.fired = true; Database.shared.upsertNoShowAlert(a) }
         }
     }
 

@@ -6,7 +6,7 @@ _Install: ./install findfamily (dev by default)._
 - Gradle: :findfamily / dir: findfamily/
 - Package roots present: ui, data, domain, platform, network, notifications, intents, service, sync
 - Entry files: MainActivity.kt (sole launcher; routes watches to WearMainActivity) + Route.kt + Navigation.kt + ui/WearMainActivity.kt
-- Deps: :library:network, :library:e2ee-p2p, :library:room, :library:work, :library:image, :library:map, :library:aosp-stubs, :library:wearlink, :library:xr, Wear Compose (material + foundation)
+- Deps: :library:findfamily-core (shared KMP brain, see `docs/findfamily-spec.md`), :library:network, :library:e2ee-p2p, :library:room, :library:work, :library:image, :library:map, :library:aosp-stubs, :library:wearlink, :library:xr, Wear Compose (material + foundation)
 - Metadata: metadata_data/findfamily.md (present)
 - Rust: no / screenshotTest: yes
 
@@ -16,7 +16,7 @@ WebSocket relay host: `wss://api.maproj.org/api/ws` (Cloudflare FIRST_PARTY pins
 ## Overview
 **Purpose:** End-to-end encrypted location sharing for family and friends — no emails, phone numbers, or personal info required. Requires internet.
 **Key features:**
-- `findfamily://add/<base26>` invites (pairing performs no security-code or invite-fingerprint verification; a legacy `k=` query is ignored), and temporary links; the people page offers no per-person hide/sharing toggle, no delete-person action, and no overflow menu icon (pause sharing via the Quick Settings tile)
+- `findfamily://add/<base26>?k=<fingerprint>` invites (fingerprint verified fail-closed on connect, verified bundle pinned; legacy links without `k=` still parse — see `docs/findfamily-spec.md`), temporary links, a Security Code dialog and a delete-person action on the person sheet; no per-person hide/sharing toggle and no overflow menu icon (pause sharing via the Quick Settings tile)
 - Saved places (waypoints) with enter/leave notifications plus no-show alerts driven by `domain/NoShowPolicy`
 - Live battery, speed, and dwell-time per person; UWB precision ranging where hardware supports it
 - Powered-off finding (BLE beacons) and a Quick Settings tile to stop sharing instantly

@@ -21,9 +21,9 @@ object MainActivityIntentContract {
     private const val HOST_ADD = "add"
 
     /**
-     * Decodes a `findfamily://add/<base26Userid>` invite from [intent], or
-     * returns null for any other or malformed intent. A `k=` query left by an
-     * older invite link is ignored.
+     * Decodes a `findfamily://add/<base26Userid>?k=<fingerprint>` invite from
+     * [intent], or returns null for any other or malformed intent. The `k=`
+     * fingerprint is verified fail-closed at connect time (spec section 2).
      */
     fun parseAddDeepLink(intent: Intent?): AddInvite? = parseAddDeepLinkUri(intent?.data)
 
@@ -39,7 +39,10 @@ object MainActivityIntentContract {
                 ?.takeIf { it.isNotEmpty() && it.all { c -> c in 'A'..'Z' } }
                 ?: return null
         val id = runCatching { segment.decodeBase26() }.getOrNull()?.takeIf { it > 0L } ?: return null
-        return AddInvite(id)
+        val k = data.getQueryParameter("k")?.trim()?.takeIf {
+            it.isNotEmpty() && it.length <= 128 && it.all { c -> c.code >= 0x21 && c.code != 0x7F }
+        }
+        return AddInvite(id, k)
     }
 
     /** Reads a validated positive UWB peer id from [intent], or null. */

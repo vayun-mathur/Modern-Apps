@@ -54,14 +54,15 @@ object PairAuth {
         return Base64.UrlSafe.encode(bytes).trimEnd('=')
     }
 
-    /** Pure check of an inbound `pairId` against the pinned [expected] (null = unpinned). */
-    fun checkInbound(expected: String?, incoming: String?): InboundVerdict {
-        if (expected == null) {
-            return if (incoming == null) InboundVerdict.ACCEPT_LEGACY else InboundVerdict.ACCEPT_PIN
+    /** Pure check delegates to the shared core (library/findfamily-core). */
+    fun checkInbound(expected: String?, incoming: String?): InboundVerdict =
+        when (com.vayunmathur.findfamily.core.PairAuth.checkInbound(expected, incoming)) {
+            com.vayunmathur.findfamily.core.PairAuth.InboundVerdict.ACCEPT_PIN -> InboundVerdict.ACCEPT_PIN
+            com.vayunmathur.findfamily.core.PairAuth.InboundVerdict.ACCEPT_MATCH -> InboundVerdict.ACCEPT_MATCH
+            com.vayunmathur.findfamily.core.PairAuth.InboundVerdict.ACCEPT_LEGACY -> InboundVerdict.ACCEPT_LEGACY
+            com.vayunmathur.findfamily.core.PairAuth.InboundVerdict.DROP_MISMATCH -> InboundVerdict.DROP_MISMATCH
+            com.vayunmathur.findfamily.core.PairAuth.InboundVerdict.DROP_MISSING -> InboundVerdict.DROP_MISSING
         }
-        if (incoming == null) return InboundVerdict.DROP_MISSING
-        return if (incoming == expected) InboundVerdict.ACCEPT_MATCH else InboundVerdict.DROP_MISMATCH
-    }
 
     /**
      * True when a fix claims a time more than [MAX_FUTURE_SKEW_SECONDS] ahead of [now].
@@ -81,10 +82,8 @@ object PairAuth {
      * is kept, but ranked no newer than the receiver allows. The slack absorbs
      * ordinary in-flight delay and small genuine clock differences.
      */
-    fun clampReportedAt(reportedAt: Instant, now: Instant): Instant {
-        val latestAllowed = now + MAX_FUTURE_SKEW_SECONDS.seconds
-        return if (reportedAt > latestAllowed) latestAllowed else reportedAt
-    }
+    fun clampReportedAt(reportedAt: Instant, now: Instant): Instant =
+        com.vayunmathur.findfamily.core.PairAuth.clampReportedAt(reportedAt, now)
 
     /** Truncated pair ID for logs — the full value must never be logged. */
     fun logPreview(pairId: String?): String = pairId?.take(4)?.let { "$it…" } ?: "absent"

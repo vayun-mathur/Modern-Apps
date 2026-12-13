@@ -151,6 +151,8 @@ fun PersonSheet(
                         ),
                         personActions,
                         onShowNoShowAlert = { backStack.add(Route.NoShowAlertDialog(userId)) },
+                        onShowSecurityCode = { backStack.add(Route.SecurityCodeDialog(userId)) },
+                        onDeletePerson = { ffViewModel.deleteUser(user); backStack.pop() },
                     )
                 }
     }

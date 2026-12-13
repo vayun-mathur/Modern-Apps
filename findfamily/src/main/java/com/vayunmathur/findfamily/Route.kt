@@ -37,7 +37,7 @@ sealed interface Route: NavKey {
 
     @Serializable
     /** Dialog for connecting to a person, optionally prefilled from an invite link. */
-    data class AddPersonDialog(val id: Long? = null): Route
+    data class AddPersonDialog(val id: Long? = null, val fingerprint: String? = null): Route
 
     @Serializable
     /** Dialog for creating a temporary share link. */
@@ -66,4 +66,8 @@ sealed interface Route: NavKey {
     @Serializable
     /** Dialog explaining the precise-location upgrade for approximate-only grants. */
     data object PermissionUpgradeDialog: Route
+
+    @Serializable
+    /** Dialog showing the safety number for the given person (spec section 2). */
+    data class SecurityCodeDialog(val userId: Long): Route
 }

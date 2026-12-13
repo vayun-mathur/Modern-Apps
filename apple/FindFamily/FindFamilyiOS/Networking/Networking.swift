@@ -215,7 +215,7 @@ final class Networking: ObservableObject {
     /// itself (~4 kB base64) — the recipient fetches the key from the relay and checks it
     /// against this. Omitted when PQC is unavailable, leaving the id-only link.
     func inviteLink() -> String {
-        let base = "https://ma.vayunmathur.com/ff/share#id=\(Base26.encode(userid))"
+        let base = "https://maproj.org/ff/share#id=\(Base26.encode(userid))"
         guard let bundle = pqcIdentity?.publicBundle else { return base }
         return base + "&k=" + InviteFingerprint.encode(userId: userid, publicBundle: bundle)
     }
@@ -280,11 +280,12 @@ final class Networking: ObservableObject {
     // MARK: - Publish Location (post-quantum only)
 
     func publishLocation(_ location: LocationValue, toUser user: User) async -> Bool {
+        var loc = location; loc.pairId = user.outboundPairId
         guard let bundle = await resolvedPqcBundle(for: user) else {
             netLog.notice("publishLocation skipped: peer has no PQC bundle")
             return false
         }
-        return await publishEncryptedPqc(location: location, recipientID: user.id, bundle: bundle) ?? false
+        return await publishEncryptedPqc(location: loc, recipientID: user.id, bundle: bundle) ?? false
     }
 
     private func resolvedPqcBundle(for user: User) async -> Data? {
@@ -309,7 +310,7 @@ final class Networking: ObservableObject {
     private func publishEncryptedPqc(location: LocationValue, recipientID: Int64, bundle: Data) async -> Bool? {
         guard pqcAvailable else { return nil }
         do {
-            let compatible = location.toCompatible(senderPlatform: Self.platformTag)
+            let compatible = location.toCompatible(senderPlatform: Self.platformTag, pairId: location.pairId)
             // Run ML-KEM encapsulation + AES-GCM off the main actor.
             let sealed: Data = try await Task.detached(priority: .userInitiated) {
                 let json = try JSONEncoder().encode(compatible)
