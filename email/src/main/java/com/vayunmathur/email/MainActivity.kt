@@ -1,17 +1,19 @@
 package com.vayunmathur.email
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vayunmathur.email.data.DateMillisBackfill
 import com.vayunmathur.email.data.DraftEntry
 import com.vayunmathur.email.data.EmailRepository
-import com.vayunmathur.email.data.PeekContentBackfill
 import com.vayunmathur.email.data.EmailSyncWorker
 import com.vayunmathur.email.data.ImapIdleService
 import com.vayunmathur.email.data.OutboxSendWorker
+import com.vayunmathur.email.data.PeekContentBackfill
 import com.vayunmathur.email.intents.EmailIntentContract
 import com.vayunmathur.email.intents.ParsedExternalIntent
 import com.vayunmathur.email.platform.AppLifecycleTracker
@@ -29,10 +31,12 @@ import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.util.OfflineAware
-import com.vayunmathur.library.wearlink.conduit.OpenOnPhoneContract
-import com.vayunmathur.library.xr.ui.SpatialAppHost
 import com.vayunmathur.library.widgets.updateWidgetPreviews
+import com.vayunmathur.library.xr.ui.SpatialAppHost
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** Entry activity that wires the email UI, navigation and background sync startup. */
@@ -40,6 +44,9 @@ class MainActivity : MaActivity() {
 
     /** True on a watch, where this activity only forwards to [WearMainActivity]. */
     private var routedToWear = false
+
+    /** Ensures post-load background maintenance runs at most once per Activity launch. */
+    internal val deferredStartupScheduled = AtomicBoolean(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         routedToWear = FormFactor.isWatch(this)
@@ -53,39 +60,7 @@ class MainActivity : MaActivity() {
     override fun onCreateBeforeContent() {
         if (routedToWear) return
         NetworkClient.init(this, TrustBundle.SYSTEM)
-        WearEmailSync.get(this).start()
         handleIntent(intent)
-        // Single deferred startup block: every worker/service enqueue below
-        // is thread-safe (WorkManager enqueues, startForegroundService) and
-        // none gates the first frame, so they leave the main thread together
-        // instead of several main-thread calls. The two backfills already
-        // launch on Dispatchers.IO themselves; calling them from here keeps
-        // one startup site. Order preserved: hourly sync, outbox, IDLE,
-        // then the one-time backfills.
-        //
-        // Every step runs through StartupGuard in isolation (#939): none of
-        // this background work may crash the process after the first frame.
-        // An unguarded failure here (WorkManager / foreground-service start
-        // refusal, or a database that will not open on this device) used to
-        // escape this launch and exit the app ~1s after the Add Account
-        // gate first composed.
-        lifecycleScope.launch(Dispatchers.IO) {
-            val context = this@MainActivity
-            StartupGuard.runStep("widget previews") {
-                context.updateWidgetPreviews(EmailWidgetReceiver::class)
-            }
-            StartupGuard.runStep("hourly sync schedule") {
-                EmailSyncWorker.scheduleHourlyNonInboxSync(context)
-            }
-            StartupGuard.runStep("outbox flush") { OutboxSendWorker.runNow(context) }
-            StartupGuard.runStep("IDLE start") { ImapIdleService.start(context) }
-            StartupGuard.runStep("date backfill") {
-                DateMillisBackfill.runIfNeeded(lifecycleScope, context)
-            }
-            StartupGuard.runStep("peek backfill") {
-                PeekContentBackfill.runIfNeeded(lifecycleScope, context)
-            }
-        }
     }
 
     @Composable
@@ -93,10 +68,31 @@ class MainActivity : MaActivity() {
         if (routedToWear) return
         OfflineAware {
             val viewModel: EmailViewModel = viewModel()
+            LaunchedEffect(viewModel) {
+                viewModel.hasLoaded.first { it }
+                scheduleDeferredStartupWork()
+            }
             // XR: spatial panel on headsets, direct render everywhere else.
             SpatialAppHost {
                 MainContent(viewModel = viewModel)
             }
+        }
+    }
+
+    /**
+     * Runs non-critical background startup work on [Dispatchers.IO] once the
+     * initial inbox load has resolved (`hasLoaded == true`), avoiding SQLite,
+     * WorkManager, and service-start contention during `Route.Loading` ->
+     * `Route.MessageList`.
+     *
+     * Every step runs through [StartupGuard] in isolation (#939) so background
+     * failures (WorkManager / foreground-service refusal or an unreadable
+     * database) never crash the app.
+     */
+    internal fun scheduleDeferredStartupWork() {
+        if (!deferredStartupScheduled.compareAndSet(false, true)) return
+        lifecycleScope.launch(Dispatchers.IO) {
+            runDeferredStartupSteps(this@MainActivity, lifecycleScope)
         }
     }
 
@@ -210,7 +206,34 @@ class MainActivity : MaActivity() {
         }
     }
 
-    private companion object {
-        const val TAG = "EmailMainActivity"
+    companion object {
+        private const val TAG = "EmailMainActivity"
+
+        /**
+         * Isolated post-load startup maintenance steps executed on [Dispatchers.IO]
+         * after [EmailViewModel.hasLoaded] emits true.
+         */
+        internal suspend fun runDeferredStartupSteps(
+            context: Context,
+            scope: CoroutineScope,
+        ) {
+            StartupGuard.runStep("wear sync") {
+                WearEmailSync.get(context).start()
+            }
+            StartupGuard.runStep("widget previews") {
+                context.updateWidgetPreviews(EmailWidgetReceiver::class)
+            }
+            StartupGuard.runStep("hourly sync schedule") {
+                EmailSyncWorker.scheduleHourlyNonInboxSync(context)
+            }
+            StartupGuard.runStep("outbox flush") { OutboxSendWorker.runNow(context) }
+            StartupGuard.runStep("IDLE start") { ImapIdleService.start(context) }
+            StartupGuard.runStep("date backfill") {
+                DateMillisBackfill.runIfNeeded(scope, context)
+            }
+            StartupGuard.runStep("peek backfill") {
+                PeekContentBackfill.runIfNeeded(scope, context)
+            }
+        }
     }
 }

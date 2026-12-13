@@ -28,9 +28,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -39,47 +43,57 @@ import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalCoroutinesApi::class)
 /** ViewModel backing the email screens with list, thread and composer state. */
-class EmailViewModel(
+class EmailViewModel internal constructor(
     application: Application,
-    private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
+    private val savedStateHandle: SavedStateHandle,
+    private val accountsDaoOverride: com.vayunmathur.email.data.EmailAccountDao?,
+    private val queriesDaoOverride: com.vayunmathur.email.data.EmailQueryDao?,
 ) : AndroidViewModel(application), MessageListActions, MessageThreadActions {
+
+    @JvmOverloads
+    constructor(
+        application: Application,
+        savedStateHandle: SavedStateHandle = SavedStateHandle(),
+    ) : this(application, savedStateHandle, null, null)
+
     private val repository = EmailRepository.get(application)
     private val accountsDao: com.vayunmathur.email.data.EmailAccountDao
-        get() = repository.getDatabase().accountDao()
+        get() = accountsDaoOverride ?: repository.getDatabase().accountDao()
     private val messagesDao: com.vayunmathur.email.data.EmailMessageDao
         get() = repository.getDatabase().messageDao()
     private val queriesDao: com.vayunmathur.email.data.EmailQueryDao
-        get() = repository.getDatabase().queryDao()
+        get() = queriesDaoOverride ?: repository.getDatabase().queryDao()
     private val outboxDao: com.vayunmathur.email.data.EmailOutboxDao
         get() = repository.getDatabase().outboxDao()
     private val emailManager = EmailManager()
     private val appContext = application.applicationContext
 
     /**
-     * Acquires a DAO-backed list flow for a property initializer without
-     * letting database *construction* throw out of this constructor (#939).
-     * Resolving a DAO builds the Room database — SQLCipher passphrase
-     * decryption in the shared Room layer — which throws synchronously on a
-     * device whose AndroidKeyStore key has been invalidated (OS upgrade /
-     * lock-screen change / data restore), before any flow `.catch` could be
-     * attached. Inside `viewModel()` that escaped composition and exited the
-     * app at startup. Construction failure now degrades to the same empty
+     * Lazily acquires a DAO-backed list flow on [Dispatchers.IO] without
+     * letting database construction block the main thread or throw out of this
+     * constructor (#939). Resolving a DAO builds the Room database — SQLCipher
+     * passphrase decryption in the shared Room layer — which throws on a device
+     * whose AndroidKeyStore key has been invalidated (OS upgrade / lock-screen
+     * change / data restore). Construction failure degrades to the same empty
      * list as an open failure at collection time.
      */
     private fun <T> dbFlowOrEmpty(
         step: String,
         onBuildFailure: () -> Unit = {},
         source: () -> Flow<List<T>>,
-    ): Flow<List<T>> =
-        try {
-            source()
-        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+    ): Flow<List<T>> = flow {
+        val upstream = try {
+            withContext(Dispatchers.IO) { source() }
+        } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Throwable) {
             Log.status("EmailViewModel", "$step unavailable; database failed to build", failure)
             onBuildFailure()
-            flowOf(emptyList())
+            emit(emptyList())
+            return@flow
         }
+        emitAll(upstream)
+    }
 
     // Lazy for the same #939 reason as [dbFlowOrEmpty]: resolving the outbox
     // DAO at construction time builds the database synchronously.
@@ -89,9 +103,12 @@ class EmailViewModel(
     val send = EmailSendActions(viewModelScope, appContext, emailManager)
     val aiSummaryHelper = AiSummaryHelper(appContext)
 
+    private val selectionLock = Any()
+    private var hasResolvedInitialAccount = savedStateHandle.contains(KEY_SELECTED_ACCOUNT)
+
     private val _hasLoadedAccounts = MutableStateFlow(false)
     private val _hasLoadedMessages = MutableStateFlow(false)
-    private val _hasInitializedAccount = MutableStateFlow(false)
+    private val _hasInitializedAccount = MutableStateFlow(hasResolvedInitialAccount)
 
     /**
      * Flips true once initial Room accounts, account selection, and inbox
@@ -107,23 +124,34 @@ class EmailViewModel(
     /** Latest emitted inbox/folder messages so [MessageListPage] renders without a blank first frame. */
     val latestMessages: StateFlow<List<EmailPreview>> = _latestMessages
 
+    private val _selectedAccountEmail = MutableStateFlow<String?>(savedStateHandle[KEY_SELECTED_ACCOUNT])
+    val selectedAccountEmail: StateFlow<String?> = _selectedAccountEmail
+
+    private val _accounts = MutableStateFlow<List<EmailAccount>>(emptyList())
+
     // If the database will not open on this device (#939: SQLCipher
     // passphrase / Keystore / migration failure in the shared Room layer),
-    // the accounts flow must degrade to "no accounts" — the Add Account
-    // gate — instead of escaping viewModelScope and crashing the process
-    // a second after that gate first composes from the initial emptyList.
-    val accounts: StateFlow<List<EmailAccount>> =
-        dbFlowOrEmpty("Accounts", onBuildFailure = { _hasLoadedAccounts.value = true }) {
-            accountsDao.getAccountsFlow()
-        }
-            .onEach { _hasLoadedAccounts.value = true }
-            .catch { failure ->
-                if (failure is kotlinx.coroutines.CancellationException) throw failure
-                Log.status("EmailViewModel", "Accounts unavailable; database failed to open", failure)
-                _hasLoadedAccounts.value = true
-                emit(emptyList())
+    // the accounts flow degrades to "no accounts" — the Add Account gate —
+    // instead of escaping viewModelScope and crashing the process.
+    val accounts: StateFlow<List<EmailAccount>> = _accounts
+
+    private fun resolveInitialAccountFrom(list: List<EmailAccount>) {
+        synchronized(selectionLock) {
+            if (hasResolvedInitialAccount) return
+            hasResolvedInitialAccount = true
+            list.firstOrNull()?.let { first ->
+                _selectedAccountEmail.value = first.email
             }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        }
+        _hasInitializedAccount.value = true
+    }
+
+    private fun markInitialAccountUnavailable() {
+        synchronized(selectionLock) {
+            hasResolvedInitialAccount = true
+        }
+        _hasInitializedAccount.value = true
+    }
 
     /** Active sync state — drives the linear progress bar at the top of the inbox. */
     val isSyncing: StateFlow<Boolean> = EmailSyncState.isSyncing
@@ -172,17 +200,22 @@ class EmailViewModel(
     val aiSummary: StateFlow<String?> = aiSummaryHelper.summary
     val aiSummaryLoading: StateFlow<Boolean> = aiSummaryHelper.loading
     
-    private val _selectedAccountEmail = MutableStateFlow<String?>(savedStateHandle[KEY_SELECTED_ACCOUNT])
-    val selectedAccountEmail: StateFlow<String?> = _selectedAccountEmail
-
     val selectedAccount = _selectedAccountEmail.flatMapLatest { email ->
         if (email == null) flowOf(null)
         else accounts.map { list -> list.find { it.email == email } }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val folders = _selectedAccountEmail.flatMapLatest { email ->
-        if (email == null) flowOf(emptyList())
-        else accountsDao.getFoldersFlow(email)
+        if (email == null) {
+            flowOf(emptyList())
+        } else {
+            dbFlowOrEmpty("Folders") { accountsDao.getFoldersFlow(email) }
+                .catch { failure ->
+                    if (failure is CancellationException) throw failure
+                    Log.status("EmailViewModel", "Folders unavailable; database failed to open", failure)
+                    emit(emptyList())
+                }
+        }
     }
 
     private val _selectedFolderName = MutableStateFlow(savedStateHandle[KEY_SELECTED_FOLDER] ?: "INBOX")
@@ -202,10 +235,10 @@ class EmailViewModel(
         _hasInitializedAccount.filter { it },
         _selectedAccountEmail,
         _selectedFolderName,
-        _searchQuery.debounce { query -> if (query.isEmpty()) 0L else SEARCH_DEBOUNCE_MS }
+        _searchQuery.debounce { query -> if (query.isEmpty()) 0L else SEARCH_DEBOUNCE_MS },
     ) { _, email, folder, query ->
         Triple(email, folder, query)
-    }.flatMapLatest { (email, folder, query) ->
+    }.distinctUntilChanged().flatMapLatest { (email, folder, query) ->
         val now = System.currentTimeMillis()
         dbFlowOrEmpty("Messages") {
             if (email == null) {
@@ -225,7 +258,7 @@ class EmailViewModel(
     val blockedSenders: Flow<List<com.vayunmathur.email.data.BlockedSender>> =
         dbFlowOrEmpty("Blocked senders") { accountsDao.getBlockedSendersFlow() }
             .catch { failure ->
-                if (failure is kotlinx.coroutines.CancellationException) throw failure
+                if (failure is CancellationException) throw failure
                 Log.status("EmailViewModel", "Blocked senders unavailable; database failed to open", failure)
                 emit(emptyList())
             }
@@ -241,41 +274,61 @@ class EmailViewModel(
             _hasLoadedMessages.value = true
         }
         .catch { failure ->
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
+            if (failure is CancellationException) throw failure
             Log.status("EmailViewModel", "Messages unavailable; database failed to open", failure)
             _hasLoadedMessages.value = true
             emit(emptyList())
         }
 
     init {
+        // Single-pass startup: collect the reactive accounts flow once on IO
+        // and derive the initial account selection from its first emission
+        // (preserving any selection restored via SavedStateHandle, including
+        // null for Unified Inbox). Updates _accounts before flipping loaded
+        // flags so MainContent never flashes the Add Account gate on a loaded
+        // non-empty account list.
         viewModelScope.launch {
-            // Same #939 guard as the accounts flow: a database-open failure
-            // leaves no selected account (Add Account gate) rather than an
-            // uncaught exception that exits the app after the first frame.
-            // If process death restored an explicit selection (including null
-            // for Unified Inbox), keep it rather than clobbering it.
-            val hasRestoredSelection = savedStateHandle.contains(KEY_SELECTED_ACCOUNT)
-            try {
-                if (!hasRestoredSelection) {
-                    accountsDao.getAccounts().firstOrNull()?.let {
-                        _selectedAccountEmail.value = it.email
-                        savedStateHandle[KEY_SELECTED_ACCOUNT] = it.email
+            dbFlowOrEmpty(
+                "Accounts",
+                onBuildFailure = {
+                    _accounts.value = emptyList()
+                    markInitialAccountUnavailable()
+                    _hasLoadedAccounts.value = true
+                },
+            ) {
+                accountsDao.getAccountsFlow()
+            }
+                .onEach { list ->
+                    _accounts.value = list
+                    resolveInitialAccountFrom(list)
+                    _hasLoadedAccounts.value = true
+                }
+                .catch { failure ->
+                    if (failure is CancellationException) throw failure
+                    Log.status("EmailViewModel", "Accounts unavailable; database failed to open", failure)
+                    _accounts.value = emptyList()
+                    markInitialAccountUnavailable()
+                    _hasLoadedAccounts.value = true
+                    emit(emptyList())
+                }
+                .flowOn(Dispatchers.IO)
+                .collect {
+                    if (!savedStateHandle.contains(KEY_SELECTED_ACCOUNT)) {
+                        _selectedAccountEmail.value?.let { email ->
+                            savedStateHandle[KEY_SELECTED_ACCOUNT] = email
+                        }
                     }
                 }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (failure: Throwable) {
-                Log.status("EmailViewModel", "Initial account load failed; database unavailable", failure)
-            } finally {
-                _hasInitializedAccount.value = true
-            }
         }
     }
 
     fun selectAccount(email: String) {
-        _hasInitializedAccount.value = true
         val resolved = if (email.isEmpty()) null else email
-        _selectedAccountEmail.value = resolved
+        synchronized(selectionLock) {
+            hasResolvedInitialAccount = true
+            _selectedAccountEmail.value = resolved
+        }
+        _hasInitializedAccount.value = true
         _selectedFolderName.value = "INBOX"
         _searchQuery.value = ""
         savedStateHandle[KEY_SELECTED_ACCOUNT] = resolved
@@ -471,7 +524,10 @@ class EmailViewModel(
             }
             val remaining = accountsDao.getAccounts()
             val nextEmail = remaining.firstOrNull()?.email
-            _selectedAccountEmail.value = nextEmail
+            synchronized(selectionLock) {
+                hasResolvedInitialAccount = true
+                _selectedAccountEmail.value = nextEmail
+            }
             savedStateHandle[KEY_SELECTED_ACCOUNT] = nextEmail
             if (remaining.isEmpty()) {
                 EmailSyncWorker.cancelSync(context)
