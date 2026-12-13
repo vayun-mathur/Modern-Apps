@@ -52,6 +52,20 @@ class SearchInteractionsPass3Test {
     }
 
     @Test
+    fun progressiveRecommendations_showsLocalFeedWhileRemoteStillLoading() {
+        rule.setContent {
+            SearchScreen(
+                SearchUiState(
+                    recommendations = listOf(row(5, "Local Feed Video")),
+                    recommendationsLoading = true,
+                ),
+                SearchActions.Noop,
+            )
+        }
+        rule.onNodeWithText("Local Feed Video").assertIsDisplayed()
+    }
+
+    @Test
     fun feedRowClick_opensVideo() {
         val actions = RecordingActions()
         rule.setContent {

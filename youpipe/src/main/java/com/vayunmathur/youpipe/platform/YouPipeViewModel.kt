@@ -110,10 +110,15 @@ import com.vayunmathur.youpipe.network.videoURLtoID
  *  - One-time hourly subscription-fetch task setup.
  *  - All Room CRUD through directly-injected DAOs.
  */
-class YouPipeViewModel(
+class YouPipeViewModel internal constructor(
     application: Application,
     internal val repository: SubscriptionRepository,
+    private val postStartupMaintenance: suspend YouPipeViewModel.(seedWatchLater: Boolean) -> Unit,
 ) : AndroidViewModel(application) {
+    constructor(
+        application: Application,
+        repository: SubscriptionRepository,
+    ) : this(application, repository, YouPipeViewModel::runPostStartupMaintenance)
 
     /** Subscription persistence (delegates to the repository's store). */
     val subscriptionStore get() = repository.subscriptionStore
@@ -338,6 +343,7 @@ class YouPipeViewModel(
     // In-VM TTL cache for Trending so repeated Search-screen visits don't refetch.
     internal var trendingCache: Pair<Instant, List<VideoInfo>>? = null
     internal var recommendationsJob: Job? = null
+    internal var startupMaintenanceJob: Job? = null
 
     // Recommendation engine lives in YouPipeRecommendations.kt as extensions.
 
@@ -653,34 +659,25 @@ class YouPipeViewModel(
                 NewPipe.setupLocalization(youtubeLocalization(code))
             }
         }
+        // Only await the local table(s) needed by the initial start route before flipping
+        // hasLoaded, then defer Watch later seeding (for non-Saved routes), 30-day pruning
+        // deletes, and AI model pre-warming until after Route.Loading has resolved.
         viewModelScope.launch(Dispatchers.IO) {
-            aiModels()
-            val cutoff = Clock.System.now() - 30.days
-            repository.recommendationStore.deleteCachedRelatedOlderThan(cutoff)
-            repository.recommendationStore.deleteRecommendationImpressionsOlderThan(cutoff)
-        }
-        // Seed the mandatory "Watch later" playlist once and wait for the initial Room emissions
-        // before flipping hasLoaded, so startup navigation never flashes an empty state.
-        viewModelScope.launch(Dispatchers.IO) {
+            var seededWatchLater = false
             try {
-                if (repository.playlistStore.getAllPlaylists().none { it.mandatory }) {
-                    repository.playlistStore.upsertPlaylist(
-                        Playlist(name = "Watch later", position = 0.0, mandatory = true),
-                    )
-                }
-                combine(
-                    repository.subscriptions,
-                    repository.subscriptionCategories,
-                    repository.historyVideos,
-                    repository.downloadedVideos,
-                    repository.playlists,
-                ) { _, _, _, _, _ -> Unit }.first()
+                val defaultPageKey = runCatching {
+                    DataStoreUtils.getInstance(application).getString(DEFAULT_PAGE_KEY)
+                }.getOrNull()
+                seededWatchLater = awaitInitialRouteData(defaultPageKey)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.error(TAG, "Initial local load error", e)
             } finally {
                 _hasLoaded.value = true
+            }
+            startupMaintenanceJob = viewModelScope.launch(Dispatchers.IO) {
+                postStartupMaintenance(!seededWatchLater)
             }
         }
     }
