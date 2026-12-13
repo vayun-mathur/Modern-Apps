@@ -174,9 +174,15 @@ object StoryGrouping {
                     compareBy<FeedArticle> { if (it.publishedAtMillis > 0) it.publishedAtMillis else Long.MAX_VALUE }
                         .thenBy { it.url },
                 )
+            // Representative: a curated outlet's member first (its
+            // source files the story geographically/topically and
+            // its headline is the fallback title), then earliest,
+            // image-bearing, keyword-rich, URL - mirroring the
+            // server's representative rule.
             val representative =
                 members.minWithOrNull(
-                    compareBy<FeedArticle> { if (it.publishedAtMillis > 0) it.publishedAtMillis else Long.MAX_VALUE }
+                    compareBy<FeedArticle> { if (SourceCatalog.isCurated(it.sourceId)) 0 else 1 }
+                        .thenBy { if (it.publishedAtMillis > 0) it.publishedAtMillis else Long.MAX_VALUE }
                         .thenByDescending { it.imageUrl != null }
                         .thenByDescending { it.keywords.size }
                         .thenBy { it.url },

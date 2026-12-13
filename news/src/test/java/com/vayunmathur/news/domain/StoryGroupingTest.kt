@@ -59,6 +59,18 @@ class StoryGroupingTest {
         assertEquals("https://e/b1", grouped.representative.url, "earliest member is representative")
     }
 
+    @Test fun curatedMemberBecomesRepresentative() {
+        val stories =
+            StoryGrouping.group(
+                listOf(
+                    a("x-local", "https://e/l1", "Storm hits coast as winds rise", h(50.0), serverStoryId = "s9"),
+                    a("bbc", "https://e/b9", "Storm hits coast as winds rise", h(1.0), serverStoryId = "s9"),
+                ),
+            )
+        val grouped = stories.first { it.id == "srv:s9" }
+        assertEquals("https://e/b9", grouped.representative.url, "curated member represents the story")
+    }
+
     @Test fun missingStoryIdIsAlwaysSingleton() {
         val stories =
             StoryGrouping.group(
