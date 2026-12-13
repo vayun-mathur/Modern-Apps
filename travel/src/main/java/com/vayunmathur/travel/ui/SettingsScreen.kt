@@ -56,10 +56,14 @@ fun SettingsScreen(
     customers: List<Customer>,
     customerError: String?,
     actions: SettingsActions,
+    hasLoadedFrequentFlyers: Boolean = true,
+    hasLoadedCustomers: Boolean = true,
 ) {
     AppScaffold(
         title = stringResource(UiR.string.settings),
         onNavigateBack = { actions.back() },
+        isRefreshing = !hasLoadedFrequentFlyers || !hasLoadedCustomers,
+        refreshEnabled = false,
     ) { padding ->
         DesktopMaxWidthContainer(Modifier.padding(padding)) {
             Column(
@@ -76,11 +80,13 @@ fun SettingsScreen(
                 )
 
                 if (frequentFlyers.isEmpty()) {
-                    Text(
-                        stringResource(R.string.no_frequent_flyer_numbers_saved_yet),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    if (hasLoadedFrequentFlyers) {
+                        Text(
+                            stringResource(R.string.no_frequent_flyer_numbers_saved_yet),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 } else {
                     frequentFlyers.forEach { ff ->
                         FrequentFlyerRow(ff) { actions.removeFrequentFlyer(ff.airlineIata) }
@@ -100,11 +106,13 @@ fun SettingsScreen(
                 )
 
                 if (customers.isEmpty()) {
-                    Text(
-                        stringResource(R.string.no_profiles_yet),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    if (hasLoadedCustomers) {
+                        Text(
+                            stringResource(R.string.no_profiles_yet),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 } else {
                     customers.forEach { customer ->
                         CustomerRow(customer = customer, onDelete = { actions.removeCustomer(customer.id) })
