@@ -15,7 +15,7 @@ import com.vayunmathur.library.ui.Text
  * Startup loading screen for `MainRoute.Loading`: keeps the GameHub top app bar
  * visible inside the tabbed bottom-navigation host with `isRefreshing = true`
  * and a clean empty body (no skeleton placeholders or empty-state prompts)
- * while initial Room and installed-games data loads.
+ * while initial Dashboard Room data loads.
  */
 @Composable
 fun HubLoadingScreen(modifier: Modifier = Modifier) {

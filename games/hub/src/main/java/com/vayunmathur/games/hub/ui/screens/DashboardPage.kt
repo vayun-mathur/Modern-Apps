@@ -6,6 +6,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.games.hub.data.entities.HubGameEntity
+import com.vayunmathur.games.hub.domain.KnownGames
 import com.vayunmathur.games.hub.util.DashboardActions
 import com.vayunmathur.games.hub.util.DashboardUiState
 import com.vayunmathur.games.hub.viewmodel.GameHubViewModel
@@ -44,7 +45,16 @@ fun DashboardPage(
     val packagesByGameId = remember(games) { games.associate { it.gameId to it.packageName } }
     val installedGameIds =
         rememberInstalledGameIds(packagesByGameId)
-            ?: initialInstalledGameIds?.intersect(packagesByGameId.keys)
+            ?: initialInstalledGameIds?.let { initial ->
+                packagesByGameId.keys.filterTo(mutableSetOf()) { gameId ->
+                    val known = KnownGames.find(gameId)
+                    if (known != null && known.packageName == packagesByGameId[gameId]) {
+                        gameId in initial
+                    } else {
+                        true
+                    }
+                }
+            }
             ?: packagesByGameId.keys
     val openGame = rememberGameOpener()
 
