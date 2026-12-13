@@ -1,13 +1,20 @@
 package com.vayunmathur.screentime.platform
 
 import android.app.Application
+import androidx.lifecycle.SavedStateHandle
 import androidx.room3.Room
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.library.util.databases
 import com.vayunmathur.screentime.Route
+import com.vayunmathur.screentime.data.AppTimer
+import com.vayunmathur.screentime.data.LaunchableAppsCache
 import com.vayunmathur.screentime.data.ScreenTimeDatabase
 import com.vayunmathur.screentime.data.ScreenTimeRules
 import com.vayunmathur.testsupport.FakeAndroidKeyStore
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import org.junit.runner.RunWith
@@ -16,6 +23,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -35,6 +43,7 @@ class ViewModelMutationsTest {
 
     @BeforeTest fun setUp() {
         FakeAndroidKeyStore.install()
+        LaunchableAppsCache.clear(app)
         resetRulesSingleton()
         synchronized(databases) {
             runCatching { databases[ScreenTimeDatabase::class]?.close() }
@@ -45,6 +54,7 @@ class ViewModelMutationsTest {
     }
 
     @AfterTest fun tearDown() {
+        LaunchableAppsCache.clear(app)
         resetRulesSingleton()
         synchronized(databases) {
             runCatching { databases[ScreenTimeDatabase::class]?.close() }
@@ -130,5 +140,64 @@ class ViewModelMutationsTest {
             "an unknown destination must not decode",
         )
         assertTrue(Route.AppDetails("x").packageName == "x")
+    }
+
+    @Test fun cachedLaunchableAppsUnlockStartupWhileBackgroundRefreshUpdatesCache() {
+        runBlocking { rules.upsert(AppTimer("com.cached.app", 30)) }
+        LaunchableAppsCache.write(app, listOf("com.cached.app" to "Cached Label"))
+
+        val loaderStarted = CompletableDeferred<Unit>()
+        val loaderGate = CompletableDeferred<List<Pair<String, String>>>()
+        val vm = ScreenTimeViewModel(app, SavedStateHandle()) {
+            loaderStarted.complete(Unit)
+            loaderGate.await()
+        }
+        val collector = CoroutineScope(Dispatchers.Default).launch {
+            launch { vm.state.collect {} }
+            launch { vm.hasLoaded.collect {} }
+        }
+        try {
+            await("hasLoaded from cached apps while PM scan is still blocked") {
+                vm.hasLoaded.value && loaderStarted.isCompleted
+            }
+            assertEquals(listOf("Cached Label"), vm.state.value.apps.map { it.label })
+
+            loaderGate.complete(listOf("com.cached.app" to "Fresh Label"))
+            await("background PM refresh updates label and disk cache") {
+                vm.state.value.apps.map { it.label } == listOf("Fresh Label") &&
+                    LaunchableAppsCache.read(app)?.apps?.map { it.packageName to it.label } ==
+                    listOf("com.cached.app" to "Fresh Label")
+            }
+        } finally {
+            if (!loaderGate.isCompleted) loaderGate.complete(emptyList())
+            collector.cancel()
+        }
+    }
+
+    @Test fun firstLaunchWithoutCacheWaitsForLoaderAndPersistsCache() {
+        val loaderStarted = CompletableDeferred<Unit>()
+        val loaderGate = CompletableDeferred<List<Pair<String, String>>>()
+        val vm = ScreenTimeViewModel(app, SavedStateHandle()) {
+            loaderStarted.complete(Unit)
+            loaderGate.await()
+        }
+        val collector = CoroutineScope(Dispatchers.Default).launch {
+            launch { vm.state.collect {} }
+            launch { vm.hasLoaded.collect {} }
+        }
+        try {
+            await("loader started") { loaderStarted.isCompleted }
+            assertFalse(vm.hasLoaded.value)
+
+            loaderGate.complete(listOf("com.first.app" to "First App"))
+            await("hasLoaded after first live load and cache write") {
+                vm.hasLoaded.value &&
+                    LaunchableAppsCache.read(app)?.apps?.map { it.packageName to it.label } ==
+                    listOf("com.first.app" to "First App")
+            }
+        } finally {
+            if (!loaderGate.isCompleted) loaderGate.complete(emptyList())
+            collector.cancel()
+        }
     }
 }

@@ -26,6 +26,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ### data/ + domain/ — rules, prefs + buckets
 - com/vayunmathur/screentime/data/ScreenTimeDatabase.kt
 - com/vayunmathur/screentime/data/ScreenTimePrefs.kt — single SharedPreferences owner (`screentime_spent`, `screentime_observers`, `screentime_suspended`, `screentime_winddown_applied`) with `ClassCastException` corruption recovery
+- com/vayunmathur/screentime/data/LaunchableAppsCache.kt — non-throwing atomic JSON cache in `cacheDir` (`screentime-launchable-apps.json`) for launchable `(packageName, label)` pairs (recording locale and `PackageManager.getChangedPackages` sequence) so startup hydrates app labels immediately while `PackageManager` refreshes in the background
 - com/vayunmathur/screentime/data/Rules.kt
 - com/vayunmathur/screentime/data/Migrations.kt
 - com/vayunmathur/screentime/domain/HourBuckets.kt
