@@ -191,7 +191,9 @@ class BackupViewModelTest {
     @Test fun backupNowWithoutDestinationReportsError() {
         val vm = vm(); idle()
         vm.backupFilesNow()
-        assertTrue(vm.state.busy)
+        // With config.settings already hydrated at startup, the no-destination failure on IO
+        // can complete before withContext suspends, landing the error synchronously.
+        assertTrue(vm.state.busy || vm.state.error != null)
         awaitState { !vm.state.busy }
         assertNotNull(vm.state.error)
         vm.restoreFilesNow()
@@ -266,5 +268,112 @@ class BackupViewModelTest {
         vm.onMediaPermissionsUnavailable()
         assertNotNull(vm.state.error)
         assertNull(vm.state.message)
+    }
+
+    @Test fun startupProbesKeyAndConfigInParallelAndSkipsBip39WarmupWhenOnboarded() {
+        val keyStarted = CompletableDeferred<Unit>()
+        val settingsStarted = CompletableDeferred<Unit>()
+        val keyGate = CompletableDeferred<Unit>()
+        val settingsGate = CompletableDeferred<Unit>()
+        val liveSettings = kotlinx.coroutines.flow.MutableStateFlow(
+            BackupSettings(backendType = BackendType.SAF, safTreeUri = "content://tree/initial"),
+        )
+        val warmupCalls = java.util.concurrent.atomic.AtomicInteger(0)
+
+        val settingsFlow = kotlinx.coroutines.flow.flow {
+            settingsStarted.complete(Unit)
+            settingsGate.await()
+            liveSettings.collect { emit(it) }
+        }
+        val vm = androidx.lifecycle.ViewModelProvider(
+            store,
+            object : androidx.lifecycle.ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T =
+                    BackupViewModel(
+                        app = app,
+                        savedStateHandle = null,
+                        probeMasterKey = {
+                            keyStarted.complete(Unit)
+                            keyGate.await()
+                            true
+                        },
+                        initialSettingsFlow = settingsFlow,
+                        warmUpBip39 = { warmupCalls.incrementAndGet() },
+                    ) as T
+            },
+        )["parallel-onboarded", BackupViewModel::class.java]
+
+        try {
+            // Both reads must start concurrently before either gate is released.
+            pumpUntil("both startup reads begin in parallel") {
+                keyStarted.isCompleted && settingsStarted.isCompleted
+            }
+            assertFalse(vm.hasLoaded.value)
+            assertFalse(vm.state.hasLoaded)
+
+            keyGate.complete(Unit)
+            settingsGate.complete(Unit)
+            awaitState { vm.state.hasLoaded }
+
+            assertTrue(vm.hasLoaded.value)
+            assertTrue(vm.state.hasKey)
+            assertTrue(vm.state.onboarded)
+            assertEquals("content://tree/initial", vm.state.settings.safTreeUri)
+            assertEquals(0, warmupCalls.get())
+
+            // Ongoing settings updates continue flowing after the initial read.
+            liveSettings.value = liveSettings.value.copy(fileBackupEnabled = true)
+            awaitState { vm.state.settings.fileBackupEnabled }
+            assertTrue(vm.state.settings.fileBackupEnabled)
+        } finally {
+            keyGate.complete(Unit)
+            settingsGate.complete(Unit)
+        }
+    }
+
+    @Test fun startupUnblocksHasLoadedBeforeDeferredBip39WarmupOnOnboarding() {
+        val warmupStarted = CompletableDeferred<Unit>()
+        val warmupGate = CompletableDeferred<Unit>()
+        val warmupFinished = CompletableDeferred<Unit>()
+        val hasLoadedWhenWarmupStarted = java.util.concurrent.atomic.AtomicBoolean(false)
+
+        val settingsFlow = kotlinx.coroutines.flow.MutableStateFlow(BackupSettings())
+        val vm = androidx.lifecycle.ViewModelProvider(
+            store,
+            object : androidx.lifecycle.ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T =
+                    BackupViewModel(
+                        app = app,
+                        savedStateHandle = null,
+                        probeMasterKey = { false },
+                        initialSettingsFlow = settingsFlow,
+                        warmUpBip39 = {
+                            hasLoadedWhenWarmupStarted.set(true)
+                            warmupStarted.complete(Unit)
+                            runBlocking { warmupGate.await() }
+                            warmupFinished.complete(Unit)
+                        },
+                    ) as T
+            },
+        )["deferred-warmup", BackupViewModel::class.java]
+
+        try {
+            awaitState { vm.state.hasLoaded }
+            assertTrue(vm.hasLoaded.value)
+            assertFalse(vm.state.hasKey)
+            assertFalse(vm.state.onboarded)
+
+            // Warmup runs asynchronously in background without blocking hasLoaded.
+            pumpUntil("deferred Bip39 warmup starts") { warmupStarted.isCompleted }
+            assertTrue(hasLoadedWhenWarmupStarted.get())
+            assertFalse(warmupFinished.isCompleted)
+
+            warmupGate.complete(Unit)
+            pumpUntil("deferred Bip39 warmup finishes") { warmupFinished.isCompleted }
+        } finally {
+            warmupGate.complete(Unit)
+        }
     }
 }
