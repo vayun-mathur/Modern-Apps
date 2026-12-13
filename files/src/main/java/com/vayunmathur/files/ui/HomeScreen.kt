@@ -200,7 +200,7 @@ fun HomeScreen(
                     }
                 }
 
-                if (home.recents.isNotEmpty()) {
+                if (home.hasLoadedRecents && home.recents.isNotEmpty()) {
                     item { HomeSectionHeader(stringResource(R.string.recent_files)) }
                     items(home.recents, key = { "rc:" + it.key }) { r ->
                         HomeRow(

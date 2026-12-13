@@ -75,6 +75,7 @@ data class HomeUiState(
     val storage: StorageInfo? = null,
     val recents: List<FileBrowserItem> = emptyList(),
     val bookmarks: List<FileBrowserItem> = emptyList(),
+    val hasLoadedRecents: Boolean = true,
 )
 
 /** Multi-select state. Only valid in real-filesystem mode, never inside a zip. */

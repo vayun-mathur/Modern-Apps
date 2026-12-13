@@ -35,6 +35,7 @@ fun HomeScreenBinder(
 
     val storage by viewModel.storage.collectAsState()
     val recents by viewModel.recents.collectAsState()
+    val hasLoadedRecents by viewModel.hasLoadedRecents.collectAsState()
     val bookmarks by viewModel.bookmarks.collectAsState()
 
     LaunchedEffect(isCurrent, snackbarHostState) {
@@ -79,6 +80,7 @@ fun HomeScreenBinder(
                 storage = storage,
                 recents = recents,
                 bookmarks = bookmarks,
+                hasLoadedRecents = hasLoadedRecents,
             ),
         actions = actions,
         snackbarHostState = snackbarHostState,
