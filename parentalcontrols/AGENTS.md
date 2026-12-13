@@ -29,6 +29,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ### data/ + domain/ — PIN, prefs, rules, windows
 - com/vayunmathur/parentalcontrols/data/ParentPin.kt
 - com/vayunmathur/parentalcontrols/data/ParentalControlsPrefs.kt — single SharedPreferences owner with corruption recovery
+- com/vayunmathur/parentalcontrols/data/LaunchableAppsCache.kt — non-throwing atomic JSON cache in `cacheDir` (`parentalcontrols-launchable-apps.json`) for supervisable `(packageName, label)` entries so startup hydrates `installed` immediately while `PackageManager` refreshes in the background
 - com/vayunmathur/parentalcontrols/data/ParentalControlsDatabase.kt
 - com/vayunmathur/parentalcontrols/data/Rules.kt
 - com/vayunmathur/parentalcontrols/data/SupervisionRules.kt
