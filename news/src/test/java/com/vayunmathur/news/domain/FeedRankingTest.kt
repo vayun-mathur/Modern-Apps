@@ -78,6 +78,17 @@ class FeedRankingTest {
         assertEquals(1, wire.rankSourceCount)
     }
 
+    @Test fun curatedOutletGetsRankingBonus() {
+        val ranked =
+            FeedRanking.rankGroupedStories(
+                listOf(
+                    story("two-unknown", listOf("x-one", "x-two"), latestHoursAgo = 0.5),
+                    story("bbc-single", listOf("bbc"), latestHoursAgo = 5.0),
+                ),
+            )
+        assertEquals(listOf("bbc-single", "two-unknown"), ranked.map { it.id })
+    }
+
     @Test fun recencyBreaksSourceCountTiesNewestFirst() {
         val ranked =
             FeedRanking.rankGroupedStories(

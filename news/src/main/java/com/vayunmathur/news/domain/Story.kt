@@ -54,7 +54,7 @@ data class Story(
      * using [sourceCount] — this is ordering only.
      */
     val rankSourceCount: Int
-        get() = articles.mapNotNull { it.storyIndependentSources }.maxOrNull() ?: sourceCount
+        get() = articles.firstNotNullOfOrNull { it.storyIndependentSources } ?: sourceCount
 
     /** Card/header label for [sourceCount]: "1 source" or "N sources". */
     val sourceCountLabel: String get() = if (sourceCount == 1) "1 source" else "$sourceCount sources"

@@ -78,6 +78,18 @@ object SourceCatalog {
 
     fun byId(id: String): NewsSource? = byIdIndex[id]
 
+    /**
+     * The hand-picked outlets that head the catalog (the server's
+     * curated floor, first [CURATED_COUNT] rows in file order: BBC,
+     * Guardian, NPR, …). Feed ranking gives their stories a small
+     * bonus so wire-mirror volume does not bury them.
+     */
+    const val CURATED_COUNT = 88
+
+    private val curatedIds: Set<String> by lazy { sources.take(CURATED_COUNT).map { it.id }.toSet() }
+
+    fun isCurated(id: String): Boolean = id in curatedIds
+
     /** Source whose display name matches [name] case-insensitively (trimmed); first wins on duplicates. */
     fun byName(name: String): NewsSource? = byNameIndex[name.trim().lowercase()]
 

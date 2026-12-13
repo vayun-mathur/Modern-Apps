@@ -39,10 +39,15 @@ language always shows, and saved/bookmarked articles are never
 filtered). An empty feed with a non-empty corpus then reports
 `feed_empty_languages`, and
 `domain/FeedRanking` orders the story feed client-side by descending
-independent source count, then newest first (search keeps its relevance order):
+effective count, then newest first (search keeps its relevance order):
 the server's `story_independent` (Room v4) counts verbatim wire copies
-once, so copy-pasted syndication does not outrank independent reporting;
-card labels still show the raw source count.
+once, so copy-pasted syndication does not outrank independent reporting,
+and stories carrying a curated outlet (`SourceCatalog.isCurated`, the
+catalog's first 88 rows) get a small bonus so they are not buried under
+mirror-network volume; card labels still show the raw source count.
+Rank keys are computed once per story before sorting (a comparator
+that rescans articles per comparison makes tab switches take minutes
+at six-figure story counts).
 The server feed enters Room uncapped: the whole published feed is
 kept and nothing is pruned by article count (there is no article
 maximum at any stage — server pool, published feed, or Room cache);

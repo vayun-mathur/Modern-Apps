@@ -13,28 +13,52 @@ package com.vayunmathur.news.domain
  *
  * The one feed ordering is source-count-first:
  * ```
- * 1. descending independent source count ([Story.rankSourceCount]:
- *    verbatim wire copies count once, so a copy-pasted wire story
- *    does not outrank independently reported coverage)
+ * 1. descending effective count: independent source count
+ *    ([Story.rankSourceCount]: verbatim wire copies count once, so
+ *    a copy-pasted wire story does not outrank independently
+ *    reported coverage) plus [CURATED_BONUS] when any member comes
+ *    from a curated outlet ([SourceCatalog.isCurated]), so the
+ *    hand-picked wires are not buried under mirror-network volume
  * 2. descending recency ([Story.latestMillis], newest first)
  * 3. descending [Story.firstSeenMillis], then [Story.id], so the
  *    order is deterministic for equal-count, equal-time stories
  * ```
- * Every story is ranked by this rule, singletons included: a story
- * carried by five sources always precedes a fresher story carried
- * by one, and recency only breaks ties between stories with the
- * same source count.
+ * Rank keys are computed once per story before sorting: over a
+ * six-figure story list, a comparator that rescans a story's
+ * articles on every comparison makes tab switches take minutes.
  */
 object FeedRanking {
     /** Group [articles] into stories and order them for the feed. */
     fun rankStories(articles: List<FeedArticle>): List<Story> = rankGroupedStories(StoryGrouping.group(articles))
 
+    /** Bonus added to the effective count of curated-outlet stories. */
+    const val CURATED_BONUS = 2
+
+    private class Ranked(
+        val story: Story,
+        val effectiveCount: Int,
+        val latestMillis: Long,
+        val firstSeenMillis: Long,
+    )
+
     /** Order already-grouped [stories] (grouping done once, ordering/filtering many times). */
     fun rankGroupedStories(stories: List<Story>): List<Story> =
-        stories.sortedWith(
-            compareByDescending<Story> { it.rankSourceCount }
-                .thenByDescending { it.latestMillis }
-                .thenByDescending { it.firstSeenMillis }
-                .thenBy { it.id },
-        )
+        stories
+            .map { story ->
+                Ranked(
+                    story = story,
+                    effectiveCount =
+                        story.rankSourceCount +
+                            if (story.articles.any { SourceCatalog.isCurated(it.sourceId) }) CURATED_BONUS else 0,
+                    latestMillis = story.latestMillis,
+                    firstSeenMillis = story.firstSeenMillis,
+                )
+            }
+            .sortedWith(
+                compareByDescending<Ranked> { it.effectiveCount }
+                    .thenByDescending { it.latestMillis }
+                    .thenByDescending { it.firstSeenMillis }
+                    .thenBy { it.story.id },
+            )
+            .map { it.story }
 }
