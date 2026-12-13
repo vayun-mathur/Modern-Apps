@@ -398,4 +398,112 @@ class HealthDaoTest {
         dao.replaceRecords(largeBatch)
         assertEquals(1_200, dao.countInRange(RecordType.Distance, kotlin.time.Instant.fromEpochMilliseconds(0), kotlin.time.Instant.fromEpochMilliseconds(2_000)))
     }
+
+    @Test
+    fun `aggregateByTypeInRange groups sums mins and maxes per type in half-open window`() =
+        runTest {
+            dao.upsert(
+                listOf(
+                    record("s1", type = RecordType.Steps, startMillis = 1_000L, endMillis = 2_000L, value = 1_200.0),
+                    record("s2", type = RecordType.Steps, startMillis = 5_000L, endMillis = 50_000L, value = 800.0),
+                    // Exact end boundary excluded by half-open [start, end).
+                    record("s-end", type = RecordType.Steps, startMillis = 10_000L, endMillis = 10_000L, value = 999.0),
+                    record("hr1", type = RecordType.HeartRate, startMillis = 1_000L, endMillis = 1_000L, value = 52.0),
+                    record("hr2", type = RecordType.HeartRate, startMillis = 2_000L, endMillis = 2_000L, value = 78.0),
+                    record("hr3", type = RecordType.HeartRate, startMillis = 3_000L, endMillis = 3_000L, value = 144.0),
+                    record("hy1", type = RecordType.Hydration, startMillis = 1_500L, endMillis = 1_600L, value = 0.5),
+                    record("hy2", type = RecordType.Hydration, startMillis = 4_500L, endMillis = 4_600L, value = 1.25),
+                    // Unrequested type inside the window must not be returned.
+                    record("w1", type = RecordType.Weight, startMillis = 2_000L, endMillis = 2_000L, value = 70.0),
+                ),
+            )
+            val (start, end) = range()
+            val types = listOf(RecordType.Steps, RecordType.HeartRate, RecordType.Hydration, RecordType.Floors)
+            val byType = dao.aggregateByTypeInRange(types, start, end).first().associateBy { it.type }
+
+            assertEquals(setOf(RecordType.Steps, RecordType.HeartRate, RecordType.Hydration), byType.keys)
+            assertEquals(2_000.0, byType.getValue(RecordType.Steps).totalValue)
+            assertEquals(52.0, byType.getValue(RecordType.HeartRate).minValue)
+            assertEquals(144.0, byType.getValue(RecordType.HeartRate).maxValue)
+            assertEquals(1.75, byType.getValue(RecordType.Hydration).totalValue)
+            assertNull(byType[RecordType.Floors])
+
+            // Reactive flow picks up newly inserted types in the window.
+            val floorRow =
+                record("f1", type = RecordType.Floors, startMillis = 2_500L, endMillis = 2_600L, value = 3.0)
+            dao.upsert(listOf(floorRow))
+            val updated = dao.aggregateByTypeInRange(types, start, end).first().associateBy { it.type }
+            assertEquals(3.0, updated.getValue(RecordType.Floors).totalValue)
+        }
+
+    @Test
+    fun `sumNutritionSummaryInRange returns nutrient totals and meal count in one query`() =
+        runTest {
+            val (start, end) = range()
+            val empty = dao.sumNutritionSummaryInRange(RecordType.Nutrition, start, end).first()
+            assertEquals(0, empty.mealCount)
+            assertEquals(NutritionData(), empty.totals)
+
+            dao.upsert(
+                listOf(
+                    record("n1", type = RecordType.Nutrition, startMillis = 1_000L, endMillis = 1_001L, value = 300.0)
+                        .copy(nutritionData = NutritionData(protein = 20.0, iron = 3.5, calories = 300.0)),
+                    record("n2", type = RecordType.Nutrition, startMillis = 4_000L, endMillis = 4_001L, value = 450.0)
+                        .copy(nutritionData = NutritionData(protein = 35.0, iron = 1.5, calories = 450.0)),
+                    // Outside window: excluded.
+                    record("n3", type = RecordType.Nutrition, startMillis = 10_000L, endMillis = 10_001L, value = 900.0)
+                        .copy(nutritionData = NutritionData(protein = 50.0, calories = 900.0)),
+                    // Different type inside window: excluded.
+                    record("s1", type = RecordType.Steps, startMillis = 2_000L, endMillis = 2_001L, value = 500.0),
+                ),
+            )
+
+            val summary = dao.sumNutritionSummaryInRange(RecordType.Nutrition, start, end).first()
+            assertEquals(2, summary.mealCount)
+            assertEquals(750.0, summary.totals.calories)
+            assertEquals(55.0, summary.totals.protein)
+            assertEquals(5.0, summary.totals.iron)
+            assertEquals(0.0, summary.totals.fat)
+        }
+
+    @Test
+    fun `getLatestRecordsByTypes returns one latest record per requested type with deterministic ties`() =
+        runTest {
+            val bpOld =
+                record("bp-old", type = RecordType.BloodPressure, startMillis = 2_000L, value = 124.0, secondary = 82.0)
+            val bpNew =
+                record("bp-new", type = RecordType.BloodPressure, startMillis = 6_000L, value = 118.0, secondary = 76.0)
+            dao.upsert(
+                listOf(
+                    record("w-old", type = RecordType.Weight, startMillis = 1_000L, value = 70.0),
+                    record("w-new", type = RecordType.Weight, startMillis = 5_000L, value = 72.5),
+                    bpOld,
+                    bpNew,
+                    // Tie on startTime: must return exactly one row, breaking ties on primaryKey.
+                    record("spo2-a", type = RecordType.OxygenSaturation, startMillis = 4_000L, value = 97.0),
+                    record("spo2-b", type = RecordType.OxygenSaturation, startMillis = 4_000L, value = 98.5),
+                    // Unrequested type: excluded.
+                    record("steps-1", type = RecordType.Steps, startMillis = 9_000L, value = 5_000.0),
+                ),
+            )
+
+            val requested =
+                listOf(
+                    RecordType.Weight,
+                    RecordType.BloodPressure,
+                    RecordType.OxygenSaturation,
+                    RecordType.Height,
+                )
+            val latest = dao.getLatestRecordsByTypes(requested)
+            assertEquals(3, latest.size)
+            val byType = latest.associateBy { it.type }
+            assertEquals("w-new", byType.getValue(RecordType.Weight).id)
+            assertEquals(72.5, byType.getValue(RecordType.Weight).value)
+            assertEquals("bp-new", byType.getValue(RecordType.BloodPressure).id)
+            assertEquals(118.0, byType.getValue(RecordType.BloodPressure).value)
+            assertEquals(76.0, byType.getValue(RecordType.BloodPressure).secondaryValue)
+            assertEquals("spo2-b", byType.getValue(RecordType.OxygenSaturation).id)
+            assertEquals(98.5, byType.getValue(RecordType.OxygenSaturation).value)
+            assertNull(byType[RecordType.Height])
+        }
 }

@@ -60,7 +60,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/health/domain/DoseSchedule.kt
 - com/vayunmathur/health/domain/SocialHistoryQuestions.kt
 ### platform/ — ViewModels, medical ops, stores, reminders, backup
-- com/vayunmathur/health/platform/HealthViewModel.kt + HealthUiContract.kt + HealthChartData.kt + Utils.kt
+- com/vayunmathur/health/platform/HealthViewModel.kt + HealthUiContract.kt + HealthChartData.kt + Utils.kt — `ensureInitialLoad` gates `hasLoaded` on three batched Room queries for `Route.Today` (grouped daily scalar aggregates, combined nutrition summary, and Today's four visible vitals: sleep, blood pressure, SpO2, resting HR), while the remaining 11 Body-tab/secondary point-in-time metrics load in a separate background query
 - com/vayunmathur/health/platform/HealthConnectAvailability.kt — SDK availability probe and store installer routing
 - com/vayunmathur/health/platform/MedicalViewModel.kt + MedicalMirror.kt
 - com/vayunmathur/health/platform/MedicalClinicalOps.kt

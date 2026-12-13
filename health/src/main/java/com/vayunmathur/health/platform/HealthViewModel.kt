@@ -20,6 +20,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.vayunmathur.health.R
+import com.vayunmathur.health.data.HealthDao
 import com.vayunmathur.health.data.HealthRepository
 import com.vayunmathur.health.data.Ingredient
 import com.vayunmathur.health.data.NutritionData
@@ -45,10 +46,8 @@ import com.vayunmathur.health.ui.HealthMetricConfig
 import com.vayunmathur.health.ui.HistoryItem
 import com.vayunmathur.health.ui.MetricDashboardData
 import com.vayunmathur.library.util.Tuple4
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -160,19 +159,27 @@ class HealthViewModel(
     //  Main page point-in-time metric bundle + startup initial-load state.
     // ============================================================================================
 
+    /** Internal seam allowing unit tests to gate or observe batched latest-record reads. */
+    internal var latestRecordsFetcher: suspend (List<RecordType>) -> List<Record> =
+        repository::getLatestRecordsByTypes
+
     private val loadedLock = Any()
-    private var hasLoadedMainMetrics = false
-    private val dailyFlowsLoaded = BooleanArray(DAILY_FLOW_COUNT)
+    private var hasLoadedTodayVitals = false
+    private var hasLoadedDailyAggregates = false
+    private var hasLoadedTodayNutrition = false
     private var observedDay: LocalDate? = null
     private var todayJob: Job? = null
+    private var mainMetricsJob: Job? = null
+    private var backgroundMetricsJob: Job? = null
 
     private val _hasLoaded = MutableStateFlow(false)
 
     /**
-     * Flips true once initial Room queries for Today/Body point-in-time metrics,
-     * Today's daily aggregates, and Today's nutrition have all emitted at least
-     * once (even when empty), so [com.vayunmathur.health.Route.Loading] never
-     * resolves to a zeroed or "--" dashboard before initial data arrives.
+     * Flips true once initial Room queries for what `Route.Today` displays
+     * (Today's grouped daily aggregates, Today's nutrition summary, and Today's
+     * four visible vitals: sleep, blood pressure, SpO2, resting HR) have all
+     * emitted at least once (even when empty), so [com.vayunmathur.health.Route.Loading]
+     * resolves without blocking on the remaining Body-tab metrics.
      */
     val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
 
@@ -183,20 +190,13 @@ class HealthViewModel(
     val todayNutrition: StateFlow<TodayNutritionTotals> = _todayNutrition.asStateFlow()
 
     private fun updateHasLoadedLocked() {
-        if (hasLoadedMainMetrics && dailyFlowsLoaded.all { it }) {
+        if (hasLoadedTodayVitals && hasLoadedDailyAggregates && hasLoadedTodayNutrition) {
             _hasLoaded.value = true
         }
     }
 
-    private fun markDailyFlowLoaded(slot: Int) {
-        synchronized(loadedLock) {
-            dailyFlowsLoaded[slot] = true
-            updateHasLoadedLocked()
-        }
-    }
-
     /**
-     * Starts observing Today's daily aggregates and nutrition flows for [today]
+     * Starts observing Today's grouped daily aggregates and nutrition summary for [today]
      * and triggers [loadMainPageMetrics] once per calendar day. Safe to call from
      * `Navigation`, `TodayPage`, and `NutritionPage`; repeated calls for the same
      * day are no-ops.
@@ -208,184 +208,106 @@ class HealthViewModel(
         todayJob?.cancel()
         todayJob = viewModelScope.launch {
             launch {
-                sumInRange(RecordType.Steps, dayStart, dayEnd).collect { v ->
-                    _todayTotals.update { it.copy(steps = v.toLong()) }
-                    markDailyFlowLoaded(0)
-                }
-            }
-            launch {
-                sumInRange(RecordType.CaloriesActive, dayStart, dayEnd).collect { v ->
-                    _todayTotals.update { it.copy(activeCalories = v.toLong()) }
-                    markDailyFlowLoaded(1)
-                }
-            }
-            launch {
-                sumInRange(RecordType.Mindfulness, dayStart, dayEnd).collect { v ->
-                    _todayTotals.update { it.copy(mindfulnessMinutes = v.toLong()) }
-                    markDailyFlowLoaded(2)
-                }
-            }
-            launch {
-                sumInRange(RecordType.Distance, dayStart, dayEnd).collect { v ->
-                    _todayTotals.update { it.copy(distanceKm = v) }
-                    markDailyFlowLoaded(3)
-                }
-            }
-            launch {
-                sumInRange(RecordType.Floors, dayStart, dayEnd).collect { v ->
-                    _todayTotals.update { it.copy(floors = v) }
-                    markDailyFlowLoaded(4)
-                }
-            }
-            launch {
-                // Hydration records store liters; TodayUiState.hydrationMl / unit_ml need milliliters.
-                sumInRange(RecordType.Hydration, dayStart, dayEnd).collect { v ->
-                    _todayTotals.update { it.copy(hydrationMl = v * 1000.0) }
-                    markDailyFlowLoaded(5)
-                }
-            }
-            launch {
-                maxInRange(RecordType.HeartRate, dayStart, dayEnd).collect { v ->
-                    _todayTotals.update { it.copy(heartRateMax = v?.toLong() ?: 0L) }
-                    markDailyFlowLoaded(6)
-                }
-            }
-            launch {
-                minInRange(RecordType.HeartRate, dayStart, dayEnd).collect { v ->
-                    _todayTotals.update { it.copy(heartRateMin = v?.toLong() ?: 0L) }
-                    markDailyFlowLoaded(7)
-                }
-            }
-            launch {
-                sumInRange(RecordType.Elevation, dayStart, dayEnd).collect { v ->
-                    _todayTotals.update { it.copy(elevationMeters = v) }
-                    markDailyFlowLoaded(8)
-                }
-            }
-            launch {
-                sumInRange(RecordType.Wheelchair, dayStart, dayEnd).collect { v ->
-                    _todayTotals.update { it.copy(wheelchairPushes = v.toLong()) }
-                    markDailyFlowLoaded(9)
-                }
-            }
-            launch {
-                sumInRange(RecordType.Exercise, dayStart, dayEnd).collect { v ->
-                    _todayTotals.update { it.copy(exerciseMinutes = v.toLong()) }
-                    markDailyFlowLoaded(10)
-                }
-            }
-            launch {
-                sumNutritionInRange(RecordType.Nutrition, dayStart, dayEnd).collect { totals ->
-                    _todayNutrition.update { it.copy(totals = totals) }
-                    markDailyFlowLoaded(11)
-                }
-            }
-            launch {
-                getAllRecordsInRange(RecordType.Nutrition, dayStart, dayEnd).collect { meals ->
-                    _todayNutrition.update {
-                        it.copy(
-                            mealCount = meals.size,
-                            mealCalories = meals.sumOf { meal -> meal.nutritionData?.calories ?: 0.0 },
-                        )
+                repository.aggregateByTypeInRange(TODAY_AGGREGATE_TYPES, dayStart, dayEnd).collect { rows ->
+                    _todayTotals.value = toTodayDailyTotals(rows)
+                    synchronized(loadedLock) {
+                        hasLoadedDailyAggregates = true
+                        updateHasLoadedLocked()
                     }
-                    markDailyFlowLoaded(12)
+                }
+            }
+            launch {
+                repository.sumNutritionSummaryInRange(RecordType.Nutrition, dayStart, dayEnd).collect { summary ->
+                    _todayNutrition.value =
+                        TodayNutritionTotals(
+                            totals = summary.totals,
+                            mealCount = summary.mealCount,
+                            mealCalories = summary.totals.calories,
+                        )
+                    synchronized(loadedLock) {
+                        hasLoadedTodayNutrition = true
+                        updateHasLoadedLocked()
+                    }
                 }
             }
         }
         loadMainPageMetrics()
     }
 
+    private fun toTodayDailyTotals(rows: List<HealthDao.TypeRangeAggregate>): TodayDailyTotals {
+        val byType = rows.associateBy { it.type }
+        return TodayDailyTotals(
+            steps = (byType[RecordType.Steps]?.totalValue ?: 0.0).toLong(),
+            activeCalories = (byType[RecordType.CaloriesActive]?.totalValue ?: 0.0).toLong(),
+            mindfulnessMinutes = (byType[RecordType.Mindfulness]?.totalValue ?: 0.0).toLong(),
+            distanceKm = byType[RecordType.Distance]?.totalValue ?: 0.0,
+            floors = byType[RecordType.Floors]?.totalValue ?: 0.0,
+            // Hydration records store liters; TodayUiState.hydrationMl / unit_ml need milliliters.
+            hydrationMl = (byType[RecordType.Hydration]?.totalValue ?: 0.0) * LITERS_TO_ML,
+            heartRateMin = byType[RecordType.HeartRate]?.minValue?.toLong() ?: 0L,
+            heartRateMax = byType[RecordType.HeartRate]?.maxValue?.toLong() ?: 0L,
+            elevationMeters = byType[RecordType.Elevation]?.totalValue ?: 0.0,
+            wheelchairPushes = (byType[RecordType.Wheelchair]?.totalValue ?: 0.0).toLong(),
+            exerciseMinutes = (byType[RecordType.Exercise]?.totalValue ?: 0.0).toLong(),
+        )
+    }
+
     private val _mainPageMetrics = MutableStateFlow(MainPageMetrics())
     val mainPageMetrics: StateFlow<MainPageMetrics> = _mainPageMetrics.asStateFlow()
 
     fun loadMainPageMetrics() {
-        viewModelScope.launch(Dispatchers.IO) {
-            // Publish each metric to the StateFlow the moment its query resolves,
-            // rather than awaiting all ~15 and assigning once. The Today dashboard
-            // only shows sleep / blood pressure / SpO2 / resting-HR; the other 11
-            // point-in-time metrics feed the Body page. Bulk-awaiting gated those
-            // four visible vitals on the slowest of all fifteen queries, so the
-            // dashboard sat empty until unrelated body-composition reads finished.
-            // Each launch below runs on Room's pool in parallel and updates one
-            // field, so the visible vitals appear as soon as they're read and the
-            // rest fill in progressively. The final aggregate state is unchanged.
-            coroutineScope {
-                loadVitalsMetrics()
-                loadBodyMetrics()
+        mainMetricsJob?.cancel()
+        mainMetricsJob =
+            viewModelScope.launch(Dispatchers.IO) {
+                // Query Today's four visible vitals first in a single SQLite query so
+                // Route.Loading -> Route.Today unblocks immediately, then fetch the
+                // remaining 11 Body-tab/secondary point-in-time metrics in a separate
+                // background query that never delays hasLoaded.
+                val todayVitals = latestRecordsFetcher(TODAY_VITAL_TYPES).associateBy { it.type }
+                val sleepMinutes =
+                    HealthChartData.lastNightSleepMinutes(
+                        todayVitals[RecordType.Sleep],
+                        SLEEP_LOOKBACK,
+                        MINUTES_PER_HOUR,
+                    )
+                _mainPageMetrics.update { current ->
+                    current.copy(
+                        spo2 = todayVitals[RecordType.OxygenSaturation]?.value,
+                        rhr = todayVitals[RecordType.RestingHeartRate]?.value?.toLong(),
+                        bloodPressure = todayVitals[RecordType.BloodPressure]?.let { it.value to it.secondaryValue },
+                        sleepMinutes = sleepMinutes,
+                    )
+                }
+                synchronized(loadedLock) {
+                    hasLoadedTodayVitals = true
+                    updateHasLoadedLocked()
+                }
+                loadBackgroundMetrics()
             }
-            synchronized(loadedLock) {
-                hasLoadedMainMetrics = true
-                updateHasLoadedLocked()
-            }
-        }
     }
 
-    /** Dashboard vitals: the four Today shows plus the other point-in-time vitals. */
-    private suspend fun CoroutineScope.loadVitalsMetrics() {
-        launch {
-            val v = repository.getLastRecord(RecordType.OxygenSaturation)?.value
-            _mainPageMetrics.update { it.copy(spo2 = v) }
-        }
-        launch {
-            val v = repository.getLastRecord(RecordType.RespiratoryRate)?.value
-            _mainPageMetrics.update { it.copy(br = v) }
-        }
-        launch {
-            val v = repository.getLastRecord(RecordType.HeartRateVariabilityRmssd)?.value
-            _mainPageMetrics.update { it.copy(hrv = v) }
-        }
-        launch {
-            val v = repository.getLastRecord(RecordType.RestingHeartRate)?.value?.toLong()
-            _mainPageMetrics.update { it.copy(rhr = v) }
-        }
-        launch {
-            val v = repository.getLastRecord(RecordType.SkinTemperature)?.value
-            _mainPageMetrics.update { it.copy(skinTemp = v) }
-        }
-        launch {
-            val v = repository.getLastRecord(RecordType.Vo2Max)?.value
-            _mainPageMetrics.update { it.copy(vo2Max = v) }
-        }
-        launch {
-            val v = repository.getLastRecord(RecordType.BloodGlucose)?.value
-            _mainPageMetrics.update { it.copy(bloodGlucose = v) }
-        }
-        launch {
-            val v = repository.getLastRecord(RecordType.BloodPressure)?.let { it.value to it.secondaryValue }
-            _mainPageMetrics.update { it.copy(bloodPressure = v) }
-        }
-        launch {
-            val v = HealthChartData.lastNightSleepMinutes(repository, SLEEP_LOOKBACK, MINUTES_PER_HOUR)
-            _mainPageMetrics.update { it.copy(sleepMinutes = v) }
-        }
-    }
-
-    /** Body page point-in-time metrics: height, weight and body composition. */
-    private suspend fun CoroutineScope.loadBodyMetrics() {
-        launch {
-            val v = repository.getLastRecord(RecordType.Height)?.value
-            _mainPageMetrics.update { it.copy(height = v) }
-        }
-        launch {
-            val v = repository.getLastRecord(RecordType.Weight)?.value
-            _mainPageMetrics.update { it.copy(weight = v) }
-        }
-        launch {
-            val v = repository.getLastRecord(RecordType.BodyFat)?.value
-            _mainPageMetrics.update { it.copy(bodyFat = v) }
-        }
-        launch {
-            val v = repository.getLastRecord(RecordType.BoneMass)?.value
-            _mainPageMetrics.update { it.copy(boneMass = v) }
-        }
-        launch {
-            val v = repository.getLastRecord(RecordType.LeanBodyMass)?.value
-            _mainPageMetrics.update { it.copy(leanBodyMass = v) }
-        }
-        launch {
-            val v = repository.getLastRecord(RecordType.BodyWaterMass)?.value
-            _mainPageMetrics.update { it.copy(bodyWaterMass = v) }
-        }
+    /** Body-tab and secondary point-in-time metrics fetched in a single background query. */
+    private fun loadBackgroundMetrics() {
+        backgroundMetricsJob?.cancel()
+        backgroundMetricsJob =
+            viewModelScope.launch(Dispatchers.IO) {
+                val background = latestRecordsFetcher(BACKGROUND_METRIC_TYPES).associateBy { it.type }
+                _mainPageMetrics.update { current ->
+                    current.copy(
+                        br = background[RecordType.RespiratoryRate]?.value,
+                        hrv = background[RecordType.HeartRateVariabilityRmssd]?.value,
+                        skinTemp = background[RecordType.SkinTemperature]?.value,
+                        vo2Max = background[RecordType.Vo2Max]?.value,
+                        bloodGlucose = background[RecordType.BloodGlucose]?.value,
+                        height = background[RecordType.Height]?.value,
+                        weight = background[RecordType.Weight]?.value,
+                        bodyFat = background[RecordType.BodyFat]?.value,
+                        boneMass = background[RecordType.BoneMass]?.value,
+                        leanBodyMass = background[RecordType.LeanBodyMass]?.value,
+                        bodyWaterMass = background[RecordType.BodyWaterMass]?.value,
+                    )
+                }
+            }
     }
 
     // ============================================================================================
@@ -684,8 +606,48 @@ class HealthViewModel(
         /** Sleep is stored in hours; the dashboard shows minutes. */
         private const val MINUTES_PER_HOUR = 60L
 
-        /** Number of Today + Nutrition Room flows tracked for initial load completion. */
-        private const val DAILY_FLOW_COUNT = 13
+        /** Hydration is stored in liters; the Today dashboard shows milliliters. */
+        private const val LITERS_TO_ML = 1000.0
+
+        /** Daily scalar metric types aggregated in one grouped query for the Today dashboard. */
+        internal val TODAY_AGGREGATE_TYPES: List<RecordType> =
+            listOf(
+                RecordType.Steps,
+                RecordType.CaloriesActive,
+                RecordType.Mindfulness,
+                RecordType.Distance,
+                RecordType.Floors,
+                RecordType.Hydration,
+                RecordType.HeartRate,
+                RecordType.Elevation,
+                RecordType.Wheelchair,
+                RecordType.Exercise,
+            )
+
+        /** The four point-in-time vitals rendered on `Route.Today` (gate `hasLoaded`). */
+        internal val TODAY_VITAL_TYPES: List<RecordType> =
+            listOf(
+                RecordType.OxygenSaturation,
+                RecordType.RestingHeartRate,
+                RecordType.BloodPressure,
+                RecordType.Sleep,
+            )
+
+        /** The 11 Body-tab and secondary point-in-time metrics loaded in the background. */
+        internal val BACKGROUND_METRIC_TYPES: List<RecordType> =
+            listOf(
+                RecordType.RespiratoryRate,
+                RecordType.HeartRateVariabilityRmssd,
+                RecordType.SkinTemperature,
+                RecordType.Vo2Max,
+                RecordType.BloodGlucose,
+                RecordType.Height,
+                RecordType.Weight,
+                RecordType.BodyFat,
+                RecordType.BoneMass,
+                RecordType.LeanBodyMass,
+                RecordType.BodyWaterMass,
+            )
 
         /**
          * Week-tab slot fill: returns all 7 Sunday..Saturday days of the week

@@ -4,6 +4,7 @@ import android.content.res.Resources
 import com.vayunmathur.health.R
 import com.vayunmathur.health.data.HealthRepository
 import com.vayunmathur.health.data.NutritionData
+import com.vayunmathur.health.data.Record
 import com.vayunmathur.health.data.RecordType
 import com.vayunmathur.health.data.plus
 import com.vayunmathur.health.data.scaledBy
@@ -461,13 +462,13 @@ internal object HealthChartData {
         }
     }
 
-    /** Last night's sleep in minutes, or null when the latest record is older than that. */
-    internal suspend fun lastNightSleepMinutes(
-        repository: HealthRepository,
+    /** Converts the latest [RecordType.Sleep] record to last-night minutes, or null if older than [lookback]. */
+    internal fun lastNightSleepMinutes(
+        latestSleep: Record?,
         lookback: java.time.Duration,
         hoursToMinutes: Long,
     ): Long? =
-        repository.getLastRecord(RecordType.Sleep)?.let { record ->
+        latestSleep?.let { record ->
             val todayStart = java.time.LocalDate.now()
                 .atStartOfDay(java.time.ZoneId.systemDefault()).toInstant()
             if (record.endTime.isAfter(todayStart.minus(lookback))) {
@@ -476,6 +477,13 @@ internal object HealthChartData {
                 null
             }
         }
+
+    /** Last night's sleep in minutes, or null when the latest record is older than that. */
+    internal suspend fun lastNightSleepMinutes(
+        repository: HealthRepository,
+        lookback: java.time.Duration,
+        hoursToMinutes: Long,
+    ): Long? = lastNightSleepMinutes(repository.getLastRecord(RecordType.Sleep), lookback, hoursToMinutes)
 
     /** Scales per-100g ingredient nutrition to the grams used in a recipe. */
     internal suspend fun computeRecipeNutrition(
