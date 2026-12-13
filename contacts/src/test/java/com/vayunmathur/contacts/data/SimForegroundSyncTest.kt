@@ -42,6 +42,8 @@ class SimForegroundSyncTest {
             uri: Uri, projection: Array<out String>?, selection: String?,
             selectionArgs: Array<out String>?, sortOrder: String?,
         ): Cursor {
+            queryCount.incrementAndGet()
+            queryGate?.await(10, java.util.concurrent.TimeUnit.SECONDS)
             val cursor = MatrixCursor(arrayOf("name", "number", "emails", "anrs", "_id"))
             rows.forEachIndexed { index, row ->
                 cursor.addRow(arrayOf<Any?>(row.first, row.second, null, null, index.toLong()))
@@ -63,10 +65,14 @@ class SimForegroundSyncTest {
         companion object {
             /** (name, number) rows, mutated directly to model an external edit. */
             val rows = mutableListOf<Pair<String, String>>()
+            val queryCount = java.util.concurrent.atomic.AtomicInteger(0)
+            @Volatile var queryGate: java.util.concurrent.CountDownLatch? = null
 
             fun reset(seed: List<Pair<String, String>>) {
                 rows.clear()
                 rows += seed
+                queryCount.set(0)
+                queryGate = null
             }
         }
     }
@@ -124,12 +130,22 @@ class SimForegroundSyncTest {
 
     @Test
     fun foregroundRefreshBeforeFirstLoadDoesNotReplaceInitialSync() {
-        val vm = ContactViewModel(app)
-        // The initial resume coincides with init's own sync; the foreground
-        // trigger must not be the thing that populates the list.
-        vm.refreshOnForeground()
-        assertTrue(simNames(vm).isEmpty())
-        runBlocking { vm.syncFromSystem() }
-        assertEquals(listOf("Aisha Rahman"), awaitSimNames(vm, listOf("Aisha Rahman")))
+        val gate = java.util.concurrent.CountDownLatch(1)
+        ExternalIccProvider.queryGate = gate
+        try {
+            val vm = ContactViewModel(app)
+            // The initial resume coincides with init's own sync; while initial load
+            // is still in flight, refreshOnForeground() must be a no-op rather than
+            // starting a second sync or populating the list.
+            vm.refreshOnForeground()
+            assertTrue(simNames(vm).isEmpty())
+            assertTrue(ExternalIccProvider.queryCount.get() <= 1)
+            gate.countDown()
+            runBlocking { vm.syncFromSystem() }
+            assertEquals(listOf("Aisha Rahman"), awaitSimNames(vm, listOf("Aisha Rahman")))
+        } finally {
+            gate.countDown()
+            ExternalIccProvider.queryGate = null
+        }
     }
 }

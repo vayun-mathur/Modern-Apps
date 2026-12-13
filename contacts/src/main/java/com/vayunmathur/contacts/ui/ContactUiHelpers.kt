@@ -71,7 +71,11 @@ fun shareContactsAsVcf(
         try {
             val sharedDir = File(context.cacheDir, "shared_vcf").apply { mkdirs() }
             val vcfFile = File(sharedDir, sanitizeVcfFilename(filename))
-            vcfFile.outputStream().use { out -> VcfUtils.exportContacts(contacts, out, groupNames) }
+            val resolved = contacts.map { contact ->
+                if (contact.hasFullDetails) contact
+                else Contact.getContact(context, contact.id) ?: contact
+            }
+            vcfFile.outputStream().use { out -> VcfUtils.exportContacts(resolved, out, groupNames) }
             val uri = FileProvider.getUriForFile(context, "${context.packageName}.provider", vcfFile)
             val intent = Intent(Intent.ACTION_SEND).apply {
                 type = "text/x-vcard"

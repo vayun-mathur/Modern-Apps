@@ -56,7 +56,7 @@ interface ContactsActions {
     fun addGroup(name: String) {}
     fun deleteGroup(groupId: Long) {}
 
-    /** Decodes a Base64 contact photo, through the ViewModel's cache. */
+    /** Decodes a Base64 contact photo or provider `content://` thumbnail URI through the ViewModel's cache. */
     fun decodePhoto(base64: String): Bitmap? = null
 
     fun openContact(contact: Contact) {}

@@ -51,12 +51,31 @@ fun ContactDetailsPage(
     val contactsList by viewModel.contacts.collectAsStateWithLifecycle()
     val hasLoadedContacts by viewModel.hasLoadedContacts.collectAsStateWithLifecycle()
     val contactFromFlow by remember(contactId) { viewModel.contactFlow(contactId) }.collectAsStateWithLifecycle(initialValue = null)
-    val contactFromProvider by produceState<Contact?>(initialValue = null, contactId, contactsList.size) {
-        value = withContext(Dispatchers.IO) {
-            viewModel.getContact(contactId) ?: com.vayunmathur.contacts.data.Contact.getContact(context, contactId)
+    val needsProviderLookup = contactFromFlow == null || contactFromFlow?.hasFullDetails == false
+    val contactFromProvider by produceState<Contact?>(
+        initialValue = null,
+        contactId,
+        contactsList.size,
+        needsProviderLookup,
+    ) {
+        value = if (needsProviderLookup) {
+            withContext(Dispatchers.IO) {
+                val cached = viewModel.getContact(contactId)
+                if (cached != null && cached.hasFullDetails) {
+                    cached
+                } else {
+                    com.vayunmathur.contacts.data.Contact.getContact(context, contactId) ?: cached
+                }
+            }
+        } else {
+            null
         }
     }
-    val contact = contactFromFlow ?: contactFromProvider
+    val contact = when {
+        contactFromFlow?.hasFullDetails == true -> contactFromFlow
+        contactFromProvider != null -> contactFromProvider
+        else -> contactFromFlow
+    }
 
     if (contact == null) {
         val isLoading = !hasLoadedContacts && contactsList.isEmpty()

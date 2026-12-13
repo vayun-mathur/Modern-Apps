@@ -184,7 +184,7 @@ internal const val SIM_CONVERGENCE_DELAY_MILLIS = 2_000L
  * resume, and the initial resume is skipped because init already syncs.
  */
 fun ContactViewModel.refreshOnForeground() {
-    if (!hasLoadedContacts.value) return
+    if (!hasHydratedContacts.value) return
     viewModelScope.launch { syncFromSystem() }
 }
 

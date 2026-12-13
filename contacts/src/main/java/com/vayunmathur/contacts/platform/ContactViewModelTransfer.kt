@@ -119,7 +119,12 @@ private suspend fun ContactViewModel.moveContactById(
     destName: String,
     destType: String,
 ): MoveOutcome? {
-    val contact = findContact(id) ?: return MoveOutcome(false, false)
+    val cached = findContact(id) ?: return MoveOutcome(false, false)
+    val contact = if (cached.hasFullDetails) {
+        cached
+    } else {
+        Contact.getContact(getApplication(), id) ?: cached
+    }
     if (isSameAccount(contact, destName, destType)) return null
     return moveOneContact(contact, destName, destType)
 }
