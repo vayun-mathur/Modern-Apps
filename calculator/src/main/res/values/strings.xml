@@ -46,6 +46,16 @@
     <string name="currency_unavailable">Exchange rates unavailable</string>
     <!-- Converter: button to retry fetching exchange rates after a failure. -->
     <string name="currency_retry">Retry</string>
+    <!-- Currency picker: placeholder in the search field at the top of the currency dropdown. -->
+    <string name="currency_search_placeholder">Search currency, country, or code…</string>
+    <!-- Currency picker: timestamp line showing when exchange rates were last updated. %1$s = formatted date/time. -->
+    <string name="currency_rates_updated">Rates updated: %1$s</string>
+    <!-- Currency picker: relative day label when rates were updated yesterday. -->
+    <string name="currency_yesterday">Yesterday</string>
+    <!-- Currency picker: shown inside the currency dropdown when no currencies match the search query. -->
+    <string name="currency_no_matches">No matching currencies</string>
+    <!-- Currency picker: accessibility label for the button that clears the search text. -->
+    <string name="currency_clear_search">Clear search</string>
     <!-- Home-screen widget name shown in the widget picker for the keypad widget. Noun phrase. -->
     <string name="calculator_widget_label">Calculator</string>
     <!-- Widget picker description for the keypad widget. -->

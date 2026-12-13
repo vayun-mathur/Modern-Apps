@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.SavedStateHandle
 import com.vayunmathur.calculator.data.CalculatorPrefs
+import com.vayunmathur.calculator.domain.CurrencySearch
 import com.vayunmathur.calculator.domain.UnitCategory
 import com.vayunmathur.calculator.domain.UnitRegistry
 import com.vayunmathur.calculator.domain.formatResult
@@ -42,13 +43,20 @@ class UnitConverterTab(
     // fetch succeeded and no error state ever appeared).
     private val ratesFetcher: suspend () -> CurrencyRatesDto = { CurrencyApi.rates() },
 ) {
-    /** Test-friendly constructor accepting a custom [ratesFetcher] with no saved state. */
+    /** Test-friendly constructor accepting a custom [ratesFetcher] with no saved state or shared disk cache. */
     constructor(
         application: Application,
         ratesFetcher: suspend () -> CurrencyRatesDto,
-    ) : this(application, savedStateHandle = null, ratesFetcher = ratesFetcher)
+    ) : this(application, savedStateHandle = null, ratesFetcher = ratesFetcher) {
+        cachedRatesReader = { null }
+        cachedRatesWriter = {}
+    }
+
+    private val clockMillis: () -> Long = { System.currentTimeMillis() }
 
     private val prefs = CalculatorPrefs(application)
+    internal var cachedRatesReader: suspend () -> CurrencyRatesDto? = { prefs.getCachedCurrencyRatesAwait() }
+    internal var cachedRatesWriter: suspend (CurrencyRatesDto) -> Unit = { prefs.setCachedCurrencyRates(it) }
     private var scope: CoroutineScope? = null
 
     var converterCategoryIndex by mutableIntStateOf(0)
@@ -71,6 +79,7 @@ class UnitConverterTab(
     private var currencyCategory by mutableStateOf<UnitCategory?>(null)
     private var currencyLoading by mutableStateOf(false)
     private var currencyError by mutableStateOf<String?>(null)
+    private var currencyUpdatedMillis by mutableStateOf<Long?>(null)
 
     /**
      * The pair last converted in each category, keyed by category name. Mirrors what is persisted
@@ -102,6 +111,7 @@ class UnitConverterTab(
                 currencyLoading = currencyLoading,
                 currencyError = currencyError,
                 isCurrencyCategory = index == currencyIndex,
+                currencyUpdatedMillis = currencyUpdatedMillis,
             )
         }
 
@@ -202,29 +212,54 @@ class UnitConverterTab(
         currencyLoading = true
         currencyError = null
         scope?.launch {
+            if (currencyCategory == null) {
+                cachedRatesReader()?.let { cached ->
+                    applyCurrencyRates(cached, fallbackToNow = false)
+                }
+            }
             try {
                 val dto = ratesFetcher()
-                val category = UnitRegistry.currencyCategory(dto.rates)
-                if (category == null) {
-                    currencyError = "No exchange rates available"
+                val updatedMillis = applyCurrencyRates(dto, fallbackToNow = true)
+                if (updatedMillis == null) {
+                    if (currencyCategory == null) currencyError = "No exchange rates available"
                 } else {
-                    val wasEmpty = currencyCategory?.units.isNullOrEmpty()
-                    currencyCategory = category
-                    // If the user is already on the Currency tab with nothing picked yet, fill
-                    // in their remembered pair (or USD -> EUR) now that units exist.
-                    if (converterCategoryIndex == currencyIndex && wasEmpty) {
-                        applyRememberedUnits(category)
-                    }
+                    currencyError = null
+                    val cachedDto =
+                        if (dto.updated > 0L) dto else dto.copy(updated = updatedMillis / MILLIS_PER_SECOND)
+                    cachedRatesWriter(cachedDto)
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (expected: Exception) {
                 Log.error(TAG, "Failed to load live currency rates", expected)
-                currencyError = "Couldn't load exchange rates"
+                if (currencyCategory == null) currencyError = "Couldn't load exchange rates"
             } finally {
                 currencyLoading = false
             }
         }
+    }
+
+    /**
+     * Populate [currencyCategory] and [currencyUpdatedMillis] from [dto]. Returns the applied
+     * timestamp in epoch millis when [dto] contains usable rates, or null otherwise.
+     */
+    private fun applyCurrencyRates(
+        dto: CurrencyRatesDto,
+        fallbackToNow: Boolean,
+    ): Long? {
+        val category = UnitRegistry.currencyCategory(dto.rates) ?: return null
+        val updatedMillis =
+            CurrencySearch.normalizeUpdatedMillis(dto.updated)
+                ?: if (fallbackToNow) clockMillis() else null
+        val wasEmpty = currencyCategory?.units.isNullOrEmpty()
+        currencyCategory = category
+        currencyUpdatedMillis = updatedMillis
+        // If the user is already on the Currency tab with nothing picked yet, fill
+        // in their remembered pair (or USD -> EUR) now that units exist.
+        if (converterCategoryIndex == currencyIndex && wasEmpty) {
+            applyRememberedUnits(category)
+        }
+        return updatedMillis ?: clockMillis()
     }
 
     /**
@@ -265,6 +300,7 @@ class UnitConverterTab(
     /** Stand-in currency category and saved-state keys. */
     companion object {
         private const val TAG = "UnitConverterTab"
+        private const val MILLIS_PER_SECOND = 1_000L
         private const val STATE_CATEGORY_INDEX = "converter_category_index"
         private const val STATE_FROM_TOKEN = "converter_from_token"
         private const val STATE_TO_TOKEN = "converter_to_token"

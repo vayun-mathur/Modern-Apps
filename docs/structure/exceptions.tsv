@@ -25,6 +25,7 @@ RAW_ANIMATION	games/wordmaker/src/main/java/com/vayunmathur/games/wordmaker/ui/W
 RAW_ANIMATION	games/wordmaker/src/main/java/com/vayunmathur/games/wordmaker/ui/components/WordComponents.kt	AnimatedLetter carries the in-flight Animatable that WordGameScreen	1
 RAW_SCAFFOLD	music/src/main/java/com/vayunmathur/music/ui/NowPlayingScreen.kt	nested now-playing scaffold	1
 SCAFFOLD_SEARCH	astronomy/src/main/java/com/vayunmathur/astronomy/ui/SearchScreen.kt	full-bleed sky-map screen with TopAppBarOverlay chrome; no scaffold host for the catalog search field	1
+SCAFFOLD_SEARCH	calculator/src/main/java/com/vayunmathur/calculator/ui/CurrencyDropdown.kt	dropdown-local currency filter inside the unit-picker menu; no scaffold host	1
 SCAFFOLD_SEARCH	calendar/src/main/java/com/vayunmathur/calendar/ui/HolidayCalendarsScreen.kt	language-picker dialog-local search filter in this file; the screen's country search uses the scaffold search parameter	1
 SCAFFOLD_SEARCH	calendar/src/main/java/com/vayunmathur/calendar/ui/dialogs/TimezonePickerDialog.kt	dialog-local timezone filter inside a picker dialog; no scaffold host	1
 SCAFFOLD_SEARCH	clock/src/main/java/com/vayunmathur/clock/ui/dialogs/SelectTimeZonesDialog.kt	dialog-local city filter inside a DialogPage with no scaffold host	1

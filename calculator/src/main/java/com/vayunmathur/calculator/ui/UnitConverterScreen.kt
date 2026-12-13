@@ -125,6 +125,8 @@ fun UnitConverterScreen(
                                             selectedToken = state.fromToken,
                                             onSelect = actions::setFrom,
                                             modifier = Modifier.weight(1f),
+                                            isCurrency = state.isCurrencyCategory,
+                                            updatedAtMillis = state.currencyUpdatedMillis,
                                         )
                                         FilledTonalIconButton(
                                             onClick = actions::swapUnits,
@@ -142,6 +144,8 @@ fun UnitConverterScreen(
                                             selectedToken = state.toToken,
                                             onSelect = actions::setTo,
                                             modifier = Modifier.weight(1f),
+                                            isCurrency = state.isCurrencyCategory,
+                                            updatedAtMillis = state.currencyUpdatedMillis,
                                         )
                                     }
                                     val toSymbol =

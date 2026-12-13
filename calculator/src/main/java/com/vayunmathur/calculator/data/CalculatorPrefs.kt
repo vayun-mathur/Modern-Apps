@@ -1,9 +1,11 @@
 package com.vayunmathur.calculator.data
 
 import android.content.Context
+import com.vayunmathur.calculator.network.CurrencyRatesDto
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.DataStoreUtils
 import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.json.Json
 
 /**
  * Preferences owner for `:calculator`.
@@ -62,6 +64,20 @@ class CalculatorPrefs(
         }
     }
 
+    /** Suspend read of the last persisted currency-rate snapshot for offline fallback, or null on unset/corrupt. */
+    suspend fun getCachedCurrencyRatesAwait(): CurrencyRatesDto? =
+        safeRead("read cached currency rates") {
+            val raw = dataStore.getStringAwait(KEY_CURRENCY_RATES_CACHE) ?: return@safeRead null
+            decodeCurrencyRates(raw)
+        }
+
+    /** Persist the latest fetched currency rates for offline fallback; logs and recovers on I/O failure. */
+    suspend fun setCachedCurrencyRates(dto: CurrencyRatesDto) {
+        safeWrite("persist cached currency rates") {
+            dataStore.setString(KEY_CURRENCY_RATES_CACHE, encodeCurrencyRates(dto))
+        }
+    }
+
     @Suppress("TooGenericExceptionCaught")
     private suspend fun <T> safeRead(
         action: String,
@@ -93,11 +109,26 @@ class CalculatorPrefs(
     /** Stable preference keys shared between the app and the units home-screen widget. */
     companion object {
         private const val TAG = "CalculatorPrefs"
+        private val json =
+            Json {
+                ignoreUnknownKeys = true
+                isLenient = true
+            }
 
         const val KEY_UNITS_CATEGORY = "calculator_units_category"
+        const val KEY_CURRENCY_RATES_CACHE = "calculator_currency_rates_cache"
 
         fun unitsFromKey(categoryName: String) = "calculator_units_from_$categoryName"
 
         fun unitsToKey(categoryName: String) = "calculator_units_to_$categoryName"
+
+        /** Serialize a currency-rate snapshot for offline persistence. */
+        internal fun encodeCurrencyRates(dto: CurrencyRatesDto): String = json.encodeToString(dto)
+
+        /** Non-throwing JSON decode for persisted currency snapshots; returns null on malformed payloads. */
+        internal fun decodeCurrencyRates(raw: String): CurrencyRatesDto? =
+            runCatching { json.decodeFromString<CurrencyRatesDto>(raw) }
+                .onFailure { Log.error(TAG, "Failed to decode cached currency rates", it) }
+                .getOrNull()
     }
 }

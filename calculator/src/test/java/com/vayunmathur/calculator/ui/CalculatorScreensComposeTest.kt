@@ -486,4 +486,79 @@ class CalculatorScreensComposeTest {
         rule.onNodeWithText("Mass").performClick()
         assertEquals(1, selected)
     }
+
+    @Test fun currencyPickerSearchesByCodeNameAndCountryAndShowsUpdatedTimestamp() {
+        var selectedTo: String? = null
+        val actions =
+            object : UnitConverterActions {
+                override fun setTo(token: String) {
+                    selectedTo = token
+                }
+            }
+        val currency =
+            UnitRegistry.currencyCategory(
+                mapOf("USD" to 1.0, "EUR" to 0.92, "GBP" to 0.79, "JPY" to 150.0),
+            )!!
+        // Fixed timestamp: 2026-12-13T09:51:00Z
+        val fixedUpdatedMillis = 1_797_155_460_000L
+        rule.setContent {
+            UnitConverterScreen(
+                state =
+                    UnitConverterUiState(
+                        categories = listOf(currency),
+                        selectedCategoryIndex = 0,
+                        fromToken = "USD",
+                        toToken = "EUR",
+                        inputText = "1",
+                        outputText = "0.92",
+                        isCurrencyCategory = true,
+                        currencyUpdatedMillis = fixedUpdatedMillis,
+                    ),
+                actions = actions,
+            )
+        }
+        rule.onAllNodesWithText("EUR")[0].performClick()
+        rule.onNodeWithText("Search currency, country, or code…").assertIsDisplayed()
+        assertTrue(
+            rule
+                .onAllNodesWithText("Rates updated:", substring = true)
+                .fetchSemanticsNodes()
+                .isNotEmpty(),
+        )
+        // Search by country name: "Germany" -> EUR
+        rule.onNodeWithText("Search currency, country, or code…").performTextReplacement("Germany")
+        rule.onNodeWithText("EUR — Euro").assertIsDisplayed()
+        assertTrue(rule.onAllNodesWithText("JPY — Japanese Yen").fetchSemanticsNodes().isEmpty())
+
+        // Clear search restores full list, then search by country "Japan" -> JPY
+        rule.onNodeWithContentDescription("Clear search").performClick()
+        rule.onNodeWithText("USD — US Dollar").assertIsDisplayed()
+        rule.onNodeWithText("JPY — Japanese Yen").assertExists()
+        rule.onNodeWithText("Search currency, country, or code…").performTextReplacement("Japan")
+        rule.onNodeWithText("JPY — Japanese Yen").assertIsDisplayed()
+        rule.onNodeWithText("JPY — Japanese Yen").performClick()
+        assertEquals("JPY", selectedTo)
+    }
+
+    @Test fun currencyPickerShowsNoMatchesState() {
+        val currency = UnitRegistry.currencyCategory(mapOf("USD" to 1.0, "EUR" to 0.92))!!
+        rule.setContent {
+            UnitConverterScreen(
+                state =
+                    UnitConverterUiState(
+                        categories = listOf(currency),
+                        selectedCategoryIndex = 0,
+                        fromToken = "USD",
+                        toToken = "EUR",
+                        inputText = "1",
+                        outputText = "0.92",
+                        isCurrencyCategory = true,
+                    ),
+                actions = UnitConverterActions.Noop,
+            )
+        }
+        rule.onAllNodesWithText("USD")[0].performClick()
+        rule.onNodeWithText("Search currency, country, or code…").performTextReplacement("zzzz")
+        rule.onNodeWithText("No matching currencies").assertIsDisplayed()
+    }
 }

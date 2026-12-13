@@ -239,6 +239,8 @@ data class UnitConverterUiState(
     val currencyError: String? = null,
     /** True once the selected category is the live Currency tab. */
     val isCurrencyCategory: Boolean = false,
+    /** Epoch milliseconds when the active currency rates were last updated, or null when unavailable. */
+    val currencyUpdatedMillis: Long? = null,
 )
 
 /** Unit-converter callbacks. Same no-op-default arrangement as [CalculatorActions]. */

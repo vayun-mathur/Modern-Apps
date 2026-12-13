@@ -91,6 +91,8 @@ internal fun LabeledUnitDropdown(
     selectedToken: String,
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
+    isCurrency: Boolean = false,
+    updatedAtMillis: Long? = null,
 ) {
     Column(modifier) {
         Text(
@@ -100,7 +102,19 @@ internal fun LabeledUnitDropdown(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        UnitDropdown(label, units, selectedToken, onSelect, Modifier.fillMaxWidth().padding(top = 4.dp))
+        val dropdownModifier = Modifier.fillMaxWidth().padding(top = 4.dp)
+        if (isCurrency) {
+            CurrencyDropdown(
+                label = label,
+                units = units,
+                selectedToken = selectedToken,
+                updatedAtMillis = updatedAtMillis,
+                onSelect = onSelect,
+                modifier = dropdownModifier,
+            )
+        } else {
+            UnitDropdown(label, units, selectedToken, onSelect, dropdownModifier)
+        }
     }
 }
 
