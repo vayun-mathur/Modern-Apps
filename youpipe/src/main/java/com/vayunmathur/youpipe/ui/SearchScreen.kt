@@ -104,6 +104,8 @@ fun SearchScreen(
     }
 
     AppScaffold(
+        isRefreshing = state.recommendations.isNotEmpty() && state.recommendationsLoading,
+        refreshEnabled = false,
         topBar = {
             SearchBar(
                 state = searchBarState,
@@ -191,7 +193,7 @@ fun SearchScreen(
             }
         },
     ) { paddingValues ->
-        if (state.recommendationsLoading) {
+        if (state.recommendations.isEmpty() && state.recommendationsLoading) {
             // No refresh in flight on this screen: progress text affordance.
             Box(Modifier.fillMaxSize().padding(paddingValues), contentAlignment = Alignment.Center) {
                 Text(stringResource(R.string.loading))

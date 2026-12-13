@@ -1,25 +1,41 @@
 package com.vayunmathur.youpipe.platform
 
 import android.content.Context
-import com.vayunmathur.library.log.Log
 import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.work.startRepeatedTask
-import androidx.work.ExistingPeriodicWorkPolicy
+import com.vayunmathur.youpipe.data.Subscription
 import com.vayunmathur.youpipe.data.SubscriptionRepository
 import com.vayunmathur.youpipe.data.SubscriptionVideo
-import kotlin.time.Duration.Companion.hours
-import kotlinx.coroutines.CancellationException
 import com.vayunmathur.youpipe.network.getChannelInfo
 import com.vayunmathur.youpipe.network.getChannelVideos
+import com.vayunmathur.youpipe.ui.VideoInfo
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.time.Duration.Companion.hours
+
+internal const val MAX_CONCURRENT_CHANNEL_FETCHES = 5
 
 /**
- * FIXED: The constructor must match (Context, WorkerParameters) exactly. Removed 'val' from context
- * to prevent property shadowing and passed parameters correctly to the super constructor.
+ * Background worker that refreshes subscribed channels' video feeds with bounded
+ * parallelism and persists resolved `@handle` -> `UC...` channel IDs so subsequent
+ * runs skip the extra handle-resolution request.
  */
-class SubscriptionFetchTask(context: Context, params: WorkerParameters) :
-        CoroutineWorker(context, params) {
+class SubscriptionFetchTask(
+    context: Context,
+    params: WorkerParameters,
+) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         Log.dev("SubscriptionFetchTask", "Starting...")
         return try {
@@ -28,10 +44,11 @@ class SubscriptionFetchTask(context: Context, params: WorkerParameters) :
             val subscriptions = repository.subscriptionStore.getAllSubscriptions()
             Log.dev("SubscriptionFetchTask", "Fetched ${subscriptions.size} subscriptions")
 
-            subscriptions.forEachIndexed { index, sub ->
-                fetchAndStoreChannelVideos(repository, sub)
-                setProgress(workDataOf("progress" to (index + 1).toFloat() / subscriptions.size))
-            }
+            fetchAllSubscriptions(
+                repository = repository,
+                subscriptions = subscriptions,
+                onProgress = { progress -> setProgress(workDataOf("progress" to progress)) },
+            )
             Result.success()
         } catch (e: CancellationException) {
             Log.dev("SubscriptionFetchTask", "Task cancelled")
@@ -51,29 +68,69 @@ class SubscriptionFetchTask(context: Context, params: WorkerParameters) :
     }
 }
 
+internal suspend fun fetchAllSubscriptions(
+    repository: SubscriptionRepository,
+    subscriptions: List<Subscription>,
+    maxConcurrency: Int = MAX_CONCURRENT_CHANNEL_FETCHES,
+    resolveHandle: suspend (String) -> String = { handle -> getChannelInfo(handle).channelID },
+    fetchVideos: suspend (String) -> List<VideoInfo> = { id -> getChannelVideos(id).toList() },
+    onProgress: suspend (Float) -> Unit = {},
+) {
+    if (subscriptions.isEmpty()) return
+    val semaphore = Semaphore(maxConcurrency.coerceAtLeast(1))
+    val completed = AtomicInteger(0)
+    val progressMutex = Mutex()
+    val total = subscriptions.size
+    coroutineScope {
+        subscriptions
+            .map { sub ->
+                async(Dispatchers.IO) {
+                    semaphore.withPermit {
+                        fetchAndStoreChannelVideos(repository, sub, resolveHandle, fetchVideos)
+                    }
+                    progressMutex.withLock {
+                        val done = completed.incrementAndGet()
+                        onProgress(done.toFloat() / total)
+                    }
+                }
+            }.awaitAll()
+    }
+}
+
 private suspend fun fetchAndStoreChannelVideos(
     repository: SubscriptionRepository,
-    sub: com.vayunmathur.youpipe.data.Subscription,
+    sub: Subscription,
+    resolveHandle: suspend (String) -> String,
+    fetchVideos: suspend (String) -> List<VideoInfo>,
 ) {
     try {
-        val actualChannelID = if (sub.channelID.startsWith("@")) {
-            getChannelInfo(sub.channelID).channelID
-        } else {
-            sub.channelID
-        }
-        val channelVideos = getChannelVideos(actualChannelID).toList()
-        val videosFromSub = channelVideos.map {
-            SubscriptionVideo(
-                id = it.videoID,
-                name = it.name,
-                duration = it.duration,
-                views = it.views,
-                uploadDate = it.uploadDate,
-                thumbnailURL = it.thumbnailURL,
-                author = it.author,
-                channelID = sub.id
-            )
-        }
+        val actualChannelID =
+            if (sub.channelID.startsWith("@")) {
+                val resolved = resolveHandle(sub.channelID)
+                if (resolved.startsWith("UC") && resolved != sub.channelID) {
+                    // Subscription.id (Long) is the PK referenced by SubscriptionVideo and
+                    // SubscriptionCategory; updating channelID in place via @Upsert keeps the
+                    // same row id and avoids cascading deletes.
+                    repository.subscriptionStore.upsertSubscription(sub.copy(channelID = resolved))
+                }
+                resolved
+            } else {
+                sub.channelID
+            }
+        val channelVideos = fetchVideos(actualChannelID)
+        val videosFromSub =
+            channelVideos.map {
+                SubscriptionVideo(
+                    id = it.videoID,
+                    name = it.name,
+                    duration = it.duration,
+                    views = it.views,
+                    uploadDate = it.uploadDate,
+                    thumbnailURL = it.thumbnailURL,
+                    author = it.author,
+                    channelID = sub.id,
+                )
+            }
         repository.subscriptionStore.upsertSubscriptionVideos(videosFromSub)
     } catch (e: java.nio.channels.UnresolvedAddressException) {
         // UnresolvedAddressException is unchecked (IllegalArgumentException), not an
@@ -108,7 +165,10 @@ fun setupHourlyTask(context: Context) {
     )
 }
 
-private fun offlineFetchException(channelName: String, cause: java.io.IOException): java.io.IOException {
+private fun offlineFetchException(
+    channelName: String,
+    cause: java.io.IOException,
+): java.io.IOException {
     Log.error("SubscriptionFetchTask", "Offline, retrying fetch for $channelName", cause)
     return cause
 }
