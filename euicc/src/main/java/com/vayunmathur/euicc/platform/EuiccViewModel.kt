@@ -10,6 +10,8 @@ import androidx.lifecycle.viewModelScope
 import com.vayunmathur.euicc.EuiccNative
 import com.vayunmathur.euicc.R
 import com.vayunmathur.euicc.data.EuiccInfo
+import com.vayunmathur.euicc.data.EuiccSnapshot
+import com.vayunmathur.euicc.data.EuiccSnapshotCache
 import com.vayunmathur.euicc.data.Notification
 import com.vayunmathur.euicc.data.Profile
 import com.vayunmathur.euicc.service.DownloadService
@@ -93,11 +95,14 @@ private fun isConfirmationCodeRefusal(message: String?): Boolean =
  * Drives the LPA screens: mirrors eUICC profiles and notifications into [state] and runs the
  * split-phase SM-DP+ download (authenticate, confirm, install) tracked separately in [download].
  */
-class EuiccViewModel(
+class EuiccViewModel internal constructor(
     app: Application,
     private val savedStateHandle: SavedStateHandle?,
+    private val liveLoader: (suspend () -> EuiccSnapshot)?,
 ) : AndroidViewModel(app) {
-    constructor(app: Application) : this(app, null)
+    constructor(app: Application) : this(app, null, null)
+
+    constructor(app: Application, savedStateHandle: SavedStateHandle?) : this(app, savedStateHandle, null)
 
     private val channelManager = EuiccChannelManager(app)
     private val json = Json { ignoreUnknownKeys = true }
@@ -108,9 +113,10 @@ class EuiccViewModel(
     private val _hasLoaded = MutableStateFlow(false)
 
     /**
-     * True once the initial eUICC profile query settles (even when the eUICC
-     * is empty or unavailable), so startup holds on
-     * [com.vayunmathur.euicc.Route.Loading] instead of flashing an empty state.
+     * True once either the cached eUICC snapshot hydrates (stale-while-revalidate)
+     * or the initial live eUICC profile query settles (even when empty or
+     * unavailable), so first launch holds on [com.vayunmathur.euicc.Route.Loading]
+     * instead of flashing an empty state while repeat launches resolve immediately.
      */
     val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
 
@@ -150,7 +156,7 @@ class EuiccViewModel(
         // CAs, so downloads need the ESIM bundle (system roots + GSMA CI root).
         // Both entry activities create this ViewModel before any download runs.
         NetworkClient.init(app, TrustBundle.ESIM)
-        reload()
+        startInitialLoad()
     }
 
     /**
@@ -455,37 +461,33 @@ class EuiccViewModel(
 
     private fun String?.ifNullOrBlank(): String = if (this.isNullOrBlank()) "<empty>" else this
 
-    /** Reads EID, eUICC info, profiles, and notifications in one channel session. */
-    fun reload() {
+    /**
+     * Hydrates the last-known cached eUICC snapshot off-main to exit `Route.Loading`
+     * immediately on repeat launches, then refreshes live from the eUICC hardware
+     * in the background. First launch with no cache waits for the live query.
+     */
+    private fun startInitialLoad() {
         val carryMessage = state.message
         state = state.copy(loading = true, error = null)
         reloadJob?.cancel()
         reloadJob = viewModelScope.launch {
             var cancelled = false
             try {
-                val outcome = withContext(Dispatchers.IO) {
-                    runCatchingNonCancellable {
-                        channelManager.withIsdrChannel {
-                            EuiccScreenState(
-                                loading = false,
-                                message = carryMessage,
-                                eid = EuiccNative.nativeGetEid(),
-                                info = EuiccNative.nativeGetEuiccInfo()?.let { json.decodeFromString<EuiccInfo>(it) },
-                                profiles = EuiccNative.nativeGetProfiles()
-                                    ?.let { json.decodeFromString<List<Profile>>(it) } ?: emptyList(),
-                                notifications = EuiccNative.nativeListNotifications()
-                                    ?.let { json.decodeFromString<List<Notification>>(it) } ?: emptyList(),
-                            )
-                        }
-                    }
-                }
-                state = outcome.getOrElse {
-                    Log.error(TAG, "eUICC reload failed: ${it.message}", it)
-                    state.copy(
-                        loading = false,
-                        error = it.message ?: getApplication<Application>().getString(R.string.euicc_unavailable),
+                val app = getApplication<Application>()
+                val cached = withContext(Dispatchers.IO) { EuiccSnapshotCache.read(app) }
+                if (cached != null) {
+                    state = state.copy(
+                        loading = true,
+                        error = null,
+                        message = carryMessage,
+                        eid = cached.eid,
+                        info = cached.info,
+                        profiles = cached.profiles,
+                        notifications = cached.notifications,
                     )
+                    _hasLoaded.value = true
                 }
+                applyLiveReload(carryMessage)
             } catch (ce: CancellationException) {
                 cancelled = true
                 throw ce
@@ -494,6 +496,66 @@ class EuiccViewModel(
             }
         }
     }
+
+    /** Reads EID, eUICC info, profiles, and notifications in one channel session. */
+    fun reload() {
+        val carryMessage = state.message
+        state = state.copy(loading = true, error = null)
+        reloadJob?.cancel()
+        reloadJob = viewModelScope.launch {
+            var cancelled = false
+            try {
+                applyLiveReload(carryMessage)
+            } catch (ce: CancellationException) {
+                cancelled = true
+                throw ce
+            } finally {
+                if (!cancelled) _hasLoaded.value = true
+            }
+        }
+    }
+
+    private suspend fun applyLiveReload(carryMessage: String?) {
+        val app = getApplication<Application>()
+        val outcome = withContext(Dispatchers.IO) {
+            runCatchingNonCancellable {
+                val snapshot = liveLoader?.invoke() ?: readLiveSnapshot()
+                EuiccSnapshotCache.write(app, snapshot)
+                snapshot
+            }
+        }
+        state = outcome.fold(
+            onSuccess = { snapshot ->
+                EuiccScreenState(
+                    loading = false,
+                    message = carryMessage,
+                    eid = snapshot.eid,
+                    info = snapshot.info,
+                    profiles = snapshot.profiles,
+                    notifications = snapshot.notifications,
+                )
+            },
+            onFailure = {
+                Log.error(TAG, "eUICC reload failed: ${it.message}", it)
+                state.copy(
+                    loading = false,
+                    error = it.message ?: app.getString(R.string.euicc_unavailable),
+                )
+            },
+        )
+    }
+
+    private suspend fun readLiveSnapshot(): EuiccSnapshot =
+        channelManager.withIsdrChannel {
+            EuiccSnapshot(
+                eid = EuiccNative.nativeGetEid(),
+                info = EuiccNative.nativeGetEuiccInfo()?.let { json.decodeFromString<EuiccInfo>(it) },
+                profiles = EuiccNative.nativeGetProfiles()
+                    ?.let { json.decodeFromString<List<Profile>>(it) } ?: emptyList(),
+                notifications = EuiccNative.nativeListNotifications()
+                    ?.let { json.decodeFromString<List<Notification>>(it) } ?: emptyList(),
+            )
+        }
 
     fun enable(iccid: String) = action { EuiccNative.nativeEnableProfile(iccid) }
     fun disable(iccid: String) = action { EuiccNative.nativeDisableProfile(iccid) }

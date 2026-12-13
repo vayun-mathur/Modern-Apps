@@ -3,6 +3,12 @@ package com.vayunmathur.euicc.platform
 import android.app.Application
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
+import com.vayunmathur.euicc.data.EuiccInfo
+import com.vayunmathur.euicc.data.EuiccSnapshot
+import com.vayunmathur.euicc.data.EuiccSnapshotCache
+import com.vayunmathur.euicc.data.Notification
+import com.vayunmathur.euicc.data.Profile
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.resetMain
@@ -21,10 +27,19 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class EuiccViewModelTest {
-    @BeforeTest fun setUp() { Dispatchers.setMain(Dispatchers.Unconfined) }
-    @AfterTest fun tearDown() { Dispatchers.resetMain() }
+    private val app: Application get() = ApplicationProvider.getApplicationContext()
 
-    private fun vm() = EuiccViewModel(ApplicationProvider.getApplicationContext<Application>())
+    @BeforeTest fun setUp() {
+        Dispatchers.setMain(Dispatchers.Unconfined)
+        EuiccSnapshotCache.clear(app)
+    }
+
+    @AfterTest fun tearDown() {
+        EuiccSnapshotCache.clear(app)
+        Dispatchers.resetMain()
+    }
+
+    private fun vm() = EuiccViewModel(app)
 
     /** Awaits the IO-backed reload/action settling (condition poll, not a timing assertion). */
     private fun awaitSettled(vm: EuiccViewModel, timeoutMs: Long = 10_000) {
@@ -168,5 +183,75 @@ class EuiccViewModelTest {
         assertEquals(DownloadState.Failed("SM-DP+ refused"), vm.download)
         vm.clearDownload()
         assertEquals(DownloadState.Idle, vm.download)
+    }
+
+    private fun awaitCondition(timeoutMs: Long = 10_000, cond: () -> Boolean) {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (!cond() && System.currentTimeMillis() < deadline) Thread.sleep(10)
+        assertTrue(cond())
+    }
+
+    @Test fun `cached snapshot unlocks hasLoaded immediately while live reload refreshes in background`() {
+        val cachedProfile = Profile(iccid = "9801", state = "enabled", nickname = "Cached Work")
+        val liveProfile = Profile(iccid = "9802", state = "enabled", nickname = "Live Travel")
+        EuiccSnapshotCache.write(
+            app,
+            EuiccSnapshot(
+                eid = "8904-cached",
+                info = EuiccInfo(svn = "2.2.0"),
+                profiles = listOf(cachedProfile),
+                notifications = listOf(Notification(seqNumber = 1, operation = "enable")),
+            ),
+        )
+        val liveStarted = CompletableDeferred<Unit>()
+        val liveGate = CompletableDeferred<EuiccSnapshot>()
+        val vm = EuiccViewModel(app, savedStateHandle = null) {
+            liveStarted.complete(Unit)
+            liveGate.await()
+        }
+        awaitCondition { vm.hasLoaded.value && liveStarted.isCompleted }
+        // Cached data is shown right away while hardware refresh stays active.
+        assertTrue(vm.hasLoaded.value)
+        assertTrue(vm.state.loading)
+        assertEquals("8904-cached", vm.state.eid)
+        assertEquals(listOf(cachedProfile), vm.state.profiles)
+        assertEquals(1, vm.state.notifications.size)
+
+        val liveSnapshot = EuiccSnapshot(
+            eid = "8904-live",
+            info = EuiccInfo(svn = "2.2.1"),
+            profiles = listOf(liveProfile),
+            notifications = emptyList(),
+        )
+        liveGate.complete(liveSnapshot)
+        awaitSettled(vm)
+        assertFalse(vm.state.loading)
+        assertEquals("8904-live", vm.state.eid)
+        assertEquals(listOf(liveProfile), vm.state.profiles)
+        assertTrue(vm.state.notifications.isEmpty())
+        assertEquals(liveSnapshot, EuiccSnapshotCache.read(app))
+    }
+
+    @Test fun `first launch without cache holds hasLoaded until live reload completes and populates cache`() {
+        val liveStarted = CompletableDeferred<Unit>()
+        val liveGate = CompletableDeferred<EuiccSnapshot>()
+        val vm = EuiccViewModel(app, savedStateHandle = null) {
+            liveStarted.complete(Unit)
+            liveGate.await()
+        }
+        awaitCondition { liveStarted.isCompleted }
+        assertFalse(vm.hasLoaded.value)
+        assertTrue(vm.state.loading)
+
+        val liveSnapshot = EuiccSnapshot(
+            eid = "8904-first",
+            info = EuiccInfo(svn = "2.2.0"),
+            profiles = listOf(Profile(iccid = "9801", state = "enabled", nickname = "Primary")),
+        )
+        liveGate.complete(liveSnapshot)
+        awaitSettled(vm)
+        assertTrue(vm.hasLoaded.value)
+        assertEquals(liveSnapshot.profiles, vm.state.profiles)
+        assertEquals(liveSnapshot, EuiccSnapshotCache.read(app))
     }
 }
