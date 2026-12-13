@@ -30,6 +30,17 @@ class BinaryFeedParserTest {
     }
 
     @Test
+    fun parsesGzipWrappedFixture() {
+        val raw = Base64.getDecoder().decode(fixtureB64)
+        val buffer = java.io.ByteArrayOutputStream()
+        java.util.zip.GZIPOutputStream(buffer).use { it.write(raw) }
+        val parsed = BinaryFeedParser.parse(buffer.toByteArray())
+        assertNotNull(parsed)
+        assertEquals(1, parsed.articles.size)
+        assertEquals("bbc", parsed.articles.single().sourceId)
+    }
+
+    @Test
     fun rejectsGarbage() {
         assertNull(BinaryFeedParser.parse(ByteArray(0)))
         assertNull(BinaryFeedParser.parse("not a feed".encodeToByteArray()))

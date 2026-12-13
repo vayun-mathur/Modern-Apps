@@ -24,7 +24,15 @@ object BinaryFeedParser {
 
     fun parse(bytes: ByteArray): Parsed? =
         try {
-            val reader = Reader(bytes)
+            // Distributed payloads are gzip-wrapped (titles/URLs are
+            // repetitive across copies); inflate transparently.
+            val raw =
+                if (bytes.size >= 2 && bytes[0] == 0x1f.toByte() && bytes[1] == 0x8b.toByte()) {
+                    java.util.zip.GZIPInputStream(java.io.ByteArrayInputStream(bytes)).readBytes()
+                } else {
+                    bytes
+                }
+            val reader = Reader(raw)
             val magic = reader.bytes(4)
             if (magic.decodeToString() != "MAN2") return null
             val version = reader.u8()
@@ -83,6 +91,8 @@ object BinaryFeedParser {
         } catch (e: IndexOutOfBoundsException) {
             null
         } catch (e: IllegalArgumentException) {
+            null
+        } catch (e: java.io.IOException) {
             null
         }
 
