@@ -284,4 +284,145 @@ class TvHomeViewModelRowTest {
         assertEquals(TvHomeRole.isDefaultHome(activity), v.home.value.isDefaultHome)
         v.requestHomeRole(activity) // must not throw when role cannot be taken
     }
+
+    @Test fun coldLoadRunsPrefsAppsInputsInParallelAndPublishesPlaceholdersBeforeArtDecodes() {
+        val app = ApplicationProvider.getApplicationContext<android.app.Application>()
+        val pm = shadowOf(app.packageManager)
+        val cachedPkg = "com.example.cached"
+        val slowPkg = "com.example.slow"
+        val cachedIcon = android.graphics.drawable.ColorDrawable(0xFF112233.toInt())
+        val slowBanner = android.graphics.drawable.ColorDrawable(0xFF445566.toInt())
+        pm.addPackage(
+            PackageInfo().apply {
+                packageName = cachedPkg
+                longVersionCode = 7L
+                lastUpdateTime = 7000L
+                applicationInfo = ApplicationInfo().apply { packageName = cachedPkg }
+            },
+        )
+        pm.setApplicationIcon(cachedPkg, cachedIcon)
+        val artCache = TvArtCache(app)
+        runBlocking {
+            artCache.banner(cachedPkg)
+            artCache.icon(cachedPkg)
+        }
+
+        val barrier = java.util.concurrent.CountDownLatch(3)
+        val allThreeConcurrent = java.util.concurrent.atomic.AtomicBoolean(true)
+        fun awaitAllThree() {
+            barrier.countDown()
+            if (!barrier.await(5, java.util.concurrent.TimeUnit.SECONDS)) {
+                allThreeConcurrent.set(false)
+            }
+        }
+
+        val slowArtGate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val artDecodeCalls = java.util.concurrent.CopyOnWriteArrayList<String>()
+        val sources = TvHomeSources(
+            prefs = com.vayunmathur.launcher.data.TvPrefs(app),
+            artCache = artCache,
+            loadSettings = {
+                awaitAllThree()
+                com.vayunmathur.launcher.data.TvSettings(
+                    appOrder = listOf(cachedPkg, slowPkg),
+                    lastFocusedPackage = slowPkg,
+                )
+            },
+            loadInstalledApps = {
+                awaitAllThree()
+                listOf(
+                    TvAppEntry(cachedPkg, "Cached", leanback = true),
+                    TvAppEntry(slowPkg, "Slow", leanback = true),
+                )
+            },
+            loadInputs = {
+                awaitAllThree()
+                listOf(TvHdmiInput("hdmi-1", "HDMI 1"))
+            },
+            loadTileArt = { pkg, entry ->
+                artDecodeCalls += pkg
+                slowArtGate.await()
+                TvTile(
+                    packageName = pkg,
+                    label = entry.label,
+                    banner = slowBanner,
+                    appIcon = slowBanner,
+                    userInstalled = true,
+                    versionCode = 2L,
+                    lastUpdateTime = 2000L,
+                )
+            },
+            checkSettingsAvailable = { true },
+        )
+
+        val v = TvHomeViewModel(app, sources)
+        await(v, "cold load publishes before slow art finishes") { v.hasLoaded.value }
+        assertTrue(allThreeConcurrent.get(), "prefs, apps, and inputs must load in parallel")
+        assertFalse(v.home.value.loading)
+        assertEquals(listOf(cachedPkg, slowPkg), order(v))
+        assertEquals(listOf(TvHdmiInput("hdmi-1", "HDMI 1")), v.home.value.hdmiInputs)
+        assertEquals(slowPkg, v.home.value.lastFocusedPackage)
+
+        // Cached tile already has its art; uncached tile renders placeholder while decoding.
+        val initialByPkg = v.home.value.rowApps.associateBy { it.packageName }
+        assertEquals(cachedIcon, initialByPkg[cachedPkg]?.banner)
+        assertEquals(cachedIcon, initialByPkg[cachedPkg]?.appIcon)
+        assertNull(initialByPkg[slowPkg]?.banner)
+        assertNull(initialByPkg[slowPkg]?.appIcon)
+
+        // Move focus before progressive art lands to ensure focus is preserved.
+        v.noteFocus(cachedPkg)
+        slowArtGate.complete(Unit)
+
+        await(v, "progressive art updates slow tile") {
+            v.home.value.rowApps.firstOrNull { it.packageName == slowPkg }?.banner === slowBanner
+        }
+        assertEquals(listOf(cachedPkg, slowPkg), order(v))
+        assertEquals(cachedPkg, v.home.value.lastFocusedPackage)
+        assertEquals(listOf(slowPkg), artDecodeCalls.toList())
+    }
+
+    @Test fun progressiveTileArtUpdateRespectsMovingKeyGuard() {
+        val app = ApplicationProvider.getApplicationContext<android.app.Application>()
+        val artGate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val decodedDone = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val banner = android.graphics.drawable.ColorDrawable(0xFF998877.toInt())
+        val sources = TvHomeSources(
+            prefs = com.vayunmathur.launcher.data.TvPrefs(app),
+            artCache = TvArtCache(app),
+            loadSettings = {
+                com.vayunmathur.launcher.data.TvSettings(appOrder = listOf("a.one", "b.two"))
+            },
+            loadInstalledApps = {
+                listOf(
+                    TvAppEntry("a.one", "One", leanback = true),
+                    TvAppEntry("b.two", "Two", leanback = true),
+                )
+            },
+            loadInputs = { emptyList() },
+            loadTileArt = { pkg, entry ->
+                artGate.await()
+                val tile = TvTile(pkg, entry.label, banner = banner, appIcon = banner, userInstalled = true)
+                if (pkg == "a.one") decodedDone.complete(Unit)
+                tile
+            },
+            checkSettingsAvailable = { true },
+        )
+
+        val v = TvHomeViewModel(app, sources)
+        await(v, "cold load published") { v.hasLoaded.value && order(v) == listOf("a.one", "b.two") }
+        v.startMove("a.one")
+        v.moveKey("a.one", 1)
+        assertEquals(listOf("b.two", "a.one"), order(v))
+
+        artGate.complete(Unit)
+        runBlocking { decodedDone.await() }
+        repeat(20) {
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(5)
+        }
+        assertEquals("a.one", v.home.value.movingKey)
+        assertEquals(listOf("b.two", "a.one"), order(v))
+        assertNull(v.home.value.rowApps.first { it.packageName == "a.one" }.banner)
+    }
 }

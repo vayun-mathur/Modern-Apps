@@ -13,8 +13,10 @@ import androidx.lifecycle.viewModelScope
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.launcher.data.TvPrefs
+import com.vayunmathur.launcher.data.TvSettings
 import com.vayunmathur.launcher.domain.TvRowOrder
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -22,22 +24,57 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
+/** Injectable data sources for [TvHomeViewModel] startup and tile-art decoding. */
+internal data class TvHomeSources(
+    val prefs: TvPrefs,
+    val artCache: TvArtCache,
+    val loadSettings: suspend () -> TvSettings = { prefs.settings.first() },
+    val loadInstalledApps: suspend () -> List<TvAppEntry>,
+    val loadInputs: suspend () -> List<TvHdmiInput>,
+    val loadTileArt: suspend (String, TvAppEntry) -> TvTile,
+    val checkSettingsAvailable: () -> Boolean,
+)
+
+private fun defaultTvHomeSources(app: Application): TvHomeSources {
+    val prefs = TvPrefs(app)
+    val artCache = TvArtCache(app)
+    return TvHomeSources(
+        prefs = prefs,
+        artCache = artCache,
+        loadInstalledApps = { TvApps.installed(app, app.packageName) },
+        loadInputs = { TvInputs.list(app, TvRowOrder.maxHdmiSlots()) },
+        loadTileArt = { pkg, entry -> loadSingleTvTile(app, artCache, pkg, entry) },
+        checkSettingsAvailable = { TvSystemSettings.canOpen(app.packageManager) },
+    )
+}
+
 /**
  * Owns the row order, the app list, the HDMI inputs and the edit-menu state.
  *
  * Banner/icon drawables are loaded off-main and cached per process in [TvArtCache], so a
- * package-change rebuild does not re-rasterise art the grid already holds.
+ * package-change rebuild does not re-rasterise art the grid already holds. On cold load the
+ * grid publishes immediately with cached or placeholder art while missing banners decode
+ * progressively in the background.
  */
-class TvHomeViewModel(app: Application) : AndroidViewModel(app) {
-    private val prefs = TvPrefs(app)
-    private val artCache = TvArtCache(app)
+class TvHomeViewModel internal constructor(
+    app: Application,
+    private val sources: TvHomeSources,
+) : AndroidViewModel(app) {
+
+    constructor(app: Application) : this(app, defaultTvHomeSources(app))
+
+    private val prefs = sources.prefs
+    private val artCache = sources.artCache
     /** Serializes rebuilds: package broadcasts burst, and last-writer must win. */
     private val refreshMutex = Mutex()
+    /** Background cold-load art decoder; cancelled when superseded or cleared. */
+    private var artLoadJob: Job? = null
     /**
      * The last order known persisted in DataStore. Moves only persist on drop, so while a
      * tile is held (or after arming) the screen order is newer; cancel/disarm restores from
@@ -77,17 +114,20 @@ class TvHomeViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     override fun onCleared() {
+        artLoadJob?.cancel()
+        artLoadJob = null
         runCatching { getApplication<Application>().unregisterReceiver(packagesChanged) }
     }
 
-    /** Rebuilds the grid: re-query apps + inputs, re-merge with the saved order. */
+    /** Rebuilds the grid: re-query prefs + apps + inputs in parallel, re-merge with saved order. */
     fun refreshApps() {
         viewModelScope.launch {
             refreshMutex.withLock {
-                val context = getApplication<Application>()
                 // Don't clobber an in-progress move: the order on screen is newer than
                 // DataStore until finishMove persists it.
                 if (_home.value.movingKey != null) return@withLock
+                artLoadJob?.cancel()
+                artLoadJob = null
                 // Only the cold load shows `loading`: MainActivity calls this on every
                 // onResume, and setting loading with tiles already on screen uncomposes
                 // the bottom row (layout jump) and re-emits a fresh tile list that
@@ -95,37 +135,85 @@ class TvHomeViewModel(app: Application) : AndroidViewModel(app) {
                 // HOME return.
                 val coldLoad = !_hasLoaded.value
                 if (coldLoad) _home.value = _home.value.copy(loading = true)
-                val settings = withContext(Dispatchers.IO) { prefs.settings.first() }
-                val entries = withContext(Dispatchers.IO) { TvApps.installed(context, context.packageName) }
-                val row = TvRowOrder.mergeOrder(settings.appOrder, entries.map { it.packageName })
-                val byPkg = entries.associateBy { it.packageName }
-                val tiles = loadTvTiles(context, artCache, row, byPkg)
+                val snapshot = fetchTvRefreshSnapshot(sources)
+                val row = TvRowOrder.mergeOrder(
+                    snapshot.settings.appOrder,
+                    snapshot.entries.map { it.packageName },
+                )
+                val byPkg = snapshot.entries.associateBy { it.packageName }
                 val hasStore = byPkg.containsKey(APP_STORE) && APP_STORE !in row
-                val inputs = withContext(Dispatchers.IO) {
-                    TvInputs.list(context, TvRowOrder.maxHdmiSlots())
-                }
                 lastPersistedOrder = row
-                val current = _home.value
-                val settingsAvailable = TvSystemSettings.canOpen(context.packageManager)
-                val unchanged = !coldLoad && hasSameTvContent(current, tiles, inputs, hasStore)
-                _home.value = if (unchanged) {
-                    current.copy(
-                        loading = false,
-                        lastFocusedPackage = settings.lastFocusedPackage,
-                        systemSettingsAvailable = settingsAvailable,
-                    )
+
+                if (coldLoad) {
+                    val initialTiles = buildPlaceholderTvTiles(artCache, row, byPkg)
+                    publishTvState(snapshot, initialTiles, hasStore, coldLoad = true)
+                    _hasLoaded.value = true
+                    decodeMissingTileArt(row, byPkg)
                 } else {
-                    current.copy(
-                        rowApps = tiles,
-                        showAppStore = hasStore,
-                        hdmiInputs = inputs,
-                        loading = false,
-                        lastFocusedPackage = settings.lastFocusedPackage,
-                        systemSettingsAvailable = settingsAvailable,
-                    )
+                    val tiles = loadTvTiles(sources, row, byPkg)
+                    publishTvState(snapshot, tiles, hasStore, coldLoad = false)
                 }
-                _hasLoaded.value = true
             }
+        }
+    }
+
+    private fun publishTvState(
+        snapshot: TvRefreshSnapshot,
+        tiles: List<TvTile>,
+        hasStore: Boolean,
+        coldLoad: Boolean,
+    ) {
+        _home.update { current ->
+            if (current.movingKey != null) return@update current
+            val unchanged = !coldLoad && hasSameTvContent(current, tiles, snapshot.inputs, hasStore)
+            if (unchanged) {
+                current.copy(
+                    loading = false,
+                    lastFocusedPackage = snapshot.settings.lastFocusedPackage,
+                    systemSettingsAvailable = snapshot.settingsAvailable,
+                )
+            } else {
+                current.copy(
+                    rowApps = tiles,
+                    showAppStore = hasStore,
+                    hdmiInputs = snapshot.inputs,
+                    loading = false,
+                    lastFocusedPackage = snapshot.settings.lastFocusedPackage,
+                    systemSettingsAvailable = snapshot.settingsAvailable,
+                )
+            }
+        }
+    }
+
+    private fun decodeMissingTileArt(
+        row: List<String>,
+        byPkg: Map<String, TvAppEntry>,
+    ) {
+        val missing = row.mapNotNull { pkg ->
+            val entry = byPkg[pkg] ?: return@mapNotNull null
+            if (artCache.peekEntry(pkg)?.complete == true) null else pkg to entry
+        }
+        if (missing.isEmpty()) return
+        artLoadJob = viewModelScope.launch(Dispatchers.IO) {
+            coroutineScope {
+                for ((pkg, entry) in missing) {
+                    launch {
+                        val decoded = sources.loadTileArt(pkg, entry)
+                        applyDecodedTile(decoded)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun applyDecodedTile(updated: TvTile) {
+        _home.update { current ->
+            if (current.movingKey != null) return@update current
+            val index = current.rowApps.indexOfFirst { it.packageName == updated.packageName }
+            if (index < 0) return@update current
+            if (current.rowApps[index] == updated) return@update current
+            val nextRow = current.rowApps.toMutableList().apply { this[index] = updated }
+            current.copy(rowApps = nextRow)
         }
     }
 
@@ -383,9 +471,67 @@ class TvHomeViewModel(app: Application) : AndroidViewModel(app) {
     }
 }
 
-private suspend fun loadTvTiles(
+private data class TvRefreshSnapshot(
+    val settings: TvSettings,
+    val entries: List<TvAppEntry>,
+    val inputs: List<TvHdmiInput>,
+    val settingsAvailable: Boolean,
+)
+
+private suspend fun fetchTvRefreshSnapshot(sources: TvHomeSources): TvRefreshSnapshot = coroutineScope {
+    val settings = async(Dispatchers.IO) { sources.loadSettings() }
+    val entries = async(Dispatchers.IO) { sources.loadInstalledApps() }
+    val inputs = async(Dispatchers.IO) { sources.loadInputs() }
+    val settingsAvailable = async(Dispatchers.IO) { sources.checkSettingsAvailable() }
+    TvRefreshSnapshot(
+        settings = settings.await(),
+        entries = entries.await(),
+        inputs = inputs.await(),
+        settingsAvailable = settingsAvailable.await(),
+    )
+}
+
+private fun buildPlaceholderTvTiles(
+    artCache: TvArtCache,
+    row: List<String>,
+    byPkg: Map<String, TvAppEntry>,
+): List<TvTile> = row.mapNotNull { pkg ->
+    val entry = byPkg[pkg] ?: return@mapNotNull null
+    val cached = artCache.peekEntry(pkg)
+    TvTile(
+        packageName = pkg,
+        label = entry.label,
+        banner = cached?.banner,
+        appIcon = cached?.icon,
+        userInstalled = false,
+        versionCode = cached?.versionCode ?: 0L,
+        lastUpdateTime = cached?.lastUpdateTime ?: 0L,
+    )
+}
+
+private suspend fun loadSingleTvTile(
     context: Context,
     artCache: TvArtCache,
+    pkg: String,
+    entry: TvAppEntry,
+): TvTile = coroutineScope {
+    val banner = async { artCache.banner(pkg) }
+    val icon = async { artCache.icon(pkg) }
+    val stamp = TvApps.installStamp(context.packageManager, pkg)
+    val userInstalled = TvApps.isUserInstalled(context.packageManager, pkg)
+    TvTile(
+        packageName = pkg,
+        label = entry.label,
+        banner = banner.await(),
+        appIcon = icon.await(),
+        userInstalled = userInstalled,
+        versionCode = stamp.first,
+        lastUpdateTime = stamp.second,
+    )
+}
+
+private suspend fun loadTvTiles(
+    sources: TvHomeSources,
     row: List<String>,
     byPkg: Map<String, TvAppEntry>,
 ): List<TvTile> = withContext(Dispatchers.IO) {
@@ -393,18 +539,7 @@ private suspend fun loadTvTiles(
         row.map { pkg ->
             async {
                 val entry = byPkg[pkg] ?: return@async null
-                val stamp = TvApps.installStamp(context.packageManager, pkg)
-                val banner = async { artCache.banner(pkg) }
-                val icon = async { artCache.icon(pkg) }
-                TvTile(
-                    packageName = pkg,
-                    label = entry.label,
-                    banner = banner.await(),
-                    appIcon = icon.await(),
-                    userInstalled = TvApps.isUserInstalled(context.packageManager, pkg),
-                    versionCode = stamp.first,
-                    lastUpdateTime = stamp.second,
-                )
+                sources.loadTileArt(pkg, entry)
             }
         }.awaitAll().filterNotNull()
     }

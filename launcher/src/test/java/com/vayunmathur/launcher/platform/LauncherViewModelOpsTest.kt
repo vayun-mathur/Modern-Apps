@@ -684,4 +684,117 @@ class LauncherViewModelOpsTest {
     @Test fun onLocaleChangedClearsIconsWithoutThrowing() {
         vm.onLocaleChangedImpl()
     }
+
+    /**
+     * Runs a suspending block on [LauncherViewModel.viewModelScope] while pumping Robolectric's
+     * paused main looper so `DataStore.edit` transforms dispatched to Main always complete.
+     */
+    private fun runOnVmScope(description: String, block: suspend () -> Unit) {
+        var done = false
+        var failure: Throwable? = null
+        vm.viewModelScope.launch {
+            try {
+                block()
+            } catch (t: Throwable) {
+                failure = t
+            } finally {
+                done = true
+            }
+        }
+        await(description) { done }
+        failure?.let { throw it }
+    }
+
+    @Test fun applyHydratedPreferencesReadsSingleSnapshotAndClampsIconScale() {
+        runOnVmScope("single-snapshot hydration test") {
+            // Seed all 10 persisted preferences, including an out-of-range iconScale.
+            try {
+                vm.ds.setLong(KEY_COLUMNS, 4L)
+                vm.ds.setLong(KEY_ROWS, 6L)
+                vm.ds.setLong(KEY_HOTSEAT, 3L)
+                vm.ds.setBoolean(KEY_SHOW_LABELS, false)
+                vm.ds.setDouble(KEY_ICON_SCALE, 2.5)
+                vm.ds.setBoolean(KEY_DRAWER_LIST_LAYOUT, true)
+                vm.ds.setBoolean(KEY_DRAWER_TWO_LINE, true)
+                vm.ds.setBoolean(KEY_ADD_APPS_TO_HOME, false)
+                vm.ds.setBoolean(KEY_NOTIFICATION_DOTS, false)
+                vm.ds.setBoolean(KEY_THEMED_ICONS, true)
+
+                vm.mutatedPrefKeys.clear()
+                vm.settingsState.value = SettingsUiState(themedIcons = false, iconScale = 1f)
+                val beforeRevision = vm.iconRevision
+                var snapshotReads = 0
+
+                vm.applyHydratedPreferencesImpl {
+                    snapshotReads += 1
+                    vm.ds.snapshot()
+                }
+
+                assertEquals(1, snapshotReads, "all 10 prefs must hydrate from a single snapshot read")
+                val s = vm.settings.value
+                assertEquals(4, s.columns)
+                assertEquals(6, s.rows)
+                assertEquals(3, s.hotseatSlots)
+                assertFalse(s.showLabels)
+                assertEquals(LauncherViewModel.MAX_ICON_SCALE, s.iconScale)
+                assertTrue(s.drawerListLayout)
+                assertTrue(s.drawerTwoLineLabels)
+                assertFalse(s.addAppsToHome)
+                assertFalse(s.notificationDots)
+                assertTrue(s.themedIcons)
+                assertEquals(com.vayunmathur.launcher.domain.GridSpec(4, 6, 3), vm.home.value.grid)
+                assertEquals(LauncherViewModel.MAX_ICON_SCALE, vm.home.value.iconScale)
+                assertEquals(LauncherViewModel.MAX_ICON_SCALE, vm.drawer.value.iconScale)
+                assertEquals(beforeRevision + 1, vm.iconRevision)
+
+                // Verify lower-bound clamping as well.
+                vm.ds.setDouble(KEY_ICON_SCALE, 0.1)
+                vm.applyHydratedPreferencesImpl()
+                assertEquals(LauncherViewModel.MIN_ICON_SCALE, vm.settings.value.iconScale)
+            } finally {
+                vm.ds.setLong(KEY_COLUMNS, DefaultGrid.columns.toLong())
+                vm.ds.setLong(KEY_ROWS, DefaultGrid.rows.toLong())
+                vm.ds.setLong(KEY_HOTSEAT, DefaultGrid.hotseatSlots.toLong())
+                vm.ds.setBoolean(KEY_SHOW_LABELS, true)
+                vm.ds.setDouble(KEY_ICON_SCALE, 1.0)
+                vm.ds.setBoolean(KEY_DRAWER_LIST_LAYOUT, false)
+                vm.ds.setBoolean(KEY_DRAWER_TWO_LINE, false)
+                vm.ds.setBoolean(KEY_ADD_APPS_TO_HOME, true)
+                vm.ds.setBoolean(KEY_NOTIFICATION_DOTS, true)
+                vm.ds.setBoolean(KEY_THEMED_ICONS, false)
+            }
+        }
+    }
+
+    @Test fun applyHydratedPreferencesPreservesConcurrentInSessionMutations() {
+        runOnVmScope("concurrent mutation hydration test") {
+            try {
+                vm.ds.setLong(KEY_COLUMNS, 6L)
+                vm.ds.setBoolean(KEY_SHOW_LABELS, true)
+                vm.ds.setDouble(KEY_ICON_SCALE, 1.3)
+
+                vm.mutatedPrefKeys.clear()
+                vm.settingsState.value = SettingsUiState(columns = 5, showLabels = true, iconScale = 1f)
+
+                vm.applyHydratedPreferencesImpl {
+                    val snap = vm.ds.snapshot()
+                    // Simulate in-session user mutations arriving while the snapshot read was in flight.
+                    vm.setShowLabels(false)
+                    vm.setIconScale(0.9f)
+                    snap
+                }
+
+                assertFalse(vm.settings.value.showLabels)
+                assertFalse(vm.home.value.showLabels)
+                assertFalse(vm.drawer.value.showLabels)
+                assertEquals(0.9f, vm.settings.value.iconScale)
+                assertEquals(0.9f, vm.home.value.iconScale)
+                assertEquals(6, vm.settings.value.columns)
+            } finally {
+                vm.ds.setLong(KEY_COLUMNS, DefaultGrid.columns.toLong())
+                vm.ds.setBoolean(KEY_SHOW_LABELS, true)
+                vm.ds.setDouble(KEY_ICON_SCALE, 1.0)
+            }
+        }
+    }
 }
