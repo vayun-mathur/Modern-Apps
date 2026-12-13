@@ -6,14 +6,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
-import com.vayunmathur.library.ui.ExternalIntents
-import com.vayunmathur.library.ui.IconShare
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Text
 import androidx.compose.runtime.Composable
@@ -24,12 +20,9 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -60,61 +53,56 @@ fun AddPersonDialog(
     fingerprint: String? = null,
 ) {
     val usersByID by ffViewModel.usersById.collectAsState()
-    val selfUserId by Networking.useridFlow.collectAsState()
-    val myEncodedId = selfUserId.encodeBase26()
-
-    var userid: String by rememberSaveable(id) { mutableStateOf(id?.encodeBase26() ?: "") }
     var contactName: String? by rememberSaveable { mutableStateOf(null) }
     var contactPhoto: String? by rememberSaveable(stateSaver = BoundedPhotoSaver) { mutableStateOf(null) }
-    val requestPickContact2 = platform.requestPickContact { name, photo ->
+    val requestPickContact = platform.requestPickContact { name, photo ->
         contactName = name
         contactPhoto = photo
     }
-
-    // Typed input is sanitized to uppercase A-Z below, but a value can still be
-    // out of range (too long); never let decoding throw during composition.
-    val parsedUserId = runCatching { userid.decodeBase26() }.getOrNull()
-    val userStatus = parsedUserId?.let { usersByID[it]?.requestStatus }
-    val context = LocalContext.current
-    val shareInviteChooser = stringResource(R.string.share_invite_link_chooser)
     var showOutdatedPeer by rememberSaveable { mutableStateOf(false) }
     var showKeyMismatch by rememberSaveable { mutableStateOf(false) }
 
     Dialog({backStack.pop()}) {
-        AddPersonContent(
-            myId = myEncodedId,
-            userid = userid,
-            contactName = contactName,
-            userStatus = userStatus,
-            inviteReadOnly = id != null,
-            onUseridChange = { userid = it.uppercase().filter { c -> c in 'A'..'Z' } },
-            onCopyMyId = { platform.copy(myEncodedId) },
-            onShareInvite = {
-                ExternalIntents.shareText(context, Networking.inviteLink(), shareInviteChooser)
-            },
-            onPickContact = { requestPickContact2() },
-            onConnect = {
-                val targetId = parsedUserId ?: return@AddPersonContent
-                val name = contactName ?: return@AddPersonContent
-                val userToAdd = User(
-                    name,
-                    contactPhoto,
-                    "Unknown Location",
-                    true,
-                    if (userStatus == RequestStatus.AWAITING_REQUEST) RequestStatus.MUTUAL_CONNECTION else RequestStatus.AWAITING_RESPONSE,
-                    Clock.System.now(),
-                    null,
-                    targetId
-                )
-                ffViewModel.connectUser(
-                    userToAdd,
-                    fingerprint = fingerprint,
-                    onNeedsUpdate = { showOutdatedPeer = true },
-                    onKeyMismatch = { showKeyMismatch = true },
-                    onDone = { backStack.pop() },
-                )
-            },
-        )
+        if (id == null) {
+            // Share mode: the only way to add someone is the invite link.
+            // No manual FFID entry, no ID display — just copy the link.
+            ShareLinkContent(onCopyLink = {
+                platform.copy(Networking.inviteLink())
+                backStack.pop()
+            })
+        } else {
+            // Receive mode: pick a name for the person, nothing else.
+            // Their FFID is never shown.
+            val userStatus = usersByID[id]?.requestStatus
+            AcceptPersonContent(
+                contactName = contactName,
+                isRequest = userStatus == RequestStatus.AWAITING_REQUEST,
+                connectEnabled = contactName != null &&
+                    userStatus != RequestStatus.MUTUAL_CONNECTION &&
+                    userStatus != RequestStatus.AWAITING_RESPONSE,
+                onPickContact = { requestPickContact() },
+                onConnect = {
+                    val name = contactName ?: return@AcceptPersonContent
+                    val userToAdd = User(
+                        name,
+                        contactPhoto,
+                        "Unknown Location",
+                        true,
+                        if (userStatus == RequestStatus.AWAITING_REQUEST) RequestStatus.MUTUAL_CONNECTION else RequestStatus.AWAITING_RESPONSE,
+                        Clock.System.now(),
+                        null,
+                        id
+                    )
+                    ffViewModel.connectUser(
+                        userToAdd,
+                        fingerprint = fingerprint,
+                        onNeedsUpdate = { showOutdatedPeer = true },
+                        onKeyMismatch = { showKeyMismatch = true },
+                        onDone = { backStack.pop() },
+                    )
+                },
+            )
+        }
     }
 
     if (showOutdatedPeer) {
@@ -126,95 +114,39 @@ fun AddPersonDialog(
 
 }
 
-/**
- * Stateless add-person content: the route entry supplies the form values, the
- * typed id's request status, and callbacks, so previews render it with literals.
- */
+/** Share content: a single Copy link button, nothing else. */
 @Composable
-internal fun AddPersonContent(
-    myId: String,
-    userid: String,
+internal fun ShareLinkContent(onCopyLink: () -> Unit) {
+    Card {
+        Column(
+            Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text(stringResource(R.string.add_person_title), style = MaterialTheme.typography.headlineMedium)
+            Button(onCopyLink, Modifier.fillMaxWidth()) {
+                IconCopy()
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.copy_link), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+/** Receive content: pick a name for the person, then request/accept. No FFID is shown. */
+@Composable
+internal fun AcceptPersonContent(
     contactName: String?,
-    userStatus: RequestStatus?,
-    inviteReadOnly: Boolean,
-    onUseridChange: (String) -> Unit,
-    onCopyMyId: () -> Unit,
-    onShareInvite: () -> Unit,
+    isRequest: Boolean,
+    connectEnabled: Boolean,
     onPickContact: () -> Unit,
     onConnect: () -> Unit,
 ) {
-    val parsedUserId = runCatching { userid.decodeBase26() }.getOrNull()
     Card {
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(stringResource(R.string.add_person_title), style = MaterialTheme.typography.headlineMedium)
-
-            val copyYourIdLabel = stringResource(R.string.copy_your_id_action)
-            OutlinedTextField(
-                myId,
-                {},
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .semantics {
-                        onClick(label = copyYourIdLabel) {
-                            onCopyMyId()
-                            true
-                        }
-                    },
-                interactionSource = interactionSourceClickable {
-                    onCopyMyId()
-                },
-                label = { Text(stringResource(R.string.your_findfamily_id)) },
-                trailingIcon = {
-                    IconCopy()
-                },
-                singleLine = true,
-                readOnly = true,
-            )
-
-            // Share sheet instead of copy/paste: sends an https link that bounces to
-            // findfamily://add/<myId>, which prefills the recipient's Add
-            // Person dialog. The web hop exists because many messengers won't linkify a bare
-            // custom scheme. The id rides in the fragment, which browsers never send, so
-            // the server sees only that some share page was opened.
-            OutlinedButton(
-                onShareInvite,
-                Modifier.fillMaxWidth()
-            ) {
-                IconShare()
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.share_invite_link), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-
-            OutlinedTextField(
-                userid,
-                // Invite IDs are uppercase Base26; normalize typed/pasted
-                // input instead of decoding lowercase or symbols into a
-                // different person's ID.
-                onUseridChange,
-                modifier = Modifier.fillMaxWidth(),
-                readOnly = inviteReadOnly,
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    capitalization = KeyboardCapitalization.Characters,
-                    imeAction = ImeAction.Done,
-                ),
-                label = { Text(stringResource(R.string.contact_findfamily_id)) },
-                isError = userStatus == RequestStatus.MUTUAL_CONNECTION || userStatus == RequestStatus.AWAITING_RESPONSE,
-                supportingText =
-                    when (userStatus) {
-                        RequestStatus.AWAITING_REQUEST -> { @Composable {Text(stringResource(R.string.status_awaiting_request))}}
-                        RequestStatus.MUTUAL_CONNECTION -> {
-                            if (userid == myId)
-                                {@Composable {Text(stringResource(R.string.status_cannot_share_self))}}
-                            else {@Composable {Text(stringResource(R.string.status_already_sharing))}}
-                        }
-                        RequestStatus.AWAITING_RESPONSE -> {@Composable {Text(stringResource(R.string.status_already_requested)) } }
-                        else -> null
-                    }
-                )
 
             val pickContactLabel = stringResource(R.string.pick_contact_action)
             OutlinedTextField(
@@ -239,9 +171,9 @@ internal fun AddPersonContent(
             Button(
                 onConnect,
                 modifier = Modifier.fillMaxWidth(),
-                enabled = parsedUserId != null && userid.isNotBlank() && contactName != null && !(userStatus == RequestStatus.MUTUAL_CONNECTION || userStatus == RequestStatus.AWAITING_RESPONSE)
+                enabled = connectEnabled
             ) {
-                if (userStatus == RequestStatus.AWAITING_REQUEST) {
+                if (isRequest) {
                     Text(stringResource(R.string.accept_location_request), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 } else {
                     Text(stringResource(R.string.request_location), maxLines = 1, overflow = TextOverflow.Ellipsis)

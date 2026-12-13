@@ -370,7 +370,7 @@ final class BackgroundTask {
         let newSenderIds = Set(incoming.map { $0.userid }).subtracting(knownIds)
         for id in newSenderIds {
             let user = User(
-                id: id, name: "ID \(Base26.encode(id))", photo: nil,
+                id: id, name: "Someone", photo: nil,
                 locationName: "Unknown Location", sendingEnabled: false,
                 requestStatus: .awaitingRequest, lastLocationChangeTime: now,
                 encryptionKey: nil

@@ -21,20 +21,17 @@ struct ShareInviteDialog: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section(Strings.addPersonYourID) {
-                    Text(model.myIDString).font(.body.monospaced())
-                }
                 Section {
-                    // Sends an https link that bounces to
-                    // findfamily://add/<myId>?k=<fingerprint>, which prefills the
-                    // recipient's accept dialog. See Networking.inviteLink().
+                    // The only way to add someone: copy the invite link and
+                    // send it however you like. No manual FFID sharing.
                     Button {
-                        Platform.share(model.inviteLink)
+                        Platform.copy(model.inviteLink)
+                        isPresented = false
                     } label: {
                         HStack {
-                            Image(systemName: "square.and.arrow.up")
+                            Image(systemName: "doc.on.doc")
                                 .accessibilityHidden(true)
-                            Text(Strings.shareInviteLink)
+                            Text(Strings.copyLink)
                             Spacer()
                         }
                         .contentShape(Rectangle())
@@ -63,6 +60,8 @@ struct AcceptPersonDialog: View {
     let fingerprint: String?
     @Binding var isPresented: Bool
 
+    @State private var pickedName: String?
+    @State private var pickedPhoto: String?
     @State private var showNeedsUpdate = false
     @State private var showKeyMismatch = false
     @State private var showVerifyUnavailable = false
@@ -83,11 +82,14 @@ struct AcceptPersonDialog: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section(Strings.addPersonTheirID) {
-                    Text(model.contactIDString).font(.body.monospaced())
-                }
                 Section(Strings.addPersonName) {
-                    Text(model.contactName)
+                    Text(pickedName ?? model.contactName)
+                    Button(Strings.pickName) {
+                        Platform.presentContactPicker { name, photo in
+                            pickedName = name
+                            pickedPhoto = photo
+                        }
+                    }
                 }
                 Section {
                     Button(Strings.addPersonSubmit) { submit() }
@@ -152,7 +154,9 @@ struct AcceptPersonDialog: View {
                 showVerifyUnavailable = true
                 return
             }
-            var user = current.makeUser(verifiedBundleB64: check.verifiedBundleB64, now: Date())
+            var user = current.makeUser(
+                verifiedBundleB64: check.verifiedBundleB64, now: Date(),
+                name: pickedName, photo: pickedPhoto)
             if let existing = Database.shared.user(id: current.contactID) {
                 user.locationName = existing.locationName
                 user.platform = existing.platform

@@ -5,20 +5,20 @@ final class ShareAcceptDialogTests: XCTestCase {
 
     // MARK: - Share dialog
 
-    func testShareDialogShowsOnlyMyIDAndShareInviteLinkButton() {
+    func testShareDialogShowsOnlyCopyLinkButton() {
         let model = ShareInviteDialogModel(
             myIDString: "ABCDE",
-            inviteLink: "https://ma.vayunmathur.com/ff/share#id=ABCDE&k=abc-123_"
+            inviteLink: "https://maproj.org/ff/share#id=ABCDE&k=abc-123_"
         )
-        XCTAssertEqual(model.presentedFields, [.myID, .shareInviteLinkButton])
-        XCTAssertEqual(model.myIDString, "ABCDE")
+        XCTAssertEqual(model.presentedFields, [.copyLinkButton])
         XCTAssertFalse(model.showsContactInfo)
+        XCTAssertFalse(model.showsMyID)
     }
 
     func testShareDialogInviteLinkShapeIsUnchanged() {
         // Same link shape as before the strip: https bounce page, id and
         // fingerprint in the fragment. Android builds the identical shape.
-        let link = "https://ma.vayunmathur.com/ff/share#id=ABCDE&k=abc-123_"
+        let link = "https://maproj.org/ff/share#id=ABCDE&k=abc-123_"
         let model = ShareInviteDialogModel(myIDString: "ABCDE", inviteLink: link)
         XCTAssertEqual(model.inviteLink, link)
         XCTAssertTrue(model.inviteLink.hasPrefix("https://"))
@@ -33,10 +33,8 @@ final class ShareAcceptDialogTests: XCTestCase {
             contactID: 12345, existingName: "Ada", existingPhoto: nil,
             existingStatus: nil, myID: 999
         )
-        XCTAssertFalse(model.isIDEditable)
         XCTAssertEqual(model.contactID, 12345)
-        XCTAssertEqual(model.contactIDString, Base26.encode(12345))
-        XCTAssertEqual(model.presentedFields, [.contactID, .contactName, .requestLocationButton])
+        XCTAssertEqual(model.presentedFields, [.contactName, .requestLocationButton])
         XCTAssertFalse(model.showsContactPicker)
         XCTAssertFalse(model.showsMyID)
         XCTAssertFalse(model.showsShareInviteLinkButton)
@@ -49,13 +47,13 @@ final class ShareAcceptDialogTests: XCTestCase {
         )
         XCTAssertEqual(named.contactName, "Ada Lovelace")
 
-        // No stored row (fresh invite link): fall back to the ID-based name
-        // used for inbound requests, never an editable/contact-picked name.
+        // No stored row (fresh invite link): never surface the FFID; the
+        // recipient picks a name in the dialog instead.
         let unnamed = AcceptPersonDialogModel(
             contactID: 7, existingName: nil, existingPhoto: nil,
             existingStatus: nil, myID: 999
         )
-        XCTAssertEqual(unnamed.contactName, "ID \(Base26.encode(7))")
+        XCTAssertEqual(unnamed.contactName, "Someone")
     }
 
     func testRequestButtonIssuesLocationRequest() {

@@ -43,7 +43,7 @@ import com.vayunmathur.findfamily.Route
 import com.vayunmathur.findfamily.domain.FirstRunStage
 import com.vayunmathur.findfamily.domain.DeviceUwbState
 import com.vayunmathur.findfamily.ui.dialogs.AddLinkContent
-import com.vayunmathur.findfamily.ui.dialogs.AddPersonContent
+import com.vayunmathur.findfamily.ui.dialogs.ShareLinkContent
 import com.vayunmathur.findfamily.ui.dialogs.AddTrackerContent
 import com.vayunmathur.findfamily.ui.dialogs.NoShowAlertContent
 import com.vayunmathur.findfamily.ui.dialogs.SecurityCodeContent
@@ -349,19 +349,7 @@ class MetadataPreviews {
     @Composable
     fun Preview8AddPersonDialog() {
         DynamicTheme(darkTheme = true) {
-            AddPersonContent(
-                myId = "ABCXYZ",
-                userid = "DEFGHI",
-                contactName = "Maya Chen",
-                userStatus = null,
-                inviteReadOnly = false,
-                onUseridChange = {},
-                onCopyMyId = {},
-                onShareInvite = {},
-                onPickContact = {},
-                onConnect = {},
-            )
-        }
+            ShareLinkContent(onCopyLink = {})        }
     }
 
     @PreviewTest

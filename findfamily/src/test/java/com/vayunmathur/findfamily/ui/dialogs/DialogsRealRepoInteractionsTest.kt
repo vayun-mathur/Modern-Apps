@@ -153,36 +153,24 @@ class DialogsRealRepoInteractionsTest {
         assertTrue(runBlocking { repo.temporaryLinkStore.getAll().isEmpty() })
     }
 
-    @Test fun addPersonDialogShowsStatusesForSeededPeers() = runBlocking {
-        repo.upsertUser(user(101L, "Mutual Peer"))
-        repo.upsertUser(user(102L, "Pending Peer", RequestStatus.AWAITING_REQUEST))
-        repo.upsertUser(user(103L, "Requested Peer", RequestStatus.AWAITING_RESPONSE))
+    @Test fun addPersonDialogShareModeShowsOnlyCopyLink() {
         rule.setContent {
             DynamicTheme { AddPersonDialog(stack(), vm, Platform(app), id = null) }
         }
-        // Typing each seeded peer's Base26 ID surfaces their status text.
-        for ((id, marker) in listOf(
-            101L to "Already sharing",
-            102L to "requested your location",
-            103L to "Already requested",
-        )) {
-            rule.onNode(androidx.compose.ui.test.hasSetTextAction())
-                .performTextReplacement(id.encodeBase26())
-            rule.waitForIdle()
-            assertTrue(
-                rule.onAllNodesWithText(marker, substring = true).fetchSemanticsNodes().isNotEmpty(),
-                "status for peer $id mentions '$marker'",
-            )
-        }
+        // Share mode is link-only: a Copy link button, no FFID field anywhere.
+        rule.onNodeWithText("Copy link", substring = true).assertExists()
+        assertTrue(rule.onAllNodes(androidx.compose.ui.test.hasSetTextAction()).fetchSemanticsNodes().isEmpty())
+        assertTrue(rule.onAllNodesWithText("FindFamily ID", substring = true).fetchSemanticsNodes().isEmpty())
     }
 
-    @Test fun addPersonDialogSharesInviteAndCopiesId() {
+    @Test fun addPersonDialogReceiveModeShowsOnlyNamePick() = runBlocking {
+        repo.upsertUser(user(102L, "Pending Peer", RequestStatus.AWAITING_REQUEST))
         rule.setContent {
-            DynamicTheme { AddPersonDialog(stack(), vm, Platform(app), id = null) }
+            DynamicTheme { AddPersonDialog(stack(), vm, Platform(app), id = 102L) }
         }
-        // Share button launches the system share sheet (shadowed under Robolectric).
-        rule.onNodeWithText("Share invite link", substring = true).performClick()
-        rule.waitForIdle()
+        // Receive mode: pick a name only; the person's FFID is never shown.
+        rule.onNodeWithText("Name", substring = true).assertExists()
+        assertTrue(rule.onAllNodesWithText(102L.encodeBase26(), substring = true).fetchSemanticsNodes().isEmpty())
     }
 
     @Test fun addTrackerDialogTypesNameAndCancels() {

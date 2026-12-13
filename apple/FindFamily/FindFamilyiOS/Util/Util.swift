@@ -81,6 +81,8 @@ enum Strings {
     static let addPersonName = "Contact's Name"
     static let addPersonSubmit = "Request Location"
     static let shareInviteLink = "Share invite link"
+    static let copyLink = "Copy link"
+    static let pickName = "Pick a name"
     static let shareInviteTitle = "Share Invite"
 
     static let backupExport = "Export Backup"

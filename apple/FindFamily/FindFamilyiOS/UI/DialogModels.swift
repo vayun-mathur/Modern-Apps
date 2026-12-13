@@ -7,16 +7,16 @@ import Foundation
 /// FindFamily ID and the share-invite-link button. There is no contact info,
 /// no copyable ID code, and no field for entering another person's ID.
 enum ShareDialogField: Equatable {
-    case myID
-    case shareInviteLinkButton
+    case copyLinkButton
 }
 
 struct ShareInviteDialogModel: Equatable {
     let myIDString: String
     let inviteLink: String
 
-    var presentedFields: [ShareDialogField] { [.myID, .shareInviteLinkButton] }
+    var presentedFields: [ShareDialogField] { [.copyLinkButton] }
     var showsContactInfo: Bool { false }
+    var showsMyID: Bool { false }
 }
 
 // MARK: - Accept / request dialog model
@@ -26,7 +26,6 @@ struct ShareInviteDialogModel: Equatable {
 /// from that source and is never editable; the only other content is the
 /// contact's name and the request-location button.
 enum AcceptDialogField: Equatable {
-    case contactID
     case contactName
     case requestLocationButton
 }
@@ -39,18 +38,13 @@ struct AcceptPersonDialogModel: Equatable {
     let existingStatus: RequestStatus?
     let myID: Int64
 
-    /// The ID field is pre-filled from the link/request and never editable.
-    var isIDEditable: Bool { false }
-    var contactIDString: String { Base26.encode(contactID) }
-
-    /// Existing rows carry a name (inbound requests are named `ID <code>`);
-    /// a fresh invite has no row yet, so fall back to that same convention.
+    /// Their FFID is never shown; the only identity choice is the display name.
     var contactName: String {
-        if let name = existingName, !name.isEmpty { return name }
-        return "ID \(contactIDString)"
+        if let name = existingName, !name.isEmpty, !name.hasPrefix("ID ") { return name }
+        return "Someone"
     }
 
-    var presentedFields: [AcceptDialogField] { [.contactID, .contactName, .requestLocationButton] }
+    var presentedFields: [AcceptDialogField] { [.contactName, .requestLocationButton] }
     var showsContactPicker: Bool { false }
     var showsMyID: Bool { false }
     var showsShareInviteLinkButton: Bool { false }
@@ -72,11 +66,11 @@ struct AcceptPersonDialogModel: Equatable {
     /// The row issued by the request button. `verifiedBundleB64` is the
     /// fingerprint-checked key from the connect-time check, pinned on the
     /// row so the verified key is the one used from here on.
-    func makeUser(verifiedBundleB64: String?, now: Date) -> User {
+    func makeUser(verifiedBundleB64: String?, now: Date, name: String? = nil, photo: String? = nil) -> User {
         User(
             id: contactID,
-            name: contactName,
-            photo: existingPhoto,
+            name: name ?? contactName,
+            photo: photo ?? existingPhoto,
             locationName: "Unknown Location",
             sendingEnabled: true,
             requestStatus: resultingStatus,
