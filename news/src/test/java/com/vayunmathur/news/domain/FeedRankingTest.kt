@@ -65,7 +65,14 @@ class FeedRankingTest {
             url: String,
             published: Long,
             independent: Int?,
-        ) = FeedArticle(url, source, "Wire story $url", published, serverStoryId = "wire", storyIndependentSources = independent)
+        ) = FeedArticle(
+            url,
+            source,
+            "Wire story $url",
+            published,
+            serverStoryId = "wire",
+            storyIndependentSources = independent,
+        )
         val wire =
             Story(
                 id = "wire",
@@ -81,7 +88,14 @@ class FeedRankingTest {
                 representative = wireArticle("x", "https://e/i0", hoursAgo(10.0), 3),
                 articles =
                     (0 until 3).map { i ->
-                        FeedArticle("https://e/i$i", listOf("x", "y", "z")[i], "Own reporting $i", hoursAgo(10.0 + i), serverStoryId = "ind", storyIndependentSources = 3)
+                        FeedArticle(
+                            "https://e/i$i",
+                            listOf("x", "y", "z")[i],
+                            "Own reporting $i",
+                            hoursAgo(10.0 + i),
+                            serverStoryId = "ind",
+                            storyIndependentSources = 3,
+                        )
                     },
             )
         val ranked = FeedRanking.rankGroupedStories(listOf(wire, independent))
@@ -89,6 +103,38 @@ class FeedRankingTest {
         // Display still shows the true outlet count; only ranking discounts copies.
         assertEquals("5 sources", wire.sourceCountLabel)
         assertEquals(1, wire.rankSourceCount)
+    }
+
+    @Test fun diversityCapsOneCategoryInFirstScreenful() {
+        fun topicStory(
+            id: String,
+            topic: String,
+            i: Int,
+        ): Story {
+            val a =
+                FeedArticle(
+                    "https://e/$id",
+                    "x-$id",
+                    "Story $id",
+                    hoursAgo(1.0 + i * 0.01),
+                    topics = listOf(topic),
+                )
+            return Story(id = id, representative = a, articles = listOf(a))
+        }
+        val ranked =
+            (0 until 10).map { topicStory("tech-$it", "technology", it) } +
+                (0 until 20).map { topicStory("world-$it", "cat-$it", 20 + it) }
+        val out = FeedRanking.diversify(ranked)
+        val head = out.take(FeedRanking.DIVERSITY_WINDOW)
+        assertEquals(FeedRanking.DIVERSITY_WINDOW, head.size)
+        // The cap holds while alternatives exist; the 24th slot can
+        // only be filled by topping up from the deferred tech stories.
+        assertEquals(
+            FeedRanking.DIVERSITY_MAX_PER_CATEGORY,
+            head.dropLast(1).count { it.id.startsWith("tech-") },
+        )
+        assertEquals(ranked.size, out.size)
+        assertEquals(ranked.map { it.id }.toSet(), out.map { it.id }.toSet())
     }
 
     @Test fun curatedOutletGetsRankingBonus() {
