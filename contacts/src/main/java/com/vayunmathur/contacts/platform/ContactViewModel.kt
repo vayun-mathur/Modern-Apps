@@ -4,6 +4,8 @@ package com.vayunmathur.contacts.platform
 import com.vayunmathur.contacts.sync.CalendarWorker
 import com.vayunmathur.contacts.sync.CalendarSyncHelper
 import com.vayunmathur.contacts.data.CONTACT_SOURCE_TIMEOUT_MILLIS
+import com.vayunmathur.contacts.data.ContactLoadCallbacks
+import com.vayunmathur.contacts.data.ContactLoadSources
 import com.vayunmathur.contacts.data.ContactSourceLoader
 import android.app.Application
 import androidx.core.net.toUri
@@ -96,6 +98,15 @@ private const val SUBSCRIBE_TIMEOUT = 5_000L
 /** Debounce for coalesced system-contact change notifications. */
 private const val SYNC_DEBOUNCE_MILLIS = 300L
 
+/** Provider URI prefix handled directly by [ContactViewModel.decodePhoto] without Base64. */
+private const val CONTENT_URI_PREFIX = "content://"
+
+/** LRU capacity for decoded Base64 contact photos. */
+private const val PHOTO_CACHE_SIZE = 32
+
+/** LRU capacity for lazily decoded `content://` contact photo thumbnails. */
+private const val PHOTO_URI_CACHE_SIZE = 64
+
 /** Holds the provider-backed contact list, search, accounts, groups and edit-draft state for the contacts screens. */
 class ContactViewModel internal constructor(
     application: Application,
@@ -124,9 +135,15 @@ class ContactViewModel internal constructor(
     val searchQuery = _searchQuery.asStateFlow()
 
     // The contact list starts empty and fills in asynchronously, so screens need to tell
-    // "nothing loaded yet" apart from "there really are no contacts".
+    // "nothing loaded yet" apart from "there really are no contacts". Flips true as soon
+    // as Phase 1 (fast list pass) publishes so Route.Loading resolves immediately.
     private val _hasLoadedContacts = MutableStateFlow(false)
     val hasLoadedContacts: StateFlow<Boolean> = _hasLoadedContacts.asStateFlow()
+
+    // Flips true once Phase 2 (full detail + photo hydration) has published, so background
+    // consumers like Wear sync wait for full phones/emails/photos instead of publishing stubs.
+    private val _hasHydratedContacts = MutableStateFlow(false)
+    val hasHydratedContacts: StateFlow<Boolean> = _hasHydratedContacts.asStateFlow()
 
     val hiddenAccounts: StateFlow<Set<String>> = dataStore.stringSetFlow("hidden_accounts")
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
@@ -439,19 +456,36 @@ class ContactViewModel internal constructor(
 
     private suspend fun refreshContactsFromSystem() {
         val app = getApplication<Application>()
-        // Issue 926: device and SIM are independent sources. Before this,
-        // the two ran sequentially and only the merged list was published,
-        // so a SIM query that never answered (the LineageOS IccProvider
-        // waiting on the radio for EF_ADN) blocked the device contacts
-        // too and _hasLoadedContacts never flipped — both tabs spun
-        // forever. The loader publishes the device list as soon as it
-        // lands and abandons a throwing/hanging SIM source as empty.
-        contactSourceLoader.loadContacts(
-            deviceLoader = { com.vayunmathur.contacts.data.Contact.getAllContacts(app) },
-            simLoader = { SimContactsDataSource.simContactsAsContacts(app) },
-            timeoutMillis = contactSourceTimeoutMillis,
-            publish = { allContactsState.value = it },
-        )
+        // Issue 926: device and SIM are independent sources. On the initial load
+        // (!_hasLoadedContacts.value), run two-phase loading: Phase 1 queries only
+        // RawContacts + StructuredName + PHOTO_THUMBNAIL_URI (no photo BLOBs or
+        // Base64 encoding) and flips _hasLoadedContacts immediately so Route.Loading
+        // resolves right away; Phase 2 then hydrates full details and photos in place.
+        // Subsequent refreshes run full load directly so hydrated rows never regress.
+        if (!_hasLoadedContacts.value) {
+            contactSourceLoader.loadContactsTwoPhase(
+                sources = ContactLoadSources(
+                    fastDevice = { com.vayunmathur.contacts.data.Contact.getAllContactsFast(app) },
+                    fullDevice = { com.vayunmathur.contacts.data.Contact.getAllContacts(app) },
+                    sim = { SimContactsDataSource.simContactsAsContacts(app) },
+                ),
+                timeoutMillis = contactSourceTimeoutMillis,
+                callbacks = ContactLoadCallbacks(
+                    publish = { allContactsState.value = it },
+                    onFastReady = { _hasLoadedContacts.value = true },
+                    onHydrated = { _hasHydratedContacts.value = true },
+                ),
+            )
+        } else {
+            photoUriCache.evictAll()
+            contactSourceLoader.loadContacts(
+                deviceLoader = { com.vayunmathur.contacts.data.Contact.getAllContacts(app) },
+                simLoader = { SimContactsDataSource.simContactsAsContacts(app) },
+                timeoutMillis = contactSourceTimeoutMillis,
+                publish = { allContactsState.value = it },
+            )
+            _hasHydratedContacts.value = true
+        }
         // Loading resolves as soon as the contacts themselves land. The
         // one-time migrations and the account refresh below are ancillary:
         // they query the same providers (and the calendar provider), so a
@@ -572,18 +606,23 @@ class ContactViewModel internal constructor(
         persistContactWithOutcome(contact) == SaveOutcome.SAVED
 
     // ---------------------------------------------------------------------
-    // Base64 photo decode cache.
+    // Contact photo decode caches (Base64 blobs and content:// thumbnail URIs).
     // ---------------------------------------------------------------------
 
-    private val photoCache = LruCache<String, Bitmap>(32)
+    private val photoCache = LruCache<String, Bitmap>(PHOTO_CACHE_SIZE)
+    private val photoUriCache = LruCache<String, Bitmap>(PHOTO_URI_CACHE_SIZE)
 
     /**
-     * Returns the decoded [Bitmap] for the Base64-encoded contact photo, or
-     * `null` if decoding fails. Decodes at most once per unique input string
-     * across the entire app lifetime (subject to LRU eviction).
+     * Returns the decoded [Bitmap] for a Base64-encoded contact photo or a
+     * provider `content://` thumbnail URI, or `null` if decoding fails.
+     * Decodes at most once per unique input (subject to LRU eviction); provider
+     * URIs stream directly into [BitmapFactory.decodeStream] without Base64
+     * encoding or intermediate byte-array copies.
      */
-    @Synchronized
     override fun decodePhoto(base64: String): Bitmap? {
+        if (base64.startsWith(CONTENT_URI_PREFIX)) {
+            return decodePhotoUri(base64)
+        }
         photoCache.get(base64)?.let { return it }
         return try {
             val bytes = Base64.decode(base64)
@@ -592,6 +631,24 @@ class ContactViewModel internal constructor(
             }
         } catch (e: IllegalArgumentException) {
             Log.error("ContactViewModel", "Error decoding contact photo", e)
+            null
+        }
+    }
+
+    private fun decodePhotoUri(uriString: String): Bitmap? {
+        photoUriCache.get(uriString)?.let { return it }
+        return try {
+            getApplication<Application>().contentResolver.openInputStream(uriString.toUri())
+                ?.use { stream -> BitmapFactory.decodeStream(stream) }
+                ?.also { photoUriCache.put(uriString, it) }
+        } catch (e: java.io.IOException) {
+            Log.status("ContactViewModel", "Error reading contact thumbnail URI", e)
+            null
+        } catch (e: SecurityException) {
+            Log.status("ContactViewModel", "Error reading contact thumbnail URI", e)
+            null
+        } catch (e: IllegalArgumentException) {
+            Log.status("ContactViewModel", "Error reading contact thumbnail URI", e)
             null
         }
     }

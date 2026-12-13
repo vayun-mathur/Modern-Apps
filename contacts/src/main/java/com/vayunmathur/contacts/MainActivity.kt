@@ -151,10 +151,10 @@ class MainActivity : MaActivity() {
                     com.vayunmathur.contacts.sync.WearContactsSync.get(applicationContext)
                 }
                 LaunchedEffect(wearSync) { wearSync.start() }
-                val hasLoadedContacts by viewModel.hasLoadedContacts.collectAsStateWithLifecycle()
+                val hasHydratedContacts by viewModel.hasHydratedContacts.collectAsStateWithLifecycle()
                 val allContacts by viewModel.allContactsForExport.collectAsStateWithLifecycle()
-                LaunchedEffect(wearSync, hasLoadedContacts, allContacts) {
-                    if (hasLoadedContacts) wearSync.publish(allContacts)
+                LaunchedEffect(wearSync, hasHydratedContacts, allContacts) {
+                    if (hasHydratedContacts) wearSync.publish(allContacts)
                 }
                 MainContent(viewModel, intent, onFinishPick = { finishPick(it) })
             }

@@ -59,9 +59,13 @@ suspend fun ContactViewModel.initEditDraftAsync(
 ) {
     if (editingInitialized && editingContactId == contactId && editDraftState.value != null) return
     val contact = contactId?.let { id ->
-        getContact(id)
-            ?: allContactsState.value.find { c -> c.id == id }
-            ?: withContext(Dispatchers.IO) { Contact.getContact(getApplication<Application>(), id) }
+        val cached = getContact(id) ?: allContactsState.value.find { c -> c.id == id }
+        if (cached != null && cached.hasFullDetails) {
+            cached
+        } else {
+            withContext(Dispatchers.IO) { Contact.getContact(getApplication<Application>(), id) }
+                ?: cached
+        }
     }
     applyLoadedDraft(contactId, contact, prefill)
 }
@@ -78,10 +82,13 @@ private fun ContactViewModel.applyLoadedDraft(
     editDraftState.value = buildDraft(contact, details, prefill)
 }
 
-private fun ContactViewModel.lookupDraftContact(contactId: Long): Contact? =
-    getContact(contactId)
-        ?: Contact.getContact(getApplication<Application>(), contactId)
+private fun ContactViewModel.lookupDraftContact(contactId: Long): Contact? {
+    val cached = getContact(contactId)
+    if (cached != null && cached.hasFullDetails) return cached
+    return Contact.getContact(getApplication<Application>(), contactId)
+        ?: cached
         ?: allContactsState.value.find { c -> c.id == contactId }
+}
 
 private fun ContactViewModel.buildDraft(
     contact: Contact?,

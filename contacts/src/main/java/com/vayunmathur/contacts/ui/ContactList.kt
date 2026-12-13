@@ -38,8 +38,10 @@ fun ContactList(
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) {
-        viewModel.loadContacts()
-        viewModel.loadAccounts()
+        if (viewModel.hasHydratedContacts.value) {
+            viewModel.loadContacts()
+            viewModel.loadAccounts()
+        }
     }
 
     // External SIM edits fire no provider/subscription trigger (see

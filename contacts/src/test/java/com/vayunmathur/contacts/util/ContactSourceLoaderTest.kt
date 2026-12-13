@@ -1,16 +1,22 @@
 package com.vayunmathur.contacts.util
+import com.vayunmathur.contacts.data.ContactLoadCallbacks
+import com.vayunmathur.contacts.data.ContactLoadSources
 import com.vayunmathur.contacts.data.ContactSourceLoader
 
 import com.vayunmathur.contacts.data.Contact
 import com.vayunmathur.contacts.data.ContactDetails
 import com.vayunmathur.contacts.data.Name
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -214,6 +220,168 @@ class ContactSourceLoaderTest {
                 Thread.sleep(5_000)
                 "never"
             })
+        } finally {
+            loader.close()
+        }
+    }
+
+    @Test
+    fun twoPhasePublishesFastListAndMarksReadyBeforeFullHydrationCompletes() = runBlocking {
+        val loader = ContactSourceLoader()
+        try {
+            val fastDevice = listOf(contact(7, "Aisha").copy(hasFullDetails = false))
+            val fullDevice = listOf(contact(7, "Aisha"))
+            val sim = listOf(contact(-1, "Sim"))
+            val published = java.util.concurrent.CopyOnWriteArrayList<List<Contact>>()
+            val fastReady = AtomicBoolean(false)
+            val hydrated = AtomicBoolean(false)
+            val allowFull = CompletableDeferred<Unit>()
+
+            val job = async {
+                loader.loadContactsTwoPhase(
+                    sources = ContactLoadSources(
+                        fastDevice = { fastDevice },
+                        fullDevice = {
+                            allowFull.await()
+                            fullDevice
+                        },
+                        sim = { sim },
+                    ),
+                    timeoutMillis = 2_000,
+                    callbacks = ContactLoadCallbacks(
+                        publish = { published.add(it) },
+                        onFastReady = { fastReady.set(true) },
+                        onHydrated = { hydrated.set(true) },
+                    ),
+                )
+            }
+
+            withTimeout(5_000) {
+                while (!fastReady.get()) delay(10)
+            }
+            assertTrue(fastReady.get())
+            assertFalse(hydrated.get(), "hydration must not complete before full loader finishes")
+            assertEquals(fastDevice + sim, published.last())
+
+            allowFull.complete(Unit)
+            val result = withTimeout(5_000) { job.await() }
+            assertEquals(fullDevice + sim, result)
+            assertTrue(hydrated.get())
+            assertEquals(fullDevice + sim, published.last())
+        } finally {
+            loader.close()
+        }
+    }
+
+    @Test
+    fun twoPhaseTimeoutOnFullHydrationKeepsFastListAndLatePublishesFull() = runBlocking {
+        val loader = ContactSourceLoader()
+        try {
+            val fastDevice = listOf(contact(7, "Aisha").copy(hasFullDetails = false))
+            val fullDevice = listOf(contact(7, "Aisha"))
+            val sim = listOf(contact(-1, "Sim"))
+            val published = java.util.concurrent.CopyOnWriteArrayList<List<Contact>>()
+            val fastReady = AtomicBoolean(false)
+            val hydrated = AtomicBoolean(false)
+
+            val result = withTimeout(10_000) {
+                loader.loadContactsTwoPhase(
+                    sources = ContactLoadSources(
+                        fastDevice = { fastDevice },
+                        fullDevice = {
+                            Thread.sleep(600)
+                            fullDevice
+                        },
+                        sim = { sim },
+                    ),
+                    timeoutMillis = 100,
+                    callbacks = ContactLoadCallbacks(
+                        publish = { published.add(it) },
+                        onFastReady = { fastReady.set(true) },
+                        onHydrated = { hydrated.set(true) },
+                    ),
+                )
+            }
+
+            assertTrue(fastReady.get())
+            assertFalse(hydrated.get())
+            assertEquals(fastDevice + sim, result)
+            assertEquals(fastDevice + sim, published.last())
+
+            withTimeout(5_000) {
+                while (!hydrated.get()) delay(25)
+            }
+            assertEquals(fullDevice + sim, published.last())
+        } finally {
+            loader.close()
+        }
+    }
+
+    @Test
+    fun twoPhaseThrowingFullHydrationKeepsFastListIntact() = runBlocking {
+        val loader = ContactSourceLoader()
+        try {
+            val fastDevice = listOf(contact(7, "Aisha").copy(hasFullDetails = false))
+            val published = java.util.concurrent.CopyOnWriteArrayList<List<Contact>>()
+            val fastReady = AtomicBoolean(false)
+            val hydrated = AtomicBoolean(false)
+
+            val result = withTimeout(5_000) {
+                loader.loadContactsTwoPhase(
+                    sources = ContactLoadSources(
+                        fastDevice = { fastDevice },
+                        fullDevice = { throw IllegalStateException("full query failed") },
+                        sim = { emptyList() },
+                    ),
+                    timeoutMillis = 1_000,
+                    callbacks = ContactLoadCallbacks(
+                        publish = { published.add(it) },
+                        onFastReady = { fastReady.set(true) },
+                        onHydrated = { hydrated.set(true) },
+                    ),
+                )
+            }
+
+            assertTrue(fastReady.get())
+            assertFalse(hydrated.get())
+            assertEquals(fastDevice, result)
+            assertEquals(fastDevice, published.last())
+        } finally {
+            loader.close()
+        }
+    }
+
+    @Test
+    fun twoPhaseHangingSimMergesLateWithHydratedDeviceList() = runBlocking {
+        val loader = ContactSourceLoader()
+        try {
+            val fastDevice = listOf(contact(7, "Aisha").copy(hasFullDetails = false))
+            val fullDevice = listOf(contact(7, "Aisha"))
+            val sim = listOf(contact(-1, "Sim"))
+            val published = java.util.concurrent.CopyOnWriteArrayList<List<Contact>>()
+
+            val result = withTimeout(10_000) {
+                loader.loadContactsTwoPhase(
+                    sources = ContactLoadSources(
+                        fastDevice = { fastDevice },
+                        fullDevice = { fullDevice },
+                        sim = {
+                            Thread.sleep(600)
+                            sim
+                        },
+                    ),
+                    timeoutMillis = 100,
+                    callbacks = ContactLoadCallbacks(
+                        publish = { published.add(it) },
+                    ),
+                )
+            }
+
+            assertEquals(fullDevice, result)
+            withTimeout(5_000) {
+                while (published.lastOrNull() != fullDevice + sim) delay(25)
+            }
+            assertEquals(fullDevice + sim, published.last())
         } finally {
             loader.close()
         }

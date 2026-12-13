@@ -50,10 +50,10 @@ fun ContactAvatar(
     /** Overridable so a caller can morph it - see the press feedback on a contact row. */
     shape: Shape = CircleShape,
 ) {
-    val photoBase64 = contact.photo?.photo
-    val avatarBitmap by produceState<Bitmap?>(initialValue = null, key1 = photoBase64) {
-        value = if (photoBase64 != null) {
-            withContext(Dispatchers.IO) { decodePhoto?.invoke(photoBase64) }
+    val photoSource = contact.photo?.photo ?: contact.photoThumbnailUri
+    val avatarBitmap by produceState<Bitmap?>(initialValue = null, key1 = photoSource) {
+        value = if (photoSource != null) {
+            withContext(Dispatchers.IO) { decodePhoto?.invoke(photoSource) }
         } else null
     }
     Box(modifier.clip(shape), contentAlignment = Alignment.Center) {

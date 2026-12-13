@@ -104,23 +104,47 @@ private class DetailsAccumulator {
     fun toDetails(): Map<Long, ContactDetails> =
         rawContactIds.associateWith { rawId ->
             ContactDetails(
-                phoneNumbersMap[rawId]?.distinct().orEmpty(),
-                emailsMap[rawId]?.distinct().orEmpty(),
-                addressesMap[rawId]?.distinct().orEmpty(),
-                datesMap[rawId]?.distinct().orEmpty(),
-                photosMap[rawId]?.distinct().orEmpty(),
-                namesMap[rawId]?.distinct().orEmpty(),
-                orgsMap[rawId]?.distinct().orEmpty(),
-                notesMap[rawId]?.distinct().orEmpty(),
-                nicknamesMap[rawId]?.distinct().orEmpty(),
-                groupsMap[rawId]?.distinct().orEmpty(),
-                gendersMap[rawId]?.distinct().orEmpty(),
+                phoneNumbersMap[rawId].distinctOrEmpty(),
+                emailsMap[rawId].distinctOrEmpty(),
+                addressesMap[rawId].distinctOrEmpty(),
+                datesMap[rawId].distinctOrEmpty(),
+                photosMap[rawId].distinctOrEmpty(),
+                namesMap[rawId].distinctOrEmpty(),
+                orgsMap[rawId].distinctOrEmpty(),
+                notesMap[rawId].distinctOrEmpty(),
+                nicknamesMap[rawId].distinctOrEmpty(),
+                groupsMap[rawId].distinctOrEmpty(),
+                gendersMap[rawId].distinctOrEmpty(),
                 // Singleton in practice (one pref row per raw contact); last-wins
                 // on duplicates from aggregated raws, matching gender handling.
-                commPrefsMap[rawId]?.distinct().orEmpty()
+                commPrefsMap[rawId].distinctOrEmpty()
             )
         }
 }
+
+internal fun <T> List<T>?.distinctOrEmpty(): List<T> = when {
+    this == null || isEmpty() -> emptyList()
+    size == 1 -> this
+    else -> distinct()
+}
+
+private val SUPPORTED_DETAIL_MIMETYPES = arrayOf(
+    CDKPhone.CONTENT_ITEM_TYPE,
+    CDKEmail.CONTENT_ITEM_TYPE,
+    CDKStructuredPostal.CONTENT_ITEM_TYPE,
+    CDKEvent.CONTENT_ITEM_TYPE,
+    CDKPhoto.CONTENT_ITEM_TYPE,
+    CDKSName.CONTENT_ITEM_TYPE,
+    CDKOrg.CONTENT_ITEM_TYPE,
+    CDKNote.CONTENT_ITEM_TYPE,
+    CDKNickname.CONTENT_ITEM_TYPE,
+    CDKGroupMembership.CONTENT_ITEM_TYPE,
+    Gender.MIME_TYPE,
+    CommPref.MIME_TYPE,
+)
+
+private val DETAILS_MIMETYPE_SELECTION =
+    "${ContactsContract.Data.MIMETYPE} IN (${SUPPORTED_DETAIL_MIMETYPES.joinToString(",") { "?" }})"
 
 private val DETAILS_PROJECTION = arrayOf(
     ContactsContract.Data.RAW_CONTACT_ID,
@@ -177,11 +201,21 @@ private fun queryDetailsCursor(
     } else {
         ContactsContract.Data.CONTENT_URI
     }
+    val selection = if (id != null) {
+        "${ContactsContract.Data.RAW_CONTACT_ID} = ?"
+    } else {
+        DETAILS_MIMETYPE_SELECTION
+    }
+    val selectionArgs = if (id != null) {
+        arrayOf(id.toString())
+    } else {
+        SUPPORTED_DETAIL_MIMETYPES
+    }
     return contentResolver.query(
         uri,
         DETAILS_PROJECTION,
-        id?.let { "${ContactsContract.Data.RAW_CONTACT_ID} = ?" },
-        id?.let { arrayOf(it.toString()) },
+        selection,
+        selectionArgs,
         null,
     )
 }
@@ -297,7 +331,7 @@ private fun DetailsAccumulator.addPhoto(
     // a full-size stream per row; only fall back when the blob is null.
     val photoBytes = cursor.getBlobOrNull(cols.d15Idx)
         ?: loadPhotoFallback(contentResolver, cursor, cols.contactIdIdx)
-    if (photoBytes == null) return
+    if (photoBytes == null || photoBytes.isEmpty()) return
     try {
         photosMap.getOrPut(rawId) { mutableListOf() }.add(Photo(dataId, Base64.encode(photoBytes)))
     } catch (e: IllegalArgumentException) {

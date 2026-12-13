@@ -15,6 +15,20 @@ import java.util.concurrent.atomic.AtomicLong
 /** Upper bound one contact source may take before it is abandoned as empty. */
 internal const val CONTACT_SOURCE_TIMEOUT_MILLIS = 5_000L
 
+/** Sources for a two-phase contact load: fast list pass, full detail hydration, and SIM. */
+internal data class ContactLoadSources(
+    val fastDevice: suspend () -> List<Contact>,
+    val fullDevice: suspend () -> List<Contact>,
+    val sim: suspend () -> List<Contact>,
+)
+
+/** Callbacks observed as a two-phase contact load progresses. */
+internal data class ContactLoadCallbacks(
+    val publish: (List<Contact>) -> Unit = {},
+    val onFastReady: () -> Unit = {},
+    val onHydrated: () -> Unit = {},
+)
+
 /**
  * Loads every contact source independently so one bad source cannot wedge
  * the whole address book (issue 926).
@@ -185,6 +199,154 @@ internal class ContactSourceLoader(
             )
         }
         return merged
+    }
+
+    private sealed interface SourceOutcome {
+        data class Loaded(val contacts: List<Contact>) : SourceOutcome
+        data object Failed : SourceOutcome
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private fun asyncSourceOutcome(
+        label: String,
+        loader: suspend () -> List<Contact>,
+    ) = scope.async {
+        try {
+            SourceOutcome.Loaded(loader())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.status(TAG, "$label contact source failed; keeping previous contacts", e)
+            SourceOutcome.Failed
+        }
+    }
+
+    /**
+     * Two-phase startup load:
+     * 1. Runs [ContactLoadSources.fastDevice] and [ContactLoadSources.sim] in parallel, publishes
+     *    the fast list, and invokes [ContactLoadCallbacks.onFastReady] so startup UI leaves its
+     *    loading screen before heavy detail/photo hydration begins.
+     * 2. Runs [ContactLoadSources.fullDevice] without re-querying SIM, merges with the latest
+     *    SIM snapshot, publishes the hydrated list, and invokes [ContactLoadCallbacks.onHydrated].
+     *
+     * A throwing or timed-out full hydration keeps the Phase-1 fast list intact instead of
+     * blanking it; late completions from slow sources still publish unless superseded.
+     */
+    suspend fun loadContactsTwoPhase(
+        sources: ContactLoadSources,
+        timeoutMillis: Long = CONTACT_SOURCE_TIMEOUT_MILLIS,
+        callbacks: ContactLoadCallbacks = ContactLoadCallbacks(),
+    ): List<Contact> {
+        val fastDeferred = asyncContactSource("Device-fast", sources.fastDevice)
+        val simDeferred = asyncContactSource("SIM", sources.sim)
+        val generation = latestLoadGeneration.incrementAndGet()
+        val state = TwoPhaseState(generation, callbacks)
+
+        val (fastDevice, fastTimedOut) =
+            awaitSourceWithTimeout("Device-fast", fastDeferred, timeoutMillis)
+        state.updateFastDevice(fastDevice)
+
+        val (sim, simTimedOut) = awaitSourceWithTimeout("SIM", simDeferred, timeoutMillis)
+        state.updateSim(sim)
+
+        if (latestLoadGeneration.get() == generation) callbacks.onFastReady()
+        if (simTimedOut) launchLateSim(simDeferred, state)
+        if (fastTimedOut) launchLateFastDevice(fastDeferred, state)
+
+        val fullDeferred = asyncSourceOutcome("Device-full", sources.fullDevice)
+        val fullOutcome = withTimeoutOrNull(timeoutMillis) { fullDeferred.await() }
+        when (fullOutcome) {
+            is SourceOutcome.Loaded -> state.updateFullDevice(fullOutcome.contacts)
+            SourceOutcome.Failed -> Unit
+            null -> {
+                Log.status(TAG, "Device-full contact source timed out after ${timeoutMillis}ms")
+                launchLateFullDevice(fullDeferred, state)
+            }
+        }
+        return state.snapshot()
+    }
+
+    private inner class TwoPhaseState(
+        private val generation: Long,
+        private val callbacks: ContactLoadCallbacks,
+    ) {
+        private val lock = Any()
+        private var latestDevice: List<Contact> = emptyList()
+        private var deviceHydrated: Boolean = false
+        private var latestSim: List<Contact> = emptyList()
+
+        fun snapshot(): List<Contact> = synchronized(lock) { latestDevice + latestSim }
+
+        fun updateFastDevice(device: List<Contact>) {
+            val snap = synchronized(lock) {
+                if (deviceHydrated) return
+                latestDevice = device
+                latestDevice + latestSim
+            }
+            if (latestLoadGeneration.get() == generation) callbacks.publish(snap)
+        }
+
+        fun updateSim(sim: List<Contact>) {
+            val snap = synchronized(lock) {
+                latestSim = sim
+                latestDevice + latestSim
+            }
+            if (latestLoadGeneration.get() == generation) callbacks.publish(snap)
+        }
+
+        fun updateFullDevice(device: List<Contact>) {
+            val snap = synchronized(lock) {
+                latestDevice = device
+                deviceHydrated = true
+                latestDevice + latestSim
+            }
+            if (latestLoadGeneration.get() == generation) {
+                callbacks.publish(snap)
+                callbacks.onHydrated()
+            }
+        }
+    }
+
+    private fun launchLateSim(
+        deferred: kotlinx.coroutines.Deferred<List<Contact>>,
+        state: TwoPhaseState,
+    ) {
+        scope.launch {
+            try {
+                state.updateSim(deferred.await())
+            } catch (_: CancellationException) {
+                // Loader closed (ViewModel cleared) before SIM landed.
+            }
+        }
+    }
+
+    private fun launchLateFastDevice(
+        deferred: kotlinx.coroutines.Deferred<List<Contact>>,
+        state: TwoPhaseState,
+    ) {
+        scope.launch {
+            try {
+                state.updateFastDevice(deferred.await())
+            } catch (_: CancellationException) {
+                // Loader closed (ViewModel cleared) before fast device landed.
+            }
+        }
+    }
+
+    private fun launchLateFullDevice(
+        deferred: kotlinx.coroutines.Deferred<SourceOutcome>,
+        state: TwoPhaseState,
+    ) {
+        scope.launch {
+            try {
+                val late = deferred.await()
+                if (late is SourceOutcome.Loaded) {
+                    state.updateFullDevice(late.contacts)
+                }
+            } catch (_: CancellationException) {
+                // Loader closed (ViewModel cleared) before full hydration landed.
+            }
+        }
     }
 
     private companion object {

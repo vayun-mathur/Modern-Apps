@@ -4,7 +4,6 @@ import android.content.ContentUris
 import android.content.Context
 import android.provider.ContactsContract
 import com.vayunmathur.library.log.Log
-import androidx.core.database.getStringOrNull
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.format
@@ -326,7 +325,18 @@ data class Contact(
     val isFavorite: Boolean,
     val details: ContactDetails,
     /** `null` rings with the system default; [RINGTONE_SILENT] suppresses the ringtone. */
-    val customRingtone: String? = null
+    val customRingtone: String? = null,
+    /**
+     * Lightweight provider thumbnail URI (`ContactsContract.Data.PHOTO_THUMBNAIL_URI`),
+     * populated on the fast list pass so visible rows can decode thumbnails lazily without
+     * Base64-encoding every contact's photo BLOB upfront.
+     */
+    val photoThumbnailUri: String? = null,
+    /**
+     * `false` while the contact carries only the fast list projection (names, account,
+     * favourite, thumbnail URI) before background hydration populates full details and photos.
+     */
+    val hasFullDetails: Boolean = true,
 ) {
     val name: Name
         get() = details.names.firstOrNull() ?: Name(0, "", "", "", "", "")
@@ -626,73 +636,8 @@ data class Contact(
             return d
         }
 
-        private data class RawContactInfo(
-            val id: Long,
-            val displayName: String?,
-            val isFavorite: Boolean,
-            val accountName: String?,
-            val accountType: String?,
-            val customRingtone: String?
-        )
-
-        /**
-         * The provider spells "do not ring" as an empty CUSTOM_RINGTONE and "system default"
-         * as NULL, so translate between that and the shared [RINGTONE_SILENT] sentinel.
-         */
-        private fun ringtoneFromProvider(stored: String?): String? =
-            if (stored != null && stored.isEmpty()) RINGTONE_SILENT else stored
-
         private fun ringtoneToProvider(value: String?): String? =
             if (value == RINGTONE_SILENT) "" else value
-
-        private fun queryRawContacts(
-            contentResolver: android.content.ContentResolver,
-            contactId: Long?,
-            projection: Array<String>,
-            rawContacts: MutableList<RawContactInfo>,
-        ) {
-            contentResolver.query(
-                ContactsContract.RawContacts.CONTENT_URI,
-                projection,
-                buildString {
-                    append("${ContactsContract.RawContacts.DELETED} = 0")
-                    if (contactId != null) {
-                        append(" AND ${ContactsContract.RawContacts._ID} = ?")
-                    }
-                },
-                contactId?.let { arrayOf(it.toString()) },
-                null,
-            )?.use { cursor ->
-                collectRawContacts(cursor, rawContacts)
-            }
-        }
-
-        private fun collectRawContacts(
-            cursor: android.database.Cursor,
-            rawContacts: MutableList<RawContactInfo>,
-        ) {
-            val idIdx = cursor.getColumnIndexOrThrow(ContactsContract.RawContacts._ID)
-            val nameIdx =
-                cursor.getColumnIndexOrThrow(ContactsContract.RawContacts.DISPLAY_NAME_PRIMARY)
-            val starredIdx = cursor.getColumnIndexOrThrow(ContactsContract.RawContacts.STARRED)
-            val accountNameIdx =
-                cursor.getColumnIndexOrThrow(ContactsContract.RawContacts.ACCOUNT_NAME)
-            val accountTypeIdx =
-                cursor.getColumnIndexOrThrow(ContactsContract.RawContacts.ACCOUNT_TYPE)
-            val ringtoneIdx =
-                cursor.getColumnIndexOrThrow(ContactsContract.RawContacts.CUSTOM_RINGTONE)
-
-            while (cursor.moveToNext()) {
-                rawContacts += RawContactInfo(
-                    id = cursor.getLong(idIdx),
-                    displayName = cursor.getStringOrNull(nameIdx),
-                    isFavorite = cursor.getInt(starredIdx) == 1,
-                    accountName = cursor.getStringOrNull(accountNameIdx),
-                    accountType = cursor.getStringOrNull(accountTypeIdx),
-                    customRingtone = ringtoneFromProvider(cursor.getStringOrNull(ringtoneIdx))
-                )
-            }
-        }
 
         private fun getContacts(context: Context, contactId: Long?): List<Contact> =
             getContacts(context, contactId, SystemDefaultAccountSource(context).providerSimAccounts())
@@ -700,33 +645,7 @@ data class Contact(
         internal fun getContacts(
             context: Context, contactId: Long?, providerSimAccounts: List<ProviderAccount>,
         ): List<Contact> {
-            val contentResolver = context.contentResolver
-            val projection = arrayOf(
-                ContactsContract.RawContacts._ID,
-                ContactsContract.RawContacts.DISPLAY_NAME_PRIMARY,
-                ContactsContract.RawContacts.STARRED,
-                ContactsContract.RawContacts.ACCOUNT_NAME,
-                ContactsContract.RawContacts.ACCOUNT_TYPE,
-                ContactsContract.RawContacts.CUSTOM_RINGTONE,
-            )
-
-            val rawContacts = mutableListOf<RawContactInfo>()
-            try {
-                // DELETED = 0 matters even though delete() hard-deletes: an account with a real
-                // sync adapter legitimately leaves a tombstone until that adapter runs, and a
-                // tombstoned row still carries DISPLAY_NAME_PRIMARY while its Data rows are
-                // already gone. Without this filter processDetails() rebuilds a name-only
-                // contact from that column, so the contact appears to survive deletion and any
-                // edit to it silently fails to persist.
-                queryRawContacts(contentResolver, contactId, projection, rawContacts)
-            } catch (e: android.database.SQLException) {
-                Log.error("Contact", "Error querying contacts", e)
-            } catch (e: IllegalArgumentException) {
-                Log.error("Contact", "Error querying contacts", e)
-            } catch (e: SecurityException) {
-                Log.error("Contact", "Error querying contacts", e)
-            }
-
+            val rawContacts = loadRawContacts(context, contactId)
             if (rawContacts.isEmpty()) return emptyList()
 
             val allDetails = getDetailsInternal(context, contactId)
@@ -747,6 +666,34 @@ data class Contact(
                     raw.isFavorite,
                     details,
                     raw.customRingtone
+                )
+            })
+        }
+
+        /**
+         * Fast list-only pass for startup: queries `RawContacts` plus `StructuredName` rows
+         * and `PHOTO_THUMBNAIL_URI` only, skipping photo BLOB reads / Base64 encoding and all
+         * other detail mimetypes so the list can render before full hydration completes.
+         */
+        fun getAllContactsFast(context: Context): List<Contact> {
+            val rawContacts = loadRawContacts(context, null)
+            if (rawContacts.isEmpty()) return emptyList()
+
+            val summaries = getListRowSummariesInternal(context)
+            return filterOutMessengerContacts(rawContacts.mapNotNull { raw ->
+                val summary = summaries[raw.id]
+                val seed = ContactDetails.empty().copy(names = summary?.names.orEmpty())
+                val details = processDetails(seed, raw.displayName)
+                    ?: return@mapNotNull null
+                Contact(
+                    id = raw.id,
+                    accountType = raw.accountType,
+                    accountName = raw.accountName,
+                    isFavorite = raw.isFavorite,
+                    details = details,
+                    customRingtone = raw.customRingtone,
+                    photoThumbnailUri = summary?.photoThumbnailUri,
+                    hasFullDetails = false,
                 )
             })
         }
