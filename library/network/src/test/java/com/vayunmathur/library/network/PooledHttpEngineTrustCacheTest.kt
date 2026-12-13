@@ -2,12 +2,12 @@ package com.vayunmathur.library.network
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertTrue
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 
 /**
  * Regression: the no-redirect pooled client must rebuild when trust changes.
@@ -18,7 +18,6 @@ import org.robolectric.RobolectricTestRunner
  */
 @RunWith(RobolectricTestRunner::class)
 class PooledHttpEngineTrustCacheTest {
-
     private val context = ApplicationProvider.getApplicationContext<Context>()
 
     @BeforeTest

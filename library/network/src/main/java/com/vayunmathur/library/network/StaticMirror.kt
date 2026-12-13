@@ -1,10 +1,10 @@
 package com.vayunmathur.library.network
 
-import java.time.ZonedDateTime
-import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.serializer
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
 
 /**
  * Static copies of user-independent server answers on Cloudflare R2.
@@ -22,11 +22,36 @@ object StaticMirror {
     /** Public origin of the static bucket. */
     const val BASE = "https://static.maproj.org"
 
+    /** Result of a conditional static fetch via [getStaticIfChanged]. */
+    sealed interface ConditionalResult {
+        /** The server answered `304 Not Modified`; the caller's cached copy is still current. */
+        data class NotModified(
+            val etag: String? = null,
+            val lastModified: String? = null,
+        ) : ConditionalResult
+
+        /** A usable `2xx` static response (within `maxAgeMs` when specified). */
+        data class Modified(
+            val response: RawResponse,
+        ) : ConditionalResult
+
+        /** Static copy was unreachable, non-2xx/non-304, or older than `maxAgeMs`. */
+        data object Unavailable : ConditionalResult
+    }
+
     /** Test seam: when set, serves every request instead of [NetworkClient]. */
     internal var transport: (suspend (url: String) -> RawResponse)? = null
 
-    private suspend fun fetch(url: String): RawResponse =
-        transport?.invoke(url) ?: NetworkClient.execute(url)
+    /** Test seam for conditional requests: receives the outgoing request headers. */
+    internal var headerTransport: (suspend (url: String, headers: Map<String, String>) -> RawResponse)? = null
+
+    private suspend fun fetch(
+        url: String,
+        headers: Map<String, String> = emptyMap(),
+    ): RawResponse =
+        headerTransport?.invoke(url, headers)
+            ?: transport?.invoke(url)
+            ?: NetworkClient.execute(url, headers = headers)
 
     /**
      * The static object at [staticUrl] when it is usable ([accept]), else null —
@@ -38,14 +63,57 @@ object StaticMirror {
         maxAgeMs: Long? = null,
         nowMs: Long = System.currentTimeMillis(),
     ): RawResponse? {
-        val resp = try {
-            fetch(staticUrl)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            return null
-        }
+        val resp =
+            try {
+                fetch(staticUrl)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                return null
+            }
         return resp.takeIf { accept(it, maxAgeMs, nowMs) }
+    }
+
+    /**
+     * Conditional GET for [staticUrl]: sends `If-None-Match` when [ifNoneMatch] is non-blank and
+     * `If-Modified-Since` when [ifModifiedSince] is non-blank.
+     *
+     * Returns [ConditionalResult.NotModified] on `304` (unless [maxAgeMs] is given and the
+     * response carries a stale `Last-Modified`), [ConditionalResult.Modified] when the response
+     * is usable per [accept], or [ConditionalResult.Unavailable] otherwise.
+     */
+    suspend fun getStaticIfChanged(
+        staticUrl: String,
+        ifNoneMatch: String? = null,
+        ifModifiedSince: String? = null,
+        maxAgeMs: Long? = null,
+        nowMs: Long = System.currentTimeMillis(),
+    ): ConditionalResult {
+        val headers =
+            buildMap {
+                if (!ifNoneMatch.isNullOrBlank()) put("If-None-Match", ifNoneMatch)
+                if (!ifModifiedSince.isNullOrBlank()) put("If-Modified-Since", ifModifiedSince)
+            }
+        val resp =
+            try {
+                fetch(staticUrl, headers)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                return ConditionalResult.Unavailable
+            }
+        if (resp.isNotModified) {
+            val modifiedMs = resp.lastModified?.let(::parseHttpDate)
+            if (maxAgeMs != null && modifiedMs != null && nowMs - modifiedMs > maxAgeMs) {
+                return ConditionalResult.Unavailable
+            }
+            return ConditionalResult.NotModified(etag = resp.etag, lastModified = resp.lastModified)
+        }
+        return if (accept(resp, maxAgeMs, nowMs)) {
+            ConditionalResult.Modified(resp)
+        } else {
+            ConditionalResult.Unavailable
+        }
     }
 
     /**
@@ -84,11 +152,18 @@ object StaticMirror {
     }
 
     /** Reified [getJson]. */
-    suspend inline fun <reified T> getJson(staticUrl: String, fallbackUrl: String, maxAgeMs: Long? = null): T =
-        getJson(staticUrl, fallbackUrl, serializer<T>(), maxAgeMs)
+    suspend inline fun <reified T> getJson(
+        staticUrl: String,
+        fallbackUrl: String,
+        maxAgeMs: Long? = null,
+    ): T = getJson(staticUrl, fallbackUrl, serializer<T>(), maxAgeMs)
 
     /** Whether a static response is usable: 2xx and, with [maxAgeMs], fresh enough. */
-    fun accept(resp: RawResponse, maxAgeMs: Long?, nowMs: Long): Boolean {
+    fun accept(
+        resp: RawResponse,
+        maxAgeMs: Long?,
+        nowMs: Long,
+    ): Boolean {
         if (!resp.isSuccess) return false
         if (maxAgeMs == null) return true
         val modified = resp.header("Last-Modified")?.let(::parseHttpDate) ?: return false
@@ -96,9 +171,10 @@ object StaticMirror {
     }
 
     /** RFC 1123 HTTP date (`Fri, 13 Nov 2026 22:01:58 GMT`) to epoch millis, or null. */
-    fun parseHttpDate(value: String): Long? = runCatching {
-        ZonedDateTime.parse(value.trim(), DateTimeFormatter.RFC_1123_DATE_TIME).toInstant().toEpochMilli()
-    }.getOrNull()
+    fun parseHttpDate(value: String): Long? =
+        runCatching {
+            ZonedDateTime.parse(value.trim(), DateTimeFormatter.RFC_1123_DATE_TIME).toInstant().toEpochMilli()
+        }.getOrNull()
 
     private const val ERROR_PREFIX_CHARS = 200
 }

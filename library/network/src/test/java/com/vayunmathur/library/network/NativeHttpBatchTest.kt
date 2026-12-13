@@ -18,7 +18,6 @@ import kotlin.test.assertTrue
  * actual connection reuse is verified on device through the per-batch timing logs.
  */
 class NativeHttpBatchTest {
-
     private lateinit var server: HttpServer
     private var baseUrl = ""
 
@@ -39,32 +38,42 @@ class NativeHttpBatchTest {
     }
 
     /** A server that answers every Range GET with the requested slice of [body]. */
-    private fun serveRanges(body: ByteArray, path: String = "/archive") {
+    private fun serveRanges(
+        body: ByteArray,
+        path: String = "/archive",
+    ) {
         server.createContext(path) { exchange ->
             val range = exchange.requestHeaders.getFirst("Range")
-            val (start, end) = range
-                ?.removePrefix("bytes=")
-                ?.split("-", limit = 2)
-                ?.map { it.toLongOrNull() }
-                .let { (it?.getOrNull(0) ?: 0L) to (it?.getOrNull(1) ?: (body.size - 1).toLong()) }
-            val slice = body.copyOfRange(
-                start.coerceIn(0, body.size.toLong()).toInt(),
-                (end + 1).coerceIn(0, body.size.toLong()).toInt(),
-            )
+            val (start, end) =
+                range
+                    ?.removePrefix("bytes=")
+                    ?.split("-", limit = 2)
+                    ?.map { it.toLongOrNull() }
+                    .let { (it?.getOrNull(0) ?: 0L) to (it?.getOrNull(1) ?: (body.size - 1).toLong()) }
+            val slice =
+                body.copyOfRange(
+                    start.coerceIn(0, body.size.toLong()).toInt(),
+                    (end + 1).coerceIn(0, body.size.toLong()).toInt(),
+                )
             exchange.responseHeaders.add("Content-Range", "bytes $start-$end/${body.size}")
             exchange.sendResponseHeaders(206, slice.size.toLong())
             exchange.responseBody.use { it.write(slice) }
         }
     }
 
-    private fun decodeBatch(packed: ByteArray, count: Int): List<ByteArray> {
+    private fun decodeBatch(
+        packed: ByteArray,
+        count: Int,
+    ): List<ByteArray> {
         // Mirror of packBatch framing: u32 count, then (u32 len, frame) per reply.
         var pos = 0
+
         fun u32(): Int {
-            val v = ((packed[pos].toInt() and 0xFF) shl 24) or
-                ((packed[pos + 1].toInt() and 0xFF) shl 16) or
-                ((packed[pos + 2].toInt() and 0xFF) shl 8) or
-                (packed[pos + 3].toInt() and 0xFF)
+            val v =
+                ((packed[pos].toInt() and 0xFF) shl 24) or
+                    ((packed[pos + 1].toInt() and 0xFF) shl 16) or
+                    ((packed[pos + 2].toInt() and 0xFF) shl 8) or
+                    (packed[pos + 3].toInt() and 0xFF)
             pos += 4
             return v
         }
@@ -75,21 +84,24 @@ class NativeHttpBatchTest {
         }
     }
 
-    private fun replyStatus(frame: ByteArray): Int =
-        ((frame[0].toInt() and 0xFF) shl 8) or (frame[1].toInt() and 0xFF)
+    private fun replyStatus(frame: ByteArray): Int = ((frame[0].toInt() and 0xFF) shl 8) or (frame[1].toInt() and 0xFF)
 
     private fun replyBody(frame: ByteArray): ByteArray {
         var pos = 2
+
         fun u32(): Int {
-            val v = ((frame[pos].toInt() and 0xFF) shl 24) or
-                ((frame[pos + 1].toInt() and 0xFF) shl 16) or
-                ((frame[pos + 2].toInt() and 0xFF) shl 8) or
-                (frame[pos + 3].toInt() and 0xFF)
+            val v =
+                ((frame[pos].toInt() and 0xFF) shl 24) or
+                    ((frame[pos + 1].toInt() and 0xFF) shl 16) or
+                    ((frame[pos + 2].toInt() and 0xFF) shl 8) or
+                    (frame[pos + 3].toInt() and 0xFF)
             pos += 4
             return v
         }
-        val urlLen = u32(); pos += urlLen
-        val hdrLen = u32(); pos += hdrLen
+        val urlLen = u32()
+        pos += urlLen
+        val hdrLen = u32()
+        pos += hdrLen
         val bodyLen = u32()
         return frame.copyOfRange(pos, pos + bodyLen)
     }
@@ -135,12 +147,18 @@ class NativeHttpBatchTest {
         // Own server: the shared fixture's default executor serialises handlers,
         // which would mask the client's concurrency this test measures.
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
-        server.executor = java.util.concurrent.Executors.newFixedThreadPool(16)
+        server.executor =
+            java.util.concurrent.Executors
+                .newFixedThreadPool(16)
         val baseUrl = "http://127.0.0.1:${server.address.port}"
         val body = ByteArray(8192) { (it % 251).toByte() }
         val ports = java.util.Collections.synchronizedSet(mutableSetOf<Int>())
-        val concurrent = java.util.concurrent.atomic.AtomicInteger(0)
-        val maxConcurrent = java.util.concurrent.atomic.AtomicInteger(0)
+        val concurrent =
+            java.util.concurrent.atomic
+                .AtomicInteger(0)
+        val maxConcurrent =
+            java.util.concurrent.atomic
+                .AtomicInteger(0)
         server.createContext("/archive") { exchange ->
             val now = concurrent.incrementAndGet()
             maxConcurrent.updateAndGet { maxOf(it, now) }
@@ -151,11 +169,12 @@ class NativeHttpBatchTest {
             concurrent.decrementAndGet()
             ports.add(exchange.remoteAddress.port)
             val range = exchange.requestHeaders.getFirst("Range")
-            val (start, end) = range
-                ?.removePrefix("bytes=")
-                ?.split("-", limit = 2)
-                ?.map { it.toLongOrNull() }
-                .let { (it?.getOrNull(0) ?: 0L) to (it?.getOrNull(1) ?: (body.size - 1).toLong()) }
+            val (start, end) =
+                range
+                    ?.removePrefix("bytes=")
+                    ?.split("-", limit = 2)
+                    ?.map { it.toLongOrNull() }
+                    .let { (it?.getOrNull(0) ?: 0L) to (it?.getOrNull(1) ?: (body.size - 1).toLong()) }
             val slice = body.copyOfRange(start.toInt(), (end + 1).toInt())
             exchange.responseHeaders.add("Content-Range", "bytes $start-$end/${body.size}")
             exchange.sendResponseHeaders(206, slice.size.toLong())
@@ -163,21 +182,21 @@ class NativeHttpBatchTest {
         }
         server.start()
         try {
-        val ranges = Array(12) { "bytes=${it * 128}-${it * 128 + 127}" }
-        val started = System.nanoTime()
-        val packed = NativeHttpBridge.requestBatch("$baseUrl/archive", ranges)
-        val elapsedMs = (System.nanoTime() - started) / 1_000_000
-        assertEquals(12, decodeBatch(packed, 12).size)
-        assertTrue(maxConcurrent.get() >= 6, "wave overlapped only ${maxConcurrent.get()} requests")
-        assertTrue(elapsedMs < 900, "wave took ${elapsedMs}ms; serial would be ~1800ms")
-        val firstWavePorts = ports.toSet()
-        ports.clear()
-        NativeHttpBridge.requestBatch("$baseUrl/archive", ranges)
-        val reused = ports.count { it in firstWavePorts }
-        assertTrue(
-            reused >= 6,
-            "second wave reused $reused/12 pooled connections (ports $ports vs $firstWavePorts)",
-        )
+            val ranges = Array(12) { "bytes=${it * 128}-${it * 128 + 127}" }
+            val started = System.nanoTime()
+            val packed = NativeHttpBridge.requestBatch("$baseUrl/archive", ranges)
+            val elapsedMs = (System.nanoTime() - started) / 1_000_000
+            assertEquals(12, decodeBatch(packed, 12).size)
+            assertTrue(maxConcurrent.get() >= 6, "wave overlapped only ${maxConcurrent.get()} requests")
+            assertTrue(elapsedMs < 900, "wave took ${elapsedMs}ms; serial would be ~1800ms")
+            val firstWavePorts = ports.toSet()
+            ports.clear()
+            NativeHttpBridge.requestBatch("$baseUrl/archive", ranges)
+            val reused = ports.count { it in firstWavePorts }
+            assertTrue(
+                reused >= 6,
+                "second wave reused $reused/12 pooled connections (ports $ports vs $firstWavePorts)",
+            )
         } finally {
             server.stop(0)
         }

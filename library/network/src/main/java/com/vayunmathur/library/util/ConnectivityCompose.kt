@@ -5,14 +5,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -41,7 +41,10 @@ import com.vayunmathur.library.network.R
 @Composable
 fun rememberIsOnline(): State<Boolean> {
     val context = LocalContext.current
-    remember(context) { ConnectivityMonitor.start(context); true }
+    remember(context) {
+        ConnectivityMonitor.start(context)
+        true
+    }
     return ConnectivityMonitor.isOnline.collectAsState()
 }
 
@@ -56,13 +59,17 @@ fun rememberIsOnline(): State<Boolean> {
  * `:library:ui` `Icons.kt`; this one glyph is the documented exception.
  */
 @Composable
-fun OfflineBanner(online: Boolean, modifier: Modifier = Modifier) {
+fun OfflineBanner(
+    online: Boolean,
+    modifier: Modifier = Modifier,
+) {
     if (online) return
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.errorContainer)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.errorContainer)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -127,12 +134,13 @@ private fun OfflineWarningGlyph(
     Canvas(modifier = modifier.size(20.dp)) {
         val w = size.width
         val h = size.height
-        val triangle = Path().apply {
-            moveTo(w / 2f, h * 0.08f)
-            lineTo(w * 0.94f, h * 0.88f)
-            lineTo(w * 0.06f, h * 0.88f)
-            close()
-        }
+        val triangle =
+            Path().apply {
+                moveTo(w / 2f, h * 0.08f)
+                lineTo(w * 0.94f, h * 0.88f)
+                lineTo(w * 0.06f, h * 0.88f)
+                close()
+            }
         drawPath(triangle, tint)
         val barTop = h * 0.34f
         val barBottom = h * 0.62f

@@ -25,41 +25,47 @@ object ConnectivityMonitor {
 
     @Volatile private var started = false
 
-    private val callback = object : ConnectivityManager.NetworkCallback() {
-        // Track which networks are currently validated; online iff any is.
-        private val validated = mutableSetOf<Network>()
+    private val callback =
+        object : ConnectivityManager.NetworkCallback() {
+            // Track which networks are currently validated; online iff any is.
+            private val validated = mutableSetOf<Network>()
 
-        override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
-            val ok = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) &&
-                caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-            synchronized(validated) {
-                if (ok) validated.add(network) else validated.remove(network)
-                _isOnline.value = validated.isNotEmpty()
+            override fun onCapabilitiesChanged(
+                network: Network,
+                caps: NetworkCapabilities,
+            ) {
+                val ok =
+                    caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) &&
+                        caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                synchronized(validated) {
+                    if (ok) validated.add(network) else validated.remove(network)
+                    _isOnline.value = validated.isNotEmpty()
+                }
+            }
+
+            override fun onLost(network: Network) {
+                synchronized(validated) {
+                    validated.remove(network)
+                    _isOnline.value = validated.isNotEmpty()
+                }
+            }
+
+            override fun onUnavailable() {
+                synchronized(validated) {
+                    validated.clear()
+                    _isOnline.value = false
+                }
             }
         }
-
-        override fun onLost(network: Network) {
-            synchronized(validated) {
-                validated.remove(network)
-                _isOnline.value = validated.isNotEmpty()
-            }
-        }
-
-        override fun onUnavailable() {
-            synchronized(validated) {
-                validated.clear()
-                _isOnline.value = false
-            }
-        }
-    }
 
     /** Idempotent. Safe to call from any app entry point (Activity/Application onCreate). */
     fun start(context: Context) {
         if (started) return
         synchronized(this) {
             if (started) return
-            val cm = context.applicationContext
-                .getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
+            val cm =
+                context.applicationContext
+                    .getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
             // Seed from the current default network so first reads aren't spuriously offline.
             _isOnline.value = currentlyValidated(cm)
             if (runCatching { cm.registerDefaultNetworkCallback(callback) }.isSuccess) {

@@ -71,18 +71,20 @@ object BundledTrust {
             return null
         }
 
-        val tmf = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm()).apply {
-            init(ks)
-        }
+        val tmf =
+            TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm()).apply {
+                init(ks)
+            }
         val trustManager = tmf.trustManagers.firstOrNull { it is X509TrustManager } as? X509TrustManager
         if (trustManager == null) {
             Log.error(TAG, "No X509TrustManager found for bundle $bundle")
             return null
         }
 
-        val sslContext = SSLContext.getInstance("TLS").apply {
-            init(null, tmf.trustManagers, null)
-        }
+        val sslContext =
+            SSLContext.getInstance("TLS").apply {
+                init(null, tmf.trustManagers, null)
+            }
 
         val pair = sslContext.socketFactory to trustManager
         cache = cache + (bundle to pair)
@@ -90,16 +92,22 @@ object BundledTrust {
         return pair
     }
 
-    private fun seedSystemIssuers(ks: KeyStore, bundle: TrustBundle): Int {
+    private fun seedSystemIssuers(
+        ks: KeyStore,
+        bundle: TrustBundle,
+    ): Int {
         if (!bundle.includeSystemIssuers()) return 0
         // Seed from the platform store so every public-CA host keeps
         // validating; the bundled assets below only ADD ecosystem roots.
-        val systemTmf = TrustManagerFactory.getInstance(
-            TrustManagerFactory.getDefaultAlgorithm(),
-        ).apply { init(null as KeyStore?) }
-        val systemIssuers = systemTmf.trustManagers
-            .filterIsInstance<X509TrustManager>()
-            .flatMap { it.acceptedIssuers.toList() }
+        val systemTmf =
+            TrustManagerFactory
+                .getInstance(
+                    TrustManagerFactory.getDefaultAlgorithm(),
+                ).apply { init(null as KeyStore?) }
+        val systemIssuers =
+            systemTmf.trustManagers
+                .filterIsInstance<X509TrustManager>()
+                .flatMap { it.acceptedIssuers.toList() }
         systemIssuers.forEachIndexed { idx, cert ->
             ks.setCertificateEntry("system-$idx", cert)
         }

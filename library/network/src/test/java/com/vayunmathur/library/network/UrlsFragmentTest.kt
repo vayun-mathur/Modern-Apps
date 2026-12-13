@@ -11,7 +11,6 @@ import kotlin.test.assertEquals
  * part of the URL only.
  */
 class UrlsFragmentTest {
-
     @Test
     fun appendQueryInsertsBeforeFragment() {
         assertEquals(

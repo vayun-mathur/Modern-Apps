@@ -16,18 +16,25 @@ import kotlin.test.assertTrue
  * that still have to return a whole body. Content-Length is a hint here, never a promise.
  */
 class HttpUrlEngineBodyTest {
-
     private val segment = 64 * 1024
 
     private fun bytes(size: Int): ByteArray = ByteArray(size) { (it % 251).toByte() }
 
     /** Hands out at most [chunk] bytes per read, the way a socket does. */
-    private fun trickle(data: ByteArray, chunk: Int): InputStream =
+    private fun trickle(
+        data: ByteArray,
+        chunk: Int,
+    ): InputStream =
         object : InputStream() {
             private val src = ByteArrayInputStream(data)
+
             override fun read(): Int = src.read()
-            override fun read(b: ByteArray, off: Int, len: Int): Int =
-                src.read(b, off, minOf(len, chunk))
+
+            override fun read(
+                b: ByteArray,
+                off: Int,
+                len: Int,
+            ): Int = src.read(b, off, minOf(len, chunk))
         }
 
     private fun gzip(data: ByteArray): ByteArray {
@@ -107,23 +114,31 @@ class HttpUrlEngineBodyTest {
 
     @Test
     fun read_failure_reports_how_far_it_got() {
-        val failing = object : InputStream() {
-            private var served = 0
-            override fun read(): Int {
-                val one = ByteArray(1)
-                return if (read(one, 0, 1) < 0) -1 else one[0].toInt() and 0xFF
+        val failing =
+            object : InputStream() {
+                private var served = 0
+
+                override fun read(): Int {
+                    val one = ByteArray(1)
+                    return if (read(one, 0, 1) < 0) -1 else one[0].toInt() and 0xFF
+                }
+
+                override fun read(
+                    b: ByteArray,
+                    off: Int,
+                    len: Int,
+                ): Int {
+                    if (served >= 300) throw IOException("boom")
+                    val n = minOf(len, 300 - served)
+                    b.fill(1, off, off + n)
+                    served += n
+                    return n
+                }
             }
-            override fun read(b: ByteArray, off: Int, len: Int): Int {
-                if (served >= 300) throw IOException("boom")
-                val n = minOf(len, 300 - served)
-                b.fill(1, off, off + n)
-                served += n
-                return n
+        val e =
+            assertFailsWith<HttpUrlEngine.BodyReadException> {
+                HttpUrlEngine.drainFully(failing, null, true)
             }
-        }
-        val e = assertFailsWith<HttpUrlEngine.BodyReadException> {
-            HttpUrlEngine.drainFully(failing, null, true)
-        }
         assertEquals(300L, e.bytesRead)
     }
 
@@ -137,9 +152,10 @@ class HttpUrlEngineBodyTest {
     @Test
     fun capped_read_fails_fast_once_past_the_cap() {
         val data = bytes(10_000)
-        val e = assertFailsWith<HttpUrlEngine.BodyTooLargeException> {
-            HttpUrlEngine.drainFully(trickle(data, 512), data.size.toLong(), true, maxBytes = 1024)
-        }
+        val e =
+            assertFailsWith<HttpUrlEngine.BodyTooLargeException> {
+                HttpUrlEngine.drainFully(trickle(data, 512), data.size.toLong(), true, maxBytes = 1024)
+            }
         assertTrue(e.bytesRead > 1024, "cap must be counted during the read, got ${e.bytesRead}")
         assertEquals(1024L, e.maxBytes)
     }
@@ -165,19 +181,21 @@ class HttpUrlEngineBodyTest {
     @Test
     fun read_body_text_names_endpoint_on_breach() {
         val data = bytes(10_000)
-        val response = HttpUrlEngine.OpenResponse(
-            status = 200,
-            statusMessage = "OK",
-            headers = emptyMap(),
-            finalUrl = "https://example.test/api/v1/deals",
-            stream = trickle(data, 512),
-            hasStream = true,
-            contentLength = null,
-            isIdentityEncoding = true,
-        )
-        val e = assertFailsWith<IOException> {
-            response.use { HttpUrlEngine.readBodyText(it, maxBytes = 1024) }
-        }
+        val response =
+            HttpUrlEngine.OpenResponse(
+                status = 200,
+                statusMessage = "OK",
+                headers = emptyMap(),
+                finalUrl = "https://example.test/api/v1/deals",
+                stream = trickle(data, 512),
+                hasStream = true,
+                contentLength = null,
+                isIdentityEncoding = true,
+            )
+        val e =
+            assertFailsWith<IOException> {
+                response.use { HttpUrlEngine.readBodyText(it, maxBytes = 1024) }
+            }
         assertTrue(
             e.message!!.contains("https://example.test/api/v1/deals"),
             "breach must name the URL, got: ${e.message}",
@@ -188,16 +206,17 @@ class HttpUrlEngineBodyTest {
     fun read_body_text_decodes_small_bodies() {
         val text = "hello, deals"
         val payload = text.toByteArray(Charsets.UTF_8)
-        val response = HttpUrlEngine.OpenResponse(
-            status = 200,
-            statusMessage = "OK",
-            headers = emptyMap(),
-            finalUrl = "https://example.test/api/v1/deals",
-            stream = ByteArrayInputStream(payload),
-            hasStream = true,
-            contentLength = payload.size.toLong(),
-            isIdentityEncoding = true,
-        )
+        val response =
+            HttpUrlEngine.OpenResponse(
+                status = 200,
+                statusMessage = "OK",
+                headers = emptyMap(),
+                finalUrl = "https://example.test/api/v1/deals",
+                stream = ByteArrayInputStream(payload),
+                hasStream = true,
+                contentLength = payload.size.toLong(),
+                isIdentityEncoding = true,
+            )
         assertEquals(text, response.use { HttpUrlEngine.readBodyText(it) })
     }
 }

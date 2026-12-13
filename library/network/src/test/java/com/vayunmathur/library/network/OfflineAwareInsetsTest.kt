@@ -15,11 +15,11 @@ import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.vayunmathur.library.util.OfflineAware
-import kotlin.test.Test
-import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 /**
  * Regression test for the doubled status-bar gap under the offline banner.
@@ -33,29 +33,38 @@ import org.robolectric.RobolectricTestRunner
  */
 @RunWith(RobolectricTestRunner::class)
 class OfflineAwareInsetsTest {
-
     @get:Rule val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
     fun contentSitsDirectlyBelowBannerWithoutSecondStatusBarInset() {
         composeRule.setContent {
             OfflineAware {
-                Box(Modifier.fillMaxWidth().statusBarsPadding().height(10.dp).testTag("probe"))
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .height(10.dp)
+                        .testTag("probe"),
+                )
             }
         }
         composeRule.runOnUiThread {
             val root = composeRule.activity.findViewById<android.view.View>(android.R.id.content)
             ViewCompat.dispatchApplyWindowInsets(
                 root,
-                WindowInsetsCompat.Builder()
+                WindowInsetsCompat
+                    .Builder()
                     .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, 80, 0, 0))
                     .build(),
             )
             root.requestApplyInsets()
         }
         composeRule.waitForIdle()
-        val bannerText = composeRule.onNodeWithText("No internet connection")
-            .fetchSemanticsNode().boundsInRoot
+        val bannerText =
+            composeRule
+                .onNodeWithText("No internet connection")
+                .fetchSemanticsNode()
+                .boundsInRoot
         val probe = composeRule.onNodeWithTag("probe").fetchSemanticsNode().boundsInRoot
         // Banner text bottom + its 8dp bottom padding is the banner's bottom edge.
         assertEquals(8f, probe.top - bannerText.bottom, 0.5f)

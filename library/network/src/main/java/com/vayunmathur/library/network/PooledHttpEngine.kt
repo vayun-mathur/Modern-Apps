@@ -1,70 +1,72 @@
 package com.vayunmathur.library.network
 
-import java.io.IOException
-import java.util.concurrent.TimeUnit
-import javax.net.ssl.SSLSocketFactory
-import javax.net.ssl.X509TrustManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.Call
 import okhttp3.ConnectionPool
 import okhttp3.Dispatcher
-import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
+import java.io.ByteArrayInputStream
+import java.io.IOException
+import java.io.InputStream
+import java.util.concurrent.TimeUnit
+import javax.net.ssl.SSLSocketFactory
+import javax.net.ssl.X509TrustManager
 
 /**
- * Pooled HTTP engine behind [NetworkClient.execute] (issue 815).
+ * Shared pooled HTTP/2 engine behind [NetworkClient.execute], [NetworkClient.performRequest],
+ * [NetworkClient.performRequestBytes], [NetworkClient.performRequestBytesFull],
+ * [NetworkClient.callJson], and [NetworkClient.getJson].
  *
- * MapLibre parity for the range-fetch path: [HttpUrlEngine] opens a fresh `HttpURLConnection`
- * per request with no pool or HTTP/2 config, so a cold screenful of tiles pays a TLS handshake
- * per range. This keeps one shared `OkHttpClient` — connection pool, HTTP/2 multiplexing, and
- * `Dispatcher.maxRequestsPerHost = 20` matching MapLibre's `HttpRequestImpl` — so the second
- * range reuses the first's connection.
+ * Keeps shared `OkHttpClient` instances (redirect-following and redirect-suppressing) with
+ * connection pooling, HTTP/2 multiplexing, `Dispatcher.maxRequestsPerHost = 20`, and one
+ * stateless [RedirectCredentialInterceptor] that reads each call's [InitialOrigin] request tag
+ * rather than deriving a new client per request.
  *
- * Scope is deliberately narrow: only `execute` (the JNI bridge's range fetches, image
- * fetching, traffic/street-view reads) moves here. `performRequest`, `stream`,
- * `performRequestInputStream` and the JSON path stay on [HttpUrlEngine], whose redirect,
- * decompression and streaming semantics they depend on. Redirects *are* followed here
- * (OkHttp default), and the final URL is reported like `execute` always did.
- *
- * TLS never leaves `:library:network`: the client is built once per trust state from the same
- * [BundledTrust] pair `init` installed, and rebuilt when `init` changes the bundle. A per-call
- * [SSLSocketFactory] without its manager cannot back a pooled client, so explicit factories
- * fall back to [HttpUrlEngine] rather than partitioning the pool per connection.
- *
- * Synchronous `suspend` shape, like the engine it replaces: the JNI bridge calls through
- * `runBlocking`, so this must not change threading — OkHttp's own dispatcher threads do the
- * I/O inside the blocking `execute()` call, which runs on `Dispatchers.IO`.
+ * TLS stays inside `:library:network`: the client resolves [NetworkClient]'s lazily-initialized
+ * [BundledTrust] pair once per trust state and rebuilds when `init` changes the bundle. Explicit
+ * per-call factories and bare `initWithFactory` factories without a trust manager fall back to
+ * [HttpUrlEngine].
  */
 internal object PooledHttpEngine {
-
     /**
-     * MapLibre's per-host concurrency (`DEFAULT_MAXIMUM_CONCURRENT_REQUESTS`, OkHttp
-     * `Dispatcher.setMaxRequestsPerHost(20)`): enough that a screenful of ranges overlaps
-     * instead of serialising, few enough to stay inside a radio's happy place.
+     * Per-host concurrency (`Dispatcher.maxRequestsPerHost = 20`): enough that tile waves and
+     * parallel API fetches overlap instead of serialising.
      */
     const val MAX_REQUESTS_PER_HOST = 20
 
-    /** Range fetches are small and latency-bound; fail fast rather than hang a tile worker. */
     private const val CONNECT_TIMEOUT_SECONDS = 10L
     private const val READ_TIMEOUT_SECONDS = 30L
-
-    /** Pooled connections idle out after a minute; the pool holds a handful per host. */
     private const val KEEP_ALIVE_MINUTES = 1L
     private const val MAX_IDLE_CONNECTIONS = 10
 
-    /** Set while [USE_POOLED_ENGINE] routes `execute` here; cleared by the fallback path. */
+    /** HTTP methods for which OkHttp requires a non-null RequestBody even when empty. */
+    private val REQUIRES_BODY_METHODS = setOf("POST", "PUT", "PATCH", "PROPPATCH", "REPORT")
+
+    /** Initial origin attached as a [Request] tag and carried across OkHttp redirect follow-ups. */
+    internal data class InitialOrigin(
+        val scheme: String,
+        val host: String,
+        val port: Int,
+    ) {
+        /** Latches true once any redirect hop leaves the initial origin (blocks A -> B -> A leaks). */
+        @Volatile
+        var crossedOrigin: Boolean = false
+    }
+
+    /** Set when a routed [NetworkClient] call runs here; cleared by [markFallbackUsed]. */
     @Volatile
     var lastUsedPooled = false
         private set
 
-    /**
-     * Kill-switch for the rollout (issue 815): true routes [NetworkClient.execute] through the
-     * pool, false keeps the historical [HttpUrlEngine] path. One release with the flag, then the
-     * old path goes.
-     */
+    /** Kill-switch: true routes eligible [NetworkClient] calls here, false uses [HttpUrlEngine]. */
+    @Suppress("ktlint:standard:property-naming")
     @Volatile
     var USE_POOLED_ENGINE = true
 
@@ -77,7 +79,6 @@ internal object PooledHttpEngine {
     @Volatile
     private var noRedirectClient: OkHttpClient? = null
 
-    /** The trust state [client] was built for; a mismatch rebuilds it (see [clientFor]). */
     @Volatile
     private var builtFactory: SSLSocketFactory? = null
 
@@ -87,7 +88,6 @@ internal object PooledHttpEngine {
     @Volatile
     private var builtSystemTrust = false
 
-    /** The trust state [noRedirectClient] was built for; a mismatch rebuilds it (see [clientFor]). */
     @Volatile
     private var builtNoRedirectFactory: SSLSocketFactory? = null
 
@@ -97,16 +97,21 @@ internal object PooledHttpEngine {
     @Volatile
     private var builtNoRedirectSystemTrust = false
 
+    internal fun markFallbackUsed() {
+        lastUsedPooled = false
+    }
+
     /**
      * Whether this engine can serve a call with [explicitFactory]: only when it is null (use the
-     * client's trust) AND, when using default trust, no bare [NetworkClient.defaultSslSocketFactory]
-     * without its manager was installed via `initWithFactory`. A bare factory without its manager
-     * cannot join the pool, so those calls must fall back to [HttpUrlEngine] instead of silently
-     * widening to platform system trust.
+     * client's trust) AND, when using default trust, no bare factory without its manager was
+     * installed via `initWithFactory`. Never triggers lazy trust resolution on the caller thread.
      */
-    fun canServe(explicitFactory: SSLSocketFactory?, useSystemTrust: Boolean = false): Boolean {
+    fun canServe(
+        explicitFactory: SSLSocketFactory?,
+        useSystemTrust: Boolean = false,
+    ): Boolean {
         if (explicitFactory != null) return false
-        if (!useSystemTrust && NetworkClient.defaultSslSocketFactory != null && NetworkClient.defaultTrustManager == null) {
+        if (!useSystemTrust && NetworkClient.hasBareDefaultFactory) {
             return false
         }
         return true
@@ -123,79 +128,217 @@ internal object PooledHttpEngine {
         useSystemTrust: Boolean,
         callTimeoutMs: Long? = null,
         maxBodyBytes: Long? = null,
-    ): RawResponse = withContext(Dispatchers.IO) {
+    ): RawResponse =
+        withContext(Dispatchers.IO) {
+            val call =
+                prepareCall(
+                    url,
+                    method,
+                    headers,
+                    body,
+                    followRedirects,
+                    connectTimeoutMs,
+                    readTimeoutMs,
+                    useSystemTrust,
+                    callTimeoutMs,
+                )
+            call.execute().use { response ->
+                val finalUrl = response.request.url.toString()
+                val bytes =
+                    readPooledBody(
+                        response.body,
+                        finalUrl,
+                        maxBodyBytes ?: HttpUrlEngine.MAX_BODY_BYTES,
+                        contentEncoding = response.header("Content-Encoding"),
+                    )
+                val respHeaders = extractHeaders(response)
+                lastUsedPooled = true
+                RawResponse(
+                    response.code,
+                    response.message,
+                    bytes,
+                    respHeaders,
+                    finalUrl,
+                )
+            }
+        }
+
+    /** Buffered text request decoded as UTF-8 on `Dispatchers.IO` under [maxBodyBytes]. */
+    suspend fun executeText(
+        url: String,
+        method: String,
+        headers: Map<String, *>,
+        body: Any?,
+        followRedirects: Boolean = true,
+        useSystemTrust: Boolean = false,
+        maxBodyBytes: Long = HttpUrlEngine.MAX_TEXT_BODY_BYTES,
+    ): SimpleResponse =
+        withContext(Dispatchers.IO) {
+            val call =
+                prepareCall(
+                    url,
+                    method,
+                    headers,
+                    body,
+                    followRedirects,
+                    connectTimeoutMs = null,
+                    readTimeoutMs = null,
+                    useSystemTrust = useSystemTrust,
+                    callTimeoutMs = null,
+                )
+            call.execute().use { response ->
+                val finalUrl = response.request.url.toString()
+                val bytes =
+                    readPooledBody(
+                        response.body,
+                        finalUrl,
+                        maxBodyBytes,
+                        contentEncoding = response.header("Content-Encoding"),
+                    )
+                val respHeaders = extractHeaders(response)
+                lastUsedPooled = true
+                SimpleResponse(
+                    response.code,
+                    response.message,
+                    bytes.toString(Charsets.UTF_8),
+                    respHeaders,
+                    finalUrl,
+                )
+            }
+        }
+
+    /**
+     * Streams a response body directly off OkHttp's `ResponseBody.byteStream()` on `Dispatchers.IO`
+     * (decompressing any remaining `Content-Encoding`) and closes the response when [block] ends.
+     */
+    suspend fun <R> openAndUse(
+        url: String,
+        method: String,
+        headers: Map<String, *>,
+        body: Any?,
+        followRedirects: Boolean = true,
+        useSystemTrust: Boolean = false,
+        block: (status: Int, finalUrl: String, stream: InputStream) -> R,
+    ): R =
+        withContext(Dispatchers.IO) {
+            val call =
+                prepareCall(
+                    url,
+                    method,
+                    headers,
+                    body,
+                    followRedirects,
+                    connectTimeoutMs = null,
+                    readTimeoutMs = null,
+                    useSystemTrust = useSystemTrust,
+                    callTimeoutMs = null,
+                )
+            call.execute().use { response ->
+                val finalUrl = response.request.url.toString()
+                val stream = responseStream(response)
+                lastUsedPooled = true
+                stream.use { block(response.code, finalUrl, it) }
+            }
+        }
+
+    private fun prepareCall(
+        url: String,
+        method: String,
+        headers: Map<String, *>,
+        body: Any?,
+        followRedirects: Boolean,
+        connectTimeoutMs: Long?,
+        readTimeoutMs: Long?,
+        useSystemTrust: Boolean,
+        callTimeoutMs: Long?,
+    ): Call {
         val pooled = clientFor(useSystemTrust, followRedirects)
-        // The shared client carries default timeouts; a caller that asked for its own
-        // gets a derived client (same pool and dispatcher, so pooling is preserved).
-        // The HttpURLConnection path always honoured these, so the pooled path must too.
-        val client = if (readTimeoutMs == null && connectTimeoutMs == null && callTimeoutMs == null) {
-            pooled
-        } else {
-            pooled.newBuilder().apply {
-                connectTimeoutMs?.let { connectTimeout(it, TimeUnit.MILLISECONDS) }
-                readTimeoutMs?.let { readTimeout(it, TimeUnit.MILLISECONDS) }
-                // Total budget for the whole call (connect, redirects, body
-                // read): unlike the inactivity-only read timeout, a server
-                // trickling one byte at a time cannot outlive it.
-                callTimeoutMs?.let { callTimeout(it, TimeUnit.MILLISECONDS) }
-            }.build()
-        }
-        val bodyBytes = HttpUrlEngine.toBodyBytes(body)
-        val builder = Request.Builder().url(url)
-        applyHeaders(builder, headers)
-        // OkHttp (unlike HttpURLConnection) requires POST/PUT/PATCH to carry a body object even
-        // when empty; every current `execute` caller is a GET, but a null must not become a crash.
-        val requestBody = bodyBytes?.toRequestBody(null, 0, bodyBytes.size)
-            ?: if (method == "POST" || method == "PUT" || method == "PATCH") {
-                ByteArray(0).toRequestBody(null, 0, 0)
+        val effectiveClient =
+            if (readTimeoutMs == null && connectTimeoutMs == null && callTimeoutMs == null) {
+                pooled
             } else {
-                null
+                pooled
+                    .newBuilder()
+                    .apply {
+                        connectTimeoutMs?.let { connectTimeout(it, TimeUnit.MILLISECONDS) }
+                        readTimeoutMs?.let { readTimeout(it, TimeUnit.MILLISECONDS) }
+                        callTimeoutMs?.let { callTimeout(it, TimeUnit.MILLISECONDS) }
+                    }.build()
             }
-        builder.method(method, requestBody)
-        // Per-call derived client (shared pool/dispatcher) carrying the
-        // redirect credential stripper for this call's origin.
-        val hopClient = client.newBuilder()
-            .addNetworkInterceptor(RedirectCredentialInterceptor())
-            .build()
-        val call = hopClient.newCall(builder.build())
-        // try-with-resources equivalent: `use` closes the response (and its body) on every path.
-        call.execute().use { response ->
-            val bytes = readPooledBody(response.body, url, maxBodyBytes ?: HttpUrlEngine.MAX_BODY_BYTES)
-            val respHeaders = mutableMapOf<String, List<String>>()
-            for (name in response.headers.names()) {
-                respHeaders[name] = response.headers.values(name)
-            }
-            // Redirects were followed by the client when asked; otherwise 3xx answers here as a
-            // normal response and the caller inspects status, exactly like HttpURLConnection.
-            val finalUrl = response.request.url.toString()
-            lastUsedPooled = true
-            RawResponse(
-                response.code,
-                response.message,
-                bytes,
-                respHeaders,
-                finalUrl,
+        val httpUrl = parseHttpUrl(url)
+        val initialOrigin =
+            InitialOrigin(
+                scheme = httpUrl.scheme.lowercase(),
+                host = httpUrl.host.lowercase(),
+                port = httpUrl.port,
             )
+        val bodyBytes = HttpUrlEngine.toBodyBytes(body)
+        val builder =
+            Request
+                .Builder()
+                .url(httpUrl)
+                .tag(InitialOrigin::class.java, initialOrigin)
+        applyHeaders(builder, headers)
+        val requestBody =
+            bodyBytes?.toRequestBody(null, 0, bodyBytes.size)
+                ?: if (method.uppercase() in REQUIRES_BODY_METHODS) {
+                    ByteArray(0).toRequestBody(null, 0, 0)
+                } else {
+                    null
+                }
+        builder.method(method, requestBody)
+        return effectiveClient.newCall(builder.build())
+    }
+
+    private fun parseHttpUrl(url: String): HttpUrl {
+        val normalized =
+            when {
+                url.startsWith("ws:", ignoreCase = true) -> "http:${url.substring(3)}"
+                url.startsWith("wss:", ignoreCase = true) -> "https:${url.substring(4)}"
+                else -> url
+            }
+        return normalized.toHttpUrl()
+    }
+
+    private fun responseStream(response: Response): InputStream {
+        val body = response.body ?: return ByteArrayInputStream(ByteArray(0))
+        val raw = body.byteStream()
+        val encoding = response.header("Content-Encoding")
+        if (encoding.isNullOrBlank() || body.contentLength() == 0L) return raw
+        return HttpUrlEngine.decompressStream(encoding, raw)
+    }
+
+    private fun extractHeaders(response: Response): Map<String, List<String>> {
+        val respHeaders = mutableMapOf<String, List<String>>()
+        for (name in response.headers.names()) {
+            respHeaders[name] = response.headers.values(name)
         }
+        return respHeaders
     }
 
     /**
-     * Streams a pooled body under [HttpUrlEngine.MAX_BODY_BYTES] instead of
-     * OkHttp's unbounded `bytes()`: the cap is counted as bytes arrive (via
-     * [HttpUrlEngine.drainFully], same as `readBodyText`), so a lying or
-     * absent Content-Length cannot defeat it. No pre-size hint is passed:
-     * OkHttp may have transparently decompressed the body, so its
-     * Content-Length no longer describes the stream in hand.
+     * Streams a pooled body under [maxBytes] instead of OkHttp's unbounded `bytes()`: the cap is
+     * counted as bytes arrive (via [HttpUrlEngine.drainFully]), so a lying or absent
+     * Content-Length cannot defeat it. When [contentEncoding] is still present on the response
+     * (explicit `Accept-Encoding` or `br`/`deflate`), the stream is decompressed before draining.
      */
     internal fun readPooledBody(
         body: okhttp3.ResponseBody?,
         url: String,
         maxBytes: Long = HttpUrlEngine.MAX_BODY_BYTES,
+        contentEncoding: String? = null,
     ): ByteArray {
         if (body == null) return ByteArray(0)
         return try {
-            body.byteStream().use { stream ->
-                HttpUrlEngine.drainFully(stream, null, false, maxBytes)
+            val raw = body.byteStream()
+            val stream =
+                if (contentEncoding.isNullOrBlank() || body.contentLength() == 0L) {
+                    raw
+                } else {
+                    HttpUrlEngine.decompressStream(contentEncoding, raw)
+                }
+            stream.use {
+                HttpUrlEngine.drainFully(it, null, false, maxBytes)
             }
         } catch (e: HttpUrlEngine.BodyTooLargeException) {
             throw IOException(
@@ -209,7 +352,10 @@ internal object PooledHttpEngine {
         }
     }
 
-    private fun applyHeaders(builder: Request.Builder, headers: Map<String, *>) {
+    private fun applyHeaders(
+        builder: Request.Builder,
+        headers: Map<String, *>,
+    ) {
         // Same deterministic case-variant collapse as HttpUrlEngine: the
         // first-seen casing wins, values keep encounter order.
         for ((name, value) in HttpUrlEngine.collapsedHeaders(headers)) {
@@ -218,28 +364,23 @@ internal object PooledHttpEngine {
     }
 
     /**
-     * Strips credential headers when a redirect crosses origins (scheme,
-     * host, or port — a port change is cross-origin). OkHttp's own
-     * follow-up only removes Authorization; this covers Cookie and API
-     * keys too, matching HttpUrlEngine.headersForRedirect. Installed as
-     * a network interceptor so it sees every hop; the first origin it
-     * sees is the call's origin.
+     * Stateless network interceptor installed once on each shared [OkHttpClient]. Strips
+     * credential headers whenever a redirect hop's origin differs from the [InitialOrigin] tag
+     * attached to the call's initial [Request] (which OkHttp carries onto redirect follow-ups).
+     * Missing tag fails closed and strips credentials.
      */
-    private class RedirectCredentialInterceptor : okhttp3.Interceptor {
-        private var origin: Triple<String, String, Int>? = null
-
-        override fun intercept(chain: okhttp3.Interceptor.Chain): okhttp3.Response {
+    private object RedirectCredentialInterceptor : okhttp3.Interceptor {
+        override fun intercept(chain: okhttp3.Interceptor.Chain): Response {
             val request = chain.request()
-            val here = Triple(
-                request.url.scheme.lowercase(),
-                request.url.host.lowercase(),
-                request.url.port,
-            )
-            val first = synchronized(this) {
-                if (origin == null) origin = here
-                origin
-            }
-            if (first == here) return chain.proceed(request)
+            val initial = request.tag(InitialOrigin::class.java)
+            val here =
+                InitialOrigin(
+                    scheme = request.url.scheme.lowercase(),
+                    host = request.url.host.lowercase(),
+                    port = request.url.port,
+                )
+            if (initial != null && !initial.crossedOrigin && initial == here) return chain.proceed(request)
+            initial?.crossedOrigin = true
             val stripped = request.newBuilder()
             for (name in request.headers.names()) {
                 if (name.lowercase() in HttpUrlEngine.CREDENTIAL_HEADERS) {
@@ -252,20 +393,26 @@ internal object PooledHttpEngine {
 
     /**
      * The shared client for [useSystemTrust] and [followRedirects], rebuilding when `init`
-     * changed the trust state underneath it. SYSTEM trust (or no bundled factory) builds a plain
-     * client; otherwise the bundled factory + manager are pinned once at construction so every
-     * connection shares one pool instead of partitioning it per request. Redirect-following is a
-     * client-level setting in OkHttp, so the suppressing caller gets its own shared instance
-     * rather than a per-call build.
+     * changed the trust state underneath it. Resolves any pending lazy trust bundle on the
+     * calling thread (`Dispatchers.IO` for network calls).
      */
-    internal fun clientFor(useSystemTrust: Boolean, followRedirects: Boolean): OkHttpClient {
-        val factory = if (useSystemTrust) null else NetworkClient.defaultSslSocketFactory
-        val manager = if (useSystemTrust) null else NetworkClient.defaultTrustManager
+    internal fun clientFor(
+        useSystemTrust: Boolean,
+        followRedirects: Boolean,
+    ): OkHttpClient {
+        val (factory, manager) =
+            if (useSystemTrust) {
+                null to null
+            } else {
+                NetworkClient.resolveDefaultTrust()
+            }
         synchronized(lock) {
             if (followRedirects) {
                 val current = client
-                val trustMatches = factory === builtFactory && manager === builtManager &&
-                    useSystemTrust == builtSystemTrust
+                val trustMatches =
+                    factory === builtFactory &&
+                        manager === builtManager &&
+                        useSystemTrust == builtSystemTrust
                 if (current != null && trustMatches) {
                     return current
                 }
@@ -277,9 +424,10 @@ internal object PooledHttpEngine {
                 return built
             }
             val currentNoRedirect = noRedirectClient
-            val noRedirectTrustMatches = factory === builtNoRedirectFactory &&
-                manager === builtNoRedirectManager &&
-                useSystemTrust == builtNoRedirectSystemTrust
+            val noRedirectTrustMatches =
+                factory === builtNoRedirectFactory &&
+                    manager === builtNoRedirectManager &&
+                    useSystemTrust == builtNoRedirectSystemTrust
             if (currentNoRedirect != null && noRedirectTrustMatches) {
                 return currentNoRedirect
             }
@@ -297,17 +445,21 @@ internal object PooledHttpEngine {
         manager: X509TrustManager?,
         followRedirects: Boolean,
     ): OkHttpClient {
-        val dispatcher = Dispatcher().apply {
-            maxRequestsPerHost = MAX_REQUESTS_PER_HOST
-        }
+        val dispatcher =
+            Dispatcher().apply {
+                maxRequestsPerHost = MAX_REQUESTS_PER_HOST
+            }
         val pool = ConnectionPool(MAX_IDLE_CONNECTIONS, KEEP_ALIVE_MINUTES, TimeUnit.MINUTES)
-        val builder = OkHttpClient.Builder()
-            .dispatcher(dispatcher)
-            .connectionPool(pool)
-            .protocols(listOf(Protocol.HTTP_2, Protocol.HTTP_1_1))
-            .followRedirects(followRedirects)
-            .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-            .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        val builder =
+            OkHttpClient
+                .Builder()
+                .dispatcher(dispatcher)
+                .connectionPool(pool)
+                .protocols(listOf(Protocol.HTTP_2, Protocol.HTTP_1_1))
+                .followRedirects(followRedirects)
+                .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                .addNetworkInterceptor(RedirectCredentialInterceptor)
         if (factory != null && manager != null) {
             builder.sslSocketFactory(factory, manager)
         }

@@ -17,7 +17,6 @@ import kotlin.test.assertTrue
  * success predicate, and the cap/pre-size boundaries of [HttpUrlEngine.drainFully].
  */
 class HttpUrlEnginePureTest {
-
     private fun response(
         status: Int,
         stream: InputStream,
@@ -33,20 +32,27 @@ class HttpUrlEnginePureTest {
         isIdentityEncoding = true,
     )
 
-    private fun failingAfter(firstBytes: Int): InputStream = object : InputStream() {
-        private var served = 0
-        override fun read(): Int {
-            val one = ByteArray(1)
-            return if (read(one, 0, 1) < 0) -1 else one[0].toInt() and 0xFF
+    private fun failingAfter(firstBytes: Int): InputStream =
+        object : InputStream() {
+            private var served = 0
+
+            override fun read(): Int {
+                val one = ByteArray(1)
+                return if (read(one, 0, 1) < 0) -1 else one[0].toInt() and 0xFF
+            }
+
+            override fun read(
+                b: ByteArray,
+                off: Int,
+                len: Int,
+            ): Int {
+                if (served >= firstBytes) throw IOException("boom")
+                val n = minOf(len, firstBytes - served)
+                b.fill(7, off, off + n)
+                served += n
+                return n
+            }
         }
-        override fun read(b: ByteArray, off: Int, len: Int): Int {
-            if (served >= firstBytes) throw IOException("boom")
-            val n = minOf(len, firstBytes - served)
-            b.fill(7, off, off + n)
-            served += n
-            return n
-        }
-    }
 
     @Test
     fun to_body_bytes_null_stays_null() {
@@ -79,9 +85,10 @@ class HttpUrlEnginePureTest {
     fun read_body_default_cap_names_the_endpoint_on_breach() {
         val data = ByteArray(10_000) { (it % 251).toByte() }
         val resp = response(200, ByteArrayInputStream(data), url = "https://example.test/big")
-        val e = assertFailsWith<IOException> {
-            resp.use { HttpUrlEngine.readBody(it, maxBytes = 1024) }
-        }
+        val e =
+            assertFailsWith<IOException> {
+                resp.use { HttpUrlEngine.readBody(it, maxBytes = 1024) }
+            }
         assertTrue(e.message!!.contains("https://example.test/big"), "got: ${e.message}")
         assertTrue(e.message!!.contains("1024"), "got: ${e.message}")
     }
@@ -119,9 +126,10 @@ class HttpUrlEnginePureTest {
     @Test
     fun cap_off_by_one_fails_with_counts() {
         val data = ByteArray(1025) { (it % 251).toByte() }
-        val e = assertFailsWith<HttpUrlEngine.BodyTooLargeException> {
-            HttpUrlEngine.drainFully(ByteArrayInputStream(data), null, true, maxBytes = 1024)
-        }
+        val e =
+            assertFailsWith<HttpUrlEngine.BodyTooLargeException> {
+                HttpUrlEngine.drainFully(ByteArrayInputStream(data), null, true, maxBytes = 1024)
+            }
         assertEquals(1024L, e.maxBytes)
         assertTrue(e.bytesRead > 1024, "cap must be counted during the read, got ${e.bytesRead}")
     }

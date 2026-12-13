@@ -8,7 +8,6 @@ import java.net.URLEncoder
  * without pulling in a URL-builder dependency.
  */
 object Urls {
-
     /** Host of [url], or "" if it can't be parsed. */
     fun host(url: String): String = runCatching { URI(url).host }.getOrNull().orEmpty()
 
@@ -17,7 +16,10 @@ object Urls {
      * The existing query string is left byte-for-byte intact — callers that
      * hand-encode parts of a URL keep their encoding.
      */
-    fun appendQuery(url: String, params: Map<String, String>): String {
+    fun appendQuery(
+        url: String,
+        params: Map<String, String>,
+    ): String {
         if (params.isEmpty()) return url
         // Query parameters live before the fragment: appended after '#'
         // they would become part of the fragment and never reach a server,
