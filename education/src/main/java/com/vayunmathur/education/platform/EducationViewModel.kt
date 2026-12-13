@@ -46,6 +46,8 @@ class EducationViewModel(
     preloadedContent: ContentRepository? = null,
     preloadedRepository: EducationRepository? = null,
     seedLearnerIfMissing: Boolean = preloadedRepository == null,
+    private val contentLoader: suspend (Application) -> ContentRepository = { ContentRepository.loadAsync(it) },
+    private val repositoryLoader: suspend (Application) -> EducationRepository = { EducationRepository.get(it) },
 ) : AndroidViewModel(application) {
     /**
      * Serializes every read-modify-write against the repository. Without it,
@@ -90,18 +92,20 @@ class EducationViewModel(
     private var deadlinesLoaded = false
 
     init {
-        viewModelScope.launch(Dispatchers.IO) {
-            if (preloadedContent == null) {
-                _content.value = ContentRepository.load(getApplication())
+        if (preloadedContent == null) {
+            viewModelScope.launch(Dispatchers.IO) {
+                _content.value = contentLoader(getApplication())
                 synchronized(loadedLock) {
                     contentLoaded = true
                     updateHasLoadedLocked()
                 }
             }
+        }
+        viewModelScope.launch(Dispatchers.IO) {
             @Suppress("TooGenericExceptionCaught")
             try {
                 val repo =
-                    preloadedRepository ?: EducationRepository.get(getApplication()).also {
+                    preloadedRepository ?: repositoryLoader(getApplication()).also {
                         repository = it
                     }
                 if (seedLearnerIfMissing) {

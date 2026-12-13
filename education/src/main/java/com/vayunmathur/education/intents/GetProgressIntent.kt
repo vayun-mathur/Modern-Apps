@@ -4,6 +4,8 @@ import com.vayunmathur.education.data.ContentRepository
 import com.vayunmathur.education.data.EducationRepository
 import com.vayunmathur.library.intents.education.EducationProgressData
 import com.vayunmathur.library.util.AssistantIntent
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.builtins.serializer
 import java.time.LocalDate
@@ -18,12 +20,13 @@ class GetProgressIntent : AssistantIntent<Unit, EducationProgressData>(
     Unit.serializer(),
     EducationProgressData.serializer(),
 ) {
-    override suspend fun performCalculation(input: Unit): EducationProgressData {
-        val repo = EducationRepository.get(this)
-        return EducationProgressSummary.build(
+    override suspend fun performCalculation(input: Unit): EducationProgressData = coroutineScope {
+        val contentDeferred = async { ContentRepository.loadAsync(this@GetProgressIntent) }
+        val repo = EducationRepository.get(this@GetProgressIntent)
+        EducationProgressSummary.build(
             learner = repo.getLearner(),
             progress = repo.getAllSkillProgress(),
-            content = ContentRepository.load(this),
+            content = contentDeferred.await(),
             deadlines = repo.deadlinesFlow().first(),
             todayEpochDay = LocalDate.now().toEpochDay(),
         )
