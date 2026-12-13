@@ -22,6 +22,33 @@ object BinaryFeedParser {
         val articles: List<FeedArticle>,
     )
 
+    /**
+     * Just the feed's generated-at stamp (unix seconds), without
+     * building the article list: pull-to-refresh compares stamps
+     * first, so an unchanged feed costs an inflate, not a full parse
+     * of a six-figure article list. Null when malformed.
+     */
+    fun feedStamp(bytes: ByteArray): Long? =
+        try {
+            val raw =
+                if (bytes.size >= 2 && bytes[0] == 0x1f.toByte() && bytes[1] == 0x8b.toByte()) {
+                    java.util.zip.GZIPInputStream(java.io.ByteArrayInputStream(bytes)).readBytes()
+                } else {
+                    bytes
+                }
+            val reader = Reader(raw)
+            if (reader.bytes(4).decodeToString() != "MAN2") return null
+            val version = reader.u8()
+            if (version !in 1..2) return null
+            reader.zigzag()
+        } catch (e: IndexOutOfBoundsException) {
+            null
+        } catch (e: IllegalArgumentException) {
+            null
+        } catch (e: java.io.IOException) {
+            null
+        }
+
     fun parse(bytes: ByteArray): Parsed? =
         try {
             // Distributed payloads are gzip-wrapped (titles/URLs are

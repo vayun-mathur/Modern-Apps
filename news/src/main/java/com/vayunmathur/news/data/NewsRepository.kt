@@ -170,17 +170,20 @@ class NewsRepository internal constructor(
     private suspend fun fetchServerFeedBinary(): ServerFeed? {
         val fetched =
             try {
-                withTimeoutOrNull(sourceTimeoutMs) {
+                withTimeoutOrNull(SERVER_FEED_TIMEOUT_MS) {
                     withContext(feedDispatcher) {
-                        val parsed = BinaryFeedParser.parse(serverFeedBinFetch())
-                        if (parsed == null || parsed.articles.isEmpty()) {
-                            null
+                        val bytes = serverFeedBinFetch()
+                        // Stamp first: an unchanged feed must not
+                        // cost a full parse of the article list.
+                        val stamp = BinaryFeedParser.feedStamp(bytes)?.toString()
+                        if (stamp != null && stamp == knownFeedStamp()) {
+                            ServerFeed(emptyList(), stamp, unchanged = true)
                         } else {
-                            val stamp = parsed.generatedAtUnix.toString()
-                            if (stamp == knownFeedStamp()) {
-                                ServerFeed(emptyList(), stamp, unchanged = true)
+                            val parsed = BinaryFeedParser.parse(bytes)
+                            if (parsed == null || parsed.articles.isEmpty()) {
+                                null
                             } else {
-                                ServerFeed(parsed.articles, stamp, unchanged = false)
+                                ServerFeed(parsed.articles, parsed.generatedAtUnix.toString(), unchanged = false)
                             }
                         }
                     }
@@ -203,7 +206,7 @@ class NewsRepository internal constructor(
     private suspend fun fetchServerFeedJson(): ServerFeed? {
         val fetched =
             try {
-                withTimeoutOrNull(sourceTimeoutMs) {
+                withTimeoutOrNull(SERVER_FEED_TIMEOUT_MS) {
                     withContext(feedDispatcher) {
                         val text = serverFeedFetch()
                         val stamp = ServerFeedParser.feedStamp(text)
@@ -374,13 +377,20 @@ class NewsRepository internal constructor(
                     language = article.language,
                 )
             }
-        val existingByUrl = dao.allArticles().associateBy { it.url }
+        // Chunked existing-row lookup (never a whole-cache snapshot:
+        // the uncapped cache is six figures of rows) and upsert.
+        val existingByUrl =
+            rows
+                .map { it.url }
+                .chunked(SQLITE_MAX_BIND_PARAMS)
+                .flatMap { dao.articlesByUrls(it) }
+                .associateBy { it.url }
         val unchanged =
             rows.all { row ->
                 existingByUrl[row.url]?.let { it.copy(fetchedAtMillis = row.fetchedAtMillis) == row } == true
             }
         if (unchanged) return false
-        dao.upsertArticles(rows)
+        rows.chunked(SQLITE_MAX_BIND_PARAMS).forEach { dao.upsertArticles(it) }
         return true
     }
 
@@ -466,6 +476,13 @@ class NewsRepository internal constructor(
 
         /** Overall per-source budget: fetch + follow index + parse + publish. */
         const val SOURCE_TIMEOUT_MS = 20_000L
+
+        /**
+         * Server-feed budget: one multi-MB object download + inflate
+         * + parse. The per-source 20s budget misfired on the uncapped
+         * feed and dropped the app into the on-device crawl.
+         */
+        private const val SERVER_FEED_TIMEOUT_MS = 180_000L
         private const val MAX_CONCURRENT_SOURCES = 16
         private const val MAX_INDEX_DEPTH = 2
         private const val MAX_INDEX_CHILDREN = 3
