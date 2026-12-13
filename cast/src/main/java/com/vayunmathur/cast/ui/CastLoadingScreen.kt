@@ -14,7 +14,7 @@ import com.vayunmathur.library.ui.IconRefresh
 /**
  * Startup loading screen for `Route.Loading`: keeps the Cast top app bar and
  * disabled refresh action visible with the scaffold's refresh indicator while
- * initial receiver discovery settles, leaving the content area clean with no
+ * initial session state hydrates, leaving the content area clean with no
  * "No televisions found" prompt.
  */
 @Composable

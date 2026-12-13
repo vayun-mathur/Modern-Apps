@@ -142,14 +142,12 @@ class CastViewModelTest {
     }
 
     @Test
-    fun `hasLoaded flips true after initial empty discovery window and immediately for active session`() = runBlocking {
-        val cold = CastViewModel(app).apply { initialDiscoveryWindowMs = 50L }
+    fun `hasLoaded flips true immediately when startScan begins while keeping scanning state`() = runBlocking {
+        val cold = CastViewModel(app)
         assertEquals(false, cold.hasLoaded.value)
         cold.startScan()
-        awaitWithMainIdle("cold cast viewmodel hasLoaded", maxSteps = 200_000) {
-            cold.hasLoaded.value
-        }
         assertTrue(cold.hasLoaded.value)
+        assertTrue(cold.uiState.value.isScanning)
         cold.stopScan()
 
         CastController.deviceMutable.value = device

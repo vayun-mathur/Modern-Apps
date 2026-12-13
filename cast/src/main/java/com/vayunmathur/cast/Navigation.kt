@@ -19,8 +19,9 @@ fun Navigation(viewModel: CastViewModel) {
         ready = hasLoaded,
         target = { Route.Cast },
     )
-    // The mDNS browse is tied to the navigation host being on screen so initial discovery
-    // starts during Route.Loading and continues uninterrupted once Route.Cast resolves.
+    // The mDNS browse is tied to the navigation host being on screen: startScan()
+    // resolves Route.Loading immediately with isScanning = true so Route.Cast
+    // renders its active scanning state right away while discovery runs.
     DisposableEffect(viewModel) {
         viewModel.startScan()
         onDispose { viewModel.stopScan() }
