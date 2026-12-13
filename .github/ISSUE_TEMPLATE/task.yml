@@ -1,0 +1,90 @@
+name: 📋 Task
+description: A piece of work to do that is neither a bug nor a feature.
+title: "[task]: "
+type: Task
+body:
+  - type: dropdown
+    id: app_name
+    attributes:
+      label: App Name
+      description: Which app is this task for?
+      options:
+        - appstore
+        - arrows
+        - kart
+        - astronomy
+        - auto
+        - backup
+        - calculator
+        - calendar
+        - camera
+        - cast
+        - chess
+        - clock
+        - code
+        - communicate
+        - contacts
+        - education
+        - email
+        - emergency
+        - euicc
+        - everysync
+        - files
+        - findfamily
+        - flashcards
+        - fooddelivery
+        - globalesim
+        - health
+        - hub
+        - keyboard
+        - launcher
+        - logicgate
+        - logviewer
+        - maps
+        - measure
+        - minesweeper
+        - music
+        - networklocation
+        - nonogram
+        - notes
+        - office
+        - openassistant
+        - passwords
+        - pdf
+        - photos
+        - pipes
+        - parentalcontrols
+        - screentime
+        - setupwizard
+        - share
+        - shop
+        - securemail
+        - solitaire
+        - speech
+        - sudoku
+        - taxi
+        - things
+        - todo
+        - translate
+        - travel
+        - tuner
+        - unblockjam
+        - uniflix
+        - updater
+        - vpn
+        - watch
+        - voxels
+        - weather
+        - web
+        - wordmaker
+        - youpipe
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Task Description
+      description: What needs to be done, and why?
+      placeholder: Describe the work and its purpose here.
+    validations:
+      required: true
