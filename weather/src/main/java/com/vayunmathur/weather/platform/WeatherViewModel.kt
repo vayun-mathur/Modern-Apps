@@ -11,6 +11,7 @@ import com.vayunmathur.library.ui.friendlyError
 import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.weather.R
 import com.vayunmathur.weather.data.SavedLocation
+import com.vayunmathur.weather.data.WeatherCache
 import com.vayunmathur.weather.data.WeatherPrefs
 import com.vayunmathur.weather.data.WeatherRefreshWorker
 import com.vayunmathur.weather.data.WeatherRepository
@@ -27,6 +28,7 @@ import com.vayunmathur.weather.sync.WearWeatherSync
 import com.vayunmathur.weather.widget.WeatherBlobGlanceWidget
 import com.vayunmathur.weather.widget.WeatherGlanceWidget
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -36,6 +38,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** Immutable value describing forecast ui state. */
@@ -146,7 +149,7 @@ class WeatherViewModel(
         }
         // The hourly worker follows the background-refresh setting: schedule
         // while it is on, cancel while it is off (the default is on).
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             prefs.backgroundRefresh.collect { enabled ->
                 if (enabled) {
                     WeatherRefreshWorker.scheduleHourlyRefresh(application)
@@ -155,9 +158,9 @@ class WeatherViewModel(
                 }
             }
         }
-        com.vayunmathur.weather.sync.WearWeatherSync
-            .get(application)
-            .start()
+        viewModelScope.launch(Dispatchers.IO) {
+            WearWeatherSync.get(application).start()
+        }
     }
 
     @Suppress("TooGenericExceptionCaught")
@@ -200,36 +203,51 @@ class WeatherViewModel(
         }
     }
 
-    private suspend fun hydrateFromCache(location: SavedLocation): Boolean {
-        if (_forecasts.value[location.id]?.forecast != null) return false
-        val cache =
-            repository.getCache(
-                roundCoord(location.latitude),
-                roundCoord(location.longitude),
-            ) ?: return false
-        var fresh = false
+    private data class DecodedCache(
+        val forecast: ForecastResponse,
+        val airQuality: AirQualityResponse?,
+        val fetchedAtEpochMs: Long,
+    )
+
+    private fun decodeCache(cache: WeatherCache): DecodedCache? =
         runCatching { weatherJson.decodeFromString<ForecastResponse>(cache.forecastJson) }
-            .onSuccess { decoded ->
+            .getOrNull()
+            ?.let { forecast ->
                 val cachedAir =
                     cache.airQualityJson?.let { json ->
                         runCatching {
                             weatherJson.decodeFromString<AirQualityResponse>(json)
                         }.getOrNull()
                     }
-                _forecasts.update { current ->
-                    current + (
-                        location.id to
-                            ForecastUiState(
-                                forecast = decoded,
-                                airQuality = cachedAir,
-                                refreshing = false,
-                                fetchedAtEpochMs = cache.fetchedAtEpochMs,
-                            )
-                    )
-                }
-                fresh = (System.currentTimeMillis() - cache.fetchedAtEpochMs) < STALE_THRESHOLD_MS
+                DecodedCache(forecast, cachedAir, cache.fetchedAtEpochMs)
             }
-        return fresh
+
+    private suspend fun hydrateFromCache(location: SavedLocation): Boolean {
+        if (_forecasts.value[location.id]?.forecast != null) return false
+        val lat = roundCoord(location.latitude)
+        val lon = roundCoord(location.longitude)
+        val cache = withContext(Dispatchers.IO) { repository.getCache(lat, lon) } ?: return false
+        val decoded =
+            withContext(Dispatchers.Default) {
+                onCacheDecodeForTest?.invoke()
+                decodeCache(cache)
+            } ?: return false
+        _forecasts.update { current ->
+            if (current[location.id]?.forecast != null) {
+                current
+            } else {
+                current + (
+                    location.id to
+                        ForecastUiState(
+                            forecast = decoded.forecast,
+                            airQuality = decoded.airQuality,
+                            refreshing = false,
+                            fetchedAtEpochMs = decoded.fetchedAtEpochMs,
+                        )
+                )
+            }
+        }
+        return (System.currentTimeMillis() - decoded.fetchedAtEpochMs) < STALE_THRESHOLD_MS
     }
 
     private data class FetchResult(
@@ -265,10 +283,12 @@ class WeatherViewModel(
                 kotlin.Result.failure(e)
             }
         val fetched =
-            FetchResult(
-                forecast = bundle.map { it.toForecastResponse() },
-                air = bundle.map { it.toAirQuality() }.getOrNull(),
-            )
+            withContext(Dispatchers.Default) {
+                FetchResult(
+                    forecast = bundle.map { it.toForecastResponse() },
+                    air = bundle.map { it.toAirQuality() }.getOrNull(),
+                )
+            }
         applyFetched(location, target, fetched, notifyOnFailure)
     }
 
@@ -297,13 +317,15 @@ class WeatherViewModel(
             .onSuccess { fresh ->
                 val now = System.currentTimeMillis()
                 val resolvedAir = airQuality ?: _forecasts.value[location.id]?.airQuality
-                repository.writeForecastCache(
-                    target.latitude,
-                    target.longitude,
-                    fresh,
-                    resolvedAir,
-                    now,
-                )
+                withContext(Dispatchers.IO) {
+                    repository.writeForecastCache(
+                        target.latitude,
+                        target.longitude,
+                        fresh,
+                        resolvedAir,
+                        now,
+                    )
+                }
                 _forecasts.update { current ->
                     current + (
                         location.id to
@@ -472,6 +494,10 @@ class WeatherViewModel(
         const val STALE_THRESHOLD_MS = 15 * 60 * 1000L
         private const val LOCATION_FIX_TIMEOUT_MS = 8_000L
         private const val MIN_LOCATION_MOVE_METERS = 500f
+
+        @Volatile
+        @androidx.annotation.VisibleForTesting
+        internal var onCacheDecodeForTest: (() -> Unit)? = null
     }
 }
 

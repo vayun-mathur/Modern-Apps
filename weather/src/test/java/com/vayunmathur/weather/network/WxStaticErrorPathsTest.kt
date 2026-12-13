@@ -24,7 +24,7 @@ import java.util.zip.GZIPInputStream
  */
 class WxStaticErrorPathsTest {
     private val json = Json { ignoreUnknownKeys = true }
-    private val requests = mutableListOf<String>()
+    private val requests = java.util.Collections.synchronizedList(mutableListOf<String>())
     private val objects = HashMap<String, Pair<ByteArray, String>>()
 
     private fun res(path: String): ByteArray? =

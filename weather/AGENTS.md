@@ -83,13 +83,14 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/weather/domain/map/OmTilesNative.kt — Rust tile bridge
 ### network/ — static R2 reads + DTOs
 - com/vayunmathur/weather/network/WeatherApi.kt — one entry point: bundles/temperatures/time zone via `WxStatic`, place search via the on-device catalogue; the only origin read left is the flagged `WxStatic.NotCovered` (no land tile, e.g. open ocean) bundle fallback to `api.maproj.org/wx/v1`, which stays up for older clients
-- com/vayunmathur/weather/network/WxStatic.kt — R2 pack reader (Range + disk cache, run `next_check` staleness), manifest (`latest.json` `generated_at`), geo-block time zone, search-row temperatures, and map metadata/region sampling from the run tiles (nearest 0.125° cell; the old `.om` path bilinearly interpolated the same grid)
+- com/vayunmathur/weather/network/WxStatic.kt — R2 pack reader over pooled HTTP/2 `NetworkClient.execute` (concurrent per-key coalesced Range fetches + disk cache, run `next_check` staleness), manifest (`latest.json` `generated_at`), geo-block time zone, parallel search-row temperatures, and map metadata/region sampling from the run tiles (nearest 0.125° cell)
+- com/vayunmathur/weather/network/WxStaticSampling.kt — pure tile variable/derived-metric sampling and ISO hour/bbox helpers for `WxStatic`
 - com/vayunmathur/weather/network/OpenMeteoDto.kt
 - com/vayunmathur/weather/network/GeocodingDto.kt
 - com/vayunmathur/weather/network/AirQualityDto.kt
 - com/vayunmathur/weather/network/WxBundleDto.kt / WxBundleMapper.kt — bundle format + mapping to the DTOs above
 ### platform/ — ViewModel, location, summaries
-- com/vayunmathur/weather/platform/WeatherViewModel.kt
+- com/vayunmathur/weather/platform/WeatherViewModel.kt — coordinates saved locations, off-main Room/JSON cache hydration for the initial location before `hasLoaded` flips true, off-main WorkManager/WearWeatherSync startup, and forecast refreshes
 - com/vayunmathur/weather/platform/WeatherUiContract.kt
 - com/vayunmathur/weather/platform/LocationProvider.kt
 - com/vayunmathur/weather/platform/ReverseGeocode.kt
