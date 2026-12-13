@@ -71,6 +71,16 @@ class DataStoreUtils internal constructor(private val dataStore: DataStore<Prefe
         return state.value[key]
     }
 
+    /**
+     * Reads the persisted preferences once, updates the synchronous mirror, and returns an
+     * immutable [DataStoreSnapshot] so callers can hydrate multiple keys in a single read.
+     */
+    suspend fun snapshot(): DataStoreSnapshot {
+        val prefs = dataStore.data.first()
+        mirror.value = prefs
+        return DataStoreSnapshot(prefs)
+    }
+
     fun getByteArray(name: String): ByteArray? {
         return getWithFallback(byteArrayPreferencesKey(name))
     }
@@ -383,6 +393,31 @@ class DataStoreUtils internal constructor(private val dataStore: DataStore<Prefe
             return copied
         }
     }
+}
+
+/**
+ * Immutable point-in-time view of persisted preferences returned by [DataStoreUtils.snapshot].
+ *
+ * Exposes typed getters matching [DataStoreUtils] so startup hydration can read every key
+ * from one `dataStore.data.first()` call.
+ */
+class DataStoreSnapshot internal constructor(
+    private val prefs: Preferences,
+) {
+    fun getString(name: String): String? = prefs[stringPreferencesKey(name)]
+
+    fun getBoolean(
+        name: String,
+        default: Boolean = false,
+    ): Boolean = prefs[booleanPreferencesKey(name)] ?: default
+
+    fun getLong(name: String): Long? = prefs[longPreferencesKey(name)]
+
+    fun getDouble(name: String): Double? = prefs[doublePreferencesKey(name)]
+
+    fun getByteArray(name: String): ByteArray? = prefs[byteArrayPreferencesKey(name)]
+
+    fun getStringSet(name: String): Set<String> = prefs[stringSetPreferencesKey(name)] ?: emptySet()
 }
 
 private fun createDataStore(context: Context): DataStore<Preferences> =
