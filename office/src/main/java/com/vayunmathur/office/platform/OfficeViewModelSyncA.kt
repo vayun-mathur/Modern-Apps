@@ -14,6 +14,8 @@ import com.vayunmathur.office.R
 import kotlin.io.encoding.Base64
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -42,20 +44,42 @@ internal fun OfficeViewModel.hasOnlineIdentity(): Boolean {
 }
 
 /** Loads initial local state (online identity and cached online index) and marks [OfficeViewModel.hasLoaded]. */
-internal suspend fun OfficeViewModel.loadInitialState() {
+internal suspend fun OfficeViewModel.loadInitialState(
+    ds: DataStoreUtils = DataStoreUtils.getInstance(getApplication()),
+) {
     try {
-        val ds = DataStoreUtils.getInstance(getApplication())
-        val enabled = ds.getByteArrayAwait("officeKemPub") != null &&
-            ds.getByteArrayAwait("officeDsaPub") != null &&
-            ds.getStringAwait("officeDeviceId") != null
+        val snap = ds.snapshot()
+        val enabled = snap.getByteArray("officeKemPub") != null &&
+            snap.getByteArray("officeDsaPub") != null &&
+            snap.getString("officeDeviceId") != null
         onlineEnabledMutable.value = enabled
         if (enabled) {
-            onlineDocsMutable.value = ds.getStringAwait("officeDocsIndex")
-                ?.let { runCatching { syncJson.decodeFromString<List<OfficeDocMeta>>(it) }.getOrNull() }
-                ?: emptyList()
-            pendingRequestsMutable.value = ds.getStringAwait("officePendingRequests")
-                ?.let { runCatching { syncJson.decodeFromString<List<OfficeSync.JoinRequest>>(it) }.getOrNull() }
-                ?: emptyList()
+            val docsRaw = snap.getString("officeDocsIndex")
+            val requestsRaw = snap.getString("officePendingRequests")
+            if (docsRaw != null || requestsRaw != null) {
+                val (docs, requests) = withContext(Dispatchers.Default) {
+                    coroutineScope {
+                        val docsDeferred = async {
+                            docsRaw?.let {
+                                runCatching { syncJson.decodeFromString<List<OfficeDocMeta>>(it) }.getOrNull()
+                            } ?: emptyList()
+                        }
+                        val requestsDeferred = async {
+                            requestsRaw?.let {
+                                runCatching {
+                                    syncJson.decodeFromString<List<OfficeSync.JoinRequest>>(it)
+                                }.getOrNull()
+                            } ?: emptyList()
+                        }
+                        docsDeferred.await() to requestsDeferred.await()
+                    }
+                }
+                onlineDocsMutable.value = docs
+                pendingRequestsMutable.value = requests
+            } else {
+                onlineDocsMutable.value = emptyList()
+                pendingRequestsMutable.value = emptyList()
+            }
         }
     } finally {
         hasLoadedMutable.value = true
