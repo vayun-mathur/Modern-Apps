@@ -20,9 +20,16 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.test.assertNull
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
@@ -191,5 +198,42 @@ class MainActivityTest {
         )
         assertEquals(Route.MessageThread("me@x.com", "t-9"), IntentState.navigationRoute)
         controller.destroy()
+    }
+
+    @Test
+    fun `onCreateBeforeContent defers background startup work until post-load trigger`() {
+        val controller = Robolectric.buildActivity(
+            MainActivity::class.java,
+            Intent(context, MainActivity::class.java),
+        )
+        controller.create()
+        val activity = controller.get()
+        assertFalse(
+            activity.deferredStartupScheduled.get(),
+            "background startup maintenance must wait for hasLoaded instead of running in onCreateBeforeContent",
+        )
+        activity.scheduleDeferredStartupWork()
+        assertTrue(activity.deferredStartupScheduled.get())
+        // Subsequent invocations are no-ops.
+        activity.scheduleDeferredStartupWork()
+        assertTrue(activity.deferredStartupScheduled.get())
+        controller.destroy()
+    }
+
+    @Test
+    fun `deferred startup steps survive an unreadable database without crashing`() {
+        db.close()
+        val uncaught = java.util.concurrent.atomic.AtomicReference<Throwable?>(null)
+        val scope = CoroutineScope(
+            SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, failure -> uncaught.set(failure) },
+        )
+        try {
+            runBlocking {
+                MainActivity.runDeferredStartupSteps(context, scope)
+            }
+            assertNull(uncaught.get(), "deferred startup step failure escaped: ${uncaught.get()}")
+        } finally {
+            scope.cancel()
+        }
     }
 }
