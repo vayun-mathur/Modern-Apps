@@ -352,46 +352,59 @@ class NewsRepository internal constructor(
      */
     private suspend fun publish(articles: List<FeedArticle>): Boolean {
         val now = System.currentTimeMillis()
-        val bookmarked =
-            articles
-                .map { it.url }
-                .chunked(SQLITE_MAX_BIND_PARAMS)
-                .flatMap { dao.bookmarkedUrls(it) }
-                .toSet()
-        val rows =
-            articles.map { article ->
-                CachedArticle(
-                    url = article.url,
-                    sourceId = article.sourceId,
-                    title = article.title,
-                    publishedAtMillis = article.publishedAtMillis,
-                    imageUrl = article.imageUrl,
-                    keywords = article.keywords.joinToString(","),
-                    fetchedAtMillis = now,
-                    bookmarked = article.url in bookmarked,
-                    storyId = article.serverStoryId,
-                    storyOneLiner = article.storyOneLiner,
-                    storyTitle = article.serverStoryTitle,
-                    topics = article.topics.joinToString(","),
-                    storyIndependent = article.storyIndependentSources,
-                    language = article.language,
-                )
+        // Strictly chunked end to end: at uncapped feed size the
+        // whole-batch version of this function (rows list + full
+        // existing-rows map beside the parsed feed and the observed
+        // Room cache) OOM-crashed the app on a 256 MB heap. Only one
+        // chunk of rows ever exists at a time; a chunk that compares
+        // identical to the cache is not rewritten.
+        var wroteAny = false
+        try {
+            publishChunks(articles, now) { wroteAny = true }
+        } catch (e: OutOfMemoryError) {
+            // A partial publish still leaves a consistent cache (rows
+            // are independent); never let feed size crash the app.
+            Log.dev(TAG, "publish OOM after partial write, keeping cache")
+        }
+        return wroteAny
+    }
+
+    private suspend fun publishChunks(
+        articles: List<FeedArticle>,
+        now: Long,
+        onWrote: () -> Unit,
+    ) {
+        for (chunk in articles.chunked(SQLITE_MAX_BIND_PARAMS)) {
+            val bookmarked = dao.bookmarkedUrls(chunk.map { it.url }).toSet()
+            val rows =
+                chunk.map { article ->
+                    CachedArticle(
+                        url = article.url,
+                        sourceId = article.sourceId,
+                        title = article.title,
+                        publishedAtMillis = article.publishedAtMillis,
+                        imageUrl = article.imageUrl,
+                        keywords = article.keywords.joinToString(","),
+                        fetchedAtMillis = now,
+                        bookmarked = article.url in bookmarked,
+                        storyId = article.serverStoryId,
+                        storyOneLiner = article.storyOneLiner,
+                        storyTitle = article.serverStoryTitle,
+                        topics = article.topics.joinToString(","),
+                        storyIndependent = article.storyIndependentSources,
+                        language = article.language,
+                    )
+                }
+            val existingByUrl = dao.articlesByUrls(rows.map { it.url }).associateBy { it.url }
+            val unchanged =
+                rows.all { row ->
+                    existingByUrl[row.url]?.let { it.copy(fetchedAtMillis = row.fetchedAtMillis) == row } == true
+                }
+            if (!unchanged) {
+                dao.upsertArticles(rows)
+                onWrote()
             }
-        // Chunked existing-row lookup (never a whole-cache snapshot:
-        // the uncapped cache is six figures of rows) and upsert.
-        val existingByUrl =
-            rows
-                .map { it.url }
-                .chunked(SQLITE_MAX_BIND_PARAMS)
-                .flatMap { dao.articlesByUrls(it) }
-                .associateBy { it.url }
-        val unchanged =
-            rows.all { row ->
-                existingByUrl[row.url]?.let { it.copy(fetchedAtMillis = row.fetchedAtMillis) == row } == true
-            }
-        if (unchanged) return false
-        rows.chunked(SQLITE_MAX_BIND_PARAMS).forEach { dao.upsertArticles(it) }
-        return true
+        }
     }
 
     /**
@@ -486,6 +499,7 @@ class NewsRepository internal constructor(
         private const val MAX_CONCURRENT_SOURCES = 16
         private const val MAX_INDEX_DEPTH = 2
         private const val MAX_INDEX_CHILDREN = 3
+
         /** Bodies shorter than this are retried against AMP variants. */
         private const val MIN_USABLE_BODY_CHARS = 240
 
