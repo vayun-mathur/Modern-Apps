@@ -44,8 +44,10 @@ its relevance order): effective count (the server's
 `story_independent`, Room v4, which counts verbatim wire copies once,
 plus a curated-outlet bonus via `SourceCatalog.isCurated`, the
 catalog's first 88 rows) multiplied by 0.5^(age/18h) against the
-freshest story in the set, plus a small hero-image bonus; card labels
-still show the raw source count.
+freshest story in the set, plus a small hero-image bonus and a 0.6x
+demotion for entertainment-only stories (server `entertainment`
+headline topic, binary topics bit 4); card labels still show the raw
+source count.
 Rank keys are computed once per story before sorting (a comparator
 that rescans articles per comparison makes tab switches take minutes
 at six-figure story counts).

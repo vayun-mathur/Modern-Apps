@@ -48,6 +48,13 @@ object FeedRanking {
     /** Flat score bonus for stories with a hero image (visual front page). */
     const val IMAGE_BONUS = 0.5
 
+    /**
+     * Score multiplier for entertainment-only stories (server
+     * `entertainment` headline topic, no science/technology): celebrity
+     * volume stays visible but stops crowding hard news off the top.
+     */
+    const val ENTERTAINMENT_FACTOR = 0.6
+
     private class Ranked(
         val story: Story,
         val score: Double,
@@ -64,11 +71,15 @@ object FeedRanking {
                         story.rankSourceCount +
                             if (story.articles.any { SourceCatalog.isCurated(it.sourceId) }) CURATED_BONUS else 0
                     val ageHours = (referenceMillis - story.latestMillis).coerceAtLeast(0L) / 3_600_000.0
+                    val repTopics = story.representative.topics
+                    val entertainmentOnly =
+                        "entertainment" in repTopics && "science" !in repTopics && "technology" !in repTopics
                     Ranked(
                         story = story,
                         score =
-                            effectiveCount * Math.pow(0.5, ageHours / FRESHNESS_HALF_LIFE_HOURS) +
-                                if (story.heroImageUrl != null) IMAGE_BONUS else 0.0,
+                            (effectiveCount * Math.pow(0.5, ageHours / FRESHNESS_HALF_LIFE_HOURS) +
+                                if (story.heroImageUrl != null) IMAGE_BONUS else 0.0) *
+                                if (entertainmentOnly) ENTERTAINMENT_FACTOR else 1.0,
                         latestMillis = story.latestMillis,
                         firstSeenMillis = story.firstSeenMillis,
                     )

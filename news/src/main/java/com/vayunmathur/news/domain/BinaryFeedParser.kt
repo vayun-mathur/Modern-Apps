@@ -32,7 +32,9 @@ object BinaryFeedParser {
         try {
             val raw =
                 if (bytes.size >= 2 && bytes[0] == 0x1f.toByte() && bytes[1] == 0x8b.toByte()) {
-                    java.util.zip.GZIPInputStream(java.io.ByteArrayInputStream(bytes)).readBytes()
+                    java.util.zip
+                        .GZIPInputStream(java.io.ByteArrayInputStream(bytes))
+                        .readBytes()
                 } else {
                     bytes
                 }
@@ -55,7 +57,9 @@ object BinaryFeedParser {
             // repetitive across copies); inflate transparently.
             val raw =
                 if (bytes.size >= 2 && bytes[0] == 0x1f.toByte() && bytes[1] == 0x8b.toByte()) {
-                    java.util.zip.GZIPInputStream(java.io.ByteArrayInputStream(bytes)).readBytes()
+                    java.util.zip
+                        .GZIPInputStream(java.io.ByteArrayInputStream(bytes))
+                        .readBytes()
                 } else {
                     bytes
                 }
@@ -90,10 +94,12 @@ object BinaryFeedParser {
                     storyTitle = if (reader.u8() == 1) reader.string() else null
                 }
                 val topicsMask = reader.u8()
-                val topics = buildList {
-                    if (topicsMask and 1 != 0) add("science")
-                    if (topicsMask and 2 != 0) add("technology")
-                }
+                val topics =
+                    buildList {
+                        if (topicsMask and 1 != 0) add("science")
+                        if (topicsMask and 2 != 0) add("technology")
+                        if (topicsMask and 4 != 0) add("entertainment")
+                    }
                 // Version 2 tail: independent-tellings count (0 = absent).
                 val independent = if (version >= 2) reader.varint().toInt().takeIf { it > 0 } else null
                 if (!SitemapParser.isHttpUrl(url) || title.isBlank()) return@repeat
