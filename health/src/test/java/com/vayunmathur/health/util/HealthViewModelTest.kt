@@ -22,13 +22,17 @@ import java.time.Instant
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
@@ -393,6 +397,151 @@ class HealthViewModelTest {
         settle(timeoutMs = 5_000) { vm.hasLoaded.value }
         assertTrue(vm.hasLoaded.value)
     }
+
+    @Test
+    fun `hasLoaded flips true on Today data without blocking on Body metrics`() =
+        runTest {
+            val repo = repository()
+            val vm = viewModel()
+            val day = LocalDate(2026, 7, 14)
+            val dayStartMs = day.atStartOfDayIn(TimeZone.currentSystemDefault()).toEpochMilliseconds()
+            val at = Instant.ofEpochMilli(dayStartMs + 3_600_000L)
+            val atLater = Instant.ofEpochMilli(dayStartMs + 7_200_000L)
+            val vitalAt = Instant.parse("2030-01-01T08:00:00Z")
+
+            val seeded =
+                listOf(
+                    record(RecordType.Steps, 1_200.0, at, id = "startup-steps-1"),
+                    record(RecordType.Steps, 800.0, atLater, id = "startup-steps-2"),
+                    record(RecordType.CaloriesActive, 350.0, at, id = "startup-cal-1"),
+                    record(RecordType.Mindfulness, 15.0, at, id = "startup-mind-1"),
+                    record(RecordType.Distance, 3.25, at, id = "startup-dist-1"),
+                    record(RecordType.Floors, 4.5, at, id = "startup-floors-1"),
+                    record(RecordType.Hydration, 0.75, at, id = "startup-hydro-1"),
+                    record(RecordType.Hydration, 0.5, atLater, id = "startup-hydro-2"),
+                    record(RecordType.HeartRate, 58.0, at, id = "startup-hr-1"),
+                    record(RecordType.HeartRate, 142.0, atLater, id = "startup-hr-2"),
+                    record(RecordType.Elevation, 22.5, at, id = "startup-elev-1"),
+                    record(RecordType.Wheelchair, 40.0, at, id = "startup-wc-1"),
+                    record(RecordType.Exercise, 30.0, at, id = "startup-ex-1"),
+                    Record(
+                        id = "startup-nut-1",
+                        index = 0,
+                        type = RecordType.Nutrition,
+                        startTime = at,
+                        endTime = at.plusSeconds(1),
+                        value = 300.0,
+                        nutritionData = nutrition(calories = 300.0, protein = 20.0),
+                    ),
+                    Record(
+                        id = "startup-nut-2",
+                        index = 0,
+                        type = RecordType.Nutrition,
+                        startTime = atLater,
+                        endTime = atLater.plusSeconds(1),
+                        value = 450.0,
+                        nutritionData = nutrition(calories = 450.0, protein = 35.0),
+                    ),
+                    // Today's visible vitals (far-future fixed timestamp so they win getLatestRecordsByTypes).
+                    record(RecordType.OxygenSaturation, 98.5, vitalAt, id = "startup-spo2"),
+                    record(RecordType.RestingHeartRate, 54.0, vitalAt, id = "startup-rhr"),
+                    Record(
+                        id = "startup-bp",
+                        index = 0,
+                        type = RecordType.BloodPressure,
+                        startTime = vitalAt,
+                        endTime = vitalAt,
+                        value = 118.0,
+                        secondaryValue = 76.0,
+                    ),
+                    // Body-tab and secondary metrics (loaded in the separate background query).
+                    record(RecordType.Weight, 73.2, vitalAt, id = "startup-weight"),
+                    record(RecordType.Height, 1.78, vitalAt, id = "startup-height"),
+                    record(RecordType.BodyFat, 16.4, vitalAt, id = "startup-bf"),
+                    record(RecordType.BoneMass, 3.2, vitalAt, id = "startup-bm"),
+                    record(RecordType.LeanBodyMass, 61.0, vitalAt, id = "startup-lbm"),
+                    record(RecordType.BodyWaterMass, 42.5, vitalAt, id = "startup-bwm"),
+                    record(RecordType.RespiratoryRate, 14.0, vitalAt, id = "startup-br"),
+                    record(RecordType.HeartRateVariabilityRmssd, 65.0, vitalAt, id = "startup-hrv"),
+                    record(RecordType.SkinTemperature, 36.5, vitalAt, id = "startup-st"),
+                    record(RecordType.Vo2Max, 48.0, vitalAt, id = "startup-vo2"),
+                    record(RecordType.BloodGlucose, 92.0, vitalAt, id = "startup-bg"),
+                )
+            repo.upsert(seeded)
+
+            val bodyGate = CompletableDeferred<Unit>()
+            val requestedBatches = java.util.Collections.synchronizedList(mutableListOf<List<RecordType>>())
+            vm.latestRecordsFetcher = { types ->
+                requestedBatches.add(types)
+                if (RecordType.Weight in types) {
+                    bodyGate.await()
+                }
+                repo.getLatestRecordsByTypes(types)
+            }
+
+            try {
+                vm.ensureInitialLoad(day)
+                settle { vm.hasLoaded.value }
+
+                // hasLoaded flipped true while the Body-tab query is still blocked.
+                assertTrue(vm.hasLoaded.value)
+                assertFalse(bodyGate.isCompleted)
+                assertNull(vm.mainPageMetrics.value.weight)
+
+                val totals = vm.todayTotals.value
+                assertEquals(2_000L, totals.steps)
+                assertEquals(350L, totals.activeCalories)
+                assertEquals(15L, totals.mindfulnessMinutes)
+                assertEquals(3.25, totals.distanceKm)
+                assertEquals(4.5, totals.floors)
+                assertEquals(1_250.0, totals.hydrationMl)
+                assertEquals(58L, totals.heartRateMin)
+                assertEquals(142L, totals.heartRateMax)
+                assertEquals(22.5, totals.elevationMeters)
+                assertEquals(40L, totals.wheelchairPushes)
+                assertEquals(30L, totals.exerciseMinutes)
+
+                val nut = vm.todayNutrition.value
+                assertEquals(2, nut.mealCount)
+                assertEquals(750.0, nut.mealCalories)
+                assertEquals(750.0, nut.totals.calories)
+                assertEquals(55.0, nut.totals.protein)
+
+                val todayMetrics = vm.mainPageMetrics.value
+                assertEquals(98.5, todayMetrics.spo2)
+                assertEquals(54L, todayMetrics.rhr)
+                assertEquals(118.0 to 76.0, todayMetrics.bloodPressure)
+
+                // Unblock the background Body-tab query and verify all 11 metrics populate.
+                bodyGate.complete(Unit)
+                settle { vm.mainPageMetrics.value.weight == 73.2 }
+
+                val allMetrics = vm.mainPageMetrics.value
+                assertEquals(73.2, allMetrics.weight)
+                assertEquals(1.78, allMetrics.height)
+                assertEquals(16.4, allMetrics.bodyFat)
+                assertEquals(3.2, allMetrics.boneMass)
+                assertEquals(61.0, allMetrics.leanBodyMass)
+                assertEquals(42.5, allMetrics.bodyWaterMass)
+                assertEquals(14.0, allMetrics.br)
+                assertEquals(65.0, allMetrics.hrv)
+                assertEquals(36.5, allMetrics.skinTemp)
+                assertEquals(48.0, allMetrics.vo2Max)
+                assertEquals(92.0, allMetrics.bloodGlucose)
+                // Today vitals remain intact after background update.
+                assertEquals(98.5, allMetrics.spo2)
+                assertEquals(54L, allMetrics.rhr)
+                assertEquals(118.0 to 76.0, allMetrics.bloodPressure)
+
+                assertEquals(
+                    listOf(HealthViewModel.TODAY_VITAL_TYPES, HealthViewModel.BACKGROUND_METRIC_TYPES),
+                    requestedBatches.toList(),
+                )
+            } finally {
+                bodyGate.complete(Unit)
+                repo.deleteByIds(seeded.map { it.id })
+            }
+        }
 
     @Test
     fun `load main page metrics publishes sleep without health connect`() = runTest {

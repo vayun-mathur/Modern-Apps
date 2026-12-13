@@ -29,6 +29,10 @@ class HealthRepository private constructor(context: Context) :
 
     fun getRecordsFlow(type: RecordType): Flow<List<Record>> = dao.getRecordsFlow(type)
     suspend fun getLastRecord(type: RecordType): Record? = dao.getLastRecord(type)
+
+    suspend fun getLatestRecordsByTypes(types: List<RecordType>): List<Record> =
+        if (types.isEmpty()) emptyList() else dao.getLatestRecordsByTypes(types)
+
     suspend fun getLastRecordInRange(
         type: RecordType,
         startTime: kotlin.time.Instant,
@@ -39,6 +43,19 @@ class HealthRepository private constructor(context: Context) :
         startTime: kotlin.time.Instant,
         endTime: kotlin.time.Instant,
     ): Flow<Double> = dao.sumInRange(type, startTime, endTime)
+
+    fun aggregateByTypeInRange(
+        types: List<RecordType>,
+        startTime: kotlin.time.Instant,
+        endTime: kotlin.time.Instant,
+    ): Flow<List<HealthDao.TypeRangeAggregate>> = dao.aggregateByTypeInRange(types, startTime, endTime)
+
+    fun sumNutritionSummaryInRange(
+        type: RecordType,
+        startTime: kotlin.time.Instant,
+        endTime: kotlin.time.Instant,
+    ): Flow<HealthDao.NutritionRangeSummary> = dao.sumNutritionSummaryInRange(type, startTime, endTime)
+
     fun sumNutritionInRange(
         type: RecordType,
         startTime: kotlin.time.Instant,

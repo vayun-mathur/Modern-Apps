@@ -12,6 +12,7 @@ import androidx.room3.Update
 import androidx.room3.Delete
 import kotlinx.serialization.Serializable
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import java.time.Instant
 
 /** Kinds of record type. */
@@ -162,6 +163,30 @@ interface HealthDao {
     @Query("SELECT * FROM Record WHERE type = :type ORDER BY startTime DESC LIMIT 1")
     suspend fun getLastRecord(type: RecordType): Record?
 
+    /**
+     * Returns at most one latest record (by `startTime`, breaking ties deterministically on
+     * `primaryKey`) for each requested [RecordType] present in the table, in a single query.
+     */
+    @Query(
+        """
+        SELECT r.*
+        FROM Record r
+        INNER JOIN (
+            SELECT type, MAX(startTime) AS maxTime
+            FROM Record
+            WHERE type IN (:types)
+            GROUP BY type
+        ) latest
+            ON r.type = latest.type AND r.startTime = latest.maxTime
+        WHERE r.primaryKey = (
+            SELECT MAX(r2.primaryKey)
+            FROM Record r2
+            WHERE r2.type = r.type AND r2.startTime = r.startTime
+        )
+        """,
+    )
+    suspend fun getLatestRecordsByTypes(types: List<RecordType>): List<Record>
+
     @Query(
         "SELECT * FROM Record WHERE type = :type AND startTime >= :startTime AND startTime < :endTime " +
             "ORDER BY startTime DESC LIMIT 1"
@@ -186,9 +211,32 @@ interface HealthDao {
     fun sumInRange(type: RecordType, startTime: kotlin.time.Instant, endTime: kotlin.time.Instant): Flow<Double>
 
     /**
-     * Single query that returns the summed nutrient totals over the range as an [NutritionData].
-     * Replaces the previous ~38 per-nutrient `sumXxxInRange` queries; callers read individual
-     * nutrients off the returned object (see `nutrientCatalog`).
+     * Single reactive query that computes per-type scalar aggregates (`SUM`, `MIN`, `MAX` of
+     * `value`) over the half-open `[startTime, endTime)` window for all requested [types].
+     */
+    @Query(
+        """
+        SELECT
+            type,
+            COALESCE(SUM(value), 0.0) AS totalValue,
+            MIN(value) AS minValue,
+            MAX(value) AS maxValue
+        FROM Record
+        WHERE type IN (:types)
+          AND startTime >= :startTime
+          AND startTime < :endTime
+        GROUP BY type
+        """,
+    )
+    fun aggregateByTypeInRange(
+        types: List<RecordType>,
+        startTime: kotlin.time.Instant,
+        endTime: kotlin.time.Instant,
+    ): Flow<List<TypeRangeAggregate>>
+
+    /**
+     * Single query that returns the summed nutrient totals and meal count over the range
+     * as a [NutritionRangeSummary].
      */
     @Query("""
         SELECT
@@ -232,14 +280,25 @@ interface HealthDao {
             COALESCE(SUM(nutrition_vitaminE), 0.0) AS vitaminE,
             COALESCE(SUM(nutrition_vitaminK), 0.0) AS vitaminK,
             COALESCE(SUM(nutrition_zinc), 0.0) AS zinc,
-            COALESCE(SUM(nutrition_calories), 0.0) AS calories
+            COALESCE(SUM(nutrition_calories), 0.0) AS calories,
+            COUNT(*) AS mealCount
         FROM Record WHERE type = :type AND startTime >= :startTime AND startTime < :endTime
     """)
+    fun sumNutritionSummaryInRange(
+        type: RecordType,
+        startTime: kotlin.time.Instant,
+        endTime: kotlin.time.Instant,
+    ): Flow<NutritionRangeSummary>
+
+    /**
+     * Returns the summed nutrient totals over the range as an [NutritionData].
+     * Callers read individual nutrients off the returned object (see `nutrientCatalog`).
+     */
     fun sumNutritionInRange(
         type: RecordType,
         startTime: kotlin.time.Instant,
         endTime: kotlin.time.Instant,
-    ): Flow<NutritionData>
+    ): Flow<NutritionData> = sumNutritionSummaryInRange(type, startTime, endTime).map { it.totals }
     @Query("SELECT AVG(value) FROM Record WHERE type = :type AND startTime >= :startTime AND startTime < :endTime")
     suspend fun avgInRange(type: RecordType, startTime: kotlin.time.Instant, endTime: kotlin.time.Instant): Double?
     @Query("SELECT COUNT(*) FROM Record WHERE type = :type AND startTime >= :startTime AND startTime < :endTime")
@@ -327,7 +386,22 @@ interface HealthDao {
         endTime: Long
     ): List<HourlySum>
 
-    // Helper data class to catch the results
+    // Helper data classes to catch query results
+
+    /** Per-type scalar aggregates over a half-open `[startTime, endTime)` range. */
+    data class TypeRangeAggregate(
+        val type: RecordType,
+        val totalValue: Double,
+        val minValue: Double,
+        val maxValue: Double,
+    )
+
+    /** Summed nutrition totals plus meal count over a range, from a single query. */
+    data class NutritionRangeSummary(
+        @Embedded val totals: NutritionData = NutritionData(),
+        val mealCount: Int = 0,
+    )
+
     /** Immutable value describing daily sum. */
     data class DailySum(
         val day: String, // Format: YYYY-MM-DD
