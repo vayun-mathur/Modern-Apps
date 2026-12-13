@@ -214,6 +214,7 @@ class MaDevScreensTest {
             viewModel.hasLoaded.value &&
                 rule.onAllNodesWithText("Pushed installs").fetchSemanticsNodes().isNotEmpty()
         }
+        await("home repositories loaded") { !viewModel.state.loading }
         rule.onNode(androidx.compose.ui.test.hasScrollAction())
             .performScrollToNode(androidx.compose.ui.test.hasText("Modern-Apps"))
         rule.onNodeWithText("Modern-Apps").assertIsDisplayed()

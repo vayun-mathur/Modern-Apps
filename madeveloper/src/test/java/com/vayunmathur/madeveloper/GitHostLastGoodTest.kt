@@ -2,6 +2,7 @@ package com.vayunmathur.madeveloper
 
 import com.vayunmathur.madeveloper.data.FileLastGoodStore
 import com.vayunmathur.madeveloper.data.GitHostRepository
+import com.vayunmathur.madeveloper.data.HostFetchResponse
 import com.vayunmathur.madeveloper.data.LastGoodEntry
 import com.vayunmathur.madeveloper.data.LastGoodStore
 import java.io.File
@@ -12,16 +13,45 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** Last-good disk serving in [GitHostRepository]: an outage must not blank repos/tests/catalog. */
+/** Last-good disk serving and conditional-GET caching in [GitHostRepository]. */
 class GitHostLastGoodTest {
 
     private class MemoryStore : LastGoodStore {
         val entries = mutableMapOf<String, LastGoodEntry>()
+        var writeCalls = 0
+        var updateMetaCalls = 0
+
         override fun read(key: String): LastGoodEntry? = entries[key]
-        override fun write(key: String, text: String, fetchedAtMillis: Long) {
-            entries[key] = LastGoodEntry(text, fetchedAtMillis)
+
+        override fun write(
+            key: String,
+            text: String,
+            fetchedAtMillis: Long,
+            etag: String?,
+            lastModified: String?,
+        ) {
+            writeCalls++
+            entries[key] = LastGoodEntry(text, fetchedAtMillis, etag, lastModified)
+        }
+
+        override fun updateMeta(
+            key: String,
+            fetchedAtMillis: Long,
+            etag: String?,
+            lastModified: String?,
+        ) {
+            updateMetaCalls++
+            val existing = entries[key] ?: return
+            entries[key] =
+                existing.copy(
+                    fetchedAtMillis = fetchedAtMillis,
+                    etag = etag ?: existing.etag,
+                    lastModified = lastModified ?: existing.lastModified,
+                )
         }
     }
 
@@ -102,5 +132,122 @@ class GitHostLastGoodTest {
         assertTrue(fallback.stale)
         assertEquals("Modern-Apps", fallback.value.single().name)
         assertEquals(reposJson, store.read("repos")?.text)
+    }
+
+    @Test
+    fun `file store persists etag and last-modified while staying backward-compatible with legacy meta`() {
+        val dir = Files.createTempDirectory("lastgood-etag").toFile()
+        try {
+            val store = FileLastGoodStore(dir)
+            // Legacy meta file containing only a timestamp still reads cleanly.
+            File(dir, "legacy.json").writeText(reposJson)
+            File(dir, "legacy.meta").writeText("1234")
+            assertEquals(LastGoodEntry(reposJson, 1234L, etag = null, lastModified = null), store.read("legacy"))
+
+            // Writing with validators round-trips both ETag and Last-Modified.
+            store.write("repos", reposJson, 5_000L, etag = "\"v1\"", lastModified = "Sun, 13 Dec 2026 20:00:00 GMT")
+            assertEquals(
+                LastGoodEntry(reposJson, 5_000L, etag = "\"v1\"", lastModified = "Sun, 13 Dec 2026 20:00:00 GMT"),
+                store.read("repos"),
+            )
+
+            // updateMeta refreshes timestamp and preserves omitted validators without altering payload.
+            store.updateMeta("repos", 9_000L, etag = "\"v2\"", lastModified = null)
+            assertEquals(
+                LastGoodEntry(reposJson, 9_000L, etag = "\"v2\"", lastModified = "Sun, 13 Dec 2026 20:00:00 GMT"),
+                store.read("repos"),
+            )
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `conditional get sends if-none-match and reuses cached payload as fresh on 304`() = runTest {
+        val store = MemoryStore()
+        val seenIfNoneMatch = mutableListOf<String?>()
+        val seenIfModifiedSince = mutableListOf<String?>()
+        var call = 0
+        val repo =
+            GitHostRepository(
+                conditionalFetcher = { _, ifNoneMatch, ifModifiedSince ->
+                    seenIfNoneMatch += ifNoneMatch
+                    seenIfModifiedSince += ifModifiedSince
+                    when (call++) {
+                        0 ->
+                            HostFetchResponse(
+                                notModified = false,
+                                body = reposJson,
+                                etag = "\"etag-1\"",
+                                lastModified = "Sun, 13 Dec 2026 20:00:00 GMT",
+                            )
+                        1 -> HostFetchResponse(notModified = true, etag = "\"etag-1\"")
+                        else ->
+                            HostFetchResponse(
+                                notModified = false,
+                                body =
+                                    """[{"name":"MAOS","defaultBranch":"main","headSha":"11223344aabbccdd","headSubject":"new","headTime":"2026-11-17T10:00:00Z"}]""",
+                                etag = "\"etag-2\"",
+                            )
+                    }
+                },
+                lastGood = store,
+            )
+
+        // First call: no cached entry, receives 200 + ETag.
+        val initial = repo.reposResult()
+        assertFalse(initial.stale)
+        assertEquals("Modern-Apps", initial.value.single().name)
+        assertEquals(listOf<String?>(null), seenIfNoneMatch)
+        assertEquals("\"etag-1\"", store.read("repos")?.etag)
+
+        // Force an older timestamp in cache so we can verify 304 refreshes it.
+        store.entries["repos"] = store.entries["repos"]!!.copy(fetchedAtMillis = 1_000L)
+        val writesBefore304 = store.writeCalls
+
+        // Second call: sends If-None-Match + If-Modified-Since, receives 304.
+        val revalidated = repo.reposResult()
+        assertFalse(revalidated.stale)
+        assertEquals("Modern-Apps", revalidated.value.single().name)
+        assertTrue((revalidated.fetchedAtMillis ?: 0L) > 1_000L)
+        assertEquals(writesBefore304, store.writeCalls, "304 should refresh metadata without rewriting payload")
+        assertEquals(1, store.updateMetaCalls)
+        assertTrue((store.read("repos")?.fetchedAtMillis ?: 0L) > 1_000L)
+        assertEquals("\"etag-1\"", seenIfNoneMatch[1])
+        assertEquals("Sun, 13 Dec 2026 20:00:00 GMT", seenIfModifiedSince[1])
+
+        // Third call: server returns 200 with updated body and new ETag (clearing old Last-Modified).
+        val updated = repo.reposResult()
+        assertFalse(updated.stale)
+        assertEquals("MAOS", updated.value.single().name)
+        assertEquals("\"etag-2\"", store.read("repos")?.etag)
+        assertNull(store.read("repos")?.lastModified)
+    }
+
+    @Test
+    fun `304 against corrupt cached json refetches unconditionally and heals cache`() = runTest {
+        val store = MemoryStore()
+        store.write("repos", "<html>502 bad gateway</html>", 1_000L, etag = "\"bad-etag\"")
+        val seenValidators = mutableListOf<String?>()
+        val repo =
+            GitHostRepository(
+                conditionalFetcher = { _, ifNoneMatch, _ ->
+                    seenValidators += ifNoneMatch
+                    if (ifNoneMatch != null) {
+                        HostFetchResponse(notModified = true, etag = ifNoneMatch)
+                    } else {
+                        HostFetchResponse(notModified = false, body = reposJson, etag = "\"good-etag\"")
+                    }
+                },
+                lastGood = store,
+            )
+
+        val healed = repo.reposResult()
+        assertFalse(healed.stale)
+        assertEquals("Modern-Apps", healed.value.single().name)
+        assertEquals(listOf("\"bad-etag\"", null), seenValidators)
+        val persisted = assertNotNull(store.read("repos"))
+        assertEquals(reposJson, persisted.text)
+        assertEquals("\"good-etag\"", persisted.etag)
     }
 }

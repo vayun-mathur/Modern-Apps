@@ -206,7 +206,13 @@ class MaDevViewModelTest {
                 } else {
                     null
                 }
-            override fun write(key: String, text: String, fetchedAtMillis: Long) = Unit
+            override fun write(
+                key: String,
+                text: String,
+                fetchedAtMillis: Long,
+                etag: String?,
+                lastModified: String?,
+            ) = Unit
         }
         val viewModel = MaDevViewModel(app)
         viewModel.repo = GitHostRepository(
@@ -223,6 +229,138 @@ class MaDevViewModelTest {
         assertEquals(listOf("Cached-Repo"), viewModel.state.repos.map { it.name })
         gate.complete(Unit)
         await("live home replaced cache") { viewModel.state.repos.size == 2 }
+    }
+
+    @Test fun loadHomeHydratesPartialCacheWithoutCachedReposImmediately() {
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val store =
+            object : com.vayunmathur.madeveloper.data.LastGoodStore {
+                override fun read(key: String): com.vayunmathur.madeveloper.data.LastGoodEntry? =
+                    if (key == "tests") {
+                        com.vayunmathur.madeveloper.data.LastGoodEntry(
+                            """{"latest":{"id":"c","sha":"abc123","subject":"cached ci","status":"passed","failed":0,"tests":5},"history":[]}""",
+                            1_700_000_000_000L,
+                        )
+                    } else {
+                        null
+                    }
+
+                override fun write(
+                    key: String,
+                    text: String,
+                    fetchedAtMillis: Long,
+                    etag: String?,
+                    lastModified: String?,
+                ) = Unit
+            }
+        val viewModel = MaDevViewModel(app)
+        viewModel.repo =
+            GitHostRepository(
+                fetcher = { url ->
+                    gate.await()
+                    host.fetcher(url)
+                },
+                lastGood = store,
+            )
+        viewModel.deviceRegistrar = { com.vayunmathur.madeveloper.domain.DevRegistration("d", "t", "111111") }
+        viewModel.transportFactory = { _, _ -> FakeTransport() }
+        viewModel.loadHome()
+        await("partial cache hydrated") { viewModel.hasLoaded.value }
+        assertEquals("cached ci", viewModel.state.tests?.latest?.subject)
+        assertTrue(viewModel.state.repos.isEmpty())
+        assertTrue(viewModel.state.loading)
+        gate.complete(Unit)
+        await("live home completed") { !viewModel.state.loading }
+        assertEquals(2, viewModel.state.repos.size)
+        assertEquals("fix thing", viewModel.state.tests?.latest?.subject)
+        assertFalse(viewModel.state.stale)
+    }
+
+    @Test fun loadHomeOnEmptyCacheFlipsHasLoadedOnFirstSuccessAndAppliesProgressively() {
+        val reposGate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val testsGate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val issuesGate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val prsGate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val viewModel = MaDevViewModel(app)
+        viewModel.repo =
+            GitHostRepository(
+                fetcher = { url ->
+                    when {
+                        url.endsWith("/api/repos") -> reposGate.await()
+                        url.contains("/tests.json") -> testsGate.await()
+                        url.contains("/issues.json") -> issuesGate.await()
+                        url.contains("/prs.json") -> prsGate.await()
+                    }
+                    host.fetcher(url)
+                },
+            )
+        viewModel.deviceRegistrar = { com.vayunmathur.madeveloper.domain.DevRegistration("d", "t", "111111") }
+        viewModel.transportFactory = { _, _ -> FakeTransport() }
+        viewModel.loadHome()
+
+        // Release only tests first: hasLoaded flips true while loading stays true.
+        testsGate.complete(Unit)
+        await("first endpoint unblocked home") { viewModel.hasLoaded.value && viewModel.state.tests != null }
+        assertTrue(viewModel.state.loading)
+        assertTrue(viewModel.state.repos.isEmpty())
+        assertTrue(viewModel.state.issues.isEmpty())
+        assertTrue(viewModel.state.prs.isEmpty())
+        assertNull(viewModel.state.error)
+
+        // Release repos next: repos appear progressively while issues/prs are still in flight.
+        reposGate.complete(Unit)
+        await("repos arrived progressively") { viewModel.state.repos.size == 2 }
+        assertTrue(viewModel.state.loading)
+        assertTrue(viewModel.state.issues.isEmpty())
+
+        // Release remaining endpoints: loading clears once all 4 complete.
+        issuesGate.complete(Unit)
+        prsGate.complete(Unit)
+        await("all home endpoints settled") { !viewModel.state.loading }
+        assertEquals("Bug one", viewModel.state.issues.single().title)
+        assertEquals("Add thing", viewModel.state.prs.single().title)
+        assertFalse(viewModel.state.stale)
+        assertNull(viewModel.state.error)
+    }
+
+    @Test fun loadHomeOnEmptyCacheWaitsForSuccessOrAllFailuresBeforeFlippingHasLoaded() {
+        val reposGate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val testsGate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val issuesGate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val prsGate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val viewModel = MaDevViewModel(app)
+        viewModel.repo =
+            GitHostRepository(
+                fetcher = { url ->
+                    val (gate, status) =
+                        when {
+                            url.endsWith("/api/repos") -> reposGate to 404
+                            url.contains("/tests.json") -> testsGate to 503
+                            url.contains("/issues.json") -> issuesGate to 503
+                            url.contains("/prs.json") -> prsGate to 503
+                            else -> null to 500
+                        }
+                    gate?.await()
+                    throw IOException("HTTP $status for $url")
+                },
+            )
+        viewModel.deviceRegistrar = { com.vayunmathur.madeveloper.domain.DevRegistration("d", "t", "111111") }
+        viewModel.transportFactory = { _, _ -> FakeTransport() }
+        viewModel.loadHome()
+
+        // First 3 endpoints fail; hasLoaded stays false while the 4th is still running.
+        reposGate.complete(Unit)
+        testsGate.complete(Unit)
+        issuesGate.complete(Unit)
+        Thread.sleep(100)
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+        assertFalse(viewModel.hasLoaded.value)
+        assertTrue(viewModel.state.loading)
+
+        // Once the 4th fails too, hasLoaded flips true, loading clears, and error surfaces.
+        prsGate.complete(Unit)
+        await("all failures settled") { viewModel.hasLoaded.value && !viewModel.state.loading }
+        assertEquals("Content not found.", viewModel.state.error)
     }
 
     @Test fun catalogLoadsFromFdroidIndex() {

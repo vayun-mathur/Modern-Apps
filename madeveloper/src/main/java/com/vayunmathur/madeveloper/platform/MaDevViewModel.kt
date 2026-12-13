@@ -107,6 +107,7 @@ class MaDevViewModel(
 
     /** Newest commits-request generation per repo; see [loadCommits]. */
     private var commitsGenerations: Map<String, Int> = emptyMap()
+    private var homeFetchGeneration = 0
     private var homeLoadStarted = false
 
     private val _hasLoaded = MutableStateFlow(false)
@@ -140,9 +141,9 @@ class MaDevViewModel(
                             issues = cached.issues.ifEmpty { state.issues },
                             prs = cached.prs.ifEmpty { state.prs },
                         )
-                    if (cached.repos.isNotEmpty()) _hasLoaded.value = true
+                    _hasLoaded.value = true
                 }
-                fetchHome()
+                fetchHome(progressive = true)
             } finally {
                 _hasLoaded.value = true
             }
@@ -154,33 +155,47 @@ class MaDevViewModel(
         state = state.copy(loading = true, error = null)
         viewModelScope.launch {
             try {
-                fetchHome()
+                fetchHome(progressive = false)
             } finally {
                 _hasLoaded.value = true
             }
         }
     }
 
-    private suspend fun fetchHome() {
+    private suspend fun fetchHome(progressive: Boolean) {
         // Each fetch settles independently: one failing endpoint must not
         // blank the others, and a failure with last-good (disk, or data
         // already on screen) serves that instead of emptying the app.
-        coroutineScope {
-            val repos = async { runSuspendCatching { repo.reposResult() } }
-            val tests = async { runSuspendCatching { repo.testsResult() } }
-            val issues = async { runSuspendCatching { repo.issuesResult() } }
-            val prs = async { runSuspendCatching { repo.prsResult() } }
-            val batch = HomeFetchBatch(repos.await(), tests.await(), issues.await(), prs.await())
-            val (nextState, nextLiveMillis) =
-                reduceHomeFetch(
-                    state = state,
-                    batch = batch,
-                    lastLiveFetchMillis = lastLiveFetchMillis,
-                    app = getApplication(),
-                )
-            lastLiveFetchMillis = nextLiveMillis
-            state = nextState
-        }
+        val generation = ++homeFetchGeneration
+        val preFetch =
+            HomeDataPresence(
+                hasRepos = state.repos.isNotEmpty(),
+                hasTests = state.tests != null,
+                hasIssues = state.issues.isNotEmpty(),
+                hasPrs = state.prs.isNotEmpty(),
+            )
+        val batch =
+            fetchHomeBatch(repo) { result, apply ->
+                if (!progressive || homeFetchGeneration != generation) return@fetchHomeBatch
+                if (!result.stale) {
+                    result.fetchedAtMillis?.let { fetchedAt ->
+                        lastLiveFetchMillis = maxOf(lastLiveFetchMillis ?: Long.MIN_VALUE, fetchedAt)
+                    }
+                }
+                state = apply(state)
+                _hasLoaded.value = true
+            }
+        if (homeFetchGeneration != generation) return
+        val (nextState, nextLiveMillis) =
+            reduceHomeFetch(
+                state = state,
+                preFetch = preFetch,
+                batch = batch,
+                lastLiveFetchMillis = lastLiveFetchMillis,
+                app = getApplication(),
+            )
+        lastLiveFetchMillis = nextLiveMillis
+        state = nextState
     }
 
     /** Loads the read-only build catalog. */
@@ -566,6 +581,13 @@ class MaDevViewModel(
 private const val MAX_DEVICE_NAME = 120
 private val VALID_PACKAGE_NAME = Regex("^[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+$")
 
+private data class HomeDataPresence(
+    val hasRepos: Boolean,
+    val hasTests: Boolean,
+    val hasIssues: Boolean,
+    val hasPrs: Boolean,
+)
+
 private data class HomeFetchBatch(
     val repos: Result<LastGoodResult<List<GitRepo>>>,
     val tests: Result<LastGoodResult<TestsStatus>>,
@@ -584,14 +606,47 @@ private suspend fun <T> runSuspendCatching(block: suspend () -> T): Result<T> =
         Result.failure(e)
     }
 
+private suspend fun fetchHomeBatch(
+    repo: GitHostRepository,
+    onSettled: (LastGoodResult<*>, (MaDevUiState) -> MaDevUiState) -> Unit,
+): HomeFetchBatch =
+    coroutineScope {
+        val repos =
+            async {
+                runSuspendCatching { repo.reposResult() }.also { res ->
+                    res.getOrNull()?.let { r -> onSettled(r) { it.copy(repos = r.value) } }
+                }
+            }
+        val tests =
+            async {
+                runSuspendCatching { repo.testsResult() }.also { res ->
+                    res.getOrNull()?.let { r -> onSettled(r) { it.copy(tests = r.value) } }
+                }
+            }
+        val issues =
+            async {
+                runSuspendCatching { repo.issuesResult() }.also { res ->
+                    res.getOrNull()?.let { r -> onSettled(r) { it.copy(issues = r.value) } }
+                }
+            }
+        val prs =
+            async {
+                runSuspendCatching { repo.prsResult() }.also { res ->
+                    res.getOrNull()?.let { r -> onSettled(r) { it.copy(prs = r.value) } }
+                }
+            }
+        HomeFetchBatch(repos.await(), tests.await(), issues.await(), prs.await())
+    }
+
 private fun reduceHomeFetch(
     state: MaDevUiState,
+    preFetch: HomeDataPresence,
     batch: HomeFetchBatch,
     lastLiveFetchMillis: Long?,
     app: Application,
 ): Pair<MaDevUiState, Long?> {
     val payloadResults = listOf(batch.repos, batch.tests, batch.issues, batch.prs).mapNotNull { it.getOrNull() }
-    val anyStale = payloadResults.any { it.stale } || hasRetainedPreviousData(state, batch)
+    val anyStale = payloadResults.any { it.stale } || hasRetainedPreviousData(preFetch, batch)
     val staleAt =
         payloadResults.filter { it.stale }.mapNotNull { it.fetchedAtMillis }.maxOrNull()
             ?: if (anyStale) lastLiveFetchMillis else null
@@ -610,28 +665,28 @@ private fun reduceHomeFetch(
             prs = batch.prs.getOrNull()?.value ?: state.prs,
             stale = anyStale,
             staleAtMillis = if (anyStale) staleAt else null,
-            error = resolveHomeError(state, batch.repos, app),
+            error = resolveHomeError(preFetch.hasRepos, batch.repos, app),
         )
     return nextState to updatedLiveMillis
 }
 
 private fun hasRetainedPreviousData(
-    state: MaDevUiState,
+    preFetch: HomeDataPresence,
     batch: HomeFetchBatch,
 ): Boolean =
     listOf(
-        batch.repos.isFailure to state.repos.isNotEmpty(),
-        batch.tests.isFailure to (state.tests != null),
-        batch.issues.isFailure to state.issues.isNotEmpty(),
-        batch.prs.isFailure to state.prs.isNotEmpty(),
+        batch.repos.isFailure to preFetch.hasRepos,
+        batch.tests.isFailure to preFetch.hasTests,
+        batch.issues.isFailure to preFetch.hasIssues,
+        batch.prs.isFailure to preFetch.hasPrs,
     ).any { (failed, hadData) -> failed && hadData }
 
 private fun resolveHomeError(
-    state: MaDevUiState,
+    hadRepos: Boolean,
     reposResult: Result<LastGoodResult<List<GitRepo>>>,
     app: Application,
 ): String? {
-    if (!reposResult.isFailure || state.repos.isNotEmpty()) return null
+    if (!reposResult.isFailure || hadRepos) return null
     val failure = reposResult.exceptionOrNull()
     return app.friendlyError(failure as? IOException ?: IOException(failure?.message))
 }
