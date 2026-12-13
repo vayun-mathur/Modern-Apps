@@ -30,8 +30,84 @@ import javax.net.ssl.HttpsURLConnection
  */
 object FDroidRepository {
 
-    /** Parsed index plus the repo signing certificate it was authenticated with. */
-    data class IndexResult(val apps: List<UnifiedApp>, val signerSha256: String)
+    /** Verified metadata from a repo's signed `entry.jar`, before fetching the full index. */
+    data class VerifiedEntry(
+        val indexName: String,
+        val indexSha256: String,
+        val signerSha256: String,
+    )
+
+    /** Parsed index plus the repo signing certificate and index SHA-256 it was authenticated with. */
+    data class IndexResult(
+        val apps: List<UnifiedApp>,
+        val signerSha256: String,
+        val indexSha256: String = "",
+    )
+
+    /**
+     * Download and verify [repoUrl]'s signed `entry.jar` against [pinnedFingerprint].
+     *
+     * Separating this cheap (~few KB) check from downloading `index-v2.json` lets callers
+     * compare `entry.json`'s `index.sha256` against the last synced hash and skip the
+     * multi-megabyte index download when nothing changed.
+     */
+    suspend fun fetchVerifiedEntry(
+        context: Context,
+        repoUrl: String,
+        pinnedFingerprint: String,
+    ): VerifiedEntry = withContext(Dispatchers.IO) {
+        val base = repoUrl.trimEnd('/')
+        val work = newWorkDir(context, base)
+        try {
+            val entryJar = File(work, "entry.jar")
+            downloadToFile("$base/entry.jar", entryJar)
+            val verified = SignedJarIndex.readVerified(entryJar, "entry.json", pinnedFingerprint)
+            val ref = entryIndexRef(verified.content)
+            VerifiedEntry(
+                indexName = ref.name,
+                indexSha256 = ref.sha256,
+                signerSha256 = verified.signerSha256,
+            )
+        } finally {
+            work.deleteRecursively()
+        }
+    }
+
+    /**
+     * Download, hash-verify, and stream-parse the `index-v2.json` named by [entry].
+     *
+     * [resolveReproducible] is invoked only after the index file finishes downloading and
+     * passes its SHA-256 check, so callers can fetch reproducibility feeds concurrently
+     * with the index download itself.
+     */
+    suspend fun fetchIndexFromEntry(
+        context: Context,
+        repoUrl: String,
+        entry: VerifiedEntry,
+        source: AppSource,
+        resolveReproducible: suspend () -> (packageName: String, versionCode: Long) -> Boolean,
+    ): IndexResult = withContext(Dispatchers.IO) {
+        val base = repoUrl.trimEnd('/')
+        val work = newWorkDir(context, base)
+        try {
+            val indexFile = File(work, "index-v2.json")
+            downloadToFile(base + "/" + entry.indexName.trimStart('/'), indexFile)
+            val actualSha = ApkCertificates.sha256(indexFile)
+            if (!actualSha.equals(entry.indexSha256, ignoreCase = true)) {
+                throw java.io.IOException("index-v2.json hash does not match the signed entry.json")
+            }
+            val isReproducible = resolveReproducible()
+            IndexResult(
+                apps = AppProvider.filterTargetSdk(
+                    parseV2Streaming(indexFile, base, source, isReproducible),
+                ),
+                signerSha256 = entry.signerSha256,
+                indexSha256 = entry.indexSha256,
+            )
+        } finally {
+            work.deleteRecursively()
+        }
+    }
 
     /**
      * Fetch and verify [repoUrl]'s index.
@@ -46,48 +122,14 @@ object FDroidRepository {
         pinnedFingerprint: String,
         source: AppSource,
         isReproducible: (packageName: String, versionCode: Long) -> Boolean,
-    ): IndexResult = withContext(Dispatchers.IO) {
-        val base = repoUrl.trimEnd('/')
-        val indexRoot = File(context.cacheDir, "fdroid-index").apply { mkdirs() }
-        val work = File(indexRoot, "${base.hashCode()}-${System.nanoTime()}").apply { mkdirs() }
-        try {
-            fetchV2(base, pinnedFingerprint, source, work, isReproducible)
-        } finally {
-            work.deleteRecursively()
-        }
+    ): IndexResult {
+        val entry = fetchVerifiedEntry(context, repoUrl, pinnedFingerprint)
+        return fetchIndexFromEntry(context, repoUrl, entry, source) { isReproducible }
     }
 
-    /**
-     * index-v2: `entry.jar` is the signed root. It names the real index file and pins its
-     * SHA-256, so the large index itself needs no separate signature — the hash chains
-     * back to the certificate we just verified.
-     */
-    private fun fetchV2(
-        base: String,
-        pinnedFingerprint: String,
-        source: AppSource,
-        work: File,
-        isReproducible: (String, Long) -> Boolean,
-    ): IndexResult {
-        val entryJar = File(work, "entry.jar")
-        downloadToFile("$base/entry.jar", entryJar)
-        val verified = SignedJarIndex.readVerified(entryJar, "entry.json", pinnedFingerprint)
-
-        val (name, expectedSha) = entryIndexRef(verified.content)
-
-        val indexFile = File(work, "index-v2.json")
-        downloadToFile(base + "/" + name.trimStart('/'), indexFile)
-        val actualSha = ApkCertificates.sha256(indexFile)
-        if (!actualSha.equals(expectedSha, ignoreCase = true)) {
-            throw java.io.IOException("index-v2.json hash does not match the signed entry.json")
-        }
-
-        return IndexResult(
-            apps = AppProvider.filterTargetSdk(
-                parseV2Streaming(indexFile, base, source, isReproducible)
-            ),
-            signerSha256 = verified.signerSha256,
-        )
+    private fun newWorkDir(context: Context, base: String): File {
+        val indexRoot = File(context.cacheDir, "fdroid-index").apply { mkdirs() }
+        return File(indexRoot, "${base.hashCode()}-${System.nanoTime()}").apply { mkdirs() }
     }
 
     private data class IndexRef(val name: String, val sha256: String)

@@ -5,10 +5,16 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
@@ -16,10 +22,17 @@ import kotlinx.coroutines.withContext
  *
  * Published in two waves on purpose. The package list itself is one cheap PackageManager
  * sweep and goes out immediately; launcher icons cost a binder call and a bitmap decode
- * each, so several hundred of them arrive afterwards. Doing it the other way round is
- * what used to leave the Installed tab blank for ten seconds.
+ * each, so when an [iconScope] is supplied they decode asynchronously on [iconDispatcher]
+ * after [refresh] returns, leaving startup (`Route.Loading`) unblocked.
  */
-class InstalledAppsRepository(private val context: Context) {
+class InstalledAppsRepository(
+    private val context: Context,
+    private val iconScope: CoroutineScope? = null,
+    private val iconDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val iconLoader: (PackageManager, String) -> Drawable = { pm, pkg ->
+        pm.getApplicationIcon(pkg)
+    },
+) {
 
     private val _apps = MutableStateFlow<List<InstalledInfo>>(emptyList())
     val apps: StateFlow<List<InstalledInfo>> = _apps.asStateFlow()
@@ -39,8 +52,17 @@ class InstalledAppsRepository(private val context: Context) {
     private val _icons = MutableStateFlow<Map<String, Drawable>>(emptyMap())
     val icons: StateFlow<Map<String, Drawable>> = _icons.asStateFlow()
 
-    /** Re-read the device. Safe to call from `onResume`. */
-    suspend fun refresh() = withContext(Dispatchers.IO) {
+    private val iconLock = Any()
+    private var iconJob: Job? = null
+
+    /**
+     * Re-read the device. Safe to call from `onResume`.
+     *
+     * Publishes [apps] and [updatable] before returning. When [loadIcons] is true and
+     * [iconScope] was provided, launcher icons hydrate asynchronously in the background
+     * (cancelling any in-flight icon sweep); without a scope they decode inline.
+     */
+    suspend fun refresh(loadIcons: Boolean = true) = withContext(Dispatchers.IO) {
         val pm = context.packageManager
         val userApps = try {
             installedApplications(pm)
@@ -61,15 +83,39 @@ class InstalledAppsRepository(private val context: Context) {
         // session would install fresh instead of restoring their data.
         _updatable.value = apps.filterNot { it.packageName in restricted || it.isArchived }
 
-        _icons.value = userApps.mapNotNull { ai ->
+        if (!loadIcons) return@withContext
+        val packages = userApps.map { it.packageName }
+        if (iconScope != null) {
+            synchronized(iconLock) {
+                iconJob?.cancel()
+                iconJob = iconScope.launch(iconDispatcher) {
+                    val decoded = decodeIcons(pm, packages) { isActive }
+                    ensureActive()
+                    _icons.value = decoded
+                }
+            }
+        } else {
+            _icons.value = decodeIcons(pm, packages)
+        }
+    }
+
+    private fun decodeIcons(
+        pm: PackageManager,
+        packages: List<String>,
+        shouldContinue: () -> Boolean = { true },
+    ): Map<String, Drawable> {
+        val out = LinkedHashMap<String, Drawable>(packages.size)
+        for (pkg in packages) {
+            if (!shouldContinue()) break
             try {
-                ai.packageName to pm.getApplicationIcon(ai.packageName)
+                out[pkg] = iconLoader(pm, pkg)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                null
+                // Skip packages whose icon cannot be loaded.
             }
-        }.toMap()
+        }
+        return out
     }
 
     /**

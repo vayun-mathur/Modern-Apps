@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.CoroutineScope
@@ -127,5 +128,29 @@ class SettingsRepository(
             booleanPreferencesKey("auto_install_updates")
         private val KEY_DISABLED_SOURCES =
             stringSetPreferencesKey("disabled_sources")
+
+        /**
+         * Persisted `entry.json` index SHA-256 for [repoUrl], stored in the app's
+         * single DataStore so unchanged F-Droid-format indexes can be skipped on
+         * subsequent syncs without adding a Room schema migration.
+         */
+        suspend fun readRepoIndexSha256(context: Context, repoUrl: String): String? =
+            withContext(Dispatchers.IO) {
+                context.settingsDataStore.data
+                    .catch { e -> if (e is IOException) emit(emptyPreferences()) else throw e }
+                    .first()[repoIndexSha256Key(repoUrl)]
+            }
+
+        /** Persist the verified `entry.json` index SHA-256 for [repoUrl]. */
+        suspend fun writeRepoIndexSha256(context: Context, repoUrl: String, sha256: String) {
+            withContext(Dispatchers.IO) {
+                context.settingsDataStore.edit { prefs ->
+                    prefs[repoIndexSha256Key(repoUrl)] = sha256.lowercase()
+                }
+            }
+        }
+
+        private fun repoIndexSha256Key(repoUrl: String): Preferences.Key<String> =
+            stringPreferencesKey("repo_index_sha256_${repoUrl.trimEnd('/')}")
     }
 }

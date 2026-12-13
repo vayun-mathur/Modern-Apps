@@ -7,6 +7,7 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.appstore.data.AppDatabase
 import com.vayunmathur.appstore.data.AppSource
+import com.vayunmathur.appstore.data.DefaultRepos
 import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.appstore.data.toEntity
 import com.vayunmathur.testsupport.pumpUntil
@@ -47,6 +48,7 @@ class UpdateCheckTest {
                     source = AppSource.MODERN_APPS,
                     name = "This Store",
                     versionCode = 99_999_999L,
+                    repoUrl = DefaultRepos.MODERN_APPS.url,
                 ).toEntity(),
             )
         }
@@ -57,9 +59,9 @@ class UpdateCheckTest {
 
     @Test
     fun `checkForUpdates surfaces the catalogue update and settles`() {
-        // The init pass can purge/sync against the seeded row; re-seed once
-        // it has settled so the check reads the catalogue this test wrote.
-        pumpUntil("init settled") { vm.home.value.sections.isNotEmpty() || !vm.isLoadingHomeFlow.value }
+        // Wait for cold-start hydration (including purgeDisabled) to finish
+        // before running the manual update check against the seeded row.
+        pumpUntil("init settled") { vm.hasLoaded.value && !vm.isLoadingHomeFlow.value }
         runBlocking {
             db.cachedAppDao().upsert(
                 UnifiedApp(
@@ -67,6 +69,7 @@ class UpdateCheckTest {
                     source = AppSource.MODERN_APPS,
                     name = "This Store",
                     versionCode = 99_999_999L,
+                    repoUrl = DefaultRepos.MODERN_APPS.url,
                 ).toEntity(),
             )
         }

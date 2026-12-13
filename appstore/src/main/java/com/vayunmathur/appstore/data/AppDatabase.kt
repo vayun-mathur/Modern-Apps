@@ -333,6 +333,12 @@ interface CachedAppDao {
     @Query("SELECT * FROM CachedAppEntity WHERE source = :source ORDER BY name ASC")
     suspend fun bySourceAll(source: String): List<CachedAppEntity>
 
+    @Query("SELECT COUNT(*) FROM CachedAppEntity WHERE source = :source")
+    suspend fun countBySource(source: String): Int
+
+    @Query("SELECT packageName FROM CachedAppEntity WHERE repoUrl IN (:repoUrls)")
+    suspend fun packagesByRepos(repoUrls: List<String>): List<String>
+
     @Query(
         "SELECT * FROM CachedAppEntity WHERE ',' || categories || ',' LIKE '%,' || :category || ',%' " +
             "ORDER BY name ASC"

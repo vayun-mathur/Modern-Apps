@@ -14,6 +14,9 @@ import com.vayunmathur.appstore.data.security.VerificationResult
 import com.vayunmathur.appstore.domain.SearchRanking
 import com.vayunmathur.library.util.AppMessages
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -25,25 +28,29 @@ import kotlinx.coroutines.launch
  * and subtitle, no fallback. Modern Apps is not here — its home row falls back to an
  * A-Z slice when nothing is recent, so it stays inline in `loadHome`.
  */
-internal suspend fun TvStoreViewModel.offlineRows(enabled: Set<AppSource>, limit: Int): List<TvSection> =
-    buildList {
-        for (row in OFFLINE_ROWS) {
-            if (row.source in enabled) {
+internal suspend fun TvStoreViewModel.offlineRows(
+    enabled: Set<AppSource>,
+    limit: Int,
+): List<TvSection> = coroutineScope {
+    OFFLINE_ROWS
+        .filter { it.source in enabled }
+        .map { row ->
+            async {
                 catalog.recentlyUpdatedBySource(row.source, limit)
-                    .takeIf { it.isNotEmpty() }?.let {
-                        add(
-                            TvSection(
-                                id = row.sectionId,
-                                title = context.getString(row.titleRes),
-                                subtitle = context.getString(row.subtitleRes),
-                                source = row.source,
-                                apps = it,
-                            )
+                    .takeIf { it.isNotEmpty() }?.let { apps ->
+                        TvSection(
+                            id = row.sectionId,
+                            title = context.getString(row.titleRes),
+                            subtitle = context.getString(row.subtitleRes),
+                            source = row.source,
+                            apps = apps,
                         )
                     }
             }
         }
-    }
+        .awaitAll()
+        .filterNotNull()
+}
 
 private data class OfflineRow(
     val source: AppSource,
