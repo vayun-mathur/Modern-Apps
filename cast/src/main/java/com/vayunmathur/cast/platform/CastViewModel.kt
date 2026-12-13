@@ -19,15 +19,12 @@ import com.vayunmathur.cast.platform.mirror.MirrorConsentActivity
 import com.vayunmathur.cast.platform.mirror.MirrorDegradation
 import com.vayunmathur.library.ui.ExternalIntents
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 private const val TAG = "CastVM"
@@ -42,12 +39,6 @@ private const val TAG = "CastVM"
 private const val SCAN_INDICATOR_MS = 6_000L
 
 /**
- * Maximum time cold startup holds on [com.vayunmathur.cast.Route.Loading] waiting for the
- * initial mDNS browse to answer before showing the cast screen (even when no TV responds).
- */
-private const val INITIAL_DISCOVERY_WINDOW_MS = 1_500L
-
-/**
  * ViewModel for the Cast app.
  *
  * Owns no session state: [CastController] does, because the session outlives this ViewModel and is
@@ -58,32 +49,19 @@ class CastViewModel(application: Application) : AndroidViewModel(application), C
     private val appContext: Context get() = getApplication()
     private val discovery get() = CastController.discovery(appContext)
 
-    internal var initialDiscoveryWindowMs: Long = INITIAL_DISCOVERY_WINDOW_MS
-
     private val _isScanning = MutableStateFlow(false)
     private val _hasLoaded = MutableStateFlow(false)
 
     /**
-     * True once initial controller state or the initial mDNS discovery window
-     * completes (even when no televisions respond), so startup holds on
-     * [com.vayunmathur.cast.Route.Loading] instead of flashing "No televisions found".
+     * True once initial controller state hydrates or [startScan] begins, so
+     * [com.vayunmathur.cast.Route.Loading] resolves immediately into
+     * [com.vayunmathur.cast.Route.Cast] while `isScanning = true` keeps the
+     * scaffold refresh indicator and scanning state visible (never flashing
+     * "No televisions found").
      */
     val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
 
     private var scanJob: Job? = null
-
-    init {
-        if (hasImmediateState()) {
-            _hasLoaded.value = true
-        }
-    }
-
-    private fun hasImmediateState(): Boolean =
-        CastController.device.value != null ||
-            CastController.sessionState.value.phase != ClientPhase.Idle ||
-            CastController.mirrorPhase.value != MirrorPhase.Idle ||
-            discovery.devices.value.isNotEmpty() ||
-            discovery.localNetworkBlocked.value
 
     private val discoveryState = combine(
         discovery.devices,
@@ -101,16 +79,43 @@ class CastViewModel(application: Application) : AndroidViewModel(application), C
         CastController.mirrorFailure,
     ) { phase, degradation, failure -> Triple(phase, degradation, failure) }
 
-    val uiState: StateFlow<CastUiState> = combine(
-        discoveryState,
-        CastController.device,
-        CastController.isConnecting,
-        CastController.sessionState,
-        mirrorState,
-    ) { (devices, scanning, blocked), device, connecting, session, mirror ->
-        val (phase, degradation, mirrorFailure) = mirror
-        buildUiState(devices, scanning, blocked, device, connecting, session, phase, degradation, mirrorFailure)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), currentUiState())
+    private val _uiState = MutableStateFlow(currentUiState())
+    val uiState: StateFlow<CastUiState> = _uiState.asStateFlow()
+
+    init {
+        if (hasImmediateState()) {
+            _hasLoaded.value = true
+        }
+        viewModelScope.launch {
+            combine(
+                discoveryState,
+                CastController.device,
+                CastController.isConnecting,
+                CastController.sessionState,
+                mirrorState,
+            ) { (devices, scanning, blocked), device, connecting, session, mirror ->
+                val (phase, degradation, mirrorFailure) = mirror
+                buildUiState(
+                    devices,
+                    scanning,
+                    blocked,
+                    device,
+                    connecting,
+                    session,
+                    phase,
+                    degradation,
+                    mirrorFailure,
+                )
+            }.collect { _uiState.value = it }
+        }
+    }
+
+    private fun hasImmediateState(): Boolean =
+        CastController.device.value != null ||
+            CastController.sessionState.value.phase != ClientPhase.Idle ||
+            CastController.mirrorPhase.value != MirrorPhase.Idle ||
+            discovery.devices.value.isNotEmpty() ||
+            discovery.localNetworkBlocked.value
 
     private fun currentUiState(): CastUiState = buildUiState(
         devices = discovery.devices.value.sortedBy { it.friendlyName.lowercase() },
@@ -163,6 +168,11 @@ class CastViewModel(application: Application) : AndroidViewModel(application), C
         scanJob?.cancel()
         _isScanning.value = true
         discovery.clear()
+        // Publish scanning = true synchronously before flipping hasLoaded so Route.Cast's
+        // first composed frame already renders the active scanning state and never flashes
+        // "No televisions found".
+        _uiState.value = currentUiState()
+        _hasLoaded.value = true
         scanJob = viewModelScope.launch {
             // The browse itself keeps running for as long as the screen is open, so devices appear and
             // disappear as they are switched on and off. Only the "searching" indicator is time-boxed -
@@ -171,15 +181,9 @@ class CastViewModel(application: Application) : AndroidViewModel(application), C
                 delay(SCAN_INDICATOR_MS)
                 _isScanning.value = false
             }
-            if (!_hasLoaded.value) {
-                launch(Dispatchers.Default) {
-                    delay(initialDiscoveryWindowMs)
-                    _hasLoaded.value = true
-                }
-            }
             try {
                 discovery.discover().collect {
-                    _hasLoaded.value = true
+                    // Devices accumulate in discovery.devices, observed by discoveryState.
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -190,7 +194,6 @@ class CastViewModel(application: Application) : AndroidViewModel(application), C
             } catch (e: IllegalArgumentException) {
                 Log.status(TAG, "discovery ended", e)
             }
-            _hasLoaded.value = true
             _isScanning.value = false
         }
     }
@@ -199,6 +202,7 @@ class CastViewModel(application: Application) : AndroidViewModel(application), C
         scanJob?.cancel()
         scanJob = null
         _isScanning.value = false
+        _uiState.value = currentUiState()
     }
 
     override fun connect(device: CastDevice) = CastController.connect(appContext, device)

@@ -395,13 +395,13 @@ class CastComposeTest {
     fun `navigation resolves loading to the cast screen`() {
         val app = androidx.test.core.app.ApplicationProvider
             .getApplicationContext<android.app.Application>()
-        val vm = com.vayunmathur.cast.platform.CastViewModel(app).apply {
-            initialDiscoveryWindowMs = 50L
-        }
+        val vm = com.vayunmathur.cast.platform.CastViewModel(app)
         rule.setContent { DynamicTheme { com.vayunmathur.cast.Navigation(vm) } }
         rule.waitUntil(timeoutMillis = 10_000) { vm.hasLoaded.value }
         rule.waitForIdle()
         rule.onNodeWithText("Televisions").assertIsDisplayed()
+        rule.onNodeWithText("Searching for televisions.").assertIsDisplayed()
+        rule.onNodeWithText("No televisions found").assertDoesNotExist()
         vm.stopScan()
     }
 
