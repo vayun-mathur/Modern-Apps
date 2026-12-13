@@ -122,36 +122,166 @@ fun CommunicateRepository.loadCallLogs(context: Context): List<CommunicateCallLo
     }.getOrDefault(emptyList())
 }
 
+private data class SimpleConversationRow(
+    val threadId: Long,
+    val dateMillis: Long,
+    val recipientIds: String,
+    val snippet: String,
+    val unread: Boolean,
+)
+
 fun CommunicateRepository.loadSmsThreads(context: Context): List<SmsThread> {
     if (!context.hasPermission(Manifest.permission.READ_SMS)) return emptyList()
+    val fast = loadSimpleConversationRows(context)
+    if (fast != null) {
+        val canonical = loadCanonicalAddresses(context)
+        val contacts = loadContactNameLookup(context)
+        val resolved = buildSimpleSmsThreads(fast, canonical, contacts)
+        if (resolved.isNotEmpty()) return resolved
+    }
+    return loadSmsThreadsFallback(context) { loadContactNameLookup(context) }
+}
+
+internal suspend fun CommunicateRepository.loadSmsThreadsAsync(
+    context: Context,
+    resolveContacts: suspend () -> ContactNameLookup,
+): List<SmsThread> {
+    if (!context.hasPermission(Manifest.permission.READ_SMS)) return emptyList()
+    val fast = loadSimpleConversationRows(context)
+    if (fast != null) {
+        val canonical = loadCanonicalAddresses(context)
+        val resolved = buildSimpleSmsThreads(fast, canonical, resolveContacts())
+        if (resolved.isNotEmpty()) return resolved
+    }
+    val byThread = loadMessagesByThread(context)
+    if (byThread.isEmpty()) return emptyList()
     val recipientsByThread = loadThreadRecipients(context)
-    // Merge SMS + MMS messages so group MMS threads (which have no SMS rows) still appear.
-    val byThread = (loadSmsMessages(context, threadId = null) + loadMmsMessages(context, threadId = null))
-        .groupBy { it.threadId }
-    return byThread.values.mapNotNull { messages ->
-        val newest = messages.maxByOrNull { it.timestampMillis } ?: return@mapNotNull null
-        val threadId = newest.threadId
-        val participants = recipientsByThread[threadId]
-            ?: messages.mapNotNull { it.senderAddress }.distinct().ifEmpty { listOf(newest.address) }
-        val isGroup = participants.size > 1
-        val primary = participants.firstOrNull()?.takeIf { it.isNotBlank() } ?: newest.address
-        val displayName = if (isGroup) {
-            participants.joinToString(", ") { findContactName(context, it) ?: it }
-        } else {
-            findContactName(context, primary)
+    return buildFallbackSmsThreads(byThread, recipientsByThread, resolveContacts())
+}
+
+private fun CommunicateRepository.loadSimpleConversationRows(
+    context: Context,
+): List<SimpleConversationRow>? = runCatching {
+    val uri = Telephony.Threads.CONTENT_URI.buildUpon().appendQueryParameter("simple", "true").build()
+    val projection = arrayOf(
+        Telephony.Threads._ID,
+        Telephony.Threads.DATE,
+        Telephony.Threads.MESSAGE_COUNT,
+        Telephony.Threads.RECIPIENT_IDS,
+        Telephony.Threads.SNIPPET,
+        Telephony.Threads.READ,
+    )
+    context.contentResolver.query(
+        uri,
+        projection,
+        null,
+        null,
+        "${Telephony.Threads.DATE} DESC",
+    )?.use { c ->
+        val idIdx = c.getColumnIndex(Telephony.Threads._ID)
+        val dateIdx = c.getColumnIndex(Telephony.Threads.DATE)
+        val countIdx = c.getColumnIndex(Telephony.Threads.MESSAGE_COUNT)
+        val ridIdx = c.getColumnIndex(Telephony.Threads.RECIPIENT_IDS)
+        val snippetIdx = c.getColumnIndex(Telephony.Threads.SNIPPET)
+        val readIdx = c.getColumnIndex(Telephony.Threads.READ)
+        if (idIdx < 0 || dateIdx < 0 || ridIdx < 0 || c.count == 0) return@use null
+        var sawMetadata = false
+        val rows = ArrayList<SimpleConversationRow>(c.count)
+        while (c.moveToNext()) {
+            val hasDate = !c.isNull(dateIdx)
+            val hasCount = countIdx >= 0 && !c.isNull(countIdx)
+            if (hasDate || hasCount) sawMetadata = true
+            if (hasCount && c.getInt(countIdx) <= 0) continue
+            if (!hasDate) continue
+            val snippet = if (snippetIdx >= 0 && !c.isNull(snippetIdx)) c.getString(snippetIdx).orEmpty() else ""
+            val unread = readIdx >= 0 && !c.isNull(readIdx) && c.getInt(readIdx) == 0
+            rows.add(
+                SimpleConversationRow(
+                    threadId = c.getLong(idIdx),
+                    dateMillis = c.getLong(dateIdx),
+                    recipientIds = c.getString(ridIdx).orEmpty(),
+                    snippet = snippet,
+                    unread = unread,
+                ),
+            )
         }
-        SmsThread(
-            threadId = threadId,
-            address = primary,
-            displayName = displayName,
-            snippet = newest.body,
-            timestampMillis = newest.timestampMillis,
-            unreadCount = messages.count { !it.outgoing && !it.read },
-            subscriptionId = newest.subscriptionId,
-            isGroup = isGroup,
-            participants = if (isGroup) participants else emptyList(),
-        )
-    }.sortedByDescending { it.timestampMillis }
+        if (sawMetadata && rows.isNotEmpty()) rows else null
+    }
+}.getOrNull()
+
+private fun buildSimpleSmsThreads(
+    rows: List<SimpleConversationRow>,
+    canonical: Map<String, String>,
+    contacts: ContactNameLookup,
+): List<SmsThread> = rows.mapNotNull { row ->
+    val participants = row.recipientIds.split(' ')
+        .mapNotNull { rid -> canonical[rid]?.takeIf { it.isNotBlank() } }
+    if (participants.isEmpty()) return@mapNotNull null
+    val isGroup = participants.size > 1
+    val primary = participants.first()
+    val displayName = resolveThreadDisplayName(isGroup, participants, primary, contacts)
+    SmsThread(
+        threadId = row.threadId,
+        address = primary,
+        displayName = displayName,
+        snippet = row.snippet,
+        timestampMillis = row.dateMillis,
+        unreadCount = if (row.unread) 1 else 0,
+        subscriptionId = null,
+        isGroup = isGroup,
+        participants = if (isGroup) participants else emptyList(),
+    )
+}.sortedByDescending { it.timestampMillis }
+
+private inline fun CommunicateRepository.loadSmsThreadsFallback(
+    context: Context,
+    resolveContacts: () -> ContactNameLookup,
+): List<SmsThread> {
+    val byThread = loadMessagesByThread(context)
+    if (byThread.isEmpty()) return emptyList()
+    val recipientsByThread = loadThreadRecipients(context)
+    return buildFallbackSmsThreads(byThread, recipientsByThread, resolveContacts())
+}
+
+private fun CommunicateRepository.loadMessagesByThread(context: Context): Map<Long, List<SmsMessage>> =
+    // Merge SMS + MMS messages so group MMS threads (which have no SMS rows) still appear.
+    (loadSmsMessages(context, threadId = null) + loadMmsMessages(context, threadId = null))
+        .groupBy { it.threadId }
+
+private fun buildFallbackSmsThreads(
+    byThread: Map<Long, List<SmsMessage>>,
+    recipientsByThread: Map<Long, List<String>>,
+    contacts: ContactNameLookup,
+): List<SmsThread> = byThread.values.mapNotNull { messages ->
+    val newest = messages.maxByOrNull { it.timestampMillis } ?: return@mapNotNull null
+    val threadId = newest.threadId
+    val participants = recipientsByThread[threadId]
+        ?: messages.mapNotNull { it.senderAddress }.distinct().ifEmpty { listOf(newest.address) }
+    val isGroup = participants.size > 1
+    val primary = participants.firstOrNull()?.takeIf { it.isNotBlank() } ?: newest.address
+    val displayName = resolveThreadDisplayName(isGroup, participants, primary, contacts)
+    SmsThread(
+        threadId = threadId,
+        address = primary,
+        displayName = displayName,
+        snippet = newest.body,
+        timestampMillis = newest.timestampMillis,
+        unreadCount = messages.count { !it.outgoing && !it.read },
+        subscriptionId = newest.subscriptionId,
+        isGroup = isGroup,
+        participants = if (isGroup) participants else emptyList(),
+    )
+}.sortedByDescending { it.timestampMillis }
+
+private fun resolveThreadDisplayName(
+    isGroup: Boolean,
+    participants: List<String>,
+    primary: String,
+    contacts: ContactNameLookup,
+): String? = if (isGroup) {
+    participants.joinToString(", ") { contacts.resolve(it) ?: it }
+} else {
+    contacts.resolve(primary)
 }
 
 suspend fun CommunicateRepository.markSimThreadRead(
@@ -173,23 +303,32 @@ suspend fun CommunicateRepository.markSimThreadRead(
     } > 0
 }
 
-internal fun CommunicateRepository.loadThreadRecipients(context: Context): Map<Long, List<String>> = runCatching {
-    // recipient_ids is a space-separated list of ids into the canonical-addresses table.
+internal fun CommunicateRepository.loadCanonicalAddresses(context: Context): Map<String, String> = runCatching {
     val canonical = HashMap<String, String>()
     context.contentResolver.query(
         "content://mms-sms/canonical-addresses".toUri(),
         arrayOf("_id", "address"),
-        null, null, null,
+        null,
+        null,
+        null,
     )?.use { c ->
         val idIdx = c.getColumnIndexOrThrow("_id")
         val addrIdx = c.getColumnIndexOrThrow("address")
         while (c.moveToNext()) canonical[c.getString(idIdx)] = c.getString(addrIdx).orEmpty()
     }
+    canonical
+}.getOrDefault(emptyMap())
+
+internal fun CommunicateRepository.loadThreadRecipients(context: Context): Map<Long, List<String>> = runCatching {
+    // recipient_ids is a space-separated list of ids into the canonical-addresses table.
+    val canonical = loadCanonicalAddresses(context)
     val result = HashMap<Long, List<String>>()
     context.contentResolver.query(
         Telephony.Threads.CONTENT_URI.buildUpon().appendQueryParameter("simple", "true").build(),
         arrayOf(Telephony.Threads._ID, Telephony.Threads.RECIPIENT_IDS),
-        null, null, null,
+        null,
+        null,
+        null,
     )?.use { c ->
         val idIdx = c.getColumnIndexOrThrow(Telephony.Threads._ID)
         val ridIdx = c.getColumnIndexOrThrow(Telephony.Threads.RECIPIENT_IDS)

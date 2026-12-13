@@ -67,9 +67,10 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/communicate/Route.kt
 ### data/ — unified repository (per-line splits)
 - com/vayunmathur/communicate/data/CommunicateModels.kt
-- com/vayunmathur/communicate/data/CommunicateViewModel.kt — startup and inbox state (`hasLoaded` + preloaded merged threads for `Route.Loading` → `Route.Messages`)
+- com/vayunmathur/communicate/data/CommunicateViewModel.kt — startup and inbox state (`hasLoaded` + parallel local/cached-GV preload for `Route.Loading` → `Route.Messages`, background live GV refresh + merge, async Direct Share publishing)
+- com/vayunmathur/communicate/data/ContactNameLookup.kt — single-query batched `ContactsContract.CommonDataKinds.Phone` index shared across thread loaders (falls back to `findContactName` only on query failure)
 - com/vayunmathur/communicate/data/CommunicateRepository.kt
-- com/vayunmathur/communicate/data/CommunicateRepositoryMerged.kt — plus per-line splits (`Sim`, `Send`, `Rcs`, `Signal`, `WhatsApp`)
+- com/vayunmathur/communicate/data/CommunicateRepositoryMerged.kt — plus per-line splits (`Sim` with `conversations?simple=true` fast path + fallback, `Send` with parallel 5-line merge, `Rcs`, `Signal`, `WhatsApp`)
 - com/vayunmathur/communicate/data/SimManager.kt
 - com/vayunmathur/communicate/data/SecretSealer.kt
 - com/vayunmathur/communicate/data/WearCommunicateSync.kt — phone conduit client node; snapshot publish, watch-state receive, thread-page/op handling (pure op runner + `opId` dedup in `data/WearCommunicateOpRunner.kt`); wire protocol `com.vayunmathur.library.wearlink.communicate.WearCommunicateProtocol` in `:library:wearlink` (this module's `WearCommunicateProtocolTest` pins the golden JSON)
@@ -78,6 +79,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ### data/googlevoice/ — Voice line (RPC + SIP calls)
 - com/vayunmathur/communicate/data/googlevoice/GoogleVoiceClient.kt
 - com/vayunmathur/communicate/data/googlevoice/GoogleVoiceSession.kt
+- com/vayunmathur/communicate/data/googlevoice/GoogleVoiceThreadCache.kt — local JSON disk cache (`gv-threads-cache.json`) for cached-first GV startup, keyed by `authUser` and cleared on sign-out
 - com/vayunmathur/communicate/data/googlevoice/call/SipClient.kt
 - com/vayunmathur/communicate/data/googlevoice/call/GoogleVoiceCallManager.kt
 ### Dev-only lines — in `:communicate-dev` (see its AGENTS.md)

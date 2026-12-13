@@ -21,7 +21,10 @@ enum class RcsSendResult {
 
 // ---- RCS ----
 
-internal suspend fun CommunicateRepository.loadRcsThreads(context: Context): List<SmsThread> = emptyList()
+internal suspend fun CommunicateRepository.loadRcsThreads(
+    context: Context,
+    resolveContacts: suspend () -> ContactNameLookup = { ContactNameLookup.EMPTY },
+): List<SmsThread> = emptyList()
 
 internal suspend fun CommunicateRepository.loadRcsMessages(
     context: Context,
@@ -114,8 +117,10 @@ suspend fun CommunicateRepository.createEncryptedRcsGroup(
 
 // ---- Signal ----
 
-internal suspend fun CommunicateRepository.loadSignalThreads(context: Context): List<SmsThread> =
-    emptyList()
+internal suspend fun CommunicateRepository.loadSignalThreads(
+    context: Context,
+    resolveContacts: suspend () -> ContactNameLookup = { ContactNameLookup.EMPTY },
+): List<SmsThread> = emptyList()
 
 internal suspend fun CommunicateRepository.loadSignalMessages(
     context: Context,
@@ -203,8 +208,10 @@ internal suspend fun CommunicateRepository.cacheOutgoingSignal(
 
 // ---- WhatsApp ----
 
-internal suspend fun CommunicateRepository.loadWhatsAppThreads(context: Context): List<SmsThread> =
-    emptyList()
+internal suspend fun CommunicateRepository.loadWhatsAppThreads(
+    context: Context,
+    resolveContacts: suspend () -> ContactNameLookup = { ContactNameLookup.EMPTY },
+): List<SmsThread> = emptyList()
 
 internal fun CommunicateRepository.parseParticipantsCsv(stored: String?): List<String> =
     emptyList()

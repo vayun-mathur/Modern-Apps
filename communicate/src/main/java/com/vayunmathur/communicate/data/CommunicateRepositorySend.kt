@@ -8,7 +8,11 @@ import androidx.core.net.toUri
 import com.vayunmathur.communicate.data.googlevoice.GoogleVoiceClient
 import com.vayunmathur.communicate.data.googlevoice.GoogleVoiceWebSender
 import com.vayunmathur.communicate.data.googlevoice.buildSendSmsBody
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 
 private const val MS_PER_SECOND = 1000L
@@ -17,13 +21,48 @@ private const val MMS_MESSAGE_TYPE_SEND_REQ = 128
 private const val MMS_ADDR_TYPE_TO = 151
 private const val MMS_CHARSET_UTF8 = 106
 
-suspend fun CommunicateRepository.loadSmsThreadsMerged(context: Context): List<SmsThread> {
-    val sim = loadSmsThreads(context)
-    val gv = loadGoogleVoiceThreads(context)
-    val wa = loadWhatsAppThreads(context)
-    val signal = loadSignalThreads(context)
-    val rcs = loadRcsThreads(context)
-    return (sim + gv + wa + signal + rcs).sortedByDescending { it.timestampMillis }
+suspend fun CommunicateRepository.loadSmsThreadsMerged(context: Context): List<SmsThread> =
+    loadSmsThreadsMergedInternal(context, liveGoogleVoice = true)
+
+/**
+ * Loads all local lines (`sim`, `wa`, `signal`, `rcs`) plus disk-cached Google
+ * Voice threads in parallel without blocking on any Google Voice HTTP request.
+ */
+internal suspend fun CommunicateRepository.loadSmsThreadsLocalAndCached(context: Context): List<SmsThread> =
+    loadSmsThreadsMergedInternal(context, liveGoogleVoice = false)
+
+private suspend fun CommunicateRepository.loadSmsThreadsMergedInternal(
+    context: Context,
+    liveGoogleVoice: Boolean,
+): List<SmsThread> = coroutineScope {
+    val contacts = async(Dispatchers.IO) { loadContactNameLookup(context) }
+    val merged = mergeThreadLines(
+        Dispatchers.IO,
+        { loadSmsThreadsAsync(context) { contacts.await() } },
+        {
+            if (liveGoogleVoice) {
+                loadGoogleVoiceThreads(context) { contacts.await() }
+            } else {
+                loadCachedGoogleVoiceThreads(context)
+            }
+        },
+        { loadWhatsAppThreads(context) { contacts.await() } },
+        { loadSignalThreads(context) { contacts.await() } },
+        { loadRcsThreads(context) { contacts.await() } },
+    )
+    contacts.cancel()
+    merged
+}
+
+internal suspend fun mergeThreadLines(
+    dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    vararg loaders: suspend () -> List<SmsThread>,
+): List<SmsThread> = coroutineScope {
+    loaders
+        .map { loader -> async(dispatcher) { loader() } }
+        .awaitAll()
+        .flatten()
+        .sortedByDescending { it.timestampMillis }
 }
 
 /** Route by line: SIM threads read the provider; GV threads hit `api2thread/get`; WA/Signal read Room. */
