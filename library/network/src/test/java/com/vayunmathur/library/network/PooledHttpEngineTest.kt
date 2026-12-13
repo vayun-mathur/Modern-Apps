@@ -1,6 +1,7 @@
 package com.vayunmathur.library.network
 
 import com.sun.net.httpserver.HttpServer
+import kotlinx.coroutines.runBlocking
 import java.net.InetSocketAddress
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -9,7 +10,6 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import kotlinx.coroutines.runBlocking
 
 /**
  * Covers [PooledHttpEngine], the pooled OkHttp transport behind [NetworkClient.execute]
@@ -18,7 +18,6 @@ import kotlinx.coroutines.runBlocking
  * reuse itself is verified on device through the per-range timing logs.
  */
 class PooledHttpEngineTest {
-
     private lateinit var server: HttpServer
     private var baseUrl = ""
 
@@ -41,65 +40,68 @@ class PooledHttpEngineTest {
     @Test
     fun range_request_maps_status_headers_and_body() {
         runBlocking {
-        val body = ByteArray(4096) { (it % 251).toByte() }
-        server.createContext("/range") { exchange ->
-            val range = exchange.requestHeaders.getFirst("Range")
-            assertEquals("bytes=0-127", range)
-            exchange.responseHeaders.add("Content-Range", "bytes 0-127/4096")
-            exchange.sendResponseHeaders(206, 128)
-            exchange.responseBody.use { it.write(body, 0, 128) }
-        }
-        val response = NetworkClient.execute(
-            url = "$baseUrl/range",
-            headers = mapOf("Range" to "bytes=0-127"),
-        )
-        assertEquals(206, response.status)
-        assertContentEquals(body.copyOf(128), response.bytes)
-        assertEquals(listOf("bytes 0-127/4096"), response.headerValues("Content-Range"))
-        assertTrue(PooledHttpEngine.lastUsedPooled, "execute routes through the pool")
+            val body = ByteArray(4096) { (it % 251).toByte() }
+            server.createContext("/range") { exchange ->
+                val range = exchange.requestHeaders.getFirst("Range")
+                assertEquals("bytes=0-127", range)
+                exchange.responseHeaders.add("Content-Range", "bytes 0-127/4096")
+                exchange.sendResponseHeaders(206, 128)
+                exchange.responseBody.use { it.write(body, 0, 128) }
+            }
+            val response =
+                NetworkClient.execute(
+                    url = "$baseUrl/range",
+                    headers = mapOf("Range" to "bytes=0-127"),
+                )
+            assertEquals(206, response.status)
+            assertContentEquals(body.copyOf(128), response.bytes)
+            assertEquals(listOf("bytes 0-127/4096"), response.headerValues("Content-Range"))
+            assertTrue(PooledHttpEngine.lastUsedPooled, "execute routes through the pool")
         }
     }
 
     @Test
     fun redirects_are_followed_and_final_url_reported() {
         runBlocking {
-        server.createContext("/old") { exchange ->
-            exchange.responseHeaders.add("Location", "$baseUrl/new")
-            exchange.sendResponseHeaders(302, -1)
-            exchange.close()
-        }
-        server.createContext("/new") { exchange ->
-            val body = "arrived".toByteArray()
-            exchange.sendResponseHeaders(200, body.size.toLong())
-            exchange.responseBody.use { it.write(body) }
-        }
-        val response = NetworkClient.execute(url = "$baseUrl/old")
-        assertEquals(200, response.status)
-        assertEquals("arrived", response.text)
-        assertEquals("$baseUrl/new", response.url)
+            server.createContext("/old") { exchange ->
+                exchange.responseHeaders.add("Location", "$baseUrl/new")
+                exchange.sendResponseHeaders(302, -1)
+                exchange.close()
+            }
+            server.createContext("/new") { exchange ->
+                val body = "arrived".toByteArray()
+                exchange.sendResponseHeaders(200, body.size.toLong())
+                exchange.responseBody.use { it.write(body) }
+            }
+            val response = NetworkClient.execute(url = "$baseUrl/old")
+            assertEquals(200, response.status)
+            assertEquals("arrived", response.text)
+            assertEquals("$baseUrl/new", response.url)
         }
     }
 
     @Test
     fun kill_switch_off_keeps_the_historical_path() {
         runBlocking {
-        PooledHttpEngine.USE_POOLED_ENGINE = false
-        server.createContext("/plain") { exchange ->
-            val body = "legacy".toByteArray()
-            exchange.sendResponseHeaders(200, body.size.toLong())
-            exchange.responseBody.use { it.write(body) }
-        }
-        val response = NetworkClient.execute(url = "$baseUrl/plain")
-        assertEquals(200, response.status)
-        assertEquals("legacy", response.text)
-        assertFalse(PooledHttpEngine.lastUsedPooled, "kill-switch off bypasses the pool")
+            PooledHttpEngine.USE_POOLED_ENGINE = false
+            server.createContext("/plain") { exchange ->
+                val body = "legacy".toByteArray()
+                exchange.sendResponseHeaders(200, body.size.toLong())
+                exchange.responseBody.use { it.write(body) }
+            }
+            val response = NetworkClient.execute(url = "$baseUrl/plain")
+            assertEquals(200, response.status)
+            assertEquals("legacy", response.text)
+            assertFalse(PooledHttpEngine.lastUsedPooled, "kill-switch off bypasses the pool")
         }
     }
 
     @Test
     fun an_explicit_factory_cannot_join_the_pool() {
         assertTrue(PooledHttpEngine.canServe(null), "default trust joins the pool")
-        val factory = javax.net.ssl.SSLSocketFactory.getDefault() as javax.net.ssl.SSLSocketFactory
+        val factory =
+            javax.net.ssl.SSLSocketFactory
+                .getDefault() as javax.net.ssl.SSLSocketFactory
         assertFalse(
             PooledHttpEngine.canServe(factory),
             "a bare factory without its manager falls back instead of partitioning the pool",
@@ -113,11 +115,13 @@ class PooledHttpEngineTest {
 
     @Test
     fun pooled_body_read_is_capped_and_names_the_url() {
-        val body = ByteArray(10_000) { (it % 251).toByte() }
-            .toResponseBodyForTest()
-        val e = kotlin.test.assertFailsWith<java.io.IOException> {
-            PooledHttpEngine.readPooledBody(body, "http://127.0.0.1/big", maxBytes = 1024)
-        }
+        val body =
+            ByteArray(10_000) { (it % 251).toByte() }
+                .toResponseBodyForTest()
+        val e =
+            kotlin.test.assertFailsWith<java.io.IOException> {
+                PooledHttpEngine.readPooledBody(body, "http://127.0.0.1/big", maxBytes = 1024)
+            }
         assertTrue(e.message!!.contains("http://127.0.0.1/big"), "got: ${e.message}")
     }
 
@@ -132,6 +136,7 @@ class PooledHttpEngineTest {
     }
 }
 
-private fun ByteArray.toResponseBodyForTest(): okhttp3.ResponseBody {
-    return with(okhttp3.ResponseBody.Companion) { this@toResponseBodyForTest.toResponseBody(null) }
-}
+private fun ByteArray.toResponseBodyForTest(): okhttp3.ResponseBody =
+    with(okhttp3.ResponseBody.Companion) {
+        this@toResponseBodyForTest.toResponseBody(null)
+    }

@@ -1,9 +1,9 @@
 package com.vayunmathur.library.network
 
+import kotlinx.coroutines.delay
 import java.io.IOException
 import javax.net.ssl.SSLSocketFactory
 import kotlin.random.Random
-import kotlinx.coroutines.delay
 
 /**
  * Central, opt-in retry for [NetworkClient] — the only retry loop app
@@ -62,8 +62,10 @@ internal const val IDEMPOTENCY_KEY_HEADER = "Idempotency-Key"
 internal const val RETRY_AFTER_HEADER = "Retry-After"
 
 /** True when [method] may be replayed under [idempotencyKey] (null = no key supplied). */
-internal fun isRetryEligible(method: String, idempotencyKey: String?): Boolean =
-    method.uppercase() in IDEMPOTENT_METHODS || !idempotencyKey.isNullOrBlank()
+internal fun isRetryEligible(
+    method: String,
+    idempotencyKey: String?,
+): Boolean = method.uppercase() in IDEMPOTENT_METHODS || !idempotencyKey.isNullOrBlank()
 
 /**
  * Wait before attempt [attempt] (0-based failure count): the server-named
@@ -76,16 +78,17 @@ internal fun retryDelayMs(
     retryAfterMs: Long,
     random: Random = Random,
 ): Long {
-    val base = if (retryAfterMs > 0) {
-        retryAfterMs
-    } else {
-        val shift = attempt.coerceIn(0, MAX_BACKOFF_SHIFT)
-        if (policy.initialDelayMs > (Long.MAX_VALUE ushr shift)) {
-            Long.MAX_VALUE
+    val base =
+        if (retryAfterMs > 0) {
+            retryAfterMs
         } else {
-            policy.initialDelayMs shl shift
+            val shift = attempt.coerceIn(0, MAX_BACKOFF_SHIFT)
+            if (policy.initialDelayMs > (Long.MAX_VALUE ushr shift)) {
+                Long.MAX_VALUE
+            } else {
+                policy.initialDelayMs shl shift
+            }
         }
-    }
     val capped = base.coerceIn(0, policy.maxDelayMs)
     val jitter = if (policy.jitterMs > 0) random.nextLong(policy.jitterMs) else 0L
     return if (capped > Long.MAX_VALUE - jitter) Long.MAX_VALUE else capped + jitter
@@ -112,14 +115,15 @@ suspend fun <T> withRetry(
 ): T {
     var attempt = 0
     while (true) {
-        val result = try {
-            block()
-        } catch (e: IOException) {
-            if (attempt >= policy.maxAttempts - 1) throw e
-            sleeper(retryDelayMs(policy, attempt, retryAfterMs = 0L))
-            attempt++
-            continue
-        }
+        val result =
+            try {
+                block()
+            } catch (e: IOException) {
+                if (attempt >= policy.maxAttempts - 1) throw e
+                sleeper(retryDelayMs(policy, attempt, retryAfterMs = 0L))
+                attempt++
+                continue
+            }
         if (!shouldRetry(result) || attempt >= policy.maxAttempts - 1) return result
         sleeper(retryDelayMs(policy, attempt, retryAfterMsOf(result)))
         attempt++
@@ -156,7 +160,17 @@ suspend fun NetworkClient.executeWithRetry(
     idempotencyKey: String? = null,
 ): RawResponse {
     if (!isRetryEligible(method, idempotencyKey)) {
-        return execute(url, method, headers, body, followRedirects, connectTimeoutMs, readTimeoutMs, sslSocketFactory, useSystemTrust)
+        return execute(
+            url,
+            method,
+            headers,
+            body,
+            followRedirects,
+            connectTimeoutMs,
+            readTimeoutMs,
+            sslSocketFactory,
+            useSystemTrust,
+        )
     }
     val attemptHeaders = withIdempotencyKey(headers, idempotencyKey)
     return withRetry(
@@ -164,7 +178,17 @@ suspend fun NetworkClient.executeWithRetry(
         shouldRetry = { it.status in retryPolicy.retryableStatuses },
         retryAfterMsOf = { RetryAfter.parseMs(it.header(RETRY_AFTER_HEADER)) },
     ) {
-        execute(url, method, attemptHeaders, body, followRedirects, connectTimeoutMs, readTimeoutMs, sslSocketFactory, useSystemTrust)
+        execute(
+            url,
+            method,
+            attemptHeaders,
+            body,
+            followRedirects,
+            connectTimeoutMs,
+            readTimeoutMs,
+            sslSocketFactory,
+            useSystemTrust,
+        )
     }
 }
 

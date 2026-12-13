@@ -36,7 +36,6 @@ import kotlinx.coroutines.runBlocking
  * ```
  */
 object NativeHttpBridge {
-
     private const val GET = 0
     private const val POST = 1
     private const val HEAD = 2
@@ -65,8 +64,12 @@ object NativeHttpBridge {
      * @return the packed reply frame.
      */
     @JvmStatic
-    fun request(method: Int, url: String, headers: ByteArray?, body: ByteArray?): ByteArray =
-        executeRequest(method, url, headers, body)
+    fun request(
+        method: Int,
+        url: String,
+        headers: ByteArray?,
+        body: ByteArray?,
+    ): ByteArray = executeRequest(method, url, headers, body)
 
     /**
      * A wave of GETs against one host in one JNI crossing. Never throws.
@@ -83,26 +86,35 @@ object NativeHttpBridge {
      * @return u32 count followed by per-reply u32 length + reply frame (the [request] format).
      */
     @JvmStatic
-    fun requestBatch(url: String, ranges: Array<String>): ByteArray =
-        executeBatch(url, ranges)
+    fun requestBatch(
+        url: String,
+        ranges: Array<String>,
+    ): ByteArray = executeBatch(url, ranges)
 
     // Never-throws JNI boundary: any non-IO failure (interrupted runBlocking, packing bugs)
     // must still become a status-0 reply rather than a pending JNI exception.
     @Suppress("TooGenericExceptionCaught")
-    private fun executeRequest(method: Int, url: String, headers: ByteArray?, body: ByteArray?): ByteArray {
+    private fun executeRequest(
+        method: Int,
+        url: String,
+        headers: ByteArray?,
+        body: ByteArray?,
+    ): ByteArray {
         try {
-            val response = runBlocking {
-                NetworkClient.execute(
-                    url = url,
-                    method = when (method) {
-                        POST -> "POST"
-                        HEAD -> "HEAD"
-                        else -> "GET"
-                    },
-                    headers = unpackHeaders(headers),
-                    body = body,
-                )
-            }
+            val response =
+                runBlocking {
+                    NetworkClient.execute(
+                        url = url,
+                        method =
+                            when (method) {
+                                POST -> "POST"
+                                HEAD -> "HEAD"
+                                else -> "GET"
+                            },
+                        headers = unpackHeaders(headers),
+                        body = body,
+                    )
+                }
             return packReply(response.status, response.url, response.headers, response.bytes)
         } catch (e: InterruptedException) {
             Thread.currentThread().interrupt()
@@ -121,28 +133,34 @@ object NativeHttpBridge {
      * (HTTP/2 where the server speaks it), so the wave costs ~1 round trip on a warm pool.
      */
     @Suppress("TooGenericExceptionCaught")
-    private fun executeBatch(url: String, ranges: Array<String>): ByteArray {
+    private fun executeBatch(
+        url: String,
+        ranges: Array<String>,
+    ): ByteArray {
         try {
-            val replies = runBlocking {
-                val pending: List<kotlinx.coroutines.Deferred<ByteArray>> = ranges.map { range ->
-                    async {
-                        try {
-                            val response = NetworkClient.execute(
-                                url = url,
-                                method = "GET",
-                                headers = mapOf("Range" to range),
-                                body = null,
-                            )
-                            packReply(response.status, response.url, response.headers, response.bytes)
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            packFailure(url, e.message ?: e::class.simpleName ?: "request failed")
+            val replies =
+                runBlocking {
+                    val pending: List<kotlinx.coroutines.Deferred<ByteArray>> =
+                        ranges.map { range ->
+                            async {
+                                try {
+                                    val response =
+                                        NetworkClient.execute(
+                                            url = url,
+                                            method = "GET",
+                                            headers = mapOf("Range" to range),
+                                            body = null,
+                                        )
+                                    packReply(response.status, response.url, response.headers, response.bytes)
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: Exception) {
+                                    packFailure(url, e.message ?: e::class.simpleName ?: "request failed")
+                                }
+                            }
                         }
-                    }
+                    pending.awaitAll()
                 }
-                pending.awaitAll()
-            }
             return packBatch(replies)
         } catch (e: InterruptedException) {
             Thread.currentThread().interrupt()
@@ -153,7 +171,10 @@ object NativeHttpBridge {
         }
     }
 
-    private fun packFailure(url: String, reason: String): ByteArray {
+    private fun packFailure(
+        url: String,
+        reason: String,
+    ): ByteArray {
         // Status 0 tells Rust the request never completed; the body carries the reason.
         return packReply(
             status = 0,
@@ -171,7 +192,8 @@ object NativeHttpBridge {
         val out = java.io.ByteArrayOutputStream()
         writeU32(out, replies.size)
         for (reply in replies) {
-            writeU32(out, reply.size); out.write(reply)
+            writeU32(out, reply.size)
+            out.write(reply)
         }
         return out.toByteArray()
     }
@@ -180,12 +202,14 @@ object NativeHttpBridge {
     internal fun unpackBatch(packed: ByteArray): List<ByteArray>? {
         if (packed.size < U32_BYTES) return null
         var pos = 0
-        val count = readU32(packed, pos); pos += U32_BYTES
+        val count = readU32(packed, pos)
+        pos += U32_BYTES
         if (count < 0 || count > MAX_BATCH_REPLIES) return null
         val out = ArrayList<ByteArray>(count)
         repeat(count) {
             if (pos > packed.size - U32_BYTES) return null
-            val len = readU32(packed, pos); pos += U32_BYTES
+            val len = readU32(packed, pos)
+            pos += U32_BYTES
             if (len < 0 || len > packed.size - pos) return null
             out.add(packed.copyOfRange(pos, pos + len))
             pos += len
@@ -207,7 +231,9 @@ object NativeHttpBridge {
     }
 
     /** Cursor over length-prefixed pairs; null marks truncation or exhaustion. */
-    private class HeaderCursor(private val packed: ByteArray) {
+    private class HeaderCursor(
+        private val packed: ByteArray,
+    ) {
         private var pos = 0
 
         fun nextPair(): Pair<String, String>? {
@@ -237,9 +263,12 @@ object NativeHttpBridge {
         val headerBytes = packHeaders(headers)
         val out = java.io.ByteArrayOutputStream(REPLY_PREFIX_BYTES + urlBytes.size + headerBytes.size + body.size)
         writeU16(out, status)
-        writeU32(out, urlBytes.size); out.write(urlBytes)
-        writeU32(out, headerBytes.size); out.write(headerBytes)
-        writeU32(out, body.size); out.write(body)
+        writeU32(out, urlBytes.size)
+        out.write(urlBytes)
+        writeU32(out, headerBytes.size)
+        out.write(headerBytes)
+        writeU32(out, body.size)
+        out.write(body)
         return out.toByteArray()
     }
 
@@ -271,26 +300,39 @@ object NativeHttpBridge {
         for (value in values) {
             val valueBytes = value.toByteArray(Charsets.UTF_8)
             if (valueBytes.size > MAX_PAIR_BYTES) continue
-            writeU16(out, nameBytes.size); out.write(nameBytes)
-            writeU16(out, valueBytes.size); out.write(valueBytes)
+            writeU16(out, nameBytes.size)
+            out.write(nameBytes)
+            writeU16(out, valueBytes.size)
+            out.write(valueBytes)
         }
     }
 
-    private fun readU16(b: ByteArray, at: Int): Int =
-        ((b[at].toInt() and BYTE_MASK) shl BYTE_SHIFT) or (b[at + 1].toInt() and BYTE_MASK)
+    private fun readU16(
+        b: ByteArray,
+        at: Int,
+    ): Int = ((b[at].toInt() and BYTE_MASK) shl BYTE_SHIFT) or (b[at + 1].toInt() and BYTE_MASK)
 
-    private fun readU32(b: ByteArray, at: Int): Int =
+    private fun readU32(
+        b: ByteArray,
+        at: Int,
+    ): Int =
         ((b[at].toInt() and BYTE_MASK) shl (BYTE_SHIFT * U32_BYTE_SHIFTS)) or
             ((b[at + 1].toInt() and BYTE_MASK) shl (BYTE_SHIFT * 2)) or
             ((b[at + 2].toInt() and BYTE_MASK) shl BYTE_SHIFT) or
             (b[at + U32_BYTE_SHIFTS].toInt() and BYTE_MASK)
 
-    private fun writeU16(out: java.io.ByteArrayOutputStream, v: Int) {
+    private fun writeU16(
+        out: java.io.ByteArrayOutputStream,
+        v: Int,
+    ) {
         out.write((v ushr BYTE_SHIFT) and BYTE_MASK)
         out.write(v and BYTE_MASK)
     }
 
-    private fun writeU32(out: java.io.ByteArrayOutputStream, v: Int) {
+    private fun writeU32(
+        out: java.io.ByteArrayOutputStream,
+        v: Int,
+    ) {
         for (shift in U32_BYTE_SHIFTS downTo 0) {
             out.write((v ushr (shift * BYTE_SHIFT)) and BYTE_MASK)
         }

@@ -3,12 +3,10 @@ plugins {
 }
 
 dependencies {
-    // Android-only networking – HttpURLConnection + own WS for most paths; pooled OkHttp
-    // behind NetworkClient.execute only (issue 815 range fetches).
+    // Shared pooled OkHttp HTTP/2 engine for buffered/JSON NetworkClient paths + HttpURLConnection
+    // fallback for streaming/custom-factory calls + own RFC6455 WebSocket.
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.brotli.dec) // manual br decoding – keep catalog entry
     implementation(libs.kotlinx.coroutines.android)
-    // Pooled engine for NetworkClient.execute (issue 815): connection reuse + HTTP/2 at
-    // MapLibre's 20/host concurrency for the JNI range-fetch path. Nothing else moves.
     implementation(libs.okhttp)
 }

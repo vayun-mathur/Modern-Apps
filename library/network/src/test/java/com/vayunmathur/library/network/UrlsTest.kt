@@ -9,7 +9,6 @@ import kotlin.test.assertTrue
  * so these run on the plain host JVM.
  */
 class UrlsTest {
-
     @Test
     fun host_returns_the_bare_host() {
         assertEquals("example.com", Urls.host("https://example.com/a?b=c"))

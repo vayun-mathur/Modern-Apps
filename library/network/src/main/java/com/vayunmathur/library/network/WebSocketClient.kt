@@ -61,13 +61,20 @@ class WebSocketClient private constructor(
     /** One WebSocket message or control frame, as decoded by the frame codec. */
     sealed class WsFrame {
         /** A UTF-8 text message. */
-        data class Text(val text: String) : WsFrame()
+        data class Text(
+            val text: String,
+        ) : WsFrame()
 
         /** A binary message, payload uninterpreted. */
-        data class Binary(val bytes: ByteArray) : WsFrame()
+        data class Binary(
+            val bytes: ByteArray,
+        ) : WsFrame()
 
         /** A close frame: RFC 6455 status [code] plus an optional [reason]. */
-        data class Close(val code: Int = CLOSE_NORMAL, val reason: String = "") : WsFrame()
+        data class Close(
+            val code: Int = CLOSE_NORMAL,
+            val reason: String = "",
+        ) : WsFrame()
 
         /** A ping control frame; the client auto-replies with [Pong]. */
         object Ping : WsFrame()
@@ -77,24 +84,26 @@ class WebSocketClient private constructor(
     }
 
     /** Blocking read loop exposed as Flow. Cancel coroutine to stop. Auto-replies PING with PONG. */
-    fun incomingFlow(): Flow<WsFrame> = flow {
-        var open = true
-        while (open) {
-            open = emitNextFrame()
+    fun incomingFlow(): Flow<WsFrame> =
+        flow {
+            var open = true
+            while (open) {
+                open = emitNextFrame()
+            }
         }
-    }
 
     /**
      * Reads one frame and emits it. Returns false when the stream is over
      * (close frame seen or read error), true to keep going.
      */
     private suspend fun FlowCollector<WsFrame>.emitNextFrame(): Boolean {
-        val decoded = try {
-            withContext(Dispatchers.IO) { readWireFrame() }
-        } catch (e: IOException) {
-            if (!closed) Log.dev(TAG, "ws read error ${e.message}")
-            return false
-        }
+        val decoded =
+            try {
+                withContext(Dispatchers.IO) { readWireFrame() }
+            } catch (e: IOException) {
+                if (!closed) Log.dev(TAG, "ws read error ${e.message}")
+                return false
+            }
         return when (decoded) {
             is DecodedFrame.Ignore -> true
             is DecodedFrame.Ping -> {
@@ -118,30 +127,36 @@ class WebSocketClient private constructor(
         }
     }
 
-    suspend fun send(text: String) = withContext(Dispatchers.IO) {
-        if (closed) throw IOException("WebSocket closed")
-        val payload = text.toByteArray(Charsets.UTF_8)
-        writeFrame(opcode = OPCODE_TEXT, payload = payload, mask = true)
-    }
+    suspend fun send(text: String) =
+        withContext(Dispatchers.IO) {
+            if (closed) throw IOException("WebSocket closed")
+            val payload = text.toByteArray(Charsets.UTF_8)
+            writeFrame(opcode = OPCODE_TEXT, payload = payload, mask = true)
+        }
 
-    suspend fun send(bytes: ByteArray) = withContext(Dispatchers.IO) {
-        if (closed) throw IOException("WebSocket closed")
-        writeFrame(opcode = OPCODE_BINARY, payload = bytes, mask = true)
-    }
+    suspend fun send(bytes: ByteArray) =
+        withContext(Dispatchers.IO) {
+            if (closed) throw IOException("WebSocket closed")
+            writeFrame(opcode = OPCODE_BINARY, payload = bytes, mask = true)
+        }
 
     /**
      * Sends a PING frame. okhttp did this on a timer via `pingInterval`; callers
      * that need keepalive (Signal, Meta MQTT) run their own loop over this.
      */
-    suspend fun ping() = withContext(Dispatchers.IO) {
-        if (closed) throw IOException("WebSocket closed")
-        writeFrame(opcode = OPCODE_PING, payload = ByteArray(0), mask = true)
-    }
+    suspend fun ping() =
+        withContext(Dispatchers.IO) {
+            if (closed) throw IOException("WebSocket closed")
+            writeFrame(opcode = OPCODE_PING, payload = ByteArray(0), mask = true)
+        }
 
     /** True once a CLOSE frame was seen or [close] was called. */
     val isClosed: Boolean get() = closed
 
-    suspend fun close(code: Int = CLOSE_NORMAL, reason: String = "") {
+    suspend fun close(
+        code: Int = CLOSE_NORMAL,
+        reason: String = "",
+    ) {
         if (closed) return
         closed = true
         try {
@@ -182,12 +197,19 @@ class WebSocketClient private constructor(
         writeFrame(opcode = OPCODE_PONG, payload = payload, mask = true)
     }
 
-    private fun writeFrame(opcode: Int, payload: ByteArray, mask: Boolean) {
-        val maskKey = if (mask) {
-            val k = ByteArray(MASK_KEY_BYTES)
-            secureRandom.nextBytes(k)
-            k
-        } else null
+    private fun writeFrame(
+        opcode: Int,
+        payload: ByteArray,
+        mask: Boolean,
+    ) {
+        val maskKey =
+            if (mask) {
+                val k = ByteArray(MASK_KEY_BYTES)
+                secureRandom.nextBytes(k)
+                k
+            } else {
+                null
+            }
 
         val out = ByteArrayOutputStream()
         out.write((FIN_BIT or opcode) and BYTE_MASK)
@@ -238,8 +260,14 @@ class WebSocketClient private constructor(
     )
 
     private sealed interface DecodedFrame {
-        data class Emit(val frame: WsFrame) : DecodedFrame
-        data class Ping(val payload: ByteArray) : DecodedFrame
+        data class Emit(
+            val frame: WsFrame,
+        ) : DecodedFrame
+
+        data class Ping(
+            val payload: ByteArray,
+        ) : DecodedFrame
+
         data object Ignore : DecodedFrame
     }
 
@@ -275,7 +303,10 @@ class WebSocketClient private constructor(
         return ByteBuffer.wrap(buf).long
     }
 
-    private fun readExactBytes(count: Int, eofMessage: String): ByteArray {
+    private fun readExactBytes(
+        count: Int,
+        eofMessage: String,
+    ): ByteArray {
         val buf = ByteArray(count)
         var off = 0
         while (off < count) {
@@ -300,22 +331,32 @@ class WebSocketClient private constructor(
         return payload
     }
 
-    private fun decodeWireFrame(fin: Boolean, opcode: Int, payload: ByteArray): DecodedFrame = when (opcode) {
-        OPCODE_CLOSE -> DecodedFrame.Emit(decodeClose(payload))
-        OPCODE_PING -> DecodedFrame.Ping(payload)
-        OPCODE_PONG -> DecodedFrame.Emit(WsFrame.Pong)
-        OPCODE_TEXT, OPCODE_BINARY -> decodeDataStart(fin, opcode, payload)
-        OPCODE_CONTINUATION -> decodeContinuation(fin, payload)
-        else -> DecodedFrame.Ignore
-    }
+    private fun decodeWireFrame(
+        fin: Boolean,
+        opcode: Int,
+        payload: ByteArray,
+    ): DecodedFrame =
+        when (opcode) {
+            OPCODE_CLOSE -> DecodedFrame.Emit(decodeClose(payload))
+            OPCODE_PING -> DecodedFrame.Ping(payload)
+            OPCODE_PONG -> DecodedFrame.Emit(WsFrame.Pong)
+            OPCODE_TEXT, OPCODE_BINARY -> decodeDataStart(fin, opcode, payload)
+            OPCODE_CONTINUATION -> decodeContinuation(fin, payload)
+            else -> DecodedFrame.Ignore
+        }
 
-    private fun decodeDataStart(fin: Boolean, opcode: Int, payload: ByteArray): DecodedFrame {
+    private fun decodeDataStart(
+        fin: Boolean,
+        opcode: Int,
+        payload: ByteArray,
+    ): DecodedFrame {
         if (fin) {
-            val frame = if (opcode == OPCODE_BINARY) {
-                WsFrame.Binary(payload)
-            } else {
-                WsFrame.Text(payload.toString(Charsets.UTF_8))
-            }
+            val frame =
+                if (opcode == OPCODE_BINARY) {
+                    WsFrame.Binary(payload)
+                } else {
+                    WsFrame.Text(payload.toString(Charsets.UTF_8))
+                }
             return DecodedFrame.Emit(frame)
         }
         fragmentOpcode = opcode
@@ -324,9 +365,13 @@ class WebSocketClient private constructor(
         return DecodedFrame.Ignore
     }
 
-    private fun decodeContinuation(fin: Boolean, payload: ByteArray): DecodedFrame {
-        val activeOpcode = fragmentOpcode
-            ?: return DecodedFrame.Emit(WsFrame.Text(payload.toString(Charsets.UTF_8)))
+    private fun decodeContinuation(
+        fin: Boolean,
+        payload: ByteArray,
+    ): DecodedFrame {
+        val activeOpcode =
+            fragmentOpcode
+                ?: return DecodedFrame.Emit(WsFrame.Text(payload.toString(Charsets.UTF_8)))
         if (fragmentBuffer.size().toLong() + payload.size > MAX_FRAME_PAYLOAD_BYTES) {
             fragmentOpcode = null
             fragmentBuffer.reset()
@@ -337,25 +382,28 @@ class WebSocketClient private constructor(
         val assembled = fragmentBuffer.toByteArray()
         fragmentOpcode = null
         fragmentBuffer.reset()
-        val frame = if (activeOpcode == OPCODE_BINARY) {
-            WsFrame.Binary(assembled)
-        } else {
-            WsFrame.Text(assembled.toString(Charsets.UTF_8))
-        }
+        val frame =
+            if (activeOpcode == OPCODE_BINARY) {
+                WsFrame.Binary(assembled)
+            } else {
+                WsFrame.Text(assembled.toString(Charsets.UTF_8))
+            }
         return DecodedFrame.Emit(frame)
     }
 
     private fun decodeClose(payload: ByteArray): WsFrame.Close {
-        val code = if (payload.size >= CLOSE_CODE_BYTES) {
-            ((payload[0].toInt() and BYTE_MASK) shl BYTE_SHIFT) or (payload[1].toInt() and BYTE_MASK)
-        } else {
-            CLOSE_NORMAL
-        }
-        val reason = if (payload.size > CLOSE_CODE_BYTES) {
-            payload.copyOfRange(CLOSE_CODE_BYTES, payload.size).toString(Charsets.UTF_8)
-        } else {
-            ""
-        }
+        val code =
+            if (payload.size >= CLOSE_CODE_BYTES) {
+                ((payload[0].toInt() and BYTE_MASK) shl BYTE_SHIFT) or (payload[1].toInt() and BYTE_MASK)
+            } else {
+                CLOSE_NORMAL
+            }
+        val reason =
+            if (payload.size > CLOSE_CODE_BYTES) {
+                payload.copyOfRange(CLOSE_CODE_BYTES, payload.size).toString(Charsets.UTF_8)
+            } else {
+                ""
+            }
         return WsFrame.Close(code, reason)
     }
 
@@ -426,27 +474,28 @@ class WebSocketClient private constructor(
             captureResponseHeaders: List<String> = emptyList(),
             sslSocketFactory: SSLSocketFactory? = null,
             useSystemTrust: Boolean = false,
-        ): WebSocketClient = withContext(Dispatchers.IO) {
-            val endpoint = parseEndpoint(urlStr)
-            val sock = openSocket(endpoint, sslSocketFactory, useSystemTrust)
-            try {
-                val expectedAccept = sendHandshake(sock, endpoint, headers)
-                val responseLines = readHandshakeResponse(sock)
-                val respHeaders = parseHandshakeHeaders(responseLines)
-                checkAccept(respHeaders, expectedAccept)
-                val captured = captureHeaders(respHeaders, captureResponseHeaders)
-                // Upgrade done: frame reads block indefinitely by design, so the
-                // handshake read budget must not kill a healthy idle socket.
-                sock.soTimeout = 0
-                WebSocketClient(sock, sock.getInputStream(), sock.getOutputStream(), respHeaders.multi, captured)
-            } catch (e: IOException) {
-                runCatching { sock.close() }
-                throw e
-            } catch (e: IllegalArgumentException) {
-                runCatching { sock.close() }
-                throw IOException("ws invalid handshake data: ${e.message}", e)
+        ): WebSocketClient =
+            withContext(Dispatchers.IO) {
+                val endpoint = parseEndpoint(urlStr)
+                val sock = openSocket(endpoint, sslSocketFactory, useSystemTrust)
+                try {
+                    val expectedAccept = sendHandshake(sock, endpoint, headers)
+                    val responseLines = readHandshakeResponse(sock)
+                    val respHeaders = parseHandshakeHeaders(responseLines)
+                    checkAccept(respHeaders, expectedAccept)
+                    val captured = captureHeaders(respHeaders, captureResponseHeaders)
+                    // Upgrade done: frame reads block indefinitely by design, so the
+                    // handshake read budget must not kill a healthy idle socket.
+                    sock.soTimeout = 0
+                    WebSocketClient(sock, sock.getInputStream(), sock.getOutputStream(), respHeaders.multi, captured)
+                } catch (e: IOException) {
+                    runCatching { sock.close() }
+                    throw e
+                } catch (e: IllegalArgumentException) {
+                    runCatching { sock.close() }
+                    throw IOException("ws invalid handshake data: ${e.message}", e)
+                }
             }
-        }
 
         /** Response headers in both multi-value and lowercase-single forms. */
         private data class HandshakeHeaders(
@@ -455,19 +504,28 @@ class WebSocketClient private constructor(
         )
 
         private fun parseEndpoint(urlStr: String): WsEndpoint {
-            val uri = try { URI(urlStr) } catch (_: Exception) { URI(URL(urlStr).toString()) }
+            val uri =
+                try {
+                    URI(urlStr)
+                } catch (_: Exception) {
+                    URI(URL(urlStr).toString())
+                }
             val scheme = uri.scheme?.lowercase() ?: if (urlStr.startsWith("wss")) "wss" else "ws"
             val host = uri.host ?: URL(urlStr).host
             val port = resolvePort(uri, scheme)
-            val path = buildString {
-                val rp = uri.rawPath
-                append(if (rp.isNullOrBlank()) "/" else rp)
-                uri.rawQuery?.let { if (it.isNotBlank()) append("?").append(it) }
-            }
+            val path =
+                buildString {
+                    val rp = uri.rawPath
+                    append(if (rp.isNullOrBlank()) "/" else rp)
+                    uri.rawQuery?.let { if (it.isNotBlank()) append("?").append(it) }
+                }
             return WsEndpoint(uri, scheme, host, port, path)
         }
 
-        private fun resolvePort(uri: URI, scheme: String): Int {
+        private fun resolvePort(
+            uri: URI,
+            scheme: String,
+        ): Int {
             if (uri.port != -1) return uri.port
             return when (scheme) {
                 "wss", "https" -> DEFAULT_WSS_PORT
@@ -481,14 +539,15 @@ class WebSocketClient private constructor(
             useSystemTrust: Boolean,
         ): Socket {
             val secure = endpoint.scheme == "wss" || endpoint.scheme == "https"
-            val sock: Socket = if (secure) {
-                openTlsSocket(endpoint, sslSocketFactory, useSystemTrust)
-            } else {
-                Socket().apply {
-                    connect(InetSocketAddress(endpoint.host, endpoint.port), CONNECT_TIMEOUT_MS)
-                    soTimeout = HANDSHAKE_TIMEOUT_MS
+            val sock: Socket =
+                if (secure) {
+                    openTlsSocket(endpoint, sslSocketFactory, useSystemTrust)
+                } else {
+                    Socket().apply {
+                        connect(InetSocketAddress(endpoint.host, endpoint.port), CONNECT_TIMEOUT_MS)
+                        soTimeout = HANDSHAKE_TIMEOUT_MS
+                    }
                 }
-            }
             sock.tcpNoDelay = true
             return sock
         }
@@ -501,17 +560,19 @@ class WebSocketClient private constructor(
             val defaultFactory = NetworkClient.defaultSslSocketFactory ?: SSLSocketFactory.getDefault()
             val factory: javax.net.SocketFactory =
                 if (useSystemTrust) SSLSocketFactory.getDefault() else sslSocketFactory ?: defaultFactory
-            val sock = factory.createSocket() as? SSLSocket
-                ?: throw IOException("TLS factory produced no SSLSocket for ${endpoint.host}:${endpoint.port}")
+            val sock =
+                factory.createSocket() as? SSLSocket
+                    ?: throw IOException("TLS factory produced no SSLSocket for ${endpoint.host}:${endpoint.port}")
             try {
                 sock.connect(InetSocketAddress(endpoint.host, endpoint.port), CONNECT_TIMEOUT_MS)
                 sock.soTimeout = HANDSHAKE_TIMEOUT_MS
                 // Hostname verification is off by default on a raw SSLSocket: without
                 // endpoint identification the bundled pins would accept any host's
                 // chain to our roots. Must be set before the handshake starts.
-                sock.sslParameters = sock.sslParameters.apply {
-                    endpointIdentificationAlgorithm = "HTTPS"
-                }
+                sock.sslParameters =
+                    sock.sslParameters.apply {
+                        endpointIdentificationAlgorithm = "HTTPS"
+                    }
                 sock.startHandshake()
             } catch (e: IOException) {
                 Log.error(TAG, "TLS handshake failed for ${endpoint.host}:${endpoint.port}", e)
@@ -525,19 +586,25 @@ class WebSocketClient private constructor(
             return sock
         }
 
-        private fun sendHandshake(sock: Socket, endpoint: WsEndpoint, headers: Map<String, String>): String {
+        private fun sendHandshake(
+            sock: Socket,
+            endpoint: WsEndpoint,
+            headers: Map<String, String>,
+        ): String {
             val keyBytes = ByteArray(WS_KEY_BYTES).also { secureRandom.nextBytes(it) }
             val key = Base64.encodeToString(keyBytes, Base64.NO_WRAP)
-            val expectedAccept = Base64.encodeToString(
-                MessageDigest.getInstance("SHA-1").digest((key + GUID).toByteArray(Charsets.US_ASCII)),
-                Base64.NO_WRAP,
-            )
+            val expectedAccept =
+                Base64.encodeToString(
+                    MessageDigest.getInstance("SHA-1").digest((key + GUID).toByteArray(Charsets.US_ASCII)),
+                    Base64.NO_WRAP,
+                )
 
             val out = sock.getOutputStream()
             val writer = out.bufferedWriter(Charsets.US_ASCII)
 
-            val nonDefaultPort = (endpoint.scheme == "wss" && endpoint.port != DEFAULT_WSS_PORT) ||
-                (endpoint.scheme == "ws" && endpoint.port != DEFAULT_WS_PORT)
+            val nonDefaultPort =
+                (endpoint.scheme == "wss" && endpoint.port != DEFAULT_WSS_PORT) ||
+                    (endpoint.scheme == "ws" && endpoint.port != DEFAULT_WS_PORT)
             val hostHeader = if (nonDefaultPort) "${endpoint.host}:${endpoint.port}" else endpoint.host
 
             requireNoCrlf(endpoint.path, "WebSocket path")
@@ -559,7 +626,10 @@ class WebSocketClient private constructor(
             return expectedAccept
         }
 
-        private fun requireNoCrlf(value: String, label: String) {
+        private fun requireNoCrlf(
+            value: String,
+            label: String,
+        ) {
             require(!value.contains('\r') && !value.contains('\n') && !value.contains('\u0000')) {
                 "Invalid control character in $label"
             }
@@ -606,9 +676,10 @@ class WebSocketClient private constructor(
             }
         }
 
-        private fun buildHandshakeError(statusLine: String, responseLines: List<String>): String {
-            return "ws handshake failed: $statusLine; ${responseLines.take(HANDSHAKE_ERROR_LINES)}"
-        }
+        private fun buildHandshakeError(
+            statusLine: String,
+            responseLines: List<String>,
+        ): String = "ws handshake failed: $statusLine; ${responseLines.take(HANDSHAKE_ERROR_LINES)}"
 
         private fun parseHandshakeHeaders(responseLines: List<String>): HandshakeHeaders {
             val respHeaders = mutableMapOf<String, MutableList<String>>()
@@ -626,7 +697,10 @@ class WebSocketClient private constructor(
             return HandshakeHeaders(respHeaders, respHeadersLower)
         }
 
-        private fun checkAccept(respHeaders: HandshakeHeaders, expectedAccept: String) {
+        private fun checkAccept(
+            respHeaders: HandshakeHeaders,
+            expectedAccept: String,
+        ) {
             val accept = respHeaders.lower["sec-websocket-accept"]
             if (accept == null || accept != expectedAccept) {
                 Log.status(TAG, "ws accept mismatch expected=$expectedAccept got=$accept (continuing)")
@@ -659,10 +733,12 @@ class WsSession internal constructor(
     val capturedHeader: Map<String, String> get() = client.capturedHeaders
 
     suspend fun send(text: String) = client.send(text)
+
     suspend fun send(bytes: ByteArray) = client.send(bytes)
 
     /** Sends a PING frame. Callers that need keepalive run their own timer loop over this. */
     suspend fun ping() = client.ping()
+
     suspend fun close() = client.close()
 
     /** Hard, non-blocking teardown (see [WebSocketClient.abort]); unblocks a wedged read/write. */

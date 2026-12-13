@@ -8,10 +8,12 @@ import kotlin.test.assertEquals
 
 /** Pure `Retry-After` parsing (RFC 9110): delay-seconds and HTTP-date forms. */
 class RetryAfterTest {
-
     // Sun, 06 Nov 1994 08:49:37 GMT — the RFC's own example instant.
-    private val exampleMs = ZonedDateTime.of(1994, 11, 6, 8, 49, 37, 0, ZoneOffset.UTC)
-        .toInstant().toEpochMilli()
+    private val exampleMs =
+        ZonedDateTime
+            .of(1994, 11, 6, 8, 49, 37, 0, ZoneOffset.UTC)
+            .toInstant()
+            .toEpochMilli()
 
     @Test
     fun delay_seconds_parse_to_millis() {
@@ -22,9 +24,10 @@ class RetryAfterTest {
 
     @Test
     fun imf_fixdate_parses_relative_to_now() {
-        val header = DateTimeFormatter.RFC_1123_DATE_TIME.format(
-            ZonedDateTime.ofInstant(java.time.Instant.ofEpochMilli(exampleMs), ZoneOffset.UTC),
-        )
+        val header =
+            DateTimeFormatter.RFC_1123_DATE_TIME.format(
+                ZonedDateTime.ofInstant(java.time.Instant.ofEpochMilli(exampleMs), ZoneOffset.UTC),
+            )
         assertEquals(37_000L, RetryAfter.parseMs(header, nowMs = exampleMs - 37_000L))
         assertEquals(
             37_000L,

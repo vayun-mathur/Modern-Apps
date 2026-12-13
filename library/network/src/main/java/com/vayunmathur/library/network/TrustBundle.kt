@@ -35,41 +35,48 @@ enum class TrustBundle {
     ESIM,
     ;
 
-    fun assetPaths(): List<String> = when (this) {
-        ESIM -> listOf(
-            "ca/gsma-rsp2-root-ci1.der",
-        )
-        FIRST_PARTY -> listOf(
-            "ca/isrgrootx1.der",
-            "ca/isrgrootx2.der",
-            "ca/gts-root-r1.der",
-            "ca/gts-root-r2.der",
-            "ca/gts-root-r3.der",
-            "ca/gts-root-r4.der",
-        )
-        STANDARD -> FIRST_PARTY.assetPaths() + listOf(
-            "ca/digicert-global-g2.der",
-            "ca/digicert-global-g3.der",
-            "ca/baltimore-cybertrust.der",
-            "ca/amazon-root-ca1.der",
-            "ca/amazon-root-ca2.der",
-            "ca/amazon-root-ca3.der",
-            "ca/amazon-root-ca4.der",
-            // aaa-cert (AAA Certificate Services) is retired from Mozilla bundle;
-            // sectigo chain covered by usertrust-rsa. Kept optional via BundledTrust w/ warning if present.
-            "ca/usertrust-rsa.der",
-            // archive.org and ia*.us.archive.org (Cover Art Archive redirect targets)
-            // serve GoDaddy-issued certs, so their root is required to fetch/embed cover art.
-            "ca/godaddy-root-g2.der",
-        )
-        EXTENDED -> STANDARD.assetPaths() + listOf(
-            "ca/microsoft-rsa-2017.der",
-            "ca/apple-root-g2.der",
-            "ca/apple-root-g3.der",
-            "ca/apple-ist-ca2-g1.der",
-        )
-        SYSTEM -> emptyList()
-    }
+    fun assetPaths(): List<String> =
+        when (this) {
+            ESIM ->
+                listOf(
+                    "ca/gsma-rsp2-root-ci1.der",
+                )
+            FIRST_PARTY ->
+                listOf(
+                    "ca/isrgrootx1.der",
+                    "ca/isrgrootx2.der",
+                    "ca/gts-root-r1.der",
+                    "ca/gts-root-r2.der",
+                    "ca/gts-root-r3.der",
+                    "ca/gts-root-r4.der",
+                )
+            STANDARD ->
+                FIRST_PARTY.assetPaths() +
+                    listOf(
+                        "ca/digicert-global-g2.der",
+                        "ca/digicert-global-g3.der",
+                        "ca/baltimore-cybertrust.der",
+                        "ca/amazon-root-ca1.der",
+                        "ca/amazon-root-ca2.der",
+                        "ca/amazon-root-ca3.der",
+                        "ca/amazon-root-ca4.der",
+                        // aaa-cert (AAA Certificate Services) is retired from Mozilla bundle;
+                        // sectigo chain covered by usertrust-rsa. Kept optional via BundledTrust w/ warning if present.
+                        "ca/usertrust-rsa.der",
+                        // archive.org and ia*.us.archive.org (Cover Art Archive redirect targets)
+                        // serve GoDaddy-issued certs, so their root is required to fetch/embed cover art.
+                        "ca/godaddy-root-g2.der",
+                    )
+            EXTENDED ->
+                STANDARD.assetPaths() +
+                    listOf(
+                        "ca/microsoft-rsa-2017.der",
+                        "ca/apple-root-g2.der",
+                        "ca/apple-root-g3.der",
+                        "ca/apple-ist-ca2-g1.der",
+                    )
+            SYSTEM -> emptyList()
+        }
 
     /**
      * Whether the bundle starts from the platform's own accepted issuers before

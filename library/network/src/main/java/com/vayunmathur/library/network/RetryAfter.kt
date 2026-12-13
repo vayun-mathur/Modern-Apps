@@ -15,7 +15,6 @@ import java.util.Locale
  * parser, and nothing else should grow a third.
  */
 object RetryAfter {
-
     private const val MILLIS_PER_SECOND = 1_000L
 
     /** RFC 850 (obsolete) HTTP-date, e.g. `Sunday, 06-Nov-94 08:49:37 GMT`. */
@@ -34,7 +33,10 @@ object RetryAfter {
      * unparseable value all yield 0, which the caller reads as "no server
      * delay named" and falls back to exponential backoff for.
      */
-    fun parseMs(header: String?, nowMs: Long = System.currentTimeMillis()): Long {
+    fun parseMs(
+        header: String?,
+        nowMs: Long = System.currentTimeMillis(),
+    ): Long {
         val value = header?.trim()?.takeIf { it.isNotEmpty() } ?: return 0L
         value.toLongOrNull()?.let { seconds ->
             if (seconds < 0) return 0L
@@ -65,8 +67,10 @@ object RetryAfter {
         }
         // asctime carries no zone; RFC 9110 dates are GMT, so retry it as UTC.
         return try {
-            LocalDateTime.parse(normalized, ASCTIME_FORMAT)
-                .toInstant(ZoneOffset.UTC).toEpochMilli()
+            LocalDateTime
+                .parse(normalized, ASCTIME_FORMAT)
+                .toInstant(ZoneOffset.UTC)
+                .toEpochMilli()
         } catch (_: DateTimeException) {
             null
         }

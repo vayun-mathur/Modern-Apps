@@ -3,17 +3,16 @@ package com.vayunmathur.library.network
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.library.util.ConnectivityMonitor
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 
 /** WebSocket frame model defaults and connectivity monitor entry points. */
 @RunWith(RobolectricTestRunner::class)
 class LibraryNetworkWsConnectivityTest {
-
     private val context = ApplicationProvider.getApplicationContext<Context>()
 
     @Test
@@ -22,7 +21,12 @@ class LibraryNetworkWsConnectivityTest {
         assertEquals(1000, close.code)
         assertEquals("", close.reason)
         assertEquals(WebSocketClient.WsFrame.Text("hi"), WebSocketClient.WsFrame.Text("hi"))
-        assertTrue(WebSocketClient.WsFrame.Binary(byteArrayOf(1, 2)).bytes.contentEquals(byteArrayOf(1, 2)))
+        assertTrue(
+            WebSocketClient.WsFrame
+                .Binary(byteArrayOf(1, 2))
+                .bytes
+                .contentEquals(byteArrayOf(1, 2)),
+        )
         assertTrue(WebSocketClient.WsFrame.Ping === WebSocketClient.WsFrame.Ping)
         assertTrue(WebSocketClient.WsFrame.Pong === WebSocketClient.WsFrame.Pong)
         assertEquals(1001, WebSocketClient.WsFrame.Close(1001, "going away").code)

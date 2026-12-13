@@ -12,7 +12,6 @@ import kotlin.test.assertTrue
  * a sleeper), silently dropping the server's throttling instruction.
  */
 class RetryAfterOverflowTest {
-
     @Test
     fun hugeDelaySecondsSaturateInsteadOfWrapping() {
         val parsed = RetryAfter.parseMs("9223372036854776", nowMs = 0L)

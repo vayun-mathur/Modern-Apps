@@ -9,19 +9,18 @@ import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.library.util.OfflineAware
 import com.vayunmathur.library.util.OfflineBanner
 import kotlinx.coroutines.runBlocking
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import org.junit.Rule
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 
 /** Trust bundles, bundled CA factory, response helpers, data stream, offline UI. */
 @RunWith(RobolectricTestRunner::class)
 class LibraryNetworkTrustTest {
-
     @get:Rule
     val composeRule = createComposeRule()
 
@@ -110,25 +109,26 @@ class LibraryNetworkTrustTest {
     }
 
     @Test
-    fun byteArrayDataStreamReadsInChunks() = runBlocking {
-        val stream = byteArrayOf(1, 2, 3, 4, 5).asNetworkDataStream()
-        assertTrue(!stream.isClosedForRead)
-        val buf = ByteArray(2)
-        assertEquals(2, stream.read(buf))
-        assertTrue(byteArrayOf(1, 2).contentEquals(buf))
-        assertEquals(2, stream.read(buf, 0, 2))
-        assertEquals(1, stream.read(buf))
-        assertTrue(stream.isClosedForRead)
-        assertEquals(-1, stream.read(buf))
-        val empty = byteArrayOf().asNetworkDataStream()
-        assertTrue(empty.isClosedForRead)
-        assertEquals(-1, empty.read(ByteArray(4)))
-        // Offset reads land at the requested position.
-        val s2 = byteArrayOf(9, 8, 7).asNetworkDataStream()
-        val big = ByteArray(5)
-        assertEquals(3, s2.read(big, 1, 3))
-        assertTrue(byteArrayOf(0, 9, 8, 7, 0).contentEquals(big))
-    }
+    fun byteArrayDataStreamReadsInChunks() =
+        runBlocking {
+            val stream = byteArrayOf(1, 2, 3, 4, 5).asNetworkDataStream()
+            assertTrue(!stream.isClosedForRead)
+            val buf = ByteArray(2)
+            assertEquals(2, stream.read(buf))
+            assertTrue(byteArrayOf(1, 2).contentEquals(buf))
+            assertEquals(2, stream.read(buf, 0, 2))
+            assertEquals(1, stream.read(buf))
+            assertTrue(stream.isClosedForRead)
+            assertEquals(-1, stream.read(buf))
+            val empty = byteArrayOf().asNetworkDataStream()
+            assertTrue(empty.isClosedForRead)
+            assertEquals(-1, empty.read(ByteArray(4)))
+            // Offset reads land at the requested position.
+            val s2 = byteArrayOf(9, 8, 7).asNetworkDataStream()
+            val big = ByteArray(5)
+            assertEquals(3, s2.read(big, 1, 3))
+            assertTrue(byteArrayOf(0, 9, 8, 7, 0).contentEquals(big))
+        }
 
     @Test
     fun urlsHostAndAppendQuery() {

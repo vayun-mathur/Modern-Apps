@@ -1,8 +1,8 @@
 package com.vayunmathur.library.network
 
+import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import com.vayunmathur.library.log.Log
 import java.io.ByteArrayInputStream
 import java.io.Closeable
 import java.io.IOException
@@ -31,7 +31,6 @@ import javax.net.ssl.SSLSocketFactory
  * - TLS: respects per-call sslSocketFactory, else falls back to NetworkClient.defaultSslSocketFactory.
  */
 internal object HttpUrlEngine {
-
     private const val TAG = "HttpUrlEngine"
 
     const val CONNECT_TIMEOUT = 30_000
@@ -105,16 +104,24 @@ internal object HttpUrlEngine {
     }
 
     /** Read failure carrying how far the body got, so the caller can name the endpoint. */
-    class BodyReadException(val bytesRead: Long, cause: Throwable) : IOException(cause)
+    class BodyReadException(
+        val bytesRead: Long,
+        cause: Throwable,
+    ) : IOException(cause)
 
     /** Limit breach carrying how far the body got and the cap it hit. */
-    class BodyTooLargeException(val bytesRead: Long, val maxBytes: Long) :
-        IOException("Response body of at least $bytesRead bytes exceeds limit of $maxBytes bytes")
+    class BodyTooLargeException(
+        val bytesRead: Long,
+        val maxBytes: Long,
+    ) : IOException("Response body of at least $bytesRead bytes exceeds limit of $maxBytes bytes")
 
     private val BODY_HEADERS = setOf("content-type", "content-length", "content-encoding", "transfer-encoding")
     private val BLOCKED_SCHEMES = setOf("file", "jar", "ftp", "gopher", "mailto", "data", "content")
 
-    internal fun sameOrigin(a: URL, b: URL): Boolean {
+    internal fun sameOrigin(
+        a: URL,
+        b: URL,
+    ): Boolean {
         val portA = if (a.port != -1) a.port else a.defaultPort
         val portB = if (b.port != -1) b.port else b.defaultPort
         return a.protocol.equals(b.protocol, ignoreCase = true) &&
@@ -128,11 +135,12 @@ internal object HttpUrlEngine {
         toUrl: String,
         stripBodyHeaders: Boolean = false,
     ): Map<String, *> {
-        val crossOrigin = try {
-            !sameOrigin(URL(fromUrl), URL(toUrl))
-        } catch (_: Exception) {
-            true
-        }
+        val crossOrigin =
+            try {
+                !sameOrigin(URL(fromUrl), URL(toUrl))
+            } catch (_: Exception) {
+                true
+            }
         if (!crossOrigin && !stripBodyHeaders) return headers
         return headers.filterKeys { key ->
             val lower = key.lowercase()
@@ -158,23 +166,25 @@ internal object HttpUrlEngine {
         sslSocketFactory: SSLSocketFactory? = null,
         useSystemTrust: Boolean = false,
     ): HttpURLConnection {
-        val conn = openHttpConnection(urlString).apply {
-            connectTimeout = connectTimeoutMs?.toInt() ?: CONNECT_TIMEOUT
-            readTimeout = readTimeoutMs?.toInt() ?: READ_TIMEOUT
-            instanceFollowRedirects = false
-            useCaches = false
-            doInput = true
-            doOutput = bodyBytes != null
-        }
+        val conn =
+            openHttpConnection(urlString).apply {
+                connectTimeout = connectTimeoutMs?.toInt() ?: CONNECT_TIMEOUT
+                readTimeout = readTimeoutMs?.toInt() ?: READ_TIMEOUT
+                instanceFollowRedirects = false
+                useCaches = false
+                doInput = true
+                doOutput = bodyBytes != null
+            }
 
         try {
             // Certificate pinning / reduced trust: explicit factory wins, else app-wide default,
             // unless the caller opted into platform system trust for a dynamic host.
-            val effectiveFactory = if (useSystemTrust) {
-                null
-            } else {
-                sslSocketFactory ?: NetworkClient.defaultSslSocketFactory
-            }
+            val effectiveFactory =
+                if (useSystemTrust) {
+                    null
+                } else {
+                    sslSocketFactory ?: NetworkClient.defaultSslSocketFactory
+                }
             if (effectiveFactory != null && conn is HttpsURLConnection) {
                 conn.sslSocketFactory = effectiveFactory
             }
@@ -199,9 +209,15 @@ internal object HttpUrlEngine {
     }
 
     /** Credential headers never forwarded across an origin change. */
-    internal val CREDENTIAL_HEADERS = setOf(
-        "authorization", "cookie", "proxy-authorization", "x-api-key", "x-auth-token", "api-key",
-    )
+    internal val CREDENTIAL_HEADERS =
+        setOf(
+            "authorization",
+            "cookie",
+            "proxy-authorization",
+            "x-api-key",
+            "x-auth-token",
+            "api-key",
+        )
 
     /**
      * Deterministic request-header merge: names differing only by case
@@ -214,24 +230,30 @@ internal object HttpUrlEngine {
         for ((name, value) in headers) {
             val canonical = nameByLower.getOrPut(name.lowercase()) { name }
             when (value) {
-                is Iterable<*> -> value.forEach { elem ->
-                    if (elem != null) out += canonical to elem.toString()
-                }
+                is Iterable<*> ->
+                    value.forEach { elem ->
+                        if (elem != null) out += canonical to elem.toString()
+                    }
                 else -> if (value != null) out += canonical to value.toString()
             }
         }
         return out
     }
 
-    private data class Origin(val scheme: String, val host: String, val port: Int)
+    private data class Origin(
+        val scheme: String,
+        val host: String,
+        val port: Int,
+    )
 
-    private fun originOf(urlString: String): Origin? = try {
-        val url = URL(urlString)
-        val port = if (url.port >= 0) url.port else url.defaultPort
-        Origin(url.protocol.lowercase(), url.host.lowercase(), port)
-    } catch (_: MalformedURLException) {
-        null
-    }
+    private fun originOf(urlString: String): Origin? =
+        try {
+            val url = URL(urlString)
+            val port = if (url.port >= 0) url.port else url.defaultPort
+            Origin(url.protocol.lowercase(), url.host.lowercase(), port)
+        } catch (_: MalformedURLException) {
+            null
+        }
 
     /**
      * Headers for a redirect hop from [fromUrl] to [toUrl]: on any origin
@@ -250,13 +272,19 @@ internal object HttpUrlEngine {
         return headers.filterKeys { it.lowercase() !in CREDENTIAL_HEADERS }
     }
 
-    private fun applyHeaders(conn: HttpURLConnection, headers: Map<String, *>) {
+    private fun applyHeaders(
+        conn: HttpURLConnection,
+        headers: Map<String, *>,
+    ) {
         for ((name, value) in collapsedHeaders(headers)) {
             conn.addRequestProperty(name, value)
         }
     }
 
-    private fun setMethodByReflection(conn: HttpURLConnection, method: String) {
+    private fun setMethodByReflection(
+        conn: HttpURLConnection,
+        method: String,
+    ) {
         var clazz: Class<*>? = conn.javaClass
         var success = false
         while (clazz != null && !success) {
@@ -268,8 +296,12 @@ internal object HttpUrlEngine {
         }
     }
 
-    private fun trySetMethodField(clazz: Class<*>, conn: HttpURLConnection, method: String): Boolean {
-        return try {
+    private fun trySetMethodField(
+        clazz: Class<*>,
+        conn: HttpURLConnection,
+        method: String,
+    ): Boolean =
+        try {
             val f = clazz.getDeclaredField("method")
             f.isAccessible = true
             f.set(conn, method)
@@ -277,9 +309,11 @@ internal object HttpUrlEngine {
         } catch (_: Exception) {
             false
         }
-    }
 
-    private fun setDelegateMethod(conn: HttpURLConnection, method: String) {
+    private fun setDelegateMethod(
+        conn: HttpURLConnection,
+        method: String,
+    ) {
         try {
             val delegateField = conn.javaClass.getDeclaredField("delegate")
             delegateField.isAccessible = true
@@ -294,7 +328,10 @@ internal object HttpUrlEngine {
         }
     }
 
-    private fun writeBody(conn: HttpURLConnection, bodyBytes: ByteArray) {
+    private fun writeBody(
+        conn: HttpURLConnection,
+        bodyBytes: ByteArray,
+    ) {
         try {
             conn.setFixedLengthStreamingMode(bodyBytes.size)
         } catch (_: IllegalStateException) {
@@ -308,47 +345,63 @@ internal object HttpUrlEngine {
         conn.outputStream.use { it.write(bodyBytes) }
     }
 
-    fun extractHeaders(conn: HttpURLConnection): Map<String, List<String>> = buildMap {
-        for ((key, values) in conn.headerFields) {
-            if (key != null) put(key, values)
+    fun extractHeaders(conn: HttpURLConnection): Map<String, List<String>> =
+        buildMap {
+            for ((key, values) in conn.headerFields) {
+                if (key != null) put(key, values)
+            }
         }
-    }
 
-    fun maybeDecompress(conn: HttpURLConnection, raw: InputStream?): InputStream? {
-        if (raw == null) return null
-        val encoding = conn.getHeaderField("Content-Encoding")
-            ?: conn.getHeaderField("content-encoding")
-            ?: return raw
+    fun decompressStream(
+        encoding: String?,
+        raw: InputStream,
+    ): InputStream {
+        if (encoding.isNullOrBlank()) return raw
         val lower = encoding.lowercase()
         return when {
-            lower.contains("br") -> try {
-                org.brotli.dec.BrotliInputStream(raw)
-            } catch (expected: Exception) {
-                Log.debug(TAG, "Brotli decompression init failed; returning raw stream", expected)
-                raw
-            }
-            lower.contains("gzip") -> try {
-                GZIPInputStream(raw)
-            } catch (expected: IOException) {
-                Log.debug(TAG, "Gzip decompression init failed; returning raw stream", expected)
-                raw
-            }
-            lower.contains("deflate") -> try {
-                InflaterInputStream(raw, Inflater(true))
-            } catch (expected: Exception) {
-                Log.debug(TAG, "Deflate decompression init failed; returning raw stream", expected)
-                raw
-            }
+            lower.contains("br") ->
+                try {
+                    org.brotli.dec.BrotliInputStream(raw)
+                } catch (expected: Exception) {
+                    Log.debug(TAG, "Brotli decompression init failed; returning raw stream", expected)
+                    raw
+                }
+            lower.contains("gzip") ->
+                try {
+                    GZIPInputStream(raw)
+                } catch (expected: IOException) {
+                    Log.debug(TAG, "Gzip decompression init failed; returning raw stream", expected)
+                    raw
+                }
+            lower.contains("deflate") ->
+                try {
+                    InflaterInputStream(raw, Inflater(true))
+                } catch (expected: Exception) {
+                    Log.debug(TAG, "Deflate decompression init failed; returning raw stream", expected)
+                    raw
+                }
             else -> raw
         }
     }
 
-    fun toBodyBytes(body: Any?): ByteArray? = when (body) {
-        null -> null
-        is ByteArray -> body
-        is String -> body.toByteArray(Charsets.UTF_8)
-        else -> body.toString().toByteArray(Charsets.UTF_8)
+    fun maybeDecompress(
+        conn: HttpURLConnection,
+        raw: InputStream?,
+    ): InputStream? {
+        if (raw == null) return null
+        val encoding =
+            conn.getHeaderField("Content-Encoding")
+                ?: conn.getHeaderField("content-encoding")
+        return decompressStream(encoding, raw)
     }
+
+    fun toBodyBytes(body: Any?): ByteArray? =
+        when (body) {
+            null -> null
+            is ByteArray -> body
+            is String -> body.toByteArray(Charsets.UTF_8)
+            else -> body.toString().toByteArray(Charsets.UTF_8)
+        }
 
     /**
      * The single connect -> follow-redirects -> decompress sequence every entry point is built on.
@@ -369,76 +422,89 @@ internal object HttpUrlEngine {
         wrapConnectErrors: Boolean = true,
         callTimeoutMs: Long? = null,
         useSystemTrust: Boolean = false,
-    ): OpenResponse = withContext(Dispatchers.IO) {
-        // Total-call deadline for the HttpURLConnection fallback (the pooled
-        // engine enforces this natively via OkHttp callTimeout). Each hop's
-        // connect/read timeouts are capped at the remaining budget and the
-        // deadline is re-checked between hops; a body that trickles within
-        // one hop's read timeout can still outlive it on this path, which is
-        // why NetworkClient prefers the pooled engine for execute().
-        val deadlineNanos = if (callTimeoutMs != null) {
-            System.nanoTime() + callTimeoutMs * 1_000_000L
-        } else {
-            0L
-        }
-        fun remainingMs(): Long? {
-            if (callTimeoutMs == null) return null
-            val left = (deadlineNanos - System.nanoTime()) / 1_000_000L
-            if (left <= 0L) throw IOException("Call timed out after ${callTimeoutMs}ms for $url")
-            return left
-        }
-        var currentUrl = url
-        var currentMethod = method
-        var currentHeaders: Map<String, *> = headers
-        var currentBody = bodyBytes
-        var redirects = 0
-        var result: OpenResponse? = null
+    ): OpenResponse =
+        withContext(Dispatchers.IO) {
+            // Total-call deadline for the HttpURLConnection fallback (the pooled
+            // engine enforces this natively via OkHttp callTimeout). Each hop's
+            // connect/read timeouts are capped at the remaining budget and the
+            // deadline is re-checked between hops; a body that trickles within
+            // one hop's read timeout can still outlive it on this path, which is
+            // why NetworkClient prefers the pooled engine for execute().
+            val deadlineNanos =
+                if (callTimeoutMs != null) {
+                    System.nanoTime() + callTimeoutMs * 1_000_000L
+                } else {
+                    0L
+                }
 
-        while (result == null) {
-            val remaining = remainingMs()
-            val hopConnect = if (remaining != null) {
-                minOf(connectTimeoutMs ?: CONNECT_TIMEOUT.toLong(), remaining)
-            } else {
-                connectTimeoutMs
+            fun remainingMs(): Long? {
+                if (callTimeoutMs == null) return null
+                val left = (deadlineNanos - System.nanoTime()) / 1_000_000L
+                if (left <= 0L) throw IOException("Call timed out after ${callTimeoutMs}ms for $url")
+                return left
             }
-            val hopRead = if (remaining != null) {
-                minOf(readTimeoutMs ?: READ_TIMEOUT.toLong(), remaining)
-            } else {
-                readTimeoutMs
-            }
-            val conn = openConnection(
-                currentUrl, currentMethod, currentHeaders, currentBody,
-                hopConnect, hopRead, sslSocketFactory, useSystemTrust,
-            )
-            val status = readStatus(conn, currentUrl, wrapConnectErrors)
-            val msg = conn.responseMessage ?: ""
-            val respHeaders = extractHeaders(conn)
-            val finalUrl = conn.url.toString()
+            var currentUrl = url
+            var currentMethod = method
+            var currentHeaders: Map<String, *> = headers
+            var currentBody = bodyBytes
+            var redirects = 0
+            var result: OpenResponse? = null
 
-            val redirect = nextRedirect(
-                conn,
-                currentUrl,
-                currentMethod,
-                currentHeaders,
-                currentBody,
-                status,
-                followRedirects,
-                redirects,
-            )
-            if (redirect != null) {
-                currentUrl = redirect.url
-                currentMethod = redirect.method
-                currentHeaders = redirect.headers
-                currentBody = redirect.body
-                redirects = redirect.count
-                continue
+            while (result == null) {
+                val remaining = remainingMs()
+                val hopConnect =
+                    if (remaining != null) {
+                        minOf(connectTimeoutMs ?: CONNECT_TIMEOUT.toLong(), remaining)
+                    } else {
+                        connectTimeoutMs
+                    }
+                val hopRead =
+                    if (remaining != null) {
+                        minOf(readTimeoutMs ?: READ_TIMEOUT.toLong(), remaining)
+                    } else {
+                        readTimeoutMs
+                    }
+                val conn =
+                    openConnection(
+                        currentUrl,
+                        currentMethod,
+                        currentHeaders,
+                        currentBody,
+                        hopConnect,
+                        hopRead,
+                        sslSocketFactory,
+                        useSystemTrust,
+                    )
+                val status = readStatus(conn, currentUrl, wrapConnectErrors)
+                val msg = conn.responseMessage ?: ""
+                val respHeaders = extractHeaders(conn)
+                val finalUrl = conn.url.toString()
+
+                val redirect =
+                    nextRedirect(
+                        conn,
+                        currentUrl,
+                        currentMethod,
+                        currentHeaders,
+                        currentBody,
+                        status,
+                        followRedirects,
+                        redirects,
+                    )
+                if (redirect != null) {
+                    currentUrl = redirect.url
+                    currentMethod = redirect.method
+                    currentHeaders = redirect.headers
+                    currentBody = redirect.body
+                    redirects = redirect.count
+                    continue
+                }
+
+                result = buildResponse(conn, status, msg, respHeaders, finalUrl)
             }
 
-            result = buildResponse(conn, status, msg, respHeaders, finalUrl)
+            result
         }
-
-        result
-    }
 
     private data class RedirectStep(
         val url: String,
@@ -470,9 +536,12 @@ internal object HttpUrlEngine {
             Log.debug(TAG, "Failed to close redirect response stream for $currentUrl", expected)
         }
         conn.disconnect()
-        val dropBody = status == STATUS_SEE_OTHER ||
-            ((status == HttpURLConnection.HTTP_MOVED_PERM || status == HttpURLConnection.HTTP_MOVED_TEMP) &&
-                currentMethod.equals("POST", ignoreCase = true))
+        val dropBody =
+            status == STATUS_SEE_OTHER ||
+                (
+                    (status == HttpURLConnection.HTTP_MOVED_PERM || status == HttpURLConnection.HTTP_MOVED_TEMP) &&
+                        currentMethod.equals("POST", ignoreCase = true)
+                )
         val nextHeaders = sanitizeRedirectHeaders(currentHeaders, currentUrl, nextUrl, stripBodyHeaders = dropBody)
         return if (dropBody) {
             RedirectStep(nextUrl, "GET", nextHeaders, null, redirects + 1)
@@ -481,8 +550,12 @@ internal object HttpUrlEngine {
         }
     }
 
-    private fun readStatus(conn: HttpURLConnection, currentUrl: String, wrapConnectErrors: Boolean): Int {
-        return try {
+    private fun readStatus(
+        conn: HttpURLConnection,
+        currentUrl: String,
+        wrapConnectErrors: Boolean,
+    ): Int =
+        try {
             conn.responseCode
         } catch (e: IOException) {
             conn.disconnect()
@@ -491,7 +564,6 @@ internal object HttpUrlEngine {
             }
             throw e
         }
-    }
 
     private fun buildResponse(
         conn: HttpURLConnection,
@@ -500,25 +572,36 @@ internal object HttpUrlEngine {
         respHeaders: Map<String, List<String>>,
         finalUrl: String,
     ): OpenResponse {
-        val raw: InputStream? = try {
-            if (status >= STATUS_BAD_REQUEST) conn.errorStream ?: conn.inputStream else conn.inputStream
-        } catch (_: IOException) { null }
+        val raw: InputStream? =
+            try {
+                if (status >= STATUS_BAD_REQUEST) conn.errorStream ?: conn.inputStream else conn.inputStream
+            } catch (_: IOException) {
+                null
+            }
 
-        val encoding = (conn.getHeaderField("Content-Encoding")
-            ?: conn.getHeaderField("content-encoding"))?.trim()?.lowercase()
+        val encoding =
+            (
+                conn.getHeaderField("Content-Encoding")
+                    ?: conn.getHeaderField("content-encoding")
+            )?.trim()?.lowercase()
         val identity = encoding.isNullOrEmpty() || encoding == "identity"
         val declaredLength = conn.getHeaderField("Content-Length")?.toLongOrNull()
 
         val decompressed = maybeDecompress(conn, raw)
-        val body: InputStream = if (decompressed == null) {
-            conn.disconnect()
-            ByteArrayInputStream(EMPTY_BYTES)
-        } else {
-            DisconnectingStream(conn, decompressed)
-        }
+        val body: InputStream =
+            if (decompressed == null) {
+                conn.disconnect()
+                ByteArrayInputStream(EMPTY_BYTES)
+            } else {
+                DisconnectingStream(conn, decompressed)
+            }
 
         return OpenResponse(
-            status, msg, respHeaders, finalUrl, body,
+            status,
+            msg,
+            respHeaders,
+            finalUrl,
+            body,
             hasStream = decompressed != null,
             contentLength = declaredLength,
             isIdentityEncoding = identity,
@@ -530,8 +613,15 @@ internal object HttpUrlEngine {
         private val wrapped: InputStream,
     ) : InputStream() {
         override fun read(): Int = wrapped.read()
-        override fun read(b: ByteArray, off: Int, len: Int): Int = wrapped.read(b, off, len)
+
+        override fun read(
+            b: ByteArray,
+            off: Int,
+            len: Int,
+        ): Int = wrapped.read(b, off, len)
+
         override fun available(): Int = wrapped.available()
+
         override fun close() {
             try {
                 wrapped.close()
@@ -614,7 +704,10 @@ internal object HttpUrlEngine {
     }
 
     /** Fills caller's buffer from [input], tracking bytes read and naming read failures. */
-    private class BodyReader(private val input: InputStream, private val maxBytes: Long? = null) {
+    private class BodyReader(
+        private val input: InputStream,
+        private val maxBytes: Long? = null,
+    ) {
         var bytesRead = 0L
             private set
 
@@ -626,14 +719,18 @@ internal object HttpUrlEngine {
         }
 
         // Fills target from [from] until full or EOF; returns how much of it is populated.
-        fun fill(target: ByteArray, from: Int): Int {
+        fun fill(
+            target: ByteArray,
+            from: Int,
+        ): Int {
             var used = from
             while (used < target.size) {
-                val n = try {
-                    input.read(target, used, target.size - used)
-                } catch (e: IOException) {
-                    throw BodyReadException(bytesRead, e)
-                }
+                val n =
+                    try {
+                        input.read(target, used, target.size - used)
+                    } catch (e: IOException) {
+                        throw BodyReadException(bytesRead, e)
+                    }
                 if (n < 0) break
                 used += n
                 account(n)
@@ -655,11 +752,12 @@ internal object HttpUrlEngine {
          * (EOF, short segment, or read error ends the body).
          */
         private fun readTailSegment(segments: MutableList<ByteArray>): Boolean {
-            val lead = try {
-                input.read()
-            } catch (e: IOException) {
-                throw BodyReadException(bytesRead, e)
-            }
+            val lead =
+                try {
+                    input.read()
+                } catch (e: IOException) {
+                    throw BodyReadException(bytesRead, e)
+                }
             if (lead < 0) return false
             account(1)
             val segment = ByteArray(SEGMENT_SIZE)
@@ -680,19 +778,23 @@ internal object HttpUrlEngine {
      * arrive, never trusted from Content-Length. Null keeps the read uncapped
      * for a caller that has its own bound; the default caps at [MAX_BODY_BYTES].
      */
-    fun readBody(response: OpenResponse, maxBytes: Long? = MAX_BODY_BYTES): ByteArray = try {
-        drainFully(response.stream, response.contentLength, response.isIdentityEncoding, maxBytes)
-    } catch (e: BodyTooLargeException) {
-        throw IOException(
-            "Response body from ${response.finalUrl} exceeds ${e.maxBytes} bytes after ${e.bytesRead} bytes",
-            e,
-        )
-    } catch (e: BodyReadException) {
-        throw IOException(
-            "Failed to read response body from ${response.finalUrl} after ${e.bytesRead} bytes",
-            e,
-        )
-    }
+    fun readBody(
+        response: OpenResponse,
+        maxBytes: Long? = MAX_BODY_BYTES,
+    ): ByteArray =
+        try {
+            drainFully(response.stream, response.contentLength, response.isIdentityEncoding, maxBytes)
+        } catch (e: BodyTooLargeException) {
+            throw IOException(
+                "Response body from ${response.finalUrl} exceeds ${e.maxBytes} bytes after ${e.bytesRead} bytes",
+                e,
+            )
+        } catch (e: BodyReadException) {
+            throw IOException(
+                "Failed to read response body from ${response.finalUrl} after ${e.bytesRead} bytes",
+                e,
+            )
+        }
 
     /**
      * [drainFully] decoded as UTF-8, capped at [maxBytes] wire bytes.
@@ -702,20 +804,24 @@ internal object HttpUrlEngine {
      * Content-Length, and a breach names the endpoint with bytes read instead of OOMing — the
      * unbounded `readText()` behind #657 grew a StringWriter until the 256 MB heap gave out.
      */
-    fun readBodyText(response: OpenResponse, maxBytes: Long = MAX_TEXT_BODY_BYTES): String = try {
-        drainFully(response.stream, response.contentLength, response.isIdentityEncoding, maxBytes)
-            .toString(Charsets.UTF_8)
-    } catch (e: BodyTooLargeException) {
-        throw IOException(
-            "Response body from ${response.finalUrl} exceeds $maxBytes bytes after ${e.bytesRead} bytes",
-            e,
-        )
-    } catch (e: BodyReadException) {
-        throw IOException(
-            "Failed to read response body from ${response.finalUrl} after ${e.bytesRead} bytes",
-            e,
-        )
-    }
+    fun readBodyText(
+        response: OpenResponse,
+        maxBytes: Long = MAX_TEXT_BODY_BYTES,
+    ): String =
+        try {
+            drainFully(response.stream, response.contentLength, response.isIdentityEncoding, maxBytes)
+                .toString(Charsets.UTF_8)
+        } catch (e: BodyTooLargeException) {
+            throw IOException(
+                "Response body from ${response.finalUrl} exceeds $maxBytes bytes after ${e.bytesRead} bytes",
+                e,
+            )
+        } catch (e: BodyReadException) {
+            throw IOException(
+                "Failed to read response body from ${response.finalUrl} after ${e.bytesRead} bytes",
+                e,
+            )
+        }
 
     suspend fun internalExecute(
         url: String,
@@ -729,14 +835,22 @@ internal object HttpUrlEngine {
         callTimeoutMs: Long? = null,
         maxBodyBytes: Long? = null,
         useSystemTrust: Boolean = false,
-    ): InternalResult = withContext(Dispatchers.IO) {
-        val response = openResponse(
-            url, method, headers, bodyBytes, followRedirects,
-            connectTimeoutMs, readTimeoutMs, sslSocketFactory,
-            callTimeoutMs = callTimeoutMs,
-            useSystemTrust = useSystemTrust,
-        )
-        val bytes = response.use { readBody(it, maxBodyBytes) }
-        InternalResult(response.status, response.statusMessage, response.headers, bytes, response.finalUrl)
-    }
+    ): InternalResult =
+        withContext(Dispatchers.IO) {
+            val response =
+                openResponse(
+                    url,
+                    method,
+                    headers,
+                    bodyBytes,
+                    followRedirects,
+                    connectTimeoutMs,
+                    readTimeoutMs,
+                    sslSocketFactory,
+                    callTimeoutMs = callTimeoutMs,
+                    useSystemTrust = useSystemTrust,
+                )
+            val bytes = response.use { readBody(it, maxBodyBytes) }
+            InternalResult(response.status, response.statusMessage, response.headers, bytes, response.finalUrl)
+        }
 }
