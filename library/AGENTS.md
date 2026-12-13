@@ -57,7 +57,7 @@
 - com/vayunmathur/library/util/BackupAgent.kt
 - com/vayunmathur/library/util/BackupHelper.kt
 - com/vayunmathur/library/util/BackupFormat.kt
-- com/vayunmathur/library/util/DataStoreUtils.kt
+- com/vayunmathur/library/util/DataStoreUtils.kt — typed sync/suspend/Flow preferences store; `snapshot()` reads `dataStore.data.first()` once into a `DataStoreSnapshot` and updates the synchronous mirror
 - com/vayunmathur/library/util/AppPreferencesEntry.kt
 - com/vayunmathur/library/util/GameHubReporter.kt
 - com/vayunmathur/library/util/GameHubCompose.kt
