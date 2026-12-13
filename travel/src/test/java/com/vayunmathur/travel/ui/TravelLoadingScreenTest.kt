@@ -8,9 +8,12 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.library.ui.DynamicTheme
+import com.vayunmathur.library.util.rememberNavBackStack
 import com.vayunmathur.travel.Navigation
+import com.vayunmathur.travel.Route
 import com.vayunmathur.travel.data.BookedTrip
 import com.vayunmathur.travel.data.Customer
 import com.vayunmathur.travel.data.FrequentFlyer
@@ -60,7 +63,7 @@ class TravelLoadingScreenTest {
     }
 
     @Test
-    fun navigationHoldsLoadingUntilAllRoomFlowsEmitEvenWhenEmpty() {
+    fun navigationResolvesLoadingOnceRecentSearchesEmitWithoutWaitingForSecondaryTables() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         val repo = GatedTravelRepository(app)
         val vm = TravelViewModel(app, repo)
@@ -69,21 +72,80 @@ class TravelLoadingScreenTest {
         rule.waitForIdle()
 
         assertFalse(vm.hasLoaded.value)
+        assertFalse(vm.hasLoadedTrips.value)
+        assertFalse(vm.hasLoadedFrequentFlyers.value)
+        assertFalse(vm.hasLoadedCustomers.value)
         rule.onNodeWithText("Travel").assertIsDisplayed()
         rule.onNodeWithText("Flights").assertIsDisplayed().assertIsSelected()
         rule.onNodeWithText("Search flights").assertDoesNotExist()
 
         repo.recents.tryEmit(emptyList())
-        repo.trips.tryEmit(emptyList())
-        repo.flyers.tryEmit(emptyList())
-        rule.waitForIdle()
-        assertFalse(vm.hasLoaded.value)
-
-        repo.customers.tryEmit(emptyList())
         rule.waitUntil(timeoutMillis = 5_000) { vm.hasLoaded.value }
         rule.waitForIdle()
 
         assertTrue(vm.hasLoaded.value)
+        assertFalse(vm.hasLoadedTrips.value)
+        assertFalse(vm.hasLoadedFrequentFlyers.value)
+        assertFalse(vm.hasLoadedCustomers.value)
         rule.onNodeWithText("Search flights").assertIsDisplayed()
+    }
+
+    @Test
+    fun tripsPageGatesEmptyStateOnHasLoadedTrips() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val repo = GatedTravelRepository(app)
+        val vm = TravelViewModel(app, repo)
+
+        rule.setTravelContent {
+            DynamicTheme {
+                TripsPage(backStack = rememberNavBackStack<Route>(Route.Trips), viewModel = vm)
+            }
+        }
+        rule.waitForIdle()
+
+        assertFalse(vm.hasLoadedTrips.value)
+        rule.onNodeWithText("No booked trips yet.").assertDoesNotExist()
+
+        repo.trips.tryEmit(emptyList())
+        rule.waitUntil(timeoutMillis = 5_000) { vm.hasLoadedTrips.value }
+        rule.waitForIdle()
+
+        assertTrue(vm.hasLoadedTrips.value)
+        rule.onNodeWithText("No booked trips yet.").assertIsDisplayed()
+    }
+
+    @Test
+    fun settingsPageGatesEmptyStatesOnPerStoreLoadedFlags() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val repo = GatedTravelRepository(app)
+        val vm = TravelViewModel(app, repo)
+
+        rule.setTravelContent {
+            DynamicTheme {
+                SettingsPage(backStack = rememberNavBackStack<Route>(Route.Settings), viewModel = vm)
+            }
+        }
+        rule.waitForIdle()
+
+        assertFalse(vm.hasLoadedFrequentFlyers.value)
+        assertFalse(vm.hasLoadedCustomers.value)
+        rule.onNodeWithText("No frequent flyer numbers yet.").assertDoesNotExist()
+        rule.onNodeWithText("No profiles yet.").assertDoesNotExist()
+
+        repo.flyers.tryEmit(emptyList())
+        rule.waitUntil(timeoutMillis = 5_000) { vm.hasLoadedFrequentFlyers.value }
+        rule.waitForIdle()
+
+        assertTrue(vm.hasLoadedFrequentFlyers.value)
+        assertFalse(vm.hasLoadedCustomers.value)
+        rule.onNodeWithText("No frequent flyer numbers yet.").assertIsDisplayed()
+        rule.onNodeWithText("No profiles yet.").assertDoesNotExist()
+
+        repo.customers.tryEmit(emptyList())
+        rule.waitUntil(timeoutMillis = 5_000) { vm.hasLoadedCustomers.value }
+        rule.waitForIdle()
+
+        assertTrue(vm.hasLoadedCustomers.value)
+        rule.onNodeWithText("No profiles yet.").performScrollTo().assertIsDisplayed()
     }
 }

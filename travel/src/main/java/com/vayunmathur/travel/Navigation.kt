@@ -40,12 +40,10 @@ import com.vayunmathur.travel.ui.travelDialogEntries
 @Composable
 fun Navigation(viewModel: TravelViewModel) {
     val hasLoaded by viewModel.hasLoaded.collectAsStateWithLifecycle()
-    // Keep Room flows subscribed while on Route.Loading so every initial snapshot
-    // emits and populates the ViewModel before transitioning to Route.FlightsHome.
+    // Keep recent searches subscribed while on Route.Loading so its initial Room
+    // snapshot flips hasLoaded and resolves to Route.FlightsHome without waiting
+    // on secondary tables (bookedTrips, frequentFlyers, customers).
     viewModel.recentSearches.collectAsStateWithLifecycle()
-    viewModel.bookedTrips.collectAsStateWithLifecycle()
-    viewModel.frequentFlyers.collectAsStateWithLifecycle()
-    viewModel.customers.collectAsStateWithLifecycle()
     val backStack =
         rememberLoadingNavBackStack<Route>(
             loading = Route.Loading,

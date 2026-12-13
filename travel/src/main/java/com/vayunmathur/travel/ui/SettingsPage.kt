@@ -19,8 +19,10 @@ import com.vayunmathur.travel.platform.saveFrequentFlyer
 @Composable
 fun SettingsPage(backStack: NavBackStack<Route>, viewModel: TravelViewModel) {
     val frequentFlyers by viewModel.frequentFlyers.collectAsStateWithLifecycle()
+    val hasLoadedFrequentFlyers by viewModel.hasLoadedFrequentFlyers.collectAsStateWithLifecycle()
     val airlines by viewModel.airlines.collectAsStateWithLifecycle()
     val customers by viewModel.customers.collectAsStateWithLifecycle()
+    val hasLoadedCustomers by viewModel.hasLoadedCustomers.collectAsStateWithLifecycle()
     val customerError by viewModel.customerError.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) { viewModel.loadAirlines() }
@@ -44,5 +46,7 @@ fun SettingsPage(backStack: NavBackStack<Route>, viewModel: TravelViewModel) {
         customers = customers,
         customerError = customerError,
         actions = actions,
+        hasLoadedFrequentFlyers = hasLoadedFrequentFlyers,
+        hasLoadedCustomers = hasLoadedCustomers,
     )
 }

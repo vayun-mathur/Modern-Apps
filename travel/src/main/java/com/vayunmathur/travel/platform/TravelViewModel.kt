@@ -25,7 +25,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 
@@ -174,19 +173,19 @@ class TravelViewModel(
     /** Flips true once the booked-trips DAO emits at least once; the list starts empty. */
     val hasLoadedTrips: StateFlow<Boolean> = _hasLoadedTrips.asStateFlow()
 
+    /** Flips true once the frequent-flyers DAO emits at least once; the list starts empty. */
+    val hasLoadedFrequentFlyers: StateFlow<Boolean> = _hasLoadedFrequentFlyers.asStateFlow()
+
+    /** Flips true once the booking-profiles DAO emits at least once; the list starts empty. */
+    val hasLoadedCustomers: StateFlow<Boolean> = _hasLoadedCustomers.asStateFlow()
+
     /**
-     * Flips true once initial Room snapshots (recent searches, booked trips,
-     * frequent flyers, and booking profiles) have emitted at least once, even
-     * when empty, so `Route.Loading` never resolves to a premature empty state.
+     * Flips true once the initial recent-searches Room snapshot has emitted
+     * (even when empty), so `Route.Loading` resolves to `Route.FlightsHome`
+     * without waiting on secondary tables (`bookedTrips`, `frequentFlyers`,
+     * `customers`), which expose their own per-store loaded flags.
      */
-    val hasLoaded: StateFlow<Boolean> = combine(
-        _hasLoadedRecent,
-        _hasLoadedTrips,
-        _hasLoadedFrequentFlyers,
-        _hasLoadedCustomers,
-    ) { recent, trips, flyers, customers ->
-        recent && trips && flyers && customers
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    val hasLoaded: StateFlow<Boolean> = _hasLoadedRecent.asStateFlow()
 
     val recentSearches: StateFlow<List<RecentSearch>> = repository.observeRecent()
         .onEach { _hasLoadedRecent.value = true }
