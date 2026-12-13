@@ -9,6 +9,7 @@ import com.vayunmathur.library.ui.odf.OdfContentBlock
 import com.vayunmathur.library.ui.odf.OdfDocument
 import com.vayunmathur.library.ui.odf.OdfParagraph
 import com.vayunmathur.library.ui.odf.OdfSpan
+import com.vayunmathur.library.util.DataStoreSnapshot
 import com.vayunmathur.library.util.DataStoreUtils
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -32,6 +33,9 @@ import org.mockito.ArgumentMatchers.anyBoolean
 import org.mockito.ArgumentMatchers.anyLong
 import org.mockito.ArgumentMatchers.anyString
 import org.mockito.Mockito.mock
+import org.mockito.Mockito.never
+import org.mockito.Mockito.times
+import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 
 import com.vayunmathur.office.domain.DocumentTreeCrdt
@@ -761,5 +765,118 @@ class OfficeViewModelSyncSlice3Test {
             "onlineDocs=${v.onlineDocsMutable.value}")
         assertTrue(v.onlineEnabledMutable.value)
         stopJobs(v)
+    }
+
+    @Test
+    fun `loadInitialState reads a single DataStore snapshot and decodes docs and requests`() = runTest {
+        val v = vm()
+        v.hasLoadedMutable.value = false
+        v.onlineEnabledMutable.value = false
+        v.onlineDocsMutable.value = emptyList()
+        v.pendingRequestsMutable.value = emptyList()
+
+        val expectedDocs = listOf(
+            OfficeDocMeta(docId = "snap-doc-1", title = "Roadmap", keyB64 = "a2V5", owner = true),
+        )
+        val expectedRequests = listOf(
+            OfficeSync.JoinRequest(docId = "snap-doc-1", requesterId = "peer-1", name = "Ada"),
+        )
+        val snap = mock(DataStoreSnapshot::class.java)
+        `when`(snap.getByteArray("officeKemPub")).thenReturn(byteArrayOf(1))
+        `when`(snap.getByteArray("officeDsaPub")).thenReturn(byteArrayOf(2))
+        `when`(snap.getString("officeDeviceId")).thenReturn("dev-snap")
+        `when`(snap.getString("officeDocsIndex")).thenReturn(v.syncJson.encodeToString(expectedDocs))
+        `when`(snap.getString("officePendingRequests")).thenReturn(v.syncJson.encodeToString(expectedRequests))
+
+        val ds = mock(DataStoreUtils::class.java)
+        `when`(ds.snapshot()).thenReturn(snap)
+
+        v.loadInitialState(ds)
+
+        assertTrue(v.hasLoaded.value)
+        assertTrue(v.onlineEnabled.value)
+        assertEquals(expectedDocs, v.onlineDocs.value)
+        assertEquals(expectedRequests, v.pendingRequests.value)
+        verify(ds, times(1)).snapshot()
+        verify(ds, never()).getByteArrayAwait(anyString())
+        verify(ds, never()).getStringAwait(anyString())
+    }
+
+    @Test
+    fun `loadInitialState handles missing identity and corrupt cached JSON`() = runTest {
+        val v = vm()
+        // Case 1: missing identity leaves online disabled and skips JSON lookups.
+        val offlineSnap = mock(DataStoreSnapshot::class.java)
+        `when`(offlineSnap.getByteArray("officeKemPub")).thenReturn(null)
+        val offlineDs = mock(DataStoreUtils::class.java)
+        `when`(offlineDs.snapshot()).thenReturn(offlineSnap)
+
+        v.hasLoadedMutable.value = false
+        v.loadInitialState(offlineDs)
+        assertTrue(v.hasLoaded.value)
+        assertFalse(v.onlineEnabled.value)
+        verify(offlineDs, times(1)).snapshot()
+        verify(offlineSnap, never()).getString("officeDocsIndex")
+        verify(offlineSnap, never()).getString("officePendingRequests")
+
+        // Case 2: enabled identity with corrupt docs JSON still decodes valid requests JSON.
+        val validRequests = listOf(OfficeSync.JoinRequest(docId = "d-ok", requesterId = "r-ok"))
+        val partialSnap = mock(DataStoreSnapshot::class.java)
+        `when`(partialSnap.getByteArray("officeKemPub")).thenReturn(byteArrayOf(3))
+        `when`(partialSnap.getByteArray("officeDsaPub")).thenReturn(byteArrayOf(4))
+        `when`(partialSnap.getString("officeDeviceId")).thenReturn("dev-partial")
+        `when`(partialSnap.getString("officeDocsIndex")).thenReturn("{not-valid-json")
+        `when`(partialSnap.getString("officePendingRequests")).thenReturn(v.syncJson.encodeToString(validRequests))
+        val partialDs = mock(DataStoreUtils::class.java)
+        `when`(partialDs.snapshot()).thenReturn(partialSnap)
+
+        v.hasLoadedMutable.value = false
+        v.loadInitialState(partialDs)
+        assertTrue(v.hasLoaded.value)
+        assertTrue(v.onlineEnabled.value)
+        assertTrue(v.onlineDocs.value.isEmpty())
+        assertEquals(validRequests, v.pendingRequests.value)
+    }
+
+    @Test
+    fun `loadInitialState hydrates from real DataStore snapshot`() = runTest {
+        val ds = realDs()
+        val v = vm()
+        val expectedDocs = listOf(
+            OfficeDocMeta(docId = "real-snap-1", title = "Notes", keyB64 = "a2V5", owner = true),
+        )
+        val expectedRequests = listOf(
+            OfficeSync.JoinRequest(docId = "real-snap-1", requesterId = "peer-real", name = "Sam"),
+        )
+        try {
+            ds.setByteArray("officeKemPub", byteArrayOf(7))
+            ds.setByteArray("officeDsaPub", byteArrayOf(8))
+            ds.setString("officeDeviceId", "real-snap-device")
+            ds.setString("officeDocsIndex", v.syncJson.encodeToString(expectedDocs))
+            ds.setString("officePendingRequests", v.syncJson.encodeToString(expectedRequests))
+
+            v.hasLoadedMutable.value = false
+            v.onlineEnabledMutable.value = false
+            v.onlineDocsMutable.value = emptyList()
+            v.pendingRequestsMutable.value = emptyList()
+
+            v.loadInitialState(ds)
+
+            assertTrue(v.hasLoaded.value)
+            assertTrue(v.onlineEnabled.value)
+            assertTrue(v.hasOnlineIdentity())
+            assertEquals(expectedDocs, v.onlineDocs.value)
+            assertEquals(expectedRequests, v.pendingRequests.value)
+        } finally {
+            ds.removeKeys(
+                listOf(
+                    "officeKemPub",
+                    "officeDsaPub",
+                    "officeDeviceId",
+                    "officeDocsIndex",
+                    "officePendingRequests",
+                ),
+            )
+        }
     }
 }
