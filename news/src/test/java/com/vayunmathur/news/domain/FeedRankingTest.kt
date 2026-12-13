@@ -123,6 +123,28 @@ class FeedRankingTest {
         assertEquals(true, filed.matchesFeedFilter(NewsCategory.SCIENCE, null))
     }
 
+    @Test fun entertainmentOnlyStoriesAreDemotedNotHidden() {
+        fun entStory(id: String, topics: List<String>): Story {
+            val a =
+                FeedArticle(
+                    "https://e/$id",
+                    "x-$id",
+                    "Story $id",
+                    hoursAgo(1.0),
+                    topics = topics,
+                )
+            return Story(id = id, representative = a, articles = listOf(a))
+        }
+        val ranked =
+            FeedRanking.rankGroupedStories(
+                listOf(
+                    entStory("celeb", listOf("entertainment")),
+                    entStory("hard", emptyList()),
+                ),
+            )
+        assertEquals(listOf("hard", "celeb"), ranked.map { it.id })
+    }
+
     @Test fun curatedOutletGetsRankingBonus() {
         val ranked =
             FeedRanking.rankGroupedStories(
