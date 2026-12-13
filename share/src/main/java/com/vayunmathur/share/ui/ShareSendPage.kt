@@ -21,8 +21,11 @@ import com.vayunmathur.share.platform.ShareViewModel
  */
 @Composable
 fun ShareSendPage(viewModel: ShareViewModel) {
+    val isScanning by viewModel.isScanning.collectAsState()
     AppScaffold(
         title = stringResource(R.string.app_name),
+        isRefreshing = isScanning,
+        onRefresh = viewModel::startScan,
     ) { padding ->
         // Letterboxed on expanded windows so the cards keep a readable measure.
         DesktopMaxWidthContainer(Modifier.padding(padding)) {

@@ -19,8 +19,9 @@ fun Navigation(viewModel: ShareViewModel) {
         ready = hasLoaded,
         target = { Route.Share },
     )
-    // Start nearby discovery on launch so Route.Loading resolves after the initial
-    // discovery pass and scanning continues uninterrupted on Route.Share.
+    // Start nearby discovery on launch: Route.Loading resolves as soon as local
+    // outgoing-URI state hydrates, while Route.Share stays in its active scanning
+    // state (AppScaffold isRefreshing = true) as discovery runs.
     DisposableEffect(viewModel) {
         viewModel.startScan()
         onDispose { viewModel.stopScan() }

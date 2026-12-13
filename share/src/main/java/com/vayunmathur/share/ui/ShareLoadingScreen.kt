@@ -13,8 +13,8 @@ import com.vayunmathur.share.R
 
 /**
  * Startup loading screen for `Route.Loading`: keeps the Share top app bar
- * visible with the scaffold's refresh indicator while initial nearby-device
- * discovery settles, leaving the content area clean with no "No devices found"
+ * visible with the scaffold's refresh indicator while initial local state
+ * hydrates, leaving the content area clean with no "No devices found"
  * prompt.
  */
 @Composable

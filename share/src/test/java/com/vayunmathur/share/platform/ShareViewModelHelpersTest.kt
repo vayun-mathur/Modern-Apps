@@ -92,13 +92,35 @@ class ShareViewModelHelpersTest {
     }
 
     @Test
-    fun `hasLoaded flips true after initial empty discovery window`() {
-        val vm = ShareViewModel(app).apply { initialDiscoveryWindowMs = 50L }
+    fun `hasLoaded flips true immediately when startScan begins while keeping scanning state`() {
+        val vm = ShareViewModel(app)
         assertEquals(false, vm.hasLoaded.value)
         vm.startScan()
-        awaitWithMainIdle("share viewmodel hasLoaded") { vm.hasLoaded.value }
         assertTrue(vm.hasLoaded.value)
+        assertTrue(vm.isScanning.value)
+        assertTrue(vm.sendUiState.value.isScanning)
         vm.stopScan()
+        assertEquals(false, vm.isScanning.value)
+        assertEquals(false, vm.sendUiState.value.isScanning)
+    }
+
+    @Test
+    fun `hasLoaded hydrates restored outgoing uri names before resolving`() {
+        val file = File(app.cacheDir, "restored-startup.txt").apply { writeText("hello") }
+        try {
+            val handle = androidx.lifecycle.SavedStateHandle(
+                mapOf("outgoing_uris" to arrayListOf(Uri.fromFile(file).toString())),
+            )
+            val vm = ShareViewModel(app, handle)
+            vm.startScan()
+            awaitWithMainIdle("share viewmodel hydrated restored outgoing uris") { vm.hasLoaded.value }
+            assertTrue(vm.hasLoaded.value)
+            assertTrue(vm.sendUiState.value.isScanning)
+            assertEquals(listOf("restored-startup.txt"), vm.sendUiState.value.outgoingDisplayNames)
+            vm.stopScan()
+        } finally {
+            file.delete()
+        }
     }
 
     @Test
