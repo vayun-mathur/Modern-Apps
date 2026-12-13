@@ -31,6 +31,7 @@ import com.vayunmathur.web.data.ShieldSetting
 import com.vayunmathur.web.data.StorageInfo
 import com.vayunmathur.web.domain.ShieldsSettings
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -162,10 +163,13 @@ class WebViewModel(
     private val _hasRestoredTabs = MutableStateFlow(false)
 
     private val _hasLoadedBookmarks = MutableStateFlow(false)
-    /** Flips true once the bookmarks DAO emits at least once; the list starts empty. */
-    val hasLoadedBookmarks: StateFlow<Boolean> = _hasLoadedBookmarks.asStateFlow()
-
     private val _hasLoadedFolders = MutableStateFlow(false)
+
+    /** Flips true once both bookmarks and bookmark-folders DAOs have emitted at least once. */
+    val hasLoadedBookmarks: StateFlow<Boolean> =
+        combine(_hasLoadedBookmarks, _hasLoadedFolders) { bookmarksLoaded, foldersLoaded ->
+            bookmarksLoaded && foldersLoaded
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     private val _hasLoadedHistory = MutableStateFlow(false)
     /** Flips true once the history DAO emits at least once; the list starts empty. */
@@ -188,23 +192,22 @@ class WebViewModel(
             storageLoaded && permsLoaded
         }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
+    private val _hasLoadedShields = MutableStateFlow(incognito || initialShieldSettings.isNotEmpty())
+
     /**
-     * Flips true once persisted tabs/preferences and every initial Room flow have emitted
-     * at least once — even when empty — so startup never flashes empty-state UI prematurely.
+     * Flips true once per-site shield overrides are ready (immediately for incognito windows or
+     * seeded overrides, otherwise after the first `ShieldSetting` DAO emission). Non-private web
+     * tabs wait on this before mounting their first WebView so `installFarbling` and synchronous
+     * `shouldInterceptRequest` reads always see persisted site exceptions.
      */
-    val hasLoaded: StateFlow<Boolean> =
-        combine(
-            listOf(
-                _hasRestoredTabs,
-                _hasLoadedBookmarks,
-                _hasLoadedFolders,
-                _hasLoadedHistory,
-                _hasLoadedDownloads,
-                _hasLoadedInstalledSites,
-                _hasLoadedStorage,
-                _hasLoadedPermissions,
-            ),
-        ) { flags -> flags.all { it } }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    val hasLoadedShields: StateFlow<Boolean> = _hasLoadedShields.asStateFlow()
+
+    /**
+     * Flips true once persisted tabs and preferences have been restored (or fallen back to a
+     * blank tab), unblocking `Route.Loading -> Route.Browser` without waiting on sub-screen
+     * Room tables. Each sub-screen gates its own empty state on its dedicated `hasLoaded*` flow.
+     */
+    val hasLoaded: StateFlow<Boolean> = _hasRestoredTabs.asStateFlow()
 
     private val _installedSites = MutableStateFlow<List<InstalledSite>>(emptyList())
     val installedSites: StateFlow<List<InstalledSite>> = _installedSites
@@ -411,55 +414,82 @@ class WebViewModel(
     }
 
     private fun observeRepository() {
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
+            val shieldsReady = CompletableDeferred<Unit>()
+            // Collect per-site shields first on IO so SQLCipher opens off the main thread and
+            // serves shield overrides without contending with the 7 sub-screen table flows.
+            viewModelScope.launch(Dispatchers.IO) {
+                try {
+                    repository.shields.allFlow().collect { settings ->
+                        _shieldSettings.value = settings
+                        syncShieldOverrides(settings)
+                        _hasLoadedShields.value = true
+                        shieldsReady.complete(Unit)
+                    }
+                    _hasLoadedShields.value = true
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.error(TAG, "shield settings flow failed", e)
+                    _hasLoadedShields.value = true
+                } finally {
+                    shieldsReady.complete(Unit)
+                }
+            }
+            shieldsReady.await()
+            startSubScreenObservers()
+        }
+    }
+
+    private fun startSubScreenObservers() {
+        viewModelScope.launch(Dispatchers.IO) {
             repository.bookmarks.allFlow().collect {
                 _bookmarks.value = it
                 _hasLoadedBookmarks.value = true
             }
         }
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             repository.bookmarks.foldersFlow().collect {
                 _folders.value = it
                 _hasLoadedFolders.value = true
             }
         }
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             repository.history.allFlow().collect {
                 _history.value = it
                 _hasLoadedHistory.value = true
             }
         }
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             repository.permissions.allFlow().collect {
                 _sitePermissions.value = it
                 _hasLoadedPermissions.value = true
             }
         }
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             repository.storage.allFlow().collect {
                 _storageInfos.value = it
                 _hasLoadedStorage.value = true
             }
         }
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             repository.downloads.allFlow().collect {
                 _downloads.value = it
                 _hasLoadedDownloads.value = true
             }
         }
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             repository.installed.allFlow().collect {
                 _installedSites.value = it
                 _hasLoadedInstalledSites.value = true
             }
         }
-        viewModelScope.launch {
-            repository.shields.allFlow().collect { settings ->
-                _shieldSettings.value = settings
-                shieldOverrides.clear()
-                settings.forEach { shieldOverrides[it.host.lowercase(Locale.ROOT)] = it.toSettings() }
-            }
-        }
+    }
+
+    private fun syncShieldOverrides(settings: List<ShieldSetting>) {
+        val next = settings.associate { it.host.lowercase(Locale.ROOT) to it.toSettings() }
+        shieldOverrides.putAll(next)
+        shieldOverrides.keys.retainAll(next.keys)
     }
 
     private fun restoreScalarPrefs(snapshot: WebPrefsSnapshot) {

@@ -154,7 +154,10 @@ class WebClientsAndPages2Test {
                 onLinkLongPress = {},
             )
         }
-        rule.waitForIdle()
+        rule.waitUntil(timeoutMillis = 5_000L) {
+            shadowOf(Looper.getMainLooper()).idle()
+            pool[tab.id] != null
+        }
         assertNotNull(pool[tab.id])
     }
 

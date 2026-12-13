@@ -5,7 +5,9 @@ import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.web.R
 import com.vayunmathur.web.data.InstalledSite
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private const val TAG = "WebViewModel"
 
@@ -23,11 +25,12 @@ fun WebViewModel.installAsPwa(
     pwaInfo: PwaInfo?,
     onResult: (Boolean) -> Unit = {},
 ) {
+    val tabTitle = tabs.find { it.id == tabId }?.title ?: ""
     scope.launch {
         runCatching {
             val origin = BrowserUtils.originFromUrl(url)
             val id = PwaHelper.shortcutId(url)
-            val title = PwaHelper.displayTitle(pwaInfo, tabs.find { it.id == tabId }?.title ?: "", url)
+            val title = PwaHelper.displayTitle(pwaInfo, tabTitle, url)
             val entry = InstalledSite(
                 id = id,
                 url = url,
@@ -41,7 +44,9 @@ fun WebViewModel.installAsPwa(
                 startUrl = pwaInfo?.startUrl ?: url,
                 origin = origin,
             )
-            repository.installed.upsert(entry)
+            withContext(Dispatchers.IO) {
+                repository.installed.upsert(entry)
+            }
             val accepted = PwaHelper.requestPinShortcut(
                 context = context,
                 url = url,
@@ -60,7 +65,7 @@ fun WebViewModel.installAsPwa(
 }
 
 fun WebViewModel.removeInstalledSite(id: String) {
-    scope.launch {
+    scope.launch(Dispatchers.IO) {
         runCatching {
             repository.installed.deleteById(id)
         }.onFailure { e ->

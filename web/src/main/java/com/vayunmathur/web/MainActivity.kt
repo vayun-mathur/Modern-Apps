@@ -3,44 +3,38 @@ package com.vayunmathur.web
 import android.content.Intent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.image.ImageLoader
+import com.vayunmathur.library.image.fetchers.HttpImageFetcher
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.util.OfflineAware
 import com.vayunmathur.library.xr.ui.SpatialAppHost
 import com.vayunmathur.web.data.FaviconStore
-import com.vayunmathur.library.image.fetchers.HttpImageFetcher
 import com.vayunmathur.web.data.TabThumbnailStore
 import com.vayunmathur.web.data.WebPrefs
 import com.vayunmathur.web.data.WebRepository
 import com.vayunmathur.web.intents.extractMainExternalUrl
 import com.vayunmathur.web.intents.parseMainIntent
-import com.vayunmathur.web.platform.shields.ShieldsEngine
-import com.vayunmathur.web.platform.shields.ShieldsServiceWorkerClient
 import com.vayunmathur.web.platform.WebViewModel
 import com.vayunmathur.web.platform.WebViewModelFactory
 import com.vayunmathur.web.platform.externalIntentUrl
-import com.vayunmathur.web.ui.WebLoadingScreen
+import com.vayunmathur.web.platform.shields.ShieldsEngine
+import com.vayunmathur.web.platform.shields.ShieldsServiceWorkerClient
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /** Main Activity: a ma activity implementation for main activity. */
 class MainActivity : MaActivity() {
-
-    private val readyState = mutableStateOf(false)
-    private var factoryState by mutableStateOf<WebViewModelFactory?>(null)
+    private lateinit var factory: WebViewModelFactory
     private val externalUrlState = mutableStateOf<String?>(null)
 
     override fun onCreateBeforeContent() {
@@ -50,7 +44,8 @@ class MainActivity : MaActivity() {
         // shared image pipeline; the fetch function is built here from
         // NetworkClient so no library-to-library edge is needed (#884).
         ImageLoader.setDefault(
-            ImageLoader.Builder(this)
+            ImageLoader
+                .Builder(this)
                 .remote { data, _ -> HttpImageFetcher.fetch(data, NetworkClient::getBytes) }
                 .build(),
         )
@@ -68,45 +63,24 @@ class MainActivity : MaActivity() {
         // Reap tab-sets left behind by windows the user has since closed (swiped from Recents).
         pruneClosedWindowTabs()
 
-        lifecycleScope.launch(Dispatchers.IO) {
-            runCatching {
-                val repository = WebRepository.get(applicationContext)
-                val initialShields = runCatching { repository.shields.all() }
-                    .onFailure { e ->
-                        if (e is CancellationException) throw e
-                        Log.error("MainActivity", "initial shield settings read failed", e)
-                    }
-                    .getOrDefault(emptyList())
-                val factory = WebViewModelFactory(
-                    repository = repository,
-                    context = applicationContext,
-                    windowId = launchRequest.windowId,
-                    incognito = launchRequest.incognito,
-                    initialShieldSettings = initialShields,
-                )
-                withContext(Dispatchers.Main) {
-                    factoryState = factory
-                    readyState.value = true
-                    if (externalUrlState.value == null) handleIntentUrl(intent)
-                }
-            }.onFailure { e ->
-                if (e is CancellationException) throw e
-                Log.error("MainActivity", "startup repository init failed", e)
-            }
-        }
+        // WebRepository defers SQLCipher/Room open until first store access on IO, so AppRoot can
+        // compose immediately and restore tabs while per-site shields and sub-screen tables load.
+        factory =
+            WebViewModelFactory(
+                repository = WebRepository.get(applicationContext),
+                context = applicationContext,
+                windowId = launchRequest.windowId,
+                incognito = launchRequest.incognito,
+            )
+        handleIntentUrl(intent)
     }
 
     @Composable
     override fun Content() {
         OfflineAware {
             Box(Modifier.fillMaxSize()) {
-                val factory = factoryState
-                if (!readyState.value || factory == null) {
-                    WebLoadingScreen()
-                } else {
-                    AppRoot(factory, externalUrlState.value) {
-                        externalUrlState.value = null
-                    }
+                AppRoot(factory, externalUrlState.value) {
+                    externalUrlState.value = null
                 }
             }
         }
@@ -151,11 +125,13 @@ class MainActivity : MaActivity() {
         lifecycleScope.launch(Dispatchers.IO) {
             runCatching {
                 val am = getSystemService(ACTIVITY_SERVICE) as? android.app.ActivityManager ?: return@launch
-                val liveWindowIds = am.appTasks.mapNotNull { task ->
-                    val base = runCatching { task.taskInfo?.baseIntent }.getOrNull()
-                    base?.getStringExtra(EXTRA_WINDOW_ID)
-                        ?: base?.data?.takeIf { it.scheme == "web-window" }?.host
-                }.toSet()
+                val liveWindowIds =
+                    am.appTasks
+                        .mapNotNull { task ->
+                            val base = runCatching { task.taskInfo?.baseIntent }.getOrNull()
+                            base?.getStringExtra(EXTRA_WINDOW_ID)
+                                ?: base?.data?.takeIf { it.scheme == "web-window" }?.host
+                        }.toSet()
 
                 val liveTabIds = WebPrefs.pruneClosedWindows(applicationContext, liveWindowIds)
                 TabThumbnailStore.retainOnly(liveTabIds)

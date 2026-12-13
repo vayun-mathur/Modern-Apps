@@ -7,6 +7,7 @@ import com.vayunmathur.web.data.Bookmark
 import com.vayunmathur.web.data.BookmarkFolder
 import com.vayunmathur.web.data.HistoryEntry
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 private const val TAG = "WebViewModel"
@@ -18,7 +19,7 @@ fun WebViewModel.recordHistoryVisit(url: String, title: String, isPrivateTab: Bo
     // The owning tab's privacy flag, not the active tab's: background tabs finish
     // loading while another tab is active, and the active tab may differ.
     if (isPrivateTab || incognito) return
-    scope.launch {
+    scope.launch(Dispatchers.IO) {
         runCatching {
             repository.history.upsert(HistoryEntry(url = url, title = title))
         }.onFailure { e ->
@@ -29,7 +30,7 @@ fun WebViewModel.recordHistoryVisit(url: String, title: String, isPrivateTab: Bo
 }
 
 fun WebViewModel.addBookmark(url: String, title: String, folderId: Long? = null) {
-    scope.launch {
+    scope.launch(Dispatchers.IO) {
         val entry = Bookmark(url = url, title = title, folderId = folderId)
         runCatching {
             repository.bookmarks.upsert(entry)
@@ -42,7 +43,7 @@ fun WebViewModel.addBookmark(url: String, title: String, folderId: Long? = null)
 }
 
 fun WebViewModel.removeBookmark(bookmark: Bookmark) {
-    scope.launch {
+    scope.launch(Dispatchers.IO) {
         runCatching {
             repository.bookmarks.delete(bookmark)
         }.onFailure { e ->
@@ -54,7 +55,7 @@ fun WebViewModel.removeBookmark(bookmark: Bookmark) {
 }
 
 fun WebViewModel.createFolder(name: String) {
-    scope.launch {
+    scope.launch(Dispatchers.IO) {
         runCatching {
             repository.bookmarks.upsertFolder(BookmarkFolder(name = name))
         }.onFailure { e ->
@@ -66,7 +67,7 @@ fun WebViewModel.createFolder(name: String) {
 }
 
 fun WebViewModel.deleteFolder(folder: BookmarkFolder) {
-    scope.launch {
+    scope.launch(Dispatchers.IO) {
         runCatching {
             repository.bookmarks.deleteByFolder(folder.id)
             repository.bookmarks.deleteFolder(folder)
@@ -79,7 +80,7 @@ fun WebViewModel.deleteFolder(folder: BookmarkFolder) {
 }
 
 fun WebViewModel.clearHistory() {
-    scope.launch {
+    scope.launch(Dispatchers.IO) {
         runCatching {
             repository.history.clearAll()
         }.onFailure { e ->

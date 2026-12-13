@@ -35,6 +35,7 @@ import com.vayunmathur.web.platform.deliverFileChooserResult
 import com.vayunmathur.web.platform.getCanGoBack
 import com.vayunmathur.web.platform.getCanGoForward
 import com.vayunmathur.web.platform.getProgress
+import com.vayunmathur.web.platform.isNativeSearchUrl
 import com.vayunmathur.web.platform.isNewTab
 import com.vayunmathur.web.platform.markFreshNavigation
 import com.vayunmathur.web.platform.navigateActiveTab
@@ -81,6 +82,14 @@ fun BrowserPage(
 
     val bookmarks by viewModel.bookmarks.collectAsStateWithLifecycle()
     val history by viewModel.history.collectAsStateWithLifecycle()
+    val hasLoadedShields by viewModel.hasLoadedShields.collectAsStateWithLifecycle()
+    val awaitingShields =
+        activeTab != null &&
+            !isNewTabActive &&
+            !isNativeSearchUrl(activeTab.url) &&
+            !viewModel.incognito &&
+            !activeTab.isPrivate &&
+            !hasLoadedShields
     val isCurrentBookmarked = activeTab?.url?.let { url -> url.isNotBlank() && bookmarks.any { it.url == url } } ?: false
 
     val shieldHost = activeTab?.url?.takeIf { BrowserUtils.isWebUrl(it) }?.let { BrowserUtils.hostFromUrl(it) }
@@ -159,6 +168,8 @@ fun BrowserPage(
                 searchEngine = viewModel.searchEngine,
                 progress = if (activeTab != null && !isNewTabActive) progress else 0f,
                 atBottom = viewModel.searchBarAtBottom,
+                isRefreshing = awaitingShields,
+                refreshEnabled = false,
                 onOmniboxClick = {
                     val raw = activeTab?.url?.let { if (it.isBlank() || it == "about:blank") "" else it } ?: ""
                     // A native search tab edits as its query, not its search:// pseudo-URL.
