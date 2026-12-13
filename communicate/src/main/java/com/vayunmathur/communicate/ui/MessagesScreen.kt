@@ -15,22 +15,22 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.communicate.R
 import com.vayunmathur.communicate.data.CommunicateRepository
 import com.vayunmathur.communicate.data.CommunicateViewModel
 import com.vayunmathur.communicate.data.SmsThread
 import com.vayunmathur.communicate.data.loadSmsThreadsMerged
 import com.vayunmathur.communicate.data.publishConversationShareTargets
+import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.FloatingActionButton
-import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.IconAdd
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconPerson
 import com.vayunmathur.library.ui.IconSms
-import com.vayunmathur.library.ui.AppScaffold
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
@@ -95,45 +95,52 @@ fun MessagesScreen(
                         tick++
                     }
                 }
-                val threads = produceState<List<SmsThread>?>(
-                    initialValue = viewModel?.threads?.value,
-                    roleRevision,
-                    permissionRevision,
-                    resumeRevision,
-                    tick,
-                ) {
-                    // Skip a redundant reload on first entry when Route.Loading
-                    // already preloaded the ViewModel for this launch.
-                    val preloadedAtStart =
-                        viewModel != null &&
-                            value != null &&
-                            roleRevision == 0 &&
-                            permissionRevision == 0 &&
-                            resumeRevision == 0 &&
-                            tick == 0
-                    if (preloadedAtStart) return@produceState
-                    // No value=null reset: keep the previous list visible while the
-                    // resume-triggered reload runs in the background (avoids a
-                    // loading flash on every return from a thread). The
-                    // denied->granted transition still shows the scaffold indicator first
-                    // because this content is newly composed (initialValue=null).
-                    value = if (viewModel != null) {
-                        viewModel.refreshThreads()
-                    } else {
-                        withContext(Dispatchers.IO) {
-                            val rows = CommunicateRepository.loadSmsThreadsMerged(context)
-                            // Direct Share targets follow the conversation list: the list
-                            // reloads on resume / delete / the 15s poll above, so republishing
-                            // here (newest-first, capped inside) keeps the share sheet's
-                            // direct-share row on the current top conversations.
-                            publishConversationShareTargets(context, rows)
-                            rows
+                val threadsState: List<SmsThread>? =
+                    if (viewModel != null) {
+                        val vmThreads by viewModel.threads.collectAsStateWithLifecycle()
+                        LaunchedEffect(roleRevision, permissionRevision, resumeRevision, tick) {
+                            // Skip a redundant reload on first entry when Route.Loading
+                            // already preloaded the ViewModel for this launch; background
+                            // Google Voice refreshes flow through vmThreads automatically.
+                            val preloadedAtStart =
+                                viewModel.threads.value != null &&
+                                    roleRevision == 0 &&
+                                    permissionRevision == 0 &&
+                                    resumeRevision == 0 &&
+                                    tick == 0
+                            if (!preloadedAtStart) {
+                                viewModel.refreshThreads()
+                            }
                         }
+                        vmThreads
+                    } else {
+                        val localThreads by produceState<List<SmsThread>?>(
+                            initialValue = null,
+                            roleRevision,
+                            permissionRevision,
+                            resumeRevision,
+                            tick,
+                        ) {
+                            // No value=null reset: keep the previous list visible while the
+                            // resume-triggered reload runs in the background (avoids a
+                            // loading flash on every return from a thread). The
+                            // denied->granted transition still shows the scaffold indicator first
+                            // because this content is newly composed (initialValue=null).
+                            val rows = withContext(Dispatchers.IO) {
+                                CommunicateRepository.loadSmsThreadsMerged(context)
+                            }
+                            value = rows
+                            // Direct Share targets follow the conversation list asynchronously so
+                            // shortcut IPCs never delay list rendering.
+                            launch(Dispatchers.IO) {
+                                publishConversationShareTargets(context, rows)
+                            }
+                        }
+                        localThreads
                     }
-                }
 
-                androidx.compose.runtime.SideEffect { isRefreshing = threads.value == null }
-                when (val rows = threads.value) {
+                androidx.compose.runtime.SideEffect { isRefreshing = threadsState == null }
+                when (val rows = threadsState) {
                     null -> androidx.compose.foundation.layout.Box(Modifier.padding(padding))
                     emptyList<SmsThread>() -> EmptyState(
                         title = stringResource(R.string.empty_messages),

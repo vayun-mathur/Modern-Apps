@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.map
 class GoogleVoiceSession internal constructor(
     private val store: DataStoreUtils,
     private val sealer: SecretSealer = KeystoreSecretSealer.shared,
+    private val onClearCache: () -> Unit = {},
 ) {
 
     /**
@@ -84,6 +85,10 @@ class GoogleVoiceSession internal constructor(
         authUser: String,
         sapisid: String? = null,
     ) {
+        val previousAuthUser = store.getStringAwait(KEY_AUTHUSER)
+        if (previousAuthUser != null && previousAuthUser != authUser) {
+            onClearCache()
+        }
         writeSecret(KEY_COOKIE, cookieHeader)
         writeSecret(KEY_API_KEY, apiKey)
         store.setString(KEY_AUTHUSER, authUser)
@@ -107,6 +112,7 @@ class GoogleVoiceSession internal constructor(
             listOf(KEY_COOKIE, KEY_SAPISID, KEY_API_KEY, KEY_AUTHUSER, KEY_PHONE_NUMBER, KEY_LAST_SEEN_MESSAGE_TS),
         )
         store.setBoolean(KEY_SIGNED_IN, false)
+        onClearCache()
     }
 
     val phoneNumberFlow: Flow<String?>
@@ -122,8 +128,13 @@ class GoogleVoiceSession internal constructor(
         private const val KEY_SIGNED_IN = "gv_signed_in"
         private const val KEY_LAST_SEEN_MESSAGE_TS = "gv_last_seen_message_ts"
 
-        fun get(context: Context): GoogleVoiceSession =
-            GoogleVoiceSession(DataStoreUtils.getInstance(context.applicationContext))
+        fun get(context: Context): GoogleVoiceSession {
+            val appContext = context.applicationContext
+            return GoogleVoiceSession(
+                store = DataStoreUtils.getInstance(appContext),
+                onClearCache = { GoogleVoiceThreadCache.clear(appContext) },
+            )
+        }
 
         /**
          * Pull the SAPISID (or __Secure-3PAPISID as a fallback) value out of a raw cookie

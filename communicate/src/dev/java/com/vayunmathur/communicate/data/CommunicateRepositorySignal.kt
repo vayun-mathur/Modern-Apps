@@ -37,12 +37,18 @@ import kotlinx.coroutines.withContext
 // rich actions delegate to SignalClient — mirrors WhatsApp section.
 // ------------------------------------------------------------------
 
-internal suspend fun CommunicateRepository.loadSignalThreads(context: Context): List<SmsThread> {
+internal suspend fun CommunicateRepository.loadSignalThreads(
+    context: Context,
+    resolveContacts: suspend () -> ContactNameLookup = { loadContactNameLookup(context) },
+): List<SmsThread> {
     if (!SignalFeature.enabled) return emptyList()
     if (!SignalLineSession.get(context).isSignedIn()) return emptyList()
     return runCatching {
         val db = SignalDatabase.getDatabase(context)
-        db.cachedMessageDao().getLatestPerConversation().map { m ->
+        val latest = db.cachedMessageDao().getLatestPerConversation()
+        if (latest.isEmpty()) return@runCatching emptyList()
+        val contacts = resolveContacts()
+        latest.map { m ->
             val sd = SignalServiceData.parse(m.serviceData)
             val cid = m.conversationId
             val conv = db.conversationDao().getConversation(cid)
@@ -53,8 +59,11 @@ internal suspend fun CommunicateRepository.loadSignalThreads(context: Context): 
             SmsThread(
                 threadId = stableThreadId(cid),
                 address = signalJidToDisplayAddress(cid),
-                displayName = if (isGroup) (groupTitle ?: signalDisplayName(context, cid, sd))
-                    else signalDisplayName(context, cid, sd),
+                displayName = if (isGroup) {
+                    groupTitle ?: signalDisplayName(contacts, cid, sd)
+                } else {
+                    signalDisplayName(contacts, cid, sd)
+                },
                 snippet = if (m.isRevoked) "This message was deleted" else m.body,
                 timestampMillis = m.timestamp,
                 unreadCount = unread,
@@ -234,12 +243,13 @@ private fun CommunicateRepository.signalJidToDisplayAddress(conversationId: Stri
 }
 
 private fun CommunicateRepository.signalDisplayName(
-    context: Context,
+    contacts: ContactNameLookup,
     conversationId: String,
-    sd: SignalServiceData?): String? {
+    sd: SignalServiceData?,
+): String? {
     // Group name from conversation metadata already handled; use senderName or contact lookup.
     if (conversationId.matches(Regex("[0-9a-fA-F]{8}-.*"))) return sd?.senderName
-    return findContactName(context, conversationId) ?: sd?.senderName ?: conversationId
+    return contacts.resolve(conversationId) ?: sd?.senderName ?: conversationId
 }
 
 /** Insert an outgoing Signal message into the local cache so it shows in our own thread. */

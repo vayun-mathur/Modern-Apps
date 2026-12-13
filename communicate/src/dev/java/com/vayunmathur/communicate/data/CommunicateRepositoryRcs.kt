@@ -51,11 +51,17 @@ enum class RcsSendResult {
 /** Fire-and-forget scope for background session establishment (never blocks sends). */
 private val sendScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-internal suspend fun CommunicateRepository.loadRcsThreads(context: Context): List<SmsThread> {
+internal suspend fun CommunicateRepository.loadRcsThreads(
+    context: Context,
+    resolveContacts: suspend () -> ContactNameLookup = { loadContactNameLookup(context) },
+): List<SmsThread> {
     if (!RcsFeature.enabled) return emptyList()
     return runCatching {
         val db = RcsDatabase.getDatabase(context)
-        db.cachedMessageDao().getLatestPerConversation().map { m ->
+        val latest = db.cachedMessageDao().getLatestPerConversation()
+        if (latest.isEmpty()) return@runCatching emptyList()
+        val contacts = resolveContacts()
+        latest.map { m ->
             val cid = m.conversationId
             val conv = db.conversationDao().getConversation(cid)
             val isGroup = conv?.isGroup ?: false
@@ -66,9 +72,9 @@ internal suspend fun CommunicateRepository.loadRcsThreads(context: Context): Lis
                 threadId = stableThreadId(cid),
                 address = if (isGroup) cid else cid,
                 displayName = if (isGroup) {
-                    groupTitle ?: rcsDisplayName(context, cid)
+                    groupTitle ?: rcsDisplayName(contacts, cid)
                 } else {
-                    rcsDisplayName(context, cid)
+                    rcsDisplayName(contacts, cid)
                 },
                 snippet = m.body,
                 timestampMillis = m.timestamp,
@@ -387,9 +393,9 @@ internal fun CommunicateRepository.toRcsRecipient(context: Context, address: Str
     return e164 ?: address
 }
 
-private fun CommunicateRepository.rcsDisplayName(context: Context, conversationId: String): String? {
+private fun CommunicateRepository.rcsDisplayName(contacts: ContactNameLookup, conversationId: String): String? {
     if (conversationId.contains("@") || conversationId.contains(":")) return conversationId
-    return findContactName(context, conversationId) ?: conversationId
+    return contacts.resolve(conversationId) ?: conversationId
 }
 
 /** Insert an outgoing RCS message into the local cache so it shows in our own thread. */

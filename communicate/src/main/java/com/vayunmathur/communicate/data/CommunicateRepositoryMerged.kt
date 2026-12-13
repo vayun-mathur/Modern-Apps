@@ -7,11 +7,13 @@ import android.provider.Telephony
 import com.vayunmathur.communicate.R
 import com.vayunmathur.communicate.data.googlevoice.GoogleVoiceClient
 import com.vayunmathur.communicate.data.googlevoice.GoogleVoiceSession
+import com.vayunmathur.communicate.data.googlevoice.GoogleVoiceThreadCache
 import com.vayunmathur.communicate.data.googlevoice.GvCall
 import com.vayunmathur.communicate.data.googlevoice.GvCallType
 import com.vayunmathur.communicate.data.googlevoice.GvVoicemail
 import com.vayunmathur.communicate.data.googlevoice.GvMessage
 import com.vayunmathur.communicate.data.googlevoice.GvThread
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -32,13 +34,43 @@ suspend fun CommunicateRepository.updateGoogleVoiceThread(
     true
 }.getOrDefault(false)
 
-internal suspend fun CommunicateRepository.loadGoogleVoiceThreads(context: Context): List<SmsThread> {
+/** Reads disk-cached Google Voice threads without network I/O; empty when signed out. */
+internal suspend fun CommunicateRepository.loadCachedGoogleVoiceThreads(context: Context): List<SmsThread> {
     val session = GoogleVoiceSession.get(context)
     if (!session.hasUsableCredentials()) return emptyList()
-    return runCatching {
-        GoogleVoiceClient.get(context).listThreads().map { it.toSmsThread(context) }
-    }.getOrDefault(emptyList())
+    return GoogleVoiceThreadCache.read(context, session.authUser())
 }
+
+/**
+ * Fetches live Google Voice threads over HTTP and updates the disk cache.
+ * Returns `emptyList()` when signed out, and `null` when the network call fails
+ * so callers can preserve previously cached rows.
+ */
+internal suspend fun CommunicateRepository.fetchLiveGoogleVoiceThreads(
+    context: Context,
+    resolveContacts: suspend () -> ContactNameLookup = { loadContactNameLookup(context) },
+): List<SmsThread>? {
+    val session = GoogleVoiceSession.get(context)
+    if (!session.hasUsableCredentials()) return emptyList()
+    val authUser = session.authUser()
+    return try {
+        val raw = GoogleVoiceClient.get(context).listThreads()
+        val contacts = if (raw.any { it.displayName == null }) resolveContacts() else null
+        val mapped = raw.map { it.toSmsThread(context, contacts) }
+        GoogleVoiceThreadCache.write(context, authUser, mapped)
+        mapped
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Throwable) {
+        null
+    }
+}
+
+internal suspend fun CommunicateRepository.loadGoogleVoiceThreads(
+    context: Context,
+    resolveContacts: suspend () -> ContactNameLookup = { loadContactNameLookup(context) },
+): List<SmsThread> =
+    fetchLiveGoogleVoiceThreads(context, resolveContacts) ?: loadCachedGoogleVoiceThreads(context)
 
 internal suspend fun CommunicateRepository.loadGoogleVoiceCalls(context: Context): List<CommunicateCallLogEntry> {
     val session = GoogleVoiceSession.get(context)
@@ -115,7 +147,9 @@ suspend fun CommunicateRepository.deleteConversation(
             runCatching {
                 GoogleVoiceClient.get(context).updateThreadAttributes(
                     it,
-                    com.vayunmathur.communicate.data.googlevoice.GoogleVoiceParser.ThreadAction.Archive)
+                    com.vayunmathur.communicate.data.googlevoice.GoogleVoiceParser.ThreadAction.Archive,
+                )
+                GoogleVoiceThreadCache.removeThread(context, it)
                 true
             }.getOrDefault(false)
         } ?: false
@@ -212,10 +246,17 @@ suspend fun CommunicateRepository.shareContact(
     contact: com.vayunmathur.communicate.ui.SharedContactCard,
 ): Boolean = shareLineContact(context, line, conversationId, contact)
 
-internal fun GvThread.toSmsThread(context: Context): SmsThread = SmsThread(
+internal fun GvThread.toSmsThread(
+    context: Context,
+    contacts: ContactNameLookup? = null,
+): SmsThread = SmsThread(
     threadId = CommunicateRepository.stableThreadId(id),
     address = phoneNumber,
-    displayName = displayName ?: CommunicateRepository.findContactName(context, phoneNumber),
+    displayName = displayName ?: if (contacts != null) {
+        contacts.resolve(phoneNumber)
+    } else {
+        CommunicateRepository.findContactName(context, phoneNumber)
+    },
     snippet =
         snippet.ifBlank { if (messages.any { it.hasMedia }) context.getString(R.string.media_message) else "" },
     timestampMillis = timestampMillis,

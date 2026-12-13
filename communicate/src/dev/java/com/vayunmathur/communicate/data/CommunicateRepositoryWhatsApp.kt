@@ -43,12 +43,18 @@ private const val MS_PER_SECOND = 1000L
 // (populated by WhatsAppEventProcessor), rich actions delegate to WhatsAppClient.
 // ------------------------------------------------------------------
 
-internal suspend fun CommunicateRepository.loadWhatsAppThreads(context: Context): List<SmsThread> {
+internal suspend fun CommunicateRepository.loadWhatsAppThreads(
+    context: Context,
+    resolveContacts: suspend () -> ContactNameLookup = { loadContactNameLookup(context) },
+): List<SmsThread> {
     if (!com.vayunmathur.communicate.data.whatsapp.WhatsAppFeature.enabled) return emptyList()
     if (!WhatsAppLineSession.get(context).isSignedIn()) return emptyList()
     return runCatching {
         val db = WhatsAppDatabase.getDatabase(context)
-        db.cachedMessageDao().getLatestPerConversation().map { m ->
+        val latest = db.cachedMessageDao().getLatestPerConversation()
+        if (latest.isEmpty()) return@runCatching emptyList()
+        val contacts = resolveContacts()
+        latest.map { m ->
             val sd = WhatsAppServiceData.parse(m.serviceData)
             val jid = m.conversationJid
             val conv = db.conversationDao().getConversation(jid)
@@ -59,8 +65,11 @@ internal suspend fun CommunicateRepository.loadWhatsAppThreads(context: Context)
             SmsThread(
                 threadId = stableThreadId(jid),
                 address = jidToDisplayAddress(jid),
-                displayName = if (isGroup) (groupTitle ?: whatsAppDisplayName(context, jid, sd))
-                    else whatsAppDisplayName(context, jid, sd),
+                displayName = if (isGroup) {
+                    groupTitle ?: whatsAppDisplayName(contacts, jid, sd)
+                } else {
+                    whatsAppDisplayName(contacts, jid, sd)
+                },
                 snippet = if (m.isRevoked) "This message was deleted" else m.body,
                 timestampMillis = m.timestamp,
                 unreadCount = unread,
@@ -362,12 +371,13 @@ private fun CommunicateRepository.jidToDisplayAddress(jid: String): String {
 }
 
 private fun CommunicateRepository.whatsAppDisplayName(
-    context: Context,
+    contacts: ContactNameLookup,
     jid: String,
-    sd: WhatsAppServiceData?): String? {
+    sd: WhatsAppServiceData?,
+): String? {
     if (jid.endsWith("@g.us")) return sd?.senderName // group display name not cached in v1
     val phone = jidLocalPart(jid)
-    return findContactName(context, "+$phone") ?: sd?.senderName
+    return contacts.resolve("+$phone") ?: sd?.senderName
 }
 
 /**

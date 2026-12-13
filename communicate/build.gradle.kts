@@ -119,6 +119,7 @@ rustNativeTests {
     //   inside their assertions.
     isolatedClasses.addAll(
         listOf(
+            "com.vayunmathur.communicate.data.CommunicateStartupSpeedTest",
             "com.vayunmathur.communicate.data.SecretSealingTest",
             "com.vayunmathur.communicate.data.Y1RepositoryLoadersTest",
             "com.vayunmathur.communicate.googlevoice.GoogleVoiceSessionSlice4Test",
