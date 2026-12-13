@@ -1,8 +1,10 @@
 package com.vayunmathur.calendar.ui
 
 import androidx.compose.ui.unit.dp
-import com.vayunmathur.calendar.platform.CalendarViewModel
+import com.vayunmathur.calendar.data.Calendar
+import com.vayunmathur.calendar.data.Event
 import com.vayunmathur.calendar.data.Instance
+import com.vayunmathur.calendar.platform.CalendarViewModel
 import com.vayunmathur.library.util.localeFirstDayOfWeek
 import java.util.Locale
 import kotlinx.datetime.DatePeriod
@@ -85,3 +87,27 @@ internal fun weekStartForLayout(
     CalendarViewModel.CalendarLayout.WorkWeekCompact -> workWeekStart(pageStartDate, locale)
     else -> pageStartDate.minus(DatePeriod(days = firstDayOfWeekOffset(pageStartDate, locale)))
 }
+
+/**
+ * Display title for [instance], preferring the full [event] once loaded and falling back to
+ * the provider instance title while the background full event scan is still running.
+ */
+internal fun resolveInstanceTitle(instance: Instance, event: Event?): String =
+    event?.title ?: instance.eventTitle
+
+/**
+ * Display color ARGB for [instance]: prefers the full [event]'s color/calendar color when loaded
+ * (keeping preview instances with `color = 0` accurate), and falls back to the instance's own
+ * provider `DISPLAY_COLOR` or calendar color while full events are still loading.
+ */
+internal fun resolveInstanceColor(
+    instance: Instance,
+    event: Event?,
+    calendars: Map<Long, Calendar>,
+): Int = when {
+    event != null -> event.color ?: calendars[event.calendarID]?.color ?: FALLBACK_EVENT_COLOR
+    instance.color != 0 -> instance.color
+    else -> instance.calendarID?.let { calendars[it]?.color } ?: FALLBACK_EVENT_COLOR
+}
+
+private const val FALLBACK_EVENT_COLOR = 0xFF808080.toInt()

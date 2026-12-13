@@ -65,6 +65,10 @@ class FakeCalendarProvider : android.content.ContentProvider() {
                 val targetName = args.getOrNull(1)
                 rows.filter { (it[nameCol] as? String) == targetName }
             }
+            selection.contains("${android.provider.CalendarContract.Reminders.EVENT_ID} = ?") -> {
+                val id = args.getOrNull(0)?.toLongOrNull()
+                rows.filter { (it[android.provider.CalendarContract.Reminders.EVENT_ID] as? Number)?.toLong() == id }
+            }
             selection.contains("_id = ?") -> {
                 val id = args.getOrNull(0)?.toLongOrNull()
                 rows.filter { (it[android.provider.CalendarContract.Calendars._ID] as? Number)?.toLong() == id }
@@ -162,6 +166,7 @@ object FakeCalendarData {
         android.provider.CalendarContract.Instances.TITLE to inst.eventTitle,
         android.provider.CalendarContract.Instances.DISPLAY_COLOR to inst.color,
         android.provider.CalendarContract.Instances.RRULE to inst.rrule?.asString(inst.startDateTime.date, kotlinx.datetime.TimeZone.of(inst.timezone)),
+        android.provider.CalendarContract.Instances.CALENDAR_ID to inst.calendarID,
     )
 }
 
@@ -224,17 +229,18 @@ object CalendarTestData {
         id = id, eventID = event.id ?: 0, begin = event.start, end = event.end,
         timezone = event.timezone, allDay = event.allDay, eventTitle = event.title,
         color = 0xFF4285F4.toInt(), rrule = event.rrule, exdate = event.exdate,
+        calendarID = event.calendarID,
     )
 
     fun instance(
         id: Long = 110, eventID: Long = 10, date: LocalDate = TODAY,
         startHour: Int = 9, endHour: Int = 10, title: String = "Team standup",
-        allDay: Boolean = false,
+        allDay: Boolean = false, calendarID: Long? = null,
     ): Instance = Instance(
         id = id, eventID = eventID,
         begin = if (allDay) at(date, 0) else at(date, startHour),
         end = if (allDay) at(date.plus(kotlinx.datetime.DatePeriod(days = 1)), 0) else at(date, endHour),
         timezone = ZONE.id, allDay = allDay, eventTitle = title,
-        color = 0xFF4285F4.toInt(), rrule = null,
+        color = 0xFF4285F4.toInt(), rrule = null, calendarID = calendarID,
     )
 }

@@ -30,13 +30,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 fun SummaryEventItem(
     context: android.content.Context,
     instance: Instance,
-    ev: Event,
+    ev: Event?,
     calendars: Map<Long, Calendar>,
     onEventClick: (Instance) -> Unit,
     titleSharedKey: Any? = null
 ) {
-    // Fall back to the event's own color, then neutral grey, when its calendar is gone.
-    val eventColor = Color(ev.color ?: calendars[ev.calendarID]?.color ?: 0xFF808080.toInt())
+    // Fall back to the instance's DISPLAY_COLOR / calendar color while full events load, or grey.
+    val eventColor = Color(resolveInstanceColor(instance, ev, calendars))
     val onEventColor = contentColorOn(eventColor)
     Box(
         Modifier
@@ -50,7 +50,7 @@ fun SummaryEventItem(
     ) {
         Column {
             Text(
-                ev.title.ifEmpty { context.getString(R.string.no_title) },
+                resolveInstanceTitle(instance, ev).ifEmpty { context.getString(R.string.no_title) },
                 color = onEventColor,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,

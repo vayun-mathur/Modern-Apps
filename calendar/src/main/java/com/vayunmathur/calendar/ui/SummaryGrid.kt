@@ -50,9 +50,7 @@ fun SummaryGrid(
                     .padding(2.dp)
             ) {
                 dayInstances.forEach { instance ->
-                    // The provider can return instances whose event was just deleted
-                    // (sync-adapter delete semantics). Skip the stale row instead of crashing.
-                    val ev = vEventsByID[instance.eventID] ?: return@forEach
+                    val ev = vEventsByID[instance.eventID]
                     SummaryEventItem(context, instance, ev, calendars, onEventClick, eventTitleMorphKey(instance, day))
                 }
             }

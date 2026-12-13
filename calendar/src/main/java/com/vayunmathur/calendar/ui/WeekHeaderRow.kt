@@ -105,12 +105,10 @@ internal fun AllDayRow(
                 } else {
                     Column {
                         instances.forEach { instance ->
-                            // Skip instances whose event was just deleted, and fall back
-                            // to the event's own color when its calendar is gone.
-                            val ev = events[instance.eventID] ?: return@forEach
-                            val eventColor = Color(ev.color ?: calendars[ev.calendarID]?.color ?: 0xFF808080.toInt())
+                            val ev = events[instance.eventID]
+                            val eventColor = Color(resolveInstanceColor(instance, ev, calendars))
                             val titleKey = eventTitleMorphKey(instance, d)
-                            val title = ev.title.ifEmpty { stringResource(R.string.no_title) }
+                            val title = resolveInstanceTitle(instance, ev).ifEmpty { stringResource(R.string.no_title) }
                             val allDayLabel = stringResource(R.string.all_day)
                             val chipDesc = "$title, $allDayLabel"
                             Box(

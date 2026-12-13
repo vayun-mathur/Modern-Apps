@@ -2,6 +2,7 @@ package com.vayunmathur.calendar.data
 import android.content.Context
 import android.provider.CalendarContract
 import com.vayunmathur.library.log.Log
+import androidx.core.database.getLongOrNull
 import androidx.core.database.getStringOrNull
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
@@ -30,7 +31,8 @@ data class Instance(
     val eventTitle: String,
     val color: Int,
     val rrule: RRule?,
-    val exdate: List<LocalDate> = emptyList()
+    val exdate: List<LocalDate> = emptyList(),
+    val calendarID: Long? = null,
 ) {
 
     /**
@@ -105,7 +107,7 @@ data class Instance(
         fun getVisibleInstances(context: Context, startTime: Instant, endTime: Instant): List<Instance> {
             val instances = getInstances(context, startTime, endTime)
             if (instances.isEmpty()) return emptyList()
-            val eventsById = Event.getAllEvents(context).associateBy { it.id }
+            val eventsById = Event.getAllEvents(context, includeReminders = false).associateBy { it.id }
             val visibility = Calendar.getAllCalendars(context).associate { it.id to it.visible }
             return instances.filter { instance ->
                 val event = eventsById[instance.eventID] ?: return@filter false
@@ -133,7 +135,8 @@ data class Instance(
                 CalendarContract.Instances.ALL_DAY,
                 CalendarContract.Instances.TITLE,
                 CalendarContract.Instances.DISPLAY_COLOR,
-                CalendarContract.Instances.RRULE
+                CalendarContract.Instances.RRULE,
+                CalendarContract.Instances.CALENDAR_ID,
             )
             return try {
                 val cursor = CalendarContract.Instances.query(
@@ -152,6 +155,9 @@ data class Instance(
                     val titleIdx = it.getColumnIndexOrThrow(CalendarContract.Instances.TITLE)
                     val colorIdx = it.getColumnIndexOrThrow(CalendarContract.Instances.DISPLAY_COLOR)
                     val rruleIdx = it.getColumnIndexOrThrow(CalendarContract.Instances.RRULE)
+                    val calIdIdx = it.getColumnIndex(CalendarContract.Instances.CALENDAR_ID)
+                    val defaultZone = TimeZone.currentSystemDefault()
+                    val zoneCache = HashMap<String, TimeZone>()
 
                     while (it.moveToNext()) {
                         try {
@@ -159,22 +165,44 @@ data class Instance(
                             val eventID = it.getLong(eventIdIdx)
                             val start = it.getLong(beginIdx)
                             val end = it.getLong(endIdx)
-                            val tz = runCatching {
-                                // All-day instants are UTC-midnight wall dates: resolve
-                                // the stored zone in UTC so a legacy local-zone row
-                                // cannot shift the parsed RRULE/day across midnight.
-                                if (it.getInt(allDayIdx) > 0) TimeZone.UTC
-                                else TimeZone.of(
-                                    it.getStringOrNull(tzIdx) ?: TimeZone.currentSystemDefault().id
-                                )
-                            }.getOrDefault(TimeZone.currentSystemDefault())
-                            val timezone = tz.id
                             val allDay = it.getInt(allDayIdx) > 0
+                            // All-day instants are UTC-midnight wall dates: resolve
+                            // the stored zone in UTC so a legacy local-zone row
+                            // cannot shift the parsed RRULE/day across midnight.
+                            val tz = if (allDay) {
+                                TimeZone.UTC
+                            } else {
+                                val rawTz = it.getStringOrNull(tzIdx)
+                                if (rawTz.isNullOrEmpty()) {
+                                    defaultZone
+                                } else {
+                                    zoneCache.getOrPut(rawTz) {
+                                        runCatching { TimeZone.of(rawTz) }.getOrDefault(defaultZone)
+                                    }
+                                }
+                            }
+                            val timezone = tz.id
                             val eventTitle = it.getStringOrNull(titleIdx) ?: ""
                             val color = it.getInt(colorIdx)
-                            val rrule = RRule.parse(it.getStringOrNull(rruleIdx) ?: "", tz)
+                            val rrule = it.getStringOrNull(rruleIdx)
+                                ?.takeIf { raw -> raw.isNotBlank() }
+                                ?.let { raw -> RRule.parse(raw, tz) }
+                            val calendarID = if (calIdIdx >= 0) it.getLongOrNull(calIdIdx) else null
 
-                            instances.add(Instance(id, eventID, start, end, timezone, allDay, eventTitle, color, rrule))
+                            instances.add(
+                                Instance(
+                                    id = id,
+                                    eventID = eventID,
+                                    begin = start,
+                                    end = end,
+                                    timezone = timezone,
+                                    allDay = allDay,
+                                    eventTitle = eventTitle,
+                                    color = color,
+                                    rrule = rrule,
+                                    calendarID = calendarID,
+                                ),
+                            )
                         } catch (expected: Exception) {
                             Log.error("Instance", "Error constructing instance from cursor", expected)
                         }

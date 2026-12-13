@@ -30,6 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -61,26 +62,57 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.minus
 import com.vayunmathur.library.ui.DateString
 
+private sealed interface SingleEventLookup {
+    data object Loading : SingleEventLookup
+
+    data class Done(val event: com.vayunmathur.calendar.data.Event?) : SingleEventLookup
+}
+
 /** Binds [CalendarViewModel] to the stateless [EventScreen]. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EventScreen(viewModel: CalendarViewModel, instance: Instance, backStack: NavBackStack<Route>) {
     val events by viewModel.events.collectAsStateWithLifecycle()
+    val eventsLoaded by viewModel.eventsLoaded.collectAsStateWithLifecycle()
     val calendars by viewModel.calendars.collectAsStateWithLifecycle()
 
-    val event = events.find { it.id == instance.eventID }
+    val cachedEvent = events.find { it.id == instance.eventID }
+    // When opened before the background full event load finishes (e.g. a fast tap or deep link),
+    // fetch just this event by primary key so detail renders without flashing "Event not found".
+    val lookupState by produceState<SingleEventLookup>(
+        initialValue = if (cachedEvent != null || eventsLoaded) {
+            SingleEventLookup.Done(cachedEvent)
+        } else {
+            SingleEventLookup.Loading
+        },
+        cachedEvent,
+        eventsLoaded,
+        instance.eventID,
+    ) {
+        value = when {
+            cachedEvent != null -> SingleEventLookup.Done(cachedEvent)
+            eventsLoaded -> SingleEventLookup.Done(null)
+            else -> SingleEventLookup.Done(viewModel.loadEventById(instance.eventID))
+        }
+    }
+    val event = cachedEvent ?: (lookupState as? SingleEventLookup.Done)?.event
     val calendar = event?.let { ev -> calendars.find { it.id == ev.calendarID } }
     val messenger = rememberMessenger()
     val calendarNotFoundMessage = stringResource(R.string.calendar_not_found)
     if (event == null) {
+        val stillLoading = !eventsLoaded && lookupState is SingleEventLookup.Loading
         AppScaffold(
             title = "",
+            isRefreshing = stillLoading,
+            refreshEnabled = false,
             onNavigateBack = { backStack.pop() },
         ) { paddingValues ->
-            EmptyState(
-                title = stringResource(R.string.event_not_found),
-                modifier = Modifier.fillMaxSize().padding(paddingValues),
-            )
+            if (!stillLoading) {
+                EmptyState(
+                    title = stringResource(R.string.event_not_found),
+                    modifier = Modifier.fillMaxSize().padding(paddingValues),
+                )
+            }
         }
         return
     }
