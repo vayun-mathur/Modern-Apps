@@ -115,14 +115,17 @@ data class Story(
             // set location (never device location, never substituted).
             NewsCategory.LOCAL ->
                 articles.any { SourceCatalog.matchesFeedFilter(it.sourceId, category, location) }
-            // Topic tabs: a member files by its source tag OR by the
-            // server's headline topic classification, so a generalist's
-            // science/tech story is not invisible to these tabs.
+            // Topic tabs follow the representative, like the
+            // geographic tabs: any-member filing put the Journey
+            // drummer's obituary at the top of Science and a Gaza
+            // strike at the top of Technology, because one of ~20
+            // members was a topic-tagged outlet or had a classifier
+            // hit on a variant headline. The representative files by
+            // its source tag OR its own headline topics, so a
+            // generalist's science/tech story still files here.
             NewsCategory.SCIENCE, NewsCategory.TECHNOLOGY ->
-                articles.any {
-                    SourceCatalog.matchesCategory(it.sourceId, category) ||
-                        category.name.lowercase() in it.topics
-                }
+                SourceCatalog.matchesCategory(representative.sourceId, category) ||
+                    category.name.lowercase() in representative.topics
             // Geographic tabs follow the representative (lead)
             // article's source: any-member union filed a Spanish
             // World-source Chelsea-Liverpool live blog under US

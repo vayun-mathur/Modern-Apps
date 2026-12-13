@@ -105,6 +105,24 @@ class FeedRankingTest {
         assertEquals(1, wire.rankSourceCount)
     }
 
+    @Test fun topicTabsFileByRepresentativeNotAnyMember() {
+        val rep = FeedArticle("https://e/r", "x-rep", "Drummer dies at 62", hoursAgo(1.0))
+        val member =
+            FeedArticle(
+                "https://e/m",
+                "ars",
+                "Drummer dies at 62, and a study of rhythm",
+                hoursAgo(2.0),
+                topics = listOf("science"),
+            )
+        val story = Story(id = "s", representative = rep, articles = listOf(rep, member))
+        assertEquals(false, story.matchesFeedFilter(NewsCategory.SCIENCE, null))
+        val scienceRep = rep.copy(topics = listOf("science"))
+        val filed =
+            Story(id = "s2", representative = scienceRep, articles = listOf(scienceRep, member))
+        assertEquals(true, filed.matchesFeedFilter(NewsCategory.SCIENCE, null))
+    }
+
     @Test fun curatedOutletGetsRankingBonus() {
         val ranked =
             FeedRanking.rankGroupedStories(
