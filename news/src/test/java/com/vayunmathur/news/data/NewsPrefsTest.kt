@@ -37,6 +37,37 @@ class NewsPrefsTest {
             assertNull(prefs.serverFeedStamp.first())
         }
 
+    @Test fun serverFeedCacheMetaPersistsValidatorsAndClears() =
+        runBlocking {
+            val context = ApplicationProvider.getApplicationContext<Application>()
+            val prefs = NewsPrefs(context)
+            prefs.setServerFeedCacheMeta(ServerFeedCacheMeta())
+            assertEquals(ServerFeedCacheMeta(), prefs.serverFeedCacheMeta.first())
+
+            prefs.setServerFeedCacheMeta(
+                ServerFeedCacheMeta(
+                    stamp = " 1700000200 ",
+                    etag = " \"abc123\" ",
+                    lastModified = " Mon, 23 Nov 2026 12:00:00 GMT ",
+                ),
+            )
+            assertEquals("1700000200", prefs.serverFeedStamp.first())
+            assertEquals("\"abc123\"", prefs.serverFeedEtag.first())
+            assertEquals("Mon, 23 Nov 2026 12:00:00 GMT", prefs.serverFeedLastModified.first())
+            assertEquals(
+                ServerFeedCacheMeta(
+                    stamp = "1700000200",
+                    etag = "\"abc123\"",
+                    lastModified = "Mon, 23 Nov 2026 12:00:00 GMT",
+                ),
+                prefs.serverFeedCacheMeta.first(),
+            )
+
+            // Clearing via setServerFeedStamp(null) also clears ETag and Last-Modified.
+            prefs.setServerFeedStamp(null)
+            assertEquals(ServerFeedCacheMeta(), prefs.serverFeedCacheMeta.first())
+        }
+
     @Test fun noFeedSortPreferenceExists() {
         // The feed has one ordering only, so the prefs owner must not
         // expose any sort state (member, accessor, or backing key).

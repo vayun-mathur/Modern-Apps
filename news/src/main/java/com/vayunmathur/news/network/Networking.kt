@@ -59,6 +59,22 @@ object Networking {
         return response.text
     }
 
+    /** Result of a conditional fetch of the static binary server feed (`news.bin`). */
+    sealed interface BinaryFeedFetch {
+        /** Server answered `304 Not Modified`; zero body bytes transferred. */
+        data class NotModified(
+            val etag: String? = null,
+            val lastModified: String? = null,
+        ) : BinaryFeedFetch
+
+        /** Fresh `2xx` binary payload with its HTTP conditional-GET validators. */
+        class Modified(
+            val bytes: ByteArray,
+            val etag: String? = null,
+            val lastModified: String? = null,
+        ) : BinaryFeedFetch
+    }
+
     /**
      * The binary feed's raw bytes, fresh within [STATIC_MAX_AGE_MS].
      * Throws [IOException] when the copy is missing, failing, or
@@ -70,6 +86,39 @@ object Networking {
                 ?: throw IOException("static binary news feed unavailable or stale: $STATIC_FEED_BIN_URL")
         return response.bytes
     }
+
+    /**
+     * Conditional GET for the binary server feed (`news.bin`), fresh within
+     * [STATIC_MAX_AGE_MS]. Sends `If-None-Match` / `If-Modified-Since` when
+     * provided and returns [BinaryFeedFetch.NotModified] on `304` without
+     * transferring body bytes, or [BinaryFeedFetch.Modified] on `2xx`.
+     * Throws [IOException] when the copy is missing, failing, or stale, so
+     * the repository falls back to the JSON feed.
+     */
+    suspend fun fetchServerFeedBytesConditional(
+        ifNoneMatch: String? = null,
+        ifModifiedSince: String? = null,
+    ): BinaryFeedFetch =
+        when (
+            val result =
+                StaticMirror.getStaticIfChanged(
+                    staticUrl = STATIC_FEED_BIN_URL,
+                    ifNoneMatch = ifNoneMatch,
+                    ifModifiedSince = ifModifiedSince,
+                    maxAgeMs = STATIC_MAX_AGE_MS,
+                )
+        ) {
+            is StaticMirror.ConditionalResult.NotModified ->
+                BinaryFeedFetch.NotModified(etag = result.etag, lastModified = result.lastModified)
+            is StaticMirror.ConditionalResult.Modified ->
+                BinaryFeedFetch.Modified(
+                    bytes = result.response.bytes,
+                    etag = result.response.etag,
+                    lastModified = result.response.lastModified,
+                )
+            StaticMirror.ConditionalResult.Unavailable ->
+                throw IOException("static binary news feed unavailable or stale: $STATIC_FEED_BIN_URL")
+        }
 
     /**
      * GET [url] as text; throws [IOException] on transport failure or non-2xx.

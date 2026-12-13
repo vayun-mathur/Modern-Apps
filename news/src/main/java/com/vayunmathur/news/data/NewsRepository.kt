@@ -56,16 +56,20 @@ class NewsRepository internal constructor(
     private val serverFeedFetch: suspend () -> String = { Networking.fetchServerFeedText() },
     private val prefs: NewsPrefs? = null,
     private val serverFeedBinFetch: suspend () -> ByteArray = { throw IOException("binary feed unavailable") },
+    private val serverFeedBinConditionalFetch: (
+        suspend (ifNoneMatch: String?, ifModifiedSince: String?) -> Networking.BinaryFeedFetch
+    )? = null,
 ) : RoomRepository<NewsDatabase>(context, NewsDatabase::class, DB_NAME) {
     constructor(context: Context) : this(
         context,
         Networking::fetchText,
         prefs = NewsPrefs(context),
         serverFeedBinFetch = Networking::fetchServerFeedBytes,
+        serverFeedBinConditionalFetch = Networking::fetchServerFeedBytesConditional,
     )
 
-    /** Stamp of the feed this process already merged (cold-start persistence is [prefs]). */
-    @Volatile private var mergedFeedStamp: String? = null
+    /** Validators of the feed this process already merged (cold-start persistence is [prefs]). */
+    @Volatile private var mergedFeedMeta: ServerFeedCacheMeta? = null
 
     private val dao get() = db.newsDao()
     private val json = Json { ignoreUnknownKeys = true }
@@ -96,10 +100,25 @@ class NewsRepository internal constructor(
      * path ran; a successful server fetch (or a fully successful
      * fallback) returns an empty list.
      */
-    suspend fun refresh(sources: List<NewsSource>): List<String> {
+    suspend fun refresh(sources: List<NewsSource>): List<String> = refresh { sources }
+
+    /**
+     * Lazy-fallback overload of [refresh]: [fallbackSources] is invoked
+     * off-main only if the server feed is unavailable, avoiding eager
+     * catalog decompression on startup when the server feed succeeds or
+     * returns `304 Not Modified`.
+     */
+    suspend fun refresh(fallbackSources: () -> List<NewsSource>): List<String> {
         val serverFeed = fetchServerFeed()
         if (serverFeed != null) {
+            val meta =
+                ServerFeedCacheMeta(
+                    stamp = serverFeed.stamp,
+                    etag = serverFeed.etag,
+                    lastModified = serverFeed.lastModified,
+                )
             if (serverFeed.unchanged) {
+                rememberFeedCacheMeta(meta)
                 Log.dev(TAG, "refresh server feed unchanged stamp=${serverFeed.stamp}; skipping merge")
                 return emptyList()
             }
@@ -112,78 +131,143 @@ class NewsRepository internal constructor(
                     }
                     serverFeed.articles
                 }
-            if (capped.isNotEmpty()) rememberFeedStamp(serverFeed.stamp)
+            if (capped.isNotEmpty()) rememberFeedCacheMeta(meta)
             Log.dev(TAG, "refresh server feed landed articles=${capped.size}")
             return emptyList()
         }
         Log.dev(TAG, "refresh server feed unavailable; falling back to on-device source crawl")
+        val sources = withContext(feedDispatcher) { fallbackSources() }
         return refreshFromSources(sources)
     }
 
-    /** A fetched server feed: parsed [articles], or [unchanged] when its stamp is already merged. */
+    /** A fetched server feed: parsed [articles], or [unchanged] on 304 / matching stamp. */
     private class ServerFeed(
         val articles: List<FeedArticle>,
         val stamp: String?,
         val unchanged: Boolean,
+        val etag: String? = null,
+        val lastModified: String? = null,
     )
 
-    private suspend fun rememberFeedStamp(stamp: String?) {
-        if (stamp == null) return
-        mergedFeedStamp = stamp
+    private suspend fun rememberFeedCacheMeta(meta: ServerFeedCacheMeta) {
+        if (meta.isEmpty) {
+            if (mergedFeedMeta != null) {
+                mergedFeedMeta = null
+                writePersistedFeedCacheMeta(meta)
+            }
+            return
+        }
+        if (mergedFeedMeta == meta) return
+        mergedFeedMeta = meta
+        writePersistedFeedCacheMeta(meta)
+    }
+
+    private suspend fun loadCachedFeedMetaIfDbPopulated(): ServerFeedCacheMeta? {
+        if (!dao.hasAnyArticle()) {
+            mergedFeedMeta = null
+            val persisted = readPersistedFeedCacheMeta()
+            if (persisted != null && !persisted.isEmpty) {
+                writePersistedFeedCacheMeta(ServerFeedCacheMeta())
+            }
+            return null
+        }
+        mergedFeedMeta?.let { return it }
+        val loaded = readPersistedFeedCacheMeta()
+        if (loaded != null && !loaded.isEmpty) {
+            mergedFeedMeta = loaded
+            return loaded
+        }
+        return null
+    }
+
+    private suspend fun readPersistedFeedCacheMeta(): ServerFeedCacheMeta? =
         try {
-            prefs?.setServerFeedStamp(stamp)
+            prefs?.serverFeedCacheMeta?.first()
         } catch (e: CancellationException) {
             throw e
         } catch (e: IOException) {
-            Log.dev(TAG, "failed to persist server feed stamp", e)
+            Log.dev(TAG, "failed to read server feed cache metadata", e)
+            null
         }
-    }
 
-    private suspend fun knownFeedStamp(): String? {
-        mergedFeedStamp?.let { return it }
-        val loaded =
-            try {
-                prefs?.serverFeedStamp?.first()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: IOException) {
-                Log.dev(TAG, "failed to read server feed stamp", e)
-                null
-            }
-        if (loaded != null) mergedFeedStamp = loaded
-        return loaded
+    private suspend fun writePersistedFeedCacheMeta(meta: ServerFeedCacheMeta) {
+        try {
+            prefs?.setServerFeedCacheMeta(meta)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IOException) {
+            Log.dev(TAG, "failed to persist server feed cache metadata", e)
+        }
     }
 
     /**
      * Server feed, or null on transport failure / timeout / empty parse.
-     * When the downloaded document's `generated_at` stamp matches the
-     * last merged feed, parsing (the expensive step at 11k+ catalog
-     * sources) and the Room re-publish are skipped entirely: the cached
-     * feed already shows exactly these articles.
+     * Sends conditional-GET validators (`ETag` / `Last-Modified`) when
+     * Room already holds cached articles so an unchanged feed resolves as
+     * `304 Not Modified` with zero body transfer; if a `200` still carries
+     * the last-merged `generated_at` stamp, parsing and Room re-publish
+     * are skipped.
      */
-    private suspend fun fetchServerFeed(): ServerFeed? = fetchServerFeedBinary() ?: fetchServerFeedJson()
+    private suspend fun fetchServerFeed(): ServerFeed? {
+        val cachedMeta = loadCachedFeedMetaIfDbPopulated()
+        return fetchServerFeedBinary(cachedMeta) ?: fetchServerFeedJson(cachedMeta)
+    }
 
     /**
      * Preferred path: the compact binary feed. Null on any failure
      * (transport, timeout, unparseable, empty), so the JSON path runs.
      */
-    private suspend fun fetchServerFeedBinary(): ServerFeed? {
+    private suspend fun fetchServerFeedBinary(cachedMeta: ServerFeedCacheMeta?): ServerFeed? {
         val fetched =
             try {
                 withTimeoutOrNull(SERVER_FEED_TIMEOUT_MS) {
                     withContext(feedDispatcher) {
-                        val bytes = serverFeedBinFetch()
-                        // Stamp first: an unchanged feed must not
-                        // cost a full parse of the article list.
-                        val stamp = BinaryFeedParser.feedStamp(bytes)?.toString()
-                        if (stamp != null && stamp == knownFeedStamp()) {
-                            ServerFeed(emptyList(), stamp, unchanged = true)
-                        } else {
-                            val parsed = BinaryFeedParser.parse(bytes)
-                            if (parsed == null || parsed.articles.isEmpty()) {
-                                null
-                            } else {
-                                ServerFeed(parsed.articles, parsed.generatedAtUnix.toString(), unchanged = false)
+                        val response =
+                            serverFeedBinConditionalFetch?.invoke(cachedMeta?.etag, cachedMeta?.lastModified)
+                                ?: Networking.BinaryFeedFetch.Modified(serverFeedBinFetch())
+                        when (response) {
+                            is Networking.BinaryFeedFetch.NotModified -> {
+                                val sentValidator =
+                                    cachedMeta != null &&
+                                        (!cachedMeta.etag.isNullOrBlank() || !cachedMeta.lastModified.isNullOrBlank())
+                                if (!sentValidator) {
+                                    null
+                                } else {
+                                    ServerFeed(
+                                        articles = emptyList(),
+                                        stamp = cachedMeta.stamp,
+                                        unchanged = true,
+                                        etag = response.etag ?: cachedMeta.etag,
+                                        lastModified = response.lastModified ?: cachedMeta.lastModified,
+                                    )
+                                }
+                            }
+                            is Networking.BinaryFeedFetch.Modified -> {
+                                // Stamp first: an unchanged feed must not
+                                // cost a full parse of the article list.
+                                val stamp = BinaryFeedParser.feedStamp(response.bytes)?.toString()
+                                if (cachedMeta != null && stamp != null && stamp == cachedMeta.stamp) {
+                                    ServerFeed(
+                                        articles = emptyList(),
+                                        stamp = stamp,
+                                        unchanged = true,
+                                        etag = response.etag ?: cachedMeta.etag,
+                                        lastModified = response.lastModified ?: cachedMeta.lastModified,
+                                    )
+                                } else {
+                                    val parsed = BinaryFeedParser.parse(response.bytes)
+                                    if (parsed == null || parsed.articles.isEmpty()) {
+                                        null
+                                    } else {
+                                        ServerFeed(
+                                            articles = parsed.articles,
+                                            stamp = parsed.generatedAtUnix.toString(),
+                                            unchanged = false,
+                                            etag = response.etag,
+                                            lastModified = response.lastModified,
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -203,15 +287,21 @@ class NewsRepository internal constructor(
         return fetched?.takeIf { it.unchanged || it.articles.isNotEmpty() }
     }
 
-    private suspend fun fetchServerFeedJson(): ServerFeed? {
+    private suspend fun fetchServerFeedJson(cachedMeta: ServerFeedCacheMeta?): ServerFeed? {
         val fetched =
             try {
                 withTimeoutOrNull(SERVER_FEED_TIMEOUT_MS) {
                     withContext(feedDispatcher) {
                         val text = serverFeedFetch()
                         val stamp = ServerFeedParser.feedStamp(text)
-                        if (stamp != null && stamp == knownFeedStamp()) {
-                            ServerFeed(emptyList(), stamp, unchanged = true)
+                        if (cachedMeta != null && stamp != null && stamp == cachedMeta.stamp) {
+                            ServerFeed(
+                                articles = emptyList(),
+                                stamp = stamp,
+                                unchanged = true,
+                                etag = cachedMeta.etag,
+                                lastModified = cachedMeta.lastModified,
+                            )
                         } else {
                             ServerFeed(ServerFeedParser.parse(text), stamp, unchanged = false)
                         }
