@@ -1,43 +1,34 @@
 package com.vayunmathur.code.platform
+
 import android.app.Application
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.vayunmathur.code.domain.syntax.EditorThemes
-import com.vayunmathur.code.domain.syntax.Language
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.io.File
-import java.nio.charset.Charset
 import com.vayunmathur.code.data.EditorPrefs
-import com.vayunmathur.code.data.FileFiles
 import com.vayunmathur.code.data.GitCommitInfo
 import com.vayunmathur.code.data.GitStatus
+import com.vayunmathur.code.data.readInitialSnapshot
 import com.vayunmathur.code.domain.Completion
 import com.vayunmathur.code.domain.Diagnostic
 import com.vayunmathur.code.domain.DiffRow
 import com.vayunmathur.code.domain.UserSnippet
 import com.vayunmathur.code.domain.computeDiagnostics
-import com.vayunmathur.library.log.Log
-import kotlinx.coroutines.CancellationException
-import java.io.IOException
+import com.vayunmathur.code.domain.syntax.EditorThemes
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 
 /**
  * Activity-scoped state for the editor: the open folder tree, the set of open tabs and the
@@ -58,8 +49,13 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
 
     private val _hasLoaded = MutableStateFlow(false)
 
-    /** Flips true once initial preferences, saved folder, and session tabs finish loading. */
+    /** Flips true once initial preferences and the active session tab finish loading. */
     val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
+
+    internal var folderRestoreJob: Job? = null
+    internal var sessionRestoreJob: Job? = null
+    internal var backgroundTabsRestoring: Boolean = false
+    internal var sessionModifiedDuringRestore: Boolean = false
 
     /** Coroutine scope for delegate action classes (which cannot see the protected [viewModelScope]). */
     internal val scope: CoroutineScope get() = viewModelScope
@@ -247,93 +243,31 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
 
     init {
         viewModelScope.launch {
-            try {
-                loadInitialWorkspace()
-            } finally {
-                _hasLoaded.value = true
-            }
+            val deferred =
+                try {
+                    loadInitialWorkspace()
+                } finally {
+                    _hasLoaded.value = true
+                }
+            launchDeferredRestore(deferred)
         }
     }
 
-    /** Loads persisted preferences, saved folder, and previous session tabs before ready. */
-    private suspend fun loadInitialWorkspace() {
-        softWrap = prefs.softWrap.first()
-        fontSizeState.intValue = prefs.fontSize.first()
-        tabWidthState.intValue = prefs.tabWidth.first()
-        themeModeState.value = prefs.themeMode.first()
-        autoIndentState.value = prefs.autoIndent.first()
-        autoCloseBracketsState.value = prefs.autoCloseBrackets.first()
-        autoSaveState.value = prefs.autoSave.first()
-        trimTrailingOnSaveState.value = prefs.trimTrailingOnSave.first()
-        finalNewlineOnSaveState.value = prefs.finalNewlineOnSave.first()
-        editorThemeState.value = prefs.editorTheme.first()
-        experimentalEditorState.value = prefs.experimentalEditor.first()
-        showWhitespaceState.value = prefs.showWhitespace.first()
-        showIndentGuidesState.value = prefs.showIndentGuides.first()
-        showMinimapState.value = prefs.showMinimap.first()
-        gitUsernameState.value = prefs.gitUsername.first()
-        gitTokenState.value = prefs.gitToken.first()
-        gitAuthorNameState.value = prefs.gitAuthorName.first()
-        gitAuthorEmailState.value = prefs.gitAuthorEmail.first()
-        recentPaths.addAll(prefs.recentFiles.first())
-        userSnippets.addAll(prefs.userSnippets.first())
-        prefs.foldState.first().forEach { (path, lines) -> foldStateByPath[path] = lines.toSet() }
-        // Apply to any tabs already opened before the fold state finished loading.
-        for (tab in tabs) {
-            val path = tab.file?.absolutePath ?: continue
-            foldStateByPath[path]?.let { tab.foldedHeaders = it }
-        }
-        coroutineScope {
-            launch { restoreSavedFolder() }
-            launch { restoreSession() }
-        }
-    }
-
-    private suspend fun restoreSavedFolder() {
-        val stored = prefs.folderPath.first() ?: return
-        val dir = File(stored)
-        val isDir = withContext(Dispatchers.IO) { dir.isDirectory }
-        if (isDir) {
-            try {
-                loadFolder(dir)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: IOException) {
-                Log.error(TAG, "Failed restoring saved folder", e)
-                prefs.clearFolderPath()
-            } catch (e: SecurityException) {
-                Log.error(TAG, "Permission denied restoring saved folder", e)
-                prefs.clearFolderPath()
-            } catch (e: IllegalArgumentException) {
-                Log.error(TAG, "Invalid saved folder path", e)
-                prefs.clearFolderPath()
-            }
-        } else {
-            prefs.clearFolderPath()
-        }
-    }
-
-    /** Reopens the tabs from the previous session (files that still exist), off the main thread. */
-    private suspend fun restoreSession() {
-        val paths = prefs.sessionPaths.first()
-        if (paths.isEmpty()) return
-        val current = prefs.sessionCurrent.first()
-        for (path in paths) restoreTab(path)
-        currentIndex = tabs.indexOfFirst { it.file?.absolutePath == current }
-            .takeIf { it >= 0 } ?: if (tabs.isEmpty()) -1 else 0
-        scheduleDiagnostics()
-    }
-
-    private suspend fun restoreTab(path: String) {
-        if (tabs.any { it.key == path }) return
-        val file = File(path)
-        val isFile = withContext(Dispatchers.IO) { file.isFile }
-        if (!isFile) return
-        makeFileTab(file)?.let { tabs.add(it) }
+    /** Loads persisted preferences in one snapshot and restores the active session tab before ready. */
+    private suspend fun loadInitialWorkspace(): DeferredWorkspaceRestore {
+        val snapshot = prefs.readInitialSnapshot()
+        applyInitialSnapshot(snapshot)
+        val activeRestore = restoreActiveSessionTab(snapshot.sessionPaths, snapshot.sessionCurrent)
+        return DeferredWorkspaceRestore(
+            folderPath = snapshot.folderPath,
+            savedOrder = activeRestore.savedOrder,
+            remainingPaths = activeRestore.remainingPaths,
+        )
     }
 
     /** Persists the current set of file-backed tabs and the foreground tab for session restore. */
     internal fun saveSession() {
+        if (backgroundTabsRestoring) sessionModifiedDuringRestore = true
         val paths = tabs.mapNotNull { it.file?.absolutePath }
         val current = currentTab?.file?.absolutePath
         viewModelScope.launch { prefs.setSession(paths, current) }
@@ -541,7 +475,6 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     // ---- Project search / quick-open (via EditorSearchActions + EditorTreeActions) ----
 
     private companion object {
-        private const val TAG = "EditorViewModel"
         internal const val DIAGNOSTICS_DELAY_MS = 400L
     }
 }
