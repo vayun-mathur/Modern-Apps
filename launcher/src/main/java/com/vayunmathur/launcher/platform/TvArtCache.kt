@@ -67,5 +67,29 @@ class TvArtCache(private val app: Application) {
             icons.remove(pkg)
         }
     }
+
+    /** Returns any cached banner/icon without hitting PackageManager, or null on a miss. */
+    internal fun peekEntry(pkg: String): TvCachedArt? = synchronized(lock) {
+        val b = banners[pkg]
+        val i = icons[pkg]
+        if (b == null && i == null) return@synchronized null
+        val ver = b?.version ?: i?.version ?: (0L to 0L)
+        TvCachedArt(
+            banner = b?.drawable,
+            icon = i?.drawable,
+            versionCode = ver.first.coerceAtLeast(0L),
+            lastUpdateTime = ver.second.coerceAtLeast(0L),
+            complete = b != null && i != null,
+        )
+    }
 }
+
+/** Non-blocking in-memory art snapshot returned by [TvArtCache.peekEntry]. */
+internal data class TvCachedArt(
+    val banner: Drawable?,
+    val icon: Drawable?,
+    val versionCode: Long,
+    val lastUpdateTime: Long,
+    val complete: Boolean,
+)
 

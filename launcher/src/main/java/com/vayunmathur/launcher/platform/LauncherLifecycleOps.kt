@@ -13,6 +13,7 @@ import com.vayunmathur.launcher.domain.GridSpec
 import com.vayunmathur.launcher.domain.LauncherItemType
 import com.vayunmathur.launcher.domain.PackageKey
 import com.vayunmathur.launcher.domain.toRaw
+import com.vayunmathur.library.util.DataStoreSnapshot
 import com.vayunmathur.library.util.DataStoreUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -207,11 +208,28 @@ private fun LauncherViewModel.applyPreferencesSnapshot(
     )
 }
 
-private suspend fun LauncherViewModel.hydrateInt(key: String, current: Int): Int =
-    if (key in mutatedPrefKeys) current else ds.getLongAwait(key)?.toInt() ?: current
+private fun LauncherViewModel.hydrateInt(
+    snap: DataStoreSnapshot,
+    key: String,
+    current: Int,
+): Int = if (key in mutatedPrefKeys) current else snap.getLong(key)?.toInt()?.takeIf { it > 0 } ?: current
 
-private suspend fun LauncherViewModel.hydrateBool(key: String, default: Boolean, current: Boolean): Boolean =
-    if (key in mutatedPrefKeys) current else ds.getBooleanAwait(key, default)
+private fun LauncherViewModel.hydrateBool(
+    snap: DataStoreSnapshot,
+    key: String,
+    default: Boolean,
+    current: Boolean,
+): Boolean = if (key in mutatedPrefKeys) current else snap.getBoolean(key, default)
+
+private fun LauncherViewModel.hydrateIconScale(
+    snap: DataStoreSnapshot,
+    current: Float,
+): Float = if (KEY_ICON_SCALE in mutatedPrefKeys) {
+    current
+} else {
+    (snap.getDouble(KEY_ICON_SCALE)?.toFloat() ?: current)
+        .coerceIn(LauncherViewModel.MIN_ICON_SCALE, LauncherViewModel.MAX_ICON_SCALE)
+}
 
 /**
  * Awaits DataStore hydration on cold start: [DataStoreUtils]'s synchronous getters read an
@@ -221,27 +239,31 @@ private suspend fun LauncherViewModel.hydrateBool(key: String, default: Boolean,
 private fun LauncherViewModel.hydratePreferencesImpl() {
     viewModelScope.launch {
         try {
-            applyHydratedPreferences()
+            applyHydratedPreferencesImpl()
         } finally {
             prefsLoadedState.value = true
         }
     }
-    observeIconScalePref()
 }
 
-private suspend fun LauncherViewModel.applyHydratedPreferences() {
+internal suspend fun LauncherViewModel.applyHydratedPreferencesImpl(
+    snapshotProvider: suspend () -> DataStoreSnapshot = { ds.snapshot() },
+) {
+    val snap = snapshotProvider()
+    // Read current state after the snapshot read resumes so any in-session mutation
+    // recorded in mutatedPrefKeys while DataStore was reading from disk is preserved.
     val c = settingsState.value
-    val themed = hydrateBool(KEY_THEMED_ICONS, false, c.themedIcons)
+    val themed = hydrateBool(snap, KEY_THEMED_ICONS, false, c.themedIcons)
     applyPreferencesSnapshot(
-        columns = hydrateInt(KEY_COLUMNS, c.columns),
-        rows = hydrateInt(KEY_ROWS, c.rows),
-        hotseat = hydrateInt(KEY_HOTSEAT, c.hotseatSlots),
-        showLabels = hydrateBool(KEY_SHOW_LABELS, true, c.showLabels),
-        iconScale = c.iconScale,
-        drawerListLayout = hydrateBool(KEY_DRAWER_LIST_LAYOUT, false, c.drawerListLayout),
-        drawerTwoLine = hydrateBool(KEY_DRAWER_TWO_LINE, false, c.drawerTwoLineLabels),
-        addAppsToHome = hydrateBool(KEY_ADD_APPS_TO_HOME, true, c.addAppsToHome),
-        notifDots = hydrateBool(KEY_NOTIFICATION_DOTS, true, c.notificationDots),
+        columns = hydrateInt(snap, KEY_COLUMNS, c.columns),
+        rows = hydrateInt(snap, KEY_ROWS, c.rows),
+        hotseat = hydrateInt(snap, KEY_HOTSEAT, c.hotseatSlots),
+        showLabels = hydrateBool(snap, KEY_SHOW_LABELS, true, c.showLabels),
+        iconScale = hydrateIconScale(snap, c.iconScale),
+        drawerListLayout = hydrateBool(snap, KEY_DRAWER_LIST_LAYOUT, false, c.drawerListLayout),
+        drawerTwoLine = hydrateBool(snap, KEY_DRAWER_TWO_LINE, false, c.drawerTwoLineLabels),
+        addAppsToHome = hydrateBool(snap, KEY_ADD_APPS_TO_HOME, true, c.addAppsToHome),
+        notifDots = hydrateBool(snap, KEY_NOTIFICATION_DOTS, true, c.notificationDots),
         granted = c.notificationListenerGranted,
         themed = themed,
     )
@@ -250,19 +272,6 @@ private suspend fun LauncherViewModel.applyHydratedPreferences() {
         iconRevisionState.intValue += 1
     }
     refreshNotificationDotsImpl()
-}
-
-private fun LauncherViewModel.observeIconScalePref() {
-    viewModelScope.launch {
-        ds.doubleFlow(KEY_ICON_SCALE).collect { stored ->
-            if (KEY_ICON_SCALE in mutatedPrefKeys) return@collect
-            val clamped = stored.toFloat()
-                .coerceIn(LauncherViewModel.MIN_ICON_SCALE, LauncherViewModel.MAX_ICON_SCALE)
-            settingsState.value = settingsState.value.copy(iconScale = clamped)
-            homeState.value = homeState.value.copy(iconScale = clamped)
-            drawerState.value = drawerState.value.copy(iconScale = clamped)
-        }
-    }
 }
 
 internal const val HOTSEAT_SYNC_DEBOUNCE_MS = 300L

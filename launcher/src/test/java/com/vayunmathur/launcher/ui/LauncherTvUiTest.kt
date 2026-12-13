@@ -1,5 +1,8 @@
 package com.vayunmathur.launcher.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -76,6 +79,41 @@ class LauncherTvUiTest {
             )
         }
         rule.waitForIdle()
+    }
+
+    @Test fun tileTransitionsFromNullPlaceholderToDecodedBannerKeepingFocus() {
+        val requester = androidx.compose.ui.focus.FocusRequester()
+        var currentTile by mutableStateOf(tiles[0])
+        var focusedPkg: String? = null
+        rule.setContent {
+            TvBannerTile(
+                tile = currentTile,
+                tileWidth = 200.dp,
+                artHeight = 100.dp,
+                moving = false,
+                dimmed = false,
+                focusRequester = requester,
+                onPress = {},
+                onEdit = {},
+                onMove = {},
+                onFocusTile = { focusedPkg = it },
+            )
+        }
+        rule.runOnIdle { requester.requestFocus() }
+        rule.waitForIdle()
+        assertEquals("com.example.a", focusedPkg)
+        assertEquals(2, rule.onAllNodesWithText("Alpha").fetchSemanticsNodes().size)
+
+        rule.runOnIdle {
+            currentTile = currentTile.copy(
+                banner = android.graphics.drawable.ColorDrawable(0xFF224466.toInt()),
+                versionCode = 1L,
+                lastUpdateTime = 1000L,
+            )
+        }
+        rule.waitForIdle()
+        assertEquals("com.example.a", focusedPkg)
+        rule.onNodeWithText("Alpha").assertIsDisplayed()
     }
 
     @Test fun focusedTileShowsRing() {

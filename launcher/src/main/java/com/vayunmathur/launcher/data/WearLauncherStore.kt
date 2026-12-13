@@ -15,6 +15,8 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -37,6 +39,7 @@ class WearLauncherStore internal constructor(
         WearLinkBridge.publishWatchState(context, snapshot, count)
     },
     private val installedCountLoader: () -> Int = { InstalledApps.load(context).size },
+    private val readDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     /** Singleton accessor and log tag for [WearLauncherStore]. */
     companion object {
@@ -50,7 +53,9 @@ class WearLauncherStore internal constructor(
     }
 
     private val stateLock = Any()
-    private val fileLock = Any()
+    private val snapshotFileLock = Any()
+    private val recentsFileLock = Any()
+    private val prefsFileLock = Any()
     private val scope = CoroutineScope(SupervisorJob() + ioDispatcher)
 
     private val snapshotFile = File(filesDir, "wear-launcher-favorites.json")
@@ -79,9 +84,12 @@ class WearLauncherStore internal constructor(
     init {
         scope.launch {
             try {
-                val diskSnapshot = loadSnapshot()
-                val diskRecents = loadRecents()
-                val diskPrefs = loadPrefs()
+                val (diskSnapshot, diskRecents, diskPrefs) = coroutineScope {
+                    val snapshotDeferred = async(readDispatcher) { loadSnapshot() }
+                    val recentsDeferred = async(readDispatcher) { loadRecents() }
+                    val prefsDeferred = async(readDispatcher) { loadPrefs() }
+                    Triple(snapshotDeferred.await(), recentsDeferred.await(), prefsDeferred.await())
+                }
                 synchronized(stateLock) {
                     if (shouldApplyDiskSnapshot(diskSnapshot, _snapshot.value)) {
                         _snapshot.value = diskSnapshot
@@ -115,7 +123,7 @@ class WearLauncherStore internal constructor(
             _prefs.value = transform(_prefs.value)
             prefsMutated = true
         }
-        persistOffMain(prefsFile) { WearLauncherProtocol.json.encodeToString(_prefs.value) }
+        persistOffMain(prefsFile, prefsFileLock) { WearLauncherProtocol.json.encodeToString(_prefs.value) }
     }
 
     /**
@@ -134,7 +142,7 @@ class WearLauncherStore internal constructor(
             }
         }
         if (!accepted) return false
-        persistOffMain(snapshotFile) { WearLauncherProtocol.json.encodeToString(_snapshot.value) }
+        persistOffMain(snapshotFile, snapshotFileLock) { WearLauncherProtocol.json.encodeToString(_snapshot.value) }
         publishWatchState(installedCount)
         return true
     }
@@ -144,7 +152,7 @@ class WearLauncherStore internal constructor(
             _recents.value = recordRecentLaunch(_recents.value, packageName, System.currentTimeMillis())
             recentsMutated = true
         }
-        persistOffMain(recentsFile) { WearLauncherProtocol.json.encodeToString(_recents.value) }
+        persistOffMain(recentsFile, recentsFileLock) { WearLauncherProtocol.json.encodeToString(_recents.value) }
     }
 
     fun publishWatchState(installedCount: Int? = null) {
@@ -158,10 +166,10 @@ class WearLauncherStore internal constructor(
         }
     }
 
-    private fun persistOffMain(file: File, encode: () -> String) {
+    private fun persistOffMain(file: File, lock: Any, encode: () -> String) {
         scope.launch {
             val payload = synchronized(stateLock) { encode() }
-            val written = synchronized(fileLock) { AtomicJsonFile.writeTextAtomic(file, payload) }
+            val written = synchronized(lock) { AtomicJsonFile.writeTextAtomic(file, payload) }
             if (!written) Log.status(TAG, "persist ${file.name} failed")
         }
     }
@@ -181,7 +189,7 @@ class WearLauncherStore internal constructor(
         return initialEmpty && diskSnapshot.favorites.isNotEmpty()
     }
 
-    private fun loadSnapshot(): WearFavoritesSnapshot = synchronized(fileLock) {
+    private fun loadSnapshot(): WearFavoritesSnapshot = synchronized(snapshotFileLock) {
         if (!snapshotFile.exists()) return@synchronized WearFavoritesSnapshot()
         runCatching {
             WearLauncherProtocol.json.decodeFromString<WearFavoritesSnapshot>(snapshotFile.readText())
@@ -190,7 +198,7 @@ class WearLauncherStore internal constructor(
         }.getOrDefault(WearFavoritesSnapshot())
     }
 
-    private fun loadRecents(): List<RecentLaunch> = synchronized(fileLock) {
+    private fun loadRecents(): List<RecentLaunch> = synchronized(recentsFileLock) {
         if (!recentsFile.exists()) return@synchronized emptyList()
         runCatching {
             WearLauncherProtocol.json.decodeFromString<List<RecentLaunch>>(recentsFile.readText())
@@ -199,7 +207,7 @@ class WearLauncherStore internal constructor(
         }.getOrDefault(emptyList())
     }
 
-    private fun loadPrefs(): WearLauncherPrefs = synchronized(fileLock) {
+    private fun loadPrefs(): WearLauncherPrefs = synchronized(prefsFileLock) {
         if (!prefsFile.exists()) return@synchronized WearLauncherPrefs()
         runCatching {
             WearLauncherProtocol.json.decodeFromString<WearLauncherPrefs>(prefsFile.readText())

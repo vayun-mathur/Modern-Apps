@@ -150,4 +150,111 @@ class WearLauncherStoreTest {
         store.awaitPendingWrites()
         assertEquals(listOf(23), publishedCounts)
     }
+
+    @Test
+    fun `initial hydration reads snapshot, recents, and prefs in parallel`() = runBlocking {
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        val seed = WearLauncherStore(
+            context = ctx,
+            filesDir = tempDir,
+            ioDispatcher = ioDispatcher,
+            publishState = { _, _ -> },
+        )
+        seed.awaitLoaded()
+        val expectedSnapshot = WearFavoritesSnapshot(
+            generatedAtMillis = 5_000L,
+            favorites = listOf(WearFavorite("com.example.clock", ".Clock", "Clock", 0)),
+        )
+        seed.setSnapshot(expectedSnapshot, installedCount = 8)
+        seed.setAppViewMode(WearAppViewMode.LIST)
+        seed.setThemedIcons(true)
+        seed.recordLaunch("com.example.weather")
+        seed.awaitPendingWrites()
+
+        val barrier = java.util.concurrent.CountDownLatch(3)
+        val allThreeParallel = AtomicBoolean(true)
+        val pool = Executors.newFixedThreadPool(3)
+        val parallelReadDispatcher = object : kotlinx.coroutines.CoroutineDispatcher() {
+            override fun dispatch(context: kotlin.coroutines.CoroutineContext, block: Runnable) {
+                pool.execute {
+                    barrier.countDown()
+                    if (!barrier.await(5, java.util.concurrent.TimeUnit.SECONDS)) {
+                        allThreeParallel.set(false)
+                    }
+                    block.run()
+                }
+            }
+        }
+        try {
+            val reloaded = WearLauncherStore(
+                context = ctx,
+                filesDir = tempDir,
+                ioDispatcher = ioDispatcher,
+                publishState = { _, _ -> },
+                readDispatcher = parallelReadDispatcher,
+            )
+            reloaded.awaitLoaded()
+            assertTrue(allThreeParallel.get(), "all 3 disk reads must run in parallel")
+            assertTrue(reloaded.hasLoaded.value)
+            assertEquals(expectedSnapshot, reloaded.snapshot.value)
+            assertEquals(WearAppViewMode.LIST, reloaded.prefs.value.appViewOverride())
+            assertTrue(reloaded.prefs.value.themedIcons)
+            assertEquals(listOf("com.example.weather"), reloaded.recents.value.map { it.packageName })
+        } finally {
+            pool.shutdownNow()
+        }
+    }
+
+    @Test
+    fun `in-memory mutations during parallel hydration are not overwritten by disk reads`() = runBlocking {
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        val seed = WearLauncherStore(
+            context = ctx,
+            filesDir = tempDir,
+            ioDispatcher = ioDispatcher,
+            publishState = { _, _ -> },
+        )
+        seed.awaitLoaded()
+        val diskSnapshot = WearFavoritesSnapshot(
+            generatedAtMillis = 3_000L,
+            favorites = listOf(WearFavorite("com.example.disk", ".Disk", "Disk", 0)),
+        )
+        seed.setSnapshot(diskSnapshot, installedCount = 4)
+        seed.setAppViewMode(WearAppViewMode.LIST)
+        seed.recordLaunch("com.example.old")
+        seed.awaitPendingWrites()
+
+        val readsStarted = java.util.concurrent.CountDownLatch(3)
+        val releaseReads = java.util.concurrent.CountDownLatch(1)
+        val pool = Executors.newFixedThreadPool(3)
+        val gatedDispatcher = object : kotlinx.coroutines.CoroutineDispatcher() {
+            override fun dispatch(context: kotlin.coroutines.CoroutineContext, block: Runnable) {
+                pool.execute {
+                    readsStarted.countDown()
+                    releaseReads.await(5, java.util.concurrent.TimeUnit.SECONDS)
+                    block.run()
+                }
+            }
+        }
+        try {
+            val store = WearLauncherStore(
+                context = ctx,
+                filesDir = tempDir,
+                ioDispatcher = ioDispatcher,
+                publishState = { _, _ -> },
+                readDispatcher = gatedDispatcher,
+            )
+            assertTrue(readsStarted.await(5, java.util.concurrent.TimeUnit.SECONDS))
+            store.setAppViewMode(WearAppViewMode.GRID)
+            store.recordLaunch("com.example.live")
+            releaseReads.countDown()
+            store.awaitLoaded()
+            assertEquals(diskSnapshot, store.snapshot.value)
+            assertEquals(WearAppViewMode.GRID, store.prefs.value.appViewOverride())
+            assertEquals(listOf("com.example.live"), store.recents.value.map { it.packageName })
+        } finally {
+            releaseReads.countDown()
+            pool.shutdownNow()
+        }
+    }
 }

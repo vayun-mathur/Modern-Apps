@@ -61,4 +61,20 @@ class TvArtCacheTest {
         val second = cache.banner(app.packageName)
         assertSame(first, second)
     }
+
+    @Test
+    fun `peekEntry reports miss, partial, complete, and drop states`() = runTest {
+        val cache = cache()
+        assertNull(cache.peekEntry(app.packageName))
+        cache.banner(app.packageName)
+        val partial = cache.peekEntry(app.packageName)
+        kotlin.test.assertNotNull(partial)
+        kotlin.test.assertFalse(partial.complete)
+        cache.icon(app.packageName)
+        val complete = cache.peekEntry(app.packageName)
+        kotlin.test.assertNotNull(complete)
+        kotlin.test.assertTrue(complete.complete)
+        cache.drop(app.packageName)
+        assertNull(cache.peekEntry(app.packageName))
+    }
 }
