@@ -27,13 +27,13 @@ interface WebStores {
 class WebRepository private constructor(context: Context) :
     RoomRepository<WebDatabase>(context, WebDatabase::class, DB_NAME), WebStores {
 
-    override val history = WebHistoryStore(db.historyDao())
-    override val bookmarks = WebBookmarkStore(db.bookmarkDao())
-    override val permissions = WebSitePermissionStore(db.sitePermissionDao())
-    override val storage = WebStorageStore(db.storageInfoDao())
-    override val downloads = WebDownloadStore(db.downloadDao())
-    override val installed = WebInstalledSiteStore(db.installedSiteDao())
-    override val shields = WebShieldStore(db.shieldSettingDao())
+    override val history by lazy { WebHistoryStore(db.historyDao()) }
+    override val bookmarks by lazy { WebBookmarkStore(db.bookmarkDao()) }
+    override val permissions by lazy { WebSitePermissionStore(db.sitePermissionDao()) }
+    override val storage by lazy { WebStorageStore(db.storageInfoDao()) }
+    override val downloads by lazy { WebDownloadStore(db.downloadDao()) }
+    override val installed by lazy { WebInstalledSiteStore(db.installedSiteDao()) }
+    override val shields by lazy { WebShieldStore(db.shieldSettingDao()) }
 
     /** Shared constants and helpers for WebRepository. */
     companion object {

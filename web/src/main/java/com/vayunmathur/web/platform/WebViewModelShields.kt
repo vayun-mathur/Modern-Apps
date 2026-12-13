@@ -6,6 +6,7 @@ import com.vayunmathur.web.domain.EffectiveShields
 import com.vayunmathur.web.domain.ShieldsSettings
 import com.vayunmathur.web.platform.shields.FarblingConfig
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicInteger
@@ -44,7 +45,7 @@ fun WebViewModel.updateSiteShields(host: String, settings: ShieldsSettings) {
     if (normalized.isBlank()) return
     // Mirror immediately so the next request sees it without waiting for Room.
     if (settings.isEmpty) shieldOverrides.remove(normalized) else shieldOverrides[normalized] = settings
-    scope.launch {
+    scope.launch(Dispatchers.IO) {
         runCatching {
             if (settings.isEmpty) {
                 repository.shields.deleteHost(normalized)
@@ -60,7 +61,7 @@ fun WebViewModel.updateSiteShields(host: String, settings: ShieldsSettings) {
 
 fun WebViewModel.clearSiteShields() {
     shieldOverrides.clear()
-    scope.launch {
+    scope.launch(Dispatchers.IO) {
         runCatching {
             repository.shields.clearAll()
         }.onFailure { e ->

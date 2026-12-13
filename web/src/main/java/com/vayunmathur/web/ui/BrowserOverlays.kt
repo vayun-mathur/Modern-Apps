@@ -234,6 +234,7 @@ internal fun BrowserContent(
 ) {
     val bookmarks by viewModel.bookmarks.collectAsStateWithLifecycle()
     val history by viewModel.history.collectAsStateWithLifecycle()
+    val hasLoadedShields by viewModel.hasLoadedShields.collectAsStateWithLifecycle()
     Column(modifier.fillMaxSize()) {
         if (isNewTabActive) {
             DesktopMaxWidthContainer(maxWidth = if (isExpandedWidth()) 960.dp else 720.dp) {
@@ -260,23 +261,30 @@ internal fun BrowserContent(
                 )
             }
         } else if (activeTab != null) {
+            // Private tabs and incognito windows always use AGGRESSIVE_DEFAULTS with no per-site
+            // exceptions, so only normal web tabs wait for persisted ShieldSetting overrides before
+            // creating their first WebView (where installFarbling and shouldInterceptRequest read
+            // overrides synchronously).
+            val canLoadWebView = viewModel.incognito || activeTab.isPrivate || hasLoadedShields
             Box(Modifier.fillMaxSize()) {
-                // Force a new WebViewBrowser composition per tabId so the AndroidView
-                // factory runs and loads the new URL immediately. Without this, the
-                // same AndroidView instance is reused across tab switches and the old
-                // page remains visible until an update triggers, causing topbar/content
-                // mismatch when an external intent opens a new tab.
-                key(activeTab.id) {
-                    WebViewBrowser(
-                        tabId = activeTab.id,
-                        initialUrl = activeTab.url,
-                        viewModel = viewModel,
-                        webViewPool = webViewPool,
-                        fullscreenHost = fullscreenHost,
-                        onRequestNewTab = { url -> onRequestNewTab(activeTab, url) },
-                        onLinkLongPress = onLinkLongPress,
-                        modifier = Modifier.fillMaxSize()
-                    )
+                if (canLoadWebView) {
+                    // Force a new WebViewBrowser composition per tabId so the AndroidView
+                    // factory runs and loads the new URL immediately. Without this, the
+                    // same AndroidView instance is reused across tab switches and the old
+                    // page remains visible until an update triggers, causing topbar/content
+                    // mismatch when an external intent opens a new tab.
+                    key(activeTab.id) {
+                        WebViewBrowser(
+                            tabId = activeTab.id,
+                            initialUrl = activeTab.url,
+                            viewModel = viewModel,
+                            webViewPool = webViewPool,
+                            fullscreenHost = fullscreenHost,
+                            onRequestNewTab = { url -> onRequestNewTab(activeTab, url) },
+                            onLinkLongPress = onLinkLongPress,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
                 }
             }
         }

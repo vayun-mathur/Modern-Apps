@@ -9,7 +9,9 @@ import com.vayunmathur.web.R
 import com.vayunmathur.web.data.DownloadEntry
 import com.vayunmathur.web.data.StorageInfo
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private const val TAG = "WebViewModelSiteData"
 
@@ -49,7 +51,7 @@ fun WebViewModel.updateStorageFootprint(
     // Persisted site-data rows are visible outside the private tab (site-data
     // screen, settings count); a private visit must not create or refresh one.
     if (isPrivateTab || incognito) return
-    scope.launch {
+    scope.launch(Dispatchers.IO) {
         runCatching {
             val existing = repository.storage.byOrigin(origin)
             val info = if (existing != null) {
@@ -84,8 +86,10 @@ fun WebViewModel.updateStorageFootprint(
 fun WebViewModel.clearSiteData(origin: String) {
     scope.launch {
         runCatching {
-            repository.storage.deleteOrigin(origin)
-            repository.permissions.deleteOrigin(origin)
+            withContext(Dispatchers.IO) {
+                repository.storage.deleteOrigin(origin)
+                repository.permissions.deleteOrigin(origin)
+            }
             // The rows above are only this app's bookkeeping: the cookies and DOM storage
             // themselves live in the WebView profile and survive a DB-only clear, so the next
             // visit re-reports the same footprint and the row comes back.
@@ -137,8 +141,10 @@ object WebViewCookieClearer : OriginStateClearer {
 fun WebViewModel.clearAllSiteData() {
     scope.launch {
         runCatching {
-            repository.storage.clearAll()
-            repository.permissions.clearAll()
+            withContext(Dispatchers.IO) {
+                repository.storage.clearAll()
+                repository.permissions.clearAll()
+            }
             // Same as clearSiteData(origin): wipe the live WebView cookies and DOM storage
             // too, otherwise every site stays logged in and repopulates on the next visit.
             runCatching { originStateClearer.clearAll() }
@@ -164,7 +170,7 @@ fun WebViewModel.addDownload(
     // persisted record — URL + file name in the shared downloads list — is
     // suppressed for a private tab, mirroring recordHistoryVisit.
     if (isPrivateTab || incognito) return
-    scope.launch {
+    scope.launch(Dispatchers.IO) {
         runCatching {
             val entry = DownloadEntry(url = url, fileName = fileName, mimeType = mime, contentLength = length)
             repository.downloads.upsert(entry)
@@ -176,7 +182,7 @@ fun WebViewModel.addDownload(
 }
 
 fun WebViewModel.clearAllDownloads() {
-    scope.launch {
+    scope.launch(Dispatchers.IO) {
         runCatching {
             repository.downloads.clearAll()
         }.onFailure { e ->

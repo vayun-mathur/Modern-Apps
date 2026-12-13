@@ -34,7 +34,7 @@ fun WebViewModel.onTabUrlChange(tabId: String, url: String) {
     if (!isPrivateTab && BrowserUtils.isWebUrl(url)) {
         val origin = BrowserUtils.originFromUrl(url)
         val host = BrowserUtils.hostFromUrl(url)
-        scope.launch {
+        scope.launch(Dispatchers.IO) {
             runCatching {
                 val existing = repository.storage.byOrigin(origin)
                 val info = if (existing == null) {

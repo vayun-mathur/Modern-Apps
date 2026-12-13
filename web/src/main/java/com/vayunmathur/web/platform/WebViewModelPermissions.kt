@@ -21,7 +21,7 @@ fun WebViewModel.requestWebPermission(
         deny()
         return
     }
-    scope.launch {
+    scope.launch(Dispatchers.IO) {
         runCatching {
             val saved = repository.permissions.byOrigin(origin)
             val (toAsk, preGranted) = partitionSavedPermissions(saved, types)
@@ -80,7 +80,7 @@ internal fun WebViewModel.persistPermission(
     requested: List<SitePermissionType>,
 ) {
     if (incognito) return
-    scope.launch {
+    scope.launch(Dispatchers.IO) {
         runCatching {
             val existing = repository.permissions.byOrigin(origin) ?: SitePermission(origin = origin)
             var updated = existing
@@ -108,7 +108,7 @@ fun WebViewModel.requestGeolocation(origin: String, onAllow: () -> Unit, onDeny:
         onDeny()
         return
     }
-    scope.launch {
+    scope.launch(Dispatchers.IO) {
         runCatching {
             val saved = repository.permissions.byOrigin(origin)
             when (saved?.locationAllowed) {
@@ -145,7 +145,7 @@ fun WebViewModel.denyGeolocation() {
 }
 
 fun WebViewModel.revokePermission(origin: String, type: SitePermissionType) {
-    scope.launch {
+    scope.launch(Dispatchers.IO) {
         runCatching {
             val existing = repository.permissions.byOrigin(origin) ?: return@runCatching
             val updated = when (type) {
