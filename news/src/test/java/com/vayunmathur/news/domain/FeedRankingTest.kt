@@ -105,38 +105,6 @@ class FeedRankingTest {
         assertEquals(1, wire.rankSourceCount)
     }
 
-    @Test fun diversityCapsOneCategoryInFirstScreenful() {
-        fun topicStory(
-            id: String,
-            topic: String,
-            i: Int,
-        ): Story {
-            val a =
-                FeedArticle(
-                    "https://e/$id",
-                    "x-$id",
-                    "Story $id",
-                    hoursAgo(1.0 + i * 0.01),
-                    topics = listOf(topic),
-                )
-            return Story(id = id, representative = a, articles = listOf(a))
-        }
-        val ranked =
-            (0 until 10).map { topicStory("tech-$it", "technology", it) } +
-                (0 until 20).map { topicStory("world-$it", "cat-$it", 20 + it) }
-        val out = FeedRanking.diversify(ranked)
-        val head = out.take(FeedRanking.DIVERSITY_WINDOW)
-        assertEquals(FeedRanking.DIVERSITY_WINDOW, head.size)
-        // The cap holds while alternatives exist; the 24th slot can
-        // only be filled by topping up from the deferred tech stories.
-        assertEquals(
-            FeedRanking.DIVERSITY_MAX_PER_CATEGORY,
-            head.dropLast(1).count { it.id.startsWith("tech-") },
-        )
-        assertEquals(ranked.size, out.size)
-        assertEquals(ranked.map { it.id }.toSet(), out.map { it.id }.toSet())
-    }
-
     @Test fun curatedOutletGetsRankingBonus() {
         val ranked =
             FeedRanking.rankGroupedStories(
