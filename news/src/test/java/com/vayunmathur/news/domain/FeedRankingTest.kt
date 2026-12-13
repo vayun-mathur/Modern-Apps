@@ -34,16 +34,29 @@ class FeedRankingTest {
         )
     }
 
-    @Test fun moreSourcesBeatsFresherFewerSources() {
+    @Test fun moreSourcesBeatsFresherFewerSourcesWithinFreshnessWindow() {
         val ranked =
             FeedRanking.rankGroupedStories(
                 listOf(
                     story("fresh-single", listOf("a"), latestHoursAgo = 0.5),
-                    story("old-five", listOf("a", "b", "c", "d", "e"), latestHoursAgo = 72.0),
+                    story("recent-five", listOf("a", "b", "c", "d", "e"), latestHoursAgo = 6.0),
                     story("mid-two", listOf("a", "b"), latestHoursAgo = 1.0),
                 ),
             )
-        assertEquals(listOf("old-five", "mid-two", "fresh-single"), ranked.map { it.id })
+        assertEquals(listOf("recent-five", "mid-two", "fresh-single"), ranked.map { it.id })
+    }
+
+    @Test fun staleStoryDecaysBelowFreshCoverage() {
+        // 72 h at an 18 h half-life leaves a 5-source story under a
+        // fresh 2-source one: the front page hands over to today.
+        val ranked =
+            FeedRanking.rankGroupedStories(
+                listOf(
+                    story("old-five", listOf("a", "b", "c", "d", "e"), latestHoursAgo = 72.0),
+                    story("fresh-two", listOf("x", "y"), latestHoursAgo = 0.5),
+                ),
+            )
+        assertEquals(listOf("fresh-two", "old-five"), ranked.map { it.id })
     }
 
     @Test fun verbatimWireCopiesDoNotOutrankIndependentReporting() {
@@ -106,8 +119,8 @@ class FeedRankingTest {
             FeedRanking.rankStories(
                 listOf(
                     article("solo", "https://e/solo", published = hoursAgo(0.1)),
-                    article("bbc", "https://e/b1", published = hoursAgo(50.0), serverStoryId = "s1"),
-                    article("dw", "https://e/d1", published = hoursAgo(49.0), serverStoryId = "s1"),
+                    article("bbc", "https://e/b1", published = hoursAgo(3.0), serverStoryId = "s1"),
+                    article("dw", "https://e/d1", published = hoursAgo(2.0), serverStoryId = "s1"),
                 ),
             )
         assertEquals(2, ranked.size)
