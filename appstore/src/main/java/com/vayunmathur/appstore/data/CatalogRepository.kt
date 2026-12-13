@@ -5,6 +5,8 @@ import com.vayunmathur.appstore.domain.SearchRanking
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -56,6 +58,8 @@ class CatalogRepository(
     context: Context,
     private val db: AppDatabase,
     scope: CoroutineScope,
+    /** Test seam: lets unit tests substitute loopback signed repos while keeping production fixed. */
+    private val descriptors: List<RepoDescriptor> = DefaultRepos.ALL,
     /**
      * Whether this device is a TV — the only thing that may limit catalogue
      * results to TV-compatible apps. Defaults to the device's leanback
@@ -69,11 +73,24 @@ class CatalogRepository(
     },
 ) {
     private val appContext = context.applicationContext
-    private val fdroidProvider = FDroidAppProvider(db, appContext, DefaultRepos.FDROID)
-    private val modernProvider = FDroidAppProvider(db, appContext, DefaultRepos.MODERN_APPS)
-    private val proprietaryProvider = FDroidAppProvider(db, appContext, DefaultRepos.PROPRIETARY)
-    private val izzyProvider = FDroidAppProvider(db, appContext, DefaultRepos.IZZY)
-    private val watchFacesProvider = FDroidAppProvider(db, appContext, DefaultRepos.WATCH_FACES)
+
+    private data class SyncEntry(
+        val step: SyncStep,
+        val descriptor: RepoDescriptor,
+        val provider: FDroidAppProvider,
+    )
+
+    private val syncEntries: List<SyncEntry> by lazy {
+        val bySource = descriptors.associateBy { it.source }
+        SYNC_ORDER.mapNotNull { (step, source) ->
+            bySource[source]?.let { descriptor ->
+                SyncEntry(step, descriptor, FDroidAppProvider(db, appContext, descriptor))
+            }
+        }
+    }
+
+    private val fdroidProvider: FDroidAppProvider?
+        get() = syncEntries.find { it.descriptor.source == AppSource.FDROID }?.provider
 
     /**
      * Whether this device is a TV. Read once: the leanback feature set cannot change
@@ -266,48 +283,52 @@ class CatalogRepository(
         ensureDefaultRepos()
         purgeDisabled(enabled)
 
-        val izzy = if (DefaultRepos.IZZY.source in enabled) {
-            onProgress(SyncStep.IZZY)
-            safeQuery(null) { izzyProvider.syncIntoDb() }
-        } else {
-            null
+        val enabledEntries = syncEntries.filter { it.descriptor.source in enabled }
+        // Fetch, verify, and parse all enabled repos concurrently, while reporting
+        // progress in deterministic precedence order as each deferred settles.
+        val prepared = coroutineScope {
+            enabledEntries
+                .associateWith { entry -> async { safeQuery(null) { entry.provider.prepareSync() } } }
+                .mapValues { (entry, deferred) ->
+                    onProgress(entry.step)
+                    deferred.await()
+                }
         }
 
-        val fdroid = if (DefaultRepos.FDROID.source in enabled) {
-            onProgress(SyncStep.FDROID)
-            safeQuery(null) { fdroidProvider.syncIntoDb() }
-        } else {
-            null
-        }
-
-        val proprietary = if (DefaultRepos.PROPRIETARY.source in enabled) {
-            onProgress(SyncStep.PROPRIETARY)
-            safeQuery(null) { proprietaryProvider.syncIntoDb() }
-        } else {
-            null
-        }
-
-        val modern = if (DefaultRepos.MODERN_APPS.source in enabled) {
-            onProgress(SyncStep.MODERN_APPS)
-            safeQuery(null) { modernProvider.syncIntoDb() }
-        } else {
-            null
-        }
-
-        val watchFaces = if (DefaultRepos.WATCH_FACES.source in enabled) {
-            onProgress(SyncStep.WATCH_FACES)
-            safeQuery(null) { watchFacesProvider.syncIntoDb() }
-        } else {
-            null
+        // Apply DB writes strictly in precedence order (IZZY -> FDROID -> PROPRIETARY ->
+        // MODERN_APPS -> WATCH_FACES). Packages already owned by higher-priority enabled
+        // repos that are not rewriting their rows this run (unchanged, empty, or failed)
+        // are protected so a lower-priority repo updating never clobbers them.
+        val counts = mutableMapOf<SyncStep, Int?>()
+        for ((index, entry) in enabledEntries.withIndex()) {
+            val outcome = prepared[entry]
+            counts[entry.step] = if (outcome == null) {
+                null
+            } else {
+                val protectedUrls = enabledEntries
+                    .drop(index + 1)
+                    .filter { higher ->
+                        val higherOutcome = prepared[higher]
+                        higherOutcome !is FDroidAppProvider.PreparedSync.Updated ||
+                            higherOutcome.apps.isEmpty()
+                    }
+                    .map { it.descriptor.url }
+                val protectedPackages = if (protectedUrls.isEmpty()) {
+                    emptySet()
+                } else {
+                    safeQuery(emptySet()) { db.cachedAppDao().packagesByRepos(protectedUrls).toSet() }
+                }
+                safeQuery(null) { entry.provider.applyPreparedSync(outcome, protectedPackages) }
+            }
         }
 
         SyncReport(
-            fdroidCount = fdroid,
-            fdroidReproducible = fdroidProvider.lastReproducibleCount,
-            modernCount = modern,
-            proprietaryCount = proprietary,
-            izzyCount = izzy,
-            watchFacesCount = watchFaces,
+            fdroidCount = counts[SyncStep.FDROID],
+            fdroidReproducible = fdroidProvider?.lastReproducibleCount ?: 0,
+            modernCount = counts[SyncStep.MODERN_APPS],
+            proprietaryCount = counts[SyncStep.PROPRIETARY],
+            izzyCount = counts[SyncStep.IZZY],
+            watchFacesCount = counts[SyncStep.WATCH_FACES],
             skipped = DefaultRepos.ALL.mapNotNullTo(mutableSetOf()) {
                 it.source.takeIf { source -> source !in enabled }
             },
@@ -322,7 +343,7 @@ class CatalogRepository(
      * it, and re-enabling it should not have to re-derive the pin.
      */
     suspend fun purgeDisabled(enabled: Set<AppSource>) = withContext(Dispatchers.IO) {
-        DefaultRepos.ALL.filterNot { it.source in enabled }.forEach {
+        descriptors.filterNot { it.source in enabled }.forEach {
             db.cachedAppDao().deleteByRepo(it.url)
         }
     }
@@ -330,12 +351,12 @@ class CatalogRepository(
     /** Seed the fixed repository set and prune rows left by older configurations. */
     private suspend fun ensureDefaultRepos() {
         val existing = db.repoDao().all()
-        val supportedUrls = DefaultRepos.ALL.mapTo(mutableSetOf()) { it.url }
+        val supportedUrls = descriptors.mapTo(mutableSetOf()) { it.url }
         existing.filterNot { it.url in supportedUrls }.forEach {
             db.repoDao().deleteByUrl(it.url)
             db.cachedAppDao().deleteByRepo(it.url)
         }
-        DefaultRepos.ALL.filter { descriptor ->
+        descriptors.filter { descriptor ->
             existing.none { it.url == descriptor.url }
         }.forEach { db.repoDao().upsert(it.toEntity()) }
 
@@ -358,6 +379,14 @@ class CatalogRepository(
     }
 
     private companion object {
+        /** DB write order: later sources win overlapping package names. */
+        val SYNC_ORDER: List<Pair<SyncStep, AppSource>> = listOf(
+            SyncStep.IZZY to AppSource.IZZY,
+            SyncStep.FDROID to AppSource.FDROID,
+            SyncStep.PROPRIETARY to AppSource.PROPRIETARY,
+            SyncStep.MODERN_APPS to AppSource.MODERN_APPS,
+            SyncStep.WATCH_FACES to AppSource.WATCH_FACES,
+        )
         /** SQLite's default host-parameter ceiling; `IN (:packages)` binds one each. */
         const val SQLITE_VARIABLE_LIMIT = 900
         /** The F-Droid category that marks a TV build; never a filter chip. */

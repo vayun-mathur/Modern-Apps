@@ -122,7 +122,7 @@ class UpdateCheckWorker(
             // may predate the toggle, and nothing else purges on this path (#845).
             env.catalog.purgeDisabled(enabled)
             env.catalog.sync(enabled)
-            env.installedRepo.refresh()
+            env.installedRepo.refresh(loadIcons = false)
             if (AppSource.PLAYSTORE in enabled) env.play.restore()
 
             val updates = collectUpdates(env, enabled)
@@ -232,7 +232,7 @@ class UpdateCheckWorker(
             // updates read as stuck and get nagged about immediately (#898). Same wait
             // the foreground "update all" applies before its own re-read.
             delay(INSTALL_SETTLE_MS)
-            env.installedRepo.refresh()
+            env.installedRepo.refresh(loadIcons = false)
         }
         // Only nag about the updates we could not apply on our own: the ones we never
         // attempted plus the ones we attempted but that are still outstanding. The OS

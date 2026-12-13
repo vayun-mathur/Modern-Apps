@@ -76,6 +76,9 @@ rustNativeTests {
     isolatedClasses.addAll(
         listOf(
             "com.vayunmathur.appstore.data.CacheAndSettingsW5Test",
+            "com.vayunmathur.appstore.data.CatalogParallelSyncTest",
+            "com.vayunmathur.appstore.data.FDroidAppProviderSyncTest",
+            "com.vayunmathur.appstore.data.IzzyGateTest",
             "com.vayunmathur.appstore.data.SettingsRepositoryTest",
             "com.vayunmathur.appstore.data.UpdateCheckWorkerDoWorkTest",
             "com.vayunmathur.appstore.data.accrescent.AccrescentFakeServerTest",
@@ -103,6 +106,7 @@ rustNativeTests {
             "com.vayunmathur.appstore.tv.TvMainActivityTest",
             "com.vayunmathur.appstore.tv.TvSearchLiveSourcesTest",
             "com.vayunmathur.appstore.tv.TvSearchOpsTest",
+            "com.vayunmathur.appstore.tv.TvStartupNonBlockingTest",
             "com.vayunmathur.appstore.tv.TvStoreLoadHomeTest",
             "com.vayunmathur.appstore.tv.TvStoreSourcesScreenTest",
             "com.vayunmathur.appstore.tv.TvStoreViewModelTest",

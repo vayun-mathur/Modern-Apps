@@ -79,7 +79,7 @@ class AppStoreViewModel(
     internal val catalog = CatalogRepository(context, db, viewModelScope)
     internal val play = playOverride ?: PlayRepository(context)
     internal val accrescent = accrescentOverride ?: AccrescentRepository(context, db)
-    internal val installedRepo = InstalledAppsRepository(context)
+    internal val installedRepo = InstalledAppsRepository(context, viewModelScope)
     internal val settings = SettingsRepository(context, viewModelScope)
     internal val installer =
         InstallCoordinator(context, db, play, accrescent, viewModelScope) { ownSigningCertificates }

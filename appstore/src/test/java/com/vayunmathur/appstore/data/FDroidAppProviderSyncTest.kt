@@ -9,6 +9,7 @@ import com.vayunmathur.appstore.data.security.ApkCertificates
 import java.io.File
 import java.net.InetSocketAddress
 import java.security.KeyStore
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import java.util.jar.JarEntry
 import java.util.jar.JarOutputStream
@@ -38,6 +39,9 @@ class FDroidAppProviderSyncTest {
     private lateinit var provider: FDroidAppProvider
     private val servedIndex = AtomicReference<ByteArray>()
     private val servedV1Jar = AtomicReference<ByteArray>()
+    private val entryRequests = AtomicInteger(0)
+    private val v2Requests = AtomicInteger(0)
+    private val v1Requests = AtomicInteger(0)
     private lateinit var repoUrl: String
 
     private fun indexWith(vararg packages: String): String =
@@ -130,16 +134,19 @@ class FDroidAppProviderSyncTest {
         if (!::server.isInitialized) {
             server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
             server.createContext("/repo/entry.jar") { exchange ->
+                entryRequests.incrementAndGet()
                 val bytes = File(work, "entry.jar").readBytes()
                 exchange.sendResponseHeaders(200, bytes.size.toLong())
                 exchange.responseBody.use { it.write(bytes) }
             }
             server.createContext("/repo/index-v1.jar") { exchange ->
+                v1Requests.incrementAndGet()
                 val bytes = servedV1Jar.get()
                 exchange.sendResponseHeaders(200, bytes.size.toLong())
                 exchange.responseBody.use { it.write(bytes) }
             }
             server.createContext("/repo/index-v2.json") { exchange ->
+                v2Requests.incrementAndGet()
                 val bytes = servedIndex.get()
                 exchange.sendResponseHeaders(200, bytes.size.toLong())
                 exchange.responseBody.use { it.write(bytes) }
@@ -247,9 +254,40 @@ class FDroidAppProviderSyncTest {
     @Test
     fun `a failed sync throws and leaves the cache untouched`() = runTest {
         provider.syncIntoDb()
-        // Serve index bytes the signed entry does not hash to.
+        // Publish a new signed entry hash whose served index bytes do not match.
         servedIndex.set("{}".toByteArray())
+        rebuildEntry("""{"index": {"name": "index-v2.json", "sha256": "${"ff".repeat(32)}"}}""")
         assertFailsWith<Exception> { provider.syncIntoDb() }
+        assertNotNull(db.cachedAppDao().byPackage("com.example.alpha"))
+    }
+
+    @Test
+    fun `unchanged entry hash skips downloading index-v2 and index-v1`() = runTest {
+        assertEquals(1, provider.syncIntoDb())
+        assertEquals(1, entryRequests.get())
+        assertEquals(1, v2Requests.get())
+        assertEquals(1, v1Requests.get())
+
+        // Second sync with the same signed entry.json hash must verify entry.jar
+        // and skip both index-v2.json and index-v1.jar completely.
+        assertEquals(1, provider.syncIntoDb())
+        assertEquals(2, entryRequests.get())
+        assertEquals(1, v2Requests.get(), "index-v2.json should be skipped when hash matches")
+        assertEquals(1, v1Requests.get(), "index-v1.jar should be skipped when hash matches")
+        assertNotNull(db.cachedAppDao().byPackage("com.example.alpha"))
+    }
+
+    @Test
+    fun `unchanged entry hash still downloads when cached rows are absent`() = runTest {
+        assertEquals(1, provider.syncIntoDb())
+        assertEquals(1, v2Requests.get())
+        assertEquals(1, v1Requests.get())
+
+        // Clearing Room (or restoring a catalogue-stripped backup) forces a full fetch.
+        db.cachedAppDao().clearAll()
+        assertEquals(1, provider.syncIntoDb())
+        assertEquals(2, v2Requests.get(), "index-v2.json must download when cache is empty")
+        assertEquals(2, v1Requests.get(), "index-v1.jar must download when cache is empty")
         assertNotNull(db.cachedAppDao().byPackage("com.example.alpha"))
     }
 }

@@ -59,7 +59,10 @@ class TvSearchOpsTest {
         // Not closed: the ViewModel scope keeps collecting DB flows; the
         // in-memory DB dies with the Robolectric sandbox.
         vm = TvStoreViewModel(app, db)
-        vm.enabledSourcesFlow.value = emptySet()
+        // Wait for cold-start settings hydration before pinning enabled sources
+        // to the offline MODERN_APPS catalogue (network sources off).
+        pumpUntil("init loaded") { vm.hasLoaded.value }
+        vm.enabledSourcesFlow.value = setOf(AppSource.MODERN_APPS)
     }
 
     @Test

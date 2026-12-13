@@ -69,7 +69,7 @@ internal class RealAppStoreAssistantBackend(context: Context) : AppStoreAssistan
                 scope,
             )
             val installed = InstalledAppsRepository(appContext)
-            installed.refresh()
+            installed.refresh(loadIcons = false)
             return catalog.updatesFor(installed.updatable.value).filter { it.source in enabled }
         } finally {
             scope.cancel()

@@ -11,9 +11,10 @@ import com.vayunmathur.appstore.data.SyncStep
 import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.library.util.AppMessages
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
 
 // ---- Home ----
@@ -25,14 +26,14 @@ import kotlinx.coroutines.yield
  * before running any network work (Play restore/clusters, Play installed attribution).
  */
 internal suspend fun AppStoreViewModel.initializeStore() {
+    // Crash-orphaned APKs sweep off the startup critical path: a dead install
+    // attempt's staged files are garbage, and the 24h age gate keeps this from
+    // racing anything this process started (#871).
+    viewModelScope.launch(Dispatchers.IO) {
+        DownloadCache.sweepStale(context.cacheDir)
+    }
     var enabled = emptySet<AppSource>()
     try {
-        // Crash-orphaned APKs first: a dead install attempt's staged files are
-        // garbage, and the 24h age gate keeps this from racing anything
-        // this process started (#871).
-        withContext(Dispatchers.IO) {
-            DownloadCache.sweepStale(context.cacheDir)
-        }
         // The persisted choice rather than the flow's optimistic default: a source the
         // user switched off must not be contacted once on every cold start while the
         // stored value is still on its way.
@@ -42,13 +43,24 @@ internal suspend fun AppStoreViewModel.initializeStore() {
         // sync entirely, so without this a disabled offline source's rows survive
         // every restart and keep feeding search, updates and the library (#845).
         catalog.purgeDisabled(enabled)
-        installedRepo.refresh()
-        hasLoadedLibraryFlow.value = true
-        categoriesFlow.value = catalog.categories()
-        selectedCategoryFlow.value?.let { category ->
-            categoryAppsFlow.value = catalog.byCategory(category)
+        val selectedCategory = selectedCategoryFlow.value
+        coroutineScope {
+            val installedJob = async {
+                installedRepo.refresh()
+                hasLoadedLibraryFlow.value = true
+            }
+            val categoriesJob = async { catalog.categories() }
+            val categoryAppsJob = selectedCategory?.let { category ->
+                async { catalog.byCategory(category) }
+            }
+            val recentsJob = async { loadOfflineRecents(enabled) }
+            installedJob.await()
+            categoriesFlow.value = categoriesJob.await()
+            if (categoryAppsJob != null) {
+                categoryAppsFlow.value = categoryAppsJob.await()
+            }
+            recentsJob.await()
         }
-        loadOfflineRecents(enabled)
         if (AppSource.PLAYSTORE in enabled) isLoadingHomeFlow.value = true
         syncIfNeverSynced(enabled)
         // Restore any active search query persisted across process death.
@@ -122,21 +134,32 @@ internal suspend fun AppStoreViewModel.loadHome(enabled: Set<AppSource> = enable
     }
 }
 
-internal suspend fun AppStoreViewModel.loadOfflineRecents(enabled: Set<AppSource>) {
-    suspend fun recentOrEmpty(source: AppSource): List<UnifiedApp> =
+internal suspend fun AppStoreViewModel.loadOfflineRecents(enabled: Set<AppSource>) = coroutineScope {
+    fun recentAsync(source: AppSource) = async {
         if (source in enabled) {
             catalog.recentlyUpdatedBySource(source, AppStoreViewModel.RECENT_PER_SOURCE_LIMIT)
         } else {
             emptyList()
         }
-    modernRecentFlow.value = recentOrEmpty(AppSource.MODERN_APPS)
-    fdroidRecentFlow.value = recentOrEmpty(AppSource.FDROID)
-    izzyRecentFlow.value = recentOrEmpty(AppSource.IZZY)
-    proprietaryRecentFlow.value = recentOrEmpty(AppSource.PROPRIETARY)
-    watchFacesRecentFlow.value = recentOrEmpty(AppSource.WATCH_FACES)
-    recentlyUpdatedFlow.value =
-        modernRecentFlow.value + proprietaryRecentFlow.value + fdroidRecentFlow.value +
-            izzyRecentFlow.value
+    }
+    val modern = recentAsync(AppSource.MODERN_APPS)
+    val fdroid = recentAsync(AppSource.FDROID)
+    val izzy = recentAsync(AppSource.IZZY)
+    val proprietary = recentAsync(AppSource.PROPRIETARY)
+    val watchFaces = recentAsync(AppSource.WATCH_FACES)
+
+    val modernList = modern.await()
+    val fdroidList = fdroid.await()
+    val izzyList = izzy.await()
+    val proprietaryList = proprietary.await()
+    val watchFacesList = watchFaces.await()
+
+    modernRecentFlow.value = modernList
+    fdroidRecentFlow.value = fdroidList
+    izzyRecentFlow.value = izzyList
+    proprietaryRecentFlow.value = proprietaryList
+    watchFacesRecentFlow.value = watchFacesList
+    recentlyUpdatedFlow.value = modernList + proprietaryList + fdroidList + izzyList
 }
 
 internal suspend fun AppStoreViewModel.loadPlayHomeSections() {

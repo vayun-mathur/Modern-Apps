@@ -1,14 +1,19 @@
 package com.vayunmathur.appstore.platform
-import com.vayunmathur.appstore.R
 
 import androidx.lifecycle.viewModelScope
+import com.vayunmathur.appstore.R
 import com.vayunmathur.appstore.data.AppSource
 import com.vayunmathur.appstore.data.DefaultRepos
+import com.vayunmathur.appstore.data.DownloadCache
 import com.vayunmathur.appstore.data.SyncReport
 import com.vayunmathur.appstore.data.SyncStep
 import com.vayunmathur.appstore.data.priority
 import com.vayunmathur.library.util.AppMessages
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.yield
 
 // ---- TV home + first-sync bodies ----
 // Moved from TvStoreViewModel.kt (LargeClass split); behavior identical.
@@ -21,6 +26,71 @@ private val TV_OFFLINE_SOURCES = setOf(
 private val TV_OFFLINE_CATALOG_SOURCES = listOf(
     AppSource.FDROID, AppSource.MODERN_APPS, AppSource.PROPRIETARY, AppSource.IZZY,
 )
+
+/**
+ * Cold-start initialisation for TV, mirroring the phone's `initializeStore`:
+ * hydrate local state (enabled sources, Room recents, categories, installed
+ * packages) in parallel and release `hasLoadedFlow` before running any network
+ * work (first-run repo sync, Play restore/clusters, Play installed attribution).
+ */
+internal suspend fun TvStoreViewModel.initializeStore() {
+    // Crash-orphaned APKs sweep off the startup critical path: a dead install
+    // attempt's staged files are garbage, and the 24h age gate keeps this from
+    // racing anything this process started (#871).
+    viewModelScope.launch(Dispatchers.IO) {
+        DownloadCache.sweepStale(context.cacheDir)
+    }
+    var enabled = emptySet<AppSource>()
+    var hasLocalOffline = false
+    try {
+        enabled = settings.readEnabledSources()
+        enabledSourcesFlow.value = enabled
+        // Drop disabled sources' cached rows before anything reads the catalogue:
+        // sync only purges when it runs, so a disabled offline source's rows would
+        // otherwise survive every restart underneath the toggle (#845).
+        catalog.purgeDisabled(enabled)
+        coroutineScope {
+            val installedJob = async {
+                installedRepo.refresh()
+                hasLoadedLibraryFlow.value = true
+            }
+            val categoriesJob = async { catalog.categories() }
+            val localSectionsJob = async { buildLocalTvHomeSections(enabled) }
+            installedJob.await()
+            categoriesFlow.value = categoriesJob.await()
+            val localSections = localSectionsJob.await()
+            hasLocalOffline = localSections.any {
+                it.source != null && it.source in TV_OFFLINE_SOURCES
+            }
+            publishTvSections(localSections)
+        }
+        val needsFirstSync = !hasLocalOffline && enabled.intersect(TV_OFFLINE_SOURCES).isNotEmpty()
+        val needsPlay = AppSource.PLAYSTORE in enabled
+        if (!needsFirstSync && !needsPlay) {
+            isLoadingFlow.value = false
+        }
+        yield()
+    } finally {
+        hasLoadedFlow.value = true
+    }
+
+    val needsFirstSync = !hasLocalOffline && enabled.intersect(TV_OFFLINE_SOURCES).isNotEmpty()
+    val needsPlay = AppSource.PLAYSTORE in enabled
+    try {
+        if (needsFirstSync) {
+            runFirstSync(enabled, manageLoading = false)
+        }
+        if (needsPlay) {
+            play.restore()
+        }
+        if (needsFirstSync || needsPlay) {
+            refreshHomeSections(enabled)
+        }
+        refreshPlayInstalledPackages(enabled)
+    } finally {
+        isLoadingFlow.value = false
+    }
+}
 
 /**
  * Populate the offline catalogues the first time the TV store is opened.
@@ -40,21 +110,24 @@ internal suspend fun TvStoreViewModel.syncIfNeverSyncedImpl() {
         loadAccrescent(enabled)
         return
     }
-    runFirstSync(enabled)
+    runFirstSync(enabled, manageLoading = true)
 }
 
 private suspend fun TvStoreViewModel.hasOfflineCatalogue(): Boolean =
     TV_OFFLINE_CATALOG_SOURCES.any { catalog.recentlyUpdatedBySource(it, 1).isNotEmpty() }
 
-private suspend fun TvStoreViewModel.runFirstSync(enabled: Set<AppSource>) {
-    isLoadingFlow.value = true
+private suspend fun TvStoreViewModel.runFirstSync(
+    enabled: Set<AppSource>,
+    manageLoading: Boolean,
+) {
+    if (manageLoading) isLoadingFlow.value = true
     val report = try {
         catalog.sync(enabled) { step ->
             statusMessageFlow.value = context.getString(tvSyncStepStringRes(step))
         }
     } finally {
         statusMessageFlow.value = ""
-        isLoadingFlow.value = false
+        if (manageLoading) isLoadingFlow.value = false
     }
     AppMessages.show(tvSyncReportMessage(report, enabled))
 }
@@ -105,24 +178,34 @@ internal fun TvStoreViewModel.loadHomeImpl() {
 internal suspend fun TvStoreViewModel.loadHomeSuspend() {
     isLoadingFlow.value = true
     try {
-        val enabled = enabledSourcesFlow.value
-        val category = selectedCategoryFlow.value
-        if (category != null) {
-            showCategoryHome(category)
-            return
-        }
-        categoriesFlow.value = catalog.categories()
-        val sections = buildTvHomeSections(enabled)
-        // Same precedence the phone uses: the surviving row's source decides the
-        // download-and-verify path, so cross-source duplicates resolve identically.
-        sectionsFlow.value = sections.map { section ->
-            section.copy(
-                apps = section.apps.sortedBy { it.source.priority }
-                    .distinctBy { it.packageName }
-            )
-        }
+        refreshHomeSections(enabledSourcesFlow.value)
     } finally {
         isLoadingFlow.value = false
+    }
+}
+
+private suspend fun TvStoreViewModel.refreshHomeSections(enabled: Set<AppSource>) {
+    val category = selectedCategoryFlow.value
+    if (category != null) {
+        showCategoryHome(category)
+        return
+    }
+    coroutineScope {
+        val categoriesJob = async { catalog.categories() }
+        val sectionsJob = async { buildTvHomeSections(enabled) }
+        categoriesFlow.value = categoriesJob.await()
+        publishTvSections(sectionsJob.await())
+    }
+}
+
+private fun TvStoreViewModel.publishTvSections(sections: List<TvSection>) {
+    // Same precedence the phone uses: the surviving row's source decides the
+    // download-and-verify path, so cross-source duplicates resolve identically.
+    sectionsFlow.value = sections.map { section ->
+        section.copy(
+            apps = section.apps.sortedBy { it.source.priority }
+                .distinctBy { it.packageName },
+        )
     }
 }
 
@@ -135,17 +218,36 @@ private suspend fun TvStoreViewModel.showCategoryHome(category: String) {
             title = category,
             subtitle = context.getString(R.string.section_category_subtitle),
             apps = apps,
-        )
+        ),
     )
 }
 
-private suspend fun TvStoreViewModel.buildTvHomeSections(enabled: Set<AppSource>): List<TvSection> =
+/** Local-only TV home rows (Room + in-memory Accrescent snapshot): zero network work. */
+private suspend fun TvStoreViewModel.buildLocalTvHomeSections(
+    enabled: Set<AppSource>,
+): List<TvSection> = coroutineScope {
+    val modernJob = async { modernHomeSection(enabled) }
+    val offlineJob = async { offlineRows(enabled, TvStoreViewModel.ROW_LIMIT) }
     buildList {
-        modernHomeSection(enabled)?.let { add(it) }
-        addAll(offlineRows(enabled, TvStoreViewModel.ROW_LIMIT))
-        addAll(playHomeSections(enabled))
+        modernJob.await()?.let { add(it) }
+        addAll(offlineJob.await())
         accrescentHomeSection(enabled)?.let { add(it) }
     }
+}
+
+private suspend fun TvStoreViewModel.buildTvHomeSections(
+    enabled: Set<AppSource>,
+): List<TvSection> = coroutineScope {
+    val modernJob = async { modernHomeSection(enabled) }
+    val offlineJob = async { offlineRows(enabled, TvStoreViewModel.ROW_LIMIT) }
+    val playJob = async { playHomeSections(enabled) }
+    buildList {
+        modernJob.await()?.let { add(it) }
+        addAll(offlineJob.await())
+        addAll(playJob.await())
+        accrescentHomeSection(enabled)?.let { add(it) }
+    }
+}
 
 private suspend fun TvStoreViewModel.modernHomeSection(enabled: Set<AppSource>): TvSection? {
     if (AppSource.MODERN_APPS !in enabled) return null
