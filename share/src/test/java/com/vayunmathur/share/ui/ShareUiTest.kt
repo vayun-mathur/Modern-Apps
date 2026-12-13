@@ -109,12 +109,12 @@ class ShareUiTest {
     fun `navigation resolves loading to share send page`() {
         val app = androidx.test.core.app.ApplicationProvider
             .getApplicationContext<android.app.Application>()
-        val vm = com.vayunmathur.share.platform.ShareViewModel(app).apply {
-            initialDiscoveryWindowMs = 50L
-        }
+        val vm = com.vayunmathur.share.platform.ShareViewModel(app)
         rule.setContent { com.vayunmathur.library.ui.DynamicTheme { com.vayunmathur.share.Navigation(vm) } }
         rule.waitUntil(timeoutMillis = 10_000) { vm.hasLoaded.value }
         rule.onNodeWithText("Nearby devices").assertIsDisplayed()
+        rule.onNodeWithText("Scanning…").assertIsDisplayed()
+        rule.onNodeWithText("No devices found", substring = true).assertDoesNotExist()
         vm.stopScan()
     }
 }

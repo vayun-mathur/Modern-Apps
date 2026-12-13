@@ -29,15 +29,11 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
@@ -45,12 +41,6 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 private const val TAG = "ShareVM"
 private const val KEY_OUTGOING_URIS = "outgoing_uris"
-
-/**
- * Maximum time cold startup holds on [com.vayunmathur.share.Route.Loading] waiting for the
- * initial nearby-device discovery pass before showing the share screen (even when empty).
- */
-private const val INITIAL_DISCOVERY_WINDOW_MS = 1_500L
 
 /**
  * ViewModel for the Share app's **send** flow.
@@ -82,15 +72,14 @@ class ShareViewModel(
 
     // --- Send: discovery + outgoing URIs --------------------------------
 
-    internal var initialDiscoveryWindowMs: Long = INITIAL_DISCOVERY_WINDOW_MS
-
     private val _hasLoaded = MutableStateFlow(false)
 
     /**
-     * True once the initial nearby-device discovery window completes (even when
-     * zero devices are found) or a device/active transfer is already available,
-     * so startup holds on [com.vayunmathur.share.Route.Loading] instead of
-     * flashing "No devices found".
+     * True once local outgoing-URI state hydrates and [startScan] begins, so
+     * [com.vayunmathur.share.Route.Loading] resolves immediately into
+     * [com.vayunmathur.share.Route.Share] while `isScanning = true` keeps the
+     * scaffold refresh indicator and scanning card visible (never flashing
+     * "No devices found").
      */
     val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
 
@@ -109,22 +98,8 @@ class ShareViewModel(
     /** Held for the whole dial-and-send, so one transfer cannot be started twice. */
     private val connecting = AtomicBoolean(false)
 
-    val sendUiState: StateFlow<SendUiState> =
-        combine(
-            _discoveredDevices,
-            _isScanning,
-            _activeConnection,
-            _outgoingUris,
-            _outgoingDisplayNames,
-        ) { devices, scanning, active, uris, names ->
-            SendUiState(
-                discoveredDevices = devices,
-                isScanning = scanning,
-                outgoingUris = uris,
-                outgoingDisplayNames = names,
-                activeConnection = active,
-            )
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SendUiState())
+    private val _sendUiState = MutableStateFlow(currentSendUiState())
+    val sendUiState: StateFlow<SendUiState> = _sendUiState.asStateFlow()
 
     private var scanNsdJob: Job? = null
     private var scanBleJob: Job? = null
@@ -136,33 +111,65 @@ class ShareViewModel(
         if (_outgoingUris.value.isNotEmpty()) {
             resolveOutgoingNames(_outgoingUris.value)
         }
+        viewModelScope.launch {
+            combine(
+                _discoveredDevices,
+                _isScanning,
+                _activeConnection,
+                _outgoingUris,
+                _outgoingDisplayNames,
+            ) { devices, scanning, active, uris, names ->
+                SendUiState(
+                    discoveredDevices = devices,
+                    isScanning = scanning,
+                    outgoingUris = uris,
+                    outgoingDisplayNames = names,
+                    activeConnection = active,
+                )
+            }.collect { _sendUiState.value = it }
+        }
     }
+
+    private fun currentSendUiState(): SendUiState =
+        SendUiState(
+            discoveredDevices = _discoveredDevices.value,
+            isScanning = _isScanning.value,
+            outgoingUris = _outgoingUris.value,
+            outgoingDisplayNames = _outgoingDisplayNames.value,
+            activeConnection = _activeConnection.value,
+        )
 
     override fun startScan() {
         if (_activeConnection.value != null) {
             _hasLoaded.value = true
         }
-        if (_isScanning.value) return
-        _isScanning.value = true
-        _discoveredDevices.value = emptyList()
-        nsd.clearDiscoveredDevices()
-        // Browse _FC9F5ED42C8A._tcp (WIFI_LAN), scan GATT 0xFEF3 (BLE), and browse _airdrop._tcp.
-        val nsdJob = launchDiscovery("NSD discover", nsd.discover())
-        val bleJob = launchDiscovery("BLE scan", ble.scan())
-        val airDropJob = launchDiscovery("AirDrop browse", airDrop.browse())
-        scanNsdJob = nsdJob
-        scanBleJob = bleJob
-        scanAirDropJob = airDropJob
+        if (!_isScanning.value) {
+            _isScanning.value = true
+            _discoveredDevices.value = emptyList()
+            nsd.clearDiscoveredDevices()
+            // Publish isScanning = true synchronously before flipping hasLoaded so
+            // Route.Share's first composed frame renders the scanning state instead
+            // of flashing "No devices found".
+            _sendUiState.value = currentSendUiState()
+            // Browse _FC9F5ED42C8A._tcp (WIFI_LAN), scan GATT 0xFEF3 (BLE), and browse _airdrop._tcp.
+            scanNsdJob = launchDiscovery("NSD discover", nsd.discover())
+            scanBleJob = launchDiscovery("BLE scan", ble.scan())
+            scanAirDropJob = launchDiscovery("AirDrop browse", airDrop.browse())
+        }
         if (!_hasLoaded.value) {
-            initialLoadJob?.cancel()
-            initialLoadJob = viewModelScope.launch(Dispatchers.Default) {
-                try {
-                    withTimeoutOrNull(initialDiscoveryWindowMs) {
-                        listOf(nsdJob, bleJob, airDropJob).joinAll()
+            val pendingNames = resolveNamesJob
+            if (pendingNames == null || !pendingNames.isActive) {
+                _hasLoaded.value = true
+            } else {
+                initialLoadJob?.cancel()
+                initialLoadJob =
+                    viewModelScope.launch {
+                        try {
+                            pendingNames.join()
+                        } finally {
+                            _hasLoaded.value = true
+                        }
                     }
-                } finally {
-                    _hasLoaded.value = true
-                }
             }
         }
     }
@@ -230,6 +237,7 @@ class ShareViewModel(
         nsd.stopDiscovery()
         ble.stopScan()
         _isScanning.value = false
+        _sendUiState.value = currentSendUiState()
     }
 
     @Suppress("TooGenericExceptionCaught")
@@ -290,6 +298,7 @@ class ShareViewModel(
     override fun setOutgoingUris(uris: List<Uri>) {
         _outgoingUris.value = uris
         savedStateHandle[KEY_OUTGOING_URIS] = ArrayList(uris.map { it.toString() })
+        _sendUiState.value = currentSendUiState()
         resolveOutgoingNames(uris)
     }
 
@@ -297,7 +306,10 @@ class ShareViewModel(
         resolveNamesJob?.cancel()
         resolveNamesJob = viewModelScope.launch(Dispatchers.IO) {
             val names = uris.map { resolveDisplayName(appContext, it) ?: it.toString() }
-            if (_outgoingUris.value == uris) _outgoingDisplayNames.value = names
+            if (_outgoingUris.value == uris) {
+                _outgoingDisplayNames.value = names
+                _sendUiState.value = currentSendUiState()
+            }
         }
     }
 
@@ -401,6 +413,7 @@ class ShareViewModel(
         savedStateHandle.remove<ArrayList<String>>(KEY_OUTGOING_URIS)
         _outgoingUris.value = emptyList()
         _outgoingDisplayNames.value = emptyList()
+        _sendUiState.value = currentSendUiState()
     }
 
     override fun disconnect(connection: Connection) {
