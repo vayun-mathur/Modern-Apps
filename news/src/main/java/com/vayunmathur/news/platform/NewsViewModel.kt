@@ -113,7 +113,7 @@ class NewsViewModel(
             localLocation,
         ) { results, category, location ->
             results.filter { article ->
-                if (!DeviceLanguages.allows(SourceCatalog.byId(article.sourceId)?.language, allowedLanguages)) {
+                if (!DeviceLanguages.allows(article.language ?: SourceCatalog.byId(article.sourceId)?.language, allowedLanguages)) {
                     return@filter false
                 }
                 // Topic tabs also accept the server's headline topics, as in Story.matchesFeedFilter.

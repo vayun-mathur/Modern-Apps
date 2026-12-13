@@ -35,6 +35,13 @@ data class CachedArticle(
     val topics: String = "",
     /** Independent tellings in the story (verbatim copies count once); null when unsupplied. */
     val storyIndependent: Int? = null,
+    /**
+     * Per-article language as stated by the feed (server `language`),
+     * NOT the source catalog default: generated catalog rows default
+     * thousands of non-English sources to "en", which silently
+     * defeated the device-language filter.
+     */
+    val language: String? = null,
 )
 
 /** Cached extracted body (blocks as JSON), so read articles open offline. */
@@ -113,7 +120,7 @@ interface NewsDao {
 }
 
 /** Encrypted Room database holding the news feed stub and extracted body cache. */
-@Database(entities = [CachedArticle::class, CachedBody::class], version = 4, exportSchema = true)
+@Database(entities = [CachedArticle::class, CachedBody::class], version = 5, exportSchema = true)
 abstract class NewsDatabase : RoomDatabase() {
     abstract fun newsDao(): NewsDao
 
@@ -134,6 +141,10 @@ abstract class NewsDatabase : RoomDatabase() {
                 // v4: independent-tellings count for story ranking.
                 Migration(3, 4) {
                     it.execSQL("ALTER TABLE `CachedArticle` ADD COLUMN `storyIndependent` INTEGER")
+                },
+                // v5: per-article feed language (catalog defaults lie).
+                Migration(4, 5) {
+                    it.execSQL("ALTER TABLE `CachedArticle` ADD COLUMN `language` TEXT")
                 },
             )
     }

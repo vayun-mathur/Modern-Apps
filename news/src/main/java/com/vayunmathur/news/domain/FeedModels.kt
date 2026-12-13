@@ -12,7 +12,7 @@ data class FeedArticle(
     val keywords: List<String> = emptyList(),
     /** Server-feed only: source meters this article. Not persisted (catalog badges cover it). */
     val metered: Boolean = false,
-    /** BCP-47 language (server `language`, or the source catalog default). Not persisted. */
+    /** BCP-47 language (server `language`, or the source catalog default). Persisted (Room v5). */
     val language: String? = null,
     /**
      * Server story assignment (`story_id` in news.json): same value for
