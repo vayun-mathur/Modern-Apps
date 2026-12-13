@@ -169,7 +169,9 @@ class UpdateCheckWorkerDoWorkTest {
         Shadows.shadowOf(ctx as Application)
             .grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         assertEquals(ListenableWorker.Result.success(), worker().doWork())
-        assertEquals(1, postedNotifications().size)
+        // Two posts: the Live Update progress repost as the (single) eligible
+        // app completes, plus the outstanding-updates report.
+        assertEquals(2, postedNotifications().size)
     }
 
     @Test

@@ -267,11 +267,18 @@ class NavigationService : Service() {
             } else {
                 0
             }
-            builder.setStyle(
-                NotificationCompat.ProgressStyle()
-                    .setProgressSegments(listOf(NotificationCompat.ProgressStyle.Segment(FULL_PROGRESS_PERCENT)))
-                    .setProgress(percent),
-            )
+            val progressStyle = NotificationCompat.ProgressStyle()
+                .setProgressSegments(listOf(NotificationCompat.ProgressStyle.Segment(FULL_PROGRESS_PERCENT)))
+                .setProgress(percent)
+            // Next turn's arrow: the chip's small icon and the tracker's
+            // leading icon, so the pill reads "<turn> 2 km" at a glance.
+            val maneuverBitmap = info.maneuver?.let { ManeuverNotificationIcon.bitmap(it) }
+            if (maneuverBitmap != null) {
+                val maneuverIcon = androidx.core.graphics.drawable.IconCompat.createWithBitmap(maneuverBitmap)
+                builder.setSmallIcon(maneuverIcon)
+                progressStyle.setProgressTrackerIcon(maneuverIcon)
+            }
+            builder.setStyle(progressStyle)
             info.chipText?.let { builder.setShortCriticalText(it) }
             if (isOngoing && state !is NavigationSessionManager.NavState.Failed &&
                 LiveUpdateSupport.canPostPromoted(this)
@@ -292,6 +299,8 @@ class NavigationService : Service() {
         /** Live Update status chip (API 36): next-maneuver distance, or null for no chip. */
         val chipText: String?,
         val smallIcon: Int,
+        /** Next turn's maneuver; its glyph replaces the pin as the Live Update icon when present. */
+        val maneuver: RouteService.API.Maneuver? = null,
     )
 
     private fun describe(
@@ -353,7 +362,11 @@ class NavigationService : Service() {
         val etaText = formatEta(p.etaEpochMs)
         val route = NavigationSessionManager.session.value.route
         val currentStep = route?.step?.getOrNull(p.currentStepIndex)
-        return when (mode) {
+        // The next turn is the following step's maneuver (the banner's
+        // "primary"); fall back to the current step at the route's end.
+        val nextManeuver = route?.step?.getOrNull(p.currentStepIndex + 1)?.navInstruction?.maneuver
+            ?: currentStep?.navInstruction?.maneuver
+        val info = when (mode) {
             TravelMode.DRIVE -> driveInfo(currentStep, destLabel, p, etaText, percent, chip, defaultIcon)
             TravelMode.WALK -> progressInfo(
                 getString(R.string.nav_walk_title_format, destLabel),
@@ -371,6 +384,7 @@ class NavigationService : Service() {
                 percent, distRemaining, etaText, chip, defaultIcon,
             )
         }
+        return info.copy(maneuver = nextManeuver)
     }
 
     private fun driveInfo(

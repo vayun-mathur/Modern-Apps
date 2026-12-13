@@ -58,6 +58,14 @@ class TimerActionReceiver : BroadcastReceiver() {
             ACTION_RESUME -> resumeTimer(context, repository, timer)
             ACTION_CANCEL -> cancelTimer(context, repository, timer)
             ACTION_RESET -> resetTimer(context, repository, timer)
+            ACTION_REFRESH -> {
+                // Live Update upkeep only: repost (which reschedules the
+                // next refresh) while running; a stopped timer's stray
+                // refresh must not resurrect its notification.
+                if (timer.isRunning) {
+                    com.vayunmathur.clock.ui.components.sendTimerNotification(context, timer, true)
+                }
+            }
         }
     }
 
@@ -158,6 +166,7 @@ class TimerActionReceiver : BroadcastReceiver() {
         const val ACTION_RESUME = "com.vayunmathur.clock.TIMER_RESUME"
         const val ACTION_CANCEL = "com.vayunmathur.clock.TIMER_CANCEL"
         const val ACTION_RESET = "com.vayunmathur.clock.TIMER_RESET"
+        const val ACTION_REFRESH = "com.vayunmathur.clock.TIMER_REFRESH"
         private const val TAG = "TimerActionReceiver"
         private const val BROADCAST_TIMEOUT_MS = 9_000L
         private val receiverScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)

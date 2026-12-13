@@ -14,6 +14,7 @@ import androidx.work.WorkerParameters
 import com.vayunmathur.files.MainActivity
 import com.vayunmathur.files.R
 import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.util.LiveUpdateSupport
 
 private const val TAG_PROGRESS_WORKER = "ProgressWorker"
 
@@ -66,14 +67,32 @@ abstract class ProgressNotificationWorker(
                 },
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
-        return NotificationCompat
+        val clamped = progress.coerceIn(0, FULL_PROGRESS)
+        val builder = NotificationCompat
             .Builder(applicationContext, channelId)
             .setContentTitle(applicationContext.getString(contentTitleRes))
             .setContentIntent(contentIntent)
             .setSmallIcon(R.drawable.folder_24px)
-            .setProgress(FULL_PROGRESS, progress, false)
+            .setCategory(NotificationCompat.CATEGORY_PROGRESS)
             .setOngoing(true)
-            .build()
+            .setOnlyAlertOnce(true)
+            // Promotion requires a colorized notification with a content title.
+            .setColorized(true)
+        if (LiveUpdateSupport.isStyleSupported()) {
+            // Live Update (API 36): determinate archive/transcode progress.
+            builder.setStyle(
+                NotificationCompat.ProgressStyle()
+                    .setProgressSegments(listOf(NotificationCompat.ProgressStyle.Segment(FULL_PROGRESS)))
+                    .setProgress(clamped)
+            )
+            builder.setShortCriticalText("$clamped%")
+            if (LiveUpdateSupport.canPostPromoted(applicationContext)) {
+                builder.setRequestPromotedOngoing(true)
+            }
+        } else {
+            builder.setProgress(FULL_PROGRESS, clamped, false)
+        }
+        return builder.build()
     }
 
     protected fun createForegroundInfo(progress: Int) =

@@ -19,9 +19,11 @@ import androidx.core.content.getSystemService
  * ([isStyleSupported]) and the promotion gate ([isPromotedOngoingSupported])
  * must stay separate — a single `SDK_INT >= 36` check is a crash on 36.0.
  *
- * All three Live Update call sites (maps / fooddelivery / updater) go through
- * `NotificationCompat` and only touch the 36.x APIs inside these gates, with
- * the legacy `setProgress()` bar as the `< 36` fallback.
+ * All Live Update call sites (maps / fooddelivery / taxi / updater / share /
+ * clock timers / appstore auto-installs / files archive + transcode workers /
+ * youpipe downloads) go through `NotificationCompat` and only touch the 36.x
+ * APIs inside these gates, with the legacy `setProgress()` bar as the
+ * `< 36` fallback.
  */
 object LiveUpdateSupport {
     /** Android 16 Live Updates arrived in API 36. */

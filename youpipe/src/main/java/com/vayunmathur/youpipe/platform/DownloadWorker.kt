@@ -1,14 +1,25 @@
 package com.vayunmathur.youpipe.platform
 
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
 import com.vayunmathur.library.log.Log
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.net.toUri
 import androidx.work.CoroutineWorker
 import androidx.work.Data
 import androidx.work.ExistingWorkPolicy
+import androidx.work.ForegroundInfo
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.vayunmathur.library.util.LiveUpdateSupport
+import com.vayunmathur.library.util.ensureNotificationChannel
+import com.vayunmathur.youpipe.MainActivity
+import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.data.DownloadedVideo
 import com.vayunmathur.youpipe.data.SubscriptionRepository
 import com.vayunmathur.youpipe.ui.VideoInfo
@@ -42,8 +53,19 @@ class DownloadWorker(context: Context, params: WorkerParameters) :
 
     private val client = NetworkClient
 
+    private var lastNotifiedPercent = -1
+
     override suspend fun doWork(): Result = coroutineScope {
         val input = readDownloadInput() ?: return@coroutineScope Result.failure()
+        // Foreground Live Update for the download; failure to promote must
+        // not fail the download itself (the in-app progress UI still works).
+        try {
+            setForeground(createForegroundInfo(input, 0))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (expected: Exception) {
+            Log.status(TAG, "could not promote download to foreground; continuing in background", expected)
+        }
         val dir = File(applicationContext.getExternalFilesDir(null), "downloads")
         if (!dir.exists()) dir.mkdirs()
 
@@ -135,8 +157,80 @@ class DownloadWorker(context: Context, params: WorkerParameters) :
                     createdFiles.forEach { if (it.exists()) it.delete() }
                 }
                 DownloadManager.finishDownload(input.videoID)
+                cancelDownloadNotification(input.videoID)
             }
         }
+
+    private fun notificationId(videoID: Long): Int = DOWNLOAD_NOTIFICATION_BASE + (videoID.hashCode() and 0x0FFFFFFF)
+
+    private fun createForegroundInfo(input: DownloadInput, percent: Int): ForegroundInfo =
+        ForegroundInfo(
+            notificationId(input.videoID),
+            buildDownloadNotification(input, percent),
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
+        )
+
+    /**
+     * The download's ongoing notification. On Android 16+ (API 36) it is a
+     * Live Update with a `NN%` chip, promoted where the platform supports
+     * it; below 36 it degrades to the same determinate progress bar.
+     */
+    private fun buildDownloadNotification(input: DownloadInput, percent: Int): android.app.Notification {
+        applicationContext.ensureNotificationChannel(
+            id = CHANNEL_DOWNLOADS,
+            name = applicationContext.getString(R.string.title_downloads),
+            importance = NotificationManager.IMPORTANCE_LOW,
+        )
+        val clamped = percent.coerceIn(0, FULL_PROGRESS)
+        val contentIntent = PendingIntent.getActivity(
+            applicationContext,
+            notificationId(input.videoID),
+            Intent(applicationContext, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val title = input.videoInfo.name.ifBlank { applicationContext.getString(R.string.title_downloads) }
+        val builder = NotificationCompat.Builder(applicationContext, CHANNEL_DOWNLOADS)
+            .setSmallIcon(android.R.drawable.stat_sys_download)
+            .setContentTitle(title)
+            .setContentText(applicationContext.getString(R.string.downloading))
+            .setContentIntent(contentIntent)
+            .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            // Promotion requires a colorized notification with a content title.
+            .setColorized(true)
+        if (LiveUpdateSupport.isStyleSupported()) {
+            builder.setStyle(
+                NotificationCompat.ProgressStyle()
+                    .setProgressSegments(listOf(NotificationCompat.ProgressStyle.Segment(FULL_PROGRESS)))
+                    .setProgress(clamped)
+            )
+            builder.setShortCriticalText("$clamped%")
+            if (LiveUpdateSupport.canPostPromoted(applicationContext)) {
+                builder.setRequestPromotedOngoing(true)
+            }
+        } else {
+            builder.setProgress(FULL_PROGRESS, clamped, false)
+        }
+        return builder.build()
+    }
+
+    /** Reposts the Live Update only when the integer percent changes. */
+    private fun notifyDownloadProgress(input: DownloadInput, fraction: Double) {
+        val percent = (fraction.coerceIn(0.0, 1.0) * FULL_PROGRESS).toInt()
+        if (percent == lastNotifiedPercent) return
+        lastNotifiedPercent = percent
+        runCatching {
+            NotificationManagerCompat.from(applicationContext)
+                .notify(notificationId(input.videoID), buildDownloadNotification(input, percent))
+        }
+    }
+
+    private fun cancelDownloadNotification(videoID: Long) {
+        runCatching { NotificationManagerCompat.from(applicationContext).cancel(notificationId(videoID)) }
+    }
 
     /** Atomically promotes a completed `.part` file to its final name. */
     private fun renamePartToFinal(partFile: File, finalFile: File) {
@@ -167,6 +261,7 @@ class DownloadWorker(context: Context, params: WorkerParameters) :
                     (videoP * videoWeight) + (audioP * (1.0 - videoWeight))
                 }
                 DownloadManager.updateProgress(input.videoID, combined)
+                notifyDownloadProgress(input, combined)
             }
         }
 
@@ -178,6 +273,7 @@ class DownloadWorker(context: Context, params: WorkerParameters) :
                         (videoP * videoWeight) + (audioP * (1.0 - videoWeight))
                     }
                     DownloadManager.updateProgress(input.videoID, combined)
+                notifyDownloadProgress(input, combined)
                 }
             }
         } else {
@@ -201,6 +297,7 @@ class DownloadWorker(context: Context, params: WorkerParameters) :
         if (youtubeId.isNullOrEmpty() || videoItag == null || audioItag == null) {
             Log.error("DownloadWorker", "Malformed SABR request video=${input.videoUrl} audio=${input.audioUrl}")
             DownloadManager.finishDownload(input.videoID)
+                cancelDownloadNotification(input.videoID)
             return Result.failure()
         }
 
@@ -230,7 +327,7 @@ class DownloadWorker(context: Context, params: WorkerParameters) :
                     info = info,
                     workDir = workDir,
                     outputFile = outputFile,
-                ) { p -> DownloadManager.updateProgress(input.videoID, p) }
+                ) { p -> DownloadManager.updateProgress(input.videoID, p); notifyDownloadProgress(input, p) }
             }
 
             if (isStopped) {
@@ -258,6 +355,7 @@ class DownloadWorker(context: Context, params: WorkerParameters) :
             workDir.deleteRecursively()
             if (isStopped && outputFile.exists()) outputFile.delete()
             DownloadManager.finishDownload(input.videoID)
+                cancelDownloadNotification(input.videoID)
         }
     }
 
@@ -444,6 +542,10 @@ class DownloadWorker(context: Context, params: WorkerParameters) :
 
     /** Shared constants and helpers for DownloadWorker. */
     companion object {
+        private const val TAG = "DownloadWorker"
+        private const val CHANNEL_DOWNLOADS = "downloads"
+        private const val DOWNLOAD_NOTIFICATION_BASE = 7300
+        private const val FULL_PROGRESS = 100
         private const val CHUNK_COUNT = 4
         private const val HTTP_PARTIAL_CONTENT = 206
         private const val PROGRESS_VIDEO_WEIGHT = 0.5

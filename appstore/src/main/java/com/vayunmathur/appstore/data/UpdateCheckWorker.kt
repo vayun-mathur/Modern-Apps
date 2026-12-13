@@ -34,6 +34,7 @@ import com.vayunmathur.appstore.data.security.ApkCertificates
 import com.vayunmathur.appstore.ui.tv.TvMainActivity
 import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.TrustBundle
+import com.vayunmathur.library.util.LiveUpdateSupport
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -367,6 +368,7 @@ class UpdateCheckWorker(
             ownSigningCertificates = { ApkCertificates.selfSigners(context) },
         )
         var installed = 0
+        var completed = 0
         for (app in apps) {
             val outcome = try {
                 installer.install(app)
@@ -377,6 +379,13 @@ class UpdateCheckWorker(
                 null
             }
             if (outcome?.started == true) installed++
+            completed++
+            // Keep the Live Update bar honest between apps (per-app byte
+            // progress stays in the in-app install UI, by design).
+            runCatching {
+                NotificationManagerCompat.from(context)
+                    .notify(INSTALL_NOTIFICATION_ID, buildInstallingNotification(completed, apps.size))
+            }
         }
         if (installed > 0) notifyInstalled(installed)
     }
@@ -398,16 +407,45 @@ class UpdateCheckWorker(
         }.getOrDefault(false)
     }
 
-    private fun installingForegroundInfo(count: Int): ForegroundInfo {
+    /**
+     * The auto-install foreground notification. On Android 16+ (API 36) it is
+     * a Live Update: determinate [completed]/[total] apps progress with a
+     * `done/total` chip, promoted where the platform supports it. Below 36
+     * it degrades to the same determinate progress bar.
+     */
+    private fun buildInstallingNotification(completed: Int, total: Int): android.app.Notification {
         createChannel()
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+        val safeTotal = total.coerceAtLeast(1)
+        val percent = (completed.coerceIn(0, safeTotal) * 100) / safeTotal
+        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_sys_download)
             .setContentTitle(
-                context.resources.getQuantityString(R.plurals.updates_installing, count, count)
+                context.resources.getQuantityString(R.plurals.updates_installing, total, total)
             )
+            .setCategory(NotificationCompat.CATEGORY_PROGRESS)
             .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            // Promotion requires a colorized notification with a content title.
+            .setColorized(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
-            .build()
+        if (LiveUpdateSupport.isStyleSupported()) {
+            builder.setStyle(
+                NotificationCompat.ProgressStyle()
+                    .setProgressSegments(listOf(NotificationCompat.ProgressStyle.Segment(100)))
+                    .setProgress(percent)
+            )
+            builder.setShortCriticalText("$completed/$total")
+            if (LiveUpdateSupport.canPostPromoted(context)) {
+                builder.setRequestPromotedOngoing(true)
+            }
+        } else {
+            builder.setProgress(100, percent, false)
+        }
+        return builder.build()
+    }
+
+    private fun installingForegroundInfo(count: Int): ForegroundInfo {
+        val notification = buildInstallingNotification(completed = 0, total = count)
         return ForegroundInfo(
             INSTALL_NOTIFICATION_ID,
             notification,

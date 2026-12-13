@@ -7,12 +7,12 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.net.Uri
-import android.os.Build
 import com.vayunmathur.library.log.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.getSystemService
 import androidx.core.net.toUri
+import com.vayunmathur.library.util.LiveUpdateSupport
 import com.vayunmathur.library.util.deleteNotificationChannel
 import com.vayunmathur.library.util.ensureNotificationChannel
 import com.vayunmathur.share.R
@@ -72,9 +72,6 @@ private const val FIRST_TRANSFER_NOTIF_ID = 4200
 
 /** GMS's measured accept timeout. A prompt that outlives the session is a lie. */
 private const val REQUEST_TIMEOUT_MS = 60_000L
-
-/** Android 16 Live Updates; below this a plain determinate bar says the same thing. */
-private const val PROGRESS_STYLE_SDK = 36
 
 /** Bytes per kilobyte, for notification progress text. */
 private const val BYTES_PER_KB = 1024L
@@ -343,6 +340,8 @@ class ShareReceiveNotifier(
             .setCategory(NotificationCompat.CATEGORY_PROGRESS)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
+            // Promotion requires a colorized notification with a content title.
+            .setColorized(true)
             .addAction(
                 R.drawable.ic_tile_share,
                 appContext.getString(UiR.string.cancel),
@@ -351,7 +350,7 @@ class ShareReceiveNotifier(
         val sizesKb = conn.pendingFiles.value.map {
             (it.sizeBytes / BYTES_PER_KB).coerceIn(1L, Int.MAX_VALUE.toLong()).toInt()
         }
-        if (Build.VERSION.SDK_INT >= PROGRESS_STYLE_SDK && sizesKb.isNotEmpty()) {
+        if (LiveUpdateSupport.isStyleSupported() && sizesKb.isNotEmpty()) {
             // One segment per announced file, so a multi-file transfer shows which file it is on.
             builder.setStyle(
                 NotificationCompat.ProgressStyle()
@@ -359,6 +358,10 @@ class ShareReceiveNotifier(
                     .setProgress((snap.bytes / BYTES_PER_KB).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt())
             )
             builder.setShortCriticalText("$percent%")
+            // 36.1+ only, and only when the system will actually promote.
+            if (LiveUpdateSupport.canPostPromoted(appContext)) {
+                builder.setRequestPromotedOngoing(true)
+            }
         } else {
             builder.setProgress(PROGRESS_MAX, percent, total <= 0)
         }

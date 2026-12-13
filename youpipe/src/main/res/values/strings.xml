@@ -79,6 +79,8 @@
     <string name="download_options">Download Options</string>
     <!-- Button: start download. Verb -->
     <string name="download">Download</string>
+    <!-- Live Update / notification: download in progress. Gerund -->
+    <string name="downloading">Downloading</string>
     <!-- Label: video resolution section in download dialog. Noun -->
     <string name="resolution">Resolution</string>
     <!-- Label: language selection for audio/captions. Noun -->

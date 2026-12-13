@@ -11,8 +11,12 @@ import com.vayunmathur.clock.R
 import com.vayunmathur.clock.data.Timer
 import com.vayunmathur.clock.platform.TimerReceiver
 import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.util.LiveUpdateSupport
 import kotlin.time.Clock
 import com.vayunmathur.library.ui.R as UiR
+
+private const val LIVE_UPDATE_REFRESH_MS = 60_000L
+private const val FULL_PROGRESS_PERCENT = 100
 
 fun sendTimerNotification(
     context: Context,
@@ -31,6 +35,7 @@ fun sendTimerNotification(
 
     if (!isStarting) {
         nm.cancel(notificationId)
+        cancelLiveUpdateRefresh(context, am, notificationId)
         val existingAlarm =
             PendingIntent.getBroadcast(
                 context,
@@ -149,6 +154,30 @@ fun sendTimerNotification(
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setContentIntent(contentIntent)
             .setOnlyAlertOnce(true)
+            // Promotion requires a colorized notification with a content title.
+            .setColorized(true)
+
+    if (LiveUpdateSupport.isStyleSupported()) {
+        // Live Update (API 36): elapsed fraction of the countdown. The
+        // chronometer above keeps the chip counting down between reposts;
+        // a once-a-minute refresh (scheduled below) keeps this bar honest.
+        // A paused timer keeps its style but is never promoted.
+        val totalMs = timer.totalLength.inWholeMilliseconds
+        val elapsedMs = (totalMs - remaining.inWholeMilliseconds).coerceAtLeast(0L)
+        val percent = if (totalMs > 0) {
+            (elapsedMs * FULL_PROGRESS_PERCENT / totalMs).toInt().coerceIn(0, FULL_PROGRESS_PERCENT)
+        } else {
+            0
+        }
+        builder.setStyle(
+            NotificationCompat.ProgressStyle()
+                .setProgressSegments(listOf(NotificationCompat.ProgressStyle.Segment(FULL_PROGRESS_PERCENT)))
+                .setProgress(percent)
+        )
+        if (timer.isRunning && LiveUpdateSupport.canPostPromoted(context)) {
+            builder.setRequestPromotedOngoing(true)
+        }
+    }
 
     if (timer.isRunning) {
         builder.addAction(R.drawable.ic_pause_24, context.getString(R.string.action_pause), pauseIntent)
@@ -160,9 +189,31 @@ fun sendTimerNotification(
 
     nm.notify(notificationId, builder.build())
     if (!timer.isRunning) {
+        cancelLiveUpdateRefresh(context, am, notificationId)
         am.cancel(pendingAlarm)
         pendingAlarm.cancel()
         return
+    }
+    // Keep the Live Update bar moving: repost once a minute while running.
+    // Inexact is fine (the expiry alarm above stays exact); no-op pre-36,
+    // where the chronometer alone already tells the truth.
+    if (LiveUpdateSupport.isStyleSupported() && remaining.inWholeMilliseconds > LIVE_UPDATE_REFRESH_MS) {
+        val refreshIntent = PendingIntent.getBroadcast(
+            context,
+            notificationId + 6,
+            Intent(context, com.vayunmathur.clock.platform.TimerActionReceiver::class.java).apply {
+                action = com.vayunmathur.clock.platform.TimerActionReceiver.ACTION_REFRESH
+                putExtra("timer_id", timer.id)
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        am.setAndAllowWhileIdle(
+            AlarmManager.RTC_WAKEUP,
+            System.currentTimeMillis() + LIVE_UPDATE_REFRESH_MS,
+            refreshIntent,
+        )
+    } else {
+        cancelLiveUpdateRefresh(context, am, notificationId)
     }
     try {
         if (monoTriggerMs != null) {
@@ -181,5 +232,21 @@ fun sendTimerNotification(
         } else {
             am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, endTimestamp, pendingAlarm)
         }
+    }
+}
+
+/** Cancels the once-a-minute Live Update refresh for [notificationId], if one was scheduled. */
+private fun cancelLiveUpdateRefresh(context: Context, am: AlarmManager, notificationId: Int) {
+    val refresh = PendingIntent.getBroadcast(
+        context,
+        notificationId + 6,
+        Intent(context, com.vayunmathur.clock.platform.TimerActionReceiver::class.java).apply {
+            action = com.vayunmathur.clock.platform.TimerActionReceiver.ACTION_REFRESH
+        },
+        PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
+    )
+    refresh?.let {
+        am.cancel(it)
+        it.cancel()
     }
 }

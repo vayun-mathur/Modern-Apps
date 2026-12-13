@@ -3,6 +3,7 @@ package com.vayunmathur.maps.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import com.vayunmathur.library.ui.IconForkLeft
 import com.vayunmathur.library.ui.IconForkRight
 import com.vayunmathur.library.ui.IconMenuBook
@@ -21,6 +22,24 @@ import com.vayunmathur.library.ui.IconTurnSlightLeft
 import com.vayunmathur.library.ui.IconTurnSlightRight
 import com.vayunmathur.library.ui.IconUTurn
 import com.vayunmathur.library.ui.IconUTurnRight
+import com.vayunmathur.library.ui.IconForkLeftVector
+import com.vayunmathur.library.ui.IconForkRightVector
+import com.vayunmathur.library.ui.IconMenuBookVector
+import com.vayunmathur.library.ui.IconMergeVector
+import com.vayunmathur.library.ui.IconRampLeftVector
+import com.vayunmathur.library.ui.IconRampRightVector
+import com.vayunmathur.library.ui.IconRoundaboutLeftVector
+import com.vayunmathur.library.ui.IconRoundaboutRightVector
+import com.vayunmathur.library.ui.IconScheduleVector
+import com.vayunmathur.library.ui.IconStraightVector
+import com.vayunmathur.library.ui.IconTurnLeftVector
+import com.vayunmathur.library.ui.IconTurnRightVector
+import com.vayunmathur.library.ui.IconTurnSharpLeftVector
+import com.vayunmathur.library.ui.IconTurnSharpRightVector
+import com.vayunmathur.library.ui.IconTurnSlightLeftVector
+import com.vayunmathur.library.ui.IconTurnSlightRightVector
+import com.vayunmathur.library.ui.IconUTurnLeftVector
+import com.vayunmathur.library.ui.IconUTurnRightVector
 import com.vayunmathur.maps.domain.RouteService.API.Maneuver
 
 /** Composable icon for a maneuver, or null when the maneuver has no icon. */
@@ -49,6 +68,34 @@ fun Maneuver.iconContent(): (@Composable (Modifier, Color) -> Unit)? {
         ManeuverGlyph.CLOCK -> { m, t -> IconSchedule(m, t) }
         ManeuverGlyph.BOOK -> { m, t -> IconMenuBook(m, t) }
     }
+}
+
+/**
+ * The Material vector behind this maneuver's glyph, or null when it draws
+ * none. Derived from the same [glyph] table as [iconContent], so the
+ * notification Live Update icon (rendered from this vector by
+ * `service/ManeuverNotificationIcon`) can never disagree with the banner.
+ */
+fun Maneuver.imageVector(): ImageVector? = when (glyph()) {
+    null -> null
+    ManeuverGlyph.TURN_SLIGHT_LEFT -> IconTurnSlightLeftVector
+    ManeuverGlyph.TURN_SHARP_LEFT -> IconTurnSharpLeftVector
+    ManeuverGlyph.UTURN_LEFT -> IconUTurnLeftVector
+    ManeuverGlyph.TURN_LEFT -> IconTurnLeftVector
+    ManeuverGlyph.TURN_SLIGHT_RIGHT -> IconTurnSlightRightVector
+    ManeuverGlyph.TURN_SHARP_RIGHT -> IconTurnSharpRightVector
+    ManeuverGlyph.UTURN_RIGHT -> IconUTurnRightVector
+    ManeuverGlyph.TURN_RIGHT -> IconTurnRightVector
+    ManeuverGlyph.STRAIGHT -> IconStraightVector
+    ManeuverGlyph.RAMP_LEFT -> IconRampLeftVector
+    ManeuverGlyph.RAMP_RIGHT -> IconRampRightVector
+    ManeuverGlyph.MERGE -> IconMergeVector
+    ManeuverGlyph.FORK_LEFT -> IconForkLeftVector
+    ManeuverGlyph.FORK_RIGHT -> IconForkRightVector
+    ManeuverGlyph.ROUNDABOUT_LEFT -> IconRoundaboutLeftVector
+    ManeuverGlyph.ROUNDABOUT_RIGHT -> IconRoundaboutRightVector
+    ManeuverGlyph.CLOCK -> IconScheduleVector
+    ManeuverGlyph.BOOK -> IconMenuBookVector
 }
 
 /**
