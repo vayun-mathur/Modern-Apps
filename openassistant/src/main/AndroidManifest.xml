@@ -11,6 +11,10 @@
          image. MAOS ships this app as a priv-app with that grant allowlisted;
          elsewhere the wake word honestly reports PERMISSION_DENIED. -->
     <uses-permission android:name="android.permission.MANAGE_HOTWORD_DETECTION" />
+    <!-- SoundTrigger middleware preflight also requires CAPTURE_AUDIO_HOTWORD
+         (signature|privileged|role) for the detector's delegate identity;
+         granted on MAOS via the same priv-app allowlist. -->
+    <uses-permission android:name="android.permission.CAPTURE_AUDIO_HOTWORD" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
