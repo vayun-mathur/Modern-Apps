@@ -33,8 +33,7 @@ object DeviceLanguages {
     }
 
     /** Primary subtags of [tags], in order, de-duplicated. */
-    fun primaryLanguages(tags: List<String>): Set<String> =
-        tags.mapNotNull { primaryLanguage(it) }.toSet()
+    fun primaryLanguages(tags: List<String>): Set<String> = tags.mapNotNull { primaryLanguage(it) }.toSet()
 
     /** True when [language] (any tag form) is in [allowed] primaries. */
     fun allows(

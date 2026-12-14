@@ -28,12 +28,27 @@ class DeviceLanguagesTest {
     @Test
     fun storyMatchesWhenAnyMemberLanguageIsAllowed() {
         val story =
-            StoryGrouping.group(
-                listOf(
-                    FeedArticle("https://a.example/1", "bbc", "English story headline", 1L, language = "en", serverStoryId = "s-1"),
-                    FeedArticle("https://a.example/2", "dw", "Deutsche Schlagzeile hier", 2L, language = "de", serverStoryId = "s-1"),
-                ),
-            ).single()
+            StoryGrouping
+                .group(
+                    listOf(
+                        FeedArticle(
+                            "https://a.example/1",
+                            "bbc",
+                            "English story headline",
+                            1L,
+                            language = "en",
+                            serverStoryId = "s-1",
+                        ),
+                        FeedArticle(
+                            "https://a.example/2",
+                            "dw",
+                            "Deutsche Schlagzeile hier",
+                            2L,
+                            language = "de",
+                            serverStoryId = "s-1",
+                        ),
+                    ),
+                ).single()
         assertTrue(story.matchesLanguages(setOf("de")))
         assertFalse(story.matchesLanguages(setOf("fr")))
         assertTrue(story.matchesLanguages(emptySet()))

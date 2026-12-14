@@ -1,6 +1,5 @@
 package com.vayunmathur.news.ui
 
-import android.app.UiAutomation
 import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -11,7 +10,6 @@ import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import com.vayunmathur.news.data.NewsPrefs
 import com.vayunmathur.news.data.NewsRepository
-import java.io.IOException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -43,7 +41,6 @@ import org.junit.runners.MethodSorters
 @RunWith(AndroidJUnit4::class)
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class SeededE2eTest {
-
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     private val device get() = UiDevice.getInstance(instrumentation)
     private val targetContext get() = instrumentation.targetContext
@@ -100,18 +97,22 @@ class SeededE2eTest {
     // ------------------------------------------------------------------
 
     private fun seedFeedAndBody() {
-        val repo = NewsRepository(
-            targetContext,
-            fetch = { SEEDED_ARTICLE_HTML },
-            serverFeedFetch = { SEEDED_FEED_JSON },
-            prefs = NewsPrefs(targetContext),
-        )
+        val repo =
+            NewsRepository(
+                targetContext,
+                fetch = { SEEDED_ARTICLE_HTML },
+                serverFeedFetch = { SEEDED_FEED_JSON },
+                prefs = NewsPrefs(targetContext),
+            )
         runBlocking {
             repo.refresh(emptyList())
             repo.articleBody(SEEDED_URL)
-            val merged = kotlinx.coroutines.withTimeoutOrNull(SEED_TIMEOUT_MS) {
-                repo.articles.first { articles -> articles.any { it.url == SEEDED_URL && it.title == SEEDED_HEADLINE } }
-            }
+            val merged =
+                kotlinx.coroutines.withTimeoutOrNull(SEED_TIMEOUT_MS) {
+                    repo.articles.first { articles ->
+                        articles.any { it.url == SEEDED_URL && it.title == SEEDED_HEADLINE }
+                    }
+                }
             assertTrue("seeded article was not merged into Room", merged != null)
         }
     }
@@ -123,11 +124,12 @@ class SeededE2eTest {
     private fun grantAll() {
         val uiAutomation = instrumentation.uiAutomation
         val pm = targetContext.packageManager
-        val info = try {
-            pm.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
+        val info =
+            try {
+                pm.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+            } catch (e: PackageManager.NameNotFoundException) {
+                throw AssertionError("package $packageName not installed", e)
+            }
         for (permission in info.requestedPermissions.orEmpty()) {
             try {
                 uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
@@ -201,9 +203,10 @@ class SeededE2eTest {
                 "above the minimum usable length for the reader.</p>" +
                 "</article></body></html>"
 
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-        )
+        private val SPECIAL_ACCESS_COMMANDS =
+            arrayOf(
+                "appops set %s SCHEDULE_EXACT_ALARM allow",
+                "appops set %s USE_FULL_SCREEN_INTENT allow",
+            )
     }
 }
