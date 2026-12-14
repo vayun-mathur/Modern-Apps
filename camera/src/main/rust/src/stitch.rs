@@ -12,6 +12,7 @@ use crate::exposure::compensate;
 use crate::features::{detect_and_describe, Features};
 use crate::imgbuf::{to_gray, Rgba};
 use crate::matching::{biggest_component, match_all, MatchInfo};
+use crate::orient::align_sphere_orientation;
 use crate::seam::seam_masks;
 use crate::sphere::{focal_prior_reg, sphere_canvas};
 use crate::sphere::{warp_one, warped_bounds, WarpedTile};
@@ -170,7 +171,13 @@ pub fn estimate_pano(
         focal_prior_reg(focal_over_width, full_w, reg_scale),
     );
     bundle_adjust(&mut cams, &matches);
-    wave_correct_horizontal(&mut cams);
+    // A sphere's up comes from the sensor pitches, not wave correction
+    // (whose up axis degenerates on clustered/partial sweeps); a flat
+    // panorama keeps wave correction. Fall back to it if the pitches
+    // somehow cannot define north.
+    if !sphere || !align_sphere_orientation(&mut cams, &kept, pitch) {
+        wave_correct_horizontal(&mut cams);
+    }
 
     // Rescale intrinsics from registration to full resolution.
     for c in cams.iter_mut() {
@@ -333,7 +340,13 @@ pub fn stitch_panorama(
         focal_prior_reg(focal_over_width, full_w, reg_scale),
     );
     bundle_adjust(&mut cams, &matches);
-    wave_correct_horizontal(&mut cams);
+    // A sphere's up comes from the sensor pitches, not wave correction
+    // (whose up axis degenerates on clustered/partial sweeps); a flat
+    // panorama keeps wave correction. Fall back to it if the pitches
+    // somehow cannot define north.
+    if !sphere || !align_sphere_orientation(&mut cams, &kept, pitch) {
+        wave_correct_horizontal(&mut cams);
+    }
 
     // Rescale intrinsics from registration to full resolution.
     for c in cams.iter_mut() {

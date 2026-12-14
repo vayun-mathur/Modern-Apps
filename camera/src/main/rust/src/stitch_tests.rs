@@ -154,6 +154,118 @@ fn focal_prior_reg_scales_and_rejects_unknown() {
     assert_eq!(focal_prior_reg(f32::NAN, 1000, 0.5), None);
 }
 
+fn mdiff(a: &Matrix3<f64>, b: &Matrix3<f64>) -> f64 {
+    let mut s = 0.0f64;
+    for r in 0..3 {
+        for c in 0..3 {
+            let d = a[(r, c)] - b[(r, c)];
+            s += d * d;
+        }
+    }
+    s.sqrt()
+}
+
+/// One synthetic no-roll camera at yaw/pitch (degrees) in sphere
+/// coordinates (x right, y south, z forward; north is -y). Returns the
+/// rotation whose columns are the camera's right/down/forward axes.
+fn synthetic_cam(yaw_deg: f64, pitch_deg: f64) -> CameraParams {
+    let a = yaw_deg.to_radians();
+    let p = pitch_deg.to_radians();
+    let fwd = crate::linalg::Vector3::new(a.sin() * p.cos(), -p.sin(), a.cos() * p.cos());
+    let right = crate::linalg::Vector3::new(a.cos(), 0.0, -a.sin());
+    let down = fwd.cross(&right);
+    let r = Matrix3::new(
+        right.x, down.x, fwd.x, //
+        right.y, down.y, fwd.y, //
+        right.z, down.z, fwd.z,
+    );
+    CameraParams { focal: 800.0, aspect: 1.0, ppx: 320.0, ppy: 240.0, r }
+}
+
+#[test]
+fn align_sphere_orientation_recovers_world_up_from_sensor_pitch() {
+    // A realistic sweep grid plus pole shots, spun into an arbitrary
+    // global frame (what image-only estimation hands back).
+    let grid: Vec<(f64, f64)> = vec![
+        (0.0, 0.0),
+        (30.0, 0.0),
+        (90.0, 0.0),
+        (15.0, 40.0),
+        (75.0, 40.0),
+        (45.0, -40.0),
+        (0.0, 90.0),
+        (0.0, -90.0),
+    ];
+    let global = crate::camera::rodrigues_to_mat(crate::linalg::Vector3::new(0.7, -0.4, 0.9));
+    let mut cams: Vec<CameraParams> = grid
+        .iter()
+        .map(|&(y, p)| {
+            let mut c = synthetic_cam(y, p);
+            c.r = global * c.r;
+            c
+        })
+        .collect();
+    let kept: Vec<usize> = (0..grid.len()).collect();
+    let pitches: Vec<f32> = grid.iter().map(|&(_, p)| p as f32).collect();
+
+    assert!(align_sphere_orientation(&mut cams, &kept, &pitches));
+
+    // The first (equator-start) camera is back at identity: its forward
+    // is the longitude origin and its image-up is world north.
+    let first = cams[0].r;
+    assert!(mdiff(&first, &Matrix3::identity()) < 1e-6, "first cam not identity: {first:?}");
+    // The zenith camera now looks straight at the north pole (0, -1, 0).
+    let pole_fwd = cams[6].r.column(2).into_owned();
+    assert!(
+        (pole_fwd.x).abs() < 1e-6 && (pole_fwd.y + 1.0).abs() < 1e-6 && (pole_fwd.z).abs() < 1e-6,
+        "pole forward {pole_fwd:?}"
+    );
+    // Every camera's pitch-corrected image-up is north (0, -1, 0): the
+    // sphere's latitude axis is the vertical, not the forward direction.
+    for (cam, &(_, p)) in cams.iter().zip(grid.iter()) {
+        let right = cam.r.column(0).into_owned();
+        let image_up = -cam.r.column(1).into_owned();
+        let back = crate::camera::rodrigues_to_mat(right * (-p.to_radians()));
+        let north = back * image_up;
+        assert!(
+            north.x.abs() < 1e-6 && (north.y + 1.0).abs() < 1e-6 && north.z.abs() < 1e-6,
+            "de-pitched up not north at pitch {p}: {north:?}"
+        );
+    }
+}
+
+#[test]
+fn align_sphere_orientation_levels_a_partial_cluster() {
+    // A few clustered frames (an aborted sweep): wave correction's up
+    // axis is degenerate here, but sensor pitch still levels the result.
+    let grid: Vec<(f64, f64)> = vec![(0.0, 0.0), (25.0, 5.0), (50.0, -5.0)];
+    let global = crate::camera::rodrigues_to_mat(crate::linalg::Vector3::new(-1.1, 0.3, 2.2));
+    let mut cams: Vec<CameraParams> = grid
+        .iter()
+        .map(|&(y, p)| {
+            let mut c = synthetic_cam(y, p);
+            c.r = global * c.r;
+            c
+        })
+        .collect();
+    let kept: Vec<usize> = (0..grid.len()).collect();
+    let pitches: Vec<f32> = grid.iter().map(|&(_, p)| p as f32).collect();
+    assert!(align_sphere_orientation(&mut cams, &kept, &pitches));
+    assert!(mdiff(&cams[0].r, &Matrix3::identity()) < 1e-6, "cluster not levelled");
+}
+
+#[test]
+fn align_sphere_orientation_rejects_missing_pitches() {
+    let mut cams = vec![synthetic_cam(0.0, 0.0), synthetic_cam(30.0, 0.0)];
+    let kept = vec![0usize, 1];
+    let before: Vec<Matrix3<f64>> = cams.iter().map(|c| c.r).collect();
+    assert!(!align_sphere_orientation(&mut cams, &kept, &[0.0]));
+    assert!(!align_sphere_orientation(&mut cams, &kept, &[0.0, f32::NAN]));
+    for (cam, r) in cams.iter().zip(before.iter()) {
+        assert!(mdiff(&cam.r, r) < 1e-12, "rejection must not move cameras");
+    }
+}
+
 #[test]
 fn estimate_sphere_uses_full_equirect_canvas() {
     let a = std::fs::read("testdata/q11.jpg").expect("read sample a");

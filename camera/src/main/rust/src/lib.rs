@@ -19,6 +19,7 @@ mod exposure;
 mod luma;
 mod matching;
 mod night;
+mod orient;
 #[allow(dead_code)]
 mod raw_jni;
 mod raw_night;
