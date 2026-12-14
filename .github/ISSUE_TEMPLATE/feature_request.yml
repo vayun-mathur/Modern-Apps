@@ -1,7 +1,7 @@
 name: ✨ Feature Request
 description: Suggest a new idea for a specific app.
 title: "[feat]: "
-labels: ["enhancement"]
+type: Feature
 body:
   - type: dropdown
     id: app_name

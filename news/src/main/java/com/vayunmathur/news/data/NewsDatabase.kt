@@ -3,6 +3,7 @@ package com.vayunmathur.news.data
 import androidx.room3.Dao
 import androidx.room3.Database
 import androidx.room3.Entity
+import androidx.room3.Index
 import androidx.room3.PrimaryKey
 import androidx.room3.Query
 import androidx.room3.RoomDatabase
@@ -15,7 +16,12 @@ import kotlinx.coroutines.flow.Flow
 const val DB_NAME = "news-db"
 
 /** Cached feed stub. [bookmarked] rows survive feed pruning. */
-@Entity
+@Entity(
+    indices = [
+        Index(value = ["publishedAtMillis"]),
+        Index(value = ["bookmarked", "publishedAtMillis"]),
+    ],
+)
 data class CachedArticle(
     @PrimaryKey val url: String,
     val sourceId: String,
@@ -67,6 +73,10 @@ interface NewsDao {
 
     @Query("SELECT * FROM CachedArticle WHERE url = :url")
     suspend fun article(url: String): CachedArticle?
+
+    /** O(1) check for whether any cached article exists (avoids skipping fetch on an empty DB). */
+    @Query("SELECT EXISTS(SELECT 1 FROM CachedArticle LIMIT 1)")
+    suspend fun hasAnyArticle(): Boolean
 
     /** One-shot snapshot of the whole cache (publish compares against it to skip no-op writes). */
     @Query("SELECT * FROM CachedArticle")
@@ -120,7 +130,7 @@ interface NewsDao {
 }
 
 /** Encrypted Room database holding the news feed stub and extracted body cache. */
-@Database(entities = [CachedArticle::class, CachedBody::class], version = 5, exportSchema = true)
+@Database(entities = [CachedArticle::class, CachedBody::class], version = 6, exportSchema = true)
 abstract class NewsDatabase : RoomDatabase() {
     abstract fun newsDao(): NewsDao
 
@@ -145,6 +155,17 @@ abstract class NewsDatabase : RoomDatabase() {
                 // v5: per-article feed language (catalog defaults lie).
                 Migration(4, 5) {
                     it.execSQL("ALTER TABLE `CachedArticle` ADD COLUMN `language` TEXT")
+                },
+                // v6: secondary indices for feed and bookmark ordering by publishedAtMillis.
+                Migration(5, 6) {
+                    it.execSQL(
+                        "CREATE INDEX IF NOT EXISTS `index_CachedArticle_publishedAtMillis` " +
+                            "ON `CachedArticle` (`publishedAtMillis`)",
+                    )
+                    it.execSQL(
+                        "CREATE INDEX IF NOT EXISTS `index_CachedArticle_bookmarked_publishedAtMillis` " +
+                            "ON `CachedArticle` (`bookmarked`, `publishedAtMillis`)",
+                    )
                 },
             )
     }

@@ -285,7 +285,7 @@ class NewsViewModel(
             try {
                 val failed =
                     try {
-                        repository.refresh(SourceCatalog.sources)
+                        repository.refresh { SourceCatalog.sources }
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: IOException) {

@@ -21,13 +21,22 @@ server's background refresh on every cycle; there is no news endpoint
 on the origin — see `domain/ServerFeedParser` for the contract +
 assumptions). When the static copy is missing, failing, or older
 than 1 hour, refresh falls back to the on-device crawl below; the
-result is merged into Room. A refresh whose downloaded `generated_at`
-matches the last-merged stamp persisted by `NewsPrefs` skips parsing
-and the Room re-publish entirely — the cached feed already shows
-exactly those articles — and a batch identical to the cache writes
-nothing. Catalog lookups (`SourceCatalog.byId`/`byName`) are indexed
-maps built once at first use, not scans over the whole catalog, and
-story grouping over the Room cache runs off the main thread. Every source is always in the
+result is merged into Room. Binary refreshes send conditional-GET
+headers (`If-None-Match` / `If-Modified-Since`) persisted in `NewsPrefs`
+so an unchanged `news.bin` answers `304 Not Modified` with zero body
+transfer (cached validators are ignored and cleared whenever Room is
+empty). A `200` response whose `generated_at` matches the last-merged
+stamp also skips parsing and the Room re-publish — the cached feed
+already shows exactly those articles — and a batch identical to the
+cache writes nothing. `CachedArticle` (Room v6) carries secondary
+indices on `(publishedAtMillis)` and `(bookmarked, publishedAtMillis)`
+so cold-start feed and saved queries avoid full-table scans and temp
+sorts. Catalog lookups (`SourceCatalog.byId`/`byName`) are indexed
+maps built once at first use, not scans over the whole catalog,
+`NewsViewModel.refresh` defers `SourceCatalog.sources` evaluation until
+the fallback crawl runs so startup does not decompress the catalog on
+the main thread, and story grouping over the Room cache runs off the
+main thread. Every source is always in the
 corpus (no per-source toggle); category + search are the filters, plus
 the device-language filter (`domain/DeviceLanguages`, applied in
 `NewsViewModel` to feed and search stories): a story shows only when
@@ -147,8 +156,10 @@ with `TrustBundle.SYSTEM` — publisher hosts are arbitrary, so no reduced
 bundle can cover them; SYSTEM also covers static.maproj.org, whereas
 FIRST_PARTY would break publisher fetches; `fetchText` rejects non-HTTP(S)
 URLs and control characters; the server feed goes through
-`Networking.fetchServerFeedText` → `StaticMirror.getStatic`, R2 only,
-no origin fallback) → `domain/` parsers and extractor (pure, no Android
+`Networking.fetchServerFeedBytesConditional` → `StaticMirror.getStaticIfChanged`
+(`news.bin`, `304 Not Modified` when unchanged) with fallback to
+`Networking.fetchServerFeedText` → `StaticMirror.getStatic` (`news.json`,
+R2 only, no origin fallback)) → `domain/` parsers and extractor (pure, no Android
 imports). Startup holds `Route.Loading` (`ui/NewsLoadingScreen.kt`, keeping
 the search bar, Saved/Settings actions, and category filter chips visible
 inside `AppScaffold(isRefreshing = true, refreshEnabled = false)` with a
@@ -173,9 +184,11 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ## Gotchas
 - Backup: the Room DB is a re-derivable feed/body cache and is excluded
   from platform backup (`data_extraction_rules.xml` allowlists only
-  `datastore/news.preferences_pb`); the server-feed stamp lives in the
-  separate non-backed-up `news_feed_cache` DataStore so a restored stamp
-  cannot suppress the first merge into an empty DB.
+  `datastore/news.preferences_pb`); the server-feed stamp and HTTP
+  conditional-GET validators (`ETag`, `Last-Modified`) live in the
+  separate non-backed-up `news_feed_cache` DataStore (and are ignored
+  and cleared whenever Room is empty) so stale validators cannot
+  suppress the first merge into an empty DB.
 - Selection is navigation: the article URL lives in `Route.Reader`, never
   in ViewModel state that swaps list→detail.
 - A failing source never fails a refresh; the cached feed stays visible.
