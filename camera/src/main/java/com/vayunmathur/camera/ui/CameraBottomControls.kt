@@ -116,7 +116,7 @@ internal fun CameraBottomControls(
                 onFlipCamera = { viewModel.flipCamera() },
                 onGallery = onGallery,
                 iconRotation = animatedRotation,
-                flipEnabled = !state.isSloMo,
+                flipEnabled = !state.isBackCameraOnly,
                 pauseSupported = !state.camera2Recording && !state.isSloMo,
                 galleryEnabled = !secureMode,
             )

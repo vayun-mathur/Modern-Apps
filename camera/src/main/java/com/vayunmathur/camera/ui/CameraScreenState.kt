@@ -9,6 +9,7 @@ import com.vayunmathur.camera.platform.AspectRatioOption
 import com.vayunmathur.camera.platform.camera2.AudioInputDeviceSelection
 import com.vayunmathur.camera.platform.CameraMode
 import com.vayunmathur.camera.platform.CameraViewModel
+import com.vayunmathur.camera.platform.isBackCameraOnly
 import com.vayunmathur.camera.platform.FlashMode
 import com.vayunmathur.camera.platform.TimerDuration
 import com.vayunmathur.camera.platform.VideoCodec
@@ -103,6 +104,7 @@ import com.vayunmathur.camera.platform.VideoCodec
 
     val isPhotoType get() = cameraMode in listOf(CameraMode.PHOTO, CameraMode.PORTRAIT, CameraMode.PANORAMA, CameraMode.PHOTOSPHERE)
     val isSloMo get() = cameraMode == CameraMode.SLOW_MO
+    val isBackCameraOnly get() = cameraMode.isBackCameraOnly()
     val isVideoType get() = cameraMode == CameraMode.VIDEO || cameraMode == CameraMode.TIMELAPSE || cameraMode == CameraMode.CINEMATIC
     val isPanoType get() = cameraMode == CameraMode.PANORAMA || cameraMode == CameraMode.PHOTOSPHERE
     val isPortrait get() = cameraMode == CameraMode.PORTRAIT

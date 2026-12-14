@@ -110,6 +110,15 @@ class CameraScreenStateTest {
         assertFalse(state(CameraMode.VIDEO).isPhotoType)
     }
 
+    @Test fun backCameraOnlyModes() {
+        assertTrue(state(CameraMode.PANORAMA).isBackCameraOnly)
+        assertTrue(state(CameraMode.PHOTOSPHERE).isBackCameraOnly)
+        assertTrue(state(CameraMode.SLOW_MO).isBackCameraOnly)
+        assertFalse(state(CameraMode.PHOTO).isBackCameraOnly)
+        assertFalse(state(CameraMode.PORTRAIT).isBackCameraOnly)
+        assertFalse(state(CameraMode.VIDEO).isBackCameraOnly)
+    }
+
     @Test fun sessionKindMapping() {
         assertEquals(SessionKind.PHOTO, state(CameraMode.PHOTO).sessionKind)
         assertEquals(SessionKind.PORTRAIT, state(CameraMode.PORTRAIT).sessionKind)

@@ -26,23 +26,14 @@ fun CameraViewModel.switchCameraMode(newMode: CameraMode) {
         cancelPanoramaSweep()
         resetNightModeDetection()
     }
-    // Slo-Mo is back-camera only; enforce it when entering Slo-Mo. The
-    // selected lens must move too, not just the facing flag: Camera2
-    // preview holders key on the selected lens's facing, and a stale
-    // front lens there builds a front high-speed session that can
-    // never configure (the CameraX setup masked this by re-seeking
-    // the back lens at bind time).
-    if (newMode == CameraMode.SLOW_MO) {
-        if (lensFacingMutable.value != android.hardware.camera2.CameraMetadata.LENS_FACING_BACK) {
-            lensFacingMutable.value = android.hardware.camera2.CameraMetadata.LENS_FACING_BACK
-            selectedLensMutable.value =
-                com.vayunmathur.camera.domain.LensSelectionLogic.filterByFacing(
-                    availableLensesMutable.value,
-                    com.vayunmathur.camera.domain.LensFacing.BACK,
-                ).minByOrNull { it.fallbackPriority }
-            selectedLensMutable.value?.let { persistStartupLens(it) }
-            resetNightModeDetection()
-        }
+    // Back-camera-only modes (PANORAMA/PHOTOSPHERE/SLOW_MO); enforce the
+    // back lens when entering one. The selected lens must move too, not
+    // just the facing flag: Camera2 preview holders key on the selected
+    // lens's facing, and a stale front lens there builds a front session
+    // that can never configure (the CameraX setup masked this by
+    // re-seeking the back lens at bind time).
+    if (newMode.isBackCameraOnly()) {
+        forceBackLens()
     }
     cameraModeMutable.value = newMode
     // Zoom lock (PANORAMA/PHOTOSPHERE): apply 1x to the still-live
@@ -68,9 +59,26 @@ fun CameraViewModel.switchCameraMode(newMode: CameraMode) {
     }
 }
 
+/**
+ * Forces the back lens (facing flag + selected lens + startup persist +
+ * night-detection reset) when the current lens is front-facing; no-op on
+ * the back lens. Used when entering a back-camera-only mode.
+ */
+internal fun CameraViewModel.forceBackLens() {
+    if (lensFacingMutable.value == android.hardware.camera2.CameraMetadata.LENS_FACING_BACK) return
+    lensFacingMutable.value = android.hardware.camera2.CameraMetadata.LENS_FACING_BACK
+    selectedLensMutable.value =
+        com.vayunmathur.camera.domain.LensSelectionLogic.filterByFacing(
+            availableLensesMutable.value,
+            com.vayunmathur.camera.domain.LensFacing.BACK,
+        ).minByOrNull { it.fallbackPriority }
+    selectedLensMutable.value?.let { persistStartupLens(it) }
+    resetNightModeDetection()
+}
+
 fun CameraViewModel.flipCamera() {
-    // Disallow flipping while in Slo-Mo — it's back-camera only, true HFR.
-    if (cameraModeMutable.value == CameraMode.SLOW_MO) return
+    // Disallow flipping in back-camera-only modes (PANORAMA/PHOTOSPHERE/SLOW_MO).
+    if (cameraModeMutable.value.isBackCameraOnly()) return
     // A flip rebinds the session and teardown would stop an active recording
     // (the shutter row already hides flip while recording; this is the backstop).
     if (isRecordingMutable.value || camera2RecordingMutable.value) return

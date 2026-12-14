@@ -124,6 +124,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/camera/platform/CameraViewModel.kt
 - com/vayunmathur/camera/platform/CameraViewModelActions.kt
 - com/vayunmathur/camera/platform/CameraViewModelTypes.kt
+- com/vayunmathur/camera/platform/BackCameraPolicy.kt — back-camera-only modes (PANORAMA/PHOTOSPHERE/SLOW_MO): entering one forces the back lens and the flip button is hidden inside one
 - com/vayunmathur/camera/platform/CameraStartup.kt
 - com/vayunmathur/camera/platform/CameraSessions.kt
 - com/vayunmathur/camera/platform/CaptureOrientation.kt — pushes the physical display rotation to live sessions

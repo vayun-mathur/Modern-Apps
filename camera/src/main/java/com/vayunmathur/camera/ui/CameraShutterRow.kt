@@ -199,7 +199,7 @@ internal fun ShutterRow(
             }
 
             // Right slot: video snapshot while recording (if supported), otherwise flip camera.
-            // No flip in Slo-Mo — back camera only.
+            // No flip in back-camera-only modes (PANORAMA/PHOTOSPHERE/SLOW_MO).
             if (isRecording) {
                 if (videoSnapshotSupported) {
                     Box(
