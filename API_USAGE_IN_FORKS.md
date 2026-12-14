@@ -163,6 +163,18 @@ above: these connections must come directly from the client app on the
 user's device (never via a fork's server), and breaking the end-to-end
 encryption is strictly prohibited.
 
+**Maximum FindFamily update rate: one location update every 10 seconds.**
+A FindFamily fork must not send location updates to the relay more often
+than once per **10 seconds per recipient**. Fixes that arrive inside that
+window (for example network, GPS and passive fixes landing at nearly the
+same moment) must be coalesced on the client: do not send each one, and do
+not queue them up to send in a burst later — the next update at or after
+the window carries the newest position. This is a hard maximum rate, not
+an average: no bursting, catch-up floods, or per-provider exemptions.
+Other traffic on the socket (key lookups, UWB session setup, tracker
+frames) is not a location update and is not counted against this rate,
+but must still not be used to smuggle location updates past it.
+
 Why Office and Voxels keep four HTTP endpoints: their WebSocket protocols
 carry only live fan-out (`sub` / `append` / `presence`). There are no
 register, key-lookup, or pull/catch-up messages on those sockets today, so
@@ -386,6 +398,9 @@ Before shipping a fork, verify:
       atomically with indexes/manifests copied last.
 - [ ] FindFamily forks use only `wss://api.maproj.org/api/ws`; Office and
       Voxels forks use only their WebSocket plus their four HTTP endpoints.
+- [ ] FindFamily forks send location updates at most once per 10 seconds
+      per recipient, coalescing faster-arriving fixes client-side with
+      no bursts or catch-up floods.
 - [ ] Relay traffic stays end-to-end encrypted; only ciphertext and
       public keys ever reach the relay.
 - [ ] Every allowed connection (app relay clients and the mirror job)
