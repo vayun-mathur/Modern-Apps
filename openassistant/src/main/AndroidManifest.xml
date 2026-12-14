@@ -162,6 +162,7 @@
         <service
             android:name=".service.OpenAssistantHotwordDetectionService"
             android:permission="android.permission.BIND_HOTWORD_DETECTION_SERVICE"
+            android:isolatedProcess="true"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.service.voice.HotwordDetectionService" />
