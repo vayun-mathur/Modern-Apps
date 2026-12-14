@@ -29,6 +29,26 @@ class ArticleExtractorTest {
         """.trimIndent()
 
     @Test
+    fun malformedAttributeQuoteDoesNotEatTheDocument() {
+        // Live failure (KyivPost): class="nav-link   target="_self"
+        // flips quote parity and used to swallow the whole article.
+        val body =
+            (1..6).joinToString("") {
+                "<p>Paragraph $it of the article that must survive the broken nav markup above it.</p>"
+            }
+        val broken =
+            """
+            <html><head><title>T</title></head><body>
+            <nav><a href="https://example.com/a" class="nav-link   target="_self">Classifieds</a>
+            <a href="https://example.com/b" class="nav-link">Spotlight</a></nav>
+            <article>$body</article>
+            </body></html>
+            """.trimIndent()
+        val article = ArticleExtractor.extract(broken, "https://example.com/story")
+        assertEquals(6, article.blocks.filterIsInstance<ArticleBlock.Paragraph>().size)
+    }
+
+    @Test
     fun extractsTitleBylineAndParagraphsInOrder() {
         val article = ArticleExtractor.extract(html, "https://example.com/story")
         assertEquals("Big Story", article.title)

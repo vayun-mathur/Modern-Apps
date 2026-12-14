@@ -212,13 +212,28 @@ object HtmlDom {
         lt: Int,
     ): Int {
         var quote: Char? = null
+        var quoteStart = -1
         var j = lt + 1
         while (j < html.length) {
             val c = html[j]
             if (quote != null) {
-                if (c == quote) quote = null
+                if (c == quote) {
+                    quote = null
+                } else if (c == '<') {
+                    // Malformed markup: an attribute quote that never
+                    // closes (a live KyivPost nav attribute does this)
+                    // flips quote parity, so every following tag gets
+                    // swallowed as attribute text. An unescaped angle
+                    // bracket cannot legitimately appear inside an
+                    // attribute value, so end the tag just before it
+                    // and resync on the new tag.
+                    return j - 1
+                } else if (j - quoteStart > MAX_QUOTE_SCAN) {
+                    quote = null
+                }
             } else if (c == '"' || c == '\'') {
                 quote = c
+                quoteStart = j
             } else if (c == '>') {
                 return j
             }
@@ -226,6 +241,9 @@ object HtmlDom {
         }
         return -1
     }
+
+    /** Chars an attribute quote may span before it is treated as malformed. */
+    private const val MAX_QUOTE_SCAN = 4096
 
     private val ATTR_REGEX = Regex("""([a-zA-Z_:][-\w:.]*)\s*(?:=\s*("[^"]*"|'[^']*'|[^\s"'/>]+))?""")
 
