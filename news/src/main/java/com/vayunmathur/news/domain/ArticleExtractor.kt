@@ -368,17 +368,54 @@ object ArticleExtractor {
                 }
             }
         }
-        return out
-            .toString()
-            .split(Regex("\\n\\s*\\n|\\n"))
-            .map { it.trim() }
-            .filter { it.length >= 40 }
+        val raw =
+            out
+                .toString()
+                .split(Regex("\\n\\s*\\n|\\n"))
+                .map { it.trim() }
+                .filter { it.length >= 40 }
+        // Some publishers ship the whole body as one newline-less
+        // block; split those on sentence boundaries into readable
+        // paragraphs instead of one wall of text.
+        return raw.flatMap { paragraph ->
+            if (paragraph.length <= 600) {
+                listOf(paragraph)
+            } else {
+                val sentences = paragraph.split(Regex("(?<=[.!?])\\s+"))
+                val grouped = mutableListOf<String>()
+                val current = StringBuilder()
+                for (sentence in sentences) {
+                    if (current.length >= 240) {
+                        grouped += current.toString().trim()
+                        current.clear()
+                    }
+                    if (current.isNotEmpty()) current.append(' ')
+                    current.append(sentence)
+                }
+                if (current.isNotBlank()) grouped += current.toString().trim()
+                grouped.filter { it.length >= 40 }
+            }
+        }
     }
 
     private fun isChrome(element: HtmlElement): Boolean {
         if (element.tag in chromeTags) return true
         val hint = ((element.attr("class") ?: "") + " " + (element.attr("id") ?: "")).lowercase()
-        if (hint.isNotBlank() && chromeHints.any { hint.contains(it) }) return true
+        if (hint.isNotBlank() && chromeHints.any { hint.contains(it) }) {
+            // Metered/layout wrappers name themselves paywall,
+            // sidebar or taboola while carrying the article itself
+            // (Spectator wraps the whole body in an
+            // "article-inline-paywall" div; NYPost puts the article
+            // in a "layout--sidebar" div). A hint must not prune a
+            // subtree that is mostly prose: trust it only when the
+            // text is short or link-dominated, like a real widget.
+            val text = element.textContent()
+            if (text.length > 600) {
+                val linkLen = element.findAll("a").sumOf { it.textContent().length }
+                if (linkLen.toDouble() / text.length < 0.5) return false
+            }
+            return true
+        }
         // A block that is mostly links is navigation, not prose.
         val textLen = element.textContent().length
         if (textLen > 0 && (element.tag == "ul" || element.tag == "div")) {

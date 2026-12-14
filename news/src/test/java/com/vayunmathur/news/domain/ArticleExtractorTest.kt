@@ -69,6 +69,54 @@ class ArticleExtractorTest {
     }
 
     @Test
+    fun proseHeavyPaywallNamedWrapperIsNotChrome() {
+        // Live failure (Spectator): the whole article body sits in a
+        // paywall-named container; the hint must not prune prose.
+        val body =
+            (1..8).joinToString("") {
+                "<p>Paragraph $it of the real article body, carrying enough genuine prose for readers to read.</p>"
+            }
+        val wrapped =
+            """
+            <html><head><title>T</title></head><body>
+            <div class="article-body"><div class="aus_article-inline-paywall">$body</div></div>
+            </body></html>
+            """.trimIndent()
+        val article = ArticleExtractor.extract(wrapped, "https://example.com/story")
+        assertEquals(8, article.blocks.filterIsInstance<ArticleBlock.Paragraph>().size)
+    }
+
+    @Test
+    fun proseHeavySidebarLayoutIsNotChrome() {
+        // Live failure (NYPost): the article lives in a layout--sidebar div.
+        val body =
+            (1..8).joinToString("") {
+                "<p>Paragraph $it of the sports report, carrying enough genuine prose for readers to read.</p>"
+            }
+        val wrapped =
+            """
+            <html><head><title>T</title></head><body>
+            <article><div class="layout layout--sidebar">$body</div></article>
+            </body></html>
+            """.trimIndent()
+        val article = ArticleExtractor.extract(wrapped, "https://example.com/story")
+        assertEquals(8, article.blocks.filterIsInstance<ArticleBlock.Paragraph>().size)
+    }
+
+    @Test
+    fun linkHeavyPaywallWidgetStillPruned() {
+        val links = (1..30).joinToString("") { "<p><a href=\"https://example.com/$it\">Subscribe offer link number $it for more</a></p>" }
+        val wrapped =
+            """
+            <html><head><title>T</title></head><body>
+            <div class="paywall-widget">$links</div>
+            </body></html>
+            """.trimIndent()
+        val article = ArticleExtractor.extract(wrapped, "https://example.com/story")
+        assertEquals(0, article.blocks.filterIsInstance<ArticleBlock.Paragraph>().size)
+    }
+
+    @Test
     fun extractsJsonLdArticleBodyWhenNoParagraphs() {
         val jsonLd =
             """

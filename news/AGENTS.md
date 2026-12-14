@@ -141,7 +141,12 @@ source names, sitemap keywords, downloaded bodies (`domain/NewsSearch`).
   Extraction drops paywall/meter boilerplate paragraphs ("last free
   story", subscription-required walls), falls back to all document
   paragraphs and then to a JSON-LD `articleBody` when the winning
-  container is paragraph-poor, and `data/NewsRepository.articleBody`
+  container is paragraph-poor (newline-less JSON-LD bodies are split
+  on sentence boundaries). Chrome class/id hints (paywall, sidebar,
+  taboola, …) never prune a subtree carrying substantial non-link
+  prose — metered/layout wrappers name themselves that while holding
+  the article (measured live: Spectator, NYPost, PerthNow all
+  extracted 0 chars before this rule). And `data/NewsRepository.articleBody`
   retries AMP/`?output=1` variants for short extractions and never
   caches or returns an empty body (it throws, so the reader shows its
   error/retry state instead of a blank page)
