@@ -51,15 +51,35 @@ class SphereWaypointsTest {
             SphereWaypoints.DEFAULT_V_FOV_DEG,
         )
         // Equator 12 (30 deg steps) + two rows of 10 at ~40 deg + two cap
-        // rows of 7 at 57 deg whose edges reach the poles.
-        assertEquals(46, wps.size)
+        // rows of 7 at 57 deg whose edges reach the poles, plus the zenith
+        // and nadir shots.
+        assertEquals(48, wps.size)
         assertEquals(12, wps.count { it.pitchDeg == 0f })
         assertEquals(
-            listOf(-57, -40, 0, 40, 57),
+            listOf(-90, -57, -40, 0, 40, 57, 90),
             wps.map { Math.round(it.pitchDeg) }.distinct().sorted(),
         )
         // First waypoint is the equator start; the guide order starts there.
         assertEquals(SphereWaypoint(0f, 0f), wps.first())
+        // Pole shots come last, one straight up and one straight down.
+        assertEquals(SphereWaypoint(0f, 90f), wps[wps.size - 2])
+        assertEquals(SphereWaypoint(0f, -90f), wps.last())
+    }
+
+    @Test fun everyLayoutEndsWithZenithAndNadirShots() {
+        for ((h, v) in listOf(50f to 66f, 85f to 95f, 26f to 36f)) {
+            val wps = SphereWaypoints.generate(h, v)
+            assertEquals(1, wps.count { it.pitchDeg == 90f }, "zenith missing for $h/$v")
+            assertEquals(1, wps.count { it.pitchDeg == -90f }, "nadir missing for $h/$v")
+            // A pole frame covers the cap out to half its smaller FOV, so it
+            // must overlap the cap row: pole pitch minus that reach stays
+            // below the cap row's own coverage of the pole.
+            val capPitch = wps.filter { it.pitchDeg != 90f }.maxOf { it.pitchDeg }
+            assertTrue(
+                90f - minOf(h, v) / 2f < capPitch + v / 2f,
+                "pole frame does not overlap cap row at $capPitch for $h/$v",
+            )
+        }
     }
 
     @Test fun narrowerLensGetsMoreWaypoints() {

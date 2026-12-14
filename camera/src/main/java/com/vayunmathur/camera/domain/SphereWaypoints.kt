@@ -18,7 +18,10 @@ data class SphereWaypoint(val yawDeg: Float, val pitchDeg: Float)
  * poles left the sphere's caps uncovered. Here every step is
  * `FOV * (1 - overlap)` — the standard 30–50% stitch overlap band — with the
  * per-row yaw step widened by `1 / cos(pitch)` (rings shrink toward the
- * poles) and rows added until the frame edge reaches the pole.
+ * poles), rows added until the frame edge reaches the pole, and explicit
+ * zenith/nadir shots at ±90°: a cap row alone only touches the pole with
+ * its frame edge, which stitch seams and blend borders discard, so the
+ * caps end up hollow without a shot pointed straight up and straight down.
  */
 object SphereWaypoints {
 
@@ -92,6 +95,14 @@ object SphereWaypoints {
                 out.add(SphereWaypoint((offset + i * step) % FULL_CIRCLE_DEG, pitch))
             }
         }
+        // Zenith and nadir, last: one shot pointed straight up and one
+        // straight down. Yaw is meaningless at a pole (every yaw is the same
+        // direction), so consumers must match these on pitch alone. A pole
+        // frame covers the cap out to half its smaller FOV in every
+        // direction, overlapping the cap row with real margin instead of
+        // the cap row's edge-only touch of the pole.
+        out.add(SphereWaypoint(0f, POLE_DEG))
+        out.add(SphereWaypoint(0f, -POLE_DEG))
         return out
     }
 
@@ -140,8 +151,9 @@ object SphereOrientation {
     /**
      * (yaw, pitch) in degrees of a relative rotation [rel] (row-major 3×3),
      * decomposed as `Ry(yaw) · Rx(pitch)`: yaw about the start-frame up axis,
-     * pitch about its right axis. Exact for pure yaw or pure pitch; the guide
-     * rows stay below ±90° pitch so the decomposition never hits gimbal lock.
+     * pitch about its right axis. Exact for pure yaw or pure pitch. At the
+     * ±90° pole waypoints the extracted yaw is arbitrary (gimbal lock), so
+     * pole targets are matched and drawn on pitch alone.
      */
     fun yawPitchDegrees(rel: FloatArray): Pair<Float, Float> {
         val yaw = atan2(rel[2], rel[8]) * RAD_TO_DEG

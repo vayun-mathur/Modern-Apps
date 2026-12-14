@@ -85,7 +85,14 @@ internal fun PanoramaOverlay(
             val halfVertFOV = 40f
 
             guideDots.forEach { dot ->
-                val angleOffset = SphereOrientation.angleOffsetDegrees(dot.targetAngle, currentAngle)
+                // Pole dots (zenith/nadir) sit on the screen centre line:
+                // their yaw is meaningless, so they guide on pitch alone
+                // instead of sliding sideways with the spinning fused yaw.
+                val angleOffset = if (Math.abs(dot.targetPitch) >= 90f) {
+                    0f
+                } else {
+                    SphereOrientation.angleOffsetDegrees(dot.targetAngle, currentAngle)
+                }
                 val pitchOffset = dot.targetPitch - currentPitch
                 if (Math.abs(angleOffset) <= halfFOV * 1.2f && Math.abs(pitchOffset) <= halfVertFOV * 1.2f) {
                     val dotX = centerX + (angleOffset / halfFOV) * (size.width / 2)

@@ -181,6 +181,8 @@ class PanoramaEngine(private val context: Context) : SensorEventListener {
         private const val ALIGNMENT_THRESHOLD_DEGREES = 3f
         private const val PITCH_THRESHOLD_DEGREES = 5f
         private const val MAX_VELOCITY_DPS = 30f
+        /** |pitch| at or beyond this is a pole (zenith/nadir) target. */
+        private const val POLE_PITCH_DEGREES = 90f
         // Safety auto-finish once a flat panorama has swept a full circle (+ margin).
         private const val PANO_MAX_ANGLE = 380f
     }
@@ -470,11 +472,20 @@ class PanoramaEngine(private val context: Context) : SensorEventListener {
         _guideDots.value = dots.map { dot ->
             if (dot.state == GuideDotState.CAPTURED) return@map dot
 
-            val angleDiff = Math.abs(SphereOrientation.wrapDegrees(currentAng - dot.targetAngle))
+            // Pole dots (zenith/nadir) have no meaningful yaw: pointing
+            // straight up or down captures them at any yaw, and the fused
+            // yaw reading spins freely there, so neither the yaw offset nor
+            // the yaw velocity may gate them.
+            val isPole = Math.abs(dot.targetPitch) >= POLE_PITCH_DEGREES
+            val angleDiff = if (isPole) {
+                0f
+            } else {
+                Math.abs(SphereOrientation.wrapDegrees(currentAng - dot.targetAngle))
+            }
             val pitchDiff = Math.abs(accumulatedPitch - dot.targetPitch)
             val withinCapture = angleDiff < ALIGNMENT_THRESHOLD_DEGREES && pitchDiff < PITCH_THRESHOLD_DEGREES
             val withinAligning = angleDiff < ALIGNMENT_THRESHOLD_DEGREES * 2 && pitchDiff < PITCH_THRESHOLD_DEGREES * 2
-            val steadyEnough = Math.abs(angularVelocity) < MAX_VELOCITY_DPS &&
+            val steadyEnough = (isPole || Math.abs(angularVelocity) < MAX_VELOCITY_DPS) &&
                 Math.abs(pitchVelocity) < MAX_VELOCITY_DPS
 
             when {
@@ -571,7 +582,7 @@ class PanoramaEngine(private val context: Context) : SensorEventListener {
                 "canvas=${estimate.canvasW}x${estimate.canvasH} " +
                 "cams=${estimate.cams.size} frames=${capturedFrames.size}"
         )
-        val result = GpuStitcher.composite(estimate, capturedFrames)
+        val result = GpuStitcher.composite(estimate, capturedFrames, fullSphere = sphereMode)
         if (result == null) {
             Log.status("PanoramaEngine", "GpuStitcher.composite returned null")
             return null

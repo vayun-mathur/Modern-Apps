@@ -77,7 +77,7 @@ object GpuStitcher {
         val cams: List<FrameCam>,
     )
 
-    /** The composited panorama, cropped to content, plus the full-canvas geometry. */
+    /** The composited panorama (full canvas for a sphere, else cropped to content) plus the full-canvas geometry. */
     data class CompositeResult(
         val bitmap: Bitmap,
         val fullWidth: Int,
@@ -126,9 +126,16 @@ object GpuStitcher {
      * Composite the kept frames on the GPU. [frames] is indexed by the frame's
      * original capture index (matching [FrameCam.originalIndex]). Returns null
      * on any GL/EGL failure or unsupported capability so the caller falls back
-     * to the CPU stitcher.
+     * to the CPU stitcher. [fullSphere] keeps the whole 360x180 equirect
+     * canvas instead of cropping to content: cropping a sphere to its
+     * covered rows makes its saved JPEG the same horizontal strip as a flat
+     * panorama, with the poles trimmed away.
      */
-    fun composite(estimate: Estimate, frames: List<ByteArray>): CompositeResult? {
+    fun composite(
+        estimate: Estimate,
+        frames: List<ByteArray>,
+        fullSphere: Boolean = false,
+    ): CompositeResult? {
         var gl: GlEnv? = null
         return try {
             gl = GlEnv.create()
@@ -136,7 +143,7 @@ object GpuStitcher {
                 Log.status(TAG, "EGL/GLES init failed or float FBO unsupported; cannot composite")
                 return null
             }
-            gl.render(estimate, frames)
+            gl.render(estimate, frames, fullSphere)
         } catch (t: IllegalStateException) {
             Log.error(TAG, "composite failed", t)
             null
@@ -178,14 +185,14 @@ object GpuStitcher {
         private var outTex = 0
         private var outFbo = 0
 
-        fun render(est: Estimate, frames: List<ByteArray>): CompositeResult? {
+        fun render(est: Estimate, frames: List<ByteArray>, fullSphere: Boolean): CompositeResult? {
             val cap = textureCap(est) ?: return null
             if (!setupAccumulation(est)) return null
             if (!setupPrograms()) return null
             val drawn = accumulateAndDisableBlend(est, frames, cap)
             if (drawn == 0) return null
             if (!setupNormalization(est)) return null
-            return readbackCropped(est)
+            return readback(est, fullSphere)
         }
 
         /** Builds the warp + normalization shader programs. */
@@ -362,9 +369,13 @@ object GpuStitcher {
             return true
         }
 
-        /** Reads the normalized buffer back and crops to the content rect. */
-        private fun readbackCropped(est: Estimate): CompositeResult {
-            // --- read back + crop to content ---
+        /**
+         * Reads the normalized buffer back. Flat panoramas crop to the
+         * content rect; a full sphere keeps the entire equirect canvas
+         * (uncovered pixels stay black) so the JPEG is the 360x180 sphere
+         * its GPano tags describe, not a pano-like strip.
+         */
+        private fun readback(est: Estimate, fullSphere: Boolean): CompositeResult {
             val pixels = ByteBuffer.allocateDirect(
                 est.canvasW * est.canvasH * RGBA_BYTES_PER_PIXEL
             ).order(ByteOrder.nativeOrder())
@@ -373,6 +384,9 @@ object GpuStitcher {
             val full = createBitmap(est.canvasW, est.canvasH)
             pixels.rewind()
             full.copyPixelsFromBuffer(pixels)
+            if (fullSphere) {
+                return CompositeResult(full, est.canvasW, est.canvasH, 0, 0)
+            }
 
             pixels.rewind()
             val rect = contentRect(pixels, est.canvasW, est.canvasH)
