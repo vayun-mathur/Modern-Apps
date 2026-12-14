@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.a2ui.engine.model.A2uiCoreSurfaceModel
 import com.vayunmathur.openassistant.data.Memory
 import com.vayunmathur.openassistant.data.Message
+import com.vayunmathur.openassistant.domain.WakeWordState
 
 /**
  * The UI contract between [AssistantViewModel] plus the nav back stack and the screens.
@@ -58,6 +59,10 @@ data class SettingsUiState(
     val memories: List<Memory> = emptyList(),
     /** The chat system prompt; editable, defaults to the built-in prompt. */
     val systemPrompt: String = "",
+    /** Wake-word opt-in; the DSP listens only while this is on. */
+    val wakeWordEnabled: Boolean = false,
+    /** Last reported wake-word detector state, shown under the toggle. */
+    val wakeWordState: WakeWordState = WakeWordState.DISABLED,
 )
 
 /** Settings callbacks. Same no-op-default arrangement as [ChatActions]. */
@@ -68,6 +73,9 @@ interface SettingsActions {
 
     /** Restore the system prompt to the built-in default. */
     fun resetSystemPrompt() {}
+
+    /** Toggle the DSP wake word. */
+    fun setWakeWordEnabled(enabled: Boolean) {}
 
     /** Shared constants and helpers for SettingsActions. */
     companion object {

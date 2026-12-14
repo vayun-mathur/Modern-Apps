@@ -20,9 +20,11 @@ import com.vayunmathur.library.ui.DetailLazyColumn
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedTextField
+import com.vayunmathur.library.ui.Switch
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.openassistant.R
+import com.vayunmathur.openassistant.domain.WakeWordState
 import com.vayunmathur.openassistant.util.InferenceService
 
 /**
@@ -97,6 +99,50 @@ fun SettingsScreen(
             items(memories, key = { it.id }) { memory ->
                 MemoryItem(memory, onDelete = { actions.deleteMemory(memory) })
             }
+        }
+        item {
+            Text(
+                text = stringResource(R.string.wake_word_title),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 16.dp, bottom = 8.dp).semantics { heading() },
+            )
+        }
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = stringResource(R.string.wake_word_summary),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f).padding(end = 16.dp),
+                )
+                Switch(
+                    checked = state.wakeWordEnabled,
+                    onCheckedChange = { actions.setWakeWordEnabled(it) },
+                )
+            }
+        }
+        item {
+            Text(
+                text = stringResource(
+                    when (state.wakeWordState) {
+                        WakeWordState.DISABLED -> R.string.wake_word_state_disabled
+                        WakeWordState.STARTING -> R.string.wake_word_state_starting
+                        WakeWordState.LISTENING -> R.string.wake_word_state_listening
+                        WakeWordState.PAUSED -> R.string.wake_word_state_paused
+                        WakeWordState.HARDWARE_UNAVAILABLE -> R.string.wake_word_state_hardware_unavailable
+                        WakeWordState.KEYPHRASE_UNSUPPORTED -> R.string.wake_word_state_unsupported
+                        WakeWordState.NEEDS_ENROLLMENT -> R.string.wake_word_state_needs_enrollment
+                        WakeWordState.ERROR -> R.string.wake_word_state_error
+                        WakeWordState.PERMISSION_DENIED -> R.string.wake_word_state_permission_denied
+                    },
+                ),
+                style = MaterialTheme.typography.bodySmall,
+            )
         }
     }
 }

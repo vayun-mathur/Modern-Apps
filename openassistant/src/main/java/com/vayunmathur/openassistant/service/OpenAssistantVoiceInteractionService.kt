@@ -14,6 +14,14 @@ class OpenAssistantVoiceInteractionService : VoiceInteractionService() {
     override fun onReady() {
         super.onReady()
         Log.debug(TAG, "VoiceInteractionService ready")
+        // Being bound at all means OpenAssistant is the active assistant, so
+        // this is where the DSP wake word (if opted in) gets its detector.
+        WakeWordController.attach(this)
+    }
+
+    override fun onDestroy() {
+        WakeWordController.detach(this)
+        super.onDestroy()
     }
 
     /** Shared constants and helpers for OpenAssistantVoiceInteractionService. */

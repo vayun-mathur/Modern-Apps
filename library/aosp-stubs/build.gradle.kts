@@ -23,6 +23,12 @@ plugins {
 //   android.os.UpdateEngine{,Callback} — @SystemApi A/B slot writer; only the surface :updater calls.
 //   android.service.euicc.*         — @SystemApi eSIM LPA classes; signatures mirror AOSP so
 //                                      EuiccManagerService overrides the abstract methods exactly.
+//   android.service.voice.*         — @SystemApi DSP hotword surface (AlwaysOnHotwordDetector,
+//                                      HotwordDetectionService, HotwordDetectedResult); only the
+//                                      members :openassistant's wake word calls. The factory on
+//                                      VoiceInteractionService is invoked reflectively (it is a
+//                                      hidden member of a public class). Live use needs the app
+//                                      to be the active voice-interaction service.
 //   android.telephony.ims.* (+ gba) — @SystemApi single-registration RCS (SipDelegateManager,
 //                                      DelegateRequest, SipMessage, ...). Same-FQN stubs for the two
 //                                      otherwise-public classes (ImsManager, RcsUceAdapter) carry only the

@@ -12,6 +12,7 @@ import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.openassistant.Route
 import com.vayunmathur.openassistant.data.Memory
 import com.vayunmathur.openassistant.data.OpenAssistantPrefs
+import com.vayunmathur.openassistant.domain.WakeWordState
 import com.vayunmathur.openassistant.platform.AssistantViewModel
 
 /** Binds [AssistantViewModel] and the nav back stack to the stateless [SettingsScreen]. */
@@ -24,6 +25,21 @@ fun SettingsPage(backStack: NavBackStack<Route>, viewModel: AssistantViewModel) 
     var systemPrompt by rememberSaveable {
         mutableStateOf(OpenAssistantPrefs.systemPromptSnapshot(context))
     }
+    // Live from the prefs store: the voice-interaction service persists the
+    // detector state asynchronously, so the toggle's status line must follow
+    // the flow rather than a one-shot snapshot.
+    val wakeWordEnabled by OpenAssistantPrefs.wakeWordEnabledFlow(context)
+        .collectAsState(initial = OpenAssistantPrefs.wakeWordEnabledSnapshot(context))
+    val wakeWordStateName by OpenAssistantPrefs.wakeWordStateFlow(context)
+        .collectAsState(initial = OpenAssistantPrefs.wakeWordStateSnapshot(context) ?: "")
+    // "Off" follows the toggle itself; the persisted detector state only
+    // means something while the opt-in is on.
+    val wakeWordState =
+        if (!wakeWordEnabled) {
+            WakeWordState.DISABLED
+        } else {
+            WakeWordState.fromStored(wakeWordStateName)
+        }
 
     LaunchedEffect(context) {
         val persisted = OpenAssistantPrefs.systemPromptAwait(context)
@@ -33,7 +49,12 @@ fun SettingsPage(backStack: NavBackStack<Route>, viewModel: AssistantViewModel) 
     }
 
     SettingsScreen(
-        state = SettingsUiState(memories = memories, systemPrompt = systemPrompt),
+        state = SettingsUiState(
+            memories = memories,
+            systemPrompt = systemPrompt,
+            wakeWordEnabled = wakeWordEnabled,
+            wakeWordState = wakeWordState,
+        ),
         actions = object : SettingsActions {
             override fun back() = backStack.pop()
 
@@ -49,6 +70,10 @@ fun SettingsPage(backStack: NavBackStack<Route>, viewModel: AssistantViewModel) 
                 userEdited = true
                 systemPrompt = OpenAssistantPrefs.defaultSystemPrompt
                 viewModel.saveSystemPrompt(OpenAssistantPrefs.defaultSystemPrompt)
+            }
+
+            override fun setWakeWordEnabled(enabled: Boolean) {
+                viewModel.setWakeWordEnabled(enabled)
             }
         },
     )

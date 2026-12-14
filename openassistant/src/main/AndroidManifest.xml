@@ -6,6 +6,11 @@
     <!-- Sensors permission at install instead of auto-granting it. -->
     <uses-permission android:name="com.vayunmathur.permission.SENSORS_OPTOUT" />
 
+    <!-- Creating the SoundTrigger detector requires MANAGE_HOTWORD_DETECTION
+         (internal|preinstalled): only granted when preinstalled in the system
+         image. MAOS ships this app as a priv-app with that grant allowlisted;
+         elsewhere the wake word honestly reports PERMISSION_DENIED. -->
+    <uses-permission android:name="android.permission.MANAGE_HOTWORD_DETECTION" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
@@ -151,6 +156,17 @@
             android:name=".service.OpenAssistantSessionService"
             android:permission="android.permission.BIND_VOICE_INTERACTION"
             android:exported="true" />
+
+        <!-- Verifies DSP wake-word detections for the voice-interaction
+             service above (declared in @xml/voice_interaction_service). -->
+        <service
+            android:name=".service.OpenAssistantHotwordDetectionService"
+            android:permission="android.permission.BIND_HOTWORD_DETECTION_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.voice.HotwordDetectionService" />
+            </intent-filter>
+        </service>
 
         <service
             android:name=".service.StubRecognitionService"

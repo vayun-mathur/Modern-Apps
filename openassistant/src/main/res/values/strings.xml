@@ -47,6 +47,17 @@
     <string name="system_prompt">System Prompt</string>
     <!-- Button in Settings that restores the system prompt to its built-in default value -->
     <string name="reset_to_default">Reset to default</string>
+    <string name="wake_word_title">Wake word</string>
+    <string name="wake_word_summary">Listen for \u201CHey Assistant\u201D on the low-power DSP (SoundTrigger) while OpenAssistant is the default assistant. Nothing is recorded until the phrase is heard.</string>
+    <string name="wake_word_state_disabled">Off</string>
+    <string name="wake_word_state_starting">Starting\u2026</string>
+    <string name="wake_word_state_listening">Listening for \u201CHey Assistant\u201D</string>
+    <string name="wake_word_state_paused">Paused</string>
+    <string name="wake_word_state_hardware_unavailable">No hotword DSP on this device</string>
+    <string name="wake_word_state_unsupported">No DSP model for \u201CHey Assistant\u201D on this device</string>
+    <string name="wake_word_state_needs_enrollment">Keyphrase not enrolled on this device</string>
+    <string name="wake_word_state_error">Wake word unavailable (detector error)</string>
+    <string name="wake_word_state_permission_denied">Wake word needs the MAOS system install (hotword permission not granted to this install)</string>
     <string name="inference_service_label">Access Inference Service</string>
 
     <!-- Wear: idle hint while the phone is reachable. The watch takes voice only -->

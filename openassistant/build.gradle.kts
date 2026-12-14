@@ -127,6 +127,11 @@ dependencies {
     // on headsets; SpatialAppHost decides at runtime (Wave 0 spike).
     implementation(project(":library:xr"))
 
+    // DSP wake word: @SystemApi hotword classes (AlwaysOnHotwordDetector,
+    // HotwordDetectionService, VoiceInteractionService hotword factory) are
+    // compile-only stubs; the framework provides them at runtime.
+    compileOnly(project(":library:aosp-stubs"))
+
     // generative UI: the model emits A2UI components, rendered natively in chat
     implementation(libs.androidx.a2ui.model)
     implementation(libs.androidx.a2ui.engine)

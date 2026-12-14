@@ -3,5 +3,6 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:sessionService="com.vayunmathur.openassistant.service.OpenAssistantSessionService"
     android:recognitionService="com.vayunmathur.openassistant.service.StubRecognitionService"
+    android:hotwordDetectionService="com.vayunmathur.openassistant.service.OpenAssistantHotwordDetectionService"
     android:supportsAssist="true"
     android:supportsLaunchVoiceAssistFromKeyguard="false" />

@@ -26,6 +26,7 @@ import com.vayunmathur.openassistant.domain.hostCancelId
 import com.vayunmathur.openassistant.domain.hostConfirmId
 import com.vayunmathur.openassistant.domain.hostSendMsgJson
 import com.vayunmathur.openassistant.network.AssistantWebTools
+import com.vayunmathur.openassistant.service.WakeWordController
 import com.vayunmathur.openassistant.util.InferenceService
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
@@ -312,6 +313,12 @@ class AssistantViewModel(
         viewModelScope.launch(Dispatchers.IO) {
             OpenAssistantPrefs.setSystemPrompt(context, prompt)
         }
+    }
+
+    /** Persists the wake-word opt-in and applies it to a bound voice-interaction service. */
+    fun setWakeWordEnabled(enabled: Boolean) {
+        val context = getApplication<Application>()
+        WakeWordController.onEnabledChanged(context, enabled)
     }
 
     /**

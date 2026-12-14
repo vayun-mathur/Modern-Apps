@@ -1,10 +1,17 @@
 package com.vayunmathur.openassistant
 
+import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.vayunmathur.library.downloadservice.InitialModelDownloadChecker
@@ -20,6 +27,7 @@ import com.vayunmathur.openassistant.data.OpenAssistantPrefs
 import com.vayunmathur.openassistant.data.OpenAssistantRepository
 import com.vayunmathur.openassistant.intents.AssistantEntryContract
 import com.vayunmathur.openassistant.platform.AssistantViewModel
+import com.vayunmathur.openassistant.service.WakeWordController
 import com.vayunmathur.openassistant.platform.FormFactor
 import com.vayunmathur.openassistant.sync.WearAssistantSync
 import com.vayunmathur.openassistant.ui.WearMainActivity
@@ -41,6 +49,9 @@ class MainActivity : MaActivity() {
 
     /** True on a watch, where this activity only forwards to [WearMainActivity]. */
     private var routedToWear = false
+
+    /** Set when launched by a wake-word detection; consumed once by [Content]. */
+    private var wakeListenRequested by mutableStateOf(false)
 
     private val assistantViewModel: AssistantViewModel by viewModels {
         viewModelFactory {
@@ -69,6 +80,7 @@ class MainActivity : MaActivity() {
         NetworkClient.init(this, TrustBundle.FIRST_PARTY)
         intentLauncher = IntentLauncher(this)
         readAssistScreenContext(intent)
+        readWakeListen(intent)
         // Wear OS companion (voice queries answered by this phone's
         // engine over the Watch conduit client): lifecycle-bound to this
         // process — nothing wakes a dead phone app for the watch. No
@@ -88,6 +100,21 @@ class MainActivity : MaActivity() {
         // No OfflineAware banner here: download gating already surfaces
         // offline state via InitialModelDownloadChecker, and web tools
         // report their own clean error strings when the network is down.
+        // Wake word: a DSP detection launches us already listening; start the
+        // same capture the composer's mic button drives (without permission
+        // the chat just opens and the button asks as usual).
+        LaunchedEffect(wakeListenRequested) {
+            if (wakeListenRequested) {
+                wakeListenRequested = false
+                if (ContextCompat.checkSelfPermission(
+                        this@MainActivity,
+                        Manifest.permission.RECORD_AUDIO,
+                    ) == PackageManager.PERMISSION_GRANTED
+                ) {
+                    assistantViewModel.startRecording()
+                }
+            }
+        }
         // XR: spatial panel on headsets, direct render everywhere else.
         SpatialAppHost {
             InitialModelDownloadChecker(ds, ModelUrls.INITIAL) {
@@ -101,6 +128,7 @@ class MainActivity : MaActivity() {
         if (routedToWear) return
         setIntent(intent)
         readAssistScreenContext(intent)
+        readWakeListen(intent)
     }
 
     /**
@@ -113,6 +141,14 @@ class MainActivity : MaActivity() {
         val screenText = AssistantEntryContract.parseAssistScreenContext(intent)
         if (!screenText.isNullOrBlank()) {
             assistantViewModel.setScreenContext(screenText)
+        }
+    }
+
+    /** Picks up a wake-word launch ([WakeWordController.EXTRA_WAKE_LISTEN]). */
+    private fun readWakeListen(intent: Intent?) {
+        if (routedToWear) return
+        if (intent?.getBooleanExtra(WakeWordController.EXTRA_WAKE_LISTEN, false) == true) {
+            wakeListenRequested = true
         }
     }
 }
