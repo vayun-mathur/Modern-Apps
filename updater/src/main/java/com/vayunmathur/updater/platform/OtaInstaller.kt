@@ -274,9 +274,9 @@ object OtaInstaller {
      * Failure is logged and ignored: the care map only tells update_engine which blocks it can
      * skip verifying, so its absence makes the apply slower rather than wrong.
      *
-     * Owner-only immediately on creation (the MODE_PRIVATE equivalent for a direct file):
-     * update_engine is a privileged system service that reads /data/ota_package under its own
-     * SELinux domain, so world-readable is unnecessary exposure for a staged system image.
+     * Owner-only immediately on creation (the MODE_PRIVATE equivalent for a direct file)
+     * while the package is unverified; widened to world-readable below once staged,
+     * because update_engine (own uid, no DAC override) must be able to open it.
      */
     private fun copyCareMap(packageFile: File) {
         runCatching {
@@ -297,6 +297,8 @@ object OtaInstaller {
                         input.copyTo(output)
                     }
                 }
+                // update_engine reads the staged care map itself; see applyPayload.
+                dest.setReadable(true, false)
             }
         }.onFailure { Log.status(TAG, "could not stage the care map; continuing without it", it) }
     }
@@ -409,10 +411,13 @@ object OtaInstaller {
             // RuntimeExceptions, and no completion callback follows a rejection.
             @Suppress("TooGenericExceptionCaught")
             try {
-                // Owner-only, never world-readable: update_engine is a privileged system
-                // service that opens /data/ota_package under its own SELinux domain, so it
-                // does not need other-read on the staged package (see copyCareMap).
-                restrictToOwner(packageFile)
+                // World-readable for the apply: update_engine runs under its own
+                // uid/SELinux domain and, without DAC override, cannot open an
+                // owner-only (0600) file owned by this app — the apply fails with
+                // a payload transfer error. The package stays owner-only while
+                // staged/downloading; only the verified file about to be applied
+                // is opened up, read-only for others.
+                packageFile.setReadable(true, false)
                 engine.applyPayload(
                     "file://${packageFile.path}",
                     payloadOffset,
