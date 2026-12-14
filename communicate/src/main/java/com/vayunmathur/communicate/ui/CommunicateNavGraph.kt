@@ -152,7 +152,10 @@ fun EntryProviderScope<Route>.coreEntries(
         )
     }
     entry<Route.Settings>(metadata = DetailPage()) {
-        SettingsScreen(onBack = { backStack.pop() })
+        SettingsScreen(
+            onBack = { backStack.pop() },
+            onAddBlockedNumber = { backStack.add(Route.AddBlockedNumberDialog) },
+        )
     }
 }
 

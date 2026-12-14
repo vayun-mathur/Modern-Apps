@@ -9,6 +9,7 @@ import com.vayunmathur.communicate.R
 import com.vayunmathur.communicate.Route
 import com.vayunmathur.communicate.data.CommunicateCallLogEntry
 import com.vayunmathur.communicate.data.CommunicateCallType
+import com.vayunmathur.communicate.data.CommunicatePrefs
 import com.vayunmathur.communicate.data.CommunicateRepository
 import com.vayunmathur.communicate.data.SmsThread
 import com.vayunmathur.communicate.data.deleteCallLog
@@ -56,6 +57,35 @@ fun EntryProviderScope<Route>.dialogEntries(
     entry<Route.PollComposerDialog>(metadata = DialogPage()) { route ->
         PollDialogHost(backStack, route, actionScope)
     }
+    entry<Route.AddBlockedNumberDialog>(metadata = DialogPage()) {
+        AddBlockedNumberDialogHost(backStack, actionScope)
+    }
+}
+
+@Composable
+private fun AddBlockedNumberDialogHost(
+    backStack: NavBackStack<Route>,
+    actionScope: CoroutineScope?,
+) {
+    val context = LocalContext.current
+    val invalidMessage = stringResource(R.string.invalid_phone_number)
+    val fallbackScope = rememberCoroutineScope()
+    val scope = actionScope ?: fallbackScope
+    // AddBlockedNumberDialog dismisses itself after onAdd, so adding is
+    // fire-and-forget here; the settings list underneath reloads from prefs.
+    AddBlockedNumberDialog(
+        onDismiss = { backStack.pop() },
+        onAdd = { number ->
+            scope.launch {
+                val stored = CommunicatePrefs.get(context).addBlockedNumber(number)
+                if (stored == null) {
+                    AppMessages.show(invalidMessage)
+                } else {
+                    AppMessages.show(context.getString(R.string.block_number_added, stored))
+                }
+            }
+        },
+    )
 }
 
 @Composable

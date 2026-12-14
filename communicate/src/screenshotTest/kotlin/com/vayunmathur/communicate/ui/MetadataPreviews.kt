@@ -45,7 +45,7 @@ private const val EXPANDED = "spec:width=1280dp,height=800dp,dpi=240"
  * message-list + composer slices) on phone, plus Messages (main) on large-tablet;
  * the car templates are in CarMetadataPreviews. The dialog routes
  * (`NewMessageDialog`, `DeleteConversationDialog`, `DeleteCallLogDialog`,
- * `PollComposerDialog`) are captured like any other route.
+ * `PollComposerDialog`, `AddBlockedNumberDialog`) are captured like any other route.
  * Exceptions (declared per route in `Route.kt` for the
  * `RouteScreenshotCoverage` lint): `Accounts` and the WhatsApp/Signal/RCS/Google-Voice registration
  * wizards read Keystore-sealed DataStore line sessions and provider state — there is
@@ -299,14 +299,21 @@ class MetadataPreviews {
                     blockUnsavedNumbers = false,
                 ),
                 blockedNumbers = listOf("+14155550102"),
-                newNumber = "",
-                onNewNumberChange = {},
                 onToggleHidden = {},
                 onToggleUnsaved = {},
-                onAddNumber = {},
+                onAddBlockedNumber = {},
                 onRemoveNumber = {},
                 onBack = {},
             )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "15-add-blocked-number-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview15AddBlockedNumberDialog() {
+        DynamicTheme(darkTheme = true) {
+            AddBlockedNumberDialog(onDismiss = {}, onAdd = {})
         }
     }
 

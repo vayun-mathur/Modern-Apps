@@ -145,6 +145,9 @@ sealed interface Route : NavKey {
         val remoteId: String? = null,
     ) : Route
 
+    /** Add-a-blocked-number dialog over [Settings]: enter a number to block. */
+    @Serializable data object AddBlockedNumberDialog : Route
+
     /** One open conversation: its thread, peer address and line. */
     @Serializable
     data class Conversation(
