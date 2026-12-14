@@ -61,6 +61,15 @@ class LocalNewsTest {
         assertFalse(LocalNews.matches("California, United States", "  "))
     }
 
+    @Test fun cityPickDoesNotMatchOtherCitiesInTheSameState() {
+        // Regression: any-shared-component matching let the state
+        // component carry every in-state outlet into a city pick.
+        assertFalse(LocalNews.matches("Los Angeles, California, United States", "San Francisco, California, United States"))
+        assertFalse(LocalNews.matches("San Diego, California, United States", "San Francisco, California, United States"))
+        assertTrue(LocalNews.matches("San Francisco, California, United States", "San Francisco, California, United States"))
+        assertTrue(LocalNews.matches("California, United States", "San Francisco, California, United States"))
+    }
+
     @Test fun tokenSubsetComponentsNeverMatchAcrossRegions() {
         // Regression: matching used to accept token-subset components, so
         // one region boosted a different region that merely shares tokens.

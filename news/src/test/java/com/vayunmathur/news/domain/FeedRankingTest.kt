@@ -145,6 +145,16 @@ class FeedRankingTest {
         assertEquals(listOf("hard", "celeb"), ranked.map { it.id })
     }
 
+    @Test fun localFilesByRepresentativeNotAnyMember() {
+        val rep = FeedArticle("https://e/r", "bbc", "National story headline", hoursAgo(1.0))
+        val localMember = FeedArticle("https://e/m", "latimes", "National story headline", hoursAgo(2.0))
+        val story = Story(id = "s", representative = rep, articles = listOf(rep, localMember))
+        assertEquals(false, story.matchesFeedFilter(NewsCategory.LOCAL, "Los Angeles, California, United States"))
+        val localRep =
+            Story(id = "s2", representative = localMember, articles = listOf(localMember, rep))
+        assertEquals(true, localRep.matchesFeedFilter(NewsCategory.LOCAL, "Los Angeles, California, United States"))
+    }
+
     @Test fun curatedOutletGetsRankingBonus() {
         val ranked =
             FeedRanking.rankGroupedStories(

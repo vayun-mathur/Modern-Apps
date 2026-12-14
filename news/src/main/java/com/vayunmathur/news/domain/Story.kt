@@ -192,9 +192,9 @@ data class Story(
 
     /**
      * Whether this story belongs in the feed for [category] as the user
-     * sees it ([SourceCatalog.matchesFeedFilter]): for Local, any member
-     * whose source region matches the user's [location]; with no
-     * location set, no story is Local.
+     * sees it ([SourceCatalog.matchesFeedFilter]): for Local, the
+     * representative's source region must match the user's [location];
+     * with no location set, no story is Local.
      */
     fun matchesFeedFilter(
         category: NewsCategory?,
@@ -203,11 +203,15 @@ data class Story(
     ): Boolean =
         when (category) {
             null -> true
-            // Local semantics unchanged: any member from the user's
-            // set location (never device location, never substituted).
+            // Local files by the representative too: any-member
+            // filing let national wire stories carried by one local
+            // outlet (and dozens of outlets elsewhere) pose as local
+            // news. The representative must be an outlet from the
+            // user's set location (never device location, never
+            // substituted).
             NewsCategory.LOCAL -> {
                 val allowedIds = localSourceIds ?: SourceCatalog.localSourceIdsFor(location)
-                allowedIds.isNotEmpty() && articles.any { it.sourceId in allowedIds }
+                allowedIds.isNotEmpty() && representative.sourceId in allowedIds
             }
             // Topic tabs follow the representative, like the
             // geographic tabs: any-member filing put the Journey

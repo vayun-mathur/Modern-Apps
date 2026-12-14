@@ -38,14 +38,14 @@ object LocalNews {
      * country components must agree first — so "Georgia" the country
      * never matches "Georgia, United States", and a Florida in one
      * country never matches Florida in another. Then, with the country
-     * dropped (country alone is not local enough), a match is any
-     * remaining component of one side that exactly equals a component
-     * of the other side. Components compare as whole token sets, never
-     * by subset: "Virginia" must not match "West Virginia", and "York"
-     * must not match "New York". Exact equality still makes
-     * "California" match both "California, United States" and
-     * "Los Angeles, California, United States", and a city pick match
-     * the statewide "California, United States" outlet.
+     * dropped (country alone is not local enough), the source's
+     * most-specific component must be among the chosen components —
+     * so a city pick matches that city's outlets and the statewide
+     * outlet, but not other cities of the same state — or, when the
+     * chosen side names a single broad component (a state typed
+     * alone), the source must lie inside it. Components compare as
+     * whole token sets, never by subset: "Virginia" must not match
+     * "West Virginia", and "York" must not match "New York".
      */
 
     fun matches(
@@ -95,11 +95,17 @@ object LocalNews {
         if (chosenCountry != null && regionCountry != null && chosenCountry != regionCountry) {
             return false
         }
-        for (c in chosen.specific) {
-            for (r in source.specific) {
-                if (c == r) return true
-            }
-        }
+        // The source's most-specific component (its city, or its
+        // state for a statewide outlet) must be one of the chosen
+        // components: a San Francisco pick matches SF outlets and
+        // California-statewide outlets, but NOT Los Angeles outlets
+        // merely for sharing the "California" component (the old
+        // any-shared-component rule made a city pick state-wide).
+        val sourceFirst = source.specific.firstOrNull() ?: return false
+        if (sourceFirst in chosen.specific) return true
+        // Broader pick (a state or place typed alone): every outlet
+        // inside that one component matches.
+        if (chosen.specific.size == 1 && chosen.specific[0] in source.specific) return true
         return false
     }
 

@@ -83,13 +83,16 @@ The server feed enters Room uncapped: the whole published feed is
 kept and nothing is pruned by article count (there is no article
 maximum at any stage — server pool, published feed, or Room cache);
 the on-device fallback crawl is likewise uncapped.
-Science/Technology filing uses the representative's source tag OR
-the representative's headline `topics` classification
-(`FeedArticle.topics`, Room v3) — like the geographic tabs
-(World/US), which follow the story representative's source; only
-Local keeps any-member region matching. (Any-member topic filing
-put an obituary atop Science and a Gaza strike atop Technology:
-one topic-tagged member out of ~20 dragged the whole story in.)
+All tabs file by the story representative: Science/Technology by
+its source tag or headline `topics` classification
+(`FeedArticle.topics`, Room v3), World/US by its source, and Local
+by its source's region matching the user's set location
+(`LocalNews.matches`: the source's most-specific component must be
+among the chosen components, so a city pick gets that city's
+outlets plus statewide ones — not every outlet in the state; a
+state typed alone gets the whole state). (Any-member filing put an
+obituary atop Science, a Gaza strike atop Technology, and national
+wire stories into Local.)
 Every feed item is a story (`domain/Story`, mechanical grouping by
 exact server `storyId` only — singletons included), shown as a card
 labelled only with its source count ("1 source" / "N sources", no
