@@ -5,7 +5,7 @@
 _Install: ./install cast (dev by default)._
 - Gradle: :cast / dir: cast/
 - Package roots present: ui, data, domain, platform, network, intents, service
-- Entry files: MainActivity.kt, Route.kt, Navigation.kt (no `CastApplication` class)
+- Entry files: CastApplication.kt, MainActivity.kt, Route.kt, Navigation.kt
 - Deps: :library:aosp-stubs, :cast:protocol, :sdk:cast, :library:xr
 - Metadata: metadata_data/cast.md (present)
 - Rust: no / screenshotTest: yes
@@ -30,6 +30,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 
 ## Key files
 ### Root — entry + navigation
+- com/vayunmathur/cast/CastApplication.kt — hides the `.LauncherAlias` launcher entry when the OS grants `REMOTE_DISPLAY_PROVIDER` (MAOS only; ordinary installs keep the icon)
 - com/vayunmathur/cast/MainActivity.kt
 - com/vayunmathur/cast/Navigation.kt
 - com/vayunmathur/cast/Route.kt
