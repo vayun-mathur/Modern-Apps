@@ -124,7 +124,10 @@ class FeedRankingTest {
     }
 
     @Test fun entertainmentOnlyStoriesAreDemotedNotHidden() {
-        fun entStory(id: String, topics: List<String>): Story {
+        fun entStory(
+            id: String,
+            topics: List<String>,
+        ): Story {
             val a =
                 FeedArticle(
                     "https://e/$id",

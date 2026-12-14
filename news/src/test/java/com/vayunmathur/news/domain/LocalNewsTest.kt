@@ -64,9 +64,15 @@ class LocalNewsTest {
     @Test fun cityPickDoesNotMatchOtherCitiesInTheSameState() {
         // Regression: any-shared-component matching let the state
         // component carry every in-state outlet into a city pick.
-        assertFalse(LocalNews.matches("Los Angeles, California, United States", "San Francisco, California, United States"))
-        assertFalse(LocalNews.matches("San Diego, California, United States", "San Francisco, California, United States"))
-        assertTrue(LocalNews.matches("San Francisco, California, United States", "San Francisco, California, United States"))
+        assertFalse(
+            LocalNews.matches("Los Angeles, California, United States", "San Francisco, California, United States"),
+        )
+        assertFalse(
+            LocalNews.matches("San Diego, California, United States", "San Francisco, California, United States"),
+        )
+        assertTrue(
+            LocalNews.matches("San Francisco, California, United States", "San Francisco, California, United States"),
+        )
         assertTrue(LocalNews.matches("California, United States", "San Francisco, California, United States"))
     }
 
