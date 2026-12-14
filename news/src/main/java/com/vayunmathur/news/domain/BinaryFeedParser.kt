@@ -65,19 +65,22 @@ object BinaryFeedParser {
 
     /**
      * Streaming chunked parser: inflates gzip on the fly in a 64 KB buffer
-     * without ever materialising the uncompressed ~100 MB payload in RAM,
-     * invoking [onChunk] with bounded slices of [FeedArticle]s. Returns the
-     * `generated_at` unix timestamp on success, or null when malformed.
+     * without ever materialising the uncompressed payload in RAM, invoking
+     * [onChunk] with bounded slices of [FeedArticle]s. When [allowedLanguages]
+     * is non-empty, articles whose resolved language is not in [allowedLanguages]
+     * are skipped during streaming (unknown languages are always kept).
+     * Returns the `generated_at` unix timestamp on success, or null when malformed.
      */
     suspend fun parseChunked(
         bytes: ByteArray,
         chunkSize: Int = 500,
+        allowedLanguages: Set<String> = emptySet(),
         onChunk: suspend (List<FeedArticle>) -> Unit,
     ): Long? =
         try {
             openDecodedStream(bytes, bufferSize = STREAM_BUFFER_BYTES).use { stream ->
                 val reader = StreamReader(stream)
-                val header = readHeader(reader) ?: return null
+                val header = readHeader(reader, allowedLanguages) ?: return null
                 val batch = ArrayList<FeedArticle>(minOf(chunkSize, header.count))
                 repeat(header.count) {
                     val article = readArticle(reader, header) ?: return null
@@ -109,7 +112,7 @@ object BinaryFeedParser {
         onChunk: (List<FeedArticle>) -> Unit,
     ): Long? {
         val reader = StreamReader(stream)
-        val header = readHeader(reader) ?: return null
+        val header = readHeader(reader, emptySet()) ?: return null
         val batch = ArrayList<FeedArticle>(minOf(chunkSize, header.count))
         repeat(header.count) {
             val article = readArticle(reader, header) ?: return null
@@ -133,9 +136,15 @@ object BinaryFeedParser {
         val languages: Array<String>,
         val stories: Array<String>,
         val count: Int,
+        val filterByLanguage: Boolean,
+        val allowedLangTable: BooleanArray,
+        val allowedSourceLangTable: BooleanArray,
     )
 
-    private fun readHeader(reader: StreamReader): Header? {
+    private fun readHeader(
+        reader: StreamReader,
+        allowedLanguages: Set<String>,
+    ): Header? {
         if (!reader.expectMagic()) return null
         val version = reader.u8()
         if (version !in 1..2) return null
@@ -155,6 +164,21 @@ object BinaryFeedParser {
             resolvedSourceIds[i] = resolved?.id ?: raw.trim()
             resolvedSourceLanguages[i] = resolved?.language
         }
+        val filterByLanguage = allowedLanguages.isNotEmpty()
+        val allowedLangTable =
+            if (filterByLanguage) {
+                BooleanArray(languages.size) { i -> DeviceLanguages.allows(languages[i], allowedLanguages) }
+            } else {
+                BooleanArray(0)
+            }
+        val allowedSourceLangTable =
+            if (filterByLanguage) {
+                BooleanArray(rawSources.size) { i ->
+                    DeviceLanguages.allows(resolvedSourceLanguages[i], allowedLanguages)
+                }
+            } else {
+                BooleanArray(0)
+            }
         return Header(
             version = version,
             generatedAt = generatedAt,
@@ -163,6 +187,9 @@ object BinaryFeedParser {
             languages = languages,
             stories = stories,
             count = count,
+            filterByLanguage = filterByLanguage,
+            allowedLangTable = allowedLangTable,
+            allowedSourceLangTable = allowedSourceLangTable,
         )
     }
 
@@ -179,7 +206,27 @@ object BinaryFeedParser {
         val imageUrl = if (reader.u8() == 1) reader.string() else null
         val metered = reader.u8() == 1
         val langIdx = reader.varint().toInt()
-        val language = if (langIdx in header.languages.indices) header.languages[langIdx] else null
+        val hasExplicitLang = langIdx in header.languages.indices
+        val keepLang =
+            if (!header.filterByLanguage) {
+                true
+            } else if (hasExplicitLang) {
+                header.allowedLangTable[langIdx]
+            } else {
+                header.allowedSourceLangTable[sourceIdx]
+            }
+        if (!keepLang) {
+            if (reader.u8() == 1) {
+                reader.varint()
+                reader.varint()
+                if (reader.u8() == 1) reader.skipString()
+                if (reader.u8() == 1) reader.skipString()
+            }
+            reader.u8() // topicsMask
+            if (header.version >= 2) reader.varint()
+            return SKIPPED_ARTICLE
+        }
+        val language = if (hasExplicitLang) header.languages[langIdx] else null
         var storyId: String? = null
         var oneLiner: String? = null
         var storyTitle: String? = null
@@ -280,6 +327,17 @@ object BinaryFeedParser {
                 offset += n
             }
             return String(scratch, 0, len, Charsets.UTF_8)
+        }
+
+        fun skipString() {
+            val len = varint().toInt()
+            if (len < 0 || len > MAX_STRING_BYTES) throw IllegalArgumentException("bad string length")
+            var remaining = len
+            while (remaining > 0) {
+                val n = input.read(scratch, 0, minOf(remaining, scratch.size))
+                if (n < 0) throw IndexOutOfBoundsException("eof")
+                remaining -= n
+            }
         }
 
         fun strings(): Array<String> {

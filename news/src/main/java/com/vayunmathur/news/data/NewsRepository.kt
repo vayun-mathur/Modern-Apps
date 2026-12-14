@@ -3,17 +3,15 @@ package com.vayunmathur.news.data
 import android.content.Context
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.room.RoomRepository
-import com.vayunmathur.news.domain.ArticleBlock
 import com.vayunmathur.news.domain.ArticleExtractor
 import com.vayunmathur.news.domain.BinaryFeedParser
+import com.vayunmathur.news.domain.DeviceLanguages
 import com.vayunmathur.news.domain.ExtractedArticle
 import com.vayunmathur.news.domain.FeedArticle
 import com.vayunmathur.news.domain.FeedMerger
-import com.vayunmathur.news.domain.NewsSearch
 import com.vayunmathur.news.domain.NewsSource
 import com.vayunmathur.news.domain.ServerFeedParser
 import com.vayunmathur.news.domain.SitemapParser
-import com.vayunmathur.news.domain.SourceCatalog
 import com.vayunmathur.news.network.Networking
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -31,7 +29,6 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import java.io.IOException
 
@@ -128,14 +125,39 @@ class NewsRepository internal constructor(
      * catalog decompression on startup when the server feed succeeds or
      * returns `304 Not Modified`.
      */
-    suspend fun refresh(fallbackSources: () -> List<NewsSource>): List<String> {
-        val serverFeed = fetchServerFeed()
+    suspend fun refresh(fallbackSources: () -> List<NewsSource>): List<String> =
+        refresh(
+            allowedLanguages = emptySet(),
+            onFreshFeedParsed = null,
+            fallbackSources = fallbackSources,
+        )
+
+    /**
+     * Language-scoped, UI-streaming overload of [refresh]:
+     * - When [allowedLanguages] is non-empty, articles in non-device languages
+     *   are filtered out during streaming ingest so Room/SQLCipher only writes
+     *   the ~20% of articles the device can actually show. The ingested language
+     *   set is persisted in [ServerFeedCacheMeta.languages] so adding a device
+     *   language automatically re-ingests on the next open.
+     * - When [onFreshFeedParsed] is supplied, freshly parsed server articles
+     *   are delivered to the caller immediately after parsing — before Room
+     *   finishes writing — so a cold/empty launch renders in ~1 s instead of
+     *   waiting for SQLCipher persistence.
+     */
+    suspend fun refresh(
+        allowedLanguages: Set<String>,
+        onFreshFeedParsed: (suspend (List<FeedArticle>) -> Unit)? = null,
+        fallbackSources: () -> List<NewsSource>,
+    ): List<String> {
+        val langKey = canonicalLanguagesKey(allowedLanguages)
+        val serverFeed = fetchServerFeed(allowedLanguages, langKey, onFreshFeedParsed)
         if (serverFeed != null) {
             val meta =
                 ServerFeedCacheMeta(
                     stamp = serverFeed.stamp,
                     etag = serverFeed.etag,
                     lastModified = serverFeed.lastModified,
+                    languages = langKey,
                 )
             if (serverFeed.unchanged) {
                 rememberFeedCacheMeta(meta)
@@ -152,6 +174,7 @@ class NewsRepository internal constructor(
             val capped =
                 withContext(feedDispatcher) {
                     if (serverFeed.articles.isNotEmpty()) {
+                        onFreshFeedParsed?.invoke(serverFeed.articles)
                         publish(serverFeed.articles)
                     }
                     serverFeed.articles
@@ -191,7 +214,7 @@ class NewsRepository internal constructor(
         writePersistedFeedCacheMeta(meta)
     }
 
-    private suspend fun loadCachedFeedMetaIfDbPopulated(): ServerFeedCacheMeta? {
+    private suspend fun loadCachedFeedMetaIfDbPopulated(langKey: String?): ServerFeedCacheMeta? {
         if (!dao.hasAnyArticle()) {
             mergedFeedMeta = null
             val persisted = readPersistedFeedCacheMeta()
@@ -200,13 +223,17 @@ class NewsRepository internal constructor(
             }
             return null
         }
-        mergedFeedMeta?.let { return it }
-        val loaded = readPersistedFeedCacheMeta()
-        if (loaded != null && !loaded.isEmpty) {
-            mergedFeedMeta = loaded
-            return loaded
+        val candidate =
+            mergedFeedMeta
+                ?: readPersistedFeedCacheMeta()?.takeIf { !it.isEmpty }?.also { mergedFeedMeta = it }
+                ?: return null
+        // If the cached snapshot was ingested for a different language set
+        // (e.g. user added a language in Settings), bypass validators so the
+        // new language's articles are ingested from the server feed.
+        if (candidate.languages != null && candidate.languages != langKey) {
+            return null
         }
-        return null
+        return candidate
     }
 
     private suspend fun readPersistedFeedCacheMeta(): ServerFeedCacheMeta? =
@@ -237,16 +264,25 @@ class NewsRepository internal constructor(
      * the last-merged `generated_at` stamp, parsing and Room re-publish
      * are skipped.
      */
-    private suspend fun fetchServerFeed(): ServerFeed? {
-        val cachedMeta = loadCachedFeedMetaIfDbPopulated()
-        return fetchServerFeedBinary(cachedMeta) ?: fetchServerFeedJson(cachedMeta)
+    private suspend fun fetchServerFeed(
+        allowedLanguages: Set<String>,
+        langKey: String?,
+        onFreshFeedParsed: (suspend (List<FeedArticle>) -> Unit)?,
+    ): ServerFeed? {
+        val cachedMeta = loadCachedFeedMetaIfDbPopulated(langKey)
+        return fetchServerFeedBinary(cachedMeta, allowedLanguages, onFreshFeedParsed)
+            ?: fetchServerFeedJson(cachedMeta, allowedLanguages)
     }
 
     /**
      * Preferred path: the compact binary feed. Null on any failure
      * (transport, timeout, unparseable, empty), so the JSON path runs.
      */
-    private suspend fun fetchServerFeedBinary(cachedMeta: ServerFeedCacheMeta?): ServerFeed? {
+    private suspend fun fetchServerFeedBinary(
+        cachedMeta: ServerFeedCacheMeta?,
+        allowedLanguages: Set<String>,
+        onFreshFeedParsed: (suspend (List<FeedArticle>) -> Unit)?,
+    ): ServerFeed? {
         val fetched =
             try {
                 withTimeoutOrNull(SERVER_FEED_TIMEOUT_MS) {
@@ -273,7 +309,7 @@ class NewsRepository internal constructor(
                             }
                             is Networking.BinaryFeedFetch.Modified -> {
                                 // Stamp first: streams only the ~20-byte header so an unchanged
-                                // feed costs <1 ms and never inflates the ~100 MB payload.
+                                // feed costs <1 ms and never inflates the full payload.
                                 val stamp = BinaryFeedParser.feedStamp(response.bytes)?.toString()
                                 if (cachedMeta != null && stamp != null && stamp == cachedMeta.stamp) {
                                     ServerFeed(
@@ -284,7 +320,7 @@ class NewsRepository internal constructor(
                                         lastModified = response.lastModified ?: cachedMeta.lastModified,
                                     )
                                 } else {
-                                    streamPublishBinaryFeed(response)
+                                    streamPublishBinaryFeed(response, allowedLanguages, onFreshFeedParsed)
                                 }
                             }
                         }
@@ -306,12 +342,61 @@ class NewsRepository internal constructor(
     }
 
     /**
-     * Streams gzipped `news.bin` in 500-article chunks directly inside a single
-     * SQLite write transaction so peak RAM stays ~200 KB (never holding ~100 MB
-     * uncompressed bytes + 250k parsed objects) and Room invalidates once.
+     * Streams gzipped `news.bin` filtered to [allowedLanguages], delivers the
+     * parsed articles to [onFreshFeedParsed] immediately before SQLCipher writes,
+     * and persists them inside a single Room write transaction (skipping
+     * `articlesByUrls` lookups altogether when the database starts empty).
      */
-    private suspend fun streamPublishBinaryFeed(response: Networking.BinaryFeedFetch.Modified): ServerFeed? {
+    private suspend fun streamPublishBinaryFeed(
+        response: Networking.BinaryFeedFetch.Modified,
+        allowedLanguages: Set<String>,
+        onFreshFeedParsed: (suspend (List<FeedArticle>) -> Unit)?,
+    ): ServerFeed? {
         val now = System.currentTimeMillis()
+        val dbWasEmpty = !dao.hasAnyArticle()
+        if (onFreshFeedParsed != null) {
+            val collected = ArrayList<FeedArticle>()
+            val generatedAt =
+                try {
+                    BinaryFeedParser.parseChunked(
+                        bytes = response.bytes,
+                        chunkSize = SQLITE_MAX_BIND_PARAMS,
+                        allowedLanguages = allowedLanguages,
+                    ) { chunk ->
+                        collected.addAll(chunk)
+                    }
+                } catch (_: OutOfMemoryError) {
+                    Log.dev(TAG, "streamPublishBinaryFeed OOM while parsing, keeping existing cache")
+                    return null
+                }
+            if (generatedAt == null || collected.isEmpty()) return null
+            // Render immediately from memory while Room persists in the background below.
+            onFreshFeedParsed(collected)
+            val wroteAny =
+                try {
+                    dao.runPublishTransaction {
+                        var wrote = false
+                        for (chunk in collected.chunked(SQLITE_MAX_BIND_PARAMS)) {
+                            if (publishSingleChunk(chunk, now, skipExistingCheck = dbWasEmpty)) wrote = true
+                        }
+                        wrote
+                    }
+                } catch (_: OutOfMemoryError) {
+                    Log.dev(TAG, "streamPublishBinaryFeed OOM while writing, keeping existing cache")
+                    false
+                }
+            if (wroteAny) _feedRevision.value++
+            return ServerFeed(
+                articles = emptyList(),
+                stamp = generatedAt.toString(),
+                unchanged = false,
+                etag = response.etag,
+                lastModified = response.lastModified,
+                alreadyPublished = true,
+                publishedCount = collected.size,
+            )
+        }
+
         var totalArticles = 0
         var generatedAt: Long? = null
         val wroteAny =
@@ -319,9 +404,13 @@ class NewsRepository internal constructor(
                 dao.runPublishTransaction {
                     var wrote = false
                     generatedAt =
-                        BinaryFeedParser.parseChunked(response.bytes, SQLITE_MAX_BIND_PARAMS) { chunk ->
+                        BinaryFeedParser.parseChunked(
+                            bytes = response.bytes,
+                            chunkSize = SQLITE_MAX_BIND_PARAMS,
+                            allowedLanguages = allowedLanguages,
+                        ) { chunk ->
                             totalArticles += chunk.size
-                            if (publishSingleChunk(chunk, now)) wrote = true
+                            if (publishSingleChunk(chunk, now, skipExistingCheck = dbWasEmpty)) wrote = true
                         }
                     if (generatedAt == null || totalArticles == 0) {
                         throw MalformedBinaryFeedException()
@@ -347,7 +436,10 @@ class NewsRepository internal constructor(
         )
     }
 
-    private suspend fun fetchServerFeedJson(cachedMeta: ServerFeedCacheMeta?): ServerFeed? {
+    private suspend fun fetchServerFeedJson(
+        cachedMeta: ServerFeedCacheMeta?,
+        allowedLanguages: Set<String>,
+    ): ServerFeed? {
         val fetched =
             try {
                 withTimeoutOrNull(SERVER_FEED_TIMEOUT_MS) {
@@ -363,7 +455,14 @@ class NewsRepository internal constructor(
                                 lastModified = cachedMeta.lastModified,
                             )
                         } else {
-                            ServerFeed(ServerFeedParser.parse(text), stamp, unchanged = false)
+                            val parsed = ServerFeedParser.parse(text)
+                            val filtered =
+                                if (allowedLanguages.isEmpty()) {
+                                    parsed
+                                } else {
+                                    parsed.filter { DeviceLanguages.allows(it.language, allowedLanguages) }
+                                }
+                            ServerFeed(filtered, stamp, unchanged = false)
                         }
                     }
                 }
@@ -406,53 +505,17 @@ class NewsRepository internal constructor(
      * already-downloaded bodies. Ranked by [NewsSearch] (title hits
      * first, then source/keyword, then body-only); see its ceiling doc.
      */
-    suspend fun search(query: String): List<CachedArticle> =
+    suspend fun search(
+        query: String,
+        inMemoryArticles: Collection<CachedArticle>? = null,
+    ): List<CachedArticle> =
         withContext(feedDispatcher) {
-            val terms =
-                query
-                    .trim()
-                    .lowercase()
-                    .split(WHITESPACE_REGEX)
-                    .filter { it.length >= 2 }
-            if (terms.isEmpty()) return@withContext emptyList()
-            val stubsByUrl = LinkedHashMap<String, CachedArticle>()
-            val bodyHits = mutableSetOf<String>()
-            for (term in terms) {
-                val ftsToken = ftsPrefixQuery(term)
-                val ftsHits = if (ftsToken != null) dao.searchStubHitsFts(ftsToken) else emptyList()
-                val stubHits = ftsHits.ifEmpty { dao.searchStubHits(term) }
-                stubHits.forEach { stubsByUrl[it.url] = it }
-                bodyHits += dao.bodyHitUrls(term)
-            }
-            // Source-name hits: scan pre-lowercased catalog entries once, then pull via sourceId index.
-            val matchingSourceIds =
-                SourceCatalog.searchableSources
-                    .filter { (_, lowerName, lowerId) ->
-                        terms.any { lowerName.contains(it) || lowerId.contains(it) }
-                    }.map { it.first }
-            if (matchingSourceIds.isNotEmpty()) {
-                matchingSourceIds.chunked(SQLITE_MAX_BIND_PARAMS).forEach { chunk ->
-                    dao.articlesForSources(chunk).forEach { stubsByUrl[it.url] = it }
-                }
-            }
-            // Body-only hits may be stubs the title/keyword queries missed.
-            val missingBodyUrls = bodyHits.filter { it !in stubsByUrl }
-            if (missingBodyUrls.isNotEmpty()) {
-                missingBodyUrls.chunked(SQLITE_MAX_BIND_PARAMS).forEach { chunk ->
-                    dao.articlesByUrls(chunk).forEach { stubsByUrl[it.url] = it }
-                }
-            }
-            val candidates =
-                stubsByUrl.values.map { article ->
-                    NewsSearch.Candidate(
-                        article = article.toFeedArticle(),
-                        sourceName = SourceCatalog.byId(article.sourceId)?.name ?: article.sourceId,
-                        bodyHit = article.url in bodyHits,
-                    )
-                }
-            val rankedUrls = NewsSearch.rank(query, candidates).map { it.url }
-            val byUrl = stubsByUrl.toMap()
-            rankedUrls.mapNotNull { byUrl[it] }
+            searchLocalCorpus(
+                dao = dao,
+                query = query,
+                inMemoryArticles = inMemoryArticles,
+                maxBindParams = SQLITE_MAX_BIND_PARAMS,
+            )
         }
 
     /** Fetches + publishes one source; returns its name on failure/timeout, else null. */
@@ -507,13 +570,14 @@ class NewsRepository internal constructor(
     private suspend fun publish(articles: List<FeedArticle>): Boolean {
         if (articles.isEmpty()) return false
         val now = System.currentTimeMillis()
+        val dbWasEmpty = !dao.hasAnyArticle()
         var wroteAny = false
         try {
             wroteAny =
                 dao.runPublishTransaction {
                     var wrote = false
                     for (chunk in articles.chunked(SQLITE_MAX_BIND_PARAMS)) {
-                        if (publishSingleChunk(chunk, now)) wrote = true
+                        if (publishSingleChunk(chunk, now, skipExistingCheck = dbWasEmpty)) wrote = true
                     }
                     wrote
                 }
@@ -526,33 +590,31 @@ class NewsRepository internal constructor(
 
     /**
      * Upserts only changed rows in [chunk], preserving `bookmarked` straight
-     * from [NewsDao.articlesByUrls] (no separate `bookmarkedUrls` query).
+     * from [NewsDao.articlesByUrls] (skipped altogether when [skipExistingCheck]
+     * is true on an initially empty database).
      */
     private suspend fun publishSingleChunk(
         chunk: List<FeedArticle>,
         now: Long,
+        skipExistingCheck: Boolean = false,
     ): Boolean {
         if (chunk.isEmpty()) return false
+        if (skipExistingCheck) {
+            val rows =
+                chunk.map { article ->
+                    article.toCachedArticle(fetchedAtMillis = now, bookmarked = false)
+                }
+            dao.upsertArticles(rows)
+            return true
+        }
         val existingByUrl = dao.articlesByUrls(chunk.map { it.url }).associateBy { it.url }
         val changed = ArrayList<CachedArticle>(chunk.size)
         for (article in chunk) {
             val existing = existingByUrl[article.url]
             val row =
-                CachedArticle(
-                    url = article.url,
-                    sourceId = article.sourceId,
-                    title = article.title,
-                    publishedAtMillis = article.publishedAtMillis,
-                    imageUrl = article.imageUrl,
-                    keywords = if (article.keywords.isEmpty()) "" else article.keywords.joinToString(","),
+                article.toCachedArticle(
                     fetchedAtMillis = now,
                     bookmarked = existing?.bookmarked == true,
-                    storyId = article.serverStoryId,
-                    storyOneLiner = article.storyOneLiner,
-                    storyTitle = article.serverStoryTitle,
-                    topics = if (article.topics.isEmpty()) "" else article.topics.joinToString(","),
-                    storyIndependent = article.storyIndependentSources,
-                    language = article.language,
                 )
             if (existing == null || existing.copy(fetchedAtMillis = now) != row) {
                 changed.add(row)
@@ -668,13 +730,10 @@ class NewsRepository internal constructor(
 
         /** Keep SQLite IN (...) bind lists safely below SQLITE_MAX_VARIABLE_NUMBER (999). */
         private const val SQLITE_MAX_BIND_PARAMS = 500
-        private val WHITESPACE_REGEX = Regex("\\s+")
 
-        /** Builds a safe FTS4 prefix query (`token*`) for pure alphanumeric terms, else null. */
-        internal fun ftsPrefixQuery(term: String): String? {
-            if (term.isEmpty() || !term.all { it.isLetterOrDigit() }) return null
-            return "$term*"
-        }
+        /** Canonical cache key for [allowedLanguages], or null when unfiltered. */
+        internal fun canonicalLanguagesKey(allowedLanguages: Set<String>): String? =
+            if (allowedLanguages.isEmpty()) null else allowedLanguages.sorted().joinToString(",")
 
         @Volatile
         private var instance: NewsRepository? = null
@@ -685,62 +744,3 @@ class NewsRepository internal constructor(
             }
     }
 }
-
-internal fun CachedArticle.toFeedArticle(): FeedArticle =
-    FeedArticle(
-        url = url,
-        sourceId = sourceId,
-        title = title,
-        publishedAtMillis = publishedAtMillis,
-        imageUrl = imageUrl,
-        keywords = splitNonEmptyCsv(keywords),
-        language = language ?: SourceCatalog.byId(sourceId)?.language,
-        serverStoryId = storyId,
-        storyOneLiner = storyOneLiner,
-        serverStoryTitle = storyTitle,
-        topics = splitNonEmptyCsv(topics),
-        storyIndependentSources = storyIndependent,
-    )
-
-private fun splitNonEmptyCsv(raw: String): List<String> {
-    if (raw.isEmpty()) return emptyList()
-    if (',' !in raw) {
-        val trimmed = raw.trim()
-        return if (trimmed.isEmpty()) emptyList() else listOf(trimmed)
-    }
-    val out = ArrayList<String>(4)
-    var start = 0
-    val len = raw.length
-    while (start <= len) {
-        val end = raw.indexOf(',', start).let { if (it < 0) len else it }
-        val part = raw.substring(start, end).trim()
-        if (part.isNotEmpty()) out.add(part)
-        if (end == len) break
-        start = end + 1
-    }
-    return out
-}
-
-internal fun ExtractedArticle.toCached(json: Json): CachedBody =
-    CachedBody(
-        url = url,
-        title = title,
-        byline = byline,
-        publishedAtMillis = publishedAtMillis,
-        heroImageUrl = heroImageUrl,
-        blocksJson = json.encodeToString(ListSerializer(ArticleBlock.serializer()), blocks),
-        fetchedAtMillis = System.currentTimeMillis(),
-    )
-
-internal fun CachedBody.toExtracted(json: Json): ExtractedArticle =
-    ExtractedArticle(
-        url = url,
-        title = title,
-        byline = byline,
-        publishedAtMillis = publishedAtMillis,
-        heroImageUrl = heroImageUrl,
-        blocks =
-            runCatching {
-                json.decodeFromString(ListSerializer(ArticleBlock.serializer()), blocksJson)
-            }.getOrDefault(emptyList()),
-    )

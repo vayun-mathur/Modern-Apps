@@ -34,6 +34,8 @@ data class ServerFeedCacheMeta(
     val stamp: String? = null,
     val etag: String? = null,
     val lastModified: String? = null,
+    /** Sorted comma-joined primary language subtags ingested for this feed snapshot, or null for all. */
+    val languages: String? = null,
 ) {
     val isEmpty: Boolean get() = stamp == null && etag == null && lastModified == null
 }
@@ -104,6 +106,7 @@ class NewsPrefs(
                 stamp = prefs[SERVER_FEED_STAMP]?.takeIf { it.isNotBlank() },
                 etag = prefs[SERVER_FEED_ETAG]?.takeIf { it.isNotBlank() },
                 lastModified = prefs[SERVER_FEED_LAST_MODIFIED]?.takeIf { it.isNotBlank() },
+                languages = prefs[SERVER_FEED_LANGUAGES]?.takeIf { it.isNotBlank() },
             )
         }
 
@@ -115,6 +118,7 @@ class NewsPrefs(
                 prefs.remove(SERVER_FEED_STAMP)
                 prefs.remove(SERVER_FEED_ETAG)
                 prefs.remove(SERVER_FEED_LAST_MODIFIED)
+                prefs.remove(SERVER_FEED_LANGUAGES)
             } else {
                 prefs[SERVER_FEED_STAMP] = trimmed
             }
@@ -127,12 +131,18 @@ class NewsPrefs(
             val stamp = meta.stamp?.trim().orEmpty()
             val etag = meta.etag?.trim().orEmpty()
             val lastModified = meta.lastModified?.trim().orEmpty()
+            val languages = meta.languages?.trim().orEmpty()
             if (stamp.isEmpty()) prefs.remove(SERVER_FEED_STAMP) else prefs[SERVER_FEED_STAMP] = stamp
             if (etag.isEmpty()) prefs.remove(SERVER_FEED_ETAG) else prefs[SERVER_FEED_ETAG] = etag
             if (lastModified.isEmpty()) {
                 prefs.remove(SERVER_FEED_LAST_MODIFIED)
             } else {
                 prefs[SERVER_FEED_LAST_MODIFIED] = lastModified
+            }
+            if (languages.isEmpty()) {
+                prefs.remove(SERVER_FEED_LANGUAGES)
+            } else {
+                prefs[SERVER_FEED_LANGUAGES] = languages
             }
         }
     }
@@ -176,6 +186,7 @@ class NewsPrefs(
         private val SERVER_FEED_STAMP = stringPreferencesKey("server_feed_stamp")
         private val SERVER_FEED_ETAG = stringPreferencesKey("server_feed_etag")
         private val SERVER_FEED_LAST_MODIFIED = stringPreferencesKey("server_feed_last_modified")
+        private val SERVER_FEED_LANGUAGES = stringPreferencesKey("server_feed_languages")
         private val TEXT_SP = intPreferencesKey("reader_text_sp")
         private val SERIF = booleanPreferencesKey("reader_serif")
     }

@@ -103,18 +103,9 @@ interface NewsDao {
     @Query("SELECT * FROM CachedBody WHERE url = :url")
     suspend fun body(url: String): CachedBody?
 
-    // --- On-device search candidates (see NewsSearch for ranking/ceiling) ---
+    // --- On-device search candidates (fallback when no in-memory corpus is supplied) ---
 
-    /** Fast FTS4 token-prefix match on title and keywords. */
-    @Query(
-        "SELECT CachedArticle.* FROM CachedArticle " +
-            "JOIN CachedArticleFts ON CachedArticle.rowid = CachedArticleFts.rowid " +
-            "WHERE CachedArticleFts MATCH :matchQuery " +
-            "ORDER BY CachedArticle.publishedAtMillis DESC LIMIT 200",
-    )
-    suspend fun searchStubHitsFts(matchQuery: String): List<CachedArticle>
-
-    /** Substring fallback when FTS4 returns no prefix hit (mid-word or punctuation queries). */
+    /** Substring query on title and keywords. */
     @Query(
         "SELECT * FROM CachedArticle WHERE title LIKE '%' || :term || '%' " +
             "OR keywords LIKE '%' || :term || '%' ORDER BY publishedAtMillis DESC LIMIT 200",
@@ -156,10 +147,10 @@ interface NewsDao {
     suspend fun pruneArticles(keep: Int)
 }
 
-/** Encrypted Room database holding the news feed stub, FTS index, and extracted body cache. */
+/** Encrypted Room database holding the news feed stub and extracted body cache. */
 @Database(
-    entities = [CachedArticle::class, CachedBody::class, CachedArticleFts::class],
-    version = 7,
+    entities = [CachedArticle::class, CachedBody::class],
+    version = 8,
     exportSchema = true,
 )
 abstract class NewsDatabase : RoomDatabase() {
@@ -198,7 +189,7 @@ abstract class NewsDatabase : RoomDatabase() {
                             "ON `CachedArticle` (`bookmarked`, `publishedAtMillis`)",
                     )
                 },
-                // v7: sourceId index + FTS4 virtual table over title & keywords for fast search.
+                // v7: sourceId index + FTS4 virtual table (superseded in v8 by in-memory search).
                 Migration(6, 7) {
                     it.execSQL(
                         "CREATE INDEX IF NOT EXISTS `index_CachedArticle_sourceId_publishedAtMillis` " +
@@ -210,6 +201,14 @@ abstract class NewsDatabase : RoomDatabase() {
                             "tokenize=unicode61 `remove_diacritics=1`, content=`CachedArticle`)",
                     )
                     it.execSQL("INSERT INTO `CachedArticleFts`(`CachedArticleFts`) VALUES('rebuild')")
+                },
+                // v8: drop CachedArticleFts + triggers so bulk SQLCipher ingests avoid per-row FTS writes.
+                Migration(7, 8) {
+                    it.execSQL("DROP TRIGGER IF EXISTS room_fts_content_sync_CachedArticleFts_BEFORE_UPDATE")
+                    it.execSQL("DROP TRIGGER IF EXISTS room_fts_content_sync_CachedArticleFts_BEFORE_DELETE")
+                    it.execSQL("DROP TRIGGER IF EXISTS room_fts_content_sync_CachedArticleFts_AFTER_UPDATE")
+                    it.execSQL("DROP TRIGGER IF EXISTS room_fts_content_sync_CachedArticleFts_AFTER_INSERT")
+                    it.execSQL("DROP TABLE IF EXISTS `CachedArticleFts`")
                 },
             )
     }

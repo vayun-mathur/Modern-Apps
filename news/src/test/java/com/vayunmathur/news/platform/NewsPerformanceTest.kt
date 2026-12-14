@@ -199,10 +199,24 @@ class NewsPerformanceTest {
         assertEquals(1_797_000_000L, stamp)
         assertEquals(listOf(5, 5, 2), chunkSizes)
         assertEquals(full.articles, streamed)
+
+        // Language-filtered streaming skips non-device languages during ingest.
+        val multiLangGzipped = gzip(encodeMultiLanguageBinaryFeed(generatedAt = 1_797_000_001L))
+        val enOnly = mutableListOf<FeedArticle>()
+        runBlocking {
+            BinaryFeedParser.parseChunked(
+                bytes = multiLangGzipped,
+                chunkSize = 4,
+                allowedLanguages = setOf("en"),
+            ) { chunk ->
+                enOnly.addAll(chunk)
+            }
+        }
+        assertEquals(listOf("https://lang.example/en"), enOnly.map { it.url })
     }
 
     @Test
-    fun ftsSearchAndLikeFallbackBothFindMatchingArticles() {
+    fun inMemoryAndRoomSearchBothFindMatchingArticles() {
         seedNewsDb(context)
         val feedJson =
             """
@@ -221,12 +235,14 @@ class NewsPerformanceTest {
             )
         runBlocking {
             repo.refresh(SourceCatalog.sources)
-            // Prefix hit goes through FTS4.
-            val ftsHits = repo.search("quantum")
-            assertTrue(ftsHits.any { it.url == "https://perf.example/fts-1" })
-            // Mid-word hit falls back cleanly to LIKE.
-            val midWordHits = repo.search("quantumchip")
-            assertTrue(midWordHits.any { it.url == "https://perf.example/like-1" })
+            val snapshot = repo.allArticlesSnapshot()
+            // Fast in-memory stub search.
+            val memHits = repo.search("quantum", inMemoryArticles = snapshot)
+            assertTrue(memHits.any { it.url == "https://perf.example/fts-1" })
+            assertTrue(memHits.any { it.url == "https://perf.example/like-1" })
+            // Fallback Room query when no in-memory snapshot is passed.
+            val roomHits = repo.search("quantumchip")
+            assertTrue(roomHits.any { it.url == "https://perf.example/like-1" })
         }
     }
 
@@ -324,6 +340,62 @@ class NewsPerformanceTest {
             out.write(0) // no story
             out.write(if (i % 2 == 0) 2 else 0) // topics mask
             writeVarint(1) // independent count = 1
+        }
+        return out.toByteArray()
+    }
+
+    private fun encodeMultiLanguageBinaryFeed(generatedAt: Long): ByteArray {
+        val out = ByteArrayOutputStream()
+
+        fun writeVarint(v: Long) {
+            var x = v
+            while (true) {
+                if ((x and 0x7FL.inv()) == 0L) {
+                    out.write(x.toInt())
+                    return
+                }
+                out.write(((x and 0x7FL) or 0x80L).toInt())
+                x = x ushr 7
+            }
+        }
+
+        fun writeZigzag(v: Long) = writeVarint((v shl 1) xor (v shr 63))
+
+        fun writeString(s: String) {
+            val b = s.toByteArray(Charsets.UTF_8)
+            writeVarint(b.size.toLong())
+            out.write(b)
+        }
+
+        out.write("MAN2".toByteArray(Charsets.US_ASCII))
+        out.write(2)
+        writeZigzag(generatedAt)
+        writeVarint(1)
+        writeString("bbc")
+        writeVarint(3)
+        writeString("en")
+        writeString("es")
+        writeString("tr")
+        writeVarint(0)
+        writeVarint(3)
+        val entries =
+            listOf(
+                Triple("English headline", "https://lang.example/en", 0L),
+                Triple("Titular en espanol", "https://lang.example/es", 1L),
+                Triple("Turkce baslik", "https://lang.example/tr", 2L),
+            )
+        for ((title, url, langIdx) in entries) {
+            writeString(title)
+            writeString(url)
+            writeVarint(0)
+            out.write(1)
+            writeZigzag(generatedAt)
+            out.write(0)
+            out.write(0)
+            writeVarint(langIdx)
+            out.write(0)
+            out.write(0)
+            writeVarint(1)
         }
         return out.toByteArray()
     }

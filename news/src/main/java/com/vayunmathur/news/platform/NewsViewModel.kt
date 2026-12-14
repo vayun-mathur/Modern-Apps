@@ -15,9 +15,11 @@ import com.vayunmathur.news.R
 import com.vayunmathur.news.data.CachedArticle
 import com.vayunmathur.news.data.NewsPrefs
 import com.vayunmathur.news.data.NewsRepository
+import com.vayunmathur.news.data.toCachedArticle
 import com.vayunmathur.news.data.toFeedArticle
 import com.vayunmathur.news.domain.DeviceLanguages
 import com.vayunmathur.news.domain.ExtractedArticle
+import com.vayunmathur.news.domain.FeedArticle
 import com.vayunmathur.news.domain.FeedRanking
 import com.vayunmathur.news.domain.NewsCategory
 import com.vayunmathur.news.domain.SourceCatalog
@@ -92,6 +94,8 @@ class NewsViewModel(
     private val _storiesById = MutableStateFlow<Map<String, Story>>(emptyMap())
 
     @Volatile private var lastPublishedRankKey: Triple<CorpusIndex, NewsCategory?, String?>? = null
+
+    @Volatile private var lastHandledFeedRevision: Long = 0L
 
     private val _allStories = MutableStateFlow<List<Story>>(emptyList())
 
@@ -180,7 +184,8 @@ class NewsViewModel(
                 delay(SEARCH_DEBOUNCE_MS)
                 val results =
                     try {
-                        repository.search(query)
+                        val loaded = corpusIndex.value.cachedByUrl.values
+                        repository.search(query, inMemoryArticles = loaded.ifEmpty { null })
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: SQLiteException) {
@@ -291,8 +296,11 @@ class NewsViewModel(
         // Two-phase cold start: load a fast recent window first so cached stories
         // exit Route.Loading immediately, THEN launch refresh() and full-corpus
         // hydration in the background so saved data is visible while fetching.
+        // On an empty DB, mark isRefreshing = true BEFORE flipping hasLoaded so
+        // FeedScreen never flashes "No articles yet." before refresh starts.
         viewModelScope.launch {
             var needsFullHydration = false
+            var startedEmpty = false
             try {
                 val (initialLocation, recentRows) =
                     withContext(Dispatchers.Default) {
@@ -309,19 +317,24 @@ class NewsViewModel(
                         }
                     }
                 _localLocation.value = initialLocation
-                val phase1Index =
-                    withContext(Dispatchers.Default) {
-                        buildCorpusIndex(recentRows, allowedLanguages)
-                    }
-                val phase1Category = _categoryFilter.value
-                val phase1Ranked =
-                    withContext(Dispatchers.Default) {
-                        filterAndRank(phase1Index.languageMatchedStories, phase1Category, initialLocation)
-                    }
-                lastPublishedRankKey = Triple(phase1Index, phase1Category, initialLocation)
-                publishCorpusIndex(phase1Index)
-                _stories.value = phase1Ranked
-                needsFullHydration = recentRows.size >= INITIAL_WINDOW_SIZE
+                if (recentRows.isEmpty()) {
+                    startedEmpty = true
+                    _isRefreshing.value = true
+                } else {
+                    val phase1Index =
+                        withContext(Dispatchers.Default) {
+                            buildCorpusIndex(recentRows, allowedLanguages)
+                        }
+                    val phase1Category = _categoryFilter.value
+                    val phase1Ranked =
+                        withContext(Dispatchers.Default) {
+                            filterAndRank(phase1Index.languageMatchedStories, phase1Category, initialLocation)
+                        }
+                    lastPublishedRankKey = Triple(phase1Index, phase1Category, initialLocation)
+                    publishCorpusIndex(phase1Index)
+                    _stories.value = phase1Ranked
+                    needsFullHydration = recentRows.size >= INITIAL_WINDOW_SIZE
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: SQLiteException) {
@@ -332,15 +345,19 @@ class NewsViewModel(
                 _hasLoaded.value = true
             }
             // Start background network refresh ONLY after cached data has rendered.
-            refresh()
+            refreshInternal(alreadyMarkedRefreshing = startedEmpty)
             if (needsFullHydration) {
                 reloadFullCorpus()
             }
-            // Reload once per committed feed revision (never on bookmark toggles).
+            // Reload once per externally committed feed revision (never on bookmark toggles
+            // or revisions already published straight from memory during refresh).
             repository.feedRevision
                 .drop(1)
-                .collectLatest {
-                    reloadFullCorpus()
+                .collectLatest { rev ->
+                    if (rev > lastHandledFeedRevision) {
+                        reloadFullCorpus()
+                        lastHandledFeedRevision = rev
+                    }
                 }
         }
         if (_searchQuery.value.isNotBlank()) {
@@ -404,13 +421,25 @@ class NewsViewModel(
     }
 
     fun refresh() {
-        if (_isRefreshing.value) return
+        refreshInternal(alreadyMarkedRefreshing = false)
+    }
+
+    private fun refreshInternal(alreadyMarkedRefreshing: Boolean) {
+        if (!alreadyMarkedRefreshing && _isRefreshing.value) return
         viewModelScope.launch {
             _isRefreshing.value = true
+            var publishedDirectly = false
+            val revBefore = repository.feedRevision.value
             try {
                 val failed =
                     try {
-                        repository.refresh { SourceCatalog.sources }
+                        repository.refresh(
+                            allowedLanguages = allowedLanguages,
+                            onFreshFeedParsed = { freshArticles ->
+                                publishFreshFeedArticles(freshArticles)
+                                publishedDirectly = true
+                            },
+                        ) { SourceCatalog.sources }
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: IOException) {
@@ -423,11 +452,43 @@ class NewsViewModel(
                         Log.error(TAG, "Feed refresh failed", e)
                         listOf("all")
                     }
+                val revAfter = repository.feedRevision.value
+                if (revAfter > revBefore) {
+                    if (!publishedDirectly) {
+                        // Fallback crawl or non-streaming path: reload BEFORE clearing isRefreshing
+                        // so FeedScreen never flashes "No articles yet." while reloading.
+                        reloadFullCorpus()
+                    }
+                    lastHandledFeedRevision = revAfter
+                }
                 _refreshFailed.value = failed.isNotEmpty()
             } finally {
                 _isRefreshing.value = false
             }
         }
+    }
+
+    /** Publishes freshly parsed server articles straight to the UI before Room finishes persisting. */
+    private suspend fun publishFreshFeedArticles(freshArticles: List<FeedArticle>) {
+        val currentBookmarks = bookmarkedUrls.value
+        val existingByUrl = corpusIndex.value.cachedByUrl
+        val category = _categoryFilter.value
+        val location = _localLocation.value
+        val (index, ranked) =
+            withContext(Dispatchers.Default) {
+                val built =
+                    buildCorpusIndexFromFreshFeed(
+                        freshArticles = freshArticles,
+                        existingByUrl = existingByUrl,
+                        bookmarkedUrls = currentBookmarks,
+                        allowedLanguages = allowedLanguages,
+                    )
+                val ordered = filterAndRank(built.languageMatchedStories, category, location)
+                built to ordered
+            }
+        lastPublishedRankKey = Triple(index, category, location)
+        publishCorpusIndex(index)
+        _stories.value = ranked
     }
 
     /** Loads (cached-first) the body for [url]; stale loads for other URLs are ignored. */
@@ -564,6 +625,53 @@ private class CorpusIndex(
                 cachedByUrl = emptyMap(),
             )
     }
+}
+
+private fun buildCorpusIndexFromFreshFeed(
+    freshArticles: List<FeedArticle>,
+    existingByUrl: Map<String, CachedArticle>,
+    bookmarkedUrls: Set<String>,
+    allowedLanguages: Set<String>,
+): CorpusIndex {
+    if (freshArticles.isEmpty()) return CorpusIndex.EMPTY
+    val now = System.currentTimeMillis()
+    val mergedCached = HashMap<String, CachedArticle>(((existingByUrl.size + freshArticles.size) * 4) / 3 + 1)
+    mergedCached.putAll(existingByUrl)
+    val mergedFeed = ArrayList<FeedArticle>(mergedCached.size + freshArticles.size)
+    val freshUrls = HashSet<String>((freshArticles.size * 4) / 3 + 1)
+    for (article in freshArticles) {
+        freshUrls.add(article.url)
+        val bookmarked = article.url in bookmarkedUrls || existingByUrl[article.url]?.bookmarked == true
+        mergedCached[article.url] = article.toCachedArticle(fetchedAtMillis = now, bookmarked = bookmarked)
+        mergedFeed.add(article)
+    }
+    if (existingByUrl.isNotEmpty()) {
+        for ((url, oldRow) in existingByUrl) {
+            if (url !in freshUrls) mergedFeed.add(oldRow.toFeedArticle())
+        }
+    }
+    val allStories = StoryGrouping.group(mergedFeed)
+    val languageMatched =
+        if (allowedLanguages.isEmpty()) {
+            allStories
+        } else {
+            allStories.filter { it.matchesLanguages(allowedLanguages) }
+        }
+    val storiesById = HashMap<String, Story>((allStories.size * 4) / 3 + 1)
+    val storiesByArticleUrl = HashMap<String, Story>((mergedFeed.size * 4) / 3 + 1)
+    for (story in allStories) {
+        storiesById[story.id] = story
+        for (article in story.articles) {
+            storiesByArticleUrl[article.url] = story
+        }
+    }
+    return CorpusIndex(
+        allStories = allStories,
+        languageMatchedStories = languageMatched,
+        storiesById = storiesById,
+        storiesByArticleUrl = storiesByArticleUrl,
+        cachedByUrl = mergedCached,
+    )
 }
 
 private fun buildCorpusIndex(

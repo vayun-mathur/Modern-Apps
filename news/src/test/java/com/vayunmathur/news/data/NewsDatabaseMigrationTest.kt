@@ -88,10 +88,10 @@ class NewsDatabaseMigrationTest {
     }
 
     @Test
-    fun migrationChainSpansVersion1To7WithoutGaps() {
+    fun migrationChainSpansVersion1To8WithoutGaps() {
         val sorted = NewsDatabase.migrations.sortedBy { it.startVersion }
         assertEquals(1, sorted.first().startVersion)
-        assertEquals(7, sorted.last().endVersion)
+        assertEquals(8, sorted.last().endVersion)
         for (i in 0 until sorted.size - 1) {
             assertEquals(
                 sorted[i].endVersion,
@@ -219,20 +219,18 @@ class NewsDatabaseMigrationTest {
                     assertTrue(cursor.isNull(2))
                 }
 
-            // Migration 6 -> 7 created the sourceId index and populated CachedArticleFts.
+            // Migration 6 -> 7 created the sourceId index; Migration 7 -> 8 dropped CachedArticleFts
+            // so bulk SQLCipher ingests avoid per-row FTS triggers while keeping all rows and B-tree indices.
             assertEquals(
                 listOf("sourceId", "publishedAtMillis"),
                 indexColumns(raw, "index_CachedArticle_sourceId_publishedAtMillis"),
             )
             raw
                 .rawQuery(
-                    "SELECT CachedArticle.url FROM CachedArticle " +
-                        "JOIN CachedArticleFts ON CachedArticle.rowid = CachedArticleFts.rowid " +
-                        "WHERE CachedArticleFts MATCH 'article*'",
+                    "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'CachedArticleFts'",
                     null,
                 ).use { cursor ->
-                    assertTrue(cursor.moveToFirst(), "FTS rebuild must index pre-existing rows")
-                    assertEquals("https://example.com/v1", cursor.getString(0))
+                    assertFalse(cursor.moveToFirst(), "CachedArticleFts should be dropped by Migration 7->8")
                 }
         } finally {
             raw.close()

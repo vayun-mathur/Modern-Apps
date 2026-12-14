@@ -28,27 +28,34 @@ transfer (cached validators are ignored and cleared whenever Room is
 empty). A `200` response whose `generated_at` matches the last-merged
 stamp also skips parsing and the Room re-publish — the cached feed
 already shows exactly those articles — and a batch identical to the
-cache writes nothing.     `CachedArticle` (Room v7) carries secondary indices on
+cache writes nothing. `CachedArticle` (Room v8) carries secondary indices on
 `(publishedAtMillis)`, `(bookmarked, publishedAtMillis)`, and
-`(sourceId, publishedAtMillis)`, plus a `CachedArticleFts` FTS4 virtual
-table over `title` and `keywords` (`data/CachedArticleFts.kt`) for fast
-on-device search. `BinaryFeedParser.feedStamp` reads only the leading
-header bytes from the gzip stream and `BinaryFeedParser.parseChunked`
-streams articles in bounded chunks directly inside a single Room write
-transaction (upserting only changed rows), avoiding full payload
-materialization and repeated Room invalidations. Catalog lookups
+`(sourceId, publishedAtMillis)`. `BinaryFeedParser.feedStamp` reads only
+the leading header bytes from the gzip stream and
+`BinaryFeedParser.parseChunked` filters articles by the device's
+installed languages (`allowedLanguages`, persisted in
+`ServerFeedCacheMeta.languages` so adding a device language triggers a
+re-ingest), delivers freshly parsed articles directly to `NewsViewModel`
+so cold launches render immediately before Room finishes persisting, and
+writes changed rows inside a single Room write transaction (skipping
+existence lookups when Room starts empty). On-device search scans the
+loaded in-memory corpus directly for titles/keywords/sources (~5 ms) and
+queries SQLite only for downloaded `CachedBody` rows (with a Room query
+fallback when no in-memory corpus is supplied). Catalog lookups
 (`SourceCatalog.byId`/`byName`/`localSourceIdsFor`/`searchableSources`/
 `groupedLocalRegions`) are indexed and cached once at first use;
 `NewsViewModel` uses a two-phase cold start (loading a bounded recent
 window first to resolve `Route.Loading` before launching `refresh()` and
-hydrating the full uncapped corpus in the background), observes
-bookmarks separately via `bookmarkedUrls` so bookmarking does not reload
-the corpus, indexes stories by `id` and article URL for O(1) story/search
-lookups, and runs category/location filtering via `collectLatest` on
-`Dispatchers.Default` so chip taps cancel in-flight work. `Story`
-precomputes its derived display and ranking fields once at construction,
-and `ArticleExtractor.pickMain` scores candidate containers in a single
-bottom-up O(N) pass. Every source is always in the
+hydrating the full corpus in the background, and keeping `isRefreshing`
+true on an empty DB so `"No articles yet."` never flashes during initial
+load), observes bookmarks separately via `bookmarkedUrls` so bookmarking
+does not reload the corpus, indexes stories by `id` and article URL for
+O(1) story/search lookups, and runs category/location filtering via
+`collectLatest` on `Dispatchers.Default` so chip taps cancel in-flight
+work. `Story` precomputes its derived display and ranking fields once at
+construction, and `ArticleExtractor.pickMain` scores candidate
+containers in a single bottom-up O(N) pass. Every source is always in
+the
 corpus (no per-source toggle); category + search are the filters, plus
 the device-language filter (`domain/DeviceLanguages`, applied in
 `NewsViewModel` to feed and search stories): a story shows only when
