@@ -33,7 +33,11 @@ import kotlin.time.Clock
  * rendered outside the `NavDisplay`, so a swipe/tab switch between the sibling
  * routes crossfades only the list content while the bars stay still (only the
  * tab indicator and the FAB's target follow the current sibling). On every
- * other route the recipe top chrome hides and [HealthBottomBar] stays visible.
+ * other route the recipe top chrome hides. [HealthBottomBar] is top-level
+ * chrome: it shows only on the four tab routes, the recipe/ingredient
+ * siblings and startup loading — a detail or editor pushed over a tab
+ * (recipe editor, chart/sleep/exercise details, medical editors) hides it
+ * until the user navigates back.
  */
 @Composable
 fun Navigation(viewModel: HealthViewModel, medicalViewModel: MedicalViewModel) {
@@ -64,8 +68,18 @@ fun Navigation(viewModel: HealthViewModel, medicalViewModel: MedicalViewModel) {
             )
         },
         // HealthBottomBar (BottomNavBar) claims IME/navigation insets itself;
-        // hosted screens must not pad for them a second time.
-        bottomBar = { HealthBottomBar(backStack) },
+        // hosted screens must not pad for them a second time. It renders
+        // only on top-level routes; SwipeRouteHost measures the slot, so a
+        // hidden bar publishes no bottom-inset ownership and pushed screens
+        // own the IME themselves.
+        bottomBar = {
+            when (backStack.last()) {
+                Route.Loading, Route.Today, Route.NutritionDetails, Route.Body,
+                Route.Medical, Route.Recipes, Route.Ingredients,
+                -> HealthBottomBar(backStack)
+                else -> Unit
+            }
+        },
         floatingActionButton = { current ->
             when (current) {
                 Route.Recipes -> if (recipes.isNotEmpty()) {

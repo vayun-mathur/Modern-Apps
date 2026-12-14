@@ -277,6 +277,13 @@ fun TabbedPagerScaffold(
  * a `PagerTab(label, icon) { Page() }` becomes a
  * `RouteTab(route, label, icon)` plus the page moving into [content] (or into
  * a `MainNavigation` entry for that route).
+ *
+ * Tab chrome is top-level chrome: the bottom bar (compact/medium) and the
+ * rail (expanded) render only while the stack top is a tab route or
+ * [loadingRoute]. A destination pushed over a tab — a detail, editor or
+ * other list/detail second level — gets the full height with no main
+ * navigation bar; navigating back to the tab restores it. [leadingBottomBar]
+ * is not tab chrome (it is e.g. a now-playing bar) and always renders.
  */
 @Composable
 fun <T : NavKey> TabbedPagerScaffold(
@@ -299,6 +306,9 @@ fun <T : NavKey> TabbedPagerScaffold(
     val select: (RouteTab<T>) -> Unit = { tab ->
         if (current != tab.route) backStack.reset(tab.route)
     }
+    // Main navigation belongs to the top-level tabs (and to startup loading,
+    // which stands in for one): a route pushed over a tab hides it.
+    val showTabBar = current == loadingRoute || tabs.any { it.route == current }
 
     if (isExpandedWidth()) {
         // Same measured ownership publication as the pager overload's
@@ -332,14 +342,16 @@ fun <T : NavKey> TabbedPagerScaffold(
                 Row(
                     Modifier.padding(start = start, end = end, bottom = bottom),
                 ) {
-                    NavigationRail(Modifier.fillMaxHeight()) {
-                        tabs.forEach { tab ->
-                            NavigationRailItem(
-                                selected = tab.route == effectiveSelected,
-                                onClick = { select(tab) },
-                                icon = tab.icon ?: {},
-                                label = { Text(tab.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                            )
+                    if (showTabBar) {
+                        NavigationRail(Modifier.fillMaxHeight()) {
+                            tabs.forEach { tab ->
+                                NavigationRailItem(
+                                    selected = tab.route == effectiveSelected,
+                                    onClick = { select(tab) },
+                                    icon = tab.icon ?: {},
+                                    label = { Text(tab.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                )
+                            }
                         }
                     }
                     Box(
@@ -354,32 +366,43 @@ fun <T : NavKey> TabbedPagerScaffold(
             }
         }
     } else {
+        // Measured like the expanded branch: with the tab bar hidden on a
+        // pushed route, only a rendered leading bar still claims the bottom
+        // insets; otherwise the pushed screen owns the IME itself.
+        var leadingBottomBarHeightPx by remember { mutableIntStateOf(0) }
+        val outerOwnsBottomInsets = LocalHostOwnsBottomInsets.current
         Scaffold(
             modifier = modifier,
             topBar = topBar,
             bottomBar = {
                 Column(Modifier.fillMaxWidth()) {
-                    leadingBottomBar()
-                    BottomNavBar {
-                        tabs.forEach { tab ->
-                            BottomNavBarItem(
-                                selected = tab.route == effectiveSelected,
-                                onClick = { select(tab) },
-                                icon = tab.icon ?: {},
-                                label = tab.label,
-                            )
+                    Box(Modifier.onSizeChanged { leadingBottomBarHeightPx = it.height }) {
+                        leadingBottomBar()
+                    }
+                    if (showTabBar) {
+                        BottomNavBar {
+                            tabs.forEach { tab ->
+                                BottomNavBarItem(
+                                    selected = tab.route == effectiveSelected,
+                                    onClick = { select(tab) },
+                                    icon = tab.icon ?: {},
+                                    label = tab.label,
+                                )
+                            }
                         }
                     }
                 }
             },
         ) { padding ->
             // Only the bottom inset is forwarded, as in the pager overload:
-            // inner pages own their top bar and consume the top inset. The
-            // BottomNavBar above claims the keyboard itself, so publish
+            // inner pages own their top bar and consume the top inset. A
+            // rendered bar above claims the keyboard itself, so publish
             // host ownership for the same single-application reason as
-            // the pager branch.
+            // the pager branch; with no bar rendered, publish nothing.
             val bottom = padding.calculateBottomPadding()
-            CompositionLocalProvider(LocalHostOwnsBottomInsets provides true) {
+            val hostOwnsBottomInsets =
+                outerOwnsBottomInsets || showTabBar || leadingBottomBarHeightPx > 0
+            CompositionLocalProvider(LocalHostOwnsBottomInsets provides hostOwnsBottomInsets) {
                 Box(
                     Modifier
                         .fillMaxSize()

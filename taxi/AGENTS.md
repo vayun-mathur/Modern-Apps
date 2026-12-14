@@ -29,7 +29,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ## Key files
 ### Root — entry + navigation
 - com/vayunmathur/taxi/MainActivity.kt
-- com/vayunmathur/taxi/Navigation.kt — `rememberLoadingNavBackStack` startup `Route.Loading` gated on `TaxiViewModel.hasLoaded` (resolves to `Route.Ride` while preserving `trackRideId` and `bookingTrip` deep links) with persistent bottom bar and shared ride map camera
+- com/vayunmathur/taxi/Navigation.kt — `rememberLoadingNavBackStack` startup `Route.Loading` gated on `TaxiViewModel.hasLoaded` (resolves to `Route.Ride` while preserving `trackRideId` and `bookingTrip` deep links) with shared ride map camera and a bottom bar shown only on the tab routes
 - com/vayunmathur/taxi/Route.kt — `Loading` startup route plus Ride/CurrentRide/Accounts/LyftSignIn/RideTracking and `DialogPage` dialog destinations
 ### data/ — models, preferences & token stores
 - com/vayunmathur/taxi/data/Models.kt — shared trip/quote/card/ride models and WGS-84 coordinate validation (`LatLng.isValid`)

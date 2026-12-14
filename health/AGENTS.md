@@ -32,7 +32,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ### Root — entry
 - com/vayunmathur/health/MainActivity.kt
 - com/vayunmathur/health/Route.kt — `Loading` startup route plus Today/Nutrition/Body/Medical, detail, and `DialogPage` dialog destinations
-- com/vayunmathur/health/Navigation.kt — `rememberLoadingNavBackStack` startup `Route.Loading` gated on `HealthViewModel.hasLoaded` (resolves to `Route.Today`), `SwipeRouteHost(loadingRoute = Route.Loading)` recipe-tab host, and persistent `HealthBottomBar`
+- com/vayunmathur/health/Navigation.kt — `rememberLoadingNavBackStack` startup `Route.Loading` gated on `HealthViewModel.hasLoaded` (resolves to `Route.Today`), `SwipeRouteHost(loadingRoute = Route.Loading)` recipe-tab host, and `HealthBottomBar` shown only on top-level routes (hidden on pushed detail/editor routes)
 ### data/ — Room entities, prefs, catalogs, repository
 - com/vayunmathur/health/data/HealthPrefs.kt — single preferences owner (`"sync"` SharedPreferences PHR data source cache + DataStore Health Connect changes token) with corruption recovery
 - com/vayunmathur/health/data/HealthRepository.kt

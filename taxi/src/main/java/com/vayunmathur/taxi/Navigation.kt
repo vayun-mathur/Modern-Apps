@@ -28,8 +28,10 @@ import com.vayunmathur.taxi.ui.dialogEntries
 /**
  * Taxi's nav host: starts on [Route.Loading] via [rememberLoadingNavBackStack]
  * until [TaxiViewModel.hasLoaded] flips true, then resolves to [Route.Ride]
- * while keeping the live map and persistent bottom navigation bar visible and
- * preserving notification tracking and `taxi://book` deep links.
+ * while keeping the live map visible and preserving notification tracking
+ * and `taxi://book` deep links. The bottom navigation bar is top-level
+ * chrome: it shows only on the tab routes (and loading, standing in for
+ * Ride); pushed screens (Lyft sign-in, ride tracking) hide it until back.
  */
 @Composable
 fun Navigation(
@@ -53,9 +55,10 @@ fun Navigation(
     val selectedTab = if (currentPage == Route.Loading) Route.Ride else currentPage
     TaxiNavigationDeepLinks(backStack, hasLoaded, trackRideId, bookingTrip)
 
+    val showBottomBar = currentPage in listOf(Route.Loading, Route.Ride, Route.CurrentRide, Route.Accounts)
     MainNavigation(
         backStack = backStack,
-        bottomBar = { TaxiNavigationChrome(backStack, currentPage, selectedTab) },
+        bottomBar = { if (showBottomBar) TaxiNavigationChrome(backStack, currentPage, selectedTab) },
     ) {
         entry<Route.Loading>(metadata = LoadingPage()) { TaxiLoadingScreen(camera = rideCamera) }
         entry<Route.Ride>(metadata = SiblingPage()) { RideScreen(bookingTrip = bookingTrip, camera = rideCamera) }
