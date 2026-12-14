@@ -18,10 +18,12 @@ data class SphereWaypoint(val yawDeg: Float, val pitchDeg: Float)
  * poles left the sphere's caps uncovered. Here every step is
  * `FOV * (1 - overlap)` — the standard 30–50% stitch overlap band — with the
  * per-row yaw step widened by `1 / cos(pitch)` (rings shrink toward the
- * poles), rows added until the frame edge reaches the pole, and explicit
- * zenith/nadir shots at ±90°: a cap row alone only touches the pole with
- * its frame edge, which stitch seams and blend borders discard, so the
- * caps end up hollow without a shot pointed straight up and straight down.
+ * poles), and explicit zenith/nadir shots at ±90°: a cap row alone only
+ * touches the pole with its frame edge, which stitch seams and blend
+ * borders discard, so the caps end up hollow without a shot pointed
+ * straight up and straight down. An intermediate cap row is laid out
+ * only for lenses whose pole shot cannot bridge from the top regular
+ * row (see [MAX_POLE_ROW_GAP_DEG]).
  */
 object SphereWaypoints {
 
@@ -40,6 +42,15 @@ object SphereWaypoints {
     private const val MIN_ROW_DOTS = 3
     /** Frame edge must reach within this of the pole, else a cap row is added. */
     private const val POLE_COVERAGE_TOLERANCE_DEG = 1f
+
+    /**
+     * Largest pitch gap between the top regular row and a pole shot that
+     * still stitches without an intermediate cap row: the pole frame must
+     * stay inside the stitcher's gyro matching window (55°) of the top row
+     * with margin, and the two frames must actually overlap (checked at the
+     * call site against the pole frame's worst-direction reach).
+     */
+    private const val MAX_POLE_ROW_GAP_DEG = 52f
     /** Full-frame (35mm) sensor dimensions: width x height in mm. */
     private const val FULL_FRAME_WIDTH_MM = 36f
     private const val FULL_FRAME_HEIGHT_MM = 24f
@@ -76,8 +87,19 @@ object SphereWaypoints {
             k++
         }
         val maxRow = pitches.maxOf { kotlin.math.abs(it) }
-        if (maxRow + v / 2f < POLE_DEG - POLE_COVERAGE_TOLERANCE_DEG) {
-            val cap = POLE_DEG - v / 2f
+        // Cap row at (pole - half vertical FOV), added only when the pole
+        // shots below cannot bridge from the top regular row on their own:
+        // either the pitch gap to the pole exceeds the stitch matching
+        // window, or the pole frame (which reaches half its smaller FOV
+        // from the pole in its worst direction) would not overlap the top
+        // row's frame at all. When the pole shot does bridge — the common
+        // wide/main-lens case — the cap row is dropped, so the sweep no
+        // longer demands a ring of shots at an odd angle like 57° whose
+        // only job was touching the pole with a frame edge.
+        val cap = POLE_DEG - v / 2f
+        val poleBridgesAlone = POLE_DEG - maxRow <= MAX_POLE_ROW_GAP_DEG &&
+            maxRow + v / 2f >= POLE_DEG - minOf(h, v) / 2f
+        if (!poleBridgesAlone && cap > maxRow + POLE_COVERAGE_TOLERANCE_DEG) {
             pitches.add(cap)
             pitches.add(-cap)
         }

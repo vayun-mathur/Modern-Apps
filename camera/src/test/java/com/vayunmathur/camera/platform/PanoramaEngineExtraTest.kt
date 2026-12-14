@@ -67,11 +67,12 @@ class PanoramaEngineExtraTest {
         e.startSweep(fullSphere = true)
         val dots = e.guideDots.value
         // Default-FOV layout (SphereWaypointsTest pins the math): equator
-        // ring plus alternating pitch rows whose frame edges reach the
-        // poles, plus zenith and nadir shots.
-        assertEquals(48, dots.size)
+        // ring plus alternating pitch rows, plus zenith and nadir shots
+        // (the pole shots bridge from the 40 deg rows, so no 57 deg cap
+        // ring is laid out for this lens).
+        assertEquals(34, dots.size)
         assertEquals(
-            listOf(-90, -57, -40, 0, 40, 57, 90),
+            listOf(-90, -40, 0, 40, 90),
             dots.map { Math.round(it.targetPitch) }.distinct().sorted(),
         )
         assertEquals(GuideDotState.CAPTURING, dots[0].state)

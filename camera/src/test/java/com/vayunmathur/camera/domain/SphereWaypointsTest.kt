@@ -23,16 +23,26 @@ class SphereWaypointsTest {
             assertTrue(row.all { it.yawDeg >= 0f && it.yawDeg < 360f }, "yaw range at pitch $pitch")
         }
         // Pitch rows are spaced by at most vFov * (1 - overlap), so vertical
-        // neighbours overlap by at least the target too.
+        // neighbours overlap by at least the target too. The pole shots are
+        // exempt from the row-step rule: the band between the top row and
+        // the pole is covered by the top row reaching up vFov/2 and the
+        // pole frame reaching down half its smaller FOV, asserted below.
         val pitches = byPitch.keys.map { it.toFloat() }.sorted()
-        val maxGap = pitches.zipWithNext { a, b -> b - a }.maxOrNull() ?: 0f
+        val rowPitches = pitches.filter { kotlin.math.abs(it) < 90f }
+        val maxGap = rowPitches.zipWithNext { a, b -> b - a }.maxOrNull() ?: 0f
         assertTrue(
             maxGap <= vFov * (1f - SphereWaypoints.OVERLAP_FRACTION) + 1f,
             "pitch gap $maxGap too wide for vFov $vFov",
         )
-        // The top row's frame edge must reach the pole (no black cap).
+        // The top row and the pole frame together must cover the pole band
+        // (no black cap): their reaches meet or overlap.
         val maxPitch = pitches.maxOf { kotlin.math.abs(it) }
+        val topRow = rowPitches.maxOf { kotlin.math.abs(it) }
         assertTrue(maxPitch + vFov / 2f >= 89f, "pole uncovered: maxPitch $maxPitch vFov $vFov")
+        assertTrue(
+            topRow + vFov / 2f + minOf(hFov, vFov) / 2f >= 90f,
+            "pole band uncovered: topRow $topRow hFov $hFov vFov $vFov",
+        )
         // And no waypoint may sit beyond the pole.
         assertTrue(wps.all { kotlin.math.abs(it.pitchDeg) <= 90f }, "waypoint past pole")
     }
@@ -50,13 +60,13 @@ class SphereWaypointsTest {
             SphereWaypoints.DEFAULT_H_FOV_DEG,
             SphereWaypoints.DEFAULT_V_FOV_DEG,
         )
-        // Equator 12 (30 deg steps) + two rows of 10 at ~40 deg + two cap
-        // rows of 7 at 57 deg whose edges reach the poles, plus the zenith
-        // and nadir shots.
-        assertEquals(48, wps.size)
+        // Equator 12 (30 deg steps) + two rows of 10 at ~40 deg, plus the
+        // zenith and nadir shots. No 57 deg cap row: the pole shots bridge
+        // from the 40 deg rows, so the old edge-touching cap ring is gone.
+        assertEquals(34, wps.size)
         assertEquals(12, wps.count { it.pitchDeg == 0f })
         assertEquals(
-            listOf(-90, -57, -40, 0, 40, 57, 90),
+            listOf(-90, -40, 0, 40, 90),
             wps.map { Math.round(it.pitchDeg) }.distinct().sorted(),
         )
         // First waypoint is the equator start; the guide order starts there.
@@ -80,6 +90,21 @@ class SphereWaypointsTest {
                 "pole frame does not overlap cap row at $capPitch for $h/$v",
             )
         }
+    }
+
+    @Test fun capRowOnlyWhereThePoleShotCannotBridge() {
+        // POCO-class main lens (27mm eq): the pole shots bridge from the
+        // ~40 deg rows, so no cap ring at ~57 deg is demanded.
+        val poco = SphereWaypoints.generate(47.9f, 67.4f)
+        assertEquals(35, poco.size)
+        assertTrue(poco.none { Math.round(it.pitchDeg) in 50..65 }, "cap row kept for 47.9/67.4")
+        // A squarer, narrower frame (40/55) leaves too wide a gap to the
+        // pole: the cap row stays as the stepping stone.
+        val square = SphereWaypoints.generate(40f, 55f)
+        assertTrue(
+            square.any { Math.round(it.pitchDeg) in 60..65 },
+            "cap row dropped for 40/55: ${square.map { Math.round(it.pitchDeg) }.distinct()}",
+        )
     }
 
     @Test fun narrowerLensGetsMoreWaypoints() {
