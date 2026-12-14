@@ -4,13 +4,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
@@ -321,8 +326,23 @@ fun <T : NavKey> TabbedPagerScaffold(
             modifier = modifier,
             topBar = topBar,
             bottomBar = {
-                Box(Modifier.onSizeChanged { leadingBottomBarHeightPx = it.height }) {
-                    leadingBottomBar()
+                Column(Modifier.fillMaxWidth()) {
+                    Box(Modifier.onSizeChanged { leadingBottomBarHeightPx = it.height }) {
+                        leadingBottomBar()
+                    }
+                    if (!showTabBar) {
+                        // Same invisible inset claim as the compact branch:
+                        // a pushed route's screen cannot read the IME (it is
+                        // consumed inside this host), so the slot claims it
+                        // and the scaffold padding lifts the screen.
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .windowInsetsPadding(
+                                    WindowInsets.navigationBars.union(WindowInsets.ime),
+                                ),
+                        )
+                    }
                 }
             },
         ) { padding ->
@@ -335,7 +355,7 @@ fun <T : NavKey> TabbedPagerScaffold(
             val top = padding.calculateTopPadding()
             val bottom = padding.calculateBottomPadding()
             val hostOwnsBottomInsets =
-                outerOwnsBottomInsets || leadingBottomBarHeightPx > 0
+                outerOwnsBottomInsets || leadingBottomBarHeightPx > 0 || !showTabBar
             CompositionLocalProvider(
                 LocalHostOwnsBottomInsets provides hostOwnsBottomInsets,
             ) {
@@ -366,19 +386,12 @@ fun <T : NavKey> TabbedPagerScaffold(
             }
         }
     } else {
-        // Measured like the expanded branch: with the tab bar hidden on a
-        // pushed route, only a rendered leading bar still claims the bottom
-        // insets; otherwise the pushed screen owns the IME itself.
-        var leadingBottomBarHeightPx by remember { mutableIntStateOf(0) }
-        val outerOwnsBottomInsets = LocalHostOwnsBottomInsets.current
         Scaffold(
             modifier = modifier,
             topBar = topBar,
             bottomBar = {
                 Column(Modifier.fillMaxWidth()) {
-                    Box(Modifier.onSizeChanged { leadingBottomBarHeightPx = it.height }) {
-                        leadingBottomBar()
-                    }
+                    leadingBottomBar()
                     if (showTabBar) {
                         BottomNavBar {
                             tabs.forEach { tab ->
@@ -390,19 +403,34 @@ fun <T : NavKey> TabbedPagerScaffold(
                                 )
                             }
                         }
+                    } else {
+                        // No bar renders on a pushed route, but this slot
+                        // must still claim navigationBars ∪ ime: the IME is
+                        // consumed for everything inside this host's
+                        // content, so a pushed screen cannot read it itself
+                        // (its own bottomBar composer's windowInsetsPadding
+                        // sees zero). An invisible spacer claiming the
+                        // insets here makes the scaffold's bottom padding
+                        // lift the whole pushed screen above the keyboard,
+                        // exactly as the tab bar's own claim did.
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .windowInsetsPadding(
+                                    WindowInsets.navigationBars.union(WindowInsets.ime),
+                                ),
+                        )
                     }
                 }
             },
         ) { padding ->
             // Only the bottom inset is forwarded, as in the pager overload:
-            // inner pages own their top bar and consume the top inset. A
-            // rendered bar above claims the keyboard itself, so publish
-            // host ownership for the same single-application reason as
-            // the pager branch; with no bar rendered, publish nothing.
+            // inner pages own their top bar and consume the top inset. The
+            // bar (or the invisible inset spacer on a pushed route) above
+            // claims the keyboard itself, so publish host ownership for
+            // the same single-application reason as the pager branch.
             val bottom = padding.calculateBottomPadding()
-            val hostOwnsBottomInsets =
-                outerOwnsBottomInsets || showTabBar || leadingBottomBarHeightPx > 0
-            CompositionLocalProvider(LocalHostOwnsBottomInsets provides hostOwnsBottomInsets) {
+            CompositionLocalProvider(LocalHostOwnsBottomInsets provides true) {
                 Box(
                     Modifier
                         .fillMaxSize()

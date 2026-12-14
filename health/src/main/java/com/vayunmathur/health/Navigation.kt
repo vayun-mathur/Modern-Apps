@@ -1,9 +1,17 @@
 package com.vayunmathur.health
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.health.platform.HealthViewModel
@@ -69,15 +77,23 @@ fun Navigation(viewModel: HealthViewModel, medicalViewModel: MedicalViewModel) {
         },
         // HealthBottomBar (BottomNavBar) claims IME/navigation insets itself;
         // hosted screens must not pad for them a second time. It renders
-        // only on top-level routes; SwipeRouteHost measures the slot, so a
-        // hidden bar publishes no bottom-inset ownership and pushed screens
-        // own the IME themselves.
+        // only on top-level routes; on a pushed route an invisible spacer
+        // claims the same insets instead (the IME is consumed inside this
+        // host, so the pushed screen cannot read it itself), which keeps
+        // MainNavigation's bottomBarOwnsInsets claim below truthful and
+        // lifts the pushed screen above the keyboard.
         bottomBar = {
             when (backStack.last()) {
                 Route.Loading, Route.Today, Route.NutritionDetails, Route.Body,
                 Route.Medical, Route.Recipes, Route.Ingredients,
                 -> HealthBottomBar(backStack)
-                else -> Unit
+                else -> Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .windowInsetsPadding(
+                            WindowInsets.navigationBars.union(WindowInsets.ime),
+                        ),
+                )
             }
         },
         floatingActionButton = { current ->
