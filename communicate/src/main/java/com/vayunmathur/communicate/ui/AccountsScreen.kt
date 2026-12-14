@@ -16,8 +16,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.communicate.R
+import com.vayunmathur.communicate.data.CommunicatePrefs
 import com.vayunmathur.communicate.data.googlevoice.GoogleVoiceClient
 import com.vayunmathur.communicate.data.googlevoice.GoogleVoiceSession
+import com.vayunmathur.communicate.domain.CallBlockingSettings
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.DetailScaffold
@@ -26,6 +28,7 @@ import com.vayunmathur.library.ui.IconPerson
 import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
+import com.vayunmathur.library.ui.Switch
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.AppMessages
 import kotlinx.coroutines.launch
@@ -259,6 +262,43 @@ fun AccountsScreen(
                         }
                     }
                 }
+            }
+        }
+        // Call blocking (#955): reject hidden / unsaved callers on every line.
+        val prefs = remember { CommunicatePrefs.get(context) }
+        val blocking by prefs.callBlockingFlow().collectAsState(initial = CallBlockingSettings())
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column {
+                ListItem(
+                    content = {
+                        Text(
+                            stringResource(R.string.call_blocking_title),
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                )
+                ListItem(
+                    content = { Text(stringResource(R.string.block_hidden_numbers)) },
+                    supportingContent = { Text(stringResource(R.string.block_hidden_numbers_hint)) },
+                    trailingContent = {
+                        Switch(
+                            checked = blocking.blockHiddenNumbers,
+                            onCheckedChange = { scope.launch { prefs.setBlockHiddenNumbers(it) } },
+                        )
+                    },
+                )
+                ListItem(
+                    content = { Text(stringResource(R.string.block_unsaved_numbers)) },
+                    supportingContent = { Text(stringResource(R.string.block_unsaved_numbers_hint)) },
+                    trailingContent = {
+                        Switch(
+                            checked = blocking.blockUnsavedNumbers,
+                            onCheckedChange = { scope.launch { prefs.setBlockUnsavedNumbers(it) } },
+                        )
+                    },
+                )
             }
         }
     }

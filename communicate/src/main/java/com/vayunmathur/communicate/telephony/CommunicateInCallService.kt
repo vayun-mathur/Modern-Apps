@@ -67,6 +67,23 @@ class CommunicateInCallService : InCallService() {
         call.registerCallback(callback)
         showOrClearNotification(call)
         val number = call.details.handle?.schemeSpecificPart.orEmpty()
+        // User call blocking (#955): reject hidden / unsaved callers the user
+        // opted to block, instead of ringing or surfacing the call. The ring
+        // itself is already silenced for such callers via RingPolicy, so a
+        // rejection that lands a beat later never produces an audible blip.
+        val stateAtAdd = call.details.state
+        if (stateAtAdd == Call.STATE_RINGING || stateAtAdd == Call.STATE_SIMULATED_RINGING) {
+            val appContext = applicationContext
+            serviceScope.launch {
+                if (CallBlocker.isBlockedAwait(appContext, number.takeIf { it.isNotBlank() }) &&
+                    (call.details.state == Call.STATE_RINGING ||
+                        call.details.state == Call.STATE_SIMULATED_RINGING)
+                ) {
+                    Log.status(TAG, "rejecting blocked incoming call")
+                    runCatching { call.reject(false, null) }
+                }
+            }
+        }
         SimCallBridge.onCallAdded(this, call, number, callerLabel(number))
         updateRinging()
         // Ringing must surface the screen, not just a notification: bring the app forward so the

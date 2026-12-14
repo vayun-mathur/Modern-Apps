@@ -89,9 +89,27 @@ class InAppCallForegroundService : Service() {
      * Ring while the WhatsApp/Signal call is incoming. The registry also mirrors SIM and Google Voice
      * calls, which ring from their own services, so only this service's lines ring here.
      */
+    private var blockedCheckedFor: String? = null
+
     private fun updateRinging(state: InAppCallState) {
         val ownLine = state.line == CommunicateLine.WhatsApp || state.line == CommunicateLine.Signal
         if (state.phase == InAppCallPhase.Incoming && ownLine) {
+            // User call blocking (#955): only dialable peers can be unsaved
+            // numbers; a peer id without a number (Signal ACI, WhatsApp LID)
+            // is neither hidden nor unsaved, so it is never blocked here.
+            val dialable = dialableNumberOrNull(state.peerId)
+            if (dialable != null && blockedCheckedFor != state.peerId) {
+                blockedCheckedFor = state.peerId
+                val peerId = state.peerId
+                scope.launch {
+                    if (CallBlocker.isBlockedAwait(applicationContext, dialable) &&
+                        InAppCallRegistry.state.value.phase == InAppCallPhase.Incoming &&
+                        InAppCallRegistry.state.value.peerId == peerId
+                    ) {
+                        InAppCallRegistry.reject("blocked")
+                    }
+                }
+            }
             CallRinger.start(
                 this,
                 RingRequest(
@@ -102,6 +120,7 @@ class InAppCallForegroundService : Service() {
                 ),
             )
         } else {
+            blockedCheckedFor = null
             CallRinger.stop(RingLine.InApp)
         }
     }

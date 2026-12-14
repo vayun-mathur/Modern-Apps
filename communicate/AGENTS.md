@@ -70,6 +70,9 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/communicate/data/CommunicateViewModel.kt — startup and inbox state (`hasLoaded` + parallel local/cached-GV preload for `Route.Loading` → `Route.Messages`, background live GV refresh + merge, async Direct Share publishing)
 - com/vayunmathur/communicate/data/ContactNameLookup.kt — single-query batched `ContactsContract.CommonDataKinds.Phone` index shared across thread loaders (falls back to `findContactName` only on query failure)
 - com/vayunmathur/communicate/data/CommunicateRepository.kt
+- com/vayunmathur/communicate/data/CommunicatePrefs.kt — preferences owner for the call-blocking choices (block hidden / unsaved numbers, #955) over `DataStoreUtils`; toggles live on the Accounts screen
+- com/vayunmathur/communicate/domain/CallBlocking.kt — pure block decision (`isCallBlocked`: hidden = no dialable number; unsaved = dialable number not in contacts; non-dialable peers such as Signal ACIs are never unsaved)
+- com/vayunmathur/communicate/telephony/CallBlocker.kt — resolves the prefs + contacts lookup for one incoming caller; blocked callers get a silent `ringPlan` (via `RingEnvironmentReader.callerBlocked`) and are rejected by the SIM in-call service, the Google Voice foreground service, and the in-app (WhatsApp/Signal) foreground service
 - com/vayunmathur/communicate/data/CommunicateRepositoryMerged.kt — plus per-line splits (`Sim` with `conversations?simple=true` fast path + fallback, `Send` with parallel 5-line merge, `Rcs`, `Signal`, `WhatsApp`)
 - com/vayunmathur/communicate/data/SimManager.kt
 - com/vayunmathur/communicate/data/SecretSealer.kt

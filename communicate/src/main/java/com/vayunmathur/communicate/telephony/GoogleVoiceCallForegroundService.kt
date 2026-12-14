@@ -77,8 +77,24 @@ class GoogleVoiceCallForegroundService : Service() {
         startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL)
     }
 
+    private var blockedCheckedFor: String? = null
+
     private fun updateRinging(state: CallState) {
         if (state.phase == CallPhase.Incoming) {
+            // User call blocking (#955): reject hidden / unsaved callers once
+            // per incoming call; CallRinger stays silent for them meanwhile.
+            if (blockedCheckedFor != state.remoteNumber) {
+                blockedCheckedFor = state.remoteNumber
+                val remote = state.remoteNumber
+                scope.launch {
+                    if (CallBlocker.isBlockedAwait(applicationContext, remote.takeIf { it.isNotBlank() }) &&
+                        GoogleVoiceCallManager.state.value.phase == CallPhase.Incoming &&
+                        GoogleVoiceCallManager.state.value.remoteNumber == remote
+                    ) {
+                        GoogleVoiceCallManager.reject()
+                    }
+                }
+            }
             CallRinger.start(
                 this,
                 RingRequest(
@@ -89,6 +105,7 @@ class GoogleVoiceCallForegroundService : Service() {
                 ),
             )
         } else {
+            blockedCheckedFor = null
             CallRinger.stop(RingLine.GoogleVoice)
         }
     }

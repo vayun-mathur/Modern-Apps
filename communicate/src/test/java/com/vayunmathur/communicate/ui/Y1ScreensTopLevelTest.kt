@@ -175,6 +175,13 @@ class Y1ScreensTopLevelTest {
 
     @Test fun `accounts shows the signed-out lines and routes every callback`() {
         var backs = 0; var signIns = 0; var waRegs = 0; var imports = 0; var sigRegs = 0; var rcsShows = 0
+        // The shared DataStore can carry a signed-in GV session from an
+        // earlier test class in the same fork; start from signed-out.
+        kotlinx.coroutines.runBlocking {
+            com.vayunmathur.communicate.data.googlevoice.GoogleVoiceSession
+                .get(androidx.test.core.app.ApplicationProvider.getApplicationContext())
+                .signOut()
+        }
         rule.setContent {
             AccountsScreen(
                 onBack = { backs++ }, onSignIn = { signIns++ },

@@ -11,6 +11,9 @@ enum class RingerMode { Silent, Vibrate, Normal }
  *   since [RingerMode.Vibrate] always vibrates and [RingerMode.Silent] never does.
  * @property callerAllowedByDnd whether Do Not Disturb lets this caller through (true when DND is off).
  * @property otherCallLive whether another call is already up, which makes this one a call-waiting call.
+ * @property callerBlocked whether the user's call-blocking choices (block hidden / unsaved
+ *   numbers, #955) reject this caller; a blocked caller never rings, whatever the other
+ *   conditions say, and the owning line rejects the call itself.
  */
 data class RingConditions(
     val ringerMode: RingerMode,
@@ -18,6 +21,7 @@ data class RingConditions(
     val vibrateWhenRinging: Boolean,
     val callerAllowedByDnd: Boolean,
     val otherCallLive: Boolean,
+    val callerBlocked: Boolean = false,
 )
 
 /** What the ringer should do for one incoming call. All false means the call alerts visually only. */
@@ -40,6 +44,7 @@ data class RingPlan(
 /**
  * Decide how an incoming call alerts, following AOSP Telecom's `Ringer`:
  *
+ * - A caller the user blocks (hidden / unsaved numbers, #955) gets nothing at all.
  * - A caller Do Not Disturb filters out gets nothing at all (the notification still shows).
  * - A second call while another is live gets only the call-waiting tone, which plays in the earpiece
  *   of the call already up — never the full ringtone, and no vibration. The ringer switch does not
@@ -48,6 +53,7 @@ data class RingPlan(
  *   the ringtone (when the ring volume is above zero) and vibrates when "vibrate for calls" is on.
  */
 fun ringPlan(conditions: RingConditions): RingPlan = when {
+    conditions.callerBlocked -> RingPlan.Silent
     !conditions.callerAllowedByDnd -> RingPlan.Silent
     conditions.otherCallLive -> RingPlan.CallWaiting
     conditions.ringerMode == RingerMode.Silent -> RingPlan.Silent

@@ -51,6 +51,14 @@ internal object RingEnvironmentReader {
             vibrateWhenRinging = vibrateWhenRinging(context),
             callerAllowedByDnd = callerAllowedByDnd(context, request.number, contact),
             otherCallLive = request.callWaiting,
+            // A null number means a withheld caller id on the SIM/Google Voice
+            // lines, but a peer without a dialable number (a Signal ACI) on the
+            // in-app lines, which the hidden-number block must not touch.
+            callerBlocked = if (request.number == null && request.line == RingLine.InApp) {
+                false
+            } else {
+                CallBlocker.isBlocked(context, request.number)
+            },
         )
         return RingEnvironment(conditions, contact?.customRingtone)
     }
