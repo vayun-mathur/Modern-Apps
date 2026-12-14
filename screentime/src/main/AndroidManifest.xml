@@ -67,19 +67,28 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.General">
         <!--
-          The single navigation host. Reached from Settings only - no launcher icon.
-          Every former activity entry point below is an alias onto this host, keeping
-          its own label, intent-filter and Settings meta-data, so Settings rows and
-          external intents land exactly where they did; MainActivity.routeFor turns
-          the arriving intent into the start route. singleTask so a second Settings
-          tap re-routes the running host via onNewIntent instead of stacking hosts.
+          The single navigation host. Reached from Settings and from the launcher
+          (the MAIN/LAUNCHER filter below is what makes the app openable on stock
+          Android / other ROMs without the MAOS Settings integration; on MAOS it
+          simply also appears in the app drawer). Every former activity entry
+          point below is an alias onto this host, keeping its own label,
+          intent-filter and Settings meta-data, so Settings rows and external
+          intents land exactly where they did; MainActivity.routeFor turns
+          the arriving intent into the start route. singleTask so a second
+          Settings tap re-routes the running host via onNewIntent instead of
+          stacking hosts.
         -->
         <activity
             android:name=".MainActivity"
             android:configChanges="mcc|mnc|colorMode|density|fontScale|fontWeightAdjustment|keyboard|keyboardHidden|layoutDirection|navigation|orientation|screenLayout|screenSize|smallestScreenSize|touchscreen|uiMode"
             android:exported="true"
             android:launchMode="singleTask"
-            android:theme="@style/Theme.General" />
+            android:theme="@style/Theme.General">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
 
         <!-- The dashboard Settings row (ia.homepage + summary). -->
         <activity-alias

@@ -17,9 +17,9 @@ import com.vayunmathur.screentime.platform.UsagePeriod
 
 /**
  * Startup loading screen for `Route.Loading`: keeps the Screen Time top app
- * bar, Week/Day period selector, and scaffold refresh indicator visible while
- * initial usage stats, installed apps, and Room rules load, omitting the usage
- * card, app rows, and empty/no-access states.
+ * bar, Week/Day bottom navigation bar, and scaffold refresh indicator visible
+ * while initial usage stats, installed apps, and Room rules load, omitting the
+ * usage card, app rows, and empty/no-access states.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -33,9 +33,8 @@ fun ScreenTimeLoadingScreen(
             horizontalPadding = 0.dp,
             isRefreshing = true,
             refreshEnabled = false,
-        ) {
-            item { PeriodToggle(period, onSetPeriod) }
-        }
+            bottomBar = { PeriodBottomBar(period, onSetPeriod) },
+        ) {}
         return
     }
 
@@ -43,11 +42,10 @@ fun ScreenTimeLoadingScreen(
         title = stringResource(R.string.app_name),
         isRefreshing = true,
         refreshEnabled = false,
+        bottomBar = { PeriodBottomBar(period, onSetPeriod) },
     ) { pad ->
         DesktopMaxWidthContainer {
-            Column(Modifier.fillMaxSize().padding(pad)) {
-                PeriodToggle(period, onSetPeriod)
-            }
+            Column(Modifier.fillMaxSize().padding(pad)) {}
         }
     }
 }

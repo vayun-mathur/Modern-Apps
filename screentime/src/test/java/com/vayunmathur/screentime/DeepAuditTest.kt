@@ -226,7 +226,7 @@ class DeepAuditTest {
         rule.setContent {
             DashboardScreen(
                 state = state,
-                actions = DashboardActions(onSetPeriod = {}, onStep = {}, onOpenApp = { opened = it }),
+                actions = DashboardActions(onSetPeriod = {}, onSetAnchor = {}, onOpenApp = { opened = it }),
                 selectedPackageName = "com.a.app",
             )
         }
@@ -257,7 +257,7 @@ class DeepAuditTest {
                 state = state,
                 onBack = {},
                 onSetPeriod = {},
-                onStep = {},
+                onSetAnchor = {},
                 onPausedChange = {},
             )
         }

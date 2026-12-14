@@ -100,7 +100,7 @@ class MetadataPreviews {
 
     private val noActions = DashboardActions(
         onSetPeriod = {},
-        onStep = {},
+        onSetAnchor = {},
         onOpenApp = {},
     )
 
@@ -122,7 +122,7 @@ class MetadataPreviews {
                 state = detailsState,
                 onBack = {},
                 onSetPeriod = {},
-                onStep = {},
+                onSetAnchor = {},
                 onPausedChange = {},
             )
         }

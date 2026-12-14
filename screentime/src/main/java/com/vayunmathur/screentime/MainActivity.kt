@@ -12,7 +12,7 @@ import com.vayunmathur.screentime.intents.ScreenTimeEntryIntent
 import com.vayunmathur.screentime.platform.ScreenTimeViewModel
 
 /**
- * The single Screen Time host, reached from Settings (no launcher icon).
+ * The single Screen Time host, reached from Settings and from the launcher.
  *
  * Every former activity entry point is an alias onto this host (see the
  * manifest): the Settings homepage rows for the dashboard and Wind Down and

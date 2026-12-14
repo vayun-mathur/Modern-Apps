@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -32,18 +30,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.IconBack
 import com.vayunmathur.library.ui.LazyListScaffold
-import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.SettingsRow
 import com.vayunmathur.library.ui.SettingsSection
 import com.vayunmathur.library.ui.SettingsSwitchRow
-import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TopAppBar
 import com.vayunmathur.library.ui.TopAppBarScrollBehavior
@@ -51,7 +46,9 @@ import com.vayunmathur.library.ui.appBarScrollBehavior
 import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.screentime.R
 import com.vayunmathur.screentime.platform.AppDetailsUiState
+import com.vayunmathur.screentime.platform.UsageHistoryData
 import com.vayunmathur.screentime.platform.UsagePeriod
+import java.time.LocalDate
 
 private val WIDE_DETAILS_MIN_WIDTH = 720.dp
 private val WIDE_DETAILS_MAX_WIDTH = 1040.dp
@@ -63,9 +60,11 @@ fun AppDetailsScreen(
     state: AppDetailsUiState,
     onBack: () -> Unit,
     onSetPeriod: (UsagePeriod) -> Unit,
-    onStep: (Boolean) -> Unit,
+    onSetAnchor: (LocalDate) -> Unit = {},
     onPausedChange: (Boolean) -> Unit,
     onOpenTimerPicker: () -> Unit = {},
+    historyFor: (LocalDate) -> UsageHistoryData? = { null },
+    onEnsurePage: (LocalDate) -> Unit = {},
 ) {
     val scrollBehavior = appBarScrollBehavior()
     val title = state.label ?: stringResource(R.string.details_title)
@@ -74,6 +73,7 @@ fun AppDetailsScreen(
         LazyListScaffold(
             horizontalPadding = 0.dp,
             scrollBehavior = scrollBehavior,
+            bottomBar = { PeriodBottomBar(state.period, onSetPeriod) },
             topBar = {
                 AppDetailsTopBar(
                     title = title,
@@ -85,8 +85,9 @@ fun AppDetailsScreen(
         ) {
             singleColumnDetailsItems(
                 state = state,
-                onSetPeriod = onSetPeriod,
-                onStep = onStep,
+                onSetAnchor = onSetAnchor,
+                historyFor = historyFor,
+                onEnsurePage = onEnsurePage,
                 onPausedChange = onPausedChange,
                 onOpenTimerPicker = onOpenTimerPicker,
             )
@@ -95,6 +96,7 @@ fun AppDetailsScreen(
     }
 
     AppScaffold(
+        bottomBar = { PeriodBottomBar(state.period, onSetPeriod) },
         topBar = {
             AppDetailsTopBar(
                 title = title,
@@ -108,8 +110,9 @@ fun AppDetailsScreen(
             if (state.packageName != null && maxWidth >= WIDE_DETAILS_MIN_WIDTH) {
                 WideAppDetailsContent(
                     state = state,
-                    onSetPeriod = onSetPeriod,
-                    onStep = onStep,
+                    onSetAnchor = onSetAnchor,
+                    historyFor = historyFor,
+                    onEnsurePage = onEnsurePage,
                     onPausedChange = onPausedChange,
                     onOpenTimerPicker = onOpenTimerPicker,
                     contentPadding = pad,
@@ -121,8 +124,9 @@ fun AppDetailsScreen(
                 ) {
                     singleColumnDetailsItems(
                         state = state,
-                        onSetPeriod = onSetPeriod,
-                        onStep = onStep,
+                        onSetAnchor = onSetAnchor,
+                        historyFor = historyFor,
+                        onEnsurePage = onEnsurePage,
                         onPausedChange = onPausedChange,
                         onOpenTimerPicker = onOpenTimerPicker,
                     )
@@ -173,8 +177,9 @@ private fun AppDetailsTopBar(
 @Composable
 private fun WideAppDetailsContent(
     state: AppDetailsUiState,
-    onSetPeriod: (UsagePeriod) -> Unit,
-    onStep: (Boolean) -> Unit,
+    onSetAnchor: (LocalDate) -> Unit,
+    historyFor: (LocalDate) -> UsageHistoryData?,
+    onEnsurePage: (LocalDate) -> Unit,
     onPausedChange: (Boolean) -> Unit,
     onOpenTimerPicker: () -> Unit,
     contentPadding: PaddingValues,
@@ -201,9 +206,8 @@ private fun WideAppDetailsContent(
                         .verticalScroll(rememberScrollState())
                         .padding(top = topPad + 4.dp, bottom = bottomPad + 16.dp),
             ) {
-                PeriodToggle(state.period, onSetPeriod)
                 if (state.hasUsageAccess) {
-                    DetailUsageCard(state, onStep)
+                    DetailUsageCard(state, onSetAnchor, historyFor, onEnsurePage)
                 }
             }
             Column(
@@ -226,8 +230,9 @@ private fun WideAppDetailsContent(
 
 private fun LazyListScope.singleColumnDetailsItems(
     state: AppDetailsUiState,
-    onSetPeriod: (UsagePeriod) -> Unit,
-    onStep: (Boolean) -> Unit,
+    onSetAnchor: (LocalDate) -> Unit,
+    historyFor: (LocalDate) -> UsageHistoryData?,
+    onEnsurePage: (LocalDate) -> Unit,
     onPausedChange: (Boolean) -> Unit,
     onOpenTimerPicker: () -> Unit,
 ) {
@@ -240,10 +245,8 @@ private fun LazyListScope.singleColumnDetailsItems(
         return
     }
 
-    item { PeriodToggle(state.period, onSetPeriod) }
-
     if (state.hasUsageAccess) {
-        item { DetailUsageCard(state, onStep) }
+        item { DetailUsageCard(state, onSetAnchor, historyFor, onEnsurePage) }
     }
 
     item {
@@ -277,54 +280,5 @@ private fun DetailControlsSections(
             checked = state.appPaused,
             onCheckedChange = onPausedChange,
         )
-    }
-}
-
-@Composable
-private fun DetailUsageCard(
-    state: AppDetailsUiState,
-    onStep: (Boolean) -> Unit,
-) {
-    Surface(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 4.dp),
-        shape = MaterialTheme.shapes.largeIncreased,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-    ) {
-        Column(Modifier.fillMaxWidth().padding(vertical = 16.dp)) {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .semantics(mergeDescendants = true) {}
-                        .padding(horizontal = 16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = stringResource(R.string.stat_total),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = formatStat(state.totalMillis),
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Spacer(Modifier.height(12.dp))
-            UsageBarChart(
-                bars = state.chart,
-                averageMillis = state.averageMillis,
-                labelEvery = if (state.period == UsagePeriod.Week) 1 else 4,
-            )
-            Spacer(Modifier.height(8.dp))
-            RangeStepper(state.period, state.anchorDate, onStep)
-        }
     }
 }

@@ -27,7 +27,7 @@ import org.junit.runner.RunWith
 class CoreJourneyTest {
 
     @Test
-    fun dashboardPeriodToggle_coreJourney() {
+    fun dashboardPeriodBottomBar_coreJourney() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val device = UiDevice.getInstance(instrumentation)
         val targetContext = instrumentation.targetContext
@@ -37,7 +37,7 @@ class CoreJourneyTest {
         val first = waitAny(device, "Total screen time", "Usage access is off")
         clickText(device, "Week")
         clickText(device, "Day")
-        // Toggle must not crash or leave the dashboard.
+        // Bottom bar must not crash or leave the dashboard.
         waitAny(device, "Total screen time", "Usage access is off", "Nothing used yet")
         assertEquals(packageName, device.currentPackageName)
     }

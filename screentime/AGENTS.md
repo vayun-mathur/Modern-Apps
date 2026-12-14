@@ -18,6 +18,8 @@ _Install: ./install screentime (dev by default)._
 ## Android XR (same APK on headsets)
 The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the screen-time UI renders in a spatial panel; everywhere else it renders directly, unchanged. `FrictionActivity` stays a separate system-triggered activity and is not wrapped.
 
+**Outside MAOS (stock Android / other ROMs):** `MainActivity` carries a `MAIN/LAUNCHER` filter, so the app opens without the MAOS Settings integration. The dashboard reads public `UsageStatsManager` APIs: `UsageAccess.ensure` cannot self-grant without the `SYSTEM_WELLBEING` role, so it reports denied and the dashboard prompts the user to grant Usage Access in Settings, after which charts and lists work. Enforcement degrades gracefully (logged no-ops, never crashes): app suspension (`Suspender`), timer observers (`AppTimers`) and Wind Down grayscale (`WindDownApplier`) need the role/hidden APIs and stay inert; Wind Down DND still works once the user grants notification-policy access.
+
 **Gotchas:**
 - Usage access is a special grant — behavior without it is an empty dashboard, not an error; handle gracefully
 - Metadata previews live in `src/screenshotTest/kotlin/com/vayunmathur/screentime/ui/MetadataPreviews.kt` — verify live timer/pause enforcement on device
@@ -49,16 +51,17 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/screentime/Route.kt
 - com/vayunmathur/screentime/Navigation.kt
 - com/vayunmathur/screentime/ui/NavigationEntries.kt
-- com/vayunmathur/screentime/ui/ScreenTimeLoadingScreen.kt — stateless startup loading screen for `Route.Loading` (dashboard top app bar, Week/Day toggle, scaffold refresh indicator, clean empty body)
-- com/vayunmathur/screentime/ui/DashboardScreen.kt — adaptive dashboard (single-column phone / list pane, side-by-side chart + app list on Expanded widths)
+- com/vayunmathur/screentime/ui/ScreenTimeLoadingScreen.kt — stateless startup loading screen for `Route.Loading` (dashboard top app bar, Week/Day bottom navigation bar, scaffold refresh indicator, clean empty body)
+- com/vayunmathur/screentime/ui/DashboardScreen.kt — adaptive dashboard (single-column phone / list pane, side-by-side chart + app list on Expanded widths; Week/Day bottom navigation bar in the scaffold `bottomBar` slot)
 - com/vayunmathur/screentime/ui/DashboardSections.kt — internal usage summary card, no-access prompt, and app usage row components
 - com/vayunmathur/screentime/ui/AppDetailsScreen.kt — adaptive per-app usage chart + timer/pause controls (side-by-side on Expanded widths)
+- com/vayunmathur/screentime/ui/DetailUsageCard.kt — per-app usage card (total + chart + range label) paged by `UsageDatePager`
 - com/vayunmathur/screentime/ui/dialogs/AppTimerPickerDialog.kt — stateless timer picker for the Route.AppTimerPickerDialog destination
 - com/vayunmathur/screentime/ui/FrictionScreen.kt
 - com/vayunmathur/screentime/ui/WindDownScreen.kt
 - com/vayunmathur/screentime/ui/UsageBarChart.kt
 - com/vayunmathur/screentime/ui/UsageFormat.kt
-- com/vayunmathur/screentime/ui/UsagePeriodControls.kt — shared Week/Day period toggle and date range stepper
+- com/vayunmathur/screentime/ui/UsagePeriodControls.kt — shared Week/Day bottom navigation bar (`PeriodBottomBar`), horizontal date pager (`UsageDatePager`: swipe the usage card to step days/weeks; per-date series cached in `ScreenTimeViewModel.pageHistories`) and range label
 - com/vayunmathur/screentime/ui/AppIconImage.kt
 - com/vayunmathur/screentime/widget/ScreenTimeGlanceWidget.kt — Glance widget, receiver, and refresh push
 

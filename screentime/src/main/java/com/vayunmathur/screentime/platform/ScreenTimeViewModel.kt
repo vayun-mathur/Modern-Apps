@@ -89,6 +89,13 @@ data class AppDetailsUiState(
     val hasUsageAccess: Boolean = false,
 )
 
+/** One cached pager page: the usage series for a period + anchor (+ package for details). */
+data class UsagePageKey(
+    val period: UsagePeriod,
+    val anchorDate: LocalDate,
+    val packageName: String? = null,
+)
+
 /** ViewModel backing the screen-time dashboard and app-details state. */
 class ScreenTimeViewModel internal constructor(
     app: Application,
@@ -111,6 +118,12 @@ class ScreenTimeViewModel internal constructor(
 
     private val detailPackage = MutableStateFlow<String?>(savedStateHandle.get<String>(KEY_DETAIL_PACKAGE))
     private val detailHistory = MutableStateFlow(UsageHistoryData())
+
+    private val pageHistory = MutableStateFlow<Map<UsagePageKey, UsageHistoryData>>(emptyMap())
+    private val pageLoadsInFlight = mutableSetOf<UsagePageKey>()
+
+    /** Cached usage series for the date pager, keyed by [UsagePageKey]; pages load on demand. */
+    val pageHistories: StateFlow<Map<UsagePageKey, UsageHistoryData>> = pageHistory
 
     val state: StateFlow<ScreenTimeUiState> =
         combine(
@@ -275,11 +288,13 @@ class ScreenTimeViewModel internal constructor(
             if (period.value == periodValue && anchorDate.value == anchor) {
                 rangeHistory.value = fresh
                 usageLoaded.value = true
+                cachePage(UsagePageKey(periodValue, anchor), fresh)
             }
             detailPackage.value?.let { pkg ->
                 val detailFresh = history.forPackage(periodValue, anchor, pkg)
                 if (period.value == periodValue && anchorDate.value == anchor && detailPackage.value == pkg) {
                     detailHistory.value = detailFresh
+                    cachePage(UsagePageKey(periodValue, anchor, pkg), detailFresh)
                 }
             }
         }
@@ -299,12 +314,57 @@ class ScreenTimeViewModel internal constructor(
     /** Steps the shown week/day backward or forward, never past today. */
     fun stepAnchor(forward: Boolean) {
         val delta = if (period.value == UsagePeriod.Day) 1L else DAYS_PER_WEEK
-        val next = if (forward) anchorDate.value.plusDays(delta) else anchorDate.value.minusDays(delta)
+        setAnchor(if (forward) anchorDate.value.plusDays(delta) else anchorDate.value.minusDays(delta))
+    }
+
+    /** Points the chart at [date] (future dates clamp to today), e.g. from the date pager. */
+    fun setAnchor(date: LocalDate) {
         val today = LocalDate.now()
-        val clamped = if (next.isAfter(today)) today else next
+        val clamped = if (date.isAfter(today)) today else date
+        if (anchorDate.value == clamped) return
         anchorDate.value = clamped
         savedStateHandle[KEY_ANCHOR_DATE] = clamped.toString()
         refresh()
+    }
+
+    /** Loads the pager page for [anchor] into [pageHistories] if it is not already cached. */
+    fun ensurePageHistory(
+        period: UsagePeriod,
+        anchor: LocalDate,
+        packageName: String? = null,
+    ) {
+        val key = UsagePageKey(period, anchor, packageName)
+        synchronized(pageLoadsInFlight) {
+            if (key in pageHistory.value || !pageLoadsInFlight.add(key)) return
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val fresh =
+                    if (packageName == null) {
+                        history.aggregate(period, anchor)
+                    } else {
+                        history.forPackage(period, anchor, packageName)
+                    }
+                // Only publish if the page still matches its period: a page queued
+                // for the old period must not land in the new period's cache window.
+                cachePage(key, fresh)
+            } finally {
+                synchronized(pageLoadsInFlight) { pageLoadsInFlight.remove(key) }
+            }
+        }
+    }
+
+    private fun cachePage(
+        key: UsagePageKey,
+        data: UsageHistoryData,
+    ) {
+        val next = LinkedHashMap(pageHistory.value)
+        next.remove(key)
+        next[key] = data
+        while (next.size > MAX_CACHED_PAGES) {
+            next.remove(next.keys.first())
+        }
+        pageHistory.value = next
     }
 
     /** Points the details screen at [packageName] and loads its series. */
@@ -437,6 +497,7 @@ class ScreenTimeViewModel internal constructor(
         const val STOP_TIMEOUT_MS = 5_000L
         const val RECONCILE_THROTTLE_MS = 30_000L
         const val DAYS_PER_WEEK = 7L
+        const val MAX_CACHED_PAGES = 18
 
         const val KEY_PERIOD = "period"
         const val KEY_ANCHOR_DATE = "anchor_date"

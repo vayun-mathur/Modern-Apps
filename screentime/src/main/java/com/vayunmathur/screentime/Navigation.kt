@@ -12,6 +12,7 @@ import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.rememberLoadingNavBackStack
 import com.vayunmathur.screentime.platform.ScreenTimeViewModel
+import com.vayunmathur.screentime.platform.UsagePageKey
 import com.vayunmathur.screentime.ui.AppDetailsEntry
 import com.vayunmathur.screentime.ui.AppTimerPickerEntry
 import com.vayunmathur.screentime.ui.DashboardActions
@@ -58,16 +59,21 @@ fun Navigation(
         }
         entry<Route.Dashboard>(metadata = ListPage()) {
             val state by viewModel.state.collectAsStateWithLifecycle()
+            val pages by viewModel.pageHistories.collectAsStateWithLifecycle()
             val selectedPackage = (backStack.backStack.lastOrNull() as? Route.AppDetails)?.packageName
             DashboardScreen(
                 state = state,
                 actions =
                     DashboardActions(
                         onSetPeriod = viewModel::setPeriod,
-                        onStep = viewModel::stepAnchor,
+                        onSetAnchor = viewModel::setAnchor,
                         onOpenApp = { packageName ->
                             backStack.pushOrReplace(Route.AppDetails(packageName))
                         },
+                        historyFor = { date ->
+                            pages[UsagePageKey(state.period, date)]
+                        },
+                        onEnsurePage = { date -> viewModel.ensurePageHistory(state.period, date) },
                     ),
                 selectedPackageName = selectedPackage,
             )

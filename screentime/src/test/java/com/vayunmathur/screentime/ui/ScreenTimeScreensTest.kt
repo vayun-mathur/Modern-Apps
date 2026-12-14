@@ -31,7 +31,7 @@ class ScreenTimeScreensTest {
 
     @get:Rule val rule = createComposeRule()
 
-    private val actions = DashboardActions(onSetPeriod = {}, onStep = {}, onOpenApp = {})
+    private val actions = DashboardActions(onSetPeriod = {}, onSetAnchor = {}, onOpenApp = {})
     private fun app(pkg: String, label: String, millis: Long) =
         TimedApp(packageName = pkg, label = label, usedMillis = millis, timer = null)
 
@@ -49,7 +49,7 @@ class ScreenTimeScreensTest {
         }
     }
 
-    @Test fun loadingScreen_showsChromeAndPeriodToggleWithoutEmptyState() {
+    @Test fun loadingScreen_showsChromeAndPeriodBottomBarWithoutEmptyState() {
         var period: UsagePeriod? = null
         rule.setContent {
             ScreenTimeLoadingScreen(period = UsagePeriod.Week, onSetPeriod = { period = it })
@@ -86,7 +86,7 @@ class ScreenTimeScreensTest {
             paused = PausedApps(pausedPackages = listOf("com.b.app")),
         )
         rule.setContent {
-            DashboardScreen(state, DashboardActions(onSetPeriod = {}, onStep = {}, onOpenApp = { opened = it }))
+            DashboardScreen(state, DashboardActions(onSetPeriod = {}, onSetAnchor = {}, onOpenApp = { opened = it }))
         }
         rule.onRoot().performTouchInput { down(center); moveBy(androidx.compose.ui.geometry.Offset(0f, -600f)); up() }
         rule.waitUntil(5000) { rule.onAllNodesWithText("Alpha App").fetchSemanticsNodes().isNotEmpty() }
@@ -94,11 +94,11 @@ class ScreenTimeScreensTest {
         rule.runOnIdle { assertEquals("com.a.app", opened) }
     }
 
-    @Test fun dashboard_periodToggle() {
+    @Test fun dashboard_periodBottomBar() {
         var period: UsagePeriod? = null
         val state = ScreenTimeUiState(loading = false, hasUsageAccess = true, installedLoaded = true)
         rule.setContent {
-            DashboardScreen(state, DashboardActions(onSetPeriod = { period = it }, onStep = {}, onOpenApp = {}))
+            DashboardScreen(state, DashboardActions(onSetPeriod = { period = it }, onSetAnchor = {}, onOpenApp = {}))
         }
         rule.onNodeWithText("Day").performClick()
         rule.runOnIdle { assertEquals(UsagePeriod.Day, period) }
@@ -111,7 +111,7 @@ class ScreenTimeScreensTest {
             chart = listOf(UsageBar("Mon", 7_200_000)),
         )
         rule.setContent {
-            AppDetailsScreen(state, onBack = {}, onSetPeriod = {}, onStep = {}, onPausedChange = {})
+            AppDetailsScreen(state, onBack = {}, onSetPeriod = {}, onSetAnchor = {}, onPausedChange = {})
         }
         rule.onNodeWithText("Alpha App").assertIsDisplayed()
         rule.onRoot().performTouchInput { down(center); moveBy(androidx.compose.ui.geometry.Offset(0f, -600f)); up() }

@@ -8,10 +8,12 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.test.core.app.ApplicationProvider
@@ -47,8 +49,8 @@ class ScreensDeep2Test {
         rule.onRoot().performTouchInput { down(center); moveBy(Offset(0f, -700f)); up() }
     }
 
-    @Test fun dashboardDaySteppingAndTodayLabel() {
-        var stepped: Boolean? = null
+    @Test fun dashboardDayPagerAndRangeLabel() {
+        var anchored: LocalDate? = null
         val yesterday = LocalDate.of(2026, 7, 14)
         val state = ScreenTimeUiState(
             loading = false, hasUsageAccess = true, installedLoaded = true,
@@ -57,22 +59,26 @@ class ScreensDeep2Test {
             totalMillis = 1_800_000, averageMillis = 75_000,
         )
         rule.setContent {
-            DashboardScreen(state, DashboardActions(onSetPeriod = {}, onStep = { stepped = it }, onOpenApp = {}))
+            DashboardScreen(state, DashboardActions(onSetPeriod = {}, onSetAnchor = { anchored = it }, onOpenApp = {}))
         }
         rule.waitForIdle()
-        // Back is always enabled; forward is enabled because the anchor is before today.
-        rule.onNodeWithContentDescription("Back").performSemanticsAction(SemanticsActions.OnClick)
-        assertEquals(false, stepped)
-        rule.onNodeWithContentDescription("Forward").performSemanticsAction(SemanticsActions.OnClick)
-        assertEquals(true, stepped)
         assertTrue(rule.onAllNodesWithText(rangeLabel(UsagePeriod.Day, yesterday), substring = true)
             .fetchSemanticsNodes().isNotEmpty())
+        // Swiping the card left advances the pager one day and reports the new anchor.
+        rule.onNodeWithTag(USAGE_DATE_PAGER_TAG).performTouchInput {
+            swipe(start = Offset(width * 0.9f, center.y), end = Offset(width * 0.05f, center.y), durationMillis = 300)
+        }
+        rule.mainClock.advanceTimeBy(1_500)
+        rule.waitForIdle()
+        assertTrue(rule.onAllNodesWithText(rangeLabel(UsagePeriod.Day, yesterday.plusDays(1)), substring = true)
+            .fetchSemanticsNodes().isNotEmpty())
+        assertEquals(yesterday.plusDays(1), anchored)
     }
 
     @Test fun dashboardNoAccessRowOpensUsageSettings() {
         val state = ScreenTimeUiState(loading = false, hasUsageAccess = false, installedLoaded = true)
         rule.setContent {
-            DashboardScreen(state, DashboardActions(onSetPeriod = {}, onStep = {}, onOpenApp = {}))
+            DashboardScreen(state, DashboardActions(onSetPeriod = {}, onSetAnchor = {}, onOpenApp = {}))
         }
         rule.onNodeWithText(str(com.vayunmathur.screentime.R.string.dashboard_no_access_action)).performClick()
         val started = Shadows.shadowOf(ctx as android.app.Application).nextStartedActivity
@@ -85,7 +91,7 @@ class ScreensDeep2Test {
         rule.setContent {
             DashboardScreen(
                 ScreenTimeUiState(loading = false, hasUsageAccess = true, installedLoaded = false),
-                DashboardActions(onSetPeriod = {}, onStep = {}, onOpenApp = {}),
+                DashboardActions(onSetPeriod = {}, onSetAnchor = {}, onOpenApp = {}),
             )
         }
         swipeUp()
@@ -107,7 +113,7 @@ class ScreensDeep2Test {
             totalMillis = 3_600_000,
         )
         rule.setContent {
-            DashboardScreen(state, DashboardActions(onSetPeriod = {}, onStep = {}, onOpenApp = { opened = it }))
+            DashboardScreen(state, DashboardActions(onSetPeriod = {}, onSetAnchor = {}, onOpenApp = { opened = it }))
         }
         swipeUp()
         rule.waitUntil(5_000) {
@@ -127,13 +133,13 @@ class ScreensDeep2Test {
         )
         rule.setContent {
             AppDetailsScreen(
-                state, onBack = { backed = true }, onSetPeriod = {}, onStep = {},
+                state, onBack = { backed = true }, onSetPeriod = {}, onSetAnchor = {},
                 onPausedChange = {},
                 onOpenTimerPicker = { pickerOpened = true },
             )
         }
         // Two Back icons exist (top bar and range stepper); the top bar is the second in tree order.
-        rule.onAllNodesWithContentDescription("Back")[1].performSemanticsAction(SemanticsActions.OnClick)
+        rule.onAllNodesWithContentDescription("Back")[0].performSemanticsAction(SemanticsActions.OnClick)
         assertTrue(backed)
         swipeUp()
         rule.waitUntil(5_000) {
@@ -198,8 +204,8 @@ class ScreensDeep2Test {
         assertEquals(22 to 0, start)
     }
 
-    @Test fun dashboardWeekSteppingFromPastWeek() {
-        var stepped: Boolean? = null
+    @Test fun dashboardWeekPagerFromPastWeek() {
+        var anchored: LocalDate? = null
         var period: UsagePeriod? = null
         val pastWeek = LocalDate.of(2026, 7, 1)
         val state = ScreenTimeUiState(
@@ -210,13 +216,18 @@ class ScreensDeep2Test {
             apps = listOf(TimedApp("com.a.app", "Alpha App", 1_680_000, null)),
         )
         rule.setContent {
-            DashboardScreen(state, DashboardActions(onSetPeriod = { period = it }, onStep = { stepped = it }, onOpenApp = {}))
+            DashboardScreen(state, DashboardActions(onSetPeriod = { period = it }, onSetAnchor = { anchored = it }, onOpenApp = {}))
         }
         rule.waitForIdle()
         rule.onNodeWithText("Day").performClick()
         assertEquals(UsagePeriod.Day, period)
-        rule.onNodeWithContentDescription("Forward").performSemanticsAction(SemanticsActions.OnClick)
-        assertEquals(true, stepped)
+        // Swiping the card left moves one week forward from the shown week.
+        rule.onNodeWithTag(USAGE_DATE_PAGER_TAG).performTouchInput {
+            swipe(start = Offset(width * 0.9f, center.y), end = Offset(width * 0.05f, center.y), durationMillis = 300)
+        }
+        rule.mainClock.advanceTimeBy(1_500)
+        rule.waitForIdle()
+        assertTrue(anchored != null && anchored!!.isAfter(pastWeek))
         rule.onNodeWithText(formatStat(1_680_000)).assertExists()
     }
 }

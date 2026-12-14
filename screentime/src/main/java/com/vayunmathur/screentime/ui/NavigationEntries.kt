@@ -7,6 +7,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.screentime.Route
 import com.vayunmathur.screentime.platform.ScreenTimeViewModel
+import com.vayunmathur.screentime.platform.UsagePageKey
 
 /** App-details destination: opens the route's package, then wires its controls. */
 @Composable
@@ -19,11 +20,24 @@ internal fun AppDetailsEntry(
         viewModel.openDetail(route.packageName.ifBlank { null })
     }
     val state by viewModel.detailState.collectAsStateWithLifecycle()
+    val pages by viewModel.pageHistories.collectAsStateWithLifecycle()
     AppDetailsScreen(
         state = state,
         onBack = { backStack.pop() },
         onSetPeriod = viewModel::setPeriod,
-        onStep = viewModel::stepAnchor,
+        onSetAnchor = viewModel::setAnchor,
+        historyFor = { date ->
+            pages[
+                UsagePageKey(
+                    state.period,
+                    date,
+                    route.packageName,
+                ),
+            ]
+        },
+        onEnsurePage = { date ->
+            viewModel.ensurePageHistory(state.period, date, route.packageName)
+        },
         onPausedChange = { paused ->
             state.packageName?.let { viewModel.setAppPaused(it, paused) }
         },

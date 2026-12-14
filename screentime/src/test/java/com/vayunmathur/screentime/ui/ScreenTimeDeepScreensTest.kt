@@ -38,7 +38,7 @@ class ScreenTimeDeepScreensTest {
         )
         rule.setContent {
             AppDetailsScreen(
-                state, onBack = {}, onSetPeriod = {}, onStep = {},
+                state, onBack = {}, onSetPeriod = {}, onSetAnchor = {},
                 onPausedChange = {}, onOpenTimerPicker = { pickerOpened = true },
             )
         }
@@ -70,7 +70,7 @@ class ScreenTimeDeepScreensTest {
             chart = listOf(UsageBar("Mon", 1000)),
         )
         rule.setContent {
-            AppDetailsScreen(state, onBack = {}, onSetPeriod = {}, onStep = {}, onPausedChange = { paused = it })
+            AppDetailsScreen(state, onBack = {}, onSetPeriod = {}, onSetAnchor = {}, onPausedChange = { paused = it })
         }
         swipeUp()
         rule.waitUntil(5000) { rule.onAllNodesWithText("Pause this app").fetchSemanticsNodes().isNotEmpty() }
@@ -80,7 +80,7 @@ class ScreenTimeDeepScreensTest {
 
     @Test fun appDetails_noPackage_showsPlaceholder() {
         rule.setContent {
-            AppDetailsScreen(AppDetailsUiState(), onBack = {}, onSetPeriod = {}, onStep = {}, onPausedChange = {})
+            AppDetailsScreen(AppDetailsUiState(), onBack = {}, onSetPeriod = {}, onSetAnchor = {}, onPausedChange = {})
         }
         rule.onNodeWithText("Time spent").assertIsDisplayed()
         rule.onNodeWithText("Select an app from the dashboard.").assertIsDisplayed()

@@ -31,7 +31,9 @@ import com.vayunmathur.library.ui.Text
 import com.vayunmathur.screentime.R
 import com.vayunmathur.screentime.platform.ScreenTimeUiState
 import com.vayunmathur.screentime.platform.TimedApp
+import com.vayunmathur.screentime.platform.UsageHistoryData
 import com.vayunmathur.screentime.platform.UsagePeriod
+import java.time.LocalDate
 
 @Composable
 internal fun NoAccessSection(openUsageAccess: () -> Unit) {
@@ -51,7 +53,9 @@ internal fun NoAccessSection(openUsageAccess: () -> Unit) {
 @Composable
 internal fun UsageCard(
     state: ScreenTimeUiState,
-    onStep: (Boolean) -> Unit,
+    historyFor: (LocalDate) -> UsageHistoryData?,
+    onEnsurePage: (LocalDate) -> Unit,
+    onAnchorSelected: (LocalDate) -> Unit,
 ) {
     Surface(
         modifier =
@@ -61,38 +65,57 @@ internal fun UsageCard(
         shape = MaterialTheme.shapes.largeIncreased,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
-        Column(Modifier.fillMaxWidth().padding(vertical = 16.dp)) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                StatColumn(
-                    label = stringResource(R.string.stat_total),
-                    value = formatStat(state.totalMillis),
-                    modifier = Modifier.weight(1f),
+        UsageDatePager(
+            period = state.period,
+            anchorDate = state.anchorDate,
+            historyFor = historyFor,
+            onEnsurePage = onEnsurePage,
+            onAnchorSelected = onAnchorSelected,
+        ) { date, data ->
+            val pageData =
+                data
+                    ?: if (isSameRange(state.period, date, state.anchorDate)) {
+                        UsageHistoryData(
+                            bars = state.chart,
+                            totalMillis = state.totalMillis,
+                            averageMillis = state.averageMillis,
+                        )
+                    } else {
+                        null
+                    }
+            Column(Modifier.fillMaxWidth().padding(vertical = 16.dp)) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                    StatColumn(
+                        label = stringResource(R.string.stat_total),
+                        value = formatStat(pageData?.totalMillis ?: 0L),
+                        modifier = Modifier.weight(1f),
+                    )
+                    Box(
+                        Modifier
+                            .width(1.dp)
+                            .height(48.dp)
+                            .background(MaterialTheme.colorScheme.outlineVariant),
+                    )
+                    StatColumn(
+                        label =
+                            if (state.period == UsagePeriod.Week) {
+                                stringResource(R.string.stat_daily_average)
+                            } else {
+                                stringResource(R.string.stat_hourly_average)
+                            },
+                        value = formatStat(pageData?.averageMillis ?: 0L),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+                UsageBarChart(
+                    bars = pageData?.bars ?: emptyList(),
+                    averageMillis = pageData?.averageMillis ?: 0L,
+                    labelEvery = if (state.period == UsagePeriod.Week) 1 else 4,
                 )
-                Box(
-                    Modifier
-                        .width(1.dp)
-                        .height(48.dp)
-                        .background(MaterialTheme.colorScheme.outlineVariant),
-                )
-                StatColumn(
-                    label =
-                        if (state.period == UsagePeriod.Week) {
-                            stringResource(R.string.stat_daily_average)
-                        } else {
-                            stringResource(R.string.stat_hourly_average)
-                        },
-                    value = formatStat(state.averageMillis),
-                    modifier = Modifier.weight(1f),
-                )
+                Spacer(Modifier.height(8.dp))
+                RangeLabel(state.period, date)
             }
-            Spacer(Modifier.height(12.dp))
-            UsageBarChart(
-                bars = state.chart,
-                averageMillis = state.averageMillis,
-                labelEvery = if (state.period == UsagePeriod.Week) 1 else 4,
-            )
-            Spacer(Modifier.height(8.dp))
-            RangeStepper(state.period, state.anchorDate, onStep)
         }
     }
 }

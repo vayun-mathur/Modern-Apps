@@ -33,7 +33,9 @@ import com.vayunmathur.library.ui.SettingsSection
 import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.screentime.R
 import com.vayunmathur.screentime.platform.ScreenTimeUiState
+import com.vayunmathur.screentime.platform.UsageHistoryData
 import com.vayunmathur.screentime.platform.UsagePeriod
+import java.time.LocalDate
 
 private val WIDE_DASHBOARD_MIN_WIDTH = 720.dp
 private val WIDE_DASHBOARD_MAX_WIDTH = 1120.dp
@@ -41,8 +43,10 @@ private val WIDE_DASHBOARD_MAX_WIDTH = 1120.dp
 /** Actions the dashboard can take. */
 data class DashboardActions(
     val onSetPeriod: (UsagePeriod) -> Unit,
-    val onStep: (Boolean) -> Unit,
+    val onSetAnchor: (LocalDate) -> Unit,
     val onOpenApp: (String) -> Unit,
+    val historyFor: (LocalDate) -> UsageHistoryData? = { null },
+    val onEnsurePage: (LocalDate) -> Unit = {},
 )
 
 /** The week/day usage chart plus a most-used-first app list. */
@@ -74,6 +78,7 @@ fun DashboardScreen(
             title = stringResource(R.string.app_name),
             horizontalPadding = 0.dp,
             isRefreshing = state.loading,
+            bottomBar = { PeriodBottomBar(state.period, actions.onSetPeriod) },
         ) {
             singleColumnDashboardItems(
                 state = state,
@@ -89,6 +94,7 @@ fun DashboardScreen(
     AppScaffold(
         title = stringResource(R.string.app_name),
         isRefreshing = state.loading,
+        bottomBar = { PeriodBottomBar(state.period, actions.onSetPeriod) },
     ) { pad ->
         BoxWithConstraints(Modifier.fillMaxSize()) {
             if (maxWidth >= WIDE_DASHBOARD_MIN_WIDTH) {
@@ -149,9 +155,8 @@ private fun WideDashboardContent(
                         .verticalScroll(rememberScrollState())
                         .padding(top = topPad + 4.dp, bottom = bottomPad + 16.dp),
             ) {
-                PeriodToggle(state.period, actions.onSetPeriod)
                 if (state.hasUsageAccess) {
-                    UsageCard(state, actions.onStep)
+                    UsageCard(state, actions.historyFor, actions.onEnsurePage, actions.onSetAnchor)
                 } else if (!state.loading) {
                     NoAccessSection(openUsageAccess)
                 }
@@ -180,9 +185,8 @@ private fun LazyListScope.singleColumnDashboardItems(
     selectedPackageName: String?,
     openUsageAccess: () -> Unit,
 ) {
-    item { PeriodToggle(state.period, actions.onSetPeriod) }
     if (state.hasUsageAccess) {
-        item { UsageCard(state, actions.onStep) }
+        item { UsageCard(state, actions.historyFor, actions.onEnsurePage, actions.onSetAnchor) }
     }
     dashboardAppListItems(
         state = state,
