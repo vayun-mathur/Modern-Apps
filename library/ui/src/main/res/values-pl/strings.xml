@@ -6,7 +6,6 @@
     <string name="cancel">Anuluj</string>
     <string name="delete">Usuń</string>
     <string name="close">Zamknij</string>
-    <string name="remove">Usuń</string>
     <string name="rename">Zmień nazwę</string>
     <!-- Shared across every app; see the block above. -->
     <string name="settings">Ustawienia</string>
@@ -32,7 +31,6 @@
     <string name="all">Wszystko</string>
     <string name="apply">Zastosuj</string>
     <string name="date">Data</string>
-    <string name="time">Godzina</string>
     <string name="saved">Zapisano</string>
     <string name="unknown">Nieznany</string>
     <string name="backup_dialog_title_export">Eksportuj hasło</string>
@@ -80,7 +78,6 @@
     <string name="daily_challenge">Codzienne wyzwanie</string>
     <string name="new_game">Nowa gra</string>
     <string name="restart">Restart</string>
-    <string name="dismiss">Odrzuć</string>
     <string name="off">Wyłączone</string>
     <string name="settings_reminders">Przypomnienia</string>
     <string name="setting_daily_reminder">Codzienne przypomnienie o łamigłówce</string>
@@ -95,7 +92,6 @@
     <string name="share_vault_viewer_note">Masz dostęp. Tylko właściciel może zmieniać ustawienia udostępniania.</string>
     <string name="share_vault_link">Udostępnij link</string>
     <string name="share_vault_link_copied">Link do udostępniania skopiowany</string>
-    <string name="share_vault_add_by_device">Dodaj użytkownika za pomocą identyfikatora urządzenia. Osoba ta zatwierdza dodanie poza głównym kanałem komunikacji, a następnie występuje o dostęp za pośrednictwem przesłanego linku.</string>
     <string name="share_vault_recipient">Identyfikator urządzenia odbiorczego</string>
     <string name="share_vault_role">Rola</string>
     <string name="share_vault_role_editor">edytor</string>
@@ -167,7 +163,6 @@
     <string name="permission_purpose_exact_alarms">Przypomnienia w określonych momentach</string>
     <string name="permission_exact_alarms_rationale">Dokładne alarmy są wymagane do przypomnień, które muszą włączać się o precyzyjnie określonej godzinie. Otwórz ustawienia, aby na to zezwolić.</string>
     <string name="permission_name_all_files">Wszystkie pliki</string>
-    <string name="permission_purpose_all_files">Pliki spoza kolekcji multimediów</string>
     <string name="permission_name_notification_listener">Dostęp do powiadomień</string>
     <string name="permission_purpose_notification_listener">Powiadomienia z innych aplikacji</string>
     <string name="permission_name_vpn">VPN</string>

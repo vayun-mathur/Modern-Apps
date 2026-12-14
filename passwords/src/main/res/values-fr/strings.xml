@@ -2,7 +2,6 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="sync_section">Synchronisation KDBX</string>
     <string name="sync_create_file">Créer un nouveau fichier</string>
-    <string name="cable_prompt_title">Se connecter sur votre autre appareil ?</string>
     <string name="passkey_last_used">Dernière utilisation</string>
     <string name="import_source_firefox">Firefox</string>
     <string name="totp_not_configured">(non configuré)</string>
@@ -15,15 +14,12 @@
     <string name="passkey_rp_id">Identifiant de la partie de confiance</string>
     <string name="sync_error_file_missing">Le fichier KDBX n’a pas pu être ouvert. Aucune modification locale n’a été apportée.</string>
     <string name="sync_never">Jamais</string>
-    <string name="cable_prompt_subtitle">Confirmez votre identité pour approuver cette connexion avec une clé d’accès</string>
     <string name="sync_vault_password">Mot de passe du coffre-fort</string>
     <string name="edit_password">Modifier le mot de passe</string>
     <string name="sync_file_none">(aucun fichier sélectionné)</string>
     <string name="no_name">(sans nom)</string>
     <string name="section_totp">TOTP</string>
-    <string name="cable_channel_name">Connexion entre appareils</string>
     <string name="label_add_website">Ajouter un site Web</string>
-    <string name="cable_starting">Démarrage de la connexion entre appareils</string>
     <string name="import_csv_warning">L’importation d’un fichier CSV introduira des identifiants en texte clair dans cette application. Veuillez supprimer le fichier exporté après l’importation.</string>
     <string name="sync_enable">Synchroniser avec un fichier KDBX</string>
     <string name="sync_last">Dernière synchronisation</string>

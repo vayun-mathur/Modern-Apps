@@ -32,7 +32,6 @@
     <string name="total_attachment_size_exceeds_25_mb_many">La taille totale des pièces jointes dépasse 25 Mo ; de nombreux fournisseurs rejetteront le message.</string>
     <string name="later_today_6_pm">Plus tard aujourd’hui (18 h)</string>
     <string name="snooze">Mettre en attente</string>
-    <string name="scheduled">Programmés</string>
     <string name="cd_insert_image">Insérer une image</string>
     <string name="cc_bcc">Cc/Cci</string>
     <string name="account_added">Compte ajouté</string>

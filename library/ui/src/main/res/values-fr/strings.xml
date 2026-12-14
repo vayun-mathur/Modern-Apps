@@ -9,7 +9,6 @@
     <string name="remove">Retirer</string>
     <string name="rename">Renommer</string>
     <!-- Shown when no installed app can handle an intent. -->
-    <string name="no_app_found">Aucune application ne peut ouvrir ce fichier</string>
     <!-- Shared across every app; see the block above. -->
     <string name="settings">Paramètres</string>
     <string name="save">Enregistrer</string>
@@ -17,7 +16,6 @@
     <string name="done">Terminer</string>
     <string name="ok">Ok</string>
     <string name="clear">Effacer</string>
-    <string name="undo">Annuler</string>
     <string name="ringtone_default">Par défaut</string>
     <string name="ringtone_silent">Silencieux</string>
     <string name="ringtone_custom">Personnalisé</string>

@@ -3,7 +3,6 @@
     <string name="open_pdf">PDF öffnen</string>
     <string name="capture_pdf_title">PDF erfassen</string>
     <string name="request_camera_permission">Erlaube Kamera Berechtigung</string>
-    <string name="upload_image">Bild hochladen</string>
     <string name="pdf_saved">PDF erfolgreich gespeichert</string>
     <string name="pdf_save_error">Fehler beim Speichern des PDF\'s</string>
     <string name="share_pdf">PDF teilen</string>

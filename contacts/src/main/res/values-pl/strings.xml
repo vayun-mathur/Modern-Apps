@@ -52,7 +52,6 @@
         <item quantity="other">Zaznaczono: <xliff:g id="count" example="3">%1$d</xliff:g></item>
     </plurals>
     <string name="show_account_labels">Pokaż konta kontaktów</string>
-    <string name="display">Wyświetl</string>
     <string name="include_year">Uwzględnij rok</string>
     <string name="groups">Grupy</string>
     <string name="add_to_group">Dodaj do grupy</string>
@@ -146,7 +145,6 @@
         <item quantity="other">Przeniesiono: <xliff:g id="moved" example="2">%1$d</xliff:g>, nie przeniesiono: <xliff:g id="failed" example="1">%2$d</xliff:g></item>
     </plurals>
     <string name="move_failed">Błąd przenoszenia</string>
-    <string name="name">Nazwa</string>
     <string name="gender">Płeć</string>
     <string name="gender_custom_hint">Opisz (opcjonalnie)</string>
     <string name="preferred_contact_method">Preferowana forma kontaktu</string>

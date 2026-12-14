@@ -24,7 +24,6 @@
     <string name="theme_system">Système</string>
     <string name="auto_indent">Indentation automatique</string>
     <string name="auto_indent_desc">Conserver l’indentation sur les nouvelles lignes</string>
-    <string name="auto_close_brackets">Fermeture automatique des parenthèses</string>
     <string name="auto_close_brackets_desc">Insérer la parenthèse ou le guillemet fermant correspondant</string>
     <string name="soft_wrap">Retour à la ligne automatique</string>
     <string name="soft_wrap_desc">Renvoyer automatiquement les lignes longues à la ligne au lieu de les faire défiler horizontalement</string>
@@ -59,7 +58,6 @@
     <string name="branch">Branche</string>
     <string name="switch_branch">Changer</string>
     <string name="new_branch">Nouvelle branche</string>
-    <string name="git_pull">Récupérer</string>
     <string name="git_push">Envoyer</string>
     <string name="commit">Valider</string>
     <string name="commit_message">Message de validation</string>

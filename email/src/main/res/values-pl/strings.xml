@@ -64,7 +64,6 @@
     <string name="unsubscribing">Anulowanie subskrypcji…</string>
     <string name="accounts">Konta</string>
     <string name="remote_images_blocked">Blokada obrazów zewnętrznych</string>
-    <string name="reading">Odczytywanie</string>
     <string name="load_remote_images">Pobierz obrazy zewnętrzne</string>
     <string name="load_remote_images_summary">Wyświetlaj obrazy hostowane w sieci bez pytania. Nadawcy mogą dzięki temu dowiedzieć się, kiedy otworzyłeś wiadomość.</string>
     <string name="cc_bcc">Dw/Udw</string>
@@ -76,7 +75,6 @@
     <string name="attachments">Załączniki</string>
     <string name="cc">Dw</string>
     <string name="scheduled">Zaplanowany</string>
-    <string name="no_drafts">Brak szkiców</string>
     <string name="message_sent">Wiadomość wysłana</string>
     <string name="load_images">Wczytaj obrazy</string>
     <string name="ai_summary">Podsumowanie SI</string>
@@ -128,7 +126,6 @@
     <string name="clear_formatting">Wyczyść formatowanie</string>
     <string name="email_sync_channel_name">Synchronizacja poczty e-mail w tle</string>
     <string name="email_sync_channel_desc">Utrzymuje otwarte połączenie IMAP, dzięki czemu nowa poczta dociera do Ciebie natychmiast.</string>
-    <string name="unified_inbox_label">Współdzielona skrzynka odbiorcza</string>
     <plurals name="retrying_pending_messages">
         <item quantity="one">Ponawianie próby wysłania <xliff:g id="count" example="3">%1$s</xliff:g> oczekującej wiadomości…</item>
         <item quantity="few">Ponawianie próby wysłania <xliff:g id="count" example="3">%1$s</xliff:g> oczekujących wiadomości…</item>

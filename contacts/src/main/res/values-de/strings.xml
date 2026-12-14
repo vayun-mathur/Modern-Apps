@@ -19,7 +19,6 @@
     <!-- Field label for the row showing which ringtone plays for calls from this contact -->
     <string name="ringtone">Klingelton</string>
     <!-- Title of the system ringtone picker opened from the ringtone row -->
-    <string name="select_ringtone">Klingelton für Kontakt</string>
     <!-- ContactList: section header above starred contacts -->
     <string name="favorites">Favoriten</string>
     <!-- Settings: button to export all contacts to VCF file -->
@@ -60,7 +59,6 @@
     <!-- Text field label for nickname -->
     <string name="nickname">Spitzname</string>
     <!-- Text field label for company/organization name -->
-    <string name="company">Arbeit</string>
     <!-- Field label and picker for contacts account (e.g. Google, Local) -->
     <string name="account">Account</string>
     <!-- Account picker dropdown item format. %1$s = account name or On-Device, %2$s = account type -->
@@ -77,7 +75,6 @@
     <!-- Button to add another date (e.g. anniversary) -->
     <string name="add_date">Datum hinzufügen</string>
     <!-- Section header for other important dates -->
-    <string name="dates">Daten</string>
     <!-- Field label and section header for phone numbers -->
     <string name="phone">Telefonnummer</string>
     <!-- Field label and section header for email addresses -->
@@ -130,7 +127,6 @@
     <string name="sync_contacts_calendar">Geburtstage im Kalender anzeigen</string>
     <!-- Calendar name used when creating contacts birthday calendar -->
     <!-- Field label for anniversary date -->
-    <string name="anniversary">Jubiläum</string>
     <!-- Settings section header for backup options -->
     <string name="backup_and_export">Sichern und Exportieren</string>
     <!-- Settings button when calendar permissions needed for birthday sync -->
@@ -215,7 +211,6 @@
     <!-- Label for custom label text field -->
     <string name="custom_label">Benutzerdefiniertes Label</string>
     <!-- Placeholder / description for entering custom label -->
-    <string name="enter_custom_label">Labelname</string>
     <!-- SIM contacts (now virtual accounts) -->
     <string name="sim_limited_fields_hint">SIM-Kontakte speichern nur Name, Telefon und E-Mail.</string>
     <string name="save_failed">Speichern fehlgeschlagen</string>

@@ -3,7 +3,6 @@
         <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Cancelar</string>
     <string name="close">Cerrar</string>
-    <string name="delete">Borrar</string>
     <string name="rename">Renombrar</string>
     <string name="settings">Configuración</string>
 </resources>

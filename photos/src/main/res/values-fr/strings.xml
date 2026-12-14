@@ -7,13 +7,10 @@
     <string name="action_save_as_copy">Enregistrer en tant que copie</string>
     <string name="label_map">Carte</string>
     <string name="title_edit_photo">Modifier la photo</string>
-    <string name="people_scanning">Regroupement des visages… Les personnes apparaîtront ici au fur et à mesure qu’elles seront identifiées.</string>
     <string name="taken_on">Date de prise de vue : <xliff:g id="date" example="Jan 5, 2024">%1$s</xliff:g></string>
     <string name="grant_image_video_permissions">Accorder les autorisations aux images et aux vidéos</string>
     <string name="detecting">Détection en cours…</string>
-    <string name="people_model_missing">Le regroupement de visages nécessite un modèle MobileFaceNet. Ajoutez le fichier mobilefacenet.tflite, sous licence permissive, dans le répertoire photos/src/main/assets (voir FaceRecognizer).</string>
     <string name="location">Lieu : <xliff:g id="place" example="Paris, France">%1$s</xliff:g></string>
-    <string name="people_empty">Aucune personne n\'a encore été détectée. L\'analyse s\'effectue en arrière-plan : revenez vérifier une fois que vos photos auront été indexées.</string>
     <string name="label_gallery">Galerie</string>
     <string name="label_trash">Corbeille</string>
     <plurals name="items_selected">
@@ -89,7 +86,6 @@
     <string name="yellows">Jaunes</string>
     <string name="editor_desc_threshold">Convertir l’image en noir et blanc purs selon un seuil de luminosité.</string>
     <string name="brush">Pinceau</string>
-    <string name="amount">Intensité</string>
     <string name="tool_fill">Remplissage</string>
     <string name="opacity">Opacité</string>
     <string name="tool_dodge_burn">Éclaircir/Assombrir</string>
@@ -100,7 +96,6 @@
     <string name="blend_exclusion">Exclusion</string>
     <string name="tool_cat_desc_transform">Recadrez, redressez et faites pivoter.</string>
     <string name="how_close_in_color_a_pixel_must_be_to_th">Détermine à quel point la couleur d’un pixel doit être proche de celle de la zone touchée pour être sélectionné. Une valeur plus élevée sélectionne davantage de pixels.</string>
-    <string name="strength">Intensité</string>
     <string name="adj_sharpness">Netteté</string>
     <string name="blend_soft_light">Lumière tamisée</string>
     <string name="tool_marquee">Cadre de sélection</string>
@@ -201,7 +196,6 @@
     <string name="editor_desc_hsl">Ajuster la teinte, la saturation et la luminosité de chaque couleur.</string>
     <string name="drag_the_four_corner_handles_to_scale_ro">Faites glisser les quatre poignées d’angle pour redimensionner, faire pivoter, incliner ou déformer le calque actif. Appuyez sur « Appliquer » pour valider la transformation.</string>
     <string name="combine">Combiner</string>
-    <string name="colors_inverted_toggle_the_layer_s_visib">Couleurs inversées. Activez ou désactivez la visibilité du calque, ou supprimez le calque « Inverser » pour annuler.</string>
     <string name="blend_normal">Normal</string>
     <string name="editor_desc_color_balance">Modifier les couleurs des ombres, des tons moyens et des hautes lumières.</string>
     <string name="locks_the_crop_to_a_fixed_width_height_s">Verrouille le recadrage selon un rapport largeur:hauteur fixe. « Libre » permet de recadrer dans n’importe quelles proportions.</string>
@@ -227,15 +221,12 @@
     <string name="wallpaper_lock">Écran de verrouillage</string>
     <string name="wallpaper_both">Les deux</string>
     <string name="wallpaper_scrollable">Défilant</string>
-    <string name="wallpaper_scrollable_desc">Les fonds d’écran défilants sont plus larges et se déplacent lorsque vous balayez l’écran pour passer d’un écran d’accueil à l’autre</string>
     <string name="set_wallpaper">Définir le fond d’écran</string>
     <string name="setting_wallpaper">Définition du fond d’écran…</string>
     <string name="wallpaper_set_success">Fond d’écran appliqué !</string>
     <string name="wallpaper_set_failed">Échec de l’application du fond d’écran : <xliff id="error" example="IO error">%1$s</xliff></string>
     <string name="wallpaper_load_failed">Impossible de charger l’image</string>
     <string name="file_size">Taille : <xliff:g id="size" example="2,5 Mo">%1$s</xliff:g></string>
-    <string name="edit_with_label">Modifier avec My App</string>
-    <string name="editor_desc_none">" "</string>
     <string name="gif_badge">GIF</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Annuler</string>

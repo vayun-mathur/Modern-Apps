@@ -19,7 +19,6 @@
     <string name="section_modern_apps">Von Modern Apps</string>
     <string name="section_modern_apps_subtitle">In diesem Repo gebaut und mit dem gleichen Schlüssel signiert wie dieser Store</string>
     <string name="section_play_top_charts">Top im Play Store</string>
-    <string name="section_category_subtitle">Apps aus dem Offline-Katalog in dieser Kategorie</string>
     <string name="home_empty_title">Noch nichts hier</string>
     <string name="home_empty_message">Synchronisiere deine Quellen, um dies zu füllen, oder suche nach einer App nach Name.</string>
     <string name="updates_banner_subtitle">Tippen zum überprüfen und installieren</string>
@@ -31,7 +30,6 @@
     <string name="sync_failed_fdroid">F-Droid wurde nicht synchronisiert. Die vorhandenen Apps bleiben unverändert.</string>
     <string name="sync_failed_modern_apps">Modern Apps wurde nicht synchronisiert. Die vorhandenen Apps bleiben unverändert.</string>
     <string name="play_unavailable">Play Store Ergebnisse nicht verfügbar: %1$s</string>
-    <string name="search_prompt_title">Durchsuche alle Quellen auf einmal</string>
     <string name="search_prompt_message">Modern Apps und F-Droid antworten direkt von diesem Handy; Play Store Ergebnisse folgen einen Moment später.</string>
     <string name="search_no_results_title">Keine Ergebnisse für \"%1$s\"</string>
     <string name="search_no_results_message">Versuche es mit einer kürzeren Suchanfrage oder einem Teil des Paketnamens.</string>

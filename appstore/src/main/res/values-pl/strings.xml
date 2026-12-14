@@ -17,7 +17,6 @@
     <string name="filter_all">Wszystko</string>
     <string name="section_play_top_charts">Najpopularniejsze w Sklepie Play</string>
     <string name="nav_library">Biblioteka</string>
-    <string name="nav_home">Dom</string>
     <string name="source_chip_fdroid">F-Droid</string>
     <string name="nav_search">Szukaj</string>
     <string name="source_chip_play">Sklep Play</string>
@@ -25,7 +24,6 @@
     <string name="section_modern_apps">Z Modern Apps</string>
     <string name="section_modern_apps_subtitle">Zbudowano w tym repozytorium i podpisano tym samym kluczem co ten sklep</string>
     <string name="filter_with_count">%1$s (%2$d)</string>
-    <string name="section_category_subtitle">Aplikacje z katalogu offline w tej kategorii</string>
     <string name="home_empty_title">Jeszcze nic tu nie ma</string>
     <string name="home_empty_message">Zsynchronizuj źródła, aby je uzupełnić, lub wyszukaj aplikację według nazwy.</string>
     <string name="updates_banner_subtitle">Kliknij, aby przejrzeć i zainstalować</string>
@@ -37,7 +35,6 @@
     <string name="sync_failed_fdroid">F-Droid nie został zsynchronizowany. Istniejące aplikacje pozostały niezmienione.</string>
     <string name="sync_failed_modern_apps">Modern Apps nie zostało zsynchronizowane. Istniejące aplikacje pozostały niezmienione.</string>
     <string name="play_unavailable">Wyniki w Sklepie Play są niedostępne: %1$s</string>
-    <string name="search_prompt_title">Przeszukaj wszystkie źródła na raz</string>
     <string name="search_prompt_message">Modern Apps i F-Droid odpowiadają bezpośrednio z tego telefonu; wyniki z Google Play pojawią się chwilę później.</string>
     <string name="search_no_results_title">Brak wyników dla „%1$s”</string>
     <string name="search_no_results_message">Spróbuj podać krótsze zapytanie lub część nazwy pakietu.</string>
@@ -51,7 +48,6 @@
     <string name="updates_channel_name">Aktualizacje aplikacji</string>
     <string name="updates_channel_description">Informuje, czy aplikacje zainstalowane tutaj mają nowszą wersję.</string>
     <string name="action_install">Instaluj</string>
-    <string name="action_update">Aktualizacja</string>
     <string name="action_dismiss">Odrzuć</string>
     <string name="action_read_more">Czytaj więcej</string>
     <string name="action_show_less">Pokaż mniej</string>
@@ -67,7 +63,6 @@
     <string name="uninstaller_unavailable">Nie można uruchomić programu odinstalowującego</string>
     <string name="share_app_text">%1$s — %2$s</string>
     <string name="fact_rating">Ocena</string>
-    <string name="fact_installs">Instaluje</string>
     <string name="fact_size">Rozmiar</string>
     <string name="fact_rated">Oceniony</string>
     <string name="fact_version">Wersja</string>
@@ -119,7 +114,6 @@
     <string name="version_update">%1$s → %2$s</string>
     <string name="sources_all_disabled">Wszystkie źródła są wyłączone, więc nie ma czego przeglądać, czego szukać ani czego aktualizować.</string>
     <string name="sync_all_sources_off">Nie ma nic do zsynchronizowania — wszystkie źródła są wyłączone.</string>
-    <string name="play_rate_limited">Sklep Play ogranicza liczbę żądań — poczekaj, zanim spróbujesz ponownie…</string>
     <string name="updates_progress">Aktualizowanie %1$s — %2$d z %3$d</string>
     <plurals name="updates_batch_installed">
         <item quantity="one">Zaktualizowano %1$d aplikację</item>

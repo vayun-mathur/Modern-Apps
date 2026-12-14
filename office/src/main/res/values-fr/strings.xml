@@ -139,12 +139,10 @@
     <string name="table_of_contents">Table des matières</string>
     <string name="empty_table">(tableau vide)</string>
     <string name="export_as_text">Exporter au format texte</string>
-    <string name="view">Afficher</string>
     <string name="narrow_1">Étroit</string>
     <string name="meta_created">Créé le</string>
     <string name="export_1">Exporter</string>
     <string name="document_name">Nom du document</string>
-    <string name="bookmark">Favori</string>
     <string name="annotation_author_date"><xliff:g id="author" example="Anonyme">%1$s</xliff:g><xliff:g id="date_suffix" example=" · 2024-01-01">%2$s</xliff:g></string>
     <string name="document_info">Informations</string>
     <string name="recipient_device_id">Identifiant de l’appareil du destinataire</string>
@@ -221,7 +219,6 @@
     <string name="column_width_px">Largeur de colonne (px)</string>
     <string name="comments_1">Commentaires (<xliff:g id="count" example="2">%1$s</xliff:g>)</string>
     <string name="case_1">☐ Respecter la casse</string>
-    <string name="add_bookmark">Ajouter un favori</string>
     <string name="replace">Remplacer…</string>
     <string name="reject">Refuser</string>
     <string name="typing">(saisie en cours…)</string>
@@ -252,9 +249,7 @@
     <string name="meta_words">Mots</string>
     <string name="editor">éditeur</string>
     <string name="col">- Colonne</string>
-    <string name="one">Un</string>
     <string name="comments">Commentaires…</string>
-    <string name="bookmarks">Favoris</string>
     <string name="save_as_1">Enregistrer sous…</string>
     <string name="image_1">Image…</string>
     <string name="merge_with_right">Fusionner avec la cellule de droite</string>

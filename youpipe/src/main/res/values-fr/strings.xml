@@ -146,7 +146,6 @@
     <string name="clear">Effacer</string>
     <string name="close">Fermer</string>
     <string name="delete">Supprimer</string>
-    <string name="no_app_found">Aucune application ne peut ouvrir ce fichier</string>
     <string name="ok">Ok</string>
     <string name="remove">Retirer</string>
     <string name="settings">Paramètres</string>

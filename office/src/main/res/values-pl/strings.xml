@@ -30,7 +30,6 @@
     <!-- Hint: Search within document. Verb phrase. -->
     <string name="search_hint">Szukaj w dokumencie…</string>
     <!-- Tab title: Document outline/bookmarks. Noun. -->
-    <string name="outline">Spis treści</string>
     <!-- Button: Reset zoom/font size. Verb. -->
     <!-- Dialog title: Unsaved changes warning -->
     <string name="unsaved_changes">Niezapisane zmiany</string>
@@ -49,7 +48,6 @@
     <!-- DocumentViews: Chart series input format hint -->
     <string name="series_name_v1_v2">Seria (Nazwa: v1, v2, …)</string>
     <!-- DocumentViews: Spreadsheet freeze panes action. Verb. -->
-    <string name="freeze">Zablokuj</string>
     <!-- DocumentViews: Menu item to insert comment. Verb phrase. -->
     <string name="insert_comment">Wstaw komentarz</string>
     <!-- DocumentViews: Empty state for presentation with no slides -->
@@ -61,7 +59,6 @@
     <!-- DocumentViews: SortDialog label for valid column index range. %1$s=max index e.g. 4 -->
     <string name="column_index_0">Indeks kolumny (0-<xliff:g id="max_index" example="4">%1$s</xliff:g>)</string>
     <!-- DocumentViews: Spreadsheet unfreeze panes. Verb. -->
-    <string name="unfreeze">Odblokuj</string>
     <!-- DocumentViews: Action to sort rows. Verb phrase. -->
     <string name="sort_rows">Sortuj wiersze</string>
     <!-- DocumentViews: Action to edit selected image. Verb phrase. -->
@@ -264,7 +261,6 @@
     <!-- MainActivity: Menu insert page number field -->
     <string name="page_number">Numer strony</string>
     <!-- MainActivity: Label for single page or slide count option. Noun/Number. -->
-    <string name="one">Jedna</string>
     <!-- MainActivity: Menu Comment with ellipsis -->
     <string name="comment_1">Komentarz…</string>
     <!-- MainActivity: Export format EPUB with ellipsis -->
@@ -433,7 +429,6 @@
     <!-- OfficeBottomBar: Action move paragraph up. Verb phrase. -->
     <string name="move_paragraph_up">Przesuń akapit w górę</string>
     <!-- OfficeBottomBar: Menu border color with ellipsis -->
-    <string name="border_color">Kolor krawędzi…</string>
     <!-- OfficeBottomBar: Text style Heading 1 -->
     <string name="heading_1">Nagłówek 1</string>
     <!-- OfficeBottomBar: Action delete column. Verb phrase. -->
@@ -443,7 +438,6 @@
     <string name="fraction">Ułamkowe</string>
     <!-- OfficeBottomBar: Number format time / menu time. Noun. -->
     <!-- OfficeBottomBar: Menu border. Noun. -->
-    <string name="border">Krawędź</string>
     <!-- OfficeBottomBar: Action demote list item (increase indent). Verb phrase. -->
     <string name="demote_list_item">Obniż poziom elementu listy</string>
     <!-- OfficeBottomBar: Action duplicate. Verb. -->
@@ -569,7 +563,6 @@
     <string name="off">Wyłączone</string>
     <string name="ok">OK</string>
     <string name="play">Odtwórz</string>
-    <string name="remove">Usuń</string>
     <string name="rename">Zmień nazwę</string>
     <string name="reset">Resetuj</string>
     <string name="save">Zapisz</string>
@@ -577,6 +570,5 @@
     <string name="settings">Ustawienia</string>
     <string name="share">Udostępnij</string>
     <string name="stop">Zatrzymaj</string>
-    <string name="time">Godzina</string>
     <string name="unknown">Nieznany</string>
 </resources>

@@ -11,7 +11,6 @@
     <string name="end">Fin</string>
     <string name="never">Nunca</string>
     <string name="choose_color">Elige color:</string>
-    <string name="change_color_for">Cambia el color de este calendario</string>
     <string name="change_color">Cambia el color</string>
     <string name="delete_calendar">Borrar calendario</string>
     <string name="delete_calendar_confirm">¿Estás seguro de que quieres borrar este calendario? Esto eliminará todos los eventos del calendario.</string>

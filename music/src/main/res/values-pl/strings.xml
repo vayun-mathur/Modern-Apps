@@ -6,12 +6,9 @@
     <string name="unknown_title">Nieznany tytuł</string>
     <string name="unknown_artist">Nieznany wykonawca</string>
     <string name="no_lyrics_available">Brak dostępnych tekstów</string>
-    <string name="label_album">Albumy</string>
     <string name="album_info_format"><xliff:g id="artist" example="The Beatles">%1$s</xliff:g>\n<xliff:g id="year" example="1970">%2$s</xliff:g> • <xliff:g id="song_count" example="10">%3$s</xliff:g> • <xliff:g id="duration" example="42:30">%4$s</xliff:g></string>
-    <string name="label_artist">Wykonawcy</string>
     <string name="artist_info_format"><xliff:g id="song_count" example="25">%1$s</xliff:g> • <xliff:g id="duration" example="1h 42m">%2$s</xliff:g></string>
     <string name="label_playlist">Lista odtwarzania</string>
-    <string name="label_shuffle">Losowo</string>
     <string name="label_songs">Utwory</string>
     <string name="label_albums">Albumy</string>
     <string name="dialog_add_to_playlist">Dodaj do listy odtwarzania</string>
@@ -23,7 +20,6 @@
     <string name="content_desc_album_art_grid">Siatka okładek albumów</string>
     <string name="go_to_source">Przejdź do <xliff:g id="source" example="All Songs">%1$s</xliff:g></string>
     <string name="dialog_delete_playlist">Usuń listę odtwarzania</string>
-    <string name="dialog_delete_playlist_confirm">Usunąć \"<xliff:g id="playlist_name" example="My Mix">%1$s</xliff:g>\"? Tej czynności nie można cofnąć.</string>
     <string name="dialog_create_playlist">Utwórz listę odtwarzania</string>
     <string name="playlist_name_hint">Nazwa listy odtwarzania</string>
     <plurals name="num_songs_format">
@@ -36,7 +32,6 @@
     <string name="cancel">Anuluj</string>
     <string name="create">Utwórz</string>
     <string name="delete">Usuń</string>
-    <string name="home">Domowy</string>
     <string name="ok">OK</string>
     <string name="play">Odtwórz</string>
     <string name="rename">Zmień nazwę</string>

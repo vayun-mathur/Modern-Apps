@@ -88,9 +88,7 @@
     <string name="moon_phase_waning_gibbous">Lune gibbeuse décroissante</string>
     <string name="moon_phase_last_quarter">Dernier quartier</string>
     <string name="moon_phase_waning_crescent">Dernier croissant</string>
-    <string name="weather_blob_widget_description">La météo dans une bulle organique - grande température avec icône sur fond bleu-vert foncé</string>
     <string name="set_units">Unités</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
-    <string name="clear">Effacer</string>
     <string name="settings">Paramètres</string>
 </resources>

@@ -37,7 +37,6 @@
     <string name="label_rem">REM</string>
     <string name="label_core">Kern</string>
     <string name="label_deep">Tief</string>
-    <string name="section_body_composition">Körperbau</string>
     <string name="label_active">Aktiv</string>
     <string name="slash_value_format">%1$s/%2$s</string>
     <string name="dash_value_format">%1$s - %2$s</string>
@@ -66,7 +65,6 @@
     <string name="quantity">Menge</string>
     <string name="confirm">Bestätigen</string>
     <string name="search_ingredient">Zutat suchen</string>
-    <string name="log_hydration">Hydration</string>
     <string name="nav_today">Heute</string>
     <string name="nav_nutrition">Ernährung</string>
     <string name="nav_body">Körper</string>

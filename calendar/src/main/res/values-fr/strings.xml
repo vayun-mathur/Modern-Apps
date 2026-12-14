@@ -24,7 +24,6 @@
     <string name="new_local_calendar">Nouveau calendrier local</string>
     <string name="calendar_name">Nom du calendrier</string>
     <string name="choose_color">Choisir une couleur :</string>
-    <string name="change_color_for">Modifier la couleur de ce calendrier</string>
     <string name="change_color">Modifier la couleur</string>
     <string name="delete_calendar">Supprimer le calendrier</string>
     <string name="delete_calendar_confirm">Voulez-vous vraiment supprimer ce calendrier ? Cela supprimera tous les événements de ce calendrier.</string>
@@ -40,7 +39,6 @@
     <string name="date_time_range_format"><xliff:g id="date" example="1 janv.">%1$s</xliff:g> • de <xliff:g id="start_time" example="09:00">%2$s</xliff:g> à <xliff:g id="end_time" example="10:00">%3$s</xliff:g></string>
     <string name="full_date_time_range_format">Du <xliff:g id="start_date" example="1 janv.">%1$s</xliff:g> à <xliff:g id="start_time" example="09:00">%2$s</xliff:g> au <xliff:g id="end_date" example="2 janv.">%3$s</xliff:g> à <xliff:g id="end_time" example="10:00">%4$s</xliff:g></string>
     <string name="count">Fois</string>
-    <string name="delete_this_event">Supprimer l\'événement</string>
     <string name="delete_all_events">Supprimer tous les événements</string>
     <string name="create_new_calendar">+ Créer un nouveau calendrier</string>
     <string name="default_layout">Affichage par défaut</string>
@@ -51,7 +49,6 @@
     <string name="month_option_last_weekday">Le dernier <xliff:g id="weekday" example="vendredi">%1$s</xliff:g> du mois</string>
     <string name="year_option_week">Le <xliff:g id="weekday" example="lundi">%2$s</xliff:g> de la semaine <xliff:g id="week_num" example="12">%1$d</xliff:g> de l’année</string>
     <string name="year_option_day_of_year">Le jour <xliff:g id="day_of_year" example="100">%1$d</xliff:g> de l’année</string>
-    <string name="on_label">Chaque</string>
     <string name="month_option_nth_weekday">Le <xliff:g id="ordinal" example="deuxième">%1$s</xliff:g> <xliff:g id="weekday" example="lundi">%2$s</xliff:g></string>
     <string name="year_option_month_day">Le <xliff:g id="day" example="15">%2$d</xliff:g> <xliff:g id="month" example="mars">%1$s</xliff:g></string>
     <string name="import_ics_file">Importer à partir d\'un fichier .ics</string>
@@ -152,7 +149,6 @@
     <string name="cancel">Annuler</string>
     <string name="close">Fermer</string>
     <string name="delete">Supprimer</string>
-    <string name="no_app_found">Aucune application ne peut ouvrir ce fichier</string>
     <string name="ok">Ok</string>
     <string name="remove">Retirer</string>
     <string name="rename">Renommer</string>

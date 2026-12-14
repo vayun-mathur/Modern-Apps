@@ -58,7 +58,6 @@
         <item quantity="other">Voulez-vous vraiment supprimer les <xliff:g id="count" example="5">%1$d</xliff:g> contacts sélectionnés ? Cette action est irréversible.</item>
     </plurals>
     <string name="include_year">Inclure l\'année</string>
-    <string name="system_default">Préférence système</string>
     <string name="signal">Signal</string>
     <string name="whatsapp">WhatsApp</string>
     <string name="telegram">Telegram</string>

@@ -14,6 +14,5 @@
     <string name="cancel">Annuler</string>
     <string name="delete">Supprimer</string>
     <string name="done">Terminer</string>
-    <string name="no_app_found">Aucune application ne peut ouvrir ce fichier</string>
     <string name="rename">Renommer</string>
 </resources>

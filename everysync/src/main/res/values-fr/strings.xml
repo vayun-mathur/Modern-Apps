@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="add_account_title">Ajouter un compte</string>
-    <string name="accounts_title">Synchronisation</string>
     <string name="conflict_local">Privilégier l’appareil</string>
     <string name="conflict_lww">La dernière modification l’emporte</string>
     <string name="conflict_policy">Résolution des conflits</string>
@@ -9,12 +8,10 @@
     <string name="global_interval">Intervalle de synchronisation (minutes)</string>
     <string name="last_synced">Dernière synchronisation : <xliff:g id="date" example="Aujourd’hui à 10 h 30">%1$s</xliff:g></string>
     <string name="never_synced">Jamais synchronisé</string>
-    <string name="need_permissions">Synchronisation doit accéder à vos contacts et à vos calendriers pour synchroniser vos comptes.</string>
     <string name="sync_calendar">Synchroniser les calendriers</string>
     <string name="no_accounts">Aucun compte pour le moment. Appuyez sur + pour en ajouter un.</string>
     <string name="settings_title">Paramètres</string>
     <string name="sync_contacts">Synchroniser les contacts</string>
-    <string name="remove_account">Supprimer le compte</string>
     <string name="wifi_only">Synchroniser uniquement via Wi-Fi</string>
     <string name="syncing">Synchronisation…</string>
     <string name="sync_now">Synchroniser maintenant</string>

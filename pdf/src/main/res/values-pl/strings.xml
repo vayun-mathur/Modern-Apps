@@ -1,9 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="open_pdf">Otwórz plik PDF</string>
-    <string name="capture_pdf_title">Zapisz PDF</string>
     <string name="request_camera_permission">Zezwolić na dostęp do aparatu</string>
-    <string name="upload_image">Prześlij zdjęcie</string>
     <string name="pdf_saved">Plik PDF został pomyślnie zapisany</string>
     <string name="pdf_save_error">Błąd podczas zapisywania pliku PDF</string>
     <string name="share_pdf">Udostępnij plik PDF</string>
@@ -17,15 +15,12 @@
     <string name="safe_pdf_not_a_pdf">Ten plik nie jest plikiem PDF</string>
     <string name="append_image">Dołącz obraz</string>
     <string name="append_pdf">Dołącz PDF</string>
-    <string name="cut_glue">Wytnij i wklej</string>
-    <string name="pdf_cut_and_glue">Wytnij i wklej PDF</string>
     <string name="tap_to_append_a_pdf_or_image">Dotknij +, aby dodać plik PDF lub obraz</string>
     <string name="note_text">Tekst notatki</string>
     <string name="red">Czerwony</string>
     <string name="green">Zielony</string>
     <string name="blue">Niebieski</string>
     <string name="color">Kolor</string>
-    <string name="opacity">Przezroczystość: <xliff:g id="value" example="75">%1$s</xliff:g>%%</string>
     <string name="encrypt_with_password">Szyfruj hasłem</string>
     <string name="incorrect_password">Nieprawidłowe hasło</string>
     <string name="password_required">Wymagane hasło</string>
@@ -33,7 +28,6 @@
     <string name="style">Styl</string>
     <string name="save_as_u2026">Zapisz jako…</string>
     <string name="aa">Aa</string>
-    <string name="callout">Wywołanie</string>
     <string name="text">tekst</string>
     <string name="searchable_ocr">Przeszukiwalny (OCR)</string>
     <string name="sticky_note">Żółta karteczka</string>

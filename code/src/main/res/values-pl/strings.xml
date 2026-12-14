@@ -4,7 +4,6 @@
     <string name="theme_light">Jasny</string>
     <string name="theme_dark">Ciemny</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
-    <string name="all">Wszystko</string>
     <string name="apply">Zastosuj</string>
     <string name="cancel">Anuluj</string>
     <string name="close">Zamknij</string>

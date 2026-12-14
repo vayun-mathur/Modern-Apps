@@ -4,7 +4,6 @@
     <string name="search_with_engine_or_enter_address">Szukaj w %1$s lub wpisz adres</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="add">Dodaj</string>
-    <string name="all">Wszystko</string>
     <string name="cancel">Anuluj</string>
     <string name="clear">Wyczyść</string>
     <string name="create">Utwórz</string>

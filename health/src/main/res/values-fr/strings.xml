@@ -19,7 +19,6 @@
     <string name="metric_oxygen_saturation">Saturation en oxygène</string>
     <string name="metric_active_calories">Calories actives</string>
     <string name="metric_resting_heart_rate">Fréquence cardiaque au repos</string>
-    <string name="label_core">Cœur</string>
     <string name="metric_elevation_gained">Dénivelé positif</string>
     <string name="metric_heart_rate_variability">Variabilité de la fréquence cardiaque</string>
     <string name="metric_heart_rate">Fréquence cardiaque</string>
@@ -59,7 +58,6 @@
     <string name="nav_nutrition">Nutrition</string>
     <string name="nav_body">Corps</string>
     <string name="section_latest_vitals">Dernières données vitales</string>
-    <string name="section_last_night">Hier soir</string>
     <string name="section_quick_stats">Chiffres clés</string>
     <string name="no_workouts">Aucune séance d\'entraînement enregistrée</string>
     <string name="nutrition_breakdown">Composition nutritionnelle</string>

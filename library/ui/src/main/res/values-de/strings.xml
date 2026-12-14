@@ -24,7 +24,6 @@
     <!-- Shared library: UI - RingtonePicker: the system default sound, named. %1$s = the word for "Default", %2$s = the sound's name, e.g. Marimba -->
     <string name="ringtone_default_named">%1$s (%2$s)</string>
     <!-- Shared library: UI - RingtonePicker: label for a ringtone setting where the user chose no sound -->
-    <string name="ringtone_silent">-</string>
     <!-- Shared library: UI - RingtonePicker: fallback label when the picked sound file has no readable title -->
     <string name="ringtone_custom">Benutzerdefiniert</string>
 </resources>

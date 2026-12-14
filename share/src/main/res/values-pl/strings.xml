@@ -3,7 +3,6 @@
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Anuluj</string>
     <string name="clear">Wyczyść</string>
-    <string name="dismiss">Odrzuć</string>
     <string name="done">Zrobione</string>
     <string name="off">Wyłączone</string>
     <string name="permission_grant">Przyznaj</string>

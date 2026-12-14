@@ -10,12 +10,8 @@
     <string name="compose">Verfassen</string>
     <string name="from_label">Von</string>
     <string name="select_account">Konto auswählen</string>
-    <string name="select_sender">Sender auswählen</string>
     <string name="to_label">An</string>
-    <string name="subject_label">Begriff</string>
     <string name="body_label">Inhalt</string>
-    <string name="outbox">Gesendet</string>
-    <string name="outbox_with_count">Gesendet (%1$d)</string>
     <string name="send_now">Jetzt senden</string>
     <string name="email_address">Email Adresse</string>
     <string name="testing_connection">Prüfe Verbindung…</string>

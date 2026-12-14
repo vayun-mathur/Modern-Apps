@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <string name="add_a_connection_by_opening_a_conf_file">Ajouter une connexion en ouvrant un fichier .conf</string>
-    <string name="open_conf_file">Ouvrir un fichier .conf</string>
     <string name="allowedips">Adresses IP autorisées : %1$s</string>
     <string name="this_will_permanently_remove_all_connect">Tous les journaux de connexion seront définitivement supprimés. Cette action est irréversible.</string>
     <string name="allowed">Autorisés : %1$s</string>
@@ -21,7 +19,6 @@
     <string name="export_as_conf">Exporter au format .conf</string>
     <string name="bypass_list_title">Applications qui contournent le VPN</string>
     <string name="publickey">Clé publique : %1$s</string>
-    <string name="need_activity_to_grant_vpn_permission">Une activité est nécessaire pour accorder l’autorisation VPN</string>
     <plurals name="bypass_selected_count">
         <item quantity="other">Applications contournant le VPN : <xliff:g id="count" example="3">%1$d</xliff:g></item>
         <item quantity="many">Applications contournant le VPN : <xliff:g id="count" example="3">%1$d</xliff:g></item>

@@ -29,7 +29,6 @@
     <string name="new_local_calendar">Neuer lokaler Kalender</string>
     <string name="calendar_name">Kalendername</string>
     <string name="choose_color">Farbe auswählen:</string>
-    <string name="change_color_for">Farbe für diesen Kalender ändern</string>
     <string name="change_color">Farbe ändern</string>
     <string name="delete_calendar">Kalender löschen</string>
     <string name="delete_calendar_confirm">Sind sie sich sicher, dass sie diesen Kalender löschen wollen? Alle Termine in diesem Kalender werden gelöscht.</string>
@@ -42,7 +41,6 @@
     <string name="delete_this_event">Diesen Termin löschen</string>
     <string name="delete_all_events">Alle Termine löschen</string>
     <string name="create_new_calendar">+ Neuen Kalender erstellen</string>
-    <string name="default_layout">Standard Ansicht</string>
     <string name="add_reminder">Erinnerung hinzufügen</string>
     <string name="calendar_widget_description">Zukünftige Termine im Überblick - tippe um Kalender zu öffnen</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->

@@ -44,7 +44,6 @@
     <string name="label_core">Płytki</string>
     <string name="label_deep">Głęboki</string>
     <string name="section_body_composition">Skład ciała</string>
-    <string name="label_active">Aktywność</string>
     <string name="slash_value_format"><xliff:g id="first" example="120">%1$s</xliff:g>/<xliff:g id="second" example="80">%2$s</xliff:g></string>
     <string name="dash_value_format"><xliff:g id="min" example="60">%1$s</xliff:g> - <xliff:g id="max" example="140">%2$s</xliff:g></string>
     <string name="hours_minutes_format"><xliff:g id="hours" example="7">%1$d</xliff:g> godz. <xliff:g id="minutes" example="30">%2$d</xliff:g> min</string>
@@ -57,12 +56,10 @@
     <string name="unit_cm">cm</string>
     <string name="unit_kg">kg</string>
     <string name="unit_ml">ml</string>
-    <string name="unit_fl">oz</string>
     <string name="unit_m">m</string>
     <string name="unit_km">km</string>
     <string name="unit_pushes">pchnięć</string>
     <string name="unit_min">min</string>
-    <string name="unit_cal">kcal</string>
     <string name="label_blood_pressure_unit">mmHg</string>
     <string name="nutrition_breakdown">Analiza składników odżywczych</string>
     <string name="recipes">Przepisy</string>
@@ -107,7 +104,6 @@
     <string name="create_your_first_recipe">Utwórz swój pierwszy przepis</string>
     <string name="edit_recipe">Edytuj przepis</string>
     <string name="no_meals_logged_today">Nie zapisano dziś żadnych posiłków</string>
-    <string name="meals_cal"><xliff:g id="meal_count" example="3">%1$s</xliff:g> posiłki · <xliff:g id="total_cal" example="850">%2$s</xliff:g> kcal</string>
     <string name="hydration_liters">Litry</string>
     <string name="hydration_milliliters">Mililitry</string>
     <string name="hydration_ounces">Uncje</string>
@@ -119,7 +115,6 @@
     <string name="nav_medication">Leki</string>
     <string name="vaccinations">Szczepienia</string>
     <string name="allergies">Alergie</string>
-    <string name="conditions">Choroby</string>
     <string name="phr_unavailable">Usługa Health Connect na tym urządzeniu nie może przechowywać dokumentacji medycznej, dlatego dane te są przechowywane tylko w aplikacji.</string>
     <string name="add_vaccination">Dodaj szczepienie</string>
     <string name="edit_vaccination">Edytuj szczepienie</string>
@@ -219,7 +214,6 @@
     <string name="field_due_date">Przewidywany termin porodu</string>
     <string name="pregnancy_pregnant">Jestem w ciąży</string>
     <string name="pregnancy_not_pregnant">Nie jestem w ciąży</string>
-    <string name="smoking_never">Nie palę</string>
     <string name="smoking_former">Były palacz</string>
     <string name="smoking_current">Obecnie palę</string>
     <string name="social_alcohol">Jak często pijesz napoje alkoholowe?</string>

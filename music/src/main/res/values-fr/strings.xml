@@ -8,7 +8,6 @@
     <string name="nav_playlists">Playlists</string>
     <string name="go_to_source">Aller à <xliff:g id="source" example="All Songs">%1$s</xliff:g></string>
     <string name="dialog_add_to_playlist">Ajouter à la playlist</string>
-    <string name="grant_audio_permissions">Accorder des droits d\'accès aux fichiers multimédias</string>
     <string name="label_albums">Albums</string>
     <string name="label_shuffle">Lecture aléatoire</string>
     <string name="content_desc_album_art">Pochette d\'album</string>
@@ -18,7 +17,6 @@
     <string name="dialog_delete_playlist">Supprimer la playlist</string>
     <string name="grant_storage_permissions">Accorder des droits d\'accès au stockage</string>
     <string name="no_lyrics_available">Paroles indisponibles</string>
-    <string name="dialog_delete_playlist_confirm">Supprimer « <xliff:g id="playlist_name" example="My Mix">%1$s</xliff:g> » ? Cette action est irréversible.</string>
     <string name="label_playlist">Playlist</string>
     <string name="label_songs">Morceaux</string>
     <string name="album_info_format"><xliff:g id="artist" example="The Beatles">%1$s</xliff:g>\n<xliff:g id="year" example="1970">%2$s</xliff:g> • <xliff:g id="song_count" example="10">%3$s</xliff:g> • <xliff:g id="duration" example="42:30">%4$s</xliff:g></string>

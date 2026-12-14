@@ -5,7 +5,6 @@
     <string name="clear_browsing_data_2">Effacer les données de navigation ?</string>
     <string name="request_desktop_site">Demander la version pour ordinateur</string>
     <string name="clears_cookies_cache_storage_history_dow">Efface les cookies, le cache, le stockage, l’historique, les téléchargements et les autorisations. Les onglets restent ouverts.</string>
-    <string name="may_break_logins">Peut empêcher certaines connexions</string>
     <string name="wants_to_know_your_location">%1$s souhaite connaître votre position.</string>
     <string name="required_by_most_sites">Requis par la plupart des sites</string>
     <string name="accepted">Accepté : %1$s</string>
