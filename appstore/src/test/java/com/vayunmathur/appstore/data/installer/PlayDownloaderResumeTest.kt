@@ -91,6 +91,39 @@ class PlayDownloaderResumeTest {
     }
 
     @Test
+    fun `a stream aborted mid body is resumed instead of failing the download`() = runTest {
+        var aborted = false
+        server.createContext("/flaky") { exchange ->
+            val range = exchange.requestHeaders.getFirst("Range")
+            if (range != null) {
+                val from = range.removePrefix("bytes=").removeSuffix("-").toInt()
+                val rest = payload.copyOfRange(from, payload.size)
+                exchange.responseHeaders.add("Content-Range", "bytes $from-${payload.size - 1}/${payload.size}")
+                exchange.sendResponseHeaders(206, rest.size.toLong())
+                exchange.responseBody.use { it.write(rest) }
+            } else if (!aborted) {
+                aborted = true
+                // Promise the whole body, deliver part of it, then drop the connection.
+                exchange.sendResponseHeaders(200, payload.size.toLong())
+                exchange.responseBody.write(payload.copyOf(2000))
+                exchange.responseBody.flush()
+            } else {
+                exchange.sendResponseHeaders(200, payload.size.toLong())
+                exchange.responseBody.use { it.write(payload) }
+            }
+            exchange.close()
+        }
+        val downloader = PlayDownloader(context)
+        downloader.sleeper = {}
+        val result = downloader.downloadFiles(
+            "com.example.flaky", 1L,
+            listOf(PlayFile(name = "base.apk", url = "$base/flaky", size = payload.size.toLong())),
+        )
+        assertTrue(result.isSuccess, "failed: ${result.exceptionOrNull()}")
+        assertTrue(result.getOrThrow().single().readBytes().contentEquals(payload))
+    }
+
+    @Test
     fun `a 403 is reported as an expired url`() = runTest {
         val result = PlayDownloader(context).downloadFiles(
             "com.example.forbidden", 1L,

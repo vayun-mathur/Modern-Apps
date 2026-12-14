@@ -36,6 +36,12 @@ class PlayDownloader(
         private const val HTTP_GONE = 410
         private const val HTTP_RANGE_NOT_SATISFIABLE = 416
 
+        /** Total attempts per file: the first try plus resumptions after a transport abort. */
+        private const val MAX_DOWNLOAD_ATTEMPTS = 4
+
+        /** Backoff between attempts, multiplied by the attempt that just failed. */
+        private const val RETRY_BACKOFF_MS = 500L
+
         /** True only when a Range resume is safe: partial body for a non-empty .tmp. */
         internal fun resumesPartial(responseCode: Int, existingBytes: Long): Boolean =
             existingBytes > 0 && responseCode == HTTP_PARTIAL
@@ -54,6 +60,14 @@ class PlayDownloader(
 
     /** Signals that a Play download URL expired before the download finished. */
     class ExpiredUrlException(message: String) : java.io.IOException(message)
+
+    /**
+     * A transport-level abort (connection reset, premature EOF, no response) rather
+     * than a protocol verdict: the one failure kind [downloadSingleFile] retries,
+     * resuming from the bytes already in the .tmp file.
+     */
+    internal class TransportAbortException(cause: java.io.IOException) :
+        java.io.IOException(cause.message, cause)
 
     /**
      * Download list of PlayFiles to cache dir, verify, and return local Files.
@@ -135,6 +149,19 @@ class PlayDownloader(
         return overall.coerceIn(0f, 1f)
     }
 
+    /**
+     * How waits between download attempts are slept. Production sleeps for real;
+     * tests substitute a no-op so exercising the retry loop costs no wall-clock.
+     */
+    internal var sleeper: (Long) -> Unit = { millis ->
+        try {
+            Thread.sleep(millis)
+        } catch (e: InterruptedException) {
+            Thread.currentThread().interrupt()
+            throw e
+        }
+    }
+
     private fun downloadSingleFile(
         gFile: PlayFile,
         destFile: File,
@@ -143,6 +170,33 @@ class PlayDownloader(
     ): Result<File> {
         val urlString = gFile.url.takeIf { it.isNotBlank() }
             ?: return Result.failure(java.io.IOException("Empty URL for ${gFile.name}"))
+        // Play's CDN can abort a stream mid-body (SocketException: Software caused
+        // connection abort) — seen on device installing com.ubercab.driver, where one
+        // abort ended the whole install and the caller's cleanup then deleted the
+        // partial .tmp, so a manual retry restarted from zero and aborted again.
+        // Retry transport failures here instead, where the .tmp still exists: each
+        // attempt resumes from its current length via the Range support below.
+        // Only transport aborts are retried (marked with TransportAbortException):
+        // protocol verdicts — an HTTP error status, an expired URL, a mismatched
+        // Content-Range — are answers, not accidents, and stand as-is.
+        var lastFailure: Result<File>? = null
+        for (attempt in 1..MAX_DOWNLOAD_ATTEMPTS) {
+            val result = downloadAttempt(urlString, gFile, destFile, tmpFile, progressCallback)
+            if (result.isSuccess) return result
+            if (result.exceptionOrNull() !is TransportAbortException) return result
+            lastFailure = result
+            if (attempt < MAX_DOWNLOAD_ATTEMPTS) sleeper(RETRY_BACKOFF_MS * attempt)
+        }
+        return lastFailure ?: Result.failure(java.io.IOException("Download failed for ${gFile.name}"))
+    }
+
+    private fun downloadAttempt(
+        urlString: String,
+        gFile: PlayFile,
+        destFile: File,
+        tmpFile: File,
+        progressCallback: (Long) -> Unit,
+    ): Result<File> {
         val existing = prepareTmpOffset(tmpFile, gFile.size)
         val conn = buildDownloadConnection(urlString, existing)
         val validationError = validateDownloadResponse(conn, tmpFile, existing)
@@ -184,7 +238,9 @@ class PlayDownloader(
         tmpFile: File,
         existing: Long,
     ): Result<File>? {
-        val code = openConnection(conn) ?: return Result.failure(java.io.IOException("No response"))
+        val code = openConnection(conn) ?: return Result.failure(
+            TransportAbortException(java.io.IOException("No response")),
+        )
         if (code == HTTP_RANGE_NOT_SATISFIABLE) {
             tmpFile.delete()
             conn.disconnect()
@@ -218,7 +274,9 @@ class PlayDownloader(
         progressCallback: (Long) -> Unit,
     ): Result<File> {
         val input = openInput(conn)
-            ?: return Result.failure(java.io.IOException("Empty body"))
+            ?: return Result.failure(
+                TransportAbortException(java.io.IOException("Empty body")),
+            )
         return try {
             streamToTmp(input, tmpFile, if (append) existing else 0L, progressCallback)
             if (gFile.size > 0 && tmpFile.length() != gFile.size) {
@@ -228,8 +286,13 @@ class PlayDownloader(
             }
             promoteTmp(tmpFile, destFile)
             Result.success(destFile)
-        } catch (expected: java.io.IOException) {
+        } catch (expected: TransportAbortException) {
             Result.failure(expected)
+        } catch (expected: java.io.IOException) {
+            // Everything thrown while streaming or size-checking the body is a
+            // transport abort (or a short body a resumed attempt can complete):
+            // mark it retryable, keeping the original as the cause.
+            Result.failure(TransportAbortException(expected))
         } finally {
             conn.disconnect()
         }
