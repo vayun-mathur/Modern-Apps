@@ -5,9 +5,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -46,7 +51,13 @@ internal fun ComposeSmsRow(
     Surface(
         tonalElevation = 2.dp,
         modifier = Modifier
-            .fillMaxWidth(),
+            .fillMaxWidth()
+            // This row sits in the scaffold's bottomBar slot, outside the
+            // consumed content: it claims navigationBars ∪ ime itself (the
+            // EditorBottomBar pattern), so the composer rides directly
+            // above the keyboard. Union, not sum — a visible keyboard
+            // already covers the navigation bar.
+            .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)),
     ) {
         Box(
             modifier = Modifier.fillMaxWidth(),
