@@ -85,9 +85,7 @@ class PanoramaEngineExtraTest {
     }
 
     @Test fun wrapDegreesNormalizes() {
-        val m = PanoramaEngine::class.java.getDeclaredMethod("wrapDegrees", Float::class.javaPrimitiveType)
-            .apply { isAccessible = true }
-        fun w(d: Float) = m.invoke(engine(), d) as Float
+        fun w(d: Float) = com.vayunmathur.camera.domain.SphereOrientation.wrapDegrees(d)
         assertEquals(0f, w(360f)); assertEquals(0f, w(0f))
         assertEquals(-90f, w(270f)); assertEquals(90f, w(-270f))
         assertEquals(180f, w(180f)); assertEquals(-179f, w(181f))

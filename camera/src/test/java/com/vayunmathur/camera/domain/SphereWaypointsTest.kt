@@ -126,6 +126,48 @@ class SphereOrientationTest {
         assertEquals(15f, pitch2, 0.01f)
     }
 
+    @Test fun angleOffsetWrapsAcrossTheSeam() {
+        // Waypoint yaws are [0, 360); the fused heading is [-180, 180).
+        // The next equator waypoint after the start, behind the user at
+        // -30 degrees, is the 330 degree waypoint: raw difference is 330.
+        assertEquals(-30f, SphereOrientation.angleOffsetDegrees(330f, 0f), 0.01f)
+        assertEquals(30f, SphereOrientation.angleOffsetDegrees(0f, 330f), 0.01f)
+        // Just past the 180 degree seam the heading reads -179 while the
+        // remaining waypoints are still 210/240/...: they must stay a few
+        // degrees ahead, not 380+ degrees away (issue #980: every guide
+        // dot vanished after the seventh equator waypoint).
+        assertEquals(29f, SphereOrientation.angleOffsetDegrees(210f, -179f), 0.01f)
+        assertEquals(-10f, SphereOrientation.angleOffsetDegrees(180f, -170f), 0.01f)
+        assertEquals(20f, SphereOrientation.angleOffsetDegrees(240f, -140f), 0.01f)
+        // In-range offsets are untouched.
+        assertEquals(15f, SphereOrientation.angleOffsetDegrees(45f, 30f), 0.01f)
+        assertEquals(-15f, SphereOrientation.angleOffsetDegrees(30f, 45f), 0.01f)
+        assertEquals(180f, kotlin.math.abs(SphereOrientation.angleOffsetDegrees(180f, 0f)), 0.01f)
+    }
+
+    @Test fun everyWaypointIsReachableAcrossTheSeam() {
+        // For headings swept through the full circle in fused [-180, 180)
+        // form, some waypoint of the default equator ring is always within
+        // the overlay's drawn window (halfFOV 30 * 1.2 = 36 degrees).
+        val equator =
+            SphereWaypoints.generate(
+                SphereWaypoints.DEFAULT_H_FOV_DEG,
+                SphereWaypoints.DEFAULT_V_FOV_DEG,
+            )
+                .filter { it.pitchDeg == 0f }
+                .map { it.yawDeg }
+        var heading = -180f
+        while (heading < 180f) {
+            assertTrue(
+                equator.any {
+                    kotlin.math.abs(SphereOrientation.angleOffsetDegrees(it, heading)) <= 36f
+                },
+                "no equator waypoint within 36 degrees of heading $heading",
+            )
+            heading += 5f
+        }
+    }
+
     @Test fun relativeRotationIsIdentityForSameOrientation() {
         val rel = SphereOrientation.relativeRotation(ry(25f), ry(25f))
         for (i in 0..2) {

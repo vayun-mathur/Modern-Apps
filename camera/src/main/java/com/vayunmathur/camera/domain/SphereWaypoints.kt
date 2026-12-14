@@ -148,4 +148,23 @@ object SphereOrientation {
         val pitch = atan2(-rel[5], rel[4]) * RAD_TO_DEG
         return yaw to pitch
     }
+
+    /** Smallest signed difference of an angle in degrees, normalized to (-180, 180]. */
+    fun wrapDegrees(deg: Float): Float {
+        var d = deg % 360f
+        if (d > 180f) d -= 360f
+        if (d < -180f) d += 360f
+        return d
+    }
+
+    /**
+     * Signed on-screen offset of a waypoint at [targetDeg] from the current
+     * heading [currentDeg]. Waypoint yaws live in [0, 360) while the fused
+     * heading lives in [-180, 180), so the raw difference is meaningless
+     * across the ±180° seam (a waypoint 20° ahead reads as 340° away);
+     * every consumer — guide-dot drawing and capture matching alike — must
+     * go through this wrap or the dots vanish past the seam.
+     */
+    fun angleOffsetDegrees(targetDeg: Float, currentDeg: Float): Float =
+        wrapDegrees(targetDeg - currentDeg)
 }

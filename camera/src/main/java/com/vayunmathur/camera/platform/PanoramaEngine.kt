@@ -170,10 +170,8 @@ class PanoramaEngine(private val context: Context) : SensorEventListener {
 
     /** Sweep thresholds and capture constants for the panorama engine. */
     companion object {
-        /** Sweep-direction detection threshold; angle wrap half/full circle. */
+        /** Sweep-direction detection threshold. */
         private const val SWEEP_DIRECTION_MIN_ANGLE = 10f
-        private const val HALF_CIRCLE_DEGREES = 180f
-        private const val FULL_CIRCLE_DEGREES = 360f
         private const val FULL_CIRCLE_DEGREES_INT = 360
 
         // Frames are captured at full analysis resolution and stored
@@ -428,7 +426,7 @@ class PanoramaEngine(private val context: Context) : SensorEventListener {
         if (prevFusedTimestamp != 0L) {
             val dt = (timestamp - prevFusedTimestamp) / 1_000_000_000f
             if (dt > 0f) {
-                angularVelocity = wrapDegrees(newYaw - prevFusedYaw) / dt
+                angularVelocity = SphereOrientation.wrapDegrees(newYaw - prevFusedYaw) / dt
                 pitchVelocity = (pitchDeg - prevFusedPitch) / dt
             }
         }
@@ -472,7 +470,7 @@ class PanoramaEngine(private val context: Context) : SensorEventListener {
         _guideDots.value = dots.map { dot ->
             if (dot.state == GuideDotState.CAPTURED) return@map dot
 
-            val angleDiff = Math.abs(wrapDegrees(currentAng - dot.targetAngle))
+            val angleDiff = Math.abs(SphereOrientation.wrapDegrees(currentAng - dot.targetAngle))
             val pitchDiff = Math.abs(accumulatedPitch - dot.targetPitch)
             val withinCapture = angleDiff < ALIGNMENT_THRESHOLD_DEGREES && pitchDiff < PITCH_THRESHOLD_DEGREES
             val withinAligning = angleDiff < ALIGNMENT_THRESHOLD_DEGREES * 2 && pitchDiff < PITCH_THRESHOLD_DEGREES * 2
@@ -500,14 +498,6 @@ class PanoramaEngine(private val context: Context) : SensorEventListener {
         _guideDots.value = _guideDots.value.map {
             if (it.index == index) it.copy(state = state) else it
         }
-    }
-
-    /** Smallest signed difference of an angle in degrees, normalized to (-180, 180]. */
-    private fun wrapDegrees(deg: Float): Float {
-        var d = deg % FULL_CIRCLE_DEGREES
-        if (d > HALF_CIRCLE_DEGREES) d -= FULL_CIRCLE_DEGREES
-        if (d < -HALF_CIRCLE_DEGREES) d += FULL_CIRCLE_DEGREES
-        return d
     }
 
     /**

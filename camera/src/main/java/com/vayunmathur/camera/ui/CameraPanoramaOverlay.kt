@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.camera.R
+import com.vayunmathur.camera.domain.SphereOrientation
 import com.vayunmathur.camera.platform.GuideDot
 import com.vayunmathur.camera.platform.GuideDotState
 
@@ -84,7 +85,7 @@ internal fun PanoramaOverlay(
             val halfVertFOV = 40f
 
             guideDots.forEach { dot ->
-                val angleOffset = dot.targetAngle - currentAngle
+                val angleOffset = SphereOrientation.angleOffsetDegrees(dot.targetAngle, currentAngle)
                 val pitchOffset = dot.targetPitch - currentPitch
                 if (Math.abs(angleOffset) <= halfFOV * 1.2f && Math.abs(pitchOffset) <= halfVertFOV * 1.2f) {
                     val dotX = centerX + (angleOffset / halfFOV) * (size.width / 2)
