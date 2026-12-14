@@ -2,7 +2,6 @@ package com.vayunmathur.news.ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -50,9 +49,8 @@ import com.vayunmathur.library.ui.R as UiR
  * First-class reader: the extracted clean article (title, byline, date,
  * comfortable measure, adjustable size, serif/sans). Reader-only: there
  * is no original-page WebView or open-in-browser affordance. The top
- * app bar is empty apart from back navigation (no generic title), and
- * bookmark, text size and serif live in an icon-only in-content action
- * row below the title.
+ * app bar carries no generic title (the headline is in the content);
+ * bookmark, text size and serif are app-bar action buttons.
  */
 @Composable
 fun ReaderScreen(
@@ -109,10 +107,21 @@ internal fun ReaderContent(
     }
     AppScaffold(
         // No generic "Article" title: the article's own headline is in
-        // the content, so the bar carries only back navigation (the
-        // empty-title placement the feed uses for its search bar).
+        // the content, so the bar carries back navigation plus the
+        // reader actions (bookmark, serif, text size) as app-bar
+        // action buttons.
         title = "",
         onNavigateBack = onBack,
+        actions = {
+            ReaderActionButtons(
+                bookmarked = bookmarked,
+                textSp = textSp,
+                serif = serif,
+                onToggleBookmark = onToggleBookmark,
+                onTextSp = onTextSp,
+                onSerif = onSerif,
+            )
+        },
         isRefreshing = body == null && !error,
         refreshEnabled = false,
     ) { padding ->
@@ -149,14 +158,6 @@ internal fun ReaderContent(
                                 modifier = Modifier.padding(top = 6.dp),
                             )
                         }
-                        ReaderActionRow(
-                            bookmarked = bookmarked,
-                            textSp = textSp,
-                            serif = serif,
-                            onToggleBookmark = onToggleBookmark,
-                            onTextSp = onTextSp,
-                            onSerif = onSerif,
-                        )
                     }
                     itemsIndexed(
                         items = body.blocks,
@@ -172,13 +173,13 @@ internal fun ReaderContent(
 }
 
 /**
- * In-content reader actions: bookmark, serif/sans, and text size.
+ * Reader app-bar action buttons: bookmark, serif/sans, and text size.
  * Icon-only (no text labels); each button carries a single clear content
  * description for accessibility, and the serif toggle is tinted primary while
  * serif is active, mirroring the bookmark's filled state.
  */
 @Composable
-private fun ReaderActionRow(
+private fun ReaderActionButtons(
     bookmarked: Boolean,
     textSp: Int,
     serif: Boolean,
@@ -194,51 +195,49 @@ private fun ReaderActionRow(
     val serifState = stringResource(if (serif) R.string.reader_serif else R.string.reader_sans)
     val smallerDescription = stringResource(R.string.reader_text_smaller)
     val largerDescription = stringResource(R.string.reader_text_larger)
-    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
-        IconButton(
-            onClick = onToggleBookmark,
-            modifier = Modifier.semantics { contentDescription = bookmarkDescription },
-        ) {
-            Box(modifier = Modifier.clearAndSetSemantics {}) {
-                if (bookmarked) IconBookmark() else IconBookmarkBorder()
-            }
+    IconButton(
+        onClick = onToggleBookmark,
+        modifier = Modifier.semantics { contentDescription = bookmarkDescription },
+    ) {
+        Box(modifier = Modifier.clearAndSetSemantics {}) {
+            if (bookmarked) IconBookmark() else IconBookmarkBorder()
         }
-        IconButton(
-            onClick = { onSerif(!serif) },
-            modifier =
-                Modifier.semantics {
-                    contentDescription = fontStyleLabel
-                    stateDescription = serifState
-                },
-        ) {
-            Box(modifier = Modifier.clearAndSetSemantics {}) {
-                IconTextTool(
-                    tint =
-                        if (serif) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                )
-            }
+    }
+    IconButton(
+        onClick = { onSerif(!serif) },
+        modifier =
+            Modifier.semantics {
+                contentDescription = fontStyleLabel
+                stateDescription = serifState
+            },
+    ) {
+        Box(modifier = Modifier.clearAndSetSemantics {}) {
+            IconTextTool(
+                tint =
+                    if (serif) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+            )
         }
-        IconButton(
-            onClick = { onTextSp(textSp - 1) },
-            enabled = textSp > NewsPrefs.MIN_TEXT_SP,
-            modifier = Modifier.semantics { contentDescription = smallerDescription },
-        ) {
-            Box(modifier = Modifier.clearAndSetSemantics {}) {
-                IconZoomOut()
-            }
+    }
+    IconButton(
+        onClick = { onTextSp(textSp - 1) },
+        enabled = textSp > NewsPrefs.MIN_TEXT_SP,
+        modifier = Modifier.semantics { contentDescription = smallerDescription },
+    ) {
+        Box(modifier = Modifier.clearAndSetSemantics {}) {
+            IconZoomOut()
         }
-        IconButton(
-            onClick = { onTextSp(textSp + 1) },
-            enabled = textSp < NewsPrefs.MAX_TEXT_SP,
-            modifier = Modifier.semantics { contentDescription = largerDescription },
-        ) {
-            Box(modifier = Modifier.clearAndSetSemantics {}) {
-                IconZoomIn()
-            }
+    }
+    IconButton(
+        onClick = { onTextSp(textSp + 1) },
+        enabled = textSp < NewsPrefs.MAX_TEXT_SP,
+        modifier = Modifier.semantics { contentDescription = largerDescription },
+    ) {
+        Box(modifier = Modifier.clearAndSetSemantics {}) {
+            IconZoomIn()
         }
     }
 }
