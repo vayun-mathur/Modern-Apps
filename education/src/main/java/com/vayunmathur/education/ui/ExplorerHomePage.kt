@@ -47,7 +47,6 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.ScaffoldSearch
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.NavBackStack
-import com.vayunmathur.library.ui.R as UiR
 
 private val EXPLORER_WIDE_BREAKPOINT = 600.dp
 
@@ -98,7 +97,7 @@ fun ExplorerHomePage(
                 ScaffoldSearch(
                     query = query,
                     onQueryChange = { query = it },
-                    placeholder = stringResource(UiR.string.search),
+                    placeholder = stringResource(R.string.search),
                 ),
             actions = {
                 IconButton(onClick = { backStack.add(Route.Badges) }) {

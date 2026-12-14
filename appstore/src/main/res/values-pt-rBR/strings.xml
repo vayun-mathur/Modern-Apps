@@ -2,4 +2,7 @@
 <resources>
     <string name="uninstall">Desinstalar</string>
     <string name="view_in_play_store">Ver na Play Store</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Cancelar</string>
+    <string name="close">Fechar</string>
 </resources>

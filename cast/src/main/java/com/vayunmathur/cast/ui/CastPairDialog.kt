@@ -14,12 +14,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.vayunmathur.cast.R
 import com.vayunmathur.cast.platform.CastActions
 import com.vayunmathur.cast.platform.CastUiState
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.scrim
-import com.vayunmathur.library.ui.R as UiR
 
 /** Dark enough to read the card against Settings, light enough to keep the page recognisable. */
 private const val SCRIM_ALPHA = 0.6f
@@ -61,7 +61,7 @@ fun CastPairDialog(
             CastPairCodeCard(state = state, actions = actions)
             if (onDismiss != null) {
                 TextButton(onClick = onDismiss) {
-                    Text(stringResource(UiR.string.cancel))
+                    Text(stringResource(R.string.cancel))
                 }
             }
         }

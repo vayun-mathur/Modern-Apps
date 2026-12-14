@@ -3,7 +3,6 @@ package com.vayunmathur.office.ui.dialogs
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.library.ui.AlertDialog
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.office.R
@@ -18,7 +17,7 @@ fun DeleteOnlineDocumentDialogContent(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(if (owner) R.string.delete_document else UiR.string.remove)) },
+        title = { Text(stringResource(if (owner) R.string.delete_document else R.string.remove)) },
         text = {
             Text(
                 stringResource(
@@ -30,12 +29,12 @@ fun DeleteOnlineDocumentDialogContent(
         },
         confirmButton = {
             TextButton(onClick = onConfirm) {
-                Text(stringResource(if (owner) R.string.delete_document else UiR.string.remove))
+                Text(stringResource(if (owner) R.string.delete_document else R.string.remove))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(UiR.string.cancel))
+                Text(stringResource(R.string.cancel))
             }
         },
     )

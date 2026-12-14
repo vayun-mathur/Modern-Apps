@@ -41,4 +41,8 @@
     <string name="aa">Aa</string>
     <string name="safe_pdf_not_a_pdf">此文件不是 PDF</string>
     <string name="pdf_page_failed">此页无法显示</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">添加</string>
+    <string name="cancel">取消</string>
+    <string name="done">完成</string>
 </resources>

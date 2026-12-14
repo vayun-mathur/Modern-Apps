@@ -30,7 +30,6 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.DateFormat
 import java.util.Date
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * File details (name, path, type, size, modification date, folder contents). Rendered when
@@ -79,7 +78,7 @@ fun PropertiesDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.close)) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) }
         },
     )
 }

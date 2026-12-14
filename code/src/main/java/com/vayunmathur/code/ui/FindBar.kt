@@ -30,7 +30,6 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
-import com.vayunmathur.library.ui.R as UiR
 
 /** The find/replace bar: two fields, prev/next navigation, a match count and replace actions. */
 @Composable
@@ -108,7 +107,7 @@ fun FindBar(
                 keyboardActions = KeyboardActions(onDone = { if (matchCount > 0) onReplace() }),
             )
             TextButton(onClick = onReplace, enabled = matchCount > 0) { Text(stringResource(R.string.replace)) }
-            TextButton(onClick = onReplaceAll, enabled = matchCount > 0) { Text(stringResource(UiR.string.all)) }
+            TextButton(onClick = onReplaceAll, enabled = matchCount > 0) { Text(stringResource(R.string.all)) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ToggleChip(

@@ -138,4 +138,10 @@
     <string name="image_stamp_error">Couldn\'t add image</string>
     <string name="open_link">Open link <xliff:g id="url" example="https://example.com">%1$s</xliff:g></string>
     <string name="go_to_page">Go to page <xliff:g id="number" example="1">%1$d</xliff:g></string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">Add</string>
+    <string name="cancel">Cancel</string>
+    <string name="done">Done</string>
+    <string name="none">None</string>
+    <string name="search">Search</string>
 </resources>

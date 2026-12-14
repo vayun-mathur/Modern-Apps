@@ -25,7 +25,6 @@ import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.todo.R
 import com.vayunmathur.todo.data.TodoList
-import com.vayunmathur.library.ui.R as UiR
 
 /** Pick the Inbox, a list, or a section inside a list. */
 @Composable
@@ -88,6 +87,6 @@ fun ListSectionPickerDialog(
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }

@@ -1,3 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Anuluj</string>
+    <string name="continue_label">Kontynuuj</string>
+    <string name="easy">Łatwy</string>
+    <plurals name="game_hearts_left">
+            <item quantity="one">Zostało <xliff:g id="count" example="1">%1$d</xliff:g> serce</item>
+            <item quantity="few">Zostały <xliff:g id="count" example="2">%1$d</xliff:g> serca</item>
+            <item quantity="many">Zostało <xliff:g id="count" example="2">%1$d</xliff:g> serc</item>
+            <item quantity="other">Zostało <xliff:g id="count" example="2">%1$d</xliff:g> serc</item>
+        </plurals>
+    <string name="game_time">Czas</string>
+    <string name="hard">Trudny</string>
+    <string name="medium">Średni</string>
+    <string name="new_game">Nowa gra</string>
+    <string name="title_game_center">Centrum gier</string>
+    <string name="undo">Cofnij</string>
 </resources>

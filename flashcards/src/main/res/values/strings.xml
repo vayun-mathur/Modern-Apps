@@ -206,4 +206,14 @@
     <string name="heatmap_description">Review activity: %1$d active days, %2$d total reviews</string>
     <string name="bar_chart_description">Chart with %1$d entries, peak %2$d</string>
     <string name="bar_chart_empty_description">Empty chart</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">Add</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+    <string name="easy">Easy</string>
+    <string name="hard">Hard</string>
+    <string name="name">Name</string>
+    <string name="save">Save</string>
+    <string name="search">Search</string>
+    <string name="undo">Undo</string>
 </resources>

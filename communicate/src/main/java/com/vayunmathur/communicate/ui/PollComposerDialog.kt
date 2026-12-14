@@ -43,7 +43,7 @@ fun PollComposerDialog(
     var question by rememberSaveable { mutableStateOf("") }
     var options by rememberSaveable { mutableStateOf(listOf("", "")) }
     val usable = question.isNotBlank() && options.count { it.isNotBlank() } >= MIN_OPTIONS
-    val removeOptionLabel = stringResource(com.vayunmathur.library.ui.R.string.delete)
+    val removeOptionLabel = stringResource(R.string.delete)
 
     com.vayunmathur.library.ui.AlertDialog(
         onDismissRequest = onDismiss,
@@ -109,7 +109,7 @@ fun PollComposerDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(com.vayunmathur.library.ui.R.string.cancel))
+                Text(stringResource(R.string.cancel))
             }
         },
     )

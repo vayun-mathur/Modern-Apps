@@ -36,7 +36,6 @@ import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedCard
 import com.vayunmathur.library.ui.OutlinedTextField
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.travel.R
 import com.vayunmathur.travel.data.Customer
@@ -60,7 +59,7 @@ fun SettingsScreen(
     hasLoadedCustomers: Boolean = true,
 ) {
     AppScaffold(
-        title = stringResource(UiR.string.settings),
+        title = stringResource(R.string.settings),
         onNavigateBack = { actions.back() },
         isRefreshing = !hasLoadedFrequentFlyers || !hasLoadedCustomers,
         refreshEnabled = false,
@@ -207,7 +206,7 @@ private fun AddCustomerForm(
         OutlinedTextField(
             value = email,
             onValueChange = { email = it },
-            label = { Text(stringResource(UiR.string.email)) },
+            label = { Text(stringResource(R.string.email)) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Email,
@@ -308,6 +307,6 @@ private fun AddFrequentFlyerForm(
             },
             enabled = iata.isNotBlank() && number.isNotBlank(),
             modifier = Modifier.fillMaxWidth(),
-        ) { Text(stringResource(UiR.string.save)) }
+        ) { Text(stringResource(R.string.save)) }
     }
 }

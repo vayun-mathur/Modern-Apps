@@ -1,5 +1,4 @@
 package com.vayunmathur.calendar.ui.dialogs
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.ConfirmDialog
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
@@ -29,8 +28,8 @@ fun SettingsDeleteCalendarDialog(viewModel: CalendarViewModel, backStack: NavBac
         } else {
             stringResource(R.string.delete_calendar_name_confirm, cal.displayName)
         },
-        confirmLabel = stringResource(UiR.string.delete),
-        dismissLabel = stringResource(UiR.string.cancel),
+        confirmLabel = stringResource(R.string.delete),
+        dismissLabel = stringResource(R.string.cancel),
         destructive = true,
         onConfirm = { viewModel.deleteCalendar(calendarId) },
         onDismiss = { backStack.pop() },

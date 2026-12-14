@@ -219,7 +219,7 @@ class Slice4Pass2MenusOverlaysTest {
         val viewModel = showCellOverlays(state, sheetDoc())
         rule.onNodeWithText(str(R.string.cell_comment), substring = true).assertExists()
         // Save with the prefilled (empty) comment text.
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.save), substring = true).performClick()
+        rule.onNodeWithText(str(R.string.save), substring = true).performClick()
         assertFalse(state.showCellComment)
         assertEquals("", viewModel.cellCommentText(0, 0, 0))
     }
@@ -266,14 +266,14 @@ class Slice4Pass2MenusOverlaysTest {
         val state = DocumentOverlayState().apply { showCellResize = true }
         showCellOverlays(state, sheetDoc())
         rule.onNodeWithText(str(R.string.row_column_size_1), substring = true).assertExists()
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.apply)).performClick()
+        rule.onNodeWithText(str(R.string.apply)).performClick()
         assertFalse(state.showCellResize, "apply dismisses the resize dialog even with empty fields")
     }
 
     @Test fun cellCommentOverlayCancelDismisses() {
         val state = DocumentOverlayState().apply { showCellComment = true }
         showCellOverlays(state, sheetDoc())
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.cancel)).performClick()
+        rule.onNodeWithText(str(R.string.cancel)).performClick()
         assertFalse(state.showCellComment)
     }
 }

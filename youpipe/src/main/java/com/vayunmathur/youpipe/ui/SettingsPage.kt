@@ -13,7 +13,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.SettingsRow
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.youpipe.R
@@ -38,7 +37,7 @@ fun SettingsPage(
     val presetSummary = currentPreset?.let { presetLabel(it) } ?: stringResource(R.string.preset_custom)
 
     AppScaffold(
-        title = stringResource(UiR.string.settings),
+        title = stringResource(R.string.settings),
     ) { padding ->
         Column(
             Modifier

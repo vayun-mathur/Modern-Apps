@@ -30,4 +30,8 @@
     <string name="calculator_widget_transparent">Läbipaistev taust</string>
     <string name="calculator_widget_transparent_summary">Numbriklahvistiku taustana näed üldist taustapilti. Ei kehti numbriklahvidele - need jäävad alati eristatavateks.</string>
     <string name="absolute_time">Absoluutne aeg</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Katkesta</string>
+    <string name="close">Sulge</string>
+    <string name="today">Täna</string>
 </resources>

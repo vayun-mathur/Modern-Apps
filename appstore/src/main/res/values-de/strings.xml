@@ -48,4 +48,8 @@
     <string name="updates_notification_body">Öffne den App Store zur Überprüfung und Installation.</string>
     <string name="updates_channel_name">App aktualisierungen</string>
     <string name="updates_channel_description">Informiert über vorhandene Aktualisierungen ihrer installierten Apps</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Abbrechen</string>
+    <string name="close">Schließen</string>
+    <string name="no_app_found">Keine App kann  diesen Link öffnen</string>
 </resources>

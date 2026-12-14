@@ -39,6 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.vayunmathur.launcher.R
 import com.vayunmathur.launcher.domain.Launcher3Geometry
 import com.vayunmathur.launcher.platform.DrawerActions
 import com.vayunmathur.launcher.platform.DrawerUiState
@@ -51,7 +52,6 @@ import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.WindowWidthClass
 import com.vayunmathur.library.ui.currentWindowWidthClass
-import com.vayunmathur.library.ui.R as UiR
 import kotlinx.coroutines.launch
 
 /**
@@ -128,7 +128,7 @@ fun DrawerContent(
             StockSearchPill(
                 value = state.query,
                 onValueChange = actions::setQuery,
-                placeholder = stringResource(UiR.string.search),
+                placeholder = stringResource(R.string.search),
                 modifier = Modifier
                     .widthIn(max = DesktopContentMaxWidth)
                     .align(Alignment.CenterHorizontally)

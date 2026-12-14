@@ -73,7 +73,6 @@ import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconSave
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedTextField
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Slider
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.isCompactHeight
@@ -118,7 +117,7 @@ fun YuuEditorScreen(
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it; nameError = false },
-                label = { Text(stringResource(UiR.string.name)) },
+                label = { Text(stringResource(R.string.name)) },
                 singleLine = true,
                 isError = nameError,
                 supportingText = if (nameError) {
@@ -800,7 +799,7 @@ private fun OptionalVariantSection(
     VariantGrid(count = count + 1, selected = selected, columns = columns) { i, sel ->
         if (i == 0) {
             VariantCell(isSelected = sel, onClick = { onSelect(i) }) {
-                Text(stringResource(UiR.string.none))
+                Text(stringResource(R.string.none))
             }
         } else {
             VariantCell3D(

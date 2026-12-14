@@ -19,7 +19,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.code.R
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.code.domain.DiffRow
 import com.vayunmathur.code.domain.DiffRowType
 import com.vayunmathur.library.ui.AlertDialog
@@ -50,7 +49,7 @@ fun SideBySideDiffDialog(rows: List<DiffRow>, onDismiss: () -> Unit) {
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.close)) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) }
         },
     )
 }

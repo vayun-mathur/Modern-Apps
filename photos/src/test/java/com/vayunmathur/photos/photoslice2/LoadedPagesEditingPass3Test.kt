@@ -1,4 +1,5 @@
 package com.vayunmathur.photos.photoslice2
+import com.vayunmathur.photos.R
 import com.vayunmathur.photos.ui.AdjustmentType
 
 import android.app.Activity
@@ -188,7 +189,7 @@ class LoadedPagesEditingPass3Test {
         assertEquals(null, s.cropAspect)
         assertEquals(0.5f, s.cropHx)
         // Apply commits the crop and returns home.
-        rule.onNodeWithText(ctx.getString(com.vayunmathur.library.ui.R.string.apply))
+        rule.onNodeWithText(ctx.getString(R.string.apply))
             .performClick()
         assertEquals(null, s.activeCategory)
         assertEquals(EditorMode.None, s.editorMode)

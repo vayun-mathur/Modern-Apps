@@ -37,7 +37,6 @@ import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.SelectableDropdownMenuItem
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
-import com.vayunmathur.library.ui.R as UiR
 
 /** Stateless hydration logging dialog: a quantity and a unit, reporting the chosen values. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -115,8 +114,8 @@ fun LogHydrationDialogContent(
             Button(
                 enabled = isValid,
                 onClick = { if (parsed != null) onConfirm(parsed, selectedUnit) },
-            ) { Text(stringResource(UiR.string.save)) }
+            ) { Text(stringResource(R.string.save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }

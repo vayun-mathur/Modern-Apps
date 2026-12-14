@@ -14,6 +14,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import com.vayunmathur.files.R
 import com.vayunmathur.files.platform.FileBrowserItem
 import com.vayunmathur.files.platform.FilesActions
 import com.vayunmathur.files.platform.FilesUiState
@@ -24,7 +25,6 @@ import com.vayunmathur.library.ui.IconMenu
 import com.vayunmathur.library.ui.ScaffoldSearch
 import com.vayunmathur.library.ui.SnackbarHost
 import com.vayunmathur.library.ui.SnackbarHostState
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * The directory browser, with no dependency on the ViewModel so it can be rendered from a
@@ -192,7 +192,7 @@ internal fun DirectoryScreenCore(
                 ScaffoldSearch(
                     query = searchQuery,
                     onQueryChange = { actions.setSearchQuery(it) },
-                    placeholder = stringResource(UiR.string.search),
+                    placeholder = stringResource(R.string.search),
                     modifier = Modifier.focusRequester(searchFocusRequester),
                 )
             } else {

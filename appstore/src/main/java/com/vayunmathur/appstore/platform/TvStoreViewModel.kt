@@ -620,7 +620,7 @@ class TvStoreViewModel(
         } catch (expected: SecurityException) {
             Log.status(TV_TAG, "Refused to launch ${intent.action}: ${expected.message}")
             AppMessages.show(
-                failureMessage ?: context.getString(com.vayunmathur.library.ui.R.string.no_app_found),
+                failureMessage ?: context.getString(R.string.no_app_found),
             )
             false
         }

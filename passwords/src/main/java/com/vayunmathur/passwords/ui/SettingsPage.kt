@@ -18,7 +18,6 @@ import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.BackupButtons
 import com.vayunmathur.library.ui.DetailScaffold
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.SettingsDivider
 import com.vayunmathur.library.ui.SettingsFooter
 import com.vayunmathur.library.ui.SettingsMenuRow
@@ -54,7 +53,7 @@ fun SettingsPage(
     }
 
     DetailScaffold(
-        title = stringResource(UiR.string.settings),
+        title = stringResource(R.string.settings),
         backStack = backStack,
         isRefreshing = importing,
         refreshEnabled = false,

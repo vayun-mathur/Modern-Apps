@@ -30,7 +30,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.EmptyState
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.SearchBarDefaults
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.adaptiveGridCells
@@ -99,7 +98,7 @@ fun SearchScreen(
                 // plain search has to leave the overlay up to show its results.
                 if (actions.submitSearch()) collapseSearch()
             },
-            placeholder = { Text(stringResource(UiR.string.search)) },
+            placeholder = { Text(stringResource(R.string.search)) },
         )
     }
 

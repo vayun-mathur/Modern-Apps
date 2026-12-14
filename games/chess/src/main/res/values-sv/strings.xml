@@ -81,4 +81,12 @@
     <string name="online_move_failed">Draget skickades inte. Försök igen.</string>
     <string name="online_sign_in_failed">Det gick inte att logga in. Försök igen.</string>
     <string name="online_opponent"><xliff:g id="username" example="alice">%1$s</xliff:g></string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Avbryt</string>
+    <string name="easy">Lätt</string>
+    <string name="hard">Svår</string>
+    <string name="medium">Medel</string>
+    <string name="new_game">Nytt spel</string>
+    <string name="next">Nästa</string>
+    <string name="retry">Försök igen</string>
 </resources>

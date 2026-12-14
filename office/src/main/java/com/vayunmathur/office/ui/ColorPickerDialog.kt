@@ -24,9 +24,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
+import com.vayunmathur.office.R
 
 private data class ColorSwatch(val value: Long?, val label: String)
 
@@ -98,6 +98,6 @@ fun ColorPickerDialog(title: String, onColorSelected: (Long?) -> Unit, onDismiss
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }

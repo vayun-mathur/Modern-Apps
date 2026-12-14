@@ -55,7 +55,6 @@ import com.vayunmathur.library.util.sharedText
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 import java.util.Locale
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * The menu, with no API call of its own so it can be rendered from a `@Preview` — see
@@ -93,7 +92,7 @@ fun RestaurantContent(
                 ScaffoldSearch(
                     query = query,
                     onQueryChange = { query = it },
-                    placeholder = stringResource(UiR.string.search),
+                    placeholder = stringResource(R.string.search),
                 )
             },
     ) { padding ->

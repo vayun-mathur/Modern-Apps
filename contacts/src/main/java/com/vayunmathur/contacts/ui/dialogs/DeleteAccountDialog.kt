@@ -6,7 +6,6 @@ import com.vayunmathur.contacts.platform.ContactAccount
 import com.vayunmathur.contacts.platform.ContactViewModel
 import com.vayunmathur.contacts.platform.deleteLocalAccount
 import com.vayunmathur.library.ui.ConfirmDialog
-import com.vayunmathur.library.ui.R as UiR
 
 @Composable
 fun DeleteAccountDialog(
@@ -17,8 +16,8 @@ fun DeleteAccountDialog(
     ConfirmDialog(
         title = stringResource(R.string.delete_account),
         message = stringResource(R.string.delete_local_account_confirm),
-        confirmLabel = stringResource(UiR.string.delete),
-        dismissLabel = stringResource(UiR.string.cancel),
+        confirmLabel = stringResource(R.string.delete),
+        dismissLabel = stringResource(R.string.cancel),
         destructive = true,
         onConfirm = {
             // ConfirmDialog invokes onDismiss() before onConfirm(); do not pop twice.

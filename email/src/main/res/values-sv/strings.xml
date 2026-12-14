@@ -146,4 +146,10 @@
     <string name="email_sync_channel_name">E-postsynkronisering i bakgrunden</string>
     <string name="email_sync_channel_desc">Håller en IMAP-anslutning öppen så att ny e-post kommer direkt.</string>
     <string name="unified_inbox_label">Samlad inkorg</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Avbryt</string>
+    <string name="save">Spara</string>
+    <string name="search">Sök</string>
+    <string name="settings">Inställningar</string>
+    <string name="undo">Ångra</string>
 </resources>

@@ -478,4 +478,15 @@
     <string name="refresh_trip_desc">Refresh <xliff:g id="route" example="SFO to JFK">%1$s</xliff:g></string>
     <!-- Messenger: contacts picker unavailable -->
     <string name="contact_picker_unavailable">Contacts picker unavailable.</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Cancel</string>
+    <string name="clear">Clear</string>
+    <string name="contacts">Contacts</string>
+    <string name="done">Done</string>
+    <string name="email">Email</string>
+    <string name="none">None</string>
+    <string name="ok">OK</string>
+    <string name="retry">Retry</string>
+    <string name="save">Save</string>
+    <string name="settings">Settings</string>
 </resources>

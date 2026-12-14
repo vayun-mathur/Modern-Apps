@@ -39,7 +39,6 @@ import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.util.ResultEffect
 import com.vayunmathur.taxi.R
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.taxi.data.ChargeAccount
 import com.vayunmathur.taxi.data.PaymentActionResult
 import com.vayunmathur.taxi.data.PaymentMethodsResult
@@ -120,7 +119,7 @@ fun AccountsScreen(
     }
 
     AppScaffold(
-        title = stringResource(UiR.string.settings),
+        title = stringResource(R.string.settings),
         isRefreshing = !authResolved || loadingPayments,
         onRefresh = if (authResolved && lyftSignedIn) {
             { scope.launch { loadPayments() } }
@@ -263,7 +262,7 @@ private fun PaymentRow(
         }
         TextButton(onClick = onRemove, enabled = enabled) {
             Text(
-                stringResource(UiR.string.remove),
+                stringResource(R.string.remove),
                 color = MaterialTheme.colorScheme.error,
                 maxLines = 1,
             )
@@ -304,7 +303,7 @@ private fun ErrorCard(message: String, onRetry: () -> Unit) {
                 overflow = TextOverflow.Ellipsis,
             )
             TextButton(onClick = onRetry) {
-                Text(stringResource(UiR.string.retry), maxLines = 1)
+                Text(stringResource(R.string.retry), maxLines = 1)
             }
         }
     }

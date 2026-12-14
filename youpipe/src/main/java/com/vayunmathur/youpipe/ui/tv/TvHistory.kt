@@ -20,7 +20,6 @@ import com.vayunmathur.library.tv.TvGrid
 import com.vayunmathur.library.tv.TvInitialFocus
 import com.vayunmathur.library.tv.TvScreenHeader
 import com.vayunmathur.library.ui.IconDelete
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
@@ -103,12 +102,12 @@ private fun TvHistoryHeader(
         actions = {
             if (inSelectionMode) {
                 TvButton(
-                    text = stringResource(UiR.string.delete),
+                    text = stringResource(R.string.delete),
                     onClick = onDelete,
                     icon = { IconDelete() },
                 )
                 TvButton(
-                    text = stringResource(UiR.string.cancel),
+                    text = stringResource(R.string.cancel),
                     onClick = onCancelSelection,
                 )
             } else if (hasRows) {

@@ -31,7 +31,6 @@ import com.vayunmathur.library.ui.SettingsSection
 import com.vayunmathur.library.ui.SettingsSelectRow
 import com.vayunmathur.library.ui.SettingsSwitchRow
 import com.vayunmathur.maps.R
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.maps.Route
 import com.vayunmathur.maps.data.ThemeMode
 import com.vayunmathur.maps.platform.MapOverlayWorker
@@ -74,7 +73,7 @@ fun MapSettingsPage(backStack: NavBackStack<Route>, viewModel: MapSettingsViewMo
     )
 
     AppScaffold(
-        title = stringResource(UiR.string.settings),
+        title = stringResource(R.string.settings),
         backStack = backStack,
     ) { padding ->
         DesktopMaxWidthContainer(modifier = Modifier.padding(padding)) {

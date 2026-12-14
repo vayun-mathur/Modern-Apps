@@ -35,7 +35,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.IntSize
 import androidx.room3.Room
 import androidx.test.core.app.ApplicationProvider
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.photos.ui.LocalColumnCount
 import com.vayunmathur.photos.R
@@ -342,7 +341,7 @@ class PhotosSlice3PagesTest {
                     )
                 }
             }
-            composeRule.onNodeWithText(str(UiR.string.search)).assertIsDisplayed()
+            composeRule.onNodeWithText(str(R.string.search)).assertIsDisplayed()
         } finally {
             syncEnqueueHook = null
         }

@@ -225,4 +225,11 @@
     <string name="tv_search_prompt_tv">Search by app or package name.</string>
     <!-- TV detail and hero secondary action. -->
     <string name="tv_detail_screenshots">Screenshots</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Cancel</string>
+    <string name="close">Close</string>
+    <string name="no_app_found">No app can open this link</string>
+    <string name="open">Open</string>
+    <string name="retry">Retry</string>
+    <string name="search">Search</string>
 </resources>

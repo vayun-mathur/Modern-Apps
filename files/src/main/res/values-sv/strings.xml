@@ -102,4 +102,19 @@
     <string name="trash_request_failed">Kunde inte öppna begäran om papperskorgen</string>
     <string name="editor_load_failed">Kunde inte läsa denna fil så den kan inte redigeras här. Originalfilen har inte ändrats.</string>
     <string name="editor_save_failed">Kunde inte spara dina ändringar. Filen på disken har inte uppdaterats.</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Avbryt</string>
+    <string name="close">Stäng</string>
+    <string name="copy">Kopiera</string>
+    <string name="create">Skapa</string>
+    <string name="date">Datum</string>
+    <string name="delete">Ta bort</string>
+    <string name="home">Hem</string>
+    <string name="name">Namn</string>
+    <string name="permission_purpose_all_files">Filer utanför mediesamlingarna</string>
+    <string name="rename">Byt namn</string>
+    <string name="save">Spara</string>
+    <string name="search">Sök</string>
+    <string name="share">Dela</string>
+    <string name="unknown">Okänd</string>
 </resources>

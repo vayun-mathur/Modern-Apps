@@ -1,3 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="back">Wstecz</string>
+    <string name="cancel">Anuluj</string>
+    <string name="continue_label">Kontynuuj</string>
+    <string name="easy">Łatwy</string>
+    <string name="hard">Trudny</string>
+    <string name="medium">Średni</string>
+    <string name="new_game">Nowa gra</string>
+    <string name="settings">Ustawienia</string>
+    <string name="time">Godzina</string>
+    <string name="undo">Cofnij</string>
 </resources>

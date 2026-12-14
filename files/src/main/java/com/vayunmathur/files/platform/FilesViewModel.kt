@@ -15,7 +15,6 @@ import kotlinx.coroutines.launch
 import java.io.File
 import java.io.IOException
 import java.util.zip.ZipFile
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * Migrated from okio FileSystem/Path/openZip to java.io.File + java.util.zip.ZipFile.
@@ -161,7 +160,7 @@ class FilesViewModel
 
         private fun emitOpenZipError(detail: String?) {
             val ctx = getApplication<Application>()
-            val reason = detail?.takeIf { it.isNotBlank() } ?: ctx.getString(UiR.string.unknown)
+            val reason = detail?.takeIf { it.isNotBlank() } ?: ctx.getString(R.string.unknown)
             emit(ctx.getString(R.string.could_not_open_zip, reason))
         }
     }

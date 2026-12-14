@@ -220,7 +220,7 @@ class DeepInteractionsPass2Test {
         rule.waitForIdle()
         // selection mode replaces the top bar; the delete action appears in it
         assertTrue(
-            rule.onAllNodesWithText(str(com.vayunmathur.library.ui.R.string.delete), substring = true).fetchSemanticsNodes().isNotEmpty() ||
+            rule.onAllNodesWithText(str(R.string.delete), substring = true).fetchSemanticsNodes().isNotEmpty() ||
                 rule.onAllNodes(hasClickAction()).fetchSemanticsNodes().size > 3,
             "selection mode should expose bulk actions",
         )

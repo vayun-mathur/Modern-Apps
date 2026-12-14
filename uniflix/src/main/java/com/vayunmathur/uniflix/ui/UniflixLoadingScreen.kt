@@ -13,7 +13,6 @@ import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconSearch
 import com.vayunmathur.library.ui.IconWidgets
 import com.vayunmathur.uniflix.R
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * Startup loading screen for `Route.Loading`: keeps the Home top app bar and
@@ -27,7 +26,7 @@ fun UniflixLoadingScreen(
     onOpenSearch: () -> Unit,
     onOpenAddons: () -> Unit,
 ) {
-    val searchLabel = stringResource(UiR.string.search)
+    val searchLabel = stringResource(R.string.search)
     val addonsLabel = stringResource(R.string.stream_addons)
     AppScaffold(
         isRefreshing = true,

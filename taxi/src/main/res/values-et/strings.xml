@@ -93,4 +93,14 @@
     <string name="status_finding_driver">Leian sinu autojuhti</string>
     <string name="pickup_label">Sisseistumine</string>
     <string name="pickup_placeholder">Pealevõtmise asukoht</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">Lisa</string>
+    <string name="call">Helista</string>
+    <string name="cancel">Katkesta</string>
+    <string name="close">Sulge</string>
+    <string name="continue_label">Jätka</string>
+    <string name="done">Valmis</string>
+    <string name="remove">Eemalda</string>
+    <string name="retry">Proovi uuesti</string>
+    <string name="settings">Seadistused</string>
 </resources>

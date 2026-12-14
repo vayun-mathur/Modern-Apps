@@ -1,3 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    </resources>
+        <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">Přidat</string>
+    <string name="cancel">Zrušit</string>
+    <string name="close">Zavřít</string>
+    <string name="done">Hotovo</string>
+    <string name="remove">Odstranit</string>
+    <string name="settings">Nastavení</string>
+</resources>

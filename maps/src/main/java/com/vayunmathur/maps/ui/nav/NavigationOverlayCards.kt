@@ -36,7 +36,6 @@ import com.vayunmathur.maps.R
 import com.vayunmathur.maps.domain.NavigationProgress
 import com.vayunmathur.maps.platform.formatDistance
 import com.vayunmathur.maps.service.formatEta
-import com.vayunmathur.library.ui.R as UiR
 
 /** Status banner shown while turn-by-turn guidance starts or recalculates. */
 @Composable
@@ -168,7 +167,7 @@ internal fun NavigationFailureCard(
                 horizontalArrangement = Arrangement.End,
             ) {
                 FilledTonalButton(onClick = onDismiss) {
-                    Text(stringResource(UiR.string.dismiss))
+                    Text(stringResource(R.string.dismiss))
                 }
             }
         }

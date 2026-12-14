@@ -67,7 +67,6 @@ import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.library.util.OfflineAware
 import com.vayunmathur.library.util.rememberIsOnline
-import com.vayunmathur.library.ui.R as UiR
 
 private const val MILLIS_PER_SECOND = 1_000L
 private const val SECONDS_PER_MINUTE = 60L
@@ -375,7 +374,7 @@ private fun SeekRow(
             )
             OutlinedButton(onClick = onCancel) {
                 Text(
-                    stringResource(UiR.string.cancel),
+                    stringResource(R.string.cancel),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -476,7 +475,7 @@ private fun GameDialogs(
             confirmLabel = stringResource(R.string.online_resign_confirm),
             onConfirm = onResignConfirm,
             onDismiss = onDismissResign,
-            dismissLabel = stringResource(UiR.string.cancel),
+            dismissLabel = stringResource(R.string.cancel),
             destructive = true,
         )
     }
@@ -486,7 +485,7 @@ private fun GameDialogs(
             confirmLabel = stringResource(R.string.online_abort_confirm),
             onConfirm = onAbortConfirm,
             onDismiss = onDismissAbort,
-            dismissLabel = stringResource(UiR.string.cancel),
+            dismissLabel = stringResource(R.string.cancel),
             destructive = true,
         )
     }

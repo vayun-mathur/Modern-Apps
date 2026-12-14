@@ -25,7 +25,6 @@ import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.IconCheckCircle
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.travel.R
 import com.vayunmathur.travel.data.BookedTrip
@@ -164,7 +163,7 @@ fun ConfirmationScreen(
             }
 
             Button(onClick = { actions.done() }, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(UiR.string.done))
+                Text(stringResource(R.string.done))
             }
             OutlinedButton(
                 onClick = { actions.viewItinerary() },

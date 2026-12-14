@@ -20,7 +20,6 @@ import com.vayunmathur.library.ui.IconCopy
 import com.vayunmathur.library.ui.IconKey
 import com.vayunmathur.library.ui.ListPage
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.sharedText
@@ -45,7 +44,7 @@ fun MenuScreen(
         } + merged.standalone.map { CredentialItem.PasskeyItem(it) }
     }
 
-    ListPage<CredentialItem, Route, Route.PasswordEditPage>(backStack, items, stringResource(UiR.string.search), {
+    ListPage<CredentialItem, Route, Route.PasswordEditPage>(backStack, items, stringResource(R.string.search), {
         when (it) {
             // Same keys as the detail page, so the row's name and user travel there rather than
             // crossfading.

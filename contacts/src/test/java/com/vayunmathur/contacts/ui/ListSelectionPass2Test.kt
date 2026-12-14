@@ -159,7 +159,7 @@ class ListSelectionPass2Test {
             }
         }
         rule.onNodeWithText(str(R.string.delete_selected_contacts_title), substring = true).assertExists()
-        rule.onNodeWithText(ctx.getString(com.vayunmathur.library.ui.R.string.delete)).performClick()
+        rule.onNodeWithText(ctx.getString(R.string.delete)).performClick()
         assertEquals(listOf(3L), actions.deleted.map { it.id })
     }
 

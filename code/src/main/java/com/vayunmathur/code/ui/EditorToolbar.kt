@@ -45,7 +45,6 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OverflowMenu
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
-import com.vayunmathur.library.ui.R as UiR
 
 /** Horizontally scrollable strip of open tabs, each with a dirty indicator and close button. */
 @Composable
@@ -249,7 +248,7 @@ internal fun editorCommands(
 ): List<PickerItem> =
     listOf(
         PickerItem(stringResource(R.string.quick_open)) { onQuickOpen() },
-        PickerItem(stringResource(UiR.string.save)) { actions.save() },
+        PickerItem(stringResource(R.string.save)) { actions.save() },
         PickerItem(stringResource(R.string.save_all)) { actions.saveAll() },
         PickerItem(stringResource(R.string.find)) { onToggleFind() },
         PickerItem(stringResource(R.string.go_to_line)) { onGoToLine() },
@@ -264,13 +263,13 @@ internal fun editorCommands(
         PickerItem(stringResource(R.string.problems)) { onProblems() },
         PickerItem(stringResource(R.string.split_view)) { actions.toggleSplit() },
         PickerItem(stringResource(R.string.soft_wrap)) { actions.toggleSoftWrap() },
-        PickerItem(stringResource(UiR.string.undo)) { actions.undo() },
+        PickerItem(stringResource(R.string.undo)) { actions.undo() },
         PickerItem(stringResource(R.string.redo)) { actions.redo() },
         PickerItem(stringResource(R.string.search_in_project)) { onOpenSearch() },
         PickerItem(stringResource(R.string.source_control)) { onOpenGit() },
         PickerItem(stringResource(R.string.terminal)) { onOpenTerminal() },
         PickerItem(stringResource(R.string.preview)) { onOpenPreview() },
-        PickerItem(stringResource(UiR.string.settings)) { onOpenSettings() },
+        PickerItem(stringResource(R.string.settings)) { onOpenSettings() },
         PickerItem(stringResource(R.string.open_folder)) { onOpenFolder() },
         PickerItem(stringResource(R.string.open_file)) { onOpenFile() },
     )

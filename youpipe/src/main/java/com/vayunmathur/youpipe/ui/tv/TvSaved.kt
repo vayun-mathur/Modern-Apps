@@ -23,7 +23,6 @@ import com.vayunmathur.library.tv.tvGridHeader
 import com.vayunmathur.library.ui.IconAdd
 import com.vayunmathur.library.ui.IconDownload
 import com.vayunmathur.library.ui.IconList
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.data.Playlist
@@ -68,7 +67,7 @@ fun TvSavedPage(
 @Composable
 private fun TvSavedHeader(backStack: NavBackStack<TvRoute>) {
     TvScreenHeader(
-        title = stringResource(UiR.string.saved),
+        title = stringResource(R.string.saved),
         actions = {
             TvButton(
                 text = stringResource(R.string.new_playlist),
@@ -89,7 +88,7 @@ private fun TvSavedGrid(
     downloadedCount: Int,
     modifier: Modifier = Modifier,
 ) {
-    val savedTitle = stringResource(UiR.string.saved)
+    val savedTitle = stringResource(R.string.saved)
     TvGrid(columns = 3, modifier = modifier) {
         tvSavedPinnedSection(backStack, watchLater, counts, downloadedCount)
         if (!hasLoaded && userPlaylists.isEmpty()) {

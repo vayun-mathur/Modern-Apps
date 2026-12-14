@@ -35,7 +35,6 @@ import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import java.util.Locale
-import com.vayunmathur.library.ui.R as UiR
 
 /** Rate a completed order: 1-5 stars, an optional note, and an optional extra tip. */
 @Composable
@@ -113,7 +112,7 @@ fun OrderFeedbackDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         },
     )
 }

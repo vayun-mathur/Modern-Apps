@@ -68,4 +68,13 @@
     <string name="share_waiting_for_address">Ootan võrguaadressi tuvastamist - hoia teine osapool nähtavana ja jätka otsimist.</string>
     <string name="share_airdrop_failed">AirDropi kasutamine ei õnnestunud: %1$s</string>
     <string name="share_popup_permission_needed">Seadmete tuvastamiseks eeldab funktsionaalsus „Lähikonnas jagamine“ Bluetoothi ja WiFi kasutamise õigusi.</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Katkesta</string>
+    <string name="clear">Tühjenda</string>
+    <string name="dismiss">Loobu</string>
+    <string name="done">Valmis</string>
+    <string name="off">Pole kasutusel</string>
+    <string name="permission_grant">Anna õigused</string>
+    <string name="save">Salvesta</string>
+    <string name="stop">Lõpeta</string>
 </resources>

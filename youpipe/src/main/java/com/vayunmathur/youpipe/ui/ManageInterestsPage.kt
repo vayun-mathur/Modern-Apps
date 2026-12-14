@@ -18,7 +18,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.youpipe.R
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.youpipe.Route
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
 import com.vayunmathur.youpipe.platform.clearChannelPreference
@@ -80,7 +79,7 @@ fun ManageInterestsPage(
                                 if (pinned) ypvm.clearChannelPreference(channelKey) else ypvm.pinChannel(channelKey)
                             }) { Text(stringResource(if (pinned) R.string.action_unpin else R.string.action_pin)) }
                             TextButton(onClick = { ypvm.removeInterest(channelKey = channelKey) }) {
-                                Text(stringResource(UiR.string.remove))
+                                Text(stringResource(R.string.remove))
                             }
                         }
                     },
@@ -103,7 +102,7 @@ fun ManageInterestsPage(
                     },
                     trailingContent = {
                         TextButton(onClick = { ypvm.removeInterest(keyword = keyword) }) {
-                            Text(stringResource(UiR.string.remove))
+                            Text(stringResource(R.string.remove))
                         }
                     },
                 )

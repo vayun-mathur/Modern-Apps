@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.library.ui.SettingsPage as SharedSettingsPage
 import com.vayunmathur.measure.R
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.measure.data.model.UnitSystem
 import com.vayunmathur.measure.platform.SettingsActions
 import com.vayunmathur.measure.platform.SettingsUiState
@@ -18,7 +17,7 @@ fun SettingsContent(
     onOpenSaved: () -> Unit = {},
 ) {
     SharedSettingsPage(
-        title = stringResource(UiR.string.settings),
+        title = stringResource(R.string.settings),
         onNavigateBack = onBack,
     ) {
         Section(title = stringResource(R.string.settings_section_units)) {
@@ -53,7 +52,7 @@ fun SettingsContent(
                 DestructiveAction(
                     title = stringResource(R.string.level_clear_calibration),
                     description = stringResource(R.string.level_zeroed),
-                    confirmLabel = stringResource(UiR.string.clear),
+                    confirmLabel = stringResource(R.string.clear),
                     onConfirm = actions::clearLevelCalibration,
                 )
             } else {

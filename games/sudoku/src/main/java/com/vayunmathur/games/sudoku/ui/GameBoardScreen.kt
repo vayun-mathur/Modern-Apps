@@ -60,7 +60,6 @@ import com.vayunmathur.library.ui.game.HeartsRow
 import com.vayunmathur.library.ui.game.formatDuration
 import com.vayunmathur.library.ui.isCompactHeight
 import com.vayunmathur.library.ui.isExpandedWidth
-import com.vayunmathur.library.ui.R as UiR
 
 /** Caps the stacked grid on medium screens so digits never drift too far apart. */
 private val BoardMaxWidth = 520.dp
@@ -176,7 +175,7 @@ fun GameBoardScreen(
             title = stringResource(R.string.confirm_give_up_title),
             message = stringResource(R.string.confirm_give_up_message),
             confirmLabel = stringResource(R.string.give_up),
-            dismissLabel = stringResource(UiR.string.cancel),
+            dismissLabel = stringResource(R.string.cancel),
             destructive = true,
             onConfirm = {
                 actions.giveUp()
@@ -291,7 +290,7 @@ private fun GameResultOverlays(
                 verticalArrangement = Arrangement.spacedBy(Spacing.xs),
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             ) {
-                Text("${stringResource(UiR.string.game_time)}: ${formatDuration(elapsedSeconds())}")
+                Text("${stringResource(R.string.game_time)}: ${formatDuration(elapsedSeconds())}")
                 if (game.hintsUsed > 0) {
                     Text(
                         "${stringResource(R.string.hints_used)}: ${game.hintsUsed}",
@@ -325,7 +324,7 @@ private fun GameResultOverlays(
 @Composable
 private fun ClockText(elapsedSeconds: () -> Int) {
     val formatted = formatDuration(elapsedSeconds())
-    val timeLabel = stringResource(UiR.string.game_time)
+    val timeLabel = stringResource(R.string.game_time)
     Text(
         formatted,
         style = MaterialTheme.typography.titleMedium,
@@ -453,7 +452,7 @@ private fun ActionBar(
             ) {
                 ActionLabel(
                     { IconUndo(Modifier.size(20.dp)) },
-                    stringResource(UiR.string.undo),
+                    stringResource(R.string.undo),
                 )
             }
             OutlinedButton(

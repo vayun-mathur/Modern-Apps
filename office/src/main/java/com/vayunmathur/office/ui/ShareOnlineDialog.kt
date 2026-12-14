@@ -30,7 +30,6 @@ import com.vayunmathur.library.ui.IconShare
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.OutlinedTextField
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.office.R
@@ -172,7 +171,7 @@ private fun DocNameField(
     )
     TextButton(
         enabled = dialog.docName.isNotBlank() && dialog.docName.trim() != initialName,
-        onClick = { onRename(dialog.docName.trim()) }) { Text(stringResource(UiR.string.rename)) }
+        onClick = { onRename(dialog.docName.trim()) }) { Text(stringResource(R.string.rename)) }
     Spacer(Modifier.height(SpacingXs))
 }
 
@@ -303,7 +302,7 @@ private fun ShareConfirmButton(
         }
     ) {
         Text(
-            if (dialog.sharing) stringResource(R.string.adding) else stringResource(UiR.string.add))
+            if (dialog.sharing) stringResource(R.string.adding) else stringResource(R.string.add))
     }
 }
 

@@ -51,7 +51,6 @@ import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.OutlinedTextField
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.ScaffoldSearch
 import com.vayunmathur.library.ui.Switch
 import com.vayunmathur.library.ui.Text
@@ -169,7 +168,7 @@ fun HolidayCalendarsScreen(viewModel: CalendarViewModel, backStack: NavBackStack
         search = ScaffoldSearch(
             query = query,
             onQueryChange = { query = it },
-            placeholder = stringResource(UiR.string.search),
+            placeholder = stringResource(R.string.search),
         ),
     ) { paddingValues ->
         DesktopMaxWidthContainer(modifier = Modifier.padding(paddingValues)) {
@@ -257,7 +256,7 @@ fun HolidayCalendarsScreen(viewModel: CalendarViewModel, backStack: NavBackStack
                         value = langQuery,
                         onValueChange = { langQuery = it },
                         modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                        label = { Text(stringResource(UiR.string.search)) },
+                        label = { Text(stringResource(R.string.search)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     )
@@ -299,7 +298,7 @@ fun HolidayCalendarsScreen(viewModel: CalendarViewModel, backStack: NavBackStack
                 }
             },
             confirmButton = {
-                Button(onClick = { showLangPickerFor = null }) { Text(stringResource(UiR.string.close)) }
+                Button(onClick = { showLangPickerFor = null }) { Text(stringResource(R.string.close)) }
             },
         )
     }

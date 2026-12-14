@@ -78,4 +78,18 @@
     <string name="cd_conflict">repeated in row, column or box</string>
     <!-- GameBoardScreen: Spoken pencil marks in an empty cell. %1$s = the pencilled digits separated by spaces, e.g. 1 4 7 -->
     <string name="cd_notes">notes <xliff:g id="digits" example="1 4 7">%1$s</xliff:g></string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Cancel</string>
+    <string name="continue_label">Continue</string>
+    <string name="easy">Easy</string>
+    <plurals name="game_hearts_left">
+            <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> heart left</item>
+            <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> hearts left</item>
+        </plurals>
+    <string name="game_time">Time</string>
+    <string name="hard">Hard</string>
+    <string name="medium">Medium</string>
+    <string name="new_game">New Game</string>
+    <string name="title_game_center">Game Center</string>
+    <string name="undo">Undo</string>
 </resources>

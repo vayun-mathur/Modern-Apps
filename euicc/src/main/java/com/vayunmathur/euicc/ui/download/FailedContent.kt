@@ -12,7 +12,6 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.SetupAction
 import com.vayunmathur.library.ui.SetupScaffold
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * The download failed.
@@ -29,7 +28,7 @@ fun FailedContent(message: String?, onRetry: () -> Unit, onCancel: () -> Unit) {
         subtitle = stringResource(R.string.download_fail_generic),
         icon = { IconWarning() },
         primaryAction = SetupAction(stringResource(R.string.try_again), onRetry),
-        secondaryAction = SetupAction(stringResource(UiR.string.cancel), onCancel),
+        secondaryAction = SetupAction(stringResource(R.string.cancel), onCancel),
     ) {
         if (!message.isNullOrBlank()) {
             Text(

@@ -3,4 +3,8 @@
     <string name="notification_channel_location_tracking_name">איכון מיקום</string>
     <string name="notification_low_battery">הסוללה של %1$s נמוכה</string>
     <string name="permission_upgrade_dialog_dismiss">לא עכשיו</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">ביטול</string>
+    <string name="done">סיום</string>
+    <string name="ok">אישור</string>
 </resources>

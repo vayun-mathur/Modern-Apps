@@ -28,6 +28,7 @@ class ModernAppsIssueRegistry : IssueRegistry() {
         DialogAsRouteDetector.ISSUE,
         FixtureDeterminismDetector.ISSUE,
         NoDeadClickDetector.ISSUE,
+        LibraryUiStringDetector.ISSUE,
     )
 
     override val api: Int = CURRENT_API

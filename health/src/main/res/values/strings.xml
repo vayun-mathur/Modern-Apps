@@ -653,4 +653,10 @@
     <string name="a11y_line_chart_summary">Line chart with <xliff:g id="count" example="7">%1$d</xliff:g> entries. Average <xliff:g id="avg" example="72">%2$s</xliff:g>, min <xliff:g id="min" example="58">%3$s</xliff:g>, max <xliff:g id="max" example="112">%4$s</xliff:g>, goal <xliff:g id="goal" example="70">%5$s</xliff:g>.</string>
     <string name="a11y_selected_bar"><xliff:g id="label" example="Mon">%1$s</xliff:g>: <xliff:g id="value" example="8,500">%2$s</xliff:g></string>
     <string name="a11y_activity_rings_summary">Activity rings: <xliff:g id="steps" example="8000">%1$d</xliff:g> steps, <xliff:g id="calories" example="450">%2$d</xliff:g> active calories, <xliff:g id="mindfulness" example="15">%3$d</xliff:g> mindfulness minutes</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">Add</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+    <string name="save">Save</string>
+    <string name="search">Search</string>
 </resources>

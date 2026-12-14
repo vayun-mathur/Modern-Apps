@@ -159,7 +159,7 @@ class SettingsDownloadsPass3Test {
         rule.onNodeWithText(app.getString(R.string.are_you_sure_you_want_to_clear_all_watch))
             .assertIsDisplayed()
         rule.onNodeWithText(
-            app.getString(com.vayunmathur.library.ui.R.string.clear),
+            app.getString(R.string.clear),
         ).performClick()
         val remaining = runBlocking {
             withTimeout(5_000) { vm.historyVideosByRecency.first { it.isEmpty() } }

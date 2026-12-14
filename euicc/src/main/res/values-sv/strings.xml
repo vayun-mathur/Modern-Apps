@@ -1,3 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Avbryt</string>
+    <string name="continue_label">Fortsätt</string>
+    <string name="copy">Kopiera</string>
+    <string name="done">Klar</string>
+    <string name="remove">Ta bort</string>
+    <string name="rename">Byt namn</string>
+    <string name="save">Spara</string>
+    <string name="unknown">Okänd</string>
 </resources>

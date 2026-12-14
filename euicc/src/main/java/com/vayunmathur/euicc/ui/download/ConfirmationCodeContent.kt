@@ -21,7 +21,6 @@ import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.SetupAction
 import com.vayunmathur.library.ui.SetupScaffold
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * Some profiles are confirmation-code protected: the carrier issues a second secret
@@ -45,11 +44,11 @@ fun ConfirmationCodeContent(
             ?: stringResource(R.string.confirmation_code_text_no_carrier),
         icon = { IconSim() },
         primaryAction = SetupAction(
-            label = stringResource(UiR.string.continue_label),
+            label = stringResource(R.string.continue_label),
             onClick = { onSubmit(trimmed) },
             enabled = canSubmit,
         ),
-        secondaryAction = SetupAction(stringResource(UiR.string.cancel), onCancel),
+        secondaryAction = SetupAction(stringResource(R.string.cancel), onCancel),
     ) {
         OutlinedTextField(
             value = code,

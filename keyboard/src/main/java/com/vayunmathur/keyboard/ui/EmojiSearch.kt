@@ -25,7 +25,6 @@ import com.vayunmathur.library.ui.IconClose
 import com.vayunmathur.library.ui.IconSearch
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * Emoji search, which is a query bar and a row of matches sitting on top of the ordinary
@@ -57,7 +56,7 @@ fun EmojiSearchBar(
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
-            text = query.ifEmpty { stringResource(UiR.string.search) },
+            text = query.ifEmpty { stringResource(R.string.search) },
             color =
                 if (query.isEmpty()) {
                     MaterialTheme.colorScheme.onSurfaceVariant

@@ -113,4 +113,15 @@
     <string name="freecell_empty">Empty free cell <xliff:g id="number" example="1">%1$d</xliff:g></string>
     <!-- TableauColumn / FreeCellTableauColumn: Spoken label for an empty tableau column. %1$d = 1-based column number. Noun phrase -->
     <string name="tableau_empty">Empty column <xliff:g id="number" example="1">%1$d</xliff:g></string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
+    <string name="continue_label">Continue</string>
+    <string name="easy">Easy</string>
+    <string name="hard">Hard</string>
+    <string name="medium">Medium</string>
+    <string name="new_game">New Game</string>
+    <string name="settings">Settings</string>
+    <string name="time">Time</string>
+    <string name="undo">Undo</string>
 </resources>

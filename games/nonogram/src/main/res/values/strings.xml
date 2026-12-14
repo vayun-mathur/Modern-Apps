@@ -58,4 +58,18 @@
     <string name="cd_clue_completed">Completed</string>
     <!-- NonogramBoard: TalkBack action on the zoomed board corner to return to 1x zoom. Verb phrase -->
     <string name="cd_reset_zoom">Reset board zoom</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Cancel</string>
+    <plurals name="game_daily_streak">
+            <item quantity="one"><xliff:g id="days" example="1">%1$d</xliff:g> day streak</item>
+            <item quantity="other"><xliff:g id="days" example="5">%1$d</xliff:g> day streak</item>
+        </plurals>
+    <plurals name="game_hearts_left">
+            <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> heart left</item>
+            <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> hearts left</item>
+        </plurals>
+    <string name="next_level">Next Level</string>
+    <string name="restart">Restart</string>
+    <string name="settings">Settings</string>
+    <string name="undo">Undo</string>
 </resources>

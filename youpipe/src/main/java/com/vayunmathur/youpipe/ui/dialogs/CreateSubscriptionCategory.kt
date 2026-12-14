@@ -36,7 +36,6 @@ import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedTextField
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.youpipe.R
@@ -163,7 +162,7 @@ internal fun CreateSubscriptionCategoryDialogContent(
                         (trimmed == editingId || trimmed !in categoryNames),
                 ) {
                     if (editingId == null) {
-                        Text(stringResource(UiR.string.create))
+                        Text(stringResource(R.string.create))
                     } else {
                         Text(stringResource(R.string.action_update))
                     }

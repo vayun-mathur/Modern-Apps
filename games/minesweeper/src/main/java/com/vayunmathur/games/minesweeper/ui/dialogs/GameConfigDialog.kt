@@ -36,7 +36,6 @@ import com.vayunmathur.library.ui.SingleChoiceSegmentedButtonRow
 import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
-import com.vayunmathur.library.ui.R as UiR
 
 private val MinTouchTarget = 48.dp
 
@@ -134,7 +133,7 @@ fun GameConfigDialog(
                 modifier = Modifier.heightIn(min = MinTouchTarget),
             ) {
                 Text(
-                    stringResource(UiR.string.new_game),
+                    stringResource(R.string.new_game),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -146,7 +145,7 @@ fun GameConfigDialog(
                 modifier = Modifier.heightIn(min = MinTouchTarget),
             ) {
                 Text(
-                    stringResource(UiR.string.back),
+                    stringResource(R.string.back),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

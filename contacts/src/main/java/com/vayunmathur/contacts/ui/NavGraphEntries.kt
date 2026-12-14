@@ -22,7 +22,6 @@ import com.vayunmathur.contacts.platform.ContactAccount
 import com.vayunmathur.library.ui.IconGroup
 import com.vayunmathur.library.ui.IconPerson
 import com.vayunmathur.library.ui.IconSettings
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.RouteTab
 import com.vayunmathur.library.ui.TabbedPagerScaffold
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
@@ -47,9 +46,9 @@ internal fun NavGraphEntries(
     TabbedPagerScaffold(
         backStack = backStack,
         tabs = listOf<RouteTab<Route>>(
-            RouteTab(Route.ContactsList, stringResource(UiR.string.contacts)) { IconPerson() },
+            RouteTab(Route.ContactsList, stringResource(R.string.contacts)) { IconPerson() },
             RouteTab(Route.GroupsList(), stringResource(R.string.groups)) { IconGroup() },
-            RouteTab(Route.Settings, stringResource(com.vayunmathur.library.ui.R.string.settings)) { IconSettings() },
+            RouteTab(Route.Settings, stringResource(R.string.settings)) { IconSettings() },
         ),
         loadingRoute = Route.Loading,
         loadingTabRoute = loadingTabRoute,

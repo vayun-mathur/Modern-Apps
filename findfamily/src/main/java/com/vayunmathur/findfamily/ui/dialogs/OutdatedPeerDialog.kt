@@ -5,7 +5,6 @@ import androidx.compose.ui.res.stringResource
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.findfamily.R
 
 /**
@@ -19,6 +18,6 @@ fun OutdatedPeerDialog(onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.outdated_peer_title)) },
         text = { Text(stringResource(R.string.outdated_peer_body)) },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.done)) } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.done)) } }
     )
 }

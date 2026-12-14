@@ -5,4 +5,8 @@
     <string name="approve">Approuver</string>
     <string name="deny">Refuser</string>
     <string name="request_wants_to_join">%1$s souhaite rejoindre « %2$s »</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Annuler</string>
+    <string name="close">Fermer</string>
+    <string name="delete">Supprimer</string>
 </resources>

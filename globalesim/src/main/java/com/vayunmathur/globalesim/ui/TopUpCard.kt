@@ -43,7 +43,6 @@ import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.rememberMessenger
-import com.vayunmathur.library.ui.R as UiR
 
 private val MIN_TOUCH_TARGET = 48.dp
 
@@ -64,7 +63,7 @@ fun TopUpCard(
     val context = LocalContext.current
     val focus = LocalFocusManager.current
     val messenger = rememberMessenger()
-    val noAppFound = stringResource(UiR.string.no_app_found)
+    val noAppFound = stringResource(R.string.no_app_found)
     val cryptoBonusDesc = stringResource(R.string.crypto_bonus_description)
     val pendingCheckoutDesc = stringResource(R.string.pending_crypto_checkout)
     var amountText by rememberSaveable { mutableStateOf("") }
@@ -170,7 +169,7 @@ fun TopUpCard(
                                 .semantics { stateDescription = pendingCheckoutDesc },
                     ) {
                         Text(
-                            stringResource(UiR.string.cancel),
+                            stringResource(R.string.cancel),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )

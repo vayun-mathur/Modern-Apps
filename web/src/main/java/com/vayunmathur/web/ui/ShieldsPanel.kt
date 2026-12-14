@@ -30,7 +30,6 @@ import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.ModalBottomSheet
 import com.vayunmathur.library.ui.RadioButton
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.SettingsSwitchRow
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
@@ -188,7 +187,7 @@ private fun ShieldToggle(
 
 private val ShieldLevel.titleRes: Int
     get() = when (this) {
-        ShieldLevel.OFF -> UiR.string.off
+        ShieldLevel.OFF -> R.string.off
         ShieldLevel.STANDARD -> R.string.shields_level_standard
         ShieldLevel.AGGRESSIVE -> R.string.shields_level_aggressive
     }

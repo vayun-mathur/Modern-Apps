@@ -409,4 +409,19 @@
     <string name="a11y_remove_date_format">Remove date: <xliff:g id="date" example="Mon, Dec 10">%1$s</xliff:g></string>
     <string name="a11y_color_option_format">Color <xliff:g id="index" example="1">%1$d</xliff:g> of <xliff:g id="total" example="11">%2$d</xliff:g></string>
     <string name="a11y_toggle_calendar_visibility_format">Show calendar <xliff:g id="name" example="Work">%1$s</xliff:g></string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">Add</string>
+    <string name="cancel">Cancel</string>
+    <string name="close">Close</string>
+    <string name="create">Create</string>
+    <string name="delete">Delete</string>
+    <string name="no_app_found">No app can open this link</string>
+    <string name="ok">OK</string>
+    <string name="permission_exact_alarms_rationale">Allow exact alarms in settings for timed reminders.</string>
+    <string name="remove">Remove</string>
+    <string name="rename">Rename</string>
+    <string name="save">Save</string>
+    <string name="search">Search</string>
+    <string name="settings">Settings</string>
+    <string name="today">Today</string>
 </resources>

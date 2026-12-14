@@ -164,4 +164,8 @@
     <string name="save_all_events">Bütün tədbirləri yadda saxla</string>
     <string name="edit_occurrence_not_found">Bu hadisə tapılmadı — heç nə yadda saxlanılmadı</string>
     <string name="calendar_not_found">Təqvim tapılmadı</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="create">Yarat</string>
+    <string name="search">Axtarış</string>
+    <string name="today">Bu gün</string>
 </resources>

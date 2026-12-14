@@ -36,7 +36,6 @@ import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import com.vayunmathur.library.ui.R as UiR
 
 @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -290,18 +289,18 @@ class PipesScreensTest {
                     )
                 }
             }
-        rule.onNodeWithText(str(UiR.string.undo)).assertIsDisplayed().performClick()
+        rule.onNodeWithText(str(R.string.undo)).assertIsDisplayed().performClick()
         assertEquals(1, actions.undos)
-        rule.onNodeWithText(str(UiR.string.restart)).performClick()
+        rule.onNodeWithText(str(R.string.restart)).performClick()
         rule.onNodeWithText(str(R.string.restart_confirm_title)).assertIsDisplayed()
-        rule.onNodeWithText(str(UiR.string.cancel)).performClick()
+        rule.onNodeWithText(str(R.string.cancel)).performClick()
         assertEquals(0, actions.restarts)
-        rule.onNodeWithText(str(UiR.string.restart)).performClick()
+        rule.onNodeWithText(str(R.string.restart)).performClick()
         // Confirm is the destructive Restart button in the dialog (last matching node)
         rule
             .onAllNodes(
                 androidx.compose.ui.test
-                    .hasText(str(UiR.string.restart)),
+                    .hasText(str(R.string.restart)),
             )[1]
             .performClick()
         assertEquals(1, actions.restarts)
@@ -316,7 +315,7 @@ class PipesScreensTest {
                 )
             }
         }
-        rule.onNodeWithText(str(UiR.string.next_level)).performClick()
+        rule.onNodeWithText(str(R.string.next_level)).performClick()
         assertEquals(2, levelChange)
         rule.onNodeWithText(ctx.resources.getQuantityString(R.plurals.level_solved_moves, 0, 0)).assertIsDisplayed()
         rule.onNodeWithText(str(R.string.fill_every_cell_hint)).assertDoesNotExist()
@@ -345,8 +344,8 @@ class PipesScreensTest {
                 )
             }
         }
-        rule.onNodeWithText(str(UiR.string.next_level)).assertDoesNotExist()
-        rule.onNodeWithText(str(UiR.string.undo)).assertDoesNotExist()
+        rule.onNodeWithText(str(R.string.next_level)).assertDoesNotExist()
+        rule.onNodeWithText(str(R.string.undo)).assertDoesNotExist()
         rule.onNodeWithText("Solved in 7 moves!").assertIsDisplayed()
         rule.onNodeWithText(str(R.string.back_to_packs)).assertIsDisplayed().performClick()
         assertEquals(1, toPacks)

@@ -20,7 +20,6 @@ import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import com.vayunmathur.library.ui.R as UiR
 
 /** Interaction coverage the first page pass did not reach: dialogs, inputs, blocked states. */
 @RunWith(RobolectricTestRunner::class)
@@ -157,7 +156,7 @@ class ThingsPagesExtraTest {
             )
         }
         composeRule.onNodeWithText(str(R.string.scale_reset_title)).assertIsDisplayed()
-        composeRule.onNodeWithText(str(UiR.string.reset)).performClick()
+        composeRule.onNodeWithText(str(R.string.reset)).performClick()
         assertEquals(1, resets)
     }
 
@@ -222,7 +221,7 @@ class ThingsPagesExtraTest {
             )
         }
         composeRule.onNodeWithText(str(R.string.searching)).assertIsDisplayed()
-        composeRule.onNodeWithText(str(UiR.string.cancel)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.cancel)).assertIsDisplayed()
     }
 
     @Test

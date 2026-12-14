@@ -6,7 +6,6 @@ import com.vayunmathur.files.R
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * Empty-trash confirmation for `Route.EmptyTrashDialog`, stateless:
@@ -25,7 +24,7 @@ fun EmptyTrashDialog(
             TextButton(onClick = onConfirm) { Text(stringResource(R.string.delete_forever)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         },
     )
 }

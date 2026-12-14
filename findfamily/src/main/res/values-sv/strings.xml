@@ -163,4 +163,15 @@
     <string name="noshow_scheduled">Bevakning av utebliven ankomst har ställts in</string>
     <string name="user_card_shutdown">Telefonen stängdes av <xliff:g id="shutdown_age" example="5 minutes ago">%1$s</xliff:g>\nSenaste plats <xliff:g id="last_updated" example="20 minutes ago">%2$s</xliff:g>\nVid <xliff:g id="location_name" example="Home">%3$s</xliff:g>\n<xliff:g id="since_text" example="Since today">%4$s</xliff:g></string>
     <string name="user_card_battery_low">Rapport om låg batterinivå <xliff:g id="report_age" example="5 minutes ago">%1$s</xliff:g>\nSenaste plats <xliff:g id="last_updated" example="20 minutes ago">%2$s</xliff:g>\nVid <xliff:g id="location_name" example="Home">%3$s</xliff:g>\n<xliff:g id="since_text" example="Since today">%4$s</xliff:g></string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="backup_export_failed_format">Det gick inte att exportera säkerhetskopian: <xliff:g id="error" example="permission denied">%1$s</xliff:g></string>
+    <string name="backup_export_success">Säkerhetskopian har exporterats</string>
+    <string name="backup_import_failed_format">Det gick inte att importera säkerhetskopian: <xliff:g id="error" example="invalid file">%1$s</xliff:g></string>
+    <string name="backup_import_success">Säkerhetskopian har importerats. Appen startas om …</string>
+    <string name="cancel">Avbryt</string>
+    <string name="done">Klar</string>
+    <string name="name">Namn</string>
+    <string name="ok">OK</string>
+    <string name="today">I dag</string>
+    <string name="unknown">Okänd</string>
 </resources>

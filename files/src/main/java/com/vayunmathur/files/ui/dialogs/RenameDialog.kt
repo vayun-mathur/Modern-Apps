@@ -16,7 +16,6 @@ import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.TextField
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * Rename dialog for `Route.RenameDialog`, stateless apart from the name
@@ -35,7 +34,7 @@ fun RenameDialog(
     val confirm = { if (canConfirm) onConfirm(trimmed) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(UiR.string.rename)) },
+        title = { Text(stringResource(R.string.rename)) },
         text = {
             TextField(
                 value = newName,
@@ -48,10 +47,10 @@ fun RenameDialog(
             )
         },
         confirmButton = {
-            TextButton(onClick = confirm, enabled = canConfirm) { Text(stringResource(UiR.string.rename)) }
+            TextButton(onClick = confirm, enabled = canConfirm) { Text(stringResource(R.string.rename)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         },
     )
 }

@@ -12,7 +12,6 @@ import com.vayunmathur.library.ui.IconWarning
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.BottomNavBar
 import com.vayunmathur.library.util.BottomNavBarItem
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.securemail.R
 import com.vayunmathur.securemail.data.MailFolder
 
@@ -34,7 +33,7 @@ fun MailBottomBar(selected: MailTab, outboxCount: Int, onSelect: (MailTab) -> Un
             label = stringResource(R.string.tab_out),
         )
         BottomNavBarItem(selected == MailTab.TRASH, { onSelect(MailTab.TRASH) }, { IconDelete() }, stringResource(R.string.tab_trash))
-        BottomNavBarItem(selected == MailTab.SETTINGS, { onSelect(MailTab.SETTINGS) }, { IconSettings() }, stringResource(UiR.string.settings))
+        BottomNavBarItem(selected == MailTab.SETTINGS, { onSelect(MailTab.SETTINGS) }, { IconSettings() }, stringResource(R.string.settings))
     }
 }
 

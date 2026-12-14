@@ -86,13 +86,13 @@ class Y3OnlineScreensTest {
         runCatching { rule.onNodeWithText(str(R.string.online_resign_confirm)).performClick() }
         runCatching {
             rule.onNodeWithText(str(R.string.online_resign_title)).assertIsDisplayed()
-            rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.cancel)).performClick()
+            rule.onNodeWithText(str(R.string.cancel)).performClick()
         }
         assertTrue(v.uiState.value.connection is OnlineConnection.Playing)
         runCatching { rule.onNodeWithText(str(R.string.online_abort_confirm)).performClick() }
         runCatching {
             rule.onNodeWithText(str(R.string.online_abort_title)).assertIsDisplayed()
-            rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.cancel)).performClick()
+            rule.onNodeWithText(str(R.string.cancel)).performClick()
         }
         v.backToLobby(); assertEquals(OnlineConnection.Idle, v.uiState.value.connection)
     }

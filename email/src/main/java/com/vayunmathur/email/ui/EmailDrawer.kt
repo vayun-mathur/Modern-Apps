@@ -32,7 +32,6 @@ import com.vayunmathur.library.ui.NavigationDrawerItemDefaults
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.contentColorOn
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * Navigation-drawer content for `:email`, decoupled from the ViewModel and the
@@ -140,7 +139,7 @@ internal fun EmailDrawerContent(
                     modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
                 )
                 NavigationDrawerItem(
-                    label = { Text(stringResource(UiR.string.settings)) },
+                    label = { Text(stringResource(R.string.settings)) },
                     selected = false,
                     onClick = { onOpenSystem("settings") },
                     icon = { IconSettings() },

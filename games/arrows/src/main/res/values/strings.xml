@@ -65,4 +65,10 @@
     <string name="cd_mirror_back">Backslash</string>
     <!-- ArrowsBoard: State description of a redirector tile. %1$s = orientation (Forward slash/Backslash), %2$d = 1-based row, %3$d = 1-based column -->
     <string name="cd_redirector_state"><xliff:g id="orientation" example="Forward slash">%1$s</xliff:g> at row <xliff:g id="row" example="2">%2$d</xliff:g>, column <xliff:g id="column" example="3">%3$d</xliff:g></string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Cancel</string>
+    <string name="next_level">Next Level</string>
+    <string name="restart">Restart</string>
+    <string name="settings">Settings</string>
+    <string name="title_game_center">Game Center</string>
 </resources>

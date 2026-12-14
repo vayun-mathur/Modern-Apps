@@ -5,4 +5,10 @@
     <string name="drawing">Disegno</string>
     <string name="add_image">Aggiungi immagine</string>
     <string name="add_drawing">Aggiungi disegno</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Annulla</string>
+    <string name="delete">Elimina</string>
+    <string name="done">Fatto</string>
+    <string name="no_app_found">Nessuna app può aprire questo file</string>
+    <string name="rename">Rinomina</string>
 </resources>

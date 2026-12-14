@@ -55,7 +55,6 @@ import com.vayunmathur.pdf.platform.PdfViewModel
 import com.vayunmathur.pdf.platform.ScanFilter
 import com.vayunmathur.pdf.ui.components.CameraPreview
 import com.vayunmathur.pdf.ui.components.SubcroppedImage
-import com.vayunmathur.library.ui.R as UiR
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -165,7 +164,7 @@ fun CapturePdfScreen(
                             for (f in ScanFilter.entries) {
                                 val labelRes =
                                     when (f) {
-                                        ScanFilter.NONE -> UiR.string.none
+                                        ScanFilter.NONE -> R.string.none
                                         ScanFilter.GRAYSCALE -> R.string.scan_filter_grayscale
                                         ScanFilter.BW -> R.string.scan_filter_bw
                                         ScanFilter.CONTRAST -> R.string.scan_filter_contrast

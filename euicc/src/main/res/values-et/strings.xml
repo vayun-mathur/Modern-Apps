@@ -65,4 +65,13 @@
     <string name="download_fail_dialog_title">eSIM-i seadistamine ei õnnestunud</string>
     <string name="download_complete_text">Sinu eSIM on paigaldatud ja saad ta profiilide loendist kasutusele võtta.</string>
     <string name="erase_sim_dialog_text">Sellega eemaldad „%1$s“ teenuse sellest seadmest, aga sinu leping „%1$s“ teenusepakkujaga ei saa sellega katkestatud.</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Katkesta</string>
+    <string name="continue_label">Jätka</string>
+    <string name="copy">Kopeeri</string>
+    <string name="done">Valmis</string>
+    <string name="remove">Eemalda</string>
+    <string name="rename">Muuda nime</string>
+    <string name="save">Salvesta</string>
+    <string name="unknown">Pole teada</string>
 </resources>

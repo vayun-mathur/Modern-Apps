@@ -43,7 +43,6 @@ import com.vayunmathur.news.data.NewsPrefs
 import com.vayunmathur.news.domain.ArticleBlock
 import com.vayunmathur.news.domain.ExtractedArticle
 import com.vayunmathur.news.platform.NewsViewModel
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * First-class reader: the extracted clean article (title, byline, date,
@@ -128,7 +127,7 @@ internal fun ReaderContent(
         if (error) {
             ErrorState(
                 title = stringResource(R.string.reader_loading_failed),
-                retryLabel = stringResource(UiR.string.retry),
+                retryLabel = stringResource(R.string.retry),
                 onRetry = onRetry,
                 modifier = Modifier.padding(padding),
             )

@@ -50,7 +50,6 @@ import com.vayunmathur.library.tv.TvSeekBar
 import com.vayunmathur.library.ui.IconClosedCaption
 import com.vayunmathur.library.ui.IconPause
 import com.vayunmathur.library.ui.IconPlay
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.platform.CastPlayback
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
@@ -194,7 +193,7 @@ internal fun TvPlayerSettingsDialog(settings: TvPlayerSettings, onDismiss: () ->
         action()
     }
     TvDialog(
-        title = stringResource(UiR.string.settings),
+        title = stringResource(R.string.settings),
         onDismissRequest = onDismiss,
         content = {
             Column {
@@ -219,7 +218,7 @@ internal fun TvPlayerSettingsDialog(settings: TvPlayerSettings, onDismiss: () ->
                 }
             }
         },
-        buttons = { TvButton(text = stringResource(UiR.string.close), onClick = onDismiss) },
+        buttons = { TvButton(text = stringResource(R.string.close), onClick = onDismiss) },
     )
 }
 

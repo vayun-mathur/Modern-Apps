@@ -127,7 +127,7 @@ internal fun AppStoreViewModel.launchExternal(
     } catch (expected: SecurityException) {
         Log.status(ACTION_TAG, "Refused to launch ${intent.action}: ${expected.message}")
         AppMessages.show(
-            failureMessage ?: context.getString(com.vayunmathur.library.ui.R.string.no_app_found),
+            failureMessage ?: context.getString(R.string.no_app_found),
         )
         false
     }

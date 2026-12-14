@@ -10,4 +10,12 @@
     <string name="external_read_failed">Faili avamine ei õnnestunud</string>
     <string name="note">märge</string>
     <string name="share_note">Jaga märget</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="all">Kõik</string>
+    <string name="cancel">Katkesta</string>
+    <string name="delete">Kustuta</string>
+    <string name="done">Valmis</string>
+    <string name="no_app_found">Ükski rakendus ei oska seda faili avada</string>
+    <string name="rename">Muuda nime</string>
+    <string name="search">Otsi</string>
 </resources>

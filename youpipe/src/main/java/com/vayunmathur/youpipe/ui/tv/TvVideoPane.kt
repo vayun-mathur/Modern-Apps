@@ -45,7 +45,6 @@ import com.vayunmathur.library.ui.IconPlay
 import com.vayunmathur.library.ui.IconSchedule
 import com.vayunmathur.library.ui.IconShare
 import com.vayunmathur.library.ui.Messenger
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.data.DownloadedVideo
@@ -136,7 +135,7 @@ private fun TvVideoThumbnailCard(
 private fun TvVideoPlayButton(resumeAvailable: Boolean, playFocus: FocusRequester, onPlay: () -> Unit) {
     TvButton(
         text = stringResource(
-            if (resumeAvailable) R.string.tv_action_resume else UiR.string.play,
+            if (resumeAvailable) R.string.tv_action_resume else R.string.play,
         ),
         onClick = onPlay,
         icon = { IconPlay() },
@@ -275,7 +274,7 @@ private fun TvVideoActions(
             icon = { IconInfo() },
         )
         TvButton(
-            text = stringResource(UiR.string.share),
+            text = stringResource(R.string.share),
             onClick = { ExternalIntents.shareText(context, videoIDtoURL(videoID)) },
             icon = { IconShare() },
         )
@@ -323,7 +322,7 @@ private fun TvVideoDownloadAction(
 ) {
     if (downloadedVideo != null) {
         TvButton(
-            text = stringResource(UiR.string.delete),
+            text = stringResource(R.string.delete),
             onClick = { downloadedVideo.let { ypvm.deleteDownloadedVideo(it) } },
             icon = { IconDownload() },
         )

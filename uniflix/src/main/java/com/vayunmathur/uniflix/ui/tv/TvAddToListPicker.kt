@@ -24,7 +24,6 @@ import com.vayunmathur.library.tv.TvDialog
 import com.vayunmathur.library.tv.TvInitialFocus
 import com.vayunmathur.library.tv.TvListRow
 import com.vayunmathur.library.tv.TvTextField
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.uniflix.R
 import com.vayunmathur.uniflix.data.UserList
 
@@ -82,7 +81,7 @@ fun TvAddToListPicker(
             }
         },
         buttons = {
-            TvButton(text = stringResource(UiR.string.cancel), onClick = onDismiss)
+            TvButton(text = stringResource(R.string.cancel), onClick = onDismiss)
         },
     )
 }

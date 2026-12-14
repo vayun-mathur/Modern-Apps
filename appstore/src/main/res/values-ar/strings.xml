@@ -123,4 +123,11 @@
     <string name="detail_install_blocked">التثبيت محظور: %1$s</string>
     <string name="detail_checked_on_install">تم التحقق عند التثبيت: %1$s</string>
     <string name="detail_installed_unverified">تم التثبيت بدون التحقق: %1$s</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">إلغاء</string>
+    <string name="close">إغلاق</string>
+    <string name="no_app_found">لا تطبيق يمكنه فتح هذا الرابط</string>
+    <string name="open">فتح</string>
+    <string name="retry">إعادة المحاولة</string>
+    <string name="search">بحث</string>
 </resources>

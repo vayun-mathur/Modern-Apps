@@ -387,4 +387,22 @@
     <string name="tv_action_go_to_channel">Go to channel</string>
     <string name="tv_action_details">Details</string>
     <string name="tv_search_hint">Search videos, channels, or links</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Cancel</string>
+    <string name="clear">Clear</string>
+    <string name="close">Close</string>
+    <string name="create">Create</string>
+    <string name="delete">Delete</string>
+    <string name="home">Home</string>
+    <string name="no_app_found">No app can open this link</string>
+    <string name="off">Off</string>
+    <string name="ok">OK</string>
+    <string name="play">Play</string>
+    <string name="remove">Remove</string>
+    <string name="reset">Reset</string>
+    <string name="retry">Retry</string>
+    <string name="saved">Saved</string>
+    <string name="search">Search</string>
+    <string name="settings">Settings</string>
+    <string name="share">Share</string>
 </resources>

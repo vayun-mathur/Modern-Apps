@@ -38,4 +38,7 @@
     <string name="setting_clipboard_history">Urklippshistorik</string>
     <string name="status_enabled">Aktiverat i systeminställningarna</string>
     <string name="status_selected">Valt som aktivt tangentbord</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="search">Sök</string>
+    <string name="settings">Inställningar</string>
 </resources>

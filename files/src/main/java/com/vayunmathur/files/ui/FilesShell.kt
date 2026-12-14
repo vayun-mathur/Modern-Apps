@@ -60,7 +60,6 @@ import com.vayunmathur.library.util.AppMessages
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.io.File
-import com.vayunmathur.library.ui.R as UiR
 
 private const val TAG_SHELL = "FilesShell"
 private val PERMANENT_DRAWER_WIDTH = 260.dp
@@ -212,7 +211,7 @@ private fun AllFilesPermissionGate(onRequestAccess: () -> Unit) {
                     .padding(32.dp),
         ) {
             Text(
-                stringResource(UiR.string.permission_purpose_all_files),
+                stringResource(R.string.permission_purpose_all_files),
                 textAlign = TextAlign.Center,
             )
             Button(onClick = onRequestAccess) {

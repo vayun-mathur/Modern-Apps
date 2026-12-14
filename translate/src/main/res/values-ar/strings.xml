@@ -22,4 +22,6 @@
     <string name="saved">المحفوظة</string>
     <string name="could_not_read_image">تعذّر قراءة تلك الصورة</string>
     <string name="pick_another_image">اختيار صورة أخرى</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="search">بحث</string>
 </resources>

@@ -40,7 +40,6 @@ import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.youpipe.R
-import com.vayunmathur.library.ui.R as UiR
 private fun Modifier.chipPillBackground(): Modifier =
     size(32.dp).background(Color.Black.copy(alpha = 0.5f), RoundedCornerShape(4.dp))
 
@@ -165,7 +164,7 @@ internal fun VideoPlayerTopControls(
                 }
                 DropdownMenu(expanded = isCaptionMenuExpanded, onDismissRequest = { onCaptionMenuExpandedChange(false) }) {
                     DropdownMenuItem(
-                        text = { Text(stringResource(UiR.string.off)) },
+                        text = { Text(stringResource(R.string.off)) },
                         onClick = { onSubtitleChange(null); onCaptionMenuExpandedChange(false) }
                     )
                     subtitles.forEach { sub ->
@@ -280,7 +279,7 @@ internal fun VideoPlayerTopControls(
                             onUnhookPitchChange(false)
                         },
                         modifier = Modifier.align(Alignment.End)
-                    ) { Text(stringResource(UiR.string.reset)) }
+                    ) { Text(stringResource(R.string.reset)) }
                 }
             }
         }

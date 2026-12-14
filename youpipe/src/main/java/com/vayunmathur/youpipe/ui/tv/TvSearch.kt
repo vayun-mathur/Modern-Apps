@@ -38,7 +38,6 @@ import com.vayunmathur.library.tv.TvTextField
 import com.vayunmathur.library.tv.tvContentStart
 import com.vayunmathur.library.tv.tvGridHeader
 import com.vayunmathur.library.ui.IconSearch
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.ui.ChannelInfo
@@ -112,7 +111,7 @@ private fun TvSearchField(
     TvTextField(
         value = fieldText,
         onValueChange = onValueChange,
-        placeholder = stringResource(UiR.string.search),
+        placeholder = stringResource(R.string.search),
         leading = { IconSearch() },
         onSubmit = onSubmit,
         imeAction = ImeAction.Search,

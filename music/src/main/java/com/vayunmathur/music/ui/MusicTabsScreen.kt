@@ -9,7 +9,6 @@ import androidx.compose.ui.res.stringResource
 import com.vayunmathur.library.ui.IconAlbum
 import com.vayunmathur.library.ui.IconLibraryMusic
 import com.vayunmathur.library.ui.IconPerson
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.RouteTab
 import com.vayunmathur.library.ui.TabbedPagerScaffold
 import com.vayunmathur.library.util.NavBackStack
@@ -60,7 +59,7 @@ fun MusicTabsScreen(
     TabbedPagerScaffold(
         backStack = backStack,
         tabs = listOf(
-            RouteTab(Route.Home, stringResource(UiR.string.home)) { IconLibraryMusic() },
+            RouteTab(Route.Home, stringResource(R.string.home)) { IconLibraryMusic() },
             RouteTab(Route.Albums, stringResource(R.string.label_albums)) { IconAlbum() },
             RouteTab(Route.Artists, stringResource(R.string.nav_artists)) { IconPerson() },
             RouteTab(Route.Playlists, stringResource(R.string.nav_playlists)) { IconLibraryMusic() },

@@ -14,4 +14,10 @@
     <string name="checkout_pending">Makse pole kinnitatud</string>
     <string name="buy_now">Osta kohe</string>
     <string name="add_to_cart">Lisa ostukorvi</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="continue_label">Jätka</string>
+    <string name="email">E-posti aadress</string>
+    <string name="remove">Eemalda</string>
+    <string name="retry">Proovi uuesti</string>
+    <string name="save">Salvesta</string>
 </resources>

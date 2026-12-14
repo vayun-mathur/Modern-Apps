@@ -32,7 +32,6 @@ import com.vayunmathur.library.ui.SettingsSection
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.maps.R
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.maps.Route
 import com.vayunmathur.maps.data.SavedPlace
 import com.vayunmathur.maps.platform.SavedPlacesViewModel
@@ -103,7 +102,7 @@ internal fun SavedPlacesContent(
         ) {
             // --- Flat saved list ---
             item(key = "saved-header") {
-                SettingsSection(title = stringResource(UiR.string.saved)) {}
+                SettingsSection(title = stringResource(R.string.saved)) {}
             }
             if (saved.isEmpty()) {
                 item(key = "saved-empty") {
@@ -182,7 +181,7 @@ private fun SavedPlaceRow(
                 IconButton(onClick = { menuOpen = true }) { IconMoreVert() }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     DropdownMenuItem(
-                        text = { Text(stringResource(UiR.string.rename)) },
+                        text = { Text(stringResource(R.string.rename)) },
                         onClick = { menuOpen = false; onRename() },
                     )
                     DropdownMenuItem(
@@ -190,7 +189,7 @@ private fun SavedPlaceRow(
                         onClick = { menuOpen = false; onAddToList() },
                     )
                     DropdownMenuItem(
-                        text = { Text(stringResource(UiR.string.remove)) },
+                        text = { Text(stringResource(R.string.remove)) },
                         onClick = { menuOpen = false; onRemove() },
                     )
                 }

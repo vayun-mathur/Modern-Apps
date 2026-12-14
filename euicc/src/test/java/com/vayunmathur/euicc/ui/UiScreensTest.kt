@@ -136,15 +136,15 @@ class UiScreensTest {
     @Test fun `activation code screen enables continue for valid code and navigates with inputs`() {
         val backStack = stack(Route.Home, Route.ActivationCode)
         rule.setContent { ActivationCodeScreen(backStack = backStack) }
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.continue_label)).assertIsNotEnabled()
+        rule.onNodeWithText(str(R.string.continue_label)).assertIsNotEnabled()
         val fields = rule.onAllNodes(hasSetTextAction())
         fields[0].performTextInput("LPA:1\$smdp.example.com\$MATCH-1\$FF\$1")
         fields[1].performTextInput("352099001761481")
         fields[2].performTextInput("secret123")
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.continue_label)).assertIsEnabled()
+        rule.onNodeWithText(str(R.string.continue_label)).assertIsEnabled()
         // Confirmation-code-required supporting text appears for the $1 flag.
         rule.onNodeWithText(str(R.string.confirmation_code_title)).assertExists()
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.continue_label)).performClick()
+        rule.onNodeWithText(str(R.string.continue_label)).performClick()
         val route = backStack.last() as Route.Download
         assertEquals("LPA:1\$smdp.example.com\$MATCH-1\$FF\$1", route.activationCode)
         assertEquals("352099001761481", route.imei)
@@ -163,7 +163,7 @@ class UiScreensTest {
         var results = 0
         rule.setContent { QrScannerScreen(backStack = backStack, onResult = { results++ }) }
         rule.onNodeWithText(str(R.string.camera_permission_required)).assertExists()
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.cancel)).performClick()
+        rule.onNodeWithText(str(R.string.cancel)).performClick()
         assertEquals(Route.Home, backStack.last())
         assertEquals(0, results)
     }
@@ -175,7 +175,7 @@ class UiScreensTest {
             DeviceInfoScreen(state = EuiccScreenState(loading = false), backStack = stack(Route.Home), onRemoveNotification = {})
         }
         rule.onNodeWithText(str(R.string.eid_not_found)).assertExists()
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.unknown)).assertExists()
+        rule.onNodeWithText(str(R.string.unknown)).assertExists()
         rule.onNodeWithText(str(R.string.no_notifications)).assertExists()
     }
 
@@ -194,7 +194,7 @@ class UiScreensTest {
         }
         rule.onNodeWithText("2.2.0").assertExists()
         rule.onNodeWithText(str(R.string.notification_title, 3, "install")).assertExists()
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.remove)).performClick()
+        rule.onNodeWithText(str(R.string.remove)).performClick()
         assertEquals(3, removed)
         rule.onNodeWithText("89044000001234567890123456789012").performClick()
         assertEquals(Route.EidDialog("89044000001234567890123456789012"), backStack.last())
@@ -272,7 +272,7 @@ class UiScreensTest {
             )
         }
         rule.onNodeWithText(str(R.string.erase_sim_dialog_title, "Work")).assertIsDisplayed()
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.cancel)).performClick()
+        rule.onNodeWithText(str(R.string.cancel)).performClick()
         assertEquals(1, dismissed)
         assertEquals(0, confirmed)
     }
@@ -286,7 +286,7 @@ class UiScreensTest {
                 backStack = backStack,
             )
         }
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.rename)).performClick()
+        rule.onNodeWithText(str(R.string.rename)).performClick()
         assertEquals(Route.RenameProfileDialog("iccid-1"), backStack.last())
     }
 
@@ -297,10 +297,10 @@ class UiScreensTest {
         }
         val field = rule.onAllNodes(hasSetTextAction())[0]
         field.performTextReplacement("   ")
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.save)).assertIsNotEnabled()
+        rule.onNodeWithText(str(R.string.save)).assertIsNotEnabled()
         field.performTextReplacement(" Personal ")
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.save)).assertIsEnabled()
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.save)).performClick()
+        rule.onNodeWithText(str(R.string.save)).assertIsEnabled()
+        rule.onNodeWithText(str(R.string.save)).performClick()
         assertEquals("Personal", renamed)
     }
 

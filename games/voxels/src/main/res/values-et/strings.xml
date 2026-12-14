@@ -46,4 +46,10 @@
     <string name="create_play">Loo ja mängi</string>
     <string name="villager_level">Tase %1$d / %2$d</string>
     <string name="villager_tier">%1$d. tase</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Katkesta</string>
+    <string name="close">Sulge</string>
+    <string name="copy">Kopeeri</string>
+    <string name="delete">Kustuta</string>
+    <string name="stop">Lõpeta</string>
 </resources>

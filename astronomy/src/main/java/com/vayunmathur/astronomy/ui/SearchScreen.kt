@@ -31,7 +31,6 @@ import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.ScaffoldSearch
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.NavBackStack
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * The catalog search screen, with no dependency on the ViewModel so it can be rendered
@@ -60,13 +59,13 @@ fun SearchScreen(
     val viewDetailsLabel = stringResource(R.string.view_details)
 
     AppScaffold(
-        title = stringResource(UiR.string.search),
+        title = stringResource(R.string.search),
         backStack = backStack,
         search =
             ScaffoldSearch(
                 query = query,
                 onQueryChange = { query = it },
-                placeholder = stringResource(UiR.string.search),
+                placeholder = stringResource(R.string.search),
             ),
     ) { padding ->
         // Letterbox the single results column on expanded windows.

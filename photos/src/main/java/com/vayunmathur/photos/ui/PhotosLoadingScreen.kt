@@ -7,9 +7,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.library.ui.AppScaffold
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.ScaffoldSearch
 import com.vayunmathur.library.util.NavBackStack
+import com.vayunmathur.photos.R
 import com.vayunmathur.photos.Route
 
 /**
@@ -24,7 +24,7 @@ fun PhotosLoadingScreen(backStack: NavBackStack<Route>) {
         search = ScaffoldSearch(
             query = "",
             onQueryChange = {},
-            placeholder = stringResource(UiR.string.search),
+            placeholder = stringResource(R.string.search),
         ),
         bottomBar = { NavigationBar(Route.Loading, backStack) },
         isRefreshing = true,

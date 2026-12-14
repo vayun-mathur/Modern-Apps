@@ -138,4 +138,10 @@
     <string name="attach_file">Lisa PDF-fail või foto</string>
     <string name="attachment_untitled">Manus</string>
     <string name="field_medication">Ravim</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">Lisa</string>
+    <string name="cancel">Katkesta</string>
+    <string name="delete">Kustuta</string>
+    <string name="save">Salvesta</string>
+    <string name="search">Otsi</string>
 </resources>

@@ -98,4 +98,13 @@
         <item quantity="one">Available in <xliff:g id="seconds" example="1">%1$d</xliff:g> second</item>
         <item quantity="other">Available in <xliff:g id="seconds" example="15">%1$d</xliff:g> seconds</item>
     </plurals>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="close">Close</string>
+    <string name="daily_challenge">Daily Challenge</string>
+    <string name="easy">Easy</string>
+    <string name="hard">Hard</string>
+    <string name="medium">Medium</string>
+    <string name="next_level">Next Level</string>
+    <string name="retry">Retry</string>
+    <string name="settings">Settings</string>
 </resources>

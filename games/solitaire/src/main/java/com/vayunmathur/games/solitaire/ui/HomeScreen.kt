@@ -47,7 +47,6 @@ import com.vayunmathur.library.ui.game.formatDuration
 import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.library.ui.isMediumWidth
 import com.vayunmathur.library.util.NavBackStack
-import com.vayunmathur.library.ui.R as UiR
 
 private val HomeExpandedMaxWidth = 960.dp
 private val MinTouchTargetHeight = 48.dp
@@ -154,7 +153,7 @@ private fun HomePrimaryActions(
                         .heightIn(min = MinTouchTargetHeight),
             ) {
                 Text(
-                    stringResource(UiR.string.continue_label),
+                    stringResource(R.string.continue_label),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -167,7 +166,7 @@ private fun HomePrimaryActions(
                         .heightIn(min = MinTouchTargetHeight),
             ) {
                 Text(
-                    stringResource(UiR.string.new_game),
+                    stringResource(R.string.new_game),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -183,7 +182,7 @@ private fun HomePrimaryActions(
                         .heightIn(min = MinTouchTargetHeight),
             ) {
                 Text(
-                    stringResource(UiR.string.continue_label),
+                    stringResource(R.string.continue_label),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -197,7 +196,7 @@ private fun HomePrimaryActions(
                     .heightIn(min = MinTouchTargetHeight),
         ) {
             Text(
-                stringResource(UiR.string.new_game),
+                stringResource(R.string.new_game),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -330,7 +329,7 @@ private fun ModePickerDialog(
         confirmButton = {},
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(UiR.string.back))
+                Text(stringResource(R.string.back))
             }
         },
     )

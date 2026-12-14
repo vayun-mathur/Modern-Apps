@@ -100,4 +100,11 @@
     <string name="permission_show_error_report_label">show an error report</string>
     <!-- Explanation of the permission that lets another preinstalled app show a crash report. -->
     <string name="permission_show_error_report_desc">Allows a preinstalled app to show an error report in Log Viewer.</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="apply">Apply</string>
+    <string name="cancel">Cancel</string>
+    <string name="close">Close</string>
+    <string name="copy">Copy</string>
+    <string name="save">Save</string>
+    <string name="share">Share</string>
 </resources>

@@ -11,8 +11,8 @@ fun DeleteConversationDialogContent(onConfirm: () -> Unit, onDismiss: () -> Unit
     ConfirmDialog(
         title = stringResource(R.string.delete_conversation_title),
         message = stringResource(R.string.delete_conversation_message),
-        confirmLabel = stringResource(com.vayunmathur.library.ui.R.string.delete),
-        dismissLabel = stringResource(com.vayunmathur.library.ui.R.string.cancel),
+        confirmLabel = stringResource(R.string.delete),
+        dismissLabel = stringResource(R.string.cancel),
         destructive = true,
         onConfirm = onConfirm,
         onDismiss = onDismiss,

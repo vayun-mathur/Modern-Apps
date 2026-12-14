@@ -58,7 +58,6 @@ import com.vayunmathur.library.util.NavBackStack
 import kotlinx.coroutines.CancellationException
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
-import com.vayunmathur.library.ui.R as UiR
 
 private const val TAG = "QrScannerScreen"
 
@@ -178,7 +177,7 @@ private fun QrScannerGrantedBody(
             onClick = onCancel,
             modifier = Modifier.align(Alignment.BottomCenter).padding(Spacing.xl),
         ) {
-            Text(stringResource(UiR.string.cancel))
+            Text(stringResource(R.string.cancel))
         }
     }
 }
@@ -210,7 +209,7 @@ private fun QrPermissionDeniedBody(
                     onClick = onCancel,
                     modifier = Modifier.padding(bottom = Spacing.lg),
                 ) {
-                    Text(stringResource(UiR.string.cancel))
+                    Text(stringResource(R.string.cancel))
                 }
             }
         }

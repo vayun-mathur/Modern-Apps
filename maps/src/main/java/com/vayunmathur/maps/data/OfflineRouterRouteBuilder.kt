@@ -10,7 +10,6 @@ import com.vayunmathur.maps.domain.phraseWalkLegs
 import android.content.Context
 import com.vayunmathur.library.map.GeoPoint
 import com.vayunmathur.maps.R
-import com.vayunmathur.library.ui.R as UiR
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -198,7 +197,7 @@ internal object OfflineRouterRouteBuilder {
         }
         return namedOrUnnamed(
             context, hasName, raw.roadName,
-            R.string.maneuver_unspecified, UiR.string.continue_label,
+            R.string.maneuver_unspecified, R.string.continue_label,
         )
     }
 

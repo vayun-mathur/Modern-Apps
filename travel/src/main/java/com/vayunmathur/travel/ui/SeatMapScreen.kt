@@ -52,7 +52,6 @@ import com.vayunmathur.travel.network.SeatElementDto
 import com.vayunmathur.travel.network.SeatRowDto
 import com.vayunmathur.travel.platform.SeatMapActions
 import com.vayunmathur.travel.platform.SeatMapState
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * The seat picker for one segment, with no dependency on the ViewModel or the back stack so
@@ -116,7 +115,7 @@ fun SeatMapScreen(
                 Button(
                     onClick = { actions.done() },
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
-                ) { Text(stringResource(UiR.string.done)) }
+                ) { Text(stringResource(R.string.done)) }
             }
         }
     }

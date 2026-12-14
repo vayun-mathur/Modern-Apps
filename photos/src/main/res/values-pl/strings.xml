@@ -35,4 +35,12 @@
     <string name="view_360">Widok 360°</string>
     <string name="color">Kolor</string>
     <string name="action_cancel">Anuluj</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="apply">Zastosuj</string>
+    <string name="cancel">Anuluj</string>
+    <string name="close">Zamknij</string>
+    <string name="done">Zrobione</string>
+    <string name="reset">Resetuj</string>
+    <string name="search">Szukaj</string>
+    <string name="share">Udostępnij</string>
 </resources>

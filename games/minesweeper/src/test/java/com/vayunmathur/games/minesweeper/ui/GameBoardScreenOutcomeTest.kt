@@ -79,10 +79,10 @@ class GameBoardScreenOutcomeTest {
             GameBoardScreen(state(won), actions, onExit = { exited = true }, elapsedSeconds = { 65 })
         }
         rule.onNodeWithText(str(R.string.cleared)).assertExists()
-        rule.onNodeWithText("${str(com.vayunmathur.library.ui.R.string.game_time)}: 01:05")
+        rule.onNodeWithText("${str(R.string.game_time)}: 01:05")
             .assertExists()
         assertFalse(exited)
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.game_play_again)).performClick()
+        rule.onNodeWithText(str(R.string.game_play_again)).performClick()
         assertEquals(1, actions.restarts)
     }
 
@@ -97,9 +97,9 @@ class GameBoardScreenOutcomeTest {
             GameBoardScreen(state(lost), actions, onExit = { exited = true }, elapsedSeconds = { 65 })
         }
         rule.onNodeWithText(str(R.string.boom)).assertExists()
-        rule.onNodeWithText("${str(com.vayunmathur.library.ui.R.string.game_time)}: 01:05")
+        rule.onNodeWithText("${str(R.string.game_time)}: 01:05")
             .assertDoesNotExist()
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.game_back)).performClick()
+        rule.onNodeWithText(str(R.string.game_back)).performClick()
         assertTrue(exited)
         assertEquals(0, actions.restarts)
     }
@@ -120,7 +120,7 @@ class GameBoardScreenOutcomeTest {
         assertEquals(true, dialogShown)
         assertEquals(0, actions.restarts)
 
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.cancel)).performClick()
+        rule.onNodeWithText(str(R.string.cancel)).performClick()
         rule.onNodeWithText(str(R.string.confirm_new_field_title)).assertDoesNotExist()
         assertEquals(false, dialogShown)
         assertEquals(0, actions.restarts)

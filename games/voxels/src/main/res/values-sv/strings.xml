@@ -87,4 +87,10 @@
         <item quantity="one">%1$d online</item>
         <item quantity="other">%1$d online</item>
     </plurals>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Avbryt</string>
+    <string name="close">Stäng</string>
+    <string name="copy">Kopiera</string>
+    <string name="delete">Ta bort</string>
+    <string name="stop">Stoppa</string>
 </resources>

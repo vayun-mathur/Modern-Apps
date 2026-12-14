@@ -120,4 +120,17 @@
         <item quantity="one">%1$d on sellel lehel blokeeritud</item>
         <item quantity="other">%1$d on sellel lehel blokeeritud</item>
     </plurals>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">Lisa</string>
+    <string name="all">Kõik</string>
+    <string name="cancel">Katkesta</string>
+    <string name="clear">Tühjenda</string>
+    <string name="create">Loo</string>
+    <string name="delete">Kustuta</string>
+    <string name="off">Pole kasutusel</string>
+    <string name="permission_name_camera">Kaamerad</string>
+    <string name="permission_name_location">Asukoht</string>
+    <string name="permission_name_microphone">Mikrofon</string>
+    <string name="permission_name_notifications">Teavitused</string>
+    <string name="settings">Seadistused</string>
 </resources>

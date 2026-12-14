@@ -337,7 +337,7 @@ class MetadataPreviews {
         // page itself is ViewModel-driven): display, navigation, places
         // and map-data sections at their shipped labels.
         DynamicTheme(darkTheme = true) {
-            AppScaffold(title = stringResource(com.vayunmathur.library.ui.R.string.settings)) { padding ->
+            AppScaffold(title = stringResource(R.string.settings)) { padding ->
                 Column(Modifier.fillMaxSize().padding(padding)) {
                     SettingsSection(title = stringResource(R.string.settings_section_display)) {
                         SettingsRow(title = stringResource(R.string.settings_theme), supportingText = stringResource(R.string.settings_theme_system), onClick = {})
@@ -430,7 +430,7 @@ class MetadataPreviews {
                 TextEntryDialog(
                     title = stringResource(R.string.saved_rename_title),
                     initial = "Ferry Building",
-                    confirmLabel = stringResource(com.vayunmathur.library.ui.R.string.rename),
+                    confirmLabel = stringResource(R.string.rename),
                     onDismiss = {},
                     onConfirm = {},
                 )
@@ -447,7 +447,7 @@ class MetadataPreviews {
                 TextEntryDialog(
                     title = stringResource(R.string.saved_lists_new),
                     initial = "",
-                    confirmLabel = stringResource(com.vayunmathur.library.ui.R.string.create),
+                    confirmLabel = stringResource(R.string.create),
                     onDismiss = {},
                     onConfirm = {},
                 )

@@ -3,7 +3,6 @@ package com.vayunmathur.contacts.ui.dialogs
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.contacts.R
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.TextInputDialog
 
 /**
@@ -19,8 +18,8 @@ fun RenameGroupDialog(currentName: String, onDismiss: () -> Unit, onConfirm: (St
         initialValue = currentName,
         label = stringResource(R.string.group_name),
         placeholder = stringResource(R.string.enter_group_name),
-        confirmLabel = stringResource(UiR.string.rename),
-        dismissLabel = stringResource(UiR.string.cancel),
+        confirmLabel = stringResource(R.string.rename),
+        dismissLabel = stringResource(R.string.cancel),
         confirmEnabled = { it.trim().isNotEmpty() },
         onConfirm = onConfirm,
         onDismiss = onDismiss,

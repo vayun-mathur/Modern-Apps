@@ -7,14 +7,13 @@ import com.vayunmathur.games.wordmaker.data.WheelSpacing
 import com.vayunmathur.games.wordmaker.platform.SettingsActions
 import com.vayunmathur.games.wordmaker.platform.SettingsUiState
 import com.vayunmathur.library.ui.DailyReminderSettingsSection
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.SettingsPage as SharedSettingsPage
 
 /** The settings screen, ViewModel-free so a preview can render it. */
 @Composable
 fun SettingsScreen(state: SettingsUiState, actions: SettingsActions, onBack: () -> Unit) {
     SharedSettingsPage(
-        title = stringResource(UiR.string.settings),
+        title = stringResource(R.string.settings),
         onNavigateBack = onBack,
     ) {
         Section {

@@ -26,7 +26,6 @@ import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
-import com.vayunmathur.library.ui.R as UiR
 
 @Composable
 fun CustomStudyDialog(
@@ -88,7 +87,7 @@ fun CustomStudyDialog(
             TextButton(onClick = submit) { Text(stringResource(R.string.start)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         },
     )
 }

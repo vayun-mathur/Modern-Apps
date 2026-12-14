@@ -1,3 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="call">Ring</string>
+    <string name="cancel">Avbryt</string>
+    <string name="clear">Rensa</string>
+    <string name="continue_label">Fortsätt</string>
+    <string name="create">Skapa</string>
+    <string name="dismiss">Avfärda</string>
+    <string name="open">Öppna</string>
+    <string name="permission_gate_title">Bevilja nödvändiga behörigheter</string>
+    <string name="remove">Ta bort</string>
+    <string name="rename">Byt namn</string>
+    <string name="save">Spara</string>
+    <string name="saved">Sparad</string>
+    <string name="search">Sök</string>
+    <string name="settings">Inställningar</string>
+    <string name="share">Dela</string>
 </resources>

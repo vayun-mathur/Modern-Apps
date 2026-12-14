@@ -93,4 +93,14 @@
     <string name="add_number_to_contact">Přidat číslo ke kontaktu</string>
     <string name="create_new_contact">Vytvořit nový kontakt</string>
     <string name="crop_photo">Oříznout fotku</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">Přidat</string>
+    <string name="cancel">Zrušit</string>
+    <string name="delete">Smazat</string>
+    <string name="done">Hotovo</string>
+    <string name="ok">OK</string>
+    <string name="remove">Odstranit</string>
+    <string name="rename">Přejmenovat</string>
+    <string name="save">Uložit</string>
+    <string name="settings">Nastavení</string>
 </resources>

@@ -12,7 +12,6 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.SetupAction
 import com.vayunmathur.library.ui.SetupScaffold
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * "Confirm your network" - the SM-DP+ has said which profile the activation code resolves
@@ -34,7 +33,7 @@ fun ConfirmCarrierContent(
         subtitle = stringResource(R.string.carrier_confirm_subtitle),
         icon = { IconSim() },
         primaryAction = SetupAction(stringResource(R.string.download_esim_button), onConfirm),
-        secondaryAction = SetupAction(stringResource(UiR.string.cancel), onCancel),
+        secondaryAction = SetupAction(stringResource(R.string.cancel), onCancel),
     ) {
         if (!carrier.isNullOrBlank()) {
             Text(

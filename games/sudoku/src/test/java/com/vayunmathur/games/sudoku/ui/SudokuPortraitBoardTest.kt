@@ -140,7 +140,7 @@ class SudokuPortraitBoardTest {
         rule.onNodeWithContentDescription(ctx.getString(R.string.cd_digit_key, "1")).performClick()
         rule.onNodeWithText(str(R.string.notes)).performClick()
         rule.onNodeWithText(str(R.string.erase)).performClick()
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.undo)).performClick()
+        rule.onNodeWithText(str(R.string.undo)).performClick()
         rule.onNodeWithText(str(R.string.hint)).performClick()
         assertEquals(listOf(1), actions.digits)
         assertEquals(1, actions.notesToggles)
@@ -249,10 +249,10 @@ class SudokuPortraitBoardTest {
         rule.setContent { Navigation(vm) }
         rule.onNodeWithContentDescription("Badges").performClick()
         rule.waitForIdle()
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.title_game_center)).assertExists()
+        rule.onNodeWithText(str(R.string.title_game_center)).assertExists()
         rule.onNodeWithContentDescription("Back").performClick()
         rule.waitForIdle()
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.new_game)).assertExists()
+        rule.onNodeWithText(str(R.string.new_game)).assertExists()
     }
 
     @Test

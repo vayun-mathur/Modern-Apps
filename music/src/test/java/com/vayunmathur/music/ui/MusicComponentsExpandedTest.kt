@@ -136,7 +136,7 @@ class MusicComponentsExpandedTest {
         }
         composeRule.onNodeWithContentDescription("Add").performClick()
         composeRule.onNodeWithText(str(R.string.dialog_create_playlist)).assertIsDisplayed()
-        composeRule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.cancel)).performClick()
+        composeRule.onNodeWithText(str(R.string.cancel)).performClick()
         composeRule.onNodeWithText(str(R.string.dialog_create_playlist)).assertDoesNotExist()
     }
 }

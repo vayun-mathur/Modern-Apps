@@ -2,4 +2,6 @@
 <resources>
     <string name="use_current_location">Использовать текущее местоположение</string>
     <string name="display">Дисплей</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="close">Закрыть</string>
 </resources>

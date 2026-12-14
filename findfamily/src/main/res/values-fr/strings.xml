@@ -116,4 +116,8 @@
     <string name="uwb_status_failed">Échec de la recherche « À proximité » (UWB).</string>
     <string name="request_from">Demande de %1$s</string>
     <string name="status_already_requested">Demande de partage déjà envoyée à cette personne</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Annuler</string>
+    <string name="done">Terminer</string>
+    <string name="ok">Ok</string>
 </resources>

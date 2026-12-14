@@ -15,7 +15,6 @@ import com.vayunmathur.health.platform.deleteLabResult
 import com.vayunmathur.health.platform.deleteMedication
 import com.vayunmathur.health.platform.deleteVaccination
 import com.vayunmathur.library.ui.ConfirmDialog
-import com.vayunmathur.library.ui.R as UiR
 
 /** Delete confirmations for the five medical record categories. */
 @Composable
@@ -35,7 +34,7 @@ fun MedicalDeleteDialogs(
     pendingVaccinationDelete?.let { entry ->
         ConfirmDialog(
             title = stringResource(R.string.delete_record_confirm, entry.displayName),
-            confirmLabel = stringResource(UiR.string.delete),
+            confirmLabel = stringResource(R.string.delete),
             destructive = true,
             onConfirm = {
                 viewModel.deleteVaccination(entry)
@@ -47,7 +46,7 @@ fun MedicalDeleteDialogs(
     pendingAllergyDelete?.let { entry ->
         ConfirmDialog(
             title = stringResource(R.string.delete_record_confirm, entry.displayName),
-            confirmLabel = stringResource(UiR.string.delete),
+            confirmLabel = stringResource(R.string.delete),
             destructive = true,
             onConfirm = {
                 viewModel.deleteAllergy(entry)
@@ -59,7 +58,7 @@ fun MedicalDeleteDialogs(
     pendingConditionDelete?.let { entry ->
         ConfirmDialog(
             title = stringResource(R.string.delete_record_confirm, entry.displayName),
-            confirmLabel = stringResource(UiR.string.delete),
+            confirmLabel = stringResource(R.string.delete),
             destructive = true,
             onConfirm = {
                 viewModel.deleteCondition(entry)
@@ -71,7 +70,7 @@ fun MedicalDeleteDialogs(
     pendingLabDelete?.let { entry ->
         ConfirmDialog(
             title = stringResource(R.string.delete_record_confirm, entry.displayName),
-            confirmLabel = stringResource(UiR.string.delete),
+            confirmLabel = stringResource(R.string.delete),
             destructive = true,
             onConfirm = {
                 viewModel.deleteLabResult(entry)
@@ -83,7 +82,7 @@ fun MedicalDeleteDialogs(
     pendingMedicationDelete?.let { entry ->
         ConfirmDialog(
             title = stringResource(R.string.delete_record_confirm, entry.displayName),
-            confirmLabel = stringResource(UiR.string.delete),
+            confirmLabel = stringResource(R.string.delete),
             destructive = true,
             onConfirm = {
                 viewModel.deleteMedication(entry)

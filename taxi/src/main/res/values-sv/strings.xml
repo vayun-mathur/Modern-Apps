@@ -93,4 +93,14 @@
     <string name="sign_out">Logga ut</string>
     <string name="sign_out_title">Logga ut från Lyft?</string>
     <string name="sign_out_message">Detta återkallar den här enhetens Lyft-session. Du kan logga in igen när som helst.</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">Lägg till</string>
+    <string name="call">Ring</string>
+    <string name="cancel">Avbryt</string>
+    <string name="close">Stäng</string>
+    <string name="continue_label">Fortsätt</string>
+    <string name="done">Klar</string>
+    <string name="remove">Ta bort</string>
+    <string name="retry">Försök igen</string>
+    <string name="settings">Inställningar</string>
 </resources>

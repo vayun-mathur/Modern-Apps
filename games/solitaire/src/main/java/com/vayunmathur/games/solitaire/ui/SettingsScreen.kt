@@ -5,7 +5,6 @@ import androidx.compose.ui.res.stringResource
 import com.vayunmathur.games.solitaire.R
 import com.vayunmathur.games.solitaire.data.CardColorScheme
 import com.vayunmathur.library.ui.SettingsPage
-import com.vayunmathur.library.ui.R as UiR
 
 @Composable
 fun SettingsScreen(
@@ -20,7 +19,7 @@ fun SettingsScreen(
             CardColorScheme.FOUR_COLOUR to stringResource(R.string.card_colors_four),
         )
     SettingsPage(
-        title = stringResource(UiR.string.settings),
+        title = stringResource(R.string.settings),
         onNavigateBack = onBack,
     ) {
         Section {

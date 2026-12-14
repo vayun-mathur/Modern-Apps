@@ -261,4 +261,9 @@
     <string name="level_edge_bubble_description">Edge level bubble, %1$s</string>
     <!-- RulerContent: TalkBack description for the draggable on-screen ruler canvas. -->
     <string name="ruler_scale_description">On-screen ruler, drag vertically to measure</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="clear">Clear</string>
+    <string name="save">Save</string>
+    <string name="saved">Saved</string>
+    <string name="settings">Settings</string>
 </resources>

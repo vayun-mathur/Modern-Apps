@@ -13,7 +13,6 @@ import com.vayunmathur.clock.platform.TimerReceiver
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.LiveUpdateSupport
 import kotlin.time.Clock
-import com.vayunmathur.library.ui.R as UiR
 
 private const val LIVE_UPDATE_REFRESH_MS = 60_000L
 private const val FULL_PROGRESS_PERCENT = 100
@@ -184,8 +183,8 @@ fun sendTimerNotification(
     } else {
         builder.addAction(R.drawable.ic_play_24, context.getString(R.string.action_resume), resumeIntent)
     }
-    builder.addAction(R.drawable.ic_cancel_24, context.getString(UiR.string.cancel), cancelIntent)
-    builder.addAction(R.drawable.ic_reset_24, context.getString(UiR.string.reset), resetIntent)
+    builder.addAction(R.drawable.ic_cancel_24, context.getString(R.string.cancel), cancelIntent)
+    builder.addAction(R.drawable.ic_reset_24, context.getString(R.string.reset), resetIntent)
 
     nm.notify(notificationId, builder.build())
     if (!timer.isRunning) {

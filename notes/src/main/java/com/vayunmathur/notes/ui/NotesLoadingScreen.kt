@@ -11,7 +11,7 @@ import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconRestore
 import com.vayunmathur.library.ui.LazyListScaffold
 import com.vayunmathur.library.ui.ScaffoldSearch
-import com.vayunmathur.library.ui.R as UiR
+import com.vayunmathur.notes.R
 
 /**
  * Startup loading screen for `Route.Loading`: mirrors [NotesListScreen]'s home chrome
@@ -41,7 +41,7 @@ fun NotesLoadingScreen(
             ScaffoldSearch(
                 query = searchQuery,
                 onQueryChange = onSearchQueryChange,
-                placeholder = stringResource(UiR.string.search),
+                placeholder = stringResource(R.string.search),
             ),
         actions = backupButtons,
         floatingActionButton = {

@@ -121,7 +121,7 @@ class SudokuScreensTest {
 
         rule.onNodeWithText(str(R.string.notes)).performClick()
         rule.onNodeWithText(str(R.string.erase)).performClick()
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.undo)).performClick()
+        rule.onNodeWithText(str(R.string.undo)).performClick()
         rule.onNodeWithText(str(R.string.hint)).performClick()
         assertEquals(1, actions.notesToggles)
         assertEquals(1, actions.clears)
@@ -140,11 +140,11 @@ class SudokuScreensTest {
                 onExit = {},
             )
         }
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.undo)).assertIsNotEnabled()
+        rule.onNodeWithText(str(R.string.undo)).assertIsNotEnabled()
         rule.onNodeWithText(str(R.string.give_up)).performClick()
         rule.onNodeWithText(str(R.string.confirm_give_up_title)).assertExists()
         rule.onNodeWithText(str(R.string.confirm_give_up_message)).assertExists()
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.cancel)).performClick()
+        rule.onNodeWithText(str(R.string.cancel)).performClick()
         rule.onNodeWithText(str(R.string.confirm_give_up_title)).assertDoesNotExist()
         assertEquals(0, actions.giveUps)
     }
@@ -266,8 +266,8 @@ class SudokuScreensTest {
         rule.onNodeWithText(str(R.string.size_nine)).assertExists()
         rule.onNodeWithText(str(R.string.size_twelve)).assertExists()
         rule.onNodeWithText(str(R.string.difficulty_expert)).assertExists()
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.easy)).assertExists()
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.medium)).assertExists()
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.hard)).assertExists()
+        rule.onNodeWithText(str(R.string.easy)).assertExists()
+        rule.onNodeWithText(str(R.string.medium)).assertExists()
+        rule.onNodeWithText(str(R.string.hard)).assertExists()
     }
 }

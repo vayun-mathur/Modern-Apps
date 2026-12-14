@@ -50,7 +50,6 @@ import com.vayunmathur.measure.platform.ArMeasureActions
 import com.vayunmathur.measure.platform.ArMeasureUiState
 import com.vayunmathur.measure.ui.components.ArOverlay
 import com.vayunmathur.measure.ui.components.ArReadoutCard
-import com.vayunmathur.library.ui.R as UiR
 
 private val MIN_TOUCH_TARGET = 48.dp
 
@@ -67,7 +66,7 @@ fun ArMeasureContent(
     bottomBar: @Composable () -> Unit = {},
 ) {
     val messenger = rememberMessenger()
-    val savedMessage = stringResource(UiR.string.saved)
+    val savedMessage = stringResource(R.string.saved)
     AppScaffold(
         title = stringResource(R.string.app_name),
         actions = { IconButton(onClick = onOpenSettings) { IconSettings() } },
@@ -179,12 +178,12 @@ fun ArMeasureContent(
                         },
                         enabled = canSave,
                         modifier = Modifier.heightIn(min = MIN_TOUCH_TARGET),
-                    ) { ButtonLabel(stringResource(UiR.string.save)) }
+                    ) { ButtonLabel(stringResource(R.string.save)) }
                     OutlinedButton(
                         onClick = { actions.clearAnchors() },
                         enabled = state.anchors.isNotEmpty(),
                         modifier = Modifier.heightIn(min = MIN_TOUCH_TARGET),
-                    ) { ButtonLabel(stringResource(UiR.string.clear)) }
+                    ) { ButtonLabel(stringResource(R.string.clear)) }
                 }
             }
         }

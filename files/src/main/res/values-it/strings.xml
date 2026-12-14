@@ -106,4 +106,10 @@
                 <item quantity="many">Eleminati definitivamente <xliff:g id="count" example="3">%1$d</xliff:g> elementi</item>
         <item quantity="other">Eleminati definitivamente <xliff:g id="count" example="3">%1$d</xliff:g> elementi</item>
     </plurals>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Annulla</string>
+    <string name="close">Chiudi</string>
+    <string name="delete">Elimina</string>
+    <string name="rename">Rinomina</string>
+    <string name="save">Salva</string>
 </resources>

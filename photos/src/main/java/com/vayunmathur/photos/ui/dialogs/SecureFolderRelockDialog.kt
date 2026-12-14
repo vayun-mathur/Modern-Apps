@@ -18,7 +18,6 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Switch
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.photos.R
 
 /** Relock-on-exit settings dialog for the secure folder. */
@@ -59,7 +58,7 @@ fun SecureFolderRelockDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(UiR.string.done))
+                Text(stringResource(R.string.done))
             }
         },
     )

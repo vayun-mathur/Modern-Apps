@@ -1,3 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">Lägg till</string>
+    <string name="back">Tillbaka</string>
+    <string name="cancel">Avbryt</string>
+    <string name="home">Hem</string>
+    <string name="play">Spela</string>
+    <string name="retry">Försök igen</string>
+    <string name="search">Sök</string>
 </resources>

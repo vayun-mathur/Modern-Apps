@@ -121,4 +121,7 @@
     <string name="device_notification_title">Devices connected</string>
     <!-- Ongoing foreground-service notification body text -->
     <string name="device_notification_text">Keeping your devices connected</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Cancel</string>
+    <string name="reset">Reset</string>
 </resources>

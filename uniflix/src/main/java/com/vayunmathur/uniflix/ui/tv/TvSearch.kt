@@ -29,7 +29,6 @@ import com.vayunmathur.library.tv.TvTextField
 import com.vayunmathur.library.tv.tvContentStart
 import com.vayunmathur.library.tv.tvFullWidth
 import com.vayunmathur.library.ui.IconSearch
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.uniflix.R
 import com.vayunmathur.uniflix.domain.MediaItem
 import com.vayunmathur.uniflix.platform.SearchViewModel
@@ -63,14 +62,14 @@ fun TvSearchTab(onOpenDetail: (MediaItem) -> Unit) {
     TvInitialFocus(fieldFocus, key = Unit)
 
     Column(Modifier.fillMaxSize()) {
-        TvScreenHeader(title = stringResource(UiR.string.search))
+        TvScreenHeader(title = stringResource(R.string.search))
         TvTextField(
             value = state.query,
             onValueChange = {
                 savedQuery = it
                 vm.onQueryChange(it)
             },
-            placeholder = stringResource(UiR.string.search),
+            placeholder = stringResource(R.string.search),
             modifier = Modifier.fillMaxWidth()
                 .padding(start = tvContentStart(), end = 48.dp, bottom = 8.dp),
             focusRequester = fieldFocus,

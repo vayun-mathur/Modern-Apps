@@ -28,4 +28,8 @@
     <string name="units_widget_label">محول الوحدات</string>
     <string name="units_widget_description">تحويل بين الوحدات في لحظة - اضغط لفتح المحول</string>
     <string name="units_widget_choose_category">اختر فئة الوحدة</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">إلغاء</string>
+    <string name="close">إغلاق</string>
+    <string name="today">اليوم</string>
 </resources>

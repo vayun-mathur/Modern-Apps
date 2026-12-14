@@ -10,7 +10,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.taxi.R
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.taxi.data.lyft.LyftTokenStore
 import com.vayunmathur.taxi.network.TaxiPass3FakeHttp
 import com.vayunmathur.taxi.network.lyft.LyftToken
@@ -142,7 +141,7 @@ class TaxiPass3TrackingScreenTest {
         // The failure is reported, but the ride is still live: dismiss the
         // message and the Cancel button must still be offered for a retry.
         waitForText(str(R.string.cancel_failed, "Lyft returned HTTP 500: kaput"))
-        rule.onNodeWithText(str(UiR.string.close)).performClick()
+        rule.onNodeWithText(str(R.string.close)).performClick()
         rule.waitForIdle()
         rule.onNodeWithText(str(R.string.cancel_ride)).assertIsDisplayed()
     }

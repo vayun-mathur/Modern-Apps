@@ -15,7 +15,6 @@ import com.vayunmathur.library.ui.IconMovie
 import com.vayunmathur.library.ui.IconSearch
 import com.vayunmathur.library.ui.IconTv
 import com.vayunmathur.library.ui.IconWidgets
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.FullscreenPage
 import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.MainNavigation
@@ -189,8 +188,8 @@ private fun TvTabFrame(
 
 @Composable
 private fun railDestinations(): List<TvRouteDestination<TvRoute>> {
-    val search = stringResource(UiR.string.search)
-    val home = stringResource(UiR.string.home)
+    val search = stringResource(R.string.search)
+    val home = stringResource(R.string.home)
     val movies = stringResource(R.string.movies)
     val shows = stringResource(R.string.shows)
     val myList = stringResource(R.string.my_list)

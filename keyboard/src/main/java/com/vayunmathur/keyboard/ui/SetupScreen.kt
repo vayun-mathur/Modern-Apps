@@ -57,7 +57,6 @@ import com.vayunmathur.library.ui.SettingsSwitchRow
 import com.vayunmathur.library.ui.Text
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * Setup flow + live settings. Shows whether the IME is enabled/selected, offers the two
@@ -143,7 +142,7 @@ fun SetupScreen() {
         HorizontalDivider()
 
         Text(
-            text = stringResource(UiR.string.settings),
+            text = stringResource(R.string.settings),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.semantics { heading() },

@@ -35,7 +35,6 @@ import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.RadioButton
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * Add/edit form for one user snippet. The language picker is dialog-local
@@ -117,10 +116,10 @@ fun SnippetEditDialog(
             TextButton(
                 onClick = { onSave(UserSnippet(trigger.trim(), template, languageId)) },
                 enabled = trigger.isNotBlank(),
-            ) { Text(stringResource(UiR.string.save)) }
+            ) { Text(stringResource(R.string.save)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         },
     )
 
@@ -179,7 +178,7 @@ private fun LanguageChoiceDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.close)) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) }
         },
     )
 }

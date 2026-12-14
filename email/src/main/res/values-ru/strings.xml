@@ -13,4 +13,7 @@
     <string name="center">Центр</string>
     <string name="hide">Скрыть</string>
     <string name="select_account">Выберите учётную запись</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Отменить</string>
+    <string name="settings">Настройки</string>
 </resources>

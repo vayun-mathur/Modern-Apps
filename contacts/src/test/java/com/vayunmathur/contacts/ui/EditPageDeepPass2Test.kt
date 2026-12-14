@@ -117,7 +117,7 @@ class EditPageDeepPass2Test {
         }
         rule.waitForIdle()
         rule.onNodeWithText(str(R.string.change_picture), substring = true).assertExists()
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.remove), substring = true).performClick()
+        rule.onNodeWithText(str(R.string.remove), substring = true).performClick()
         assertEquals(1, removes)
         assertEquals(0, clicks)
     }

@@ -91,4 +91,15 @@
     <string name="weather_no_data">—</string>
     <string name="weather_temp_format"><xliff:g id="temp" example="22">%1$d</xliff:g>°</string>
     <string name="weather_blob_widget_description">Väder i en organisk bubbla – stor temperatur med ikon och mörkt blågrön bakgrund</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="clear">Rensa</string>
+    <string name="location">Plats</string>
+    <string name="medium">Medel</string>
+    <string name="none">Ingen</string>
+    <string name="retry">Försök igen</string>
+    <string name="search">Sök</string>
+    <string name="settings">Inställningar</string>
+    <string name="time">Tid</string>
+    <string name="today">I dag</string>
+    <string name="unknown">Okänd</string>
 </resources>

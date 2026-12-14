@@ -32,7 +32,6 @@ import com.vayunmathur.news.domain.SourceCatalog
 import com.vayunmathur.news.platform.NewsViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * Local news location picker: a manual preference, never device
@@ -106,7 +105,7 @@ internal fun LocalLocationContent(
             ScaffoldSearch(
                 query = query,
                 onQueryChange = { query = it },
-                placeholder = stringResource(UiR.string.search),
+                placeholder = stringResource(R.string.search),
             ),
     ) { padding ->
         if (!isLoadingRegions && current == null && grouped.isEmpty() && trimmed.isEmpty()) {

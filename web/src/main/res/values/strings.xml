@@ -160,4 +160,17 @@
     <string name="close_address_bar">Close address bar</string>
     <string name="clear_site_data_for">Clear data for %1$s</string>
     <string name="remove_installed_app">Remove %1$s</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">Add</string>
+    <string name="all">All</string>
+    <string name="cancel">Cancel</string>
+    <string name="clear">Clear</string>
+    <string name="create">Create</string>
+    <string name="delete">Delete</string>
+    <string name="off">Off</string>
+    <string name="permission_name_camera">Camera</string>
+    <string name="permission_name_location">Location</string>
+    <string name="permission_name_microphone">Microphone</string>
+    <string name="permission_name_notifications">Notifications</string>
+    <string name="settings">Settings</string>
 </resources>

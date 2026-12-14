@@ -23,7 +23,6 @@ import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -164,7 +163,7 @@ fun EventScreen(state: EventUiState, actions: EventActions) {
 
     val context = LocalContext.current
     val openLocationLabel = stringResource(R.string.open_location_in_navigation)
-    val noAppFoundMessage = stringResource(UiR.string.no_app_found)
+    val noAppFoundMessage = stringResource(R.string.no_app_found)
 
     val isEditable = calendar.canModify
     var showDeleteMenu by remember { mutableStateOf(false) }

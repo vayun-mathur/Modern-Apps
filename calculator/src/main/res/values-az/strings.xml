@@ -30,4 +30,6 @@
     <string name="units_widget_description">Vahidlər arasında bir baxışda çevirin - çeviricini açmaq üçün toxunun</string>
     <string name="units_widget_choose_category">Vahid kateqoriyası seçin</string>
     <string name="absolute_time">Mütləq zaman</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="today">Bu gün</string>
 </resources>

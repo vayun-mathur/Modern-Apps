@@ -4,12 +4,12 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import com.vayunmathur.calendar.R
 import com.vayunmathur.calendar.data.CalendarPrefs
 import com.vayunmathur.calendar.data.Event
 import com.vayunmathur.calendar.data.Instance
 import com.vayunmathur.calendar.data.ReminderMirror
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.AppMessages
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -109,7 +109,7 @@ object ReminderScheduler {
             }
         }
         if (exactAlarmDegraded) {
-            AppMessages.show(context.getString(UiR.string.permission_exact_alarms_rationale))
+            AppMessages.show(context.getString(R.string.permission_exact_alarms_rationale))
         }
         saveTracked(context, scheduled)
         ReminderMirror.write(context, mirrored)
@@ -255,7 +255,7 @@ object ReminderScheduler {
             armed++
         }
         if (exactAlarmDegraded) {
-            AppMessages.show(context.getString(UiR.string.permission_exact_alarms_rationale))
+            AppMessages.show(context.getString(R.string.permission_exact_alarms_rationale))
         }
         return armed
     }

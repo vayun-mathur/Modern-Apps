@@ -30,7 +30,6 @@ import com.vayunmathur.library.tv.TvScreenHeader
 import com.vayunmathur.library.tv.TvTextField
 import com.vayunmathur.library.tv.tvContentPadding
 import com.vayunmathur.library.ui.IconCheck
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.data.Subscription
@@ -116,7 +115,7 @@ private fun TvCreateCategoryHeader(isCreate: Boolean, canConfirm: Boolean, onCon
         actions = {
             TvButton(
                 text = if (isCreate) {
-                    stringResource(UiR.string.create)
+                    stringResource(R.string.create)
                 } else {
                     stringResource(R.string.action_update)
                 },

@@ -29,4 +29,9 @@
     <string name="publickey">Offentlig nyckel: %1$s</string>
     <string name="peer_publickey">Motpartens offentliga nyckel: %1$s</string>
     <string name="vpn_channel_name">VPN-tunnel</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Avbryt</string>
+    <string name="delete">Ta bort</string>
+    <string name="search">Sök</string>
+    <string name="settings">Inställningar</string>
 </resources>

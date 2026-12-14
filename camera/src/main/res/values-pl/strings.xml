@@ -55,4 +55,7 @@
     <string name="create_passkey">Utwórz klucz dostępu</string>
     <string name="sign_in_with_passkey">Zaloguj się za pomocą klucza dostępu</string>
     <string name="use_passkey">Użyj klucza dostępu</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="retry">Ponów</string>
+    <string name="settings">Ustawienia</string>
 </resources>

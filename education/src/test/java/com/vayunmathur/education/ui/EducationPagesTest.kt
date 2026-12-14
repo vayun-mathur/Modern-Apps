@@ -106,7 +106,7 @@ class EducationPagesTest {
 
         val bs2 = stack(Route.Home, Route.ParentGate)
         show { ParentGatePage(bs2, vm) }
-        rule.onNodeWithText(uiStr(com.vayunmathur.library.ui.R.string.cancel), useUnmergedTree = true).performClick()
+        rule.onNodeWithText(uiStr(R.string.cancel), useUnmergedTree = true).performClick()
         assertEquals(Route.Home, bs2.last())
     }
 
@@ -145,7 +145,7 @@ class EducationPagesTest {
         assertEquals(3, goal)
         // Set a PIN via the security row.
         rule.onNodeWithText(str(R.string.new_pin)).performScrollTo().performTextInput("4321")
-        rule.onNodeWithText(uiStr(com.vayunmathur.library.ui.R.string.save), useUnmergedTree = true).performScrollTo().performClick()
+        rule.onNodeWithText(uiStr(R.string.save), useUnmergedTree = true).performScrollTo().performClick()
         var pinSet = false
         while (System.nanoTime() < deadline) {
             pinSet = runBlocking { repo.getLearner()?.pinHash } != null
@@ -189,7 +189,7 @@ class EducationPagesTest {
         awaitText("Reading Time")
         rule.onNodeWithText("Reading Time").assertIsDisplayed()
         // Searching for a non-band topic filters everything out.
-        rule.onNodeWithText(uiStr(com.vayunmathur.library.ui.R.string.search)).performTextInput("math")
+        rule.onNodeWithText(uiStr(R.string.search)).performTextInput("math")
         rule.waitForIdle()
         assertTrue(onAllNodesWithText("Reading Time").fetchSemanticsNodes().isEmpty())
         rule.onNodeWithText(str(R.string.no_matching_topics)).assertIsDisplayed()

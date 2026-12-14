@@ -10,7 +10,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import com.vayunmathur.library.ui.AlertDialog
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.TextField
@@ -30,15 +29,15 @@ fun AddBookmarkDialog(onAdd: (String) -> Unit, onDismiss: () -> Unit) {
             TextField(
                 value = name,
                 onValueChange = { name = it },
-                label = { Text(stringResource(UiR.string.name)) },
+                label = { Text(stringResource(R.string.name)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { submit() }),
             )
         },
         confirmButton = {
-            TextButton(enabled = name.isNotBlank(), onClick = ::submit) { Text(stringResource(UiR.string.add)) }
+            TextButton(enabled = name.isNotBlank(), onClick = ::submit) { Text(stringResource(R.string.add)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }

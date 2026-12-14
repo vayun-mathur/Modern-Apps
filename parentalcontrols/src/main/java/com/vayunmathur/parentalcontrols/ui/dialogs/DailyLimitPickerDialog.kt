@@ -17,7 +17,6 @@ import com.vayunmathur.library.ui.SettingsSection
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.parentalcontrols.R
-import com.vayunmathur.library.ui.R as UiR
 
 /** Budget choices for `Route.DailyLimitPickerDialog`, stateless for previews/tests. */
 @Composable
@@ -65,7 +64,7 @@ fun DailyLimitPickerDialog(
         confirmButton = {},
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(UiR.string.cancel))
+                Text(stringResource(R.string.cancel))
             }
         },
     )

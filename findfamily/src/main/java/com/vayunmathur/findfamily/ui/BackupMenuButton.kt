@@ -18,7 +18,6 @@ import com.vayunmathur.library.ui.IconBackup
 import com.vayunmathur.library.ui.IconMoreVert
 import com.vayunmathur.library.ui.IconRestore
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.library.util.BackupFormat
 import com.vayunmathur.library.util.ZipBackupFormat
@@ -132,14 +131,14 @@ private suspend fun runBackupExport(
             format.export(context, null, os)
         }
         withContext(Dispatchers.Main) {
-            AppMessages.show(context.getString(UiR.string.backup_export_success))
+            AppMessages.show(context.getString(R.string.backup_export_success))
         }
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
         Log.error("BackupMenuButton", "Export FAILED", e)
         withContext(Dispatchers.Main) {
-            AppMessages.show(context.getString(UiR.string.backup_export_failed_format, e.message))
+            AppMessages.show(context.getString(R.string.backup_export_failed_format, e.message))
         }
     }
 }
@@ -155,7 +154,7 @@ private suspend fun runBackupImport(
             format.import(context, null, inputStream)
         }
         withContext(Dispatchers.Main) {
-            AppMessages.show(context.getString(UiR.string.backup_import_success))
+            AppMessages.show(context.getString(R.string.backup_import_success))
         }
         // DataStore and Room assume exclusive ownership of their files and keep the contents
         // cached, so a live process neither picks up the files the import just replaced nor stops
@@ -168,7 +167,7 @@ private suspend fun runBackupImport(
     } catch (e: Exception) {
         Log.error("BackupMenuButton", "Import FAILED", e)
         withContext(Dispatchers.Main) {
-            AppMessages.show(context.getString(UiR.string.backup_import_failed_format, e.message))
+            AppMessages.show(context.getString(R.string.backup_import_failed_format, e.message))
         }
     }
 }

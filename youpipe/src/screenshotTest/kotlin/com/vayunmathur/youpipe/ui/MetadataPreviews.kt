@@ -510,7 +510,7 @@ class MetadataPreviews {
                     SettingsSection(title = stringResource(R.string.label_general)) {
                         SettingsRow(
                             title = stringResource(R.string.label_default_page),
-                            supportingText = stringResource(com.vayunmathur.library.ui.R.string.home),
+                            supportingText = stringResource(R.string.home),
                             onClick = {},
                         )
                         SettingsSwitchRow(
@@ -691,7 +691,7 @@ class MetadataPreviews {
                         ListItem(
                             trailingContent = {
                                 TextButton(onClick = {}) {
-                                    Text(stringResource(com.vayunmathur.library.ui.R.string.remove))
+                                    Text(stringResource(R.string.remove))
                                 }
                             },
                         ) { Text(keyword) }

@@ -130,4 +130,8 @@
     <string name="section_modern_apps_recent_subtitle">Le versioni più recenti da questo repository</string>
     <string name="setting_auto_install_updates_summary">Se attiva, gli aggiornamenti vengono installati quando vengono rilevati. Se disattivata, aspettano una conferma. Le app installate dallo Store si aggiornano silenziosamente, mentre le altre inviano una notifica.</string>
     <string name="updates_confirm_notification_body">Android consente allo store di aggiornare solo le app che ha installato, quindi per queste è necessaria una tua conferma. Apri l\'App Store per installarle.</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Annulla</string>
+    <string name="close">Chiudi</string>
+    <string name="no_app_found">Nessuna app può aprire questo file</string>
 </resources>

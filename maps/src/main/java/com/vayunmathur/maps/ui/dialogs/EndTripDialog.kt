@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.library.ui.ConfirmDialog
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.maps.R
 import com.vayunmathur.maps.Route
@@ -36,7 +35,7 @@ internal fun EndTripDialogContent(onConfirm: () -> Unit, onDismiss: () -> Unit) 
         title = stringResource(R.string.nav_end_confirm_title),
         message = stringResource(R.string.nav_end_confirm_message),
         confirmLabel = stringResource(R.string.nav_action_end),
-        dismissLabel = stringResource(UiR.string.cancel),
+        dismissLabel = stringResource(R.string.cancel),
         destructive = true,
         onConfirm = onConfirm,
         onDismiss = onDismiss,

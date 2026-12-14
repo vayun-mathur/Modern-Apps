@@ -33,7 +33,6 @@ import com.vayunmathur.library.ui.Switch
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.ringtoneTitle
-import com.vayunmathur.library.ui.R as UiR
 
 val SNOOZE_OPTIONS = listOf(1, 5, 10, 15, 20, 30)
 val GRADUAL_OPTIONS = listOf(0, 5, 15, 30, 60)
@@ -41,7 +40,7 @@ val GRADUAL_OPTIONS = listOf(0, 5, 15, 30, 60)
 fun gradualLabel(
     context: android.content.Context,
     seconds: Int,
-): String = if (seconds <= 0) context.getString(UiR.string.off) else "${seconds}s"
+): String = if (seconds <= 0) context.getString(R.string.off) else "${seconds}s"
 
 @Composable
 fun AlarmOptionControls(

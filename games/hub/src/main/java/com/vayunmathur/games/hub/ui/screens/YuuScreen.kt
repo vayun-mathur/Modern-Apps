@@ -39,7 +39,6 @@ import com.vayunmathur.library.ui.IconAdd
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconMoreVert
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.adaptiveGridCells
 import com.vayunmathur.library.ui.isExpandedWidth
@@ -147,7 +146,7 @@ private fun YuuCard(
                         )
                     }
                     DropdownMenuItem(
-                        text = { Text(stringResource(UiR.string.delete)) },
+                        text = { Text(stringResource(R.string.delete)) },
                         onClick = { menuOpen = false; actions.onDelete(yuu) },
                     )
                 }

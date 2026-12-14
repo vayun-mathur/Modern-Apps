@@ -33,7 +33,6 @@ import com.vayunmathur.library.ui.RadioButton
 import com.vayunmathur.library.ui.SettingsSwitchRow
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.web.R
 import com.vayunmathur.web.data.ShieldSetting
 import com.vayunmathur.web.domain.EffectiveShields
@@ -190,7 +189,7 @@ private fun ShieldToggleRow(
 }
 
 private fun shieldLevelTitleRes(level: ShieldLevel): Int = when (level) {
-    ShieldLevel.OFF -> UiR.string.off
+    ShieldLevel.OFF -> R.string.off
     ShieldLevel.STANDARD -> R.string.shields_level_standard
     ShieldLevel.AGGRESSIVE -> R.string.shields_level_aggressive
 }

@@ -241,7 +241,7 @@ internal fun TvVideoOptionsDialog(
         body = tvVideoSubtitle(item),
         buttons = {
             TvButton(
-                text = stringResource(com.vayunmathur.library.ui.R.string.play),
+                text = stringResource(R.string.play),
                 onClick = {
                     onDismiss()
                     onOpen()
@@ -249,7 +249,7 @@ internal fun TvVideoOptionsDialog(
                 primary = true,
             )
             TvButton(
-                text = stringResource(com.vayunmathur.library.ui.R.string.close),
+                text = stringResource(R.string.close),
                 onClick = onDismiss,
             )
         },

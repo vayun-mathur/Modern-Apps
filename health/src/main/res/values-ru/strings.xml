@@ -148,4 +148,7 @@
     <string name="preparing_medication_catalog">Подготовка списка лекарств…</string>
     <string name="use_typed_name">Использовать %1$s”</string>
     <string name="channel_dose_reminder_name">Напоминания</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Отменить</string>
+    <string name="delete">Удалить</string>
 </resources>

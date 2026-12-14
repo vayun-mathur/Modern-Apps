@@ -33,4 +33,9 @@
     <string name="peer_publickey">المفتاح العام للنظير: %1$s</string>
     <string name="vpn_channel_name">نفق VPN</string>
     <string name="mtu_keepalive_s">MTU: %1$s Keepalive: %2$ss</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">إلغاء</string>
+    <string name="delete">حذف</string>
+    <string name="search">بحث</string>
+    <string name="settings">الإعدادات</string>
 </resources>

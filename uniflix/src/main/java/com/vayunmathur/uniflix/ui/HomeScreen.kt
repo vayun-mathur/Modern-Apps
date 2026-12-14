@@ -23,7 +23,6 @@ import com.vayunmathur.library.ui.Text
 import com.vayunmathur.uniflix.R
 import com.vayunmathur.uniflix.domain.MediaItem
 import com.vayunmathur.uniflix.platform.HomeUiState
-import com.vayunmathur.library.ui.R as UiR
 
 /** Home tab: trending/top-rated rows. Movies/Series/Lists/History are bottom-bar tabs. */
 @Composable
@@ -33,7 +32,7 @@ fun HomeScreen(
     onOpenSearch: () -> Unit,
     onOpenAddons: () -> Unit,
 ) {
-    val searchLabel = stringResource(UiR.string.search)
+    val searchLabel = stringResource(R.string.search)
     val addonsLabel = stringResource(R.string.stream_addons)
     AppScaffold(
         isRefreshing = state.loading,

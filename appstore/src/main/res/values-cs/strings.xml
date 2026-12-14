@@ -16,4 +16,7 @@
     <string name="filter_all">Vše</string>
     <string name="filter_with_count">%1$s (%2$d)</string>
     <string name="section_modern_apps">Z Modern Apps</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Zrušit</string>
+    <string name="close">Zavřít</string>
 </resources>

@@ -24,7 +24,6 @@ import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.SettingsRow
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.maps.R
 import com.vayunmathur.maps.Route
@@ -78,11 +77,11 @@ internal fun AddSavedPlaceToListDialogContent(
         onDismissRequest = onDismiss,
         confirmButton = {
             Button(onClick = createAndAdd, enabled = newName.isNotBlank()) {
-                Text(stringResource(UiR.string.create))
+                Text(stringResource(R.string.create))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         },
         title = { Text(stringResource(R.string.saved_action_add_to_list)) },
         text = {

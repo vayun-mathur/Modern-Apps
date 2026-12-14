@@ -32,7 +32,6 @@ import com.vayunmathur.library.ui.IconRemoveCircle
 import com.vayunmathur.library.ui.LabeledTextField
 import com.vayunmathur.library.ui.SelectableDropdownMenuItem
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.expandFromLine
 
 /**
@@ -54,7 +53,7 @@ fun EditContactGenderSection(
     val currentLabel = codes.indexOf(draft.genderCode)
         .takeIf { it >= 0 }?.let { options.getOrNull(it) }.orEmpty()
     var expanded by remember { mutableStateOf(false) }
-    val none = stringResource(UiR.string.none)
+    val none = stringResource(R.string.none)
 
     fun select(code: String) {
         onUpdate(

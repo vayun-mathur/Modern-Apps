@@ -2,4 +2,10 @@
 <resources>
     <string name="app_name">Notizen</string>
     <string name="title">Titel</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Abbrechen</string>
+    <string name="delete">Löschen</string>
+    <string name="done">Fertig</string>
+    <string name="no_app_found">Keine App kann  diesen Link öffnen</string>
+    <string name="rename">Umbenennen</string>
 </resources>

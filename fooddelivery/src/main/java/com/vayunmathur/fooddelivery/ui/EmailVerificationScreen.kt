@@ -35,7 +35,6 @@ import com.vayunmathur.library.ui.IconWarning
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
-import com.vayunmathur.library.ui.R as UiR
 
 internal enum class VerifyState { LOADING, SUCCESS, ERROR }
 
@@ -103,7 +102,7 @@ internal fun EmailVerificationContent(
                             textAlign = TextAlign.Center,
                         )
                         Spacer(Modifier.height(24.dp))
-                        Button(onClick = onDone) { Text(stringResource(UiR.string.done)) }
+                        Button(onClick = onDone) { Text(stringResource(R.string.done)) }
                     }
 
                     VerifyState.ERROR -> {
@@ -125,8 +124,8 @@ internal fun EmailVerificationContent(
                             textAlign = TextAlign.Center,
                         )
                         Spacer(Modifier.height(24.dp))
-                        Button(onClick = onRetry) { Text(stringResource(UiR.string.retry)) }
-                        TextButton(onClick = onDone) { Text(stringResource(UiR.string.close)) }
+                        Button(onClick = onRetry) { Text(stringResource(R.string.retry)) }
+                        TextButton(onClick = onDone) { Text(stringResource(R.string.close)) }
                     }
                 }
             }

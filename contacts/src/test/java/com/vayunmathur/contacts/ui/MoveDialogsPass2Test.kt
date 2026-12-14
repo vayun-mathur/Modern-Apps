@@ -96,7 +96,7 @@ class MoveDialogsPass2Test {
         // confirm button is labelled Move; it stays disabled until selection,
         // and our controlled state kept selectedAccount null in composition,
         // so just verify the dismiss path here
-        rule.onNodeWithText(ctx.getString(com.vayunmathur.library.ui.R.string.cancel), substring = true).performClick()
+        rule.onNodeWithText(ctx.getString(R.string.cancel), substring = true).performClick()
         assertEquals(1, dismissed)
         assertEquals(0, confirmed)
     }

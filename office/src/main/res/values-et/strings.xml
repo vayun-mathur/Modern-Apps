@@ -274,4 +274,27 @@
     <string name="document_theme_summary">Saad hallata, kuidas dokumenti kuvatakse. Ei muuda faili sisu.</string>
     <string name="document_theme_unchanged">Muutmata kujul</string>
     <string name="document_theme_follow_system">Järgi süsteemi kujundust</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">Lisa</string>
+    <string name="all">Kõik</string>
+    <string name="apply">Rakenda</string>
+    <string name="cancel">Katkesta</string>
+    <string name="copy">Kopeeri</string>
+    <string name="date">Kuupäev</string>
+    <string name="delete">Kustuta</string>
+    <string name="done">Valmis</string>
+    <string name="name">Nimi</string>
+    <string name="off">Pole kasutusel</string>
+    <string name="ok">Sobib</string>
+    <string name="play">Mängi/esita</string>
+    <string name="remove">Eemalda</string>
+    <string name="rename">Muuda nime</string>
+    <string name="reset">Lähtesta suum</string>
+    <string name="save">Salvesta</string>
+    <string name="saved">Salvestatud</string>
+    <string name="settings">Seadistused</string>
+    <string name="share">Jaga</string>
+    <string name="stop">Lõpeta</string>
+    <string name="time">Kellaaeg</string>
+    <string name="unknown">Pole teada</string>
 </resources>

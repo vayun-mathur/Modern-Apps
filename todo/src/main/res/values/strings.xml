@@ -503,4 +503,7 @@
     <string name="list_color_purple">Purple</string>
     <!-- Accessibility name for list color swatch: brown. -->
     <string name="list_color_brown">Brown</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Cancel</string>
+    <string name="search">Search</string>
 </resources>

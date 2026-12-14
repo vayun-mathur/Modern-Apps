@@ -105,4 +105,14 @@
     <string name="no_contacts_yet_message">Tocca il pulsante Aggiungi per creare il tuo primo contatto.</string>
     <string name="no_groups_yet">Nessun gruppo presente</string>
     <string name="no_groups_yet_message">Tocca il pulsante Aggiungi per raggruppare i contatti.</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">Aggiungi</string>
+    <string name="cancel">Annulla</string>
+    <string name="delete">Elimina</string>
+    <string name="done">Fatto</string>
+    <string name="ok">OK</string>
+    <string name="remove">Rimuovi</string>
+    <string name="rename">Rinomina</string>
+    <string name="save">Salva</string>
+    <string name="settings">Impostazioni</string>
 </resources>

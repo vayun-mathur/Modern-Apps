@@ -41,7 +41,6 @@ import com.vayunmathur.news.domain.NewsCategory
 import com.vayunmathur.news.domain.Story
 import com.vayunmathur.news.platform.NewsViewModel
 import androidx.compose.foundation.lazy.grid.items as gridItems
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * Merged story feed with category chips and pull-to-refresh. Every
@@ -128,7 +127,7 @@ internal fun FeedContent(
             ScaffoldSearch(
                 query = searchQuery,
                 onQueryChange = onSearchQueryChange,
-                placeholder = stringResource(UiR.string.search),
+                placeholder = stringResource(R.string.search),
             ),
         isRefreshing = isRefreshing,
         onRefresh = onRefresh,

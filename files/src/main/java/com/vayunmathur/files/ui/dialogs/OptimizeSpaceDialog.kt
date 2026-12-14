@@ -9,7 +9,6 @@ import com.vayunmathur.files.R
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * "Optimize space" confirmation for `Route.OptimizeSpaceDialog`, stateless:
@@ -47,7 +46,7 @@ fun OptimizeSpaceDialog(
             TextButton(onClick = onConfirm) { Text(stringResource(R.string.optimize)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         },
     )
 }

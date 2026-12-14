@@ -53,4 +53,7 @@
     <string name="create_passkey">Lisa pääsuvõti</string>
     <string name="sign_in_with_passkey">Logi sisse pääsuvõtmega</string>
     <string name="use_passkey">Kasuta pääsuvõtit</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="retry">Proovi uuesti</string>
+    <string name="settings">Seadistused</string>
 </resources>

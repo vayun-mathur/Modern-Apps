@@ -18,4 +18,9 @@
     <string name="resolution">Auflösung: %1$d x %2$d</string>
     <string name="detecting">Erkenne…</string>
     <string name="grant_image_video_permissions">Erlaube Bild/Video Berechtigung</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Abbrechen</string>
+    <string name="close">Schließen</string>
+    <string name="done">Fertig</string>
+    <string name="share">Teilen</string>
 </resources>

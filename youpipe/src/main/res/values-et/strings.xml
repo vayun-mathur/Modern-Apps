@@ -170,4 +170,22 @@
     <string name="tv_action_go_to_channel">Vaata kanalit</string>
     <string name="tv_action_details">Üksikasjad</string>
     <string name="tv_search_hint">Otsi videoid või kanaleid, aga võid ka asetada YouTube\'i lingi</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Katkesta</string>
+    <string name="clear">Tühjenda</string>
+    <string name="close">Sulge</string>
+    <string name="create">Loo</string>
+    <string name="delete">Kustuta</string>
+    <string name="home">Avaleht</string>
+    <string name="no_app_found">Ükski rakendus ei oska seda faili avada</string>
+    <string name="off">Pole kasutusel</string>
+    <string name="ok">Sobib</string>
+    <string name="play">Mängi/esita</string>
+    <string name="remove">Eemalda</string>
+    <string name="reset">Lähtesta suum</string>
+    <string name="retry">Proovi uuesti</string>
+    <string name="saved">Salvestatud</string>
+    <string name="search">Otsi</string>
+    <string name="settings">Seadistused</string>
+    <string name="share">Jaga</string>
 </resources>

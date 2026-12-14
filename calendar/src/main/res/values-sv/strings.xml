@@ -172,4 +172,19 @@
     <string name="reminder_unit_hours">Timmar</string>
     <string name="layout_month_agenda">Månad + Agenda</string>
     <string name="layout_short_month_agenda">MA</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">Lägg till</string>
+    <string name="cancel">Avbryt</string>
+    <string name="close">Stäng</string>
+    <string name="create">Skapa</string>
+    <string name="delete">Ta bort</string>
+    <string name="no_app_found">Ingen app kan öppna den här länken</string>
+    <string name="ok">OK</string>
+    <string name="permission_exact_alarms_rationale">Exakta larm behövs för påminnelser som måste utlösas vid en exakt tidpunkt. Öppna inställningarna för att tillåta dem.</string>
+    <string name="remove">Ta bort</string>
+    <string name="rename">Byt namn</string>
+    <string name="save">Spara</string>
+    <string name="search">Sök</string>
+    <string name="settings">Inställningar</string>
+    <string name="today">I dag</string>
 </resources>

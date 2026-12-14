@@ -12,7 +12,6 @@ import com.vayunmathur.library.ui.rememberDatePickerState
 import com.vayunmathur.todo.R
 import com.vayunmathur.todo.domain.DueDates
 import kotlinx.datetime.TimeZone
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * Date picker speaking local-midnight epoch ms. The Material picker works in UTC midnight;
@@ -31,7 +30,7 @@ fun TodoDatePickerDialog(initial: Long?, onConfirm: (Long) -> Unit, onDismiss: (
                 enabled = state.selectedDateMillis != null,
             ) { Text(stringResource(R.string.ok)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     ) {
         DatePicker(state)
     }

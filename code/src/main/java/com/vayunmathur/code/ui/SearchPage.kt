@@ -10,6 +10,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import com.vayunmathur.code.R
 import com.vayunmathur.code.Route
 import com.vayunmathur.code.platform.EditorViewModel
 import com.vayunmathur.library.ui.AppScaffold
@@ -17,7 +18,6 @@ import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.ScaffoldSearch
 import com.vayunmathur.library.util.NavBackStack
 import kotlinx.coroutines.delay
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * Project-wide search: a query field with case/regex toggles over a list of matching lines,
@@ -41,7 +41,7 @@ fun SearchPage(
     }
 
     AppScaffold(
-        title = stringResource(UiR.string.search),
+        title = stringResource(R.string.search),
         backStack = backStack,
         isRefreshing = state.isSearching,
         refreshEnabled = false,
@@ -52,7 +52,7 @@ fun SearchPage(
                     query = it
                     if (it.isBlank()) viewModel.actions.searchProject("", caseSensitive, useRegex)
                 },
-                placeholder = stringResource(UiR.string.search),
+                placeholder = stringResource(R.string.search),
             ),
     ) { padding ->
         DesktopMaxWidthContainer(modifier = Modifier.padding(padding)) {

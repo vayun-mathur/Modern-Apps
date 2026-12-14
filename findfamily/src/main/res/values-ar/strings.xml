@@ -191,4 +191,15 @@
         <item quantity="many"><xliff:g id="minutes" example="1">%1$d</xliff:g> دقيقة</item>
         <item quantity="other"><xliff:g id="minutes" example="1">%1$d</xliff:g> دقيقة</item>
     </plurals>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="backup_export_failed_format">فشل تصدير النسخة الاحتياطية: <xliff:g id="error" example="permission denied">%1$s</xliff:g></string>
+    <string name="backup_export_success">تم تصدير النسخة الاحتياطية بنجاح</string>
+    <string name="backup_import_failed_format">فشل استيراد النسخة الاحتياطية: <xliff:g id="error" example="invalid file">%1$s</xliff:g></string>
+    <string name="backup_import_success">تم استيراد النسخة الاحتياطية بنجاح. جارٍ إعادة تشغيل التطبيق…</string>
+    <string name="cancel">إلغاء</string>
+    <string name="done">تم</string>
+    <string name="name">الاسم</string>
+    <string name="ok">حسنّا</string>
+    <string name="today">اليوم</string>
+    <string name="unknown">غير معروف</string>
 </resources>

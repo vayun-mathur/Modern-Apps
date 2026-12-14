@@ -21,7 +21,6 @@ import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.uniflix.R
 
 /** Add-by-URL dialog: accepts a bare addon base or a full `.../manifest.json` URL. */
@@ -64,11 +63,11 @@ fun AddAddonDialog(
         },
         confirmButton = {
             TextButton(onClick = { onConfirm(url.trim()) }, enabled = !adding && url.isNotBlank()) {
-                Text(stringResource(UiR.string.add))
+                Text(stringResource(R.string.add))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !adding) { Text(stringResource(UiR.string.cancel)) }
+            TextButton(onClick = onDismiss, enabled = !adding) { Text(stringResource(R.string.cancel)) }
         },
     )
 }

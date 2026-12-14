@@ -28,4 +28,8 @@
     <string name="approve">批准</string>
     <string name="deny">拒绝</string>
     <string name="request_wants_to_join">%1$s 想要加入“%2$s”</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">取消</string>
+    <string name="close">关闭</string>
+    <string name="delete">删除</string>
 </resources>

@@ -36,7 +36,6 @@ import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.rememberMessenger
-import com.vayunmathur.library.ui.R as UiR
 
 private const val TAG = "EidDialog"
 
@@ -78,10 +77,10 @@ fun EidDialog(eid: String, onDismiss: () -> Unit) {
                     messenger.show(copiedMessage)
                     onDismiss()
                 },
-            ) { Text(stringResource(UiR.string.copy)) }
+            ) { Text(stringResource(R.string.copy)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.done)) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.done)) }
         },
     )
 }

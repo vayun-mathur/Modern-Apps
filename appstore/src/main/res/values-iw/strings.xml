@@ -2,4 +2,7 @@
 <resources>
     <string name="uninstall">הסרת התקנה</string>
     <string name="nav_home">בית</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">ביטול</string>
+    <string name="close">סגירה</string>
 </resources>

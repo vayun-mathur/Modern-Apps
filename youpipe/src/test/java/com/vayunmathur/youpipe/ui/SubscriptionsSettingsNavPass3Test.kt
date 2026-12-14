@@ -97,7 +97,7 @@ class SubscriptionsSettingsNavPass3Test {
     @Test
     fun loadingScreen_rendersSearchChromeWithoutEmptyState_andVmHasLoadedFlipsTrue() {
         rule.setContent { YouPipeLoadingScreen() }
-        rule.onNodeWithText(app.getString(com.vayunmathur.library.ui.R.string.search)).assertExists()
+        rule.onNodeWithText(app.getString(R.string.search)).assertExists()
         assertEquals(
             0,
             rule.onAllNodes(hasText(app.getString(R.string.empty_recommendations))).fetchSemanticsNodes().size,

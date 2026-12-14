@@ -48,4 +48,6 @@
     <string name="puzzle_next">下一题</string>
     <string name="puzzle_show_solution">显示解法</string>
     <string name="puzzle_loading">正在加载谜题…</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">取消</string>
 </resources>

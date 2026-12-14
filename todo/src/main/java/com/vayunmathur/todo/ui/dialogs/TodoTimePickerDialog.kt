@@ -11,7 +11,6 @@ import com.vayunmathur.library.ui.rememberIs24Hour
 import com.vayunmathur.library.ui.rememberTimePickerState
 import com.vayunmathur.todo.R
 import kotlinx.datetime.LocalTime
-import com.vayunmathur.library.ui.R as UiR
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -24,7 +23,7 @@ fun TodoTimePickerDialog(initial: LocalTime?, onConfirm: (LocalTime) -> Unit, on
         confirmButton = {
             TextButton(onClick = { onConfirm(LocalTime(state.hour, state.minute)) }) { Text(stringResource(R.string.ok)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
 

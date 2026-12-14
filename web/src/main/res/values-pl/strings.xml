@@ -2,4 +2,17 @@
 <resources>
     <string name="history">Historia</string>
     <string name="search_with_engine_or_enter_address">Szukaj w %1$s lub wpisz adres</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">Dodaj</string>
+    <string name="all">Wszystko</string>
+    <string name="cancel">Anuluj</string>
+    <string name="clear">Bezchmurnie</string>
+    <string name="create">Utwórz</string>
+    <string name="delete">Usuń</string>
+    <string name="off">Wyłączone</string>
+    <string name="permission_name_camera">Aparat</string>
+    <string name="permission_name_location">Lokalizacja</string>
+    <string name="permission_name_microphone">Mikrofon</string>
+    <string name="permission_name_notifications">Powiadomienia</string>
+    <string name="settings">Ustawienia</string>
 </resources>

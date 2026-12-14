@@ -38,7 +38,6 @@ import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.web.R
 import com.vayunmathur.web.Route
@@ -160,7 +159,7 @@ internal fun BrowserMenu(
         DropdownMenuItem(text = { Text(stringResource(R.string.downloads)) }, onClick = { onDismiss(); backStack.add(Route.Downloads) })
         DropdownMenuItem(text = { Text(stringResource(R.string.installed_apps)) }, onClick = { onDismiss(); backStack.add(Route.InstalledSites) })
         DropdownMenuItem(text = { Text(stringResource(R.string.site_data)) }, onClick = { onDismiss(); backStack.add(Route.SiteData) })
-        DropdownMenuItem(text = { Text(stringResource(UiR.string.settings)) }, onClick = { onDismiss(); backStack.add(Route.Settings) })
+        DropdownMenuItem(text = { Text(stringResource(R.string.settings)) }, onClick = { onDismiss(); backStack.add(Route.Settings) })
     }
 }
 
@@ -239,10 +238,10 @@ internal fun InstallAppDialog(
             TextButton(
                 onClick = submitInstall,
                 enabled = draftTitle.isNotBlank()
-            ) { Text(stringResource(UiR.string.add)) }
+            ) { Text(stringResource(R.string.add)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         }
     )
 }

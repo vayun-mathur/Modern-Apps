@@ -73,7 +73,6 @@ import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.Icon
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.isCompactHeight
@@ -387,7 +386,7 @@ private fun LearnStatusArea(
                     Spacer(Modifier.height(8.dp))
                     Button(onClick = { viewModel.nextLevel() }) {
                         Text(
-                            stringResource(UiR.string.next),
+                            stringResource(R.string.next),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -405,7 +404,7 @@ private fun LearnStatusArea(
                 Spacer(Modifier.height(8.dp))
                 Button(onClick = { viewModel.retryLevel() }) {
                     Text(
-                        stringResource(UiR.string.retry),
+                        stringResource(R.string.retry),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )

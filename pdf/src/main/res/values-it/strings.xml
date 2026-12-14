@@ -33,4 +33,8 @@
     <string name="aa">Aa</string>
     <string name="sign">Firma</string>
     <string name="pdf_page_failed">Questa pagina non può essere visualizzata</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">Aggiungi</string>
+    <string name="cancel">Annulla</string>
+    <string name="done">Fatto</string>
 </resources>

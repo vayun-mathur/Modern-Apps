@@ -21,7 +21,6 @@ import com.vayunmathur.library.tv.TvButton
 import com.vayunmathur.library.tv.TvInitialFocus
 import com.vayunmathur.library.tv.TvScreenHeader
 import com.vayunmathur.library.tv.TvTextField
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
@@ -76,7 +75,7 @@ fun TvCreatePlaylistPage(
                     primary = true,
                 )
                 TvButton(
-                    text = stringResource(UiR.string.cancel),
+                    text = stringResource(R.string.cancel),
                     onClick = { backStack.pop() },
                 )
             }

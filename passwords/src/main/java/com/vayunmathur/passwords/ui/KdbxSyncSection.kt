@@ -14,7 +14,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.SettingsDivider
 import com.vayunmathur.library.ui.SettingsMenuRow
 import com.vayunmathur.library.ui.SettingsRow
@@ -119,7 +118,7 @@ fun KdbxSyncSection(
         SettingsRow(
             title = stringResource(R.string.sync_vault_password),
             supportingText = stringResource(
-                if (passwordSaved) UiR.string.saved else R.string.sync_vault_password_unset,
+                if (passwordSaved) R.string.saved else R.string.sync_vault_password_unset,
             ),
             onClick = onOpenVaultPassword,
         )

@@ -46,7 +46,6 @@ import com.vayunmathur.library.ui.adaptiveGridCells
 import com.vayunmathur.library.ui.currentWindowWidthClass
 import com.vayunmathur.library.ui.paneContentMargin
 import com.vayunmathur.library.util.NavBackStack
-import com.vayunmathur.library.ui.R as UiR
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -71,7 +70,7 @@ fun DailyLevelScreen(
         }
     LaunchedEffect(Unit) { viewModel.refreshDaily() }
     AppScaffold(
-        title = stringResource(UiR.string.daily_challenge),
+        title = stringResource(R.string.daily_challenge),
         backStack = backStack,
         isRefreshing = dailyPack?.levels == null,
         refreshEnabled = false,

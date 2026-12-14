@@ -43,4 +43,8 @@
     <string name="vibrate">Vibrazione</string>
     <string name="gradually_increase_volume">Aumenta gradualmente il volume</string>
     <string name="alarm_label_hint">Nome sveglia (opzionale)</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Annulla</string>
+    <string name="done">Fatto</string>
+    <string name="save">Salva</string>
 </resources>

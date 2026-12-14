@@ -1,6 +1,5 @@
 package com.vayunmathur.contacts.ui.dialogs
 
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.DateNameStyle
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -135,12 +134,12 @@ fun EventDatePickerDialog(id: String, initialDate: LocalDate?, onDismiss: () -> 
                 }
                 onDismiss()
             }) {
-                Text(stringResource(UiR.string.ok))
+                Text(stringResource(R.string.ok))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(UiR.string.cancel))
+                Text(stringResource(R.string.cancel))
             }
         },
         text = {

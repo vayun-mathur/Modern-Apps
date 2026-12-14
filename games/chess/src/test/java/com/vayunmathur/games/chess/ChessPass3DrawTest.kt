@@ -18,7 +18,6 @@ import com.vayunmathur.games.chess.data.Position
 import com.vayunmathur.games.chess.util.LearnStatus
 import com.vayunmathur.games.chess.util.LearnUiState
 import com.vayunmathur.games.chess.util.LearnViewModel
-import com.vayunmathur.library.ui.R as UiR
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.resetMain
@@ -149,8 +148,8 @@ class ChessPass3DrawTest {
             LearnStageScreen(viewModel = vm, onBack = {}, onOpenStage = { _, _ -> })
         }
         rule.onNodeWithText(str(R.string.learn_lets_go)).performClick()
-        rule.onNodeWithText(str(UiR.string.retry)).assertExists()
-        rule.onNodeWithText(str(UiR.string.retry)).performScrollTo().performClick()
+        rule.onNodeWithText(str(R.string.retry)).assertExists()
+        rule.onNodeWithText(str(R.string.retry)).performScrollTo().performClick()
         rule.waitForIdle()
         assertEquals(LearnStatus.Playing, vm.uiState.value.status)
     }

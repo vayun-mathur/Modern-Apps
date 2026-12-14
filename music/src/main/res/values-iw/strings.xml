@@ -10,4 +10,9 @@
     <string name="label_songs">שירים</string>
     <string name="label_albums">אלבומים</string>
     <string name="content_desc_album_art">עטיפת אלבום</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">ביטול</string>
+    <string name="delete">מחיקה</string>
+    <string name="ok">אישור</string>
+    <string name="rename">שינוי שם</string>
 </resources>

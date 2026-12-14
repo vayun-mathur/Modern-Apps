@@ -3,7 +3,6 @@ package com.vayunmathur.youpipe.ui.dialogs
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.library.ui.ConfirmDialog
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.Route
@@ -31,8 +30,8 @@ internal fun ClearHistoryDialogContent(onConfirm: () -> Unit, onDismiss: () -> U
     ConfirmDialog(
         title = stringResource(R.string.clear_history),
         message = stringResource(R.string.are_you_sure_you_want_to_clear_all_watch),
-        confirmLabel = stringResource(UiR.string.clear),
-        dismissLabel = stringResource(UiR.string.cancel),
+        confirmLabel = stringResource(R.string.clear),
+        dismissLabel = stringResource(R.string.cancel),
         onConfirm = onConfirm,
         onDismiss = onDismiss,
         destructive = true,

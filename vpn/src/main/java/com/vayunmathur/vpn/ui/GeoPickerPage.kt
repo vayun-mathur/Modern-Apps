@@ -46,7 +46,6 @@ import com.vayunmathur.vpn.domain.flattenServers
 import com.vayunmathur.vpn.platform.VpnViewModel
 import com.vayunmathur.vpn.ui.components.GeoServerRow
 import com.vayunmathur.vpn.ui.components.rememberServerActivation
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * Geo picker root (`Route.GeoPicker`): countries from imported `.mavpn`
@@ -97,7 +96,7 @@ internal fun GeoPickerContent(
             ScaffoldSearch(
                 query = query,
                 onQueryChange = { query = it },
-                placeholder = stringResource(UiR.string.search),
+                placeholder = stringResource(R.string.search),
             ),
     ) { pad ->
         DesktopMaxWidthContainer(modifier = Modifier.padding(pad)) {

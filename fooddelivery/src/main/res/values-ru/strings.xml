@@ -4,4 +4,7 @@
     <string name="last_name">Фамилия</string>
     <string name="addresses">Адреса</string>
     <string name="delete_account">Удалить учетку</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Отменить</string>
+    <string name="close">Закрыть</string>
 </resources>

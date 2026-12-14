@@ -36,7 +36,6 @@ import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconCopy
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedTextField
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Switch
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.rememberMessenger
@@ -60,7 +59,7 @@ fun SettingsScreen(
     val copyPublicKeyDesc = stringResource(R.string.a11y_copy_public_key)
     ConsumeMessage(state.message, messenger, onDismissMessages)
     var newLabel by rememberSaveable { mutableStateOf("") }
-    AppScaffold(title = stringResource(UiR.string.settings)) { padding ->
+    AppScaffold(title = stringResource(R.string.settings)) { padding ->
         DesktopMaxWidthContainer(Modifier.padding(padding)) {
             Column(
                 modifier = Modifier

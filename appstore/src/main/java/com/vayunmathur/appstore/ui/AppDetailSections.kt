@@ -24,7 +24,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.appstore.data.AppSource
 import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.appstore.data.installer.InstallStage
@@ -93,7 +92,7 @@ internal fun AppInstallActions(
                         Text(stringResource(R.string.action_update), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     FilledTonalButton(onClick = { actions.openApp(app.packageName) }) {
-                        Text(stringResource(UiR.string.open), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(stringResource(R.string.open), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
 
@@ -102,7 +101,7 @@ internal fun AppInstallActions(
                         onClick = { actions.openApp(app.packageName) },
                         modifier = Modifier.weight(1f),
                     ) {
-                        Text(stringResource(UiR.string.open), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(stringResource(R.string.open), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     // Archiving (API 35+) frees the APK's space but keeps
                     // the app's data; it restores from this same page.

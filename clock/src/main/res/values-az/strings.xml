@@ -46,4 +46,6 @@
     <string name="vibrate">Titrə</string>
     <string name="snooze_length">Təxirəsalma müddəti</string>
     <string name="gradually_increase_volume">Səsi tədricən artırın</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="search">Axtarış</string>
 </resources>

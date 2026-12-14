@@ -9,7 +9,6 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Text
@@ -104,7 +103,7 @@ fun CropPhotoScreen(
                     scaled.copy(scaled.config ?: Bitmap.Config.ARGB_8888, false)
                 } else scaled
                 onCropComplete(result)
-            }) { Text(stringResource(UiR.string.done)) }
+            }) { Text(stringResource(R.string.done)) }
         },
     ) { padding ->
         val currentBitmap = bitmap ?: return@AppScaffold

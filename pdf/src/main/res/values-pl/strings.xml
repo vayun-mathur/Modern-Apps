@@ -41,4 +41,10 @@
     <string name="outline">Spis treści</string>
     <string name="sign">Podpisz</string>
     <string name="pdf_page_failed">Nie można wyświetlić tej strony</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">Dodaj</string>
+    <string name="cancel">Anuluj</string>
+    <string name="done">Zrobione</string>
+    <string name="none">Brak</string>
+    <string name="search">Szukaj</string>
 </resources>

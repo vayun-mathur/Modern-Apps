@@ -41,4 +41,10 @@
     <string name="callout">Noolega jutumull</string>
     <string name="safe_pdf_not_a_pdf">See pole PDF-fail</string>
     <string name="pdf_page_failed">Selle lehe kuvamine ei õnnestunud</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">Lisa</string>
+    <string name="cancel">Katkesta</string>
+    <string name="done">Valmis</string>
+    <string name="none">Puudub</string>
+    <string name="search">Otsi</string>
 </resources>

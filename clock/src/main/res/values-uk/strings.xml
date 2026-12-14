@@ -2,4 +2,6 @@
 <resources>
     <string name="app_name">Годинник</string>
     <string name="button_stop">ЗУПИНИТИ</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Скасувати</string>
 </resources>

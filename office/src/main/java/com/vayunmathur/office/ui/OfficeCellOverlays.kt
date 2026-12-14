@@ -19,7 +19,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AlertDialog
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.TextField
@@ -106,10 +105,10 @@ private fun CellCommentOverlay(
             TextButton(onClick = {
                 viewModel.setCellComment(s, r, c, "", text)
                 state.showCellComment = false
-            }) { Text(stringResource(UiR.string.save)) }
+            }) { Text(stringResource(R.string.save)) }
         },
         dismissButton = {
-            TextButton(onClick = { state.showCellComment = false }) { Text(stringResource(UiR.string.cancel)) }
+            TextButton(onClick = { state.showCellComment = false }) { Text(stringResource(R.string.cancel)) }
         },
     )
 }
@@ -153,10 +152,10 @@ private fun CellResizeOverlay(
                 w.trim().toFloatOrNull()?.let { viewModel.setColumnWidth(s, c, it) }
                 h.trim().toFloatOrNull()?.let { viewModel.setRowHeight(s, r, it) }
                 state.showCellResize = false
-            }) { Text(stringResource(UiR.string.apply)) }
+            }) { Text(stringResource(R.string.apply)) }
         },
         dismissButton = {
-            TextButton(onClick = { state.showCellResize = false }) { Text(stringResource(UiR.string.cancel)) }
+            TextButton(onClick = { state.showCellResize = false }) { Text(stringResource(R.string.cancel)) }
         },
     )
 }

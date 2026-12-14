@@ -17,4 +17,6 @@
     <string name="use_current_location">Utilizza posizione attuale</string>
     <string name="off">Disattivo</string>
     <string name="settings">Impostazioni</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="close">Chiudi</string>
 </resources>

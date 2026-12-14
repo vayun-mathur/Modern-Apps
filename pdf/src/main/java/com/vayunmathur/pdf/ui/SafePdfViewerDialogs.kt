@@ -27,7 +27,6 @@ import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.TextField
 import com.vayunmathur.pdf.R
-import com.vayunmathur.library.ui.R as UiR
 
 /** Password gate for encrypted PDFs. */
 @Composable
@@ -75,7 +74,7 @@ internal fun SafePdfPasswordPrompt(
                 Text(stringResource(R.string.open))
             }
         },
-        dismissButton = { TextButton({ onBack() }) { Text(stringResource(UiR.string.cancel)) } },
+        dismissButton = { TextButton({ onBack() }) { Text(stringResource(R.string.cancel)) } },
     )
 }
 
@@ -107,9 +106,9 @@ internal fun SafePdfPendingDialogs(
                 TextButton(
                     onClick = { state.createNote(document, page, pt, trimmed) },
                     enabled = trimmed.isNotEmpty(),
-                ) { Text(stringResource(UiR.string.add)) }
+                ) { Text(stringResource(R.string.add)) }
             },
-            dismissButton = { TextButton({ state.pendingNote = null }) { Text(stringResource(UiR.string.cancel)) } },
+            dismissButton = { TextButton({ state.pendingNote = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 
@@ -139,9 +138,9 @@ internal fun SafePdfPendingDialogs(
                 TextButton(
                     onClick = submitCallout,
                     enabled = trimmed.isNotEmpty(),
-                ) { Text(stringResource(UiR.string.add)) }
+                ) { Text(stringResource(R.string.add)) }
             },
-            dismissButton = { TextButton({ state.pendingCallout = null }) { Text(stringResource(UiR.string.cancel)) } },
+            dismissButton = { TextButton({ state.pendingCallout = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 
@@ -195,7 +194,7 @@ internal fun SafePdfPendingDialogs(
                     enabled = canSave,
                 ) { Text(stringResource(R.string.save_encrypted)) }
             },
-            dismissButton = { TextButton({ state.showEncrypt = false }) { Text(stringResource(UiR.string.cancel)) } },
+            dismissButton = { TextButton({ state.showEncrypt = false }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 }

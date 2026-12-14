@@ -117,4 +117,17 @@
     <string name="show_minimap">Minikarta</string>
     <string name="show_minimap_desc">Visa en kodöversikt bredvid den experimentella redigeraren</string>
     <string name="problems">Problem</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="all">Alla</string>
+    <string name="apply">Tillämpa</string>
+    <string name="cancel">Avbryt</string>
+    <string name="close">Stäng</string>
+    <string name="create">Skapa</string>
+    <string name="delete">Ta bort</string>
+    <string name="name">Namn</string>
+    <string name="rename">Byt namn</string>
+    <string name="save">Spara</string>
+    <string name="search">Sök</string>
+    <string name="settings">Inställningar</string>
+    <string name="undo">Ångra</string>
 </resources>

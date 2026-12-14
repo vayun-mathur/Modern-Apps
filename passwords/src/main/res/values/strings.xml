@@ -191,4 +191,13 @@
     <string name="remove_website_action">Remove <xliff:g id="website" example="example.com">%1$s</xliff:g></string>
     <!-- Error snackbar when no system file picker activity can handle document selection -->
     <string name="file_picker_unavailable">No file picker available</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Cancel</string>
+    <string name="email">Email</string>
+    <string name="name">Name</string>
+    <string name="note">Note</string>
+    <string name="save">Save</string>
+    <string name="saved">Saved</string>
+    <string name="search">Search</string>
+    <string name="settings">Settings</string>
 </resources>

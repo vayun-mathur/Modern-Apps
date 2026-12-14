@@ -132,4 +132,6 @@
     <string name="search_result_star_mag">Star mag <xliff:g id="magnitude" example="2.1">%1$s</xliff:g></string>
     <!-- Search result type: constellation. %1$s = constellation name or abbreviation -->
     <string name="search_result_constellation">Constellation <xliff:g id="constellation" example="Orion">%1$s</xliff:g></string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="close">Close</string>
 </resources>

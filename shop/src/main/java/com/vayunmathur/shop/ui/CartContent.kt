@@ -41,7 +41,6 @@ import com.vayunmathur.shop.R
 import com.vayunmathur.shop.data.CartLine
 import com.vayunmathur.shop.data.Money
 import com.vayunmathur.shop.domain.MoneyFormat
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * The cart page without ViewModel or scaffold, so previews render it with fixture
@@ -261,7 +260,7 @@ private fun CartRow(
                 onClick = onRemove,
                 modifier = Modifier.semantics { contentDescription = removeDescription },
             ) {
-                Text(stringResource(UiR.string.remove))
+                Text(stringResource(R.string.remove))
             }
         }
     }

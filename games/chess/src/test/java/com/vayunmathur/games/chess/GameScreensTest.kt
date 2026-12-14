@@ -148,7 +148,7 @@ class GameScreensTest {
         // The four choices are outlined buttons that name their piece.
         rule.onAllNodes(hasClickAction() and androidx.compose.ui.test.hasContentDescription(str(R.string.piece_black_knight)))
             .assertCountEquals(1)
-        rule.onNodeWithText(ctx.getString(com.vayunmathur.library.ui.R.string.cancel)).performClick()
+        rule.onNodeWithText(ctx.getString(R.string.cancel)).performClick()
         assertEquals(1, cancelled)
         assertTrue(promotes.isEmpty())
     }

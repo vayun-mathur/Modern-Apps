@@ -1,3 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">إلغاء</string>
+    <string name="next_level">المستوى التالي</string>
+    <string name="restart">إعادة البدء</string>
+    <string name="settings">الإعدادات</string>
+    <string name="title_game_center">مركز الألعاب</string>
 </resources>

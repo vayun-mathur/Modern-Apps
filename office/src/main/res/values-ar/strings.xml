@@ -274,4 +274,27 @@
     <string name="promote_list_item">ترفيع مستوى عنصر القائمة</string>
     <string name="ellipse">بيضاوي</string>
     <string name="tracked_changes">التغييرات المتعقبة (<xliff:g id="count" example="3">%1$s</xliff:g>)</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">إضافة</string>
+    <string name="all">الكل</string>
+    <string name="apply">تطبيق</string>
+    <string name="cancel">إلغاء</string>
+    <string name="copy">نسخ</string>
+    <string name="date">التاريخ</string>
+    <string name="delete">حذف</string>
+    <string name="done">تم</string>
+    <string name="name">الاسم</string>
+    <string name="off">غير مفعّل</string>
+    <string name="ok">حسنّا</string>
+    <string name="play">تشغيل</string>
+    <string name="remove">إزالة</string>
+    <string name="rename">إعادة تسمية</string>
+    <string name="reset">إعادة الضبط</string>
+    <string name="save">حفظ</string>
+    <string name="saved">المحفوظة</string>
+    <string name="settings">الإعدادات</string>
+    <string name="share">مشاركة</string>
+    <string name="stop">إيقاف</string>
+    <string name="time">الوقت</string>
+    <string name="unknown">غير معروف</string>
 </resources>

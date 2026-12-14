@@ -107,4 +107,22 @@
     <string name="label_source_related">متعلق بسجلك</string>
     <string name="label_source_trending">رائج</string>
     <string name="label_source_subscription">اشتراكاتك</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">إلغاء</string>
+    <string name="clear">مسح</string>
+    <string name="close">إغلاق</string>
+    <string name="create">إنشاء</string>
+    <string name="delete">حذف</string>
+    <string name="home">الرئيسية</string>
+    <string name="no_app_found">لا تطبيق يمكنه فتح هذا الرابط</string>
+    <string name="off">غير مفعّل</string>
+    <string name="ok">حسنّا</string>
+    <string name="play">تشغيل</string>
+    <string name="remove">إزالة</string>
+    <string name="reset">إعادة الضبط</string>
+    <string name="retry">إعادة المحاولة</string>
+    <string name="saved">المحفوظة</string>
+    <string name="search">بحث</string>
+    <string name="settings">الإعدادات</string>
+    <string name="share">مشاركة</string>
 </resources>

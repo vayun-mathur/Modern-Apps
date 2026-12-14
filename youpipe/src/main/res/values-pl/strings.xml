@@ -64,4 +64,22 @@
     <string name="empty_recommendations">Obejrzyj kilka filmów, aby otrzymać spersonalizowane rekomendacje</string>
     <string name="label_dearrow">Włącz DeArrow</string>
     <string name="label_dearrow_description">Zastąp clickbait\'owe tytuły i miniaturki alternatywnymi dostarczonymi przez społeczność</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Anuluj</string>
+    <string name="clear">Bezchmurnie</string>
+    <string name="close">Zamknij</string>
+    <string name="create">Utwórz</string>
+    <string name="delete">Usuń</string>
+    <string name="home">Domowy</string>
+    <string name="no_app_found">Żadna aplikacja nie może otworzyć tego linku</string>
+    <string name="off">Wyłączone</string>
+    <string name="ok">OK</string>
+    <string name="play">Odtwórz</string>
+    <string name="remove">Usuń</string>
+    <string name="reset">Resetuj</string>
+    <string name="retry">Ponów</string>
+    <string name="saved">Zapisano</string>
+    <string name="search">Szukaj</string>
+    <string name="settings">Ustawienia</string>
+    <string name="share">Udostępnij</string>
 </resources>

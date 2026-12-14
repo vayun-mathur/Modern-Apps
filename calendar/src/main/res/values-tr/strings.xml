@@ -32,4 +32,11 @@
     <string name="rename_calendar">Takvimi yeniden adlandır</string>
     <string name="new_name">Yeni isim</string>
     <string name="create_a_calendar">Takvim oluştur</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">İptal et</string>
+    <string name="close">Kapat</string>
+    <string name="delete">Sil</string>
+    <string name="remove">Kaldır</string>
+    <string name="rename">Yeniden Adlandır</string>
+    <string name="settings">Ayarlar</string>
 </resources>

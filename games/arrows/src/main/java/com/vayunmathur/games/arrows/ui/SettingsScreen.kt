@@ -6,7 +6,6 @@ import com.vayunmathur.games.arrows.R
 import com.vayunmathur.games.arrows.platform.SettingsActions
 import com.vayunmathur.games.arrows.platform.SettingsUiState
 import com.vayunmathur.library.ui.DailyReminderSettingsSection
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.SettingsPage as LibrarySettingsPage
 
 /** The settings screen, ViewModel-free so a preview can render it. */
@@ -17,7 +16,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
 ) {
     LibrarySettingsPage(
-        title = stringResource(UiR.string.settings),
+        title = stringResource(R.string.settings),
         onNavigateBack = onBack,
     ) {
         Section {

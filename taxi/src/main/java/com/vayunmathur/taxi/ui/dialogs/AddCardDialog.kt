@@ -35,7 +35,6 @@ import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.taxi.R
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.taxi.data.NewCard
 import java.util.Calendar
 
@@ -174,11 +173,11 @@ internal fun AddCardDialog(
             }
         },
         confirmButton = {
-            TextButton(enabled = !adding, onClick = ::submit) { Text(stringResource(UiR.string.add)) }
+            TextButton(enabled = !adding, onClick = ::submit) { Text(stringResource(R.string.add)) }
         },
         dismissButton = {
             TextButton(enabled = !adding, onClick = onDismiss) {
-                Text(stringResource(UiR.string.cancel))
+                Text(stringResource(R.string.cancel))
             }
         },
     )

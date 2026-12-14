@@ -51,7 +51,6 @@ import androidx.compose.ui.unit.sp
 import com.vayunmathur.games.voxels.R
 import com.vayunmathur.games.voxels.util.VoxelsNative
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import kotlinx.serialization.SerializationException
 import org.json.JSONException
@@ -141,7 +140,7 @@ fun FurnaceOverlay(smeltingJson: String, smeltJson: String, isBlast: Boolean, on
                     Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(8.dp)).background(Color.White.copy(0.10f))
                         .clickable(role = Role.Button) { onClose() }.padding(horizontal = 18.dp, vertical = 8.dp),
                     contentAlignment = Alignment.Center,
-                ) { Text(stringResource(UiR.string.close), color = Color.White, fontSize = 14.sp) }
+                ) { Text(stringResource(R.string.close), color = Color.White, fontSize = 14.sp) }
             }
 
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -219,7 +218,7 @@ fun FurnaceOverlay(smeltingJson: String, smeltJson: String, isBlast: Boolean, on
                         Text(
                             stringResource(
                                 when {
-                                    running -> UiR.string.stop
+                                    running -> R.string.stop
                                     busyElsewhere -> R.string.busy
                                     else -> R.string.smelt
                                 }
@@ -334,7 +333,7 @@ fun ChestOverlay(containerJson: String, inventoryJson: String, onClose: () -> Un
                     Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(8.dp)).background(Color.White.copy(0.10f))
                         .clickable(role = Role.Button) { onClose() }.padding(horizontal = 18.dp, vertical = 8.dp),
                     contentAlignment = Alignment.Center,
-                ) { Text(stringResource(UiR.string.close), color = Color.White, fontSize = 14.sp) }
+                ) { Text(stringResource(R.string.close), color = Color.White, fontSize = 14.sp) }
             }
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f, fill = false), contentAlignment = Alignment.TopCenter) {
             val slotSize = inventorySlotSize(maxWidth).coerceAtMost(46.dp)

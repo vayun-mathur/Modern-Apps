@@ -41,7 +41,6 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import com.vayunmathur.library.ui.R as UiR
 
 @OptIn(ExperimentalCoroutinesApi::class, androidx.compose.ui.test.ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -116,7 +115,7 @@ class CoverageExtraScreensTest {
         }
         // Recompose the same screen inside a wide container by sizing the root through a second host:
         // BoxWithConstraints reads the incoming constraints, so assert the portrait controls exist first.
-        rule.onNodeWithText(str(UiR.string.undo)).assertIsDisplayed()
+        rule.onNodeWithText(str(R.string.undo)).assertIsDisplayed()
         assertEquals(0, backs)
     }
 
@@ -134,7 +133,7 @@ class CoverageExtraScreensTest {
                 }
             }
         }
-        rule.onNodeWithText(str(UiR.string.next_level)).assertExists()
+        rule.onNodeWithText(str(R.string.next_level)).assertExists()
         rule.onRoot().captureToImage()
     }
 
@@ -211,7 +210,7 @@ class CoverageExtraScreensTest {
         rule.waitForIdle()
         rule.onNodeWithText("1").assertIsDisplayed().performClick()
         rule.waitForIdle()
-        rule.onNodeWithText(str(UiR.string.undo)).assertExists()
+        rule.onNodeWithText(str(R.string.undo)).assertExists()
     }
 
     @Test fun navigationDailyJourneyOpensDailyGame() {
@@ -220,11 +219,11 @@ class CoverageExtraScreensTest {
         val deadline = System.currentTimeMillis() + 20_000
         while (vm.dailyPack.value == null && System.currentTimeMillis() < deadline) Thread.sleep(25)
         show { Navigation(vm) }
-        rule.onNodeWithText(str(UiR.string.game_daily_challenge)).assertIsDisplayed().performClick()
+        rule.onNodeWithText(str(R.string.game_daily_challenge)).assertIsDisplayed().performClick()
         rule.waitUntilExactlyOneExists(hasText("1"), timeoutMillis = 15_000)
         rule.onAllNodes(hasText("1"))[0].performClick()
         rule.waitForIdle()
-        rule.onNodeWithText(str(UiR.string.undo)).assertExists()
+        rule.onNodeWithText(str(R.string.undo)).assertExists()
     }
 
     @Test fun gameScreenInvalidLevelShowsLoadingAndDailyBadgesRender() {
@@ -233,7 +232,7 @@ class CoverageExtraScreensTest {
         val content = show { GameScreen(stack, vm, 0, 999) }
         rule.waitForIdle()
         // No level at that index: the loading placeholder is all that renders.
-        rule.onNodeWithText(str(UiR.string.undo)).assertDoesNotExist()
+        rule.onNodeWithText(str(R.string.undo)).assertDoesNotExist()
 
         // Daily grid with one optimal (star) and one ordinary (check) completion.
         val vm2 = PipesViewModel(app)
@@ -314,7 +313,7 @@ class CoverageExtraScreensTest {
         val level = vm.uiState.value.levelData!!
         for ((_, path) in solve(level).entries.sortedBy { it.key }) draw(vm, path)
         assertTrue(vm.uiState.value.isLevelWon)
-        rule.onNodeWithText(str(UiR.string.next_level)).assertExists().performClick()
+        rule.onNodeWithText(str(R.string.next_level)).assertExists().performClick()
         assertEquals(Route.Game(0, 1), stack.last())
     }
 
@@ -336,11 +335,11 @@ class CoverageExtraScreensTest {
         val vm = PipesViewModel(app)
         val stack = NavBackStack<Route>(arrayOf(Route.Settings))
         show { SettingsPage(stack, vm) }
-        rule.onNodeWithText(str(UiR.string.setting_daily_reminder)).assertIsDisplayed().performClick()
+        rule.onNodeWithText(str(R.string.setting_daily_reminder)).assertIsDisplayed().performClick()
         val deadline = System.currentTimeMillis() + 10_000
         while (!vm.reminderEnabled.value && System.currentTimeMillis() < deadline) Thread.sleep(25)
-        rule.onNodeWithText(str(UiR.string.setting_daily_reminder_time)).assertExists().performClick()
-        rule.onNodeWithText(str(UiR.string.save)).assertExists().performClick()
+        rule.onNodeWithText(str(R.string.setting_daily_reminder_time)).assertExists().performClick()
+        rule.onNodeWithText(str(R.string.save)).assertExists().performClick()
         rule.waitForIdle()
     }
 

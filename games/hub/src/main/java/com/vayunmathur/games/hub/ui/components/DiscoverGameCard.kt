@@ -19,7 +19,6 @@ import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 
 /**
@@ -51,7 +50,7 @@ fun DiscoverGameCard(
             if (isInstalled) {
                 val label = stringResource(R.string.play_1, game.displayName)
                 Button(onClick = onOpen, modifier = Modifier.semantics { contentDescription = label }) {
-                    Text(stringResource(UiR.string.play))
+                    Text(stringResource(R.string.play))
                 }
             } else {
                 val label = stringResource(R.string.install_game, game.displayName)

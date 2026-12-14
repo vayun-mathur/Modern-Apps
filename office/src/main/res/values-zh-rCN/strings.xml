@@ -274,4 +274,15 @@
     <string name="document_theme_summary">控制文档的显示方式。不会更改文件内容。</string>
     <string name="document_theme_unchanged">不更改</string>
     <string name="document_theme_follow_system">遵循系统主题</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">添加</string>
+    <string name="cancel">取消</string>
+    <string name="delete">删除</string>
+    <string name="done">完成</string>
+    <string name="ok">确定</string>
+    <string name="remove">移除</string>
+    <string name="rename">重命名</string>
+    <string name="save">保存</string>
+    <string name="settings">设置</string>
+    <string name="share">分享</string>
 </resources>

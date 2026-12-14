@@ -61,7 +61,6 @@ import kotlinx.datetime.toLocalDateTime
 import java.util.Locale
 import kotlin.time.Clock
 import kotlin.time.Instant
-import com.vayunmathur.library.ui.R as UiR
 
 private val DROPDOWN_MIN_WIDTH = 280.dp
 private val DROPDOWN_MAX_WIDTH = 360.dp
@@ -179,7 +178,7 @@ private fun CurrencyPickerMenuContent(
                 if (query.isNotEmpty()) {
                     stringResource(R.string.currency_clear_search)
                 } else {
-                    stringResource(UiR.string.close)
+                    stringResource(R.string.close)
                 }
             IconButton(
                 onClick = { if (query.isNotEmpty()) onQueryChange("") else onDismiss() },
@@ -241,7 +240,7 @@ private fun CurrencyPickerMenuContent(
 @Composable
 private fun RatesUpdatedHeader(updatedAtMillis: Long) {
     val is24Hour = rememberIs24Hour()
-    val todayLabel = stringResource(UiR.string.today)
+    val todayLabel = stringResource(R.string.today)
     val yesterdayLabel = stringResource(R.string.currency_yesterday)
     val formatted =
         remember(updatedAtMillis, is24Hour, todayLabel, yesterdayLabel) {

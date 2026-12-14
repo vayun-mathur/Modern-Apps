@@ -27,7 +27,6 @@ import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.uniflix.R
-import com.vayunmathur.library.ui.R as UiR
 
 @Composable
 internal fun WatchCueOverlay(cues: List<Cue>, modifier: Modifier = Modifier) {
@@ -73,7 +72,7 @@ internal fun WatchErrorPanel(
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
-        Button(onClick = onRetry, enabled = retryEnabled) { Text(stringResource(UiR.string.retry)) }
+        Button(onClick = onRetry, enabled = retryEnabled) { Text(stringResource(R.string.retry)) }
     }
 }
 
@@ -100,7 +99,7 @@ internal fun WatchNoAddonsPanel(
             style = MaterialTheme.typography.bodyMedium,
         )
         Button(onClick = onOpenAddons) { Text(stringResource(R.string.open_addon_manager)) }
-        Button(onClick = onBack) { Text(stringResource(UiR.string.back)) }
+        Button(onClick = onBack) { Text(stringResource(R.string.back)) }
     }
 }
 

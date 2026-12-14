@@ -50,4 +50,6 @@
     <string name="puzzle_show_solution">Mostra soluzione</string>
     <string name="puzzle_loading">Caricamento rompicapo…</string>
     <string name="puzzle_rating">Valutazione %1$d</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Annulla</string>
 </resources>

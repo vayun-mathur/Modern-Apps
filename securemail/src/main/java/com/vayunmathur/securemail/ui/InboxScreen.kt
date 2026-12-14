@@ -50,7 +50,6 @@ import com.vayunmathur.library.ui.IconMarkRead
 import com.vayunmathur.library.ui.IconMarkUnread
 import com.vayunmathur.library.ui.IconRestore
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.TopAppBar
@@ -103,7 +102,7 @@ fun InboxScreen(
 ) {
     val messenger = rememberMessenger()
     val context = LocalContext.current
-    val undoLabel = stringResource(UiR.string.undo)
+    val undoLabel = stringResource(R.string.undo)
     val composeLabel = stringResource(R.string.a11y_compose_message)
     ConsumeMessage(state.message, messenger, actions.onConsumeMessage)
     var selected by rememberSaveable(folder, stateSaver = stringSetSaver) { mutableStateOf(emptySet()) }
@@ -177,7 +176,7 @@ fun InboxScreen(
                     ErrorState(
                         title = stringResource(R.string.inbox_something_went_wrong),
                         message = err,
-                        retryLabel = stringResource(UiR.string.retry),
+                        retryLabel = stringResource(R.string.retry),
                         onRetry = actions.onRetry,
                     )
                 } else {
@@ -208,7 +207,7 @@ fun InboxScreen(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
                         )
-                        TextButton(onClick = actions.onRetry) { Text(stringResource(UiR.string.retry)) }
+                        TextButton(onClick = actions.onRetry) { Text(stringResource(R.string.retry)) }
                     }
                     HorizontalDivider()
                 }

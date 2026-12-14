@@ -29,7 +29,6 @@ import com.vayunmathur.library.tv.TvScreenHeader
 import com.vayunmathur.library.tv.TvTextField
 import com.vayunmathur.library.tv.tvContentPadding
 import com.vayunmathur.library.ui.IconCheck
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.data.Playlist
@@ -152,12 +151,12 @@ private fun TvAddToPlaylistHeader(onConfirm: () -> Unit, onCancel: () -> Unit) {
         title = stringResource(R.string.add_to_playlist),
         actions = {
             TvButton(
-                text = stringResource(UiR.string.ok),
+                text = stringResource(R.string.ok),
                 onClick = onConfirm,
                 primary = true,
             )
             TvButton(
-                text = stringResource(UiR.string.cancel),
+                text = stringResource(R.string.cancel),
                 onClick = onCancel,
             )
         },

@@ -40,7 +40,6 @@ import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.parentalcontrols.R
 import com.vayunmathur.parentalcontrols.data.BedtimeSchedule
 import com.vayunmathur.parentalcontrols.platform.SupervisionUiState
-import com.vayunmathur.library.ui.R as UiR
 
 /** Actions the bedtime screen can take. */
 data class BedtimeActions(
@@ -210,12 +209,12 @@ private fun BedtimeTimePickerDialog(
             },
             confirmButton = {
                 TextButton(onClick = { onSave(timeState.hour, timeState.minute) }) {
-                    Text(stringResource(UiR.string.save))
+                    Text(stringResource(R.string.save))
                 }
             },
             dismissButton = {
                 TextButton(onClick = onDismiss) {
-                    Text(stringResource(UiR.string.cancel))
+                    Text(stringResource(R.string.cancel))
                 }
             },
         )

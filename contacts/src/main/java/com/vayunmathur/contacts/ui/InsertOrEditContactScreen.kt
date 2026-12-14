@@ -33,7 +33,6 @@ import com.vayunmathur.contacts.domain.ContactSorting.sortedLocale
 import com.vayunmathur.contacts.platform.ContactViewModel
 import com.vayunmathur.contacts.platform.addPhoneNumberToContact
 import com.vayunmathur.contacts.platform.findSavedSimContactId
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.MaterialTheme
@@ -96,7 +95,7 @@ fun InsertOrEditContactScreen(
         search = ScaffoldSearch(
             query = searchQuery,
             onQueryChange = { viewModel.setSearchQuery(it) },
-            placeholder = stringResource(UiR.string.search),
+            placeholder = stringResource(R.string.search),
         ),
         bottomBar = {
             Row(
@@ -106,7 +105,7 @@ fun InsertOrEditContactScreen(
             ) {
                 TextButton(onClick = onExit) {
                     Text(
-                        text = stringResource(UiR.string.cancel),
+                        text = stringResource(R.string.cancel),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )

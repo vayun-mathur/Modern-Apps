@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import com.vayunmathur.library.ui.R as UiR
+import com.vayunmathur.code.R
 import com.vayunmathur.code.Route
 import com.vayunmathur.code.platform.EditorViewModel
 import com.vayunmathur.library.ui.AppScaffold
@@ -59,7 +59,7 @@ class SettingsActions(
  */
 @Composable
 fun SettingsPage(viewModel: EditorViewModel, backStack: NavBackStack<Route>) {
-    AppScaffold(title = stringResource(UiR.string.settings), backStack = backStack) { padding ->
+    AppScaffold(title = stringResource(R.string.settings), backStack = backStack) { padding ->
         DesktopMaxWidthContainer(modifier = Modifier.padding(padding)) {
             SettingsContent(
                 values = SettingsValues(

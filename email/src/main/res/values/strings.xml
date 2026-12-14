@@ -180,4 +180,10 @@
         <item quantity="one">1 new message</item>
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> new messages</item>
     </plurals>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="search">Search</string>
+    <string name="settings">Settings</string>
+    <string name="undo">Undo</string>
 </resources>

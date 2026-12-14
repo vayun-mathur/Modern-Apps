@@ -152,4 +152,12 @@
     <string name="cast_install_prompt">MA Cast non è installato. Apertura della pagina dello store per consentirne l\'installazione.</string>
     <string name="cast_update_prompt">MA Cast è una versione troppo vecchia per riprodurre video sulla TV. Apertura della pagina dello store per consentirne l\'aggiornamento.</string>
     <string name="cast_failed">Impossibile avviare la trasmissione alla TV</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Annulla</string>
+    <string name="close">Chiudi</string>
+    <string name="delete">Elimina</string>
+    <string name="no_app_found">Nessuna app può aprire questo file</string>
+    <string name="ok">OK</string>
+    <string name="remove">Rimuovi</string>
+    <string name="settings">Impostazioni</string>
 </resources>

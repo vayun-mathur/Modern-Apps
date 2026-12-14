@@ -328,4 +328,21 @@
     <string name="group_collapsed">Collapsed</string>
     <!-- Accessibility label for an action to clear the selected date -->
     <string name="clear_date">Clear date</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">Add</string>
+    <string name="back">Back</string>
+    <string name="call">Call</string>
+    <string name="cancel">Cancel</string>
+    <string name="contacts">Contacts</string>
+    <string name="delete">Delete</string>
+    <string name="done">Done</string>
+    <string name="email">Email</string>
+    <string name="none">None</string>
+    <string name="note">Note</string>
+    <string name="ok">OK</string>
+    <string name="remove">Remove</string>
+    <string name="rename">Rename</string>
+    <string name="save">Save</string>
+    <string name="search">Search</string>
+    <string name="settings">Settings</string>
 </resources>

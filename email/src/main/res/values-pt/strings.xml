@@ -13,4 +13,8 @@
     <string name="ssl_tls">SSL/TLS</string>
     <string name="starttls">STARTTLS</string>
     <string name="listening_for_new_mail">Ouvindo para novos emails</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Cancelar</string>
+    <string name="save">­Guardar</string>
+    <string name="settings">Configurações</string>
 </resources>

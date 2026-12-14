@@ -18,7 +18,6 @@ import com.vayunmathur.library.util.GameHubComposeHook
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.OpenSettingsIfRequested
 import com.vayunmathur.library.util.rememberNavBackStack
-import com.vayunmathur.library.ui.R as UiR
 
 @Composable
 fun Navigation(viewModel: ArrowsViewModel) {
@@ -40,7 +39,7 @@ fun Navigation(viewModel: ArrowsViewModel) {
                     )
                 } else {
                     AppScaffold(
-                        title = stringResource(UiR.string.title_game_center),
+                        title = stringResource(R.string.title_game_center),
                         onNavigateBack = { backStack.pop() },
                         isRefreshing = true,
                         refreshEnabled = false,

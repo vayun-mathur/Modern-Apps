@@ -56,13 +56,13 @@ class GameConfigDialogTest {
         rule.onNodeWithText(str(R.string.difficulty_expert)).performClick()
         // LARGE/EXPERT: 50 mines in 216 cells.
         rule.onNodeWithText("50 / 216").assertExists()
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.easy)).performClick()
+        rule.onNodeWithText(str(R.string.easy)).performClick()
         rule.onNodeWithText("22 / 216").assertExists()
         rule.onNodeWithText(str(R.string.size_small)).performClick()
         // SMALL/EASY: 8 mines in 80 cells.
         rule.onNodeWithText("8 / 80").assertExists()
 
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.new_game)).performClick()
+        rule.onNodeWithText(str(R.string.new_game)).performClick()
         assertEquals(GameConfig(BoardSize.SMALL, Difficulty.EASY), started)
     }
 
@@ -78,7 +78,7 @@ class GameConfigDialogTest {
             )
         }
         rule.onNodeWithText("50 / 216").assertExists()
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.back)).performClick()
+        rule.onNodeWithText(str(R.string.back)).performClick()
         assertNull(started)
         assertEquals(true, dismissed)
     }
@@ -89,9 +89,9 @@ class GameConfigDialogTest {
             GameConfigDialog(GameConfig(), onStart = {}, onDismiss = {})
         }
         // Medium is both a size and a density label, so it appears twice.
-        rule.onAllNodesWithText(str(com.vayunmathur.library.ui.R.string.medium))
+        rule.onAllNodesWithText(str(R.string.medium))
             .fetchSemanticsNodes().let { assertEquals(2, it.size) }
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.hard)).assertExists()
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.easy)).assertExists()
+        rule.onNodeWithText(str(R.string.hard)).assertExists()
+        rule.onNodeWithText(str(R.string.easy)).assertExists()
     }
 }

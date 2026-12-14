@@ -26,7 +26,6 @@ import com.vayunmathur.library.tv.TvInitialFocus
 import com.vayunmathur.library.tv.TvScreenHeader
 import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.IconPlay
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.data.Playlist
@@ -185,7 +184,7 @@ private fun TvPlaylistHeaderActions(
 ) {
     if (isSelectionMode) {
         TvButton(
-            text = stringResource(UiR.string.delete),
+            text = stringResource(R.string.delete),
             onClick = {
                 playlistItems.filter { it.id in selectedIds }
                     .forEach { ypvm.playlistOps.removeFromPlaylist(it) }
@@ -194,7 +193,7 @@ private fun TvPlaylistHeaderActions(
             icon = { IconDelete() },
         )
         TvButton(
-            text = stringResource(UiR.string.cancel),
+            text = stringResource(R.string.cancel),
             onClick = { selectedIds.clear() },
         )
     } else {
@@ -212,7 +211,7 @@ private fun TvPlaylistNormalActions(
 ) {
     if (playlistItems.isNotEmpty()) {
         TvButton(
-            text = stringResource(UiR.string.play),
+            text = stringResource(R.string.play),
             onClick = {
                 backStack.playVideo(playlistItems.first().videoItem.videoID)
             },
@@ -275,7 +274,7 @@ private fun TvPlaylistDeleteDialog(
         body = title,
         buttons = {
             TvButton(
-                text = stringResource(UiR.string.delete),
+                text = stringResource(R.string.delete),
                 onClick = {
                     playlist?.let { ypvm.playlistOps.deletePlaylist(it) }
                     onDismiss()
@@ -284,7 +283,7 @@ private fun TvPlaylistDeleteDialog(
                 primary = true,
             )
             TvButton(
-                text = stringResource(UiR.string.cancel),
+                text = stringResource(R.string.cancel),
                 onClick = onDismiss,
             )
         },

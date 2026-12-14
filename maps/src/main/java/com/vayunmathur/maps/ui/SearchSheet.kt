@@ -51,7 +51,6 @@ import com.vayunmathur.library.ui.TextField
 import com.vayunmathur.library.ui.TextFieldDefaults
 import com.vayunmathur.library.util.round
 import com.vayunmathur.maps.R
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.maps.platform.SearchActions
 import com.vayunmathur.maps.platform.SearchPhase
 import com.vayunmathur.maps.platform.SearchUiState
@@ -177,7 +176,7 @@ private fun SearchField(
                 ContactAddressButton(onAddress = { actions.pickContactAddress(it) }, onShowChooser = onShowContactChooser)
                 VoiceSearchButton(onResult = { actions.setQuery(it) })
             } else {
-                val clearLabel = stringResource(UiR.string.clear)
+                val clearLabel = stringResource(R.string.clear)
                 IconButton(
                     onClick = { actions.setQuery("") },
                     modifier = Modifier.semantics { contentDescription = clearLabel },
@@ -270,7 +269,7 @@ private fun RecentsList(recents: List<String>, actions: SearchActions, modifier:
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 TextButton(onClick = { actions.clearRecents() }) {
-                    Text(stringResource(UiR.string.clear))
+                    Text(stringResource(R.string.clear))
                 }
             }
         }

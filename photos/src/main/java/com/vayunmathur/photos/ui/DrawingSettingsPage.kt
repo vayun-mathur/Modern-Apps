@@ -18,7 +18,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Slider
 import com.vayunmathur.library.ui.Surface
@@ -156,7 +155,7 @@ fun DrawingSettingsPage(
                 onClick = { dispatchAndPop() },
                 modifier = Modifier.align(Alignment.End).padding(top = 8.dp)
             ) {
-                Text(stringResource(UiR.string.done))
+                Text(stringResource(R.string.done))
             }
         }
     }

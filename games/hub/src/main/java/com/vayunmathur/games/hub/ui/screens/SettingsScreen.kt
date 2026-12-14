@@ -6,7 +6,6 @@ import androidx.compose.ui.res.stringResource
 import com.vayunmathur.games.hub.MainRoute
 import com.vayunmathur.games.hub.R
 import com.vayunmathur.games.hub.viewmodel.GameHubViewModel
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.SettingsPage
 import com.vayunmathur.library.util.NavBackStack
 
@@ -17,7 +16,7 @@ fun SettingsScreen(
     modifier: Modifier = Modifier
 ) {
     SettingsPage(
-        title = stringResource(UiR.string.settings),
+        title = stringResource(R.string.settings),
         modifier = modifier,
         onNavigateBack = { backStack.pop() },
     ) {
@@ -25,7 +24,7 @@ fun SettingsScreen(
             DestructiveAction(
                 title = stringResource(R.string.clear_cache),
                 confirmMessage = stringResource(R.string.this_will_delete_all_cached_games_achiev),
-                confirmLabel = stringResource(UiR.string.clear),
+                confirmLabel = stringResource(R.string.clear),
                 onConfirm = { viewModel.clearAllData() },
             )
         }

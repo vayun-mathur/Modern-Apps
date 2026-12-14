@@ -3,4 +3,6 @@
     <string name="app_name">Käivitaja</string>
     <string name="settings_drawer_list_title">Loendivaade</string>
     <string name="settings_drawer_list_summary">Ruudustikuvaate asemel on rakendused loendina, üks rakendus reas, mille nimi on kuvatud ikooni kõrval</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="search">Otsi</string>
 </resources>

@@ -29,4 +29,9 @@
     <string name="email_widget_description">Neueste Nachrichten aus allen Posteingängen - tippe um Email zu öffnen</string>
     <string name="drafts">Entwürfe</string>
     <string name="open">Öffnen</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Abbrechen</string>
+    <string name="save">Speichern</string>
+    <string name="settings">Einstellungen</string>
+    <string name="undo">Rückgängig</string>
 </resources>

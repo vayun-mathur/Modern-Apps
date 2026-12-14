@@ -47,7 +47,6 @@ import com.vayunmathur.shop.data.ProductVariant
 import com.vayunmathur.shop.data.UcpProduct
 import com.vayunmathur.shop.domain.MerchantUrls
 import com.vayunmathur.shop.domain.MoneyFormat
-import com.vayunmathur.library.ui.R as UiR
 
 /** Stateless content shared with metadata fixtures; all effects belong to [ProductScreen]. */
 @Composable
@@ -290,7 +289,7 @@ private fun ProductPurchaseActions(
             loading -> Text(stringResource(R.string.product_checking), modifier = statusModifier)
             !verified -> {
                 Text(failure ?: stringResource(R.string.product_not_verified), modifier = statusModifier)
-                Button(onClick = onRetry) { Text(stringResource(UiR.string.retry)) }
+                Button(onClick = onRetry) { Text(stringResource(R.string.retry)) }
             }
             variant?.available != true ->
                 Text(

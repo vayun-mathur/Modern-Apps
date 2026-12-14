@@ -46,7 +46,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import com.vayunmathur.library.ui.R as UiR
 
 private const val TAG = "NotePage"
 private const val INLINE_SHARE_CHAR_LIMIT = 100_000
@@ -71,7 +70,7 @@ fun NotePage(
     val scope = rememberCoroutineScope()
     val shareNoteLabel = stringResource(R.string.share_note)
     val noteClipLabel = stringResource(R.string.note)
-    val noAppMsg = stringResource(UiR.string.no_app_found)
+    val noAppMsg = stringResource(R.string.no_app_found)
     val importImageFailedMsg = stringResource(R.string.import_image_failed)
     val copyFailedMsg = stringResource(R.string.copy_note_failed)
     val tagCounts by notesViewModel.tagCounts.collectAsStateWithLifecycle()

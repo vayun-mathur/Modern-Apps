@@ -28,7 +28,6 @@ import com.vayunmathur.library.ui.DateString
 import com.vayunmathur.library.ui.IconGlobe
 import com.vayunmathur.library.ui.IconSchedule
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Switch
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.NavBackStack
@@ -116,7 +115,7 @@ internal fun EditEventDateTimeSection(
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            stringResource(UiR.string.remove),
+                            stringResource(R.string.remove),
                             color = MaterialTheme.colorScheme.primary,
                         )
                     }

@@ -94,10 +94,10 @@ class SettingsAndEditExtraPass2Test {
         clickables[rowClickables.last()].performClick()
         rule.waitForIdle()
         // menu offers Rename for local accounts
-        if (rule.onAllNodesWithText(ctx.getString(com.vayunmathur.library.ui.R.string.rename), substring = true)
+        if (rule.onAllNodesWithText(ctx.getString(R.string.rename), substring = true)
                 .fetchSemanticsNodes().isNotEmpty()
         ) {
-            rule.onAllNodesWithText(ctx.getString(com.vayunmathur.library.ui.R.string.rename), substring = true)[0]
+            rule.onAllNodesWithText(ctx.getString(R.string.rename), substring = true)[0]
                 .performClick()
             rule.waitUntil(15_000) {
                 rule.onAllNodesWithText(str(R.string.rename_account), substring = true)

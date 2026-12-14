@@ -48,7 +48,6 @@ import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.CardDefaults
 import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
@@ -161,7 +160,7 @@ fun PresentationView(
                 if (doc.slides.size > 1) TextButton(onClick = { onDeleteSlide(currentSlide); currentSlide = minOf(
                     currentSlide,
                     doc.slides.size - 2).coerceAtLeast(0) }) {
-                    Text(stringResource(UiR.string.delete), color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
                 }
             }
         }
@@ -185,7 +184,7 @@ fun PresentationView(
                 TextButton(
                     onClick = { if (currentSlide > 0) currentSlide-- },
                     enabled = currentSlide > 0) { Text(stringResource(R.string.prev)) }
-                TextButton(onClick = { backStack?.add(Route.SlideshowDialog(currentSlide)) }) { Text(stringResource(UiR.string.play)) }
+                TextButton(onClick = { backStack?.add(Route.SlideshowDialog(currentSlide)) }) { Text(stringResource(R.string.play)) }
                 TextButton(onClick = { backStack?.add(Route.GoToSlideDialog(doc.slides.size)) }) {
                     Text(
                         stringResource(R.string.slide_of, currentSlide + 1, doc.slides.size),
@@ -193,7 +192,7 @@ fun PresentationView(
                 }
                 TextButton(
                     onClick = { if (currentSlide < doc.slides.size - 1) currentSlide++ },
-                    enabled = currentSlide < doc.slides.size - 1) { Text(stringResource(UiR.string.next)) }
+                    enabled = currentSlide < doc.slides.size - 1) { Text(stringResource(R.string.next)) }
             }
         }
     }

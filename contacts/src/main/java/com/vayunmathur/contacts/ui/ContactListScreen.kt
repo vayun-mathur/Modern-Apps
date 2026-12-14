@@ -51,7 +51,6 @@ import com.vayunmathur.library.ui.PopVisibility
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.TopAppBar
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.itemMotion
 
 /**
@@ -122,7 +121,7 @@ fun ContactListScreen(
         search = if (isSelectionMode) null else ScaffoldSearch(
             query = state.searchQuery,
             onQueryChange = { actions.setSearchQuery(it) },
-            placeholder = stringResource(UiR.string.search),
+            placeholder = stringResource(R.string.search),
             modifier = Modifier
                 .focusProperties { canFocus = isFocusableBySystem }
                 .pointerInput(Unit) {

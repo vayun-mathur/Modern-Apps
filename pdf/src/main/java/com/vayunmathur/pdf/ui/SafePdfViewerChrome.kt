@@ -53,7 +53,6 @@ import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.pdf.R
 import kotlinx.coroutines.launch
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * App chrome around the page viewer: search bar, actions, bottom edit bar,
@@ -114,7 +113,7 @@ internal fun SafePdfViewerChrome(
                     ScaffoldSearch(
                         query = state.query,
                         onQueryChange = { state.query = it },
-                        placeholder = stringResource(UiR.string.search),
+                        placeholder = stringResource(R.string.search),
                         modifier = Modifier.focusRequester(searchFocus),
                     )
                 } else {

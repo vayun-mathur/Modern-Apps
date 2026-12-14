@@ -45,7 +45,6 @@ import com.vayunmathur.library.ui.RangeSlider
 import com.vayunmathur.library.ui.Slider
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.photos.R
 import com.vayunmathur.photos.data.VideoEditState
 import com.vayunmathur.photos.data.VideoFilterPreset
@@ -116,7 +115,7 @@ private fun CropRotatePanel(vm: VideoEditViewModel, state: VideoEditState) {
             IconFlip(tint = if (state.flipHorizontal) MaterialTheme.colorScheme.primary else Color.White)
         }
         Spacer(Modifier.weight(1f))
-        TextButton(onClick = { vm.clearCrop() }) { Text(stringResource(UiR.string.reset)) }
+        TextButton(onClick = { vm.clearCrop() }) { Text(stringResource(R.string.reset)) }
     }
     Text(
         stringResource(R.string.video_crop_hint),

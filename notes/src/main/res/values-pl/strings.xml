@@ -10,4 +10,12 @@
     <string name="external_read_failed">Nie można otworzyć pliku</string>
     <string name="note">notatka</string>
     <string name="share_note">Udostępnij notatkę</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="all">Wszystko</string>
+    <string name="cancel">Anuluj</string>
+    <string name="delete">Usuń</string>
+    <string name="done">Zrobione</string>
+    <string name="no_app_found">Żadna aplikacja nie może otworzyć tego linku</string>
+    <string name="rename">Zmień nazwę</string>
+    <string name="search">Szukaj</string>
 </resources>

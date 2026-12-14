@@ -24,7 +24,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.communicate.R
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.FilledIconButton
 import com.vayunmathur.library.ui.IconBackspace
 import com.vayunmathur.library.ui.IconCall
@@ -115,7 +114,7 @@ fun DialPad(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 TextButton(onClick = onClear, enabled = number.isNotEmpty(), modifier = Modifier.weight(1f)) {
-                    Text(stringResource(UiR.string.clear))
+                    Text(stringResource(R.string.clear))
                 }
                 FilledIconButton(
                     onClick = onCall,

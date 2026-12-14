@@ -19,7 +19,6 @@ import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.music.R
-import com.vayunmathur.library.ui.R as UiR
 
 /** Rename editor for a playlist, starting from [initialName]. State survives rotation and process death. */
 @Composable
@@ -57,12 +56,12 @@ fun RenamePlaylistDialogContent(
                 enabled = newName.isNotBlank(),
                 onClick = { onConfirm(newName.trim()) },
             ) {
-                Text(stringResource(UiR.string.rename))
+                Text(stringResource(R.string.rename))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(UiR.string.cancel))
+                Text(stringResource(R.string.cancel))
             }
         },
     )

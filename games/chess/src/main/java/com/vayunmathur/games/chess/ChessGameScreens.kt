@@ -57,7 +57,6 @@ import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconGameCenterTrophy
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.SegmentedButton
 import com.vayunmathur.library.ui.SegmentedButtonDefaults
 import com.vayunmathur.library.ui.SingleChoiceSegmentedButtonRow
@@ -152,7 +151,7 @@ private fun AiSettingsDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(UiR.string.cancel))
+                Text(stringResource(R.string.cancel))
             }
         }
     )
@@ -194,9 +193,9 @@ private fun DifficultyPicker(
 ) {
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
         val difficultyLabels = listOf(
-            stringResource(UiR.string.easy),
-            stringResource(UiR.string.medium),
-            stringResource(UiR.string.hard),
+            stringResource(R.string.easy),
+            stringResource(R.string.medium),
+            stringResource(R.string.hard),
             stringResource(R.string.difficulty_master)
         )
         Difficulty.entries.zip(difficultyLabels)
@@ -227,7 +226,7 @@ private fun NewGameChoiceDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(text = stringResource(UiR.string.new_game)) },
+        title = { Text(text = stringResource(R.string.new_game)) },
         text = {
             Column(
                 Modifier
@@ -260,7 +259,7 @@ private fun NewGameChoiceDialog(
         confirmButton = {},
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(UiR.string.cancel))
+                Text(stringResource(R.string.cancel))
             }
         },
     )
@@ -449,7 +448,7 @@ private fun GameSidePanel(
     CapturedPiecesRow(state.board.capturedByWhite)
     Spacer(modifier = Modifier.height(16.dp))
     Button(onClick = onNewGame) {
-        Text(stringResource(UiR.string.new_game))
+        Text(stringResource(R.string.new_game))
     }
     if (state.gameStatus != null || state.gameMode is GameMode.VsAI) {
         Spacer(modifier = Modifier.height(16.dp))
@@ -601,7 +600,7 @@ private fun PortraitGameLayout(
             }
             CapturedPiecesRow(state.board.capturedByWhite)
             Button(onClick = onNewGame) {
-                Text(stringResource(UiR.string.new_game))
+                Text(stringResource(R.string.new_game))
             }
 
             GameStatusLine(state)

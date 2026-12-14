@@ -40,7 +40,6 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
-import com.vayunmathur.library.ui.R as UiR
 
 @Composable
 fun NewAlarmDialog(
@@ -148,12 +147,12 @@ internal fun NewAlarmDialogContent(
                     onConfirm(nameState.text.trim(), LocalTime(timePickerState.hour, timePickerState.minute))
                 },
             ) {
-                Text(stringResource(UiR.string.save))
+                Text(stringResource(R.string.save))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(UiR.string.cancel))
+                Text(stringResource(R.string.cancel))
             }
         },
     )

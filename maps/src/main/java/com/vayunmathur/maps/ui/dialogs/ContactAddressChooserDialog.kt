@@ -15,9 +15,9 @@ import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.LocalNavResultRegistry
 import com.vayunmathur.library.util.NavBackStack
+import com.vayunmathur.maps.R
 import com.vayunmathur.maps.R as MapsR
 import com.vayunmathur.maps.Route
 import kotlinx.coroutines.launch
@@ -75,7 +75,7 @@ internal fun ContactAddressChooserDialogContent(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         },
     )
 }

@@ -43,7 +43,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.games.voxels.util.VoxelsNative
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import org.json.JSONException
 
@@ -173,7 +172,7 @@ fun TradeOverlay(tradesJson: String, onClose: () -> Unit) {
                     .clickable(role = Role.Button) { onClose() }.padding(horizontal = 24.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(stringResource(UiR.string.close), color = Color.White)
+                Text(stringResource(R.string.close), color = Color.White)
             }
         }
     }

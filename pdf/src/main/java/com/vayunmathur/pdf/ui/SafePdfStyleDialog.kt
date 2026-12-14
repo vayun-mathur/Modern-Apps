@@ -32,7 +32,6 @@ import com.vayunmathur.library.ui.Slider
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.pdf.R
-import com.vayunmathur.library.ui.R as UiR
 
 /** Style picker: color palette + custom RGB, opacity, and line-width sliders.
  * Affects newly drawn annotations. */
@@ -73,7 +72,7 @@ internal fun StyleDialog(
 
     com.vayunmathur.library.ui.AlertDialog(
         onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onDismiss) { Text(stringResource(UiR.string.done)) } },
+        confirmButton = { TextButton(onDismiss) { Text(stringResource(R.string.done)) } },
         title = { Text(stringResource(R.string.style)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {

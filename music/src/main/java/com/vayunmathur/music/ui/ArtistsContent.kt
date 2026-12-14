@@ -29,7 +29,6 @@ import com.vayunmathur.music.R
 import com.vayunmathur.music.Route
 import com.vayunmathur.music.data.Artist
 import com.vayunmathur.music.platform.AlbumArt
-import com.vayunmathur.library.ui.R as UiR
 
 /** Stateless artists tab: fixed [artists] plus artwork URIs per artist. */
 @Composable
@@ -65,7 +64,7 @@ fun ArtistsContent(
     ListPage<Artist, Route, Route.Song>(
         backStack,
         artists,
-        stringResource(UiR.string.search),
+        stringResource(R.string.search),
         {
             Text(
                 it.name.ifBlank { stringResource(R.string.unknown_artist) },

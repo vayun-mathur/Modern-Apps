@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="label_description">Descrição</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Cancelar</string>
+    <string name="close">Fechar</string>
+    <string name="delete">Apagar</string>
+    <string name="ok">Ok</string>
+    <string name="remove">Remover</string>
+    <string name="settings">Configurações</string>
 </resources>

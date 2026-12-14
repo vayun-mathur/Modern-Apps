@@ -38,4 +38,7 @@
     <string name="clipboard_image_unavailable">Pilt pole enam saadaval</string>
     <string name="status_enabled">Lülitatud sisse süsteemi seadistustest</string>
     <string name="setting_auto_correct">Automaatne veaparandus</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="search">Otsi</string>
+    <string name="settings">Seadistused</string>
 </resources>

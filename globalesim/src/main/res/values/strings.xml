@@ -143,4 +143,9 @@
     <string name="pending_crypto_checkout">Pending crypto checkout</string>
     <!-- EsimViewModel: Messenger error when server rejects payment bounds. -->
     <string name="payment_amount_bounds">Payments must be $5–$20.</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Cancel</string>
+    <string name="no_app_found">No app can open this link</string>
+    <string name="retry">Retry</string>
+    <string name="search">Search</string>
 </resources>

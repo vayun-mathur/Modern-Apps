@@ -22,7 +22,6 @@ import com.vayunmathur.library.ui.IconPlay
 import com.vayunmathur.library.ui.IconShuffle
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.music.R
-import com.vayunmathur.library.ui.R as UiR
 
 private val PLAY_SHUFFLE_MAX_WIDTH = 480.dp
 
@@ -48,7 +47,7 @@ fun PlayShuffleRow(
             ) {
                 IconPlay()
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(UiR.string.play), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.play), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
 
             Button(

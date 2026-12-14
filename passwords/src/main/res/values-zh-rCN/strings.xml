@@ -77,4 +77,8 @@
     <string name="cable_status_registered">通行密钥已创建</string>
     <string name="cable_status_failed">请求失败</string>
     <string name="cable_status_cancelled">已被其他设备取消</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">取消</string>
+    <string name="save">保存</string>
+    <string name="settings">设置</string>
 </resources>

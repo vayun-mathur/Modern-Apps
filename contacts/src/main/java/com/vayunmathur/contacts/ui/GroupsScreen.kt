@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.vayunmathur.library.ui.DesktopContentMaxWidth
-import com.vayunmathur.library.ui.R as UiR
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -193,12 +192,12 @@ fun GroupsScreen(state: GroupsUiState, actions: ContactsActions, expandGroupId: 
                                 trailingContent = {
                                     OverflowMenu(icon = { IconMoreVert() }) {
                                         Item(
-                                            text = stringResource(UiR.string.rename),
+                                            text = stringResource(R.string.rename),
                                             leadingIcon = { IconEdit() },
                                             onClick = { actions.openRenameGroup(group.id) }
                                         )
                                         Item(
-                                            text = stringResource(UiR.string.delete),
+                                            text = stringResource(R.string.delete),
                                             leadingIcon = { IconDelete() },
                                             onClick = { actions.openDeleteGroup(group.id) }
                                         )

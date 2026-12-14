@@ -148,4 +148,9 @@
     <string name="email_sync_channel_name">Sincronizzazione e-mail in background</string>
     <string name="email_sync_channel_desc">Mantiene una connessione IMAP aperta per ricevere istantaneamente le nuove email.</string>
     <string name="unified_inbox_label">Posta in arrivo combinata</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Annulla</string>
+    <string name="save">Salva</string>
+    <string name="settings">Impostazioni</string>
+    <string name="undo">Annulla</string>
 </resources>

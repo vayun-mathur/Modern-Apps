@@ -5,7 +5,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.code.R
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.code.Route
 import com.vayunmathur.code.data.EditorPrefs
 import com.vayunmathur.code.domain.extractSymbols
@@ -50,7 +49,7 @@ fun EntryProviderScope<Route>.codeDialogEntries(
         val state = viewModel.uiState
         FuzzyPickerDialog(
             title = stringResource(R.string.quick_open),
-            placeholder = stringResource(UiR.string.search),
+            placeholder = stringResource(R.string.search),
             items = quickOpenItems(state) { path ->
                 viewModel.actions.openPath(path)
                 backStack.pop()
@@ -100,7 +99,7 @@ fun EntryProviderScope<Route>.codeDialogEntries(
         )
         FuzzyPickerDialog(
             title = stringResource(R.string.command_palette),
-            placeholder = stringResource(UiR.string.search),
+            placeholder = stringResource(R.string.search),
             items = commands.map { item ->
                 PickerItem(item.primary, item.secondary, item.matchKey) {
                     replaced = false
@@ -125,7 +124,7 @@ fun EntryProviderScope<Route>.codeDialogEntries(
         }
         FuzzyPickerDialog(
             title = stringResource(R.string.go_to_symbol),
-            placeholder = stringResource(UiR.string.search),
+            placeholder = stringResource(R.string.search),
             items = symbols.map { symbol ->
                 PickerItem(
                     primary = symbol.name,
@@ -151,7 +150,7 @@ fun EntryProviderScope<Route>.codeDialogEntries(
         val state = viewModel.uiState
         FuzzyPickerDialog(
             title = stringResource(R.string.problems),
-            placeholder = stringResource(UiR.string.search),
+            placeholder = stringResource(R.string.search),
             items = state.diagnostics.map { d ->
                 PickerItem(
                     primary = d.message,
@@ -177,7 +176,7 @@ fun EntryProviderScope<Route>.codeDialogEntries(
     entry<Route.NewFileDialog>(metadata = DialogPage()) { route ->
         NameDialog(
             title = stringResource(R.string.new_file),
-            confirmLabel = stringResource(UiR.string.create),
+            confirmLabel = stringResource(R.string.create),
             onConfirm = { name ->
                 viewModel.actions.createFile(route.parentIndex, name)
                 backStack.pop()
@@ -188,7 +187,7 @@ fun EntryProviderScope<Route>.codeDialogEntries(
     entry<Route.NewFolderDialog>(metadata = DialogPage()) { route ->
         NameDialog(
             title = stringResource(R.string.new_folder),
-            confirmLabel = stringResource(UiR.string.create),
+            confirmLabel = stringResource(R.string.create),
             onConfirm = { name ->
                 viewModel.actions.createFolder(route.parentIndex, name)
                 backStack.pop()
@@ -198,8 +197,8 @@ fun EntryProviderScope<Route>.codeDialogEntries(
     }
     entry<Route.RenameNodeDialog>(metadata = DialogPage()) { route ->
         NameDialog(
-            title = stringResource(UiR.string.rename),
-            confirmLabel = stringResource(UiR.string.rename),
+            title = stringResource(R.string.rename),
+            confirmLabel = stringResource(R.string.rename),
             initial = route.current,
             onConfirm = { name ->
                 viewModel.actions.renameNode(route.index, name)

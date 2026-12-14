@@ -2,4 +2,10 @@
 <resources>
     <string name="history">Historie</string>
     <string name="search_with_engine_or_enter_address">Hledat pomocí %1$s nebo zadat adresu</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">Přidat</string>
+    <string name="cancel">Zrušit</string>
+    <string name="clear">Smazat</string>
+    <string name="delete">Smazat</string>
+    <string name="settings">Nastavení</string>
 </resources>

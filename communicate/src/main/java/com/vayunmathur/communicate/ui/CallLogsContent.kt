@@ -144,7 +144,7 @@ private fun CallLogRow(entry: CommunicateCallLogEntry, onClick: () -> Unit, onDe
                         )
                     }
                     Item(
-                        text = stringResource(com.vayunmathur.library.ui.R.string.delete),
+                        text = stringResource(R.string.delete),
                         leadingIcon = { IconDelete() },
                         onClick = onDelete,
                     )

@@ -46,7 +46,6 @@ import com.vayunmathur.library.ui.game.LevelPickerBox
 import com.vayunmathur.library.ui.game.MovesBox
 import com.vayunmathur.library.ui.isCompactHeight
 import com.vayunmathur.library.ui.paneContentMargin
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * The game screen. [onBackToPacks] is offered after solving a pack's last level, where
@@ -234,7 +233,7 @@ private fun GameActionButtons(
             enabled = state.canUndo,
         ) {
             Text(
-                text = stringResource(UiR.string.undo),
+                text = stringResource(R.string.undo),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -244,7 +243,7 @@ private fun GameActionButtons(
             enabled = state.canUndo,
         ) {
             Text(
-                text = stringResource(UiR.string.restart),
+                text = stringResource(R.string.restart),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -254,7 +253,7 @@ private fun GameActionButtons(
             onClick = { onLevelChange(state.levelIndex + 1) },
         ) {
             Text(
-                text = stringResource(UiR.string.next_level),
+                text = stringResource(R.string.next_level),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -311,8 +310,8 @@ private fun RestartConfirmDialog(
     ConfirmDialog(
         title = stringResource(R.string.restart_confirm_title),
         message = stringResource(R.string.restart_confirm_message),
-        confirmLabel = stringResource(UiR.string.restart),
-        dismissLabel = stringResource(UiR.string.cancel),
+        confirmLabel = stringResource(R.string.restart),
+        dismissLabel = stringResource(R.string.cancel),
         destructive = true,
         onConfirm = onConfirm,
         onDismiss = onDismiss,

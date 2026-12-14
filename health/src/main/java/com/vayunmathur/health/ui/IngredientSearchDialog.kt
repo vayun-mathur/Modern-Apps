@@ -37,7 +37,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import com.vayunmathur.library.ui.R as UiR
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -96,7 +95,7 @@ fun IngredientSearchDialog(
                             query = it
                             if (it.isBlank()) hasSearched = false
                         },
-                        label = { Text(stringResource(UiR.string.search)) },
+                        label = { Text(stringResource(R.string.search)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                         keyboardActions = KeyboardActions(onSearch = { runSearch() }),
@@ -107,7 +106,7 @@ fun IngredientSearchDialog(
                         enabled = query.isNotBlank() && !isSearching && !isFetchingData,
                         onClick = { runSearch() },
                     ) {
-                        Text(stringResource(UiR.string.search))
+                        Text(stringResource(R.string.search))
                     }
                 }
 
@@ -206,7 +205,7 @@ fun IngredientSearchDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         }
     )
 }

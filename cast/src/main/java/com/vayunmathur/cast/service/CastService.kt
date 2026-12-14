@@ -18,7 +18,6 @@ import androidx.core.content.IntentCompat
 import androidx.core.content.getSystemService
 import com.vayunmathur.cast.MainActivity
 import com.vayunmathur.cast.R
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.cast.domain.CastDevice
 import com.vayunmathur.cast.domain.ClientPhase
 import com.vayunmathur.cast.domain.ClientState
@@ -282,7 +281,7 @@ class CastService : Service() {
             .setContentText(text)
             .setOngoing(true)
             .setContentIntent(open)
-            .addAction(R.drawable.ic_cast, getString(UiR.string.stop), stop)
+            .addAction(R.drawable.ic_cast, getString(R.string.stop), stop)
             .build()
     }
 

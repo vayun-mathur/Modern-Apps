@@ -38,7 +38,6 @@ import com.vayunmathur.library.ui.SegmentedButtonDefaults
 import com.vayunmathur.library.ui.SingleChoiceSegmentedButtonRow
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
-import com.vayunmathur.library.ui.R as UiR
 
 private val DialogControlMinHeight = 48.dp
 
@@ -97,9 +96,9 @@ fun GameConfigDialog(
                     GameMode.SPIDER -> {
                         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                             listOf(
-                                1 to UiR.string.easy,
-                                2 to UiR.string.medium,
-                                4 to UiR.string.hard,
+                                1 to R.string.easy,
+                                2 to R.string.medium,
+                                4 to R.string.hard,
                             ).forEachIndexed { idx, (value, label) ->
                                 SegmentedButton(
                                     shape = SegmentedButtonDefaults.itemShape(idx, 3),
@@ -136,7 +135,7 @@ fun GameConfigDialog(
                 modifier = Modifier.heightIn(min = DialogControlMinHeight),
             ) {
                 Text(
-                    stringResource(UiR.string.new_game),
+                    stringResource(R.string.new_game),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -147,7 +146,7 @@ fun GameConfigDialog(
                 onClick = onDismiss,
                 modifier = Modifier.heightIn(min = DialogControlMinHeight),
             ) {
-                Text(stringResource(UiR.string.back))
+                Text(stringResource(R.string.back))
             }
         },
     )

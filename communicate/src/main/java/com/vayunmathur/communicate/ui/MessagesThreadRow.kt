@@ -99,7 +99,7 @@ internal fun MessageThreadRow(
                 if (thread.unreadCount > 0) UnreadBadge(thread.unreadCount)
                 com.vayunmathur.library.ui.OverflowMenu(icon = { IconMoreVert() }) {
                     Item(
-                        text = stringResource(com.vayunmathur.library.ui.R.string.delete),
+                        text = stringResource(R.string.delete),
                         leadingIcon = { IconDelete() },
                         onClick = onDelete,
                     )

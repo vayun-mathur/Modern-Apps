@@ -49,7 +49,6 @@ import com.vayunmathur.uniflix.data.UserList
 import com.vayunmathur.uniflix.data.UserListItem
 import com.vayunmathur.uniflix.domain.MediaItem
 import com.vayunmathur.uniflix.domain.MediaType
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * Stateless user-lists body: create a list, file titles, remove. Split out
@@ -110,7 +109,7 @@ fun ListsContent(
                             draft = ""
                         },
                         enabled = draft.isNotBlank(),
-                    ) { Text(stringResource(UiR.string.add)) }
+                    ) { Text(stringResource(R.string.add)) }
                 }
                 if (hasLoaded && lists.isEmpty()) {
                     Text(
@@ -198,7 +197,7 @@ private fun UserListCard(
                         enabled = renameDraft.isNotBlank(),
                     ) { Text(stringResource(R.string.rename)) }
                     TextButton(onClick = onCancelRename) {
-                        Text(stringResource(UiR.string.cancel))
+                        Text(stringResource(R.string.cancel))
                     }
                 }
             } else {

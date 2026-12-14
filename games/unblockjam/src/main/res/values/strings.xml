@@ -40,4 +40,12 @@
         <item quantity="one">Puzzle solved in <xliff:g id="moves" example="1">%1$d</xliff:g> move</item>
         <item quantity="other">Puzzle solved in <xliff:g id="moves" example="7">%1$d</xliff:g> moves</item>
     </plurals>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Cancel</string>
+    <string name="daily_challenge">Daily Challenge</string>
+    <string name="game_completed">Completed</string>
+    <string name="restart">Restart</string>
+    <string name="setting_daily_reminder">Daily puzzle reminder</string>
+    <string name="settings">Settings</string>
+    <string name="undo">Undo</string>
 </resources>

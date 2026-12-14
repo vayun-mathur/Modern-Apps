@@ -55,4 +55,14 @@
     <string name="delete_group_title">מחיקת קבוצה</string>
     <string name="create_new_account_option">יצירת חשבון חדש</string>
     <string name="select_account">בחירת חשבון</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">הוספה</string>
+    <string name="cancel">ביטול</string>
+    <string name="delete">מחיקה</string>
+    <string name="done">סיום</string>
+    <string name="ok">אישור</string>
+    <string name="remove">הסרה</string>
+    <string name="rename">שינוי שם</string>
+    <string name="save">שמירה</string>
+    <string name="settings">הגדרות</string>
 </resources>

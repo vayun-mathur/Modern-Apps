@@ -31,7 +31,6 @@ import com.vayunmathur.library.ui.IconShare
 import com.vayunmathur.library.ui.IconWallpaper
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.photos.R
 import com.vayunmathur.photos.data.Photo
 import com.vayunmathur.photos.platform.SharePhotoCopy
@@ -159,7 +158,7 @@ internal fun PhotoMetadataCard(
                                 putExtra(Intent.EXTRA_STREAM, shareUri)
                                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                             }
-                        ExternalIntents.launch(context, Intent.createChooser(intent, context.getString(UiR.string.share)))
+                        ExternalIntents.launch(context, Intent.createChooser(intent, context.getString(R.string.share)))
                     }
                 }
             ) { IconShare(tint = Color.White) }

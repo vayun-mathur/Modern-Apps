@@ -60,7 +60,6 @@ import com.vayunmathur.library.ui.game.HeartsRow
 import com.vayunmathur.library.ui.isCompactHeight
 import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.library.ui.isMediumWidth
-import com.vayunmathur.library.ui.R as UiR
 
 /** Caps the board on phones and compact-height windows so cells stay proportionate. */
 private val BoardMaxWidth = 460.dp
@@ -348,7 +347,7 @@ private fun NonogramControls(
                     modifier = Modifier.fillMaxWidth().heightIn(min = MinTouchTarget),
                 ) {
                     Text(
-                        stringResource(UiR.string.next_level),
+                        stringResource(R.string.next_level),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -408,7 +407,7 @@ private fun NonogramControls(
                     modifier = Modifier.heightIn(min = MinTouchTarget),
                 ) {
                     Text(
-                        stringResource(UiR.string.undo),
+                        stringResource(R.string.undo),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -418,7 +417,7 @@ private fun NonogramControls(
                     modifier = Modifier.heightIn(min = MinTouchTarget),
                 ) {
                     Text(
-                        stringResource(UiR.string.restart),
+                        stringResource(R.string.restart),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -431,8 +430,8 @@ private fun NonogramControls(
         ConfirmDialog(
             title = stringResource(R.string.confirm_restart_title),
             message = stringResource(R.string.confirm_restart_message),
-            confirmLabel = stringResource(UiR.string.restart),
-            dismissLabel = stringResource(UiR.string.cancel),
+            confirmLabel = stringResource(R.string.restart),
+            dismissLabel = stringResource(R.string.cancel),
             destructive = true,
             onConfirm = { actions.restartLevel() },
             onDismiss = { confirmRestart = false },

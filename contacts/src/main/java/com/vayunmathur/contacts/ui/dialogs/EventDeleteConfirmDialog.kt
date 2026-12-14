@@ -12,7 +12,6 @@ import com.vayunmathur.contacts.R
 import com.vayunmathur.contacts.platform.ContactViewModel
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 
@@ -49,14 +48,14 @@ fun EventDeleteConfirmDialog(
                 onConfirm()
             }) {
                 Text(
-                    text = stringResource(UiR.string.delete),
+                    text = stringResource(R.string.delete),
                     color = MaterialTheme.colorScheme.error,
                 )
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(UiR.string.cancel))
+                Text(stringResource(R.string.cancel))
             }
         },
     )

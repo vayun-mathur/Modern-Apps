@@ -35,7 +35,6 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.game.GameTopBarActions
 import kotlin.math.abs
-import com.vayunmathur.library.ui.R as UiR
 
 @Composable
 fun CompetitiveLobbyScreen(
@@ -121,7 +120,7 @@ fun CompetitiveLobbyScreen(
                     Button(onClick = { actions.loadNextCompetitiveLevel() }) {
                         Text(
                             stringResource(
-                                if (result == null) R.string.competitive_start else UiR.string.next_level,
+                                if (result == null) R.string.competitive_start else R.string.next_level,
                             ),
                         )
                     }

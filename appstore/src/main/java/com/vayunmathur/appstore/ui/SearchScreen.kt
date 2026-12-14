@@ -39,7 +39,6 @@ import com.vayunmathur.library.ui.ScaffoldSearch
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.adaptiveGridCells
 import com.vayunmathur.library.ui.isMediumWidth
-import com.vayunmathur.library.ui.R as UiR
 
 private val SEARCH_GRID_MIN_CELL = 280.dp
 
@@ -70,7 +69,7 @@ fun SearchScreen(
         search = ScaffoldSearch(
             query = state.query,
             onQueryChange = actions::setSearch,
-            placeholder = stringResource(UiR.string.search),
+            placeholder = stringResource(R.string.search),
             modifier = Modifier.focusRequester(focusRequester),
         ),
     ) { padding ->
@@ -104,7 +103,7 @@ fun SearchScreen(
                     ErrorState(
                         title = stringResource(R.string.search_failed_title),
                         message = playError,
-                        retryLabel = stringResource(UiR.string.retry),
+                        retryLabel = stringResource(R.string.retry),
                         onRetry = { actions.setSearch(state.query) },
                     )
                 }

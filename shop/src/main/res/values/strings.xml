@@ -153,4 +153,10 @@
     <string name="select_variant_description">Select %1$s, %2$s</string>
     <!-- VariantPicker: TalkBack label for the currently selected variant. %1$s = variant title, %2$s = formatted price -->
     <string name="selected_variant_description">%1$s, %2$s, selected</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="continue_label">Continue</string>
+    <string name="email">Email</string>
+    <string name="remove">Remove</string>
+    <string name="retry">Retry</string>
+    <string name="save">Save</string>
 </resources>

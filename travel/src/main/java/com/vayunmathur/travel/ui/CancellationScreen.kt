@@ -22,7 +22,6 @@ import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.IconCheckCircle
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.travel.R
 import com.vayunmathur.travel.platform.CancellationActions
@@ -67,7 +66,7 @@ fun CancellationScreen(state: CancellationState, actions: CancellationActions) {
                     Button(
                         onClick = { actions.done() },
                         modifier = Modifier.fillMaxWidth(),
-                    ) { Text(stringResource(UiR.string.done)) }
+                    ) { Text(stringResource(R.string.done)) }
                 }
                 quote != null -> {
                     ElevatedCard(Modifier.fillMaxWidth()) {

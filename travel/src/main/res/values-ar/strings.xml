@@ -1,3 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">إلغاء</string>
+    <string name="clear">مسح</string>
+    <string name="contacts">جهات الاتصال</string>
+    <string name="done">تم</string>
+    <string name="email">البريد الإلكتروني</string>
+    <string name="none">لا شيء</string>
+    <string name="ok">حسنّا</string>
+    <string name="retry">إعادة المحاولة</string>
+    <string name="save">حفظ</string>
+    <string name="settings">الإعدادات</string>
 </resources>

@@ -4,4 +4,12 @@
     <string name="level_selector">Pusletüki valik</string>
     <string name="pack_selector">Mitme tüki valik</string>
     <string name="next_level">Järgmine pusletükk</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Katkesta</string>
+    <string name="daily_challenge">Igapäevane ülesanne</string>
+    <string name="game_completed">Valmis</string>
+    <string name="restart">Alusta uuesti</string>
+    <string name="setting_daily_reminder">Igapäevane meeldetuletuse pusle kohta</string>
+    <string name="settings">Seadistused</string>
+    <string name="undo">Võta tegevus tagasi</string>
 </resources>

@@ -39,7 +39,6 @@ import com.vayunmathur.library.ui.IconUnarchive
 import com.vayunmathur.library.ui.IconVisibilityOff
 import com.vayunmathur.library.ui.IconVisible
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.R as UiR
 
 /** Top-bar action slot for [DirectoryScreen]: search / selection / overflow menus. */
 @Composable
@@ -119,7 +118,7 @@ internal fun DirectoryTopActions(
             onDismissRequest = { showSelectionOverflow = false },
         ) {
             DropdownMenuItem(
-                text = { Text(stringResource(UiR.string.copy)) },
+                text = { Text(stringResource(R.string.copy)) },
                 leadingIcon = { IconCopy() },
                 onClick = {
                     showSelectionOverflow = false
@@ -136,7 +135,7 @@ internal fun DirectoryTopActions(
             )
             if (selectedPaths.any { !it.isDirectory && it.realFile != null }) {
                 DropdownMenuItem(
-                    text = { Text(stringResource(UiR.string.share)) },
+                    text = { Text(stringResource(R.string.share)) },
                     leadingIcon = { IconShare() },
                     onClick = {
                         showSelectionOverflow = false
@@ -157,7 +156,7 @@ internal fun DirectoryTopActions(
             }
             if (single != null) {
                 DropdownMenuItem(
-                    text = { Text(stringResource(UiR.string.rename)) },
+                    text = { Text(stringResource(R.string.rename)) },
                     leadingIcon = { IconEdit() },
                     onClick = {
                         showSelectionOverflow = false
@@ -217,7 +216,7 @@ internal fun DirectoryTopActions(
             }
             if (hasIncomingUris && canModifyHere) {
                 DropdownMenuItem(
-                    text = { Text(stringResource(UiR.string.save)) },
+                    text = { Text(stringResource(R.string.save)) },
                     leadingIcon = { IconSave() },
                     onClick = {
                         showSelectionOverflow = false

@@ -13,7 +13,6 @@ import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.TimePicker
 import com.vayunmathur.library.ui.rememberTimePickerState
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * The reminder-time picker content for `Route.ReminderTimeDialog`,
@@ -41,11 +40,11 @@ fun ReminderTimeDialog(
         },
         confirmButton = {
             TextButton(onClick = { onConfirm(timeState.hour, timeState.minute) }) {
-                Text(stringResource(UiR.string.save))
+                Text(stringResource(R.string.save))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         },
     )
 }

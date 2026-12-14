@@ -29,7 +29,7 @@ import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.adaptiveGridCells
 import com.vayunmathur.library.ui.paneContentMargin
 import com.vayunmathur.library.util.DatabaseItem
-import com.vayunmathur.library.ui.R as UiR
+import com.vayunmathur.music.R
 
 private val GRID_MIN_CELL_SIZE = 180.dp
 private val GRID_FAB_CLEARANCE = 88.dp
@@ -80,7 +80,7 @@ internal fun <T : DatabaseItem> MediaGridScaffold(
             ScaffoldSearch(
                 query = searchQuery,
                 onQueryChange = { searchQuery = it },
-                placeholder = stringResource(UiR.string.search),
+                placeholder = stringResource(R.string.search),
             ),
         floatingActionButton = {
             Box(Modifier.onSizeChanged { fabHeightPx = it.height }) {

@@ -19,7 +19,6 @@ import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.music.R
-import com.vayunmathur.library.ui.R as UiR
 
 @Composable
 fun CreatePlaylistDialog(
@@ -56,12 +55,12 @@ fun CreatePlaylistDialog(
                 enabled = name.isNotBlank(),
                 onClick = { onCreate(name.trim()) },
             ) {
-                Text(stringResource(UiR.string.create))
+                Text(stringResource(R.string.create))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(UiR.string.cancel))
+                Text(stringResource(R.string.cancel))
             }
         },
     )

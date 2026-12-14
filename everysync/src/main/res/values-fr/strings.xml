@@ -18,4 +18,6 @@
     <string name="wifi_only">Synchroniser uniquement via Wi-Fi</string>
     <string name="syncing">Synchronisation…</string>
     <string name="sync_now">Synchroniser maintenant</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Annuler</string>
 </resources>

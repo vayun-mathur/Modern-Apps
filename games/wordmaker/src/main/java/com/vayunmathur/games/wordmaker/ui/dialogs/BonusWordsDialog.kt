@@ -28,7 +28,6 @@ import com.vayunmathur.library.ui.ListItemDefaults
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
-import com.vayunmathur.library.ui.R as UiR
 
 @Composable
 fun BonusWordsDialog(
@@ -100,7 +99,7 @@ fun BonusWordsDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(UiR.string.close))
+                Text(stringResource(R.string.close))
             }
         },
     )

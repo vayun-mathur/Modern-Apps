@@ -25,7 +25,6 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import com.vayunmathur.maps.R
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.maps.domain.NavigationProgress
 import com.vayunmathur.maps.platform.NavigationSessionManager
 import com.vayunmathur.maps.platform.NavigationSessionManager.NavState
@@ -152,7 +151,7 @@ class NavMapScreen(carContext: CarContext) : Screen(carContext) {
         val builder = ActionStrip.Builder()
         builder.addAction(
             Action.Builder()
-                .setTitle(carContext.getString(UiR.string.search))
+                .setTitle(carContext.getString(R.string.search))
                 .setOnClickListener { screenManager.push(CarSearchScreen(carContext)) }
                 .build()
         )
@@ -198,7 +197,7 @@ class NavMapScreen(carContext: CarContext) : Screen(carContext) {
 
     private fun carStep(step: RouteService.Step, withLanes: Boolean): Step {
         val cue = step.navInstruction.instructions
-            .ifBlank { carContext.getString(UiR.string.continue_label) }
+            .ifBlank { carContext.getString(R.string.continue_label) }
         val builder = Step.Builder(cue)
             .setManeuver(CarManeuvers.build(step.navInstruction.maneuver))
         if (withLanes && step.lanes.isNotEmpty()) {

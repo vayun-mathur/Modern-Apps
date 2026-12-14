@@ -157,7 +157,7 @@ internal fun ConversationActions(
             )
         }
         Item(
-            text = stringResource(com.vayunmathur.library.ui.R.string.delete),
+            text = stringResource(R.string.delete),
             leadingIcon = { com.vayunmathur.library.ui.IconDelete() },
             onClick = { onDeleteConversationRequest() },
         )

@@ -50,7 +50,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
-import com.vayunmathur.library.ui.R as UiR
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -66,7 +65,7 @@ internal fun DatePickerModal(
                 Text(stringResource(R.string.ok))
             }
         },
-        dismissButton = { TextButton(onDismiss) { Text(stringResource(UiR.string.cancel)) } },
+        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } },
     ) {
         DatePicker(state = dateState)
     }
@@ -95,7 +94,7 @@ internal fun TimePickerModal(
                 Text(stringResource(R.string.ok))
             }
         },
-        dismissButton = { TextButton(onDismiss) { Text(stringResource(UiR.string.cancel)) } },
+        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
 

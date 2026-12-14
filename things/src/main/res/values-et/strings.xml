@@ -22,4 +22,7 @@
     <string name="temperature_c"><xliff:g id="temp" example="22">%1$d</xliff:g>°C</string>
     <string name="purity_ppm"><xliff:g id="tds" example="85">%1$d</xliff:g> ppm</string>
     <string name="battery_charging"><xliff:g id="pct" example="75">%1$d</xliff:g>%% (laadimas)</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Katkesta</string>
+    <string name="reset">Lähtesta suum</string>
 </resources>

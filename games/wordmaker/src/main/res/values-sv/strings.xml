@@ -41,4 +41,13 @@
         <item quantity="one">Bonusord (<xliff:g id="count" example="1">%1$d</xliff:g>)</item>
         <item quantity="other">Bonusord (<xliff:g id="count" example="3">%1$d</xliff:g>)</item>
     </plurals>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="close">Stäng</string>
+    <string name="daily_challenge">Dagens utmaning</string>
+    <string name="easy">Lätt</string>
+    <string name="hard">Svår</string>
+    <string name="medium">Medel</string>
+    <string name="next_level">Nästa nivå</string>
+    <string name="retry">Försök igen</string>
+    <string name="settings">Inställningar</string>
 </resources>

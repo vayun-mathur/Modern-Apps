@@ -9,7 +9,6 @@ import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconMenu
 import com.vayunmathur.library.ui.LazyListScaffold
 import com.vayunmathur.library.ui.ScaffoldSearch
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.todo.R
 import com.vayunmathur.todo.domain.SortMode
 
@@ -40,7 +39,7 @@ fun TodoLoadingScreen(
                 onQueryChange = onSearchQueryChange,
                 placeholder =
                     title?.let { stringResource(R.string.search_in, it) }
-                        ?: stringResource(UiR.string.search),
+                        ?: stringResource(R.string.search),
             ),
         navigationIcon =
             if (showMenu && onOpenDrawer != null) {

@@ -1,3 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Avbryt</string>
+    <string name="next_level">Nästa nivå</string>
+    <string name="restart">Starta om</string>
+    <string name="settings">Inställningar</string>
+    <string name="title_game_center">Spelcenter</string>
 </resources>

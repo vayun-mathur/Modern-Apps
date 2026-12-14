@@ -23,7 +23,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.Checkbox
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
@@ -185,7 +184,7 @@ internal fun FileChooserSheet(
             }
         },
         confirmButton = { TextButton(onClick = onTriggerPicker) { Text(stringResource(R.string.pick_files)) } },
-        dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(UiR.string.cancel)) } }
+        dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) } }
     )
 }
 

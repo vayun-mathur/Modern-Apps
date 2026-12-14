@@ -34,7 +34,6 @@ import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.util.NavBackStack
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * PIN gate shown as a dialog. Deliberately trivial for an adult, hard for a
@@ -123,7 +122,7 @@ internal fun ParentGateContent(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
             ) {
-                TextButton(onClick = onCancel) { Text(stringResource(UiR.string.cancel)) }
+                TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
                 Button(
                     onClick = submit,
                     enabled = pin.length >= 4,

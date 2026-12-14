@@ -67,7 +67,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.games.voxels.util.VoxelsNative
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.AchievementsManager
 import com.vayunmathur.library.ui.Text
 import kotlinx.serialization.SerializationException
@@ -143,7 +142,7 @@ fun InventoryOverlay(
                 TabButton(stringResource(R.string.outfit), leftTab == 1) { leftTab = 1 }
                 TabButton(stringResource(R.string.inventory), leftTab == 0) { leftTab = 0 }
                 Spacer(Modifier.height(8.dp))
-                TabButton(stringResource(UiR.string.close), selected = false, role = Role.Button) { onClose() }
+                TabButton(stringResource(R.string.close), selected = false, role = Role.Button) { onClose() }
             }
 
             // Center content.

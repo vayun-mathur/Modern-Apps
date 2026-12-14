@@ -14,4 +14,7 @@
     <string name="timer_finished_title">Temporizador Completo</string>
     <string name="timer_finished_text">%1$s acabou!</string>
     <string name="label_new_timer">Novo Temporizador</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Cancelar</string>
+    <string name="save">­Guardar</string>
 </resources>

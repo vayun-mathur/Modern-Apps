@@ -3,4 +3,13 @@
     <string name="error_parse_level">Nie udało się przetworzyć danych poziomu.</string>
     <string name="level_number">Poziom <xliff:g id="level" example="12">%1$d</xliff:g></string>
     <string name="bonus_words">Dodatkowe słowa</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="close">Zamknij</string>
+    <string name="daily_challenge">Codzienne wyzwanie</string>
+    <string name="easy">Łatwy</string>
+    <string name="hard">Trudny</string>
+    <string name="medium">Średni</string>
+    <string name="next_level">Następny poziom</string>
+    <string name="retry">Ponów</string>
+    <string name="settings">Ustawienia</string>
 </resources>

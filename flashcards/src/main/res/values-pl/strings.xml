@@ -3,4 +3,14 @@
     <string name="theme_light">Jasny</string>
     <string name="theme_dark">Ciemny</string>
     <string name="settings_reminders">Przypomnienia</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">Dodaj</string>
+    <string name="cancel">Anuluj</string>
+    <string name="delete">Usuń</string>
+    <string name="easy">Łatwy</string>
+    <string name="hard">Trudny</string>
+    <string name="name">Nazwa</string>
+    <string name="save">Zapisz</string>
+    <string name="search">Szukaj</string>
+    <string name="undo">Cofnij</string>
 </resources>

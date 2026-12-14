@@ -35,7 +35,6 @@ import com.vayunmathur.library.ui.FadeVisibility
 import com.vayunmathur.library.ui.IconClose
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OverlayAction
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TopAppBarOverlay
@@ -69,7 +68,7 @@ fun ScreenshotViewerScreen(
     }
     val pagerState = rememberPagerState(initialPage = initialIndex.coerceIn(urls.indices)) { urls.size }
     var chromeVisible by rememberSaveable { mutableStateOf(true) }
-    val closeLabel = stringResource(UiR.string.close)
+    val closeLabel = stringResource(R.string.close)
 
     AppScaffold(topBar = {}) { padding ->
         Box(

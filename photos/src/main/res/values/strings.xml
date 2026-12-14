@@ -571,4 +571,12 @@
     <string name="layer_toggle_visibility">Toggle visibility for <xliff:g id="name" example="Layer 1">%1$s</xliff:g></string>
     <!-- Content description for a color swatch button. %1$d = 1-based swatch number -->
     <string name="color_swatch">Color <xliff:g id="index" example="1">%1$d</xliff:g></string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="apply">Apply</string>
+    <string name="cancel">Cancel</string>
+    <string name="close">Close</string>
+    <string name="done">Done</string>
+    <string name="reset">Reset</string>
+    <string name="search">Search</string>
+    <string name="share">Share</string>
 </resources>

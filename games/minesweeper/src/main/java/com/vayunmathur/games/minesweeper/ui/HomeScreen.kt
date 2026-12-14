@@ -46,7 +46,6 @@ import com.vayunmathur.library.ui.game.formatDuration
 import com.vayunmathur.library.ui.isCompactHeight
 import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.library.util.NavBackStack
-import com.vayunmathur.library.ui.R as UiR
 
 private val HomeWideMaxWidth = 960.dp
 private val MinTouchTarget = 48.dp
@@ -153,7 +152,7 @@ private fun HomeActionsColumn(
                 modifier = Modifier.fillMaxWidth().heightIn(min = MinTouchTarget),
             ) {
                 Text(
-                    stringResource(UiR.string.continue_label),
+                    stringResource(R.string.continue_label),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -164,7 +163,7 @@ private fun HomeActionsColumn(
             modifier = Modifier.fillMaxWidth().heightIn(min = MinTouchTarget),
         ) {
             Text(
-                stringResource(UiR.string.new_game),
+                stringResource(R.string.new_game),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

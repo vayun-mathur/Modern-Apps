@@ -1,3 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Anuluj</string>
+    <string name="clear">Bezchmurnie</string>
+    <string name="contacts">Kontakty</string>
+    <string name="done">Zrobione</string>
+    <string name="email">Email</string>
+    <string name="none">Brak</string>
+    <string name="ok">OK</string>
+    <string name="retry">Ponów</string>
+    <string name="save">Zapisz</string>
+    <string name="settings">Ustawienia</string>
 </resources>

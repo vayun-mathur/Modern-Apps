@@ -32,7 +32,6 @@ import com.vayunmathur.travel.network.OfferDto
 import com.vayunmathur.travel.network.SeatElementDto
 import com.vayunmathur.travel.network.ServiceDto
 import java.math.BigDecimal
-import com.vayunmathur.library.ui.R as UiR
 
 @Composable
 internal fun BaggageRow(
@@ -166,7 +165,7 @@ internal fun SeatMapsPendingCard(onRetry: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
             )
             OutlinedButton(onClick = onRetry, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(UiR.string.retry))
+                Text(stringResource(R.string.retry))
             }
         }
     }

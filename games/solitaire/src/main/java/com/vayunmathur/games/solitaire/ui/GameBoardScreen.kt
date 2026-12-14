@@ -42,7 +42,6 @@ import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.game.formatDuration
 import com.vayunmathur.library.ui.isCompactHeight
 import com.vayunmathur.library.ui.isExpandedWidth
-import com.vayunmathur.library.ui.R as UiR
 
 private val SolitaireCompactHeightBoardMaxWidth = 560.dp
 private val SolitaireCompactBoardMaxWidth = 640.dp
@@ -88,7 +87,7 @@ fun GameBoardScreen(
     val elapsed = activeGame?.third ?: 0
     val modeName = mode.displayName()
     val timeText = formatDuration(elapsed)
-    val timeDescription = "${stringResource(UiR.string.time)}: $timeText"
+    val timeDescription = "${stringResource(R.string.time)}: $timeText"
     // Wide windows scale by column count (7 / 8 / 10 columns) while short landscape
     // windows keep cards compact so two rows stay reachable without heavy scrolling.
     val boardMaxWidth = boardMaxWidthFor(mode, isExpandedWidth(), isCompactHeight())
@@ -249,7 +248,7 @@ fun GameBoardScreen(
                     title = stringResource(R.string.confirm_give_up_title),
                     message = stringResource(R.string.confirm_give_up_message),
                     confirmLabel = stringResource(R.string.give_up),
-                    dismissLabel = stringResource(UiR.string.cancel),
+                    dismissLabel = stringResource(R.string.cancel),
                     destructive = true,
                     onConfirm = {
                         actions.giveUp()

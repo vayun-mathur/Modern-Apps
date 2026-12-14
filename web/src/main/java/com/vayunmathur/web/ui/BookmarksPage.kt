@@ -28,7 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.EmptyState
@@ -133,7 +132,7 @@ internal fun BookmarksScreen(
                         FilterChip(
                             selected = selectedFolder == null,
                             onClick = { selectedFolder = null },
-                            label = { Text(stringResource(UiR.string.all)) }
+                            label = { Text(stringResource(R.string.all)) }
                         )
                     }
                     items(folders, key = { it.id }) { folder ->

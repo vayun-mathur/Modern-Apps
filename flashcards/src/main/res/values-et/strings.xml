@@ -117,4 +117,14 @@
     <string name="custom_study_new">Ainult uued sähvikud</string>
     <string name="custom_study_count">Sähvikute arv</string>
     <string name="custom_study_days">Päevi ette</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">Lisa</string>
+    <string name="cancel">Katkesta</string>
+    <string name="delete">Kustuta</string>
+    <string name="easy">Lihtne</string>
+    <string name="hard">Keerukas</string>
+    <string name="name">Nimi</string>
+    <string name="save">Salvesta</string>
+    <string name="search">Otsi</string>
+    <string name="undo">Võta tegevus tagasi</string>
 </resources>

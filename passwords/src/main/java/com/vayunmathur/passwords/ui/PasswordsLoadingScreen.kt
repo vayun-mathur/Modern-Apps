@@ -15,9 +15,9 @@ import com.vayunmathur.library.ui.FloatingActionButton
 import com.vayunmathur.library.ui.IconAdd
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconSettings
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.ScaffoldSearch
 import com.vayunmathur.library.util.dropsAway
+import com.vayunmathur.passwords.R
 
 /**
  * Startup loading screen for `Route.Loading`: keeps the home vault chrome
@@ -32,11 +32,11 @@ fun PasswordsLoadingScreen(
 ) {
     var searchQuery by remember { mutableStateOf("") }
     AppScaffold(
-        title = stringResource(UiR.string.search),
+        title = stringResource(R.string.search),
         search = ScaffoldSearch(
             query = searchQuery,
             onQueryChange = { searchQuery = it },
-            placeholder = stringResource(UiR.string.search),
+            placeholder = stringResource(R.string.search),
         ),
         actions = {
             IconButton(onClick = onOpenSettings) { IconSettings() }

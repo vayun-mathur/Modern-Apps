@@ -51,4 +51,7 @@
     </plurals>
     <string name="letter_tile">Písmeno %1$s</string>
     <string name="letter_selected">Vybrané</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="close">Zavřít</string>
+    <string name="settings">Nastavení</string>
 </resources>

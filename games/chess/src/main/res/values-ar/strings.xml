@@ -1,4 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">الشطرنج</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">إلغاء</string>
+    <string name="easy">سهل</string>
+    <string name="hard">صعب</string>
+    <string name="medium">متوسط</string>
+    <string name="new_game">لعبة جديدة</string>
+    <string name="next">التالي</string>
+    <string name="retry">إعادة المحاولة</string>
 </resources>

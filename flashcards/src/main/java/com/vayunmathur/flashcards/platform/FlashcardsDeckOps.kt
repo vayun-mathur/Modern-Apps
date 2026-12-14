@@ -33,7 +33,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.IOException
-import com.vayunmathur.library.ui.R as UiR
 
 // ------------------------------------------------------------------
 // Deck writes + CSV import/export — moved from FlashcardsViewModel.kt
@@ -68,7 +67,7 @@ internal fun FlashcardsViewModel.deleteDeckImpl(deck: Deck) = launchIoImpl {
     repository.deleteDeckImpl(deck)
     AppMessages.show(
         getApplication<Application>().getString(R.string.deleted),
-        actionLabel = getApplication<Application>().getString(UiR.string.undo),
+        actionLabel = getApplication<Application>().getString(R.string.undo),
         duration = AppMessages.Duration.Long,
     ) {
         launchIoImpl {

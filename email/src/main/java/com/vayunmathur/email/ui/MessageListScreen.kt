@@ -72,7 +72,6 @@ import com.vayunmathur.library.ui.SnackbarHost
 import com.vayunmathur.library.ui.SnackbarHostState
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.sharedText
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -100,7 +99,7 @@ fun MessageListScreen(
         val msg = pendingDelete ?: return@LaunchedEffect
         val result = snackbarHostState.showSnackbar(
             message = context.getString(R.string.message_deleted),
-            actionLabel = context.getString(UiR.string.undo),
+            actionLabel = context.getString(R.string.undo),
             duration = com.vayunmathur.library.ui.SnackbarDuration.Short,
         )
         if (result != com.vayunmathur.library.ui.SnackbarResult.ActionPerformed) {
@@ -182,7 +181,7 @@ fun MessageListScreen(
         search = if (isSearching && !selectionActive) ScaffoldSearch(
             query = state.searchQuery,
             onQueryChange = { actions.setSearchQuery(it) },
-            placeholder = stringResource(UiR.string.search),
+            placeholder = stringResource(R.string.search),
         ) else null,
     ) { padding ->
         Column(modifier = Modifier.padding(padding).fillMaxSize()) {

@@ -83,4 +83,13 @@
     <string name="share_airdrop_sent">Sent to %1$s</string>
     <string name="share_airdrop_declined">%1$s declined</string>
     <string name="share_airdrop_failed">AirDrop failed: %1$s</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Cancel</string>
+    <string name="clear">Clear</string>
+    <string name="dismiss">Dismiss</string>
+    <string name="done">Done</string>
+    <string name="off">Off</string>
+    <string name="permission_grant">Grant</string>
+    <string name="save">Save</string>
+    <string name="stop">Stop</string>
 </resources>

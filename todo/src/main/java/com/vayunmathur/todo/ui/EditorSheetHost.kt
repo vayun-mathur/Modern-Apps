@@ -23,7 +23,6 @@ import com.vayunmathur.todo.domain.Reminders
 import com.vayunmathur.todo.platform.TodoActions
 import com.vayunmathur.todo.platform.TodoUiState
 import kotlinx.datetime.TimeZone
-import com.vayunmathur.library.ui.R as UiR
 
 /** Shows the sheet or dialog for one [EditorSheet]; every choice dismisses it. */
 @Composable
@@ -100,6 +99,6 @@ private fun StartDateDialog(startAt: Long?, onSet: (Long?) -> Unit, onDismiss: (
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }

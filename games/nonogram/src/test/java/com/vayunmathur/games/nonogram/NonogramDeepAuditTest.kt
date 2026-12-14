@@ -55,7 +55,6 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import com.vayunmathur.library.ui.R as UiR
 
 @RunWith(RobolectricTestRunner::class)
 class NonogramDeepAuditTest {
@@ -145,7 +144,7 @@ class NonogramDeepAuditTest {
         restoration.setContent {
             NonogramGameScreen(state, NonogramGameActions.Noop, {}, {})
         }
-        rule.onNodeWithText(str(UiR.string.restart)).performSemanticsAction(SemanticsActions.OnClick)
+        rule.onNodeWithText(str(R.string.restart)).performSemanticsAction(SemanticsActions.OnClick)
         rule.onNodeWithText(str(R.string.confirm_restart_title)).assertExists()
 
         restoration.emulateSavedInstanceStateRestore()
@@ -173,7 +172,7 @@ class NonogramDeepAuditTest {
             .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
         val heartsLabel =
             ctx.resources.getQuantityString(
-                UiR.plurals.game_hearts_left,
+                R.plurals.game_hearts_left,
                 STARTING_HEARTS,
                 STARTING_HEARTS,
             )
@@ -265,8 +264,8 @@ class NonogramDeepAuditTest {
         for (label in listOf(
             str(R.string.mode_fill),
             str(R.string.mode_cross),
-            str(UiR.string.undo),
-            str(UiR.string.restart),
+            str(R.string.undo),
+            str(R.string.restart),
         )) {
             val bounds = rule.onNodeWithText(label).fetchSemanticsNode().boundsInRoot
             assertTrue(bounds.height >= minPx - 1f, "$label height ${bounds.height}px < ${minPx}px")
@@ -310,7 +309,7 @@ class NonogramDeepAuditTest {
                 onOpenGameCenter = {},
             )
         }
-        val nextButton = rule.onNodeWithText(str(UiR.string.next_level)).fetchSemanticsNode().boundsInRoot
+        val nextButton = rule.onNodeWithText(str(R.string.next_level)).fetchSemanticsNode().boundsInRoot
         val maxPx = with(rule.density) { 460.dp.toPx() }
         assertTrue(nextButton.width <= maxPx + 2f, "Next Level width ${nextButton.width}px exceeds 460dp ($maxPx)")
     }

@@ -13,7 +13,6 @@ import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.travel.R
 import com.vayunmathur.travel.ui.RangeCalendar
 import kotlinx.datetime.LocalDate
-import com.vayunmathur.library.ui.R as UiR
 
 /** A picked date range, dispatched as the `DateRangeDialog` route's result. */
 data class DateRangeSelection(val start: LocalDate, val end: LocalDate)
@@ -54,9 +53,9 @@ fun DateRangeDialogContent(
                     }
                 },
                 enabled = complete,
-            ) { Text(stringResource(UiR.string.ok)) }
+            ) { Text(stringResource(R.string.ok)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     ) {
         RangeCalendar(
             title = stringResource(R.string.select_dates),

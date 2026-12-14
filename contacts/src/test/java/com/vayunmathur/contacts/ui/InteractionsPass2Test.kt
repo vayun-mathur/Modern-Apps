@@ -121,7 +121,7 @@ class InteractionsPass2Test {
             swipe(Offset(centerX, centerY), Offset(centerX + 40f, centerY + 25f), 250)
         }
         rule.waitForIdle()
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.done), substring = true).performClick()
+        rule.onNodeWithText(str(R.string.done), substring = true).performClick()
         rule.waitForIdle()
         assertNotNull(cropped, "tapping Done after loading should deliver a cropped bitmap")
         assertEquals(0, cancelled)
@@ -185,7 +185,7 @@ class InteractionsPass2Test {
         rule.onAllNodes(hasSetTextAction())[0].performTextReplacement("Zoe")
         pumpWait { vm.editDraft.value?.firstName == "Zoe" }
         assertEquals("Zoe", vm.editDraft.value?.firstName)
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.save), substring = true).performClick()
+        rule.onNodeWithText(str(R.string.save), substring = true).performClick()
         // A successful save clears the draft and exits via onExit (pop).
         // Assert that completed state, not the mid-save one: the old
         // assertion passed only while the IO save was still in flight and
@@ -284,7 +284,7 @@ class InteractionsPass2Test {
         }
         rule.onNodeWithText(str(R.string.add_group), substring = true).assertExists()
         rule.onNode(hasSetTextAction()).performTextReplacement("Family")
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.add)).performClick()
+        rule.onNodeWithText(str(R.string.add)).performClick()
         rule.waitForIdle()
         assertEquals(listOf("Family"), added)
     }
@@ -364,7 +364,7 @@ class CropCanvasPass2Test {
         rule.waitForIdle()
         rule.onNodeWithText(
             ApplicationProvider.getApplicationContext<android.content.Context>()
-                .getString(com.vayunmathur.library.ui.R.string.done),
+                .getString(R.string.done),
             substring = true,
         ).performClick()
         rule.waitForIdle()

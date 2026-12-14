@@ -12,7 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.weather.R
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.weather.network.AirQualityCurrent
 
 /**
@@ -47,9 +46,9 @@ fun PollenBlock(air: AirQualityCurrent?) {
     val label = level?.let {
         stringResource(
             when (it) {
-                0 -> UiR.string.none
+                0 -> R.string.none
                 1 -> R.string.level_low
-                2 -> UiR.string.medium
+                2 -> R.string.medium
                 3 -> R.string.level_high
                 else -> R.string.level_severe
             },

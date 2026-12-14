@@ -35,7 +35,6 @@ import androidx.wear.compose.material.LocalContentColor
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import com.vayunmathur.library.ui.IconCheck
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.notes.R
 import com.vayunmathur.notes.data.WearNotesStore
 
@@ -83,7 +82,7 @@ internal fun WearNoteEditorContent(
     val canSave = title.isNotBlank() || body.isNotBlank()
     val listState = rememberScalingLazyListState()
     val titleLabel = stringResource(R.string.title)
-    val noteLabel = stringResource(UiR.string.note)
+    val noteLabel = stringResource(R.string.note)
 
     ScalingLazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
         item {

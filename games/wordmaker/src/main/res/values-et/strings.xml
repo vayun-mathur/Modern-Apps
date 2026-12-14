@@ -37,4 +37,13 @@
     <string name="wheel_spacing_wider">Laiem</string>
     <string name="wheel_spacing_widest">Kõige laiem</string>
     <string name="no_definition_available">Selle sõna definitsiooni pole saadaval.</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="close">Sulge</string>
+    <string name="daily_challenge">Igapäevane ülesanne</string>
+    <string name="easy">Lihtne</string>
+    <string name="hard">Keerukas</string>
+    <string name="medium">Keskmine</string>
+    <string name="next_level">Järgmine tase</string>
+    <string name="retry">Proovi uuesti</string>
+    <string name="settings">Seadistused</string>
 </resources>

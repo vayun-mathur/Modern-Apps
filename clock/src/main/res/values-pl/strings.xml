@@ -49,4 +49,12 @@
     <string name="alarm_missing_fullscreen_text">Dotknij, aby otworzyć — brak uprawnienia do pełnego ekranu</string>
     <string name="alarm_fullscreen_revoked">Wyłączono alarmy na pełnym ekranie — dzwoniące budziki nie będą pojawiać się na ekranie blokady</string>
     <string name="action_open_settings">Otwórz ustawienia</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Anuluj</string>
+    <string name="done">Zrobione</string>
+    <string name="off">Wyłączone</string>
+    <string name="reset">Resetuj</string>
+    <string name="save">Zapisz</string>
+    <string name="search">Szukaj</string>
+    <string name="stop">Zatrzymaj</string>
 </resources>

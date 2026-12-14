@@ -19,7 +19,6 @@ import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.LinearProgressIndicator
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.SettingsRow
 import com.vayunmathur.library.ui.SettingsSection
 import com.vayunmathur.library.util.AppMessages
@@ -54,7 +53,7 @@ fun DataSettingsPage(
         if (uri != null) ypvm.importNewPipe(uri)
     }
 
-    val noAppMessage = stringResource(UiR.string.no_app_found)
+    val noAppMessage = stringResource(R.string.no_app_found)
     fun launchPicker(launcher: ActivityResultLauncher<String>, input: String) {
         try {
             launcher.launch(input)

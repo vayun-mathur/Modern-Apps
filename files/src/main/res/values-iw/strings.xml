@@ -80,4 +80,10 @@
     </plurals>
     <string name="storage_usage"><xliff:g id="used" example="12 GB">%1$s</xliff:g> בשימוש מתוך <xliff:g id="total" example="128 GB">%2$s</xliff:g></string>
     <string name="saf_select_count">בחירה של (<xliff:g id="count" example="3">%1$d</xliff:g>)</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">ביטול</string>
+    <string name="close">סגירה</string>
+    <string name="delete">מחיקה</string>
+    <string name="rename">שינוי שם</string>
+    <string name="save">שמירה</string>
 </resources>

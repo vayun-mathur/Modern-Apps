@@ -1,5 +1,4 @@
 package com.vayunmathur.calendar.ui.dialogs
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.TextInputDialog
 import androidx.compose.runtime.Composable
@@ -26,8 +25,8 @@ fun SettingsRenameCalendarDialog(viewModel: CalendarViewModel, backStack: NavBac
         title = stringResource(R.string.rename_calendar),
         initialValue = cal.displayName,
         label = stringResource(R.string.new_name),
-        confirmLabel = stringResource(UiR.string.rename),
-        dismissLabel = stringResource(UiR.string.cancel),
+        confirmLabel = stringResource(R.string.rename),
+        dismissLabel = stringResource(R.string.cancel),
         confirmEnabled = { it.isNotBlank() },
         onConfirm = { viewModel.renameCalendar(calendarId, it.trim()) },
         onDismiss = { backStack.pop() },

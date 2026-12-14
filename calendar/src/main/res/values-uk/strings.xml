@@ -27,4 +27,11 @@
     <string name="delete_this_event">Видалити цю подію</string>
     <string name="delete_all_events">Видалити всі події</string>
     <string name="create_new_calendar">+ Створити новий календар</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Скасувати</string>
+    <string name="close">Закрити</string>
+    <string name="delete">Видалити</string>
+    <string name="remove">Вилучити</string>
+    <string name="rename">Перейменувати</string>
+    <string name="settings">Параметри</string>
 </resources>

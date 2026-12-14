@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="try_again">Proovi uuesti</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Katkesta</string>
+    <string name="next_level">Järgmine tase</string>
+    <string name="restart">Alusta uuesti</string>
+    <string name="settings">Seadistused</string>
+    <string name="title_game_center">Mängude keskus</string>
 </resources>

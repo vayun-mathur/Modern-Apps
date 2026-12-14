@@ -13,7 +13,6 @@ import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.taxi.R
 import com.vayunmathur.taxi.Route
 import com.vayunmathur.taxi.data.BookingTrip
-import com.vayunmathur.library.ui.R as UiR
 
 @Composable
 internal fun TaxiNavigationChrome(
@@ -25,7 +24,7 @@ internal fun TaxiNavigationChrome(
         listOf(
             BottomBarItem(stringResource(R.string.nav_ride), Route.Ride) { IconMap() },
             BottomBarItem(stringResource(R.string.nav_current_ride), Route.CurrentRide) { IconNavigationArrow() },
-            BottomBarItem(stringResource(UiR.string.settings), Route.Accounts) { IconSettings() },
+            BottomBarItem(stringResource(R.string.settings), Route.Accounts) { IconSettings() },
         )
     BottomNavBar(
         backStack = backStack,

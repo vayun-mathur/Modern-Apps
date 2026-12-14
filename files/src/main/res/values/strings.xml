@@ -234,4 +234,19 @@
     <string name="optimize_nothing_to_save">Already optimized — nothing to save</string>
     <!-- Snackbar when background optimizing fails -->
     <string name="optimize_failed">Could not optimize files</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Cancel</string>
+    <string name="close">Close</string>
+    <string name="copy">Copy</string>
+    <string name="create">Create</string>
+    <string name="date">Date</string>
+    <string name="delete">Delete</string>
+    <string name="home">Home</string>
+    <string name="name">Name</string>
+    <string name="permission_purpose_all_files">All device files</string>
+    <string name="rename">Rename</string>
+    <string name="save">Save</string>
+    <string name="search">Search</string>
+    <string name="share">Share</string>
+    <string name="unknown">Unknown</string>
 </resources>

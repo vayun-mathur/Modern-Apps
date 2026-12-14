@@ -33,7 +33,6 @@ import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.R as UiR
 import kotlinx.coroutines.launch
 
 /** The wheel-picker content, stateless apart from the wheels, for previews/tests. */
@@ -98,11 +97,11 @@ fun CustomReminderDialogContent(
         },
         confirmButton = {
             Button(onClick = { onConfirm(totalMinutes) }, enabled = totalMinutes > 0) {
-                Text(stringResource(UiR.string.add))
+                Text(stringResource(R.string.add))
             }
         },
         dismissButton = {
-            Button(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) }
+            Button(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         },
     )
 }

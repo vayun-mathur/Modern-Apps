@@ -25,4 +25,6 @@
     <string name="voice_busy">语音识别器正忙</string>
     <string name="voice_audio_error">无法录制音频</string>
     <string name="voice_failed">语音输入失败</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="settings">设置</string>
 </resources>

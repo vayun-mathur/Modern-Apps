@@ -103,4 +103,13 @@
     <string name="euicc_unavailable">eUICC unavailable</string>
     <string name="operation_failed_code">Operation failed (code %1$d)</string>
     <string name="operation_failed">Operation failed</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Cancel</string>
+    <string name="continue_label">Continue</string>
+    <string name="copy">Copy</string>
+    <string name="done">Done</string>
+    <string name="remove">Remove</string>
+    <string name="rename">Rename</string>
+    <string name="save">Save</string>
+    <string name="unknown">Unknown</string>
 </resources>

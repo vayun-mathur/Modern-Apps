@@ -4,4 +4,16 @@
     <string name="give_up">Loobu mängust</string>
     <string name="confirm_give_up_title">Kas loobud sellest väljast?</string>
     <string name="confirm_give_up_message">Kui loobud, siis see loetakse kaotuseks ja mäng sellel väljal lõppeb.</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="back">Tagasi</string>
+    <string name="cancel">Katkesta</string>
+    <string name="continue_label">Jätka</string>
+    <string name="easy">Lihtne</string>
+    <string name="game_back">Tagasi</string>
+    <string name="game_play_again">Mängi uuesti</string>
+    <string name="game_time">Aeg</string>
+    <string name="hard">Keerukas</string>
+    <string name="medium">Keskmine</string>
+    <string name="new_game">Uus mäng</string>
+    <string name="title_game_center">Mängude keskus</string>
 </resources>

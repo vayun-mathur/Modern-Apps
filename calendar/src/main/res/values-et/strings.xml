@@ -172,4 +172,19 @@
     <string name="reminder_unit_hours">Tunnid</string>
     <string name="layout_month_agenda">Kuu + päevakava</string>
     <string name="layout_short_month_agenda">KP</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">Lisa</string>
+    <string name="cancel">Katkesta</string>
+    <string name="close">Sulge</string>
+    <string name="create">Loo</string>
+    <string name="delete">Kustuta</string>
+    <string name="no_app_found">Ükski rakendus ei oska seda faili avada</string>
+    <string name="ok">Sobib</string>
+    <string name="permission_exact_alarms_rationale">Täpne äratus on vajalik äratuste ja meeldetuletuste jaoks, mis peavad käivituma täpselt etteantud ajal. Lubamiseks ava seadistused.</string>
+    <string name="remove">Eemalda</string>
+    <string name="rename">Muuda nime</string>
+    <string name="save">Salvesta</string>
+    <string name="search">Otsi</string>
+    <string name="settings">Seadistused</string>
+    <string name="today">Täna</string>
 </resources>

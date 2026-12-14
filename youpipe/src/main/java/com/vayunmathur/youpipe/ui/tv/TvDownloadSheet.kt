@@ -20,7 +20,6 @@ import com.vayunmathur.library.tv.TvButton
 import com.vayunmathur.library.tv.TvDialog
 import com.vayunmathur.library.tv.TvListRow
 import com.vayunmathur.library.ui.IconCheck
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.ui.AudioStream
 import com.vayunmathur.youpipe.ui.VideoStream
@@ -67,7 +66,7 @@ fun TvDownloadSheet(
                 primary = true,
             )
             TvButton(
-                text = stringResource(UiR.string.cancel),
+                text = stringResource(R.string.cancel),
                 onClick = onDismiss,
             )
         },

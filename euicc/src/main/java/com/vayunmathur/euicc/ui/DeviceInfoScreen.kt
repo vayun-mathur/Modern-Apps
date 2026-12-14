@@ -21,7 +21,6 @@ import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.util.NavBackStack
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * The eUICC's own identity - EID and SGP.22 version - plus any notifications it is still
@@ -60,7 +59,7 @@ fun DeviceInfoScreen(state: EuiccScreenState, backStack: NavBackStack<Route>, on
             SettingsRow(
                 title = stringResource(R.string.sgp22_version),
                 supportingText = state.info?.svn?.ifEmpty { null }
-                    ?: stringResource(UiR.string.unknown),
+                    ?: stringResource(R.string.unknown),
             )
         }
         SettingsSection(title = stringResource(R.string.notifications_title)) {
@@ -83,7 +82,7 @@ fun DeviceInfoScreen(state: EuiccScreenState, backStack: NavBackStack<Route>, on
                                 modifier = Modifier
                                     .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                                     .semantics { contentDescription = removeDescription },
-                            ) { Text(stringResource(UiR.string.remove)) }
+                            ) { Text(stringResource(R.string.remove)) }
                         },
                     )
                 }

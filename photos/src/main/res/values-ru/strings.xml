@@ -3,4 +3,7 @@
     <string name="rotate_90">Повернуть на 90°</string>
     <string name="tool_fill">Заполнить</string>
     <string name="recent">Последние</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Отменить</string>
+    <string name="close">Закрыть</string>
 </resources>

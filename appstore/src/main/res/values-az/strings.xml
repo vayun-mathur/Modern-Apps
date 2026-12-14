@@ -139,4 +139,7 @@
     <string name="sync_failed_proprietary">Xüsusi güzgü sinxronizasiya olunmadı. Onun mövcud tətbiqləri dəyişməz qalıb.</string>
     <string name="tv_detail_back">Geri</string>
     <string name="tv_detail_author">Tərtibatçı</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="open">Aç</string>
+    <string name="search">Axtarış</string>
 </resources>

@@ -250,4 +250,9 @@
     <!-- EducationViewModel: User-facing error messages when Room I/O fails -->
     <string name="failed_to_save_changes">Could not save changes</string>
     <string name="failed_to_load_data">Could not load progress</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Cancel</string>
+    <string name="ok">OK</string>
+    <string name="save">Save</string>
+    <string name="search">Search</string>
 </resources>

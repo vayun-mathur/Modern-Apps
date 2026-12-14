@@ -43,4 +43,8 @@
     <string name="vibrate">Vibration</string>
     <string name="snooze_length">Durée du report</string>
     <string name="gradually_increase_volume">Augmenter progressivement le volume</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Annuler</string>
+    <string name="done">Terminer</string>
+    <string name="save">Enregistrer</string>
 </resources>

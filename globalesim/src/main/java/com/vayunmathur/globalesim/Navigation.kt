@@ -21,7 +21,6 @@ import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.SiblingPage
 import com.vayunmathur.library.util.rememberLoadingNavBackStack
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * Startup loading route plus the two bottom-nav tabs as sibling routes:
@@ -43,7 +42,7 @@ fun Navigation(
         )
     val context = LocalContext.current
     val messenger = rememberMessenger()
-    val noAppFound = stringResource(UiR.string.no_app_found)
+    val noAppFound = stringResource(R.string.no_app_found)
     val message = viewModel.state.message
     LaunchedEffect(message) {
         if (message != null) {

@@ -9,7 +9,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
-import com.vayunmathur.library.ui.R as UiR
 
 // --- Default startup page ("Open to" setting) ---
 
@@ -52,12 +51,12 @@ const val DEFAULT_PAGE_SETTINGS = "settings"
  */
 val DEFAULT_PAGE_OPTIONS: List<Pair<String, Int>> =
     listOf(
-        DEFAULT_PAGE_HOME to UiR.string.home,
+        DEFAULT_PAGE_HOME to R.string.home,
         DEFAULT_PAGE_SUBSCRIPTIONS to R.string.title_subscriptions,
         DEFAULT_PAGE_ALL_SUBSCRIPTIONS to R.string.label_all_subscriptions,
         DEFAULT_PAGE_HISTORY to R.string.title_history,
-        DEFAULT_PAGE_SAVED to UiR.string.saved,
-        DEFAULT_PAGE_SETTINGS to UiR.string.settings,
+        DEFAULT_PAGE_SAVED to R.string.saved,
+        DEFAULT_PAGE_SETTINGS to R.string.settings,
     )
 
 /** Map a persisted default-page key to the initial backstack to launch with. */

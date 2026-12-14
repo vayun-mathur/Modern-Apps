@@ -25,7 +25,6 @@ import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
-import com.vayunmathur.library.ui.R as UiR
 
 /** Edit the name/email on the account; posts the whole customer to POST /customers/me. */
 @Composable
@@ -81,7 +80,7 @@ fun EditProfileDialog(
                 OutlinedTextField(
                     value = email,
                     onValueChange = { email = it },
-                    label = { Text(stringResource(UiR.string.email)) },
+                    label = { Text(stringResource(R.string.email)) },
                     singleLine = true,
                     keyboardOptions =
                         KeyboardOptions(
@@ -97,7 +96,7 @@ fun EditProfileDialog(
             Button(onClick = submit) { Text(stringResource(R.string.save_changes)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         },
     )
 }

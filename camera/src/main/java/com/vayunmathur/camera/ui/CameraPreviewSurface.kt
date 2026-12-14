@@ -23,7 +23,6 @@ import com.vayunmathur.camera.platform.registerCamera2Session
 import com.vayunmathur.camera.platform.registerCamera2SloMoControl
 import com.vayunmathur.camera.platform.retrySessionBind
 import com.vayunmathur.library.ui.ErrorState
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * The viewfinder surface itself: the gated Camera2 preview when the
@@ -96,7 +95,7 @@ internal fun CameraPreviewSurface(
                 ErrorState(
                     title = stringResource(R.string.camera_bind_failed_title),
                     message = stringResource(R.string.camera_bind_failed_message),
-                    retryLabel = stringResource(UiR.string.retry),
+                    retryLabel = stringResource(R.string.retry),
                     onRetry = { viewModel.retrySessionBind() },
                 )
             }
@@ -126,7 +125,7 @@ internal fun CameraPreviewSurface(
                 ErrorState(
                     title = stringResource(R.string.camera_bind_failed_title),
                     message = stringResource(R.string.camera_bind_failed_message),
-                    retryLabel = stringResource(UiR.string.retry),
+                    retryLabel = stringResource(R.string.retry),
                     onRetry = { viewModel.retrySessionBind() },
                 )
             }
@@ -169,7 +168,7 @@ internal fun CameraPreviewSurface(
                 ErrorState(
                     title = stringResource(R.string.camera_bind_failed_title),
                     message = stringResource(R.string.camera_bind_failed_message),
-                    retryLabel = stringResource(UiR.string.retry),
+                    retryLabel = stringResource(R.string.retry),
                     onRetry = { viewModel.retrySessionBind() },
                 )
             }
@@ -183,7 +182,7 @@ internal fun CameraPreviewSurface(
                 ErrorState(
                     title = stringResource(R.string.camera_bind_failed_title),
                     message = stringResource(R.string.camera_bind_failed_message),
-                    retryLabel = stringResource(UiR.string.retry),
+                    retryLabel = stringResource(R.string.retry),
                     onRetry = { viewModel.retrySessionBind() },
                 )
             }

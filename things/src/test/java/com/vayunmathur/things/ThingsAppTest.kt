@@ -59,7 +59,7 @@ class ThingsAppTest {
         assertEquals(1, bottleScans)
         assertEquals(0, scaleScans)
         // Dismiss the picker the click opened.
-        composeRule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.cancel)).performClick()
+        composeRule.onNodeWithText(str(R.string.cancel)).performClick()
         composeRule.onNodeWithText(str(R.string.connect_new_scale)).performClick()
         assertEquals(1, scaleScans)
     }

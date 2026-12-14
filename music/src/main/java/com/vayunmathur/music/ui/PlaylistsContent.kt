@@ -30,7 +30,6 @@ import com.vayunmathur.music.R
 import com.vayunmathur.music.Route
 import com.vayunmathur.music.data.Playlist
 import com.vayunmathur.music.platform.AlbumArt
-import com.vayunmathur.library.ui.R as UiR
 
 /** Stateless playlists tab: fixed [playlists] plus artwork URIs per playlist. */
 @Composable
@@ -73,7 +72,7 @@ fun PlaylistsContent(
     ListPage<Playlist, Route, Route.Song>(
         backStack,
         playlists,
-        stringResource(UiR.string.search),
+        stringResource(R.string.search),
         {
             Text(
                 it.name,

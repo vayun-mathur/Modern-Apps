@@ -50,7 +50,6 @@ import com.vayunmathur.library.ui.game.GameTopBarActions
 import com.vayunmathur.library.ui.game.HeartsRow
 import com.vayunmathur.library.ui.isCompactHeight
 import com.vayunmathur.library.ui.isExpandedWidth
-import com.vayunmathur.library.ui.R as UiR
 
 /** Caps the board on phones and medium portrait screens. */
 private val BoardMaxWidth = 420.dp
@@ -234,8 +233,8 @@ fun ArrowsGameScreen(
         ConfirmDialog(
             title = stringResource(R.string.confirm_restart_title),
             message = stringResource(R.string.confirm_restart_message),
-            confirmLabel = stringResource(UiR.string.restart),
-            dismissLabel = stringResource(UiR.string.cancel),
+            confirmLabel = stringResource(R.string.restart),
+            dismissLabel = stringResource(R.string.cancel),
             destructive = true,
             onConfirm = { actions.restartLevel() },
             onDismiss = { confirmRestart = false },
@@ -319,7 +318,7 @@ private fun GameStatus(
                             .fillMaxWidth(),
                 ) {
                     Text(
-                        stringResource(UiR.string.next_level),
+                        stringResource(R.string.next_level),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -384,7 +383,7 @@ private fun GameStatus(
             val hasProgress = game.removed.isNotEmpty() || game.hearts != STARTING_HEARTS
             OutlinedButton(onClick = { onRestart(hasProgress) }) {
                 Text(
-                    stringResource(UiR.string.restart),
+                    stringResource(R.string.restart),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

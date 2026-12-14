@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.flashcards.R
 import com.vayunmathur.library.ui.ConfirmDialog
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * The reset-scheduling confirmation for `Route.ResetSchedulingDialog`,
@@ -16,7 +15,7 @@ fun ResetSchedulingDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
         title = stringResource(R.string.reset_scheduling),
         message = stringResource(R.string.reset_scheduling_message),
         confirmLabel = stringResource(R.string.reset_scheduling),
-        dismissLabel = stringResource(UiR.string.cancel),
+        dismissLabel = stringResource(R.string.cancel),
         destructive = true,
         onConfirm = onConfirm,
         onDismiss = onDismiss,

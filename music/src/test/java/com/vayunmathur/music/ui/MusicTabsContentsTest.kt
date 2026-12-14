@@ -8,7 +8,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import com.vayunmathur.music.R
@@ -72,7 +71,7 @@ class MusicTabsContentsTest {
         composeRule.onNodeWithText(str(R.string.label_albums)).performClick()
         composeRule.onNodeWithText(str(R.string.nav_artists)).performClick()
         composeRule.onNodeWithText(str(R.string.nav_playlists)).performClick()
-        composeRule.onNodeWithText(str(UiR.string.home)).performClick()
+        composeRule.onNodeWithText(str(R.string.home)).performClick()
         assertEquals(listOf(1, 2, 3, 0), selected)
     }
 

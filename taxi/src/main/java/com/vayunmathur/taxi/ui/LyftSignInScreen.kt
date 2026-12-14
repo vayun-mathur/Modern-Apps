@@ -32,7 +32,6 @@ import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedTextField
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.taxi.R
@@ -155,7 +154,7 @@ fun LyftSignInScreen(onBack: () -> Unit) {
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
                     Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(UiR.string.done))
+                        Text(stringResource(R.string.done))
                     }
                     return@Column
                 }

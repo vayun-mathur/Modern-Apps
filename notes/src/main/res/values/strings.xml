@@ -91,4 +91,12 @@
     <string name="ink_color_green">Green</string>
     <string name="ink_color_blue">Blue</string>
     <string name="ink_color_purple">Purple</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="all">All</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+    <string name="done">Done</string>
+    <string name="no_app_found">No app can open this link</string>
+    <string name="rename">Rename</string>
+    <string name="search">Search</string>
 </resources>

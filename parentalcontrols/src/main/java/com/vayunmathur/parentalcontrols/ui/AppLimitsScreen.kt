@@ -30,7 +30,6 @@ import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.parentalcontrols.R
 import com.vayunmathur.parentalcontrols.platform.SupervisableApp
 import com.vayunmathur.parentalcontrols.platform.SupervisionUiState
-import com.vayunmathur.library.ui.R as UiR
 
 /** Actions the app-limits screen can take. */
 data class AppLimitsActions(
@@ -137,7 +136,7 @@ private fun LimitPickerDialog(
         },
         confirmButton = {},
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         },
     )
 }

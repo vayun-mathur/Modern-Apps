@@ -16,7 +16,6 @@ import com.vayunmathur.library.util.LiveUpdateSupport
 import com.vayunmathur.library.util.deleteNotificationChannel
 import com.vayunmathur.library.util.ensureNotificationChannel
 import com.vayunmathur.share.R
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.share.domain.protocol.ShareState
 import com.vayunmathur.share.platform.IncomingTransfer
 import com.vayunmathur.share.platform.ReceivedFile
@@ -344,7 +343,7 @@ class ShareReceiveNotifier(
             .setColorized(true)
             .addAction(
                 R.drawable.ic_tile_share,
-                appContext.getString(UiR.string.cancel),
+                appContext.getString(R.string.cancel),
                 sessionAction(ShareTransferService.ACTION_CANCEL, conn.sessionHandle, id),
             )
         val sizesKb = conn.pendingFiles.value.map {
@@ -401,7 +400,7 @@ class ShareReceiveNotifier(
             )
             builder.addAction(
                 R.drawable.ic_tile_share,
-                appContext.getString(UiR.string.save),
+                appContext.getString(R.string.save),
                 savePendingIntent(uris, id),
             )
         }

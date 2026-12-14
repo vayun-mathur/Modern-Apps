@@ -34,7 +34,6 @@ import com.vayunmathur.shop.network.ShopHttpBackend
 import com.vayunmathur.shop.platform.AppInit
 import com.vayunmathur.shop.platform.ShopViewModel
 import kotlinx.coroutines.CancellationException
-import com.vayunmathur.library.ui.R as UiR
 
 private const val PRODUCT_TAG = "ProductScreen"
 
@@ -188,7 +187,7 @@ fun ProductScreen(
                 ErrorState(
                     title = failure ?: stringResource(R.string.product_unavailable),
                     modifier = Modifier.fillMaxSize().padding(padding),
-                    retryLabel = stringResource(UiR.string.retry),
+                    retryLabel = stringResource(R.string.retry),
                     onRetry = { retry += 1 },
                 )
             }

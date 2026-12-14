@@ -5,4 +5,6 @@
     <string name="settings_drawer_list_title">List layout</string>
     <!-- Settings screen, app drawer section, text under the "List layout" switch. -->
     <string name="settings_drawer_list_summary">Show apps as a list instead of a grid</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="search">Search</string>
 </resources>

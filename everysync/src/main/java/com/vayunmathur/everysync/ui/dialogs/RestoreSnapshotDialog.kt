@@ -28,7 +28,7 @@ fun RestoreSnapshotDialog(
         title = stringResource(R.string.snapshot_restore_title),
         message = stringResource(R.string.snapshot_restore_confirm, day, typeLabel),
         confirmLabel = stringResource(R.string.snapshot_restore),
-        dismissLabel = stringResource(com.vayunmathur.library.ui.R.string.cancel),
+        dismissLabel = stringResource(R.string.cancel),
         onConfirm = onConfirm,
         onDismiss = onDismiss,
     )

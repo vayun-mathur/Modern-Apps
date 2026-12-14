@@ -194,4 +194,12 @@
     <string name="wallpaper_load_failed">فشل في تحميل الصورة</string>
     <string name="live_wallpaper_unavailable">الخلفيات المتحركة غير مدعومة على هذا الجهاز</string>
     <string name="edit_with_label">التعديل بـ تطبيقي</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="apply">تطبيق</string>
+    <string name="cancel">إلغاء</string>
+    <string name="close">إغلاق</string>
+    <string name="done">تم</string>
+    <string name="reset">إعادة الضبط</string>
+    <string name="search">بحث</string>
+    <string name="share">مشاركة</string>
 </resources>

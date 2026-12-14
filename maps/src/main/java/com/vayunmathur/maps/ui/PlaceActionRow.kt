@@ -35,7 +35,6 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.maps.R
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.maps.data.SavedPlace
 import com.vayunmathur.maps.data.SpecificFeature
 
@@ -88,7 +87,7 @@ internal fun PlaceActionRow(
             }
         }
         phone?.let {
-            PlaceAction(Modifier.weight(1f), { IconCall() }, stringResource(UiR.string.call)) {
+            PlaceAction(Modifier.weight(1f), { IconCall() }, stringResource(R.string.call)) {
                 goto(context, "tel:$it")
             }
         }
@@ -103,13 +102,13 @@ internal fun PlaceActionRow(
                 goto(context, uri)
             }
         }
-        PlaceAction(Modifier.weight(1f), { IconShare() }, stringResource(UiR.string.share)) {
+        PlaceAction(Modifier.weight(1f), { IconShare() }, stringResource(R.string.share)) {
             sharePlace(context, feature)
         }
         PlaceAction(
             Modifier.weight(1f),
             { IconSave() },
-            stringResource(if (isSaved) UiR.string.saved else UiR.string.save),
+            stringResource(if (isSaved) R.string.saved else R.string.save),
         ) {
             if (isSaved) {
                 savedMatch?.let { onRemoveSaved(it) }

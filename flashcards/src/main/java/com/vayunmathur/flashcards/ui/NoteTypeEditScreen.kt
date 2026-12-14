@@ -42,7 +42,6 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.R as UiR
 
 @Composable
 fun NoteTypeEditScreen(state: NoteTypeEditUiState, actions: NoteTypeEditActions) {
@@ -86,7 +85,7 @@ fun NoteTypeEditScreen(state: NoteTypeEditUiState, actions: NoteTypeEditActions)
                         hasEdited = true
                         name = it
                     },
-                    label = { Text(stringResource(UiR.string.name)) },
+                    label = { Text(stringResource(R.string.name)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                     modifier = Modifier.fillMaxWidth(),
@@ -206,7 +205,7 @@ fun NoteTypeEditScreen(state: NoteTypeEditUiState, actions: NoteTypeEditActions)
                     OutlinedButton(onClick = { actions.delete() }, modifier = Modifier.padding(top = 24.dp)) {
                         IconDelete()
                         Spacer(Modifier.width(8.dp))
-                        Text(stringResource(UiR.string.delete))
+                        Text(stringResource(R.string.delete))
                     }
                 }
             }

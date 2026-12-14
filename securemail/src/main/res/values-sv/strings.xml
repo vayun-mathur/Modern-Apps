@@ -1,0 +1,8 @@
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Avbryt</string>
+    <string name="delete">Ta bort</string>
+    <string name="retry">Försök igen</string>
+    <string name="settings">Inställningar</string>
+    <string name="undo">Ångra</string>
+</resources>

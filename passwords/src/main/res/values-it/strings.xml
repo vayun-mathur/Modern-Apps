@@ -40,4 +40,8 @@
     <string name="cable_prompt_subtitle">Verifica per approvare questo accesso con passkey</string>
     <string name="name_required">Il nome non può essere vuoto</string>
     <string name="sync_now">Sincronizza ora</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Annulla</string>
+    <string name="save">Salva</string>
+    <string name="settings">Impostazioni</string>
 </resources>

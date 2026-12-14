@@ -109,4 +109,9 @@
     <string name="select_recipe">Vybrat recept</string>
     <string name="quantity_x_100g">Počet (x 100g)</string>
     <string name="servings">Porcí</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">Přidat</string>
+    <string name="cancel">Zrušit</string>
+    <string name="delete">Smazat</string>
+    <string name="save">Uložit</string>
 </resources>

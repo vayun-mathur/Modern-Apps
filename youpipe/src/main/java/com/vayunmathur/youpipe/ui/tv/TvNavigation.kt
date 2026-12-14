@@ -18,7 +18,6 @@ import com.vayunmathur.library.ui.IconPhotoLibrary
 import com.vayunmathur.library.ui.IconSearch
 import com.vayunmathur.library.ui.IconSettings
 import com.vayunmathur.library.ui.IconSubscriptions
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.MainNavigation
@@ -157,12 +156,12 @@ private fun TvTabFrame(
 
 @Composable
 private fun railDestinations(): List<TvRouteDestination<TvRoute>> {
-    val searchLabel = stringResource(UiR.string.search)
-    val homeLabel = stringResource(UiR.string.home)
+    val searchLabel = stringResource(R.string.search)
+    val homeLabel = stringResource(R.string.home)
     val subsLabel = stringResource(R.string.title_subscriptions)
     val historyLabel = stringResource(R.string.title_history)
-    val savedLabel = stringResource(UiR.string.saved)
-    val settingsLabel = stringResource(UiR.string.settings)
+    val savedLabel = stringResource(R.string.saved)
+    val settingsLabel = stringResource(R.string.settings)
     return remember(searchLabel, homeLabel, subsLabel, historyLabel, savedLabel, settingsLabel) {
         listOf(
             TvRouteDestination(TvRoute.Search, searchLabel) { TvIcon { IconSearch() } },

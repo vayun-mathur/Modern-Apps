@@ -91,4 +91,15 @@
     <string name="weather_blob_widget_description">Wyświetla aktualną pogodę w nowoczesnym, obłym kształcie z dużą temperaturą i ikoną na ciemnoturkusowym tle</string>
     <string name="set_units">Ustawienia regionalne</string>
     <string name="gusts">Porywy wiatru: <xliff:g id="gusts" example="18 km/h">%1$s</xliff:g></string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="clear">Bezchmurnie</string>
+    <string name="location">Lokalizacja</string>
+    <string name="medium">Średni</string>
+    <string name="none">Brak</string>
+    <string name="retry">Ponów</string>
+    <string name="search">Szukaj</string>
+    <string name="settings">Ustawienia</string>
+    <string name="time">Godzina</string>
+    <string name="today">Dzisiaj</string>
+    <string name="unknown">Nieznany</string>
 </resources>

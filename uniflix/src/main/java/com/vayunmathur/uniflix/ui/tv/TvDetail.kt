@@ -42,7 +42,6 @@ import com.vayunmathur.library.tv.TvLoading
 import com.vayunmathur.library.tv.tvContentStart
 import com.vayunmathur.library.tv.tvFullWidth
 import com.vayunmathur.library.tv.tvGridHeader
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.uniflix.R
 import com.vayunmathur.uniflix.data.TmdbImageUrl
@@ -93,7 +92,7 @@ fun TvDetailPage(backStack: NavBackStack<TvRoute>, mediaType: String, tmdbId: In
             title = stringResource(R.string.detail_failed),
             action = {
                 TvButton(
-                    text = stringResource(UiR.string.back),
+                    text = stringResource(R.string.back),
                     onClick = { backStack.pop() },
                     modifier = Modifier.focusRequester(backFocus),
                 )

@@ -73,4 +73,15 @@
     <string name="layout_short_work_week_compact">S5C</string>
     <string name="layout_short_full_week_compact">S7C</string>
     <string name="calendar_month_widget_description">Un riepilogo mensile in una griglia - tocca per aprire Calendario</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">Aggiungi</string>
+    <string name="cancel">Annulla</string>
+    <string name="close">Chiudi</string>
+    <string name="delete">Elimina</string>
+    <string name="no_app_found">Nessuna app può aprire questo file</string>
+    <string name="ok">OK</string>
+    <string name="remove">Rimuovi</string>
+    <string name="rename">Rinomina</string>
+    <string name="save">Salva</string>
+    <string name="settings">Impostazioni</string>
 </resources>

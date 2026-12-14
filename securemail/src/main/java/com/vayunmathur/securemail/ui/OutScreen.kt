@@ -33,7 +33,6 @@ import com.vayunmathur.library.ui.IconAdd
 import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.SwipeActionSide
 import com.vayunmathur.library.ui.SwipeActionsBox
 import com.vayunmathur.library.ui.Text
@@ -76,7 +75,7 @@ fun OutScreen(
 ) {
     val messenger = rememberMessenger()
     ConsumeMessage(message, messenger, onConsumeMessage)
-    val undoLabel = stringResource(UiR.string.undo)
+    val undoLabel = stringResource(R.string.undo)
     val composeLabel = stringResource(R.string.a11y_compose_message)
     val draftDeleted = stringResource(R.string.out_draft_deleted)
     val movedToTrash = pluralStringResource(R.plurals.moved_to_trash, 1, 1)

@@ -34,4 +34,6 @@
     <string name="metric_wind_gusts">Raffica di vento</string>
     <string name="metric_pressure">Pressione</string>
     <string name="metric_visibility">Visibilità</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="settings">Impostazioni</string>
 </resources>

@@ -37,7 +37,6 @@ import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.share.R
 import com.vayunmathur.share.platform.SendUiState
 import com.vayunmathur.share.platform.ShareActions
-import com.vayunmathur.library.ui.R as UiR
 
 @Composable
 fun SharePopupContent(
@@ -109,7 +108,7 @@ fun SharePopupContent(
                                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                                 )
                                 Button(onClick = onRequestPermissions) {
-                                    Text(stringResource(UiR.string.permission_grant))
+                                    Text(stringResource(R.string.permission_grant))
                                 }
                             }
                         }

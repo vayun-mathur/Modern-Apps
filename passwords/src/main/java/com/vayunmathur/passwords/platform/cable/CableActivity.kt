@@ -1,6 +1,5 @@
 package com.vayunmathur.passwords.platform.cable
 
-import com.vayunmathur.library.ui.R as UiR
 import android.Manifest
 import android.bluetooth.BluetoothAdapter
 import android.content.ActivityNotFoundException
@@ -99,7 +98,7 @@ class CableActivity : FragmentActivity() {
                 .setTitle(getString(R.string.cable_prompt_title))
                 .setSubtitle(getString(R.string.cable_prompt_subtitle))
                 .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
-                .setNegativeButtonText(getString(UiR.string.cancel))
+                .setNegativeButtonText(getString(R.string.cancel))
                 .build()
         )
     }

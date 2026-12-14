@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
+import com.vayunmathur.contacts.R
 import com.vayunmathur.library.ui.DynamicTheme
 import java.io.File
 import org.junit.Rule
@@ -67,7 +68,7 @@ class CropHandlesPass2Test {
     }
 
     private fun finishCrop(cropped: () -> Bitmap?) {
-        val done = app.getString(com.vayunmathur.library.ui.R.string.done)
+        val done = app.getString(R.string.done)
         rule.onNodeWithText(done, substring = true).performClick()
         rule.waitForIdle()
         val result = assertNotNull(cropped(), "Done should deliver a cropped bitmap")

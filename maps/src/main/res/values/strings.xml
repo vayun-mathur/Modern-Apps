@@ -459,4 +459,20 @@
     <string name="speed_limit_desc">Speed limit <xliff:g id="limit" example="55">%1$d</xliff:g> <xliff:g id="unit" example="mph">%2$s</xliff:g></string>
     <!-- LaneGuidance: TalkBack description for the lane guidance strip. -->
     <string name="lane_guidance_desc">Lane guidance</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="call">Call</string>
+    <string name="cancel">Cancel</string>
+    <string name="clear">Clear</string>
+    <string name="continue_label">Continue</string>
+    <string name="create">Create</string>
+    <string name="dismiss">Dismiss</string>
+    <string name="open">Open</string>
+    <string name="permission_gate_title">Grant Required Permissions</string>
+    <string name="remove">Remove</string>
+    <string name="rename">Rename</string>
+    <string name="save">Save</string>
+    <string name="saved">Saved</string>
+    <string name="search">Search</string>
+    <string name="settings">Settings</string>
+    <string name="share">Share</string>
 </resources>

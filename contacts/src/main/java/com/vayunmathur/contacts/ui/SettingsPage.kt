@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.items
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.DesktopContentMaxWidth
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.AppMessages
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -307,12 +306,12 @@ fun SettingsPage(viewModel: ContactViewModel, backStack: NavBackStack<Route>) {
                                     ) {
                                         OverflowMenu(icon = { IconMoreVert() }) {
                                             Item(
-                                                text = stringResource(UiR.string.rename),
+                                                text = stringResource(R.string.rename),
                                                 leadingIcon = { IconEdit() },
                                                 onClick = { backStack.add(Route.RenameAccountDialog(account.name, account.type)) }
                                             )
                                             Item(
-                                                text = stringResource(UiR.string.delete),
+                                                text = stringResource(R.string.delete),
                                                 leadingIcon = { IconDelete() },
                                                 onClick = { backStack.add(Route.DeleteAccountDialog(account.name, account.type)) }
                                             )

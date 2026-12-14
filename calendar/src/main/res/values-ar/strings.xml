@@ -5,4 +5,19 @@
     <string name="theme_light">فاتح</string>
     <string name="theme_dark">داكن</string>
     <string name="label_description">الوصف</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">إضافة</string>
+    <string name="cancel">إلغاء</string>
+    <string name="close">إغلاق</string>
+    <string name="create">إنشاء</string>
+    <string name="delete">حذف</string>
+    <string name="no_app_found">لا تطبيق يمكنه فتح هذا الرابط</string>
+    <string name="ok">حسنّا</string>
+    <string name="permission_exact_alarms_rationale">المنبّهات الدقيقة مطلوبة للتذكيرات التي يجب أن يتم إطلاقها في وقت محدّد. افتح الإعدادات للسماح بها.</string>
+    <string name="remove">إزالة</string>
+    <string name="rename">إعادة تسمية</string>
+    <string name="save">حفظ</string>
+    <string name="search">بحث</string>
+    <string name="settings">الإعدادات</string>
+    <string name="today">اليوم</string>
 </resources>

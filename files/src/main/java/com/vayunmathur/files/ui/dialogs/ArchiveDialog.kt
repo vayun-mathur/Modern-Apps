@@ -16,7 +16,6 @@ import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.TextField
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * Archive-name dialog for `Route.ArchiveDialog`, stateless apart from the
@@ -53,7 +52,7 @@ fun ArchiveDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         },
     )
 }

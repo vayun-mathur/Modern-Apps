@@ -38,7 +38,6 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.web.R
 import com.vayunmathur.web.data.SitePermission
 import com.vayunmathur.web.data.StorageInfo
@@ -162,10 +161,10 @@ private fun PermissionInfoCard(perm: SitePermission, onRevokePermission: (String
                 overflow = TextOverflow.Ellipsis,
             )
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                PermRow(stringResource(UiR.string.permission_name_camera), perm.cameraAllowed) { onRevokePermission(perm.origin, SitePermissionType.CAMERA) }
-                PermRow(stringResource(UiR.string.permission_name_microphone), perm.microphoneAllowed) { onRevokePermission(perm.origin, SitePermissionType.MICROPHONE) }
-                PermRow(stringResource(UiR.string.permission_name_location), perm.locationAllowed) { onRevokePermission(perm.origin, SitePermissionType.LOCATION) }
-                PermRow(stringResource(UiR.string.permission_name_notifications), perm.notificationsAllowed) { onRevokePermission(perm.origin, SitePermissionType.NOTIFICATIONS) }
+                PermRow(stringResource(R.string.permission_name_camera), perm.cameraAllowed) { onRevokePermission(perm.origin, SitePermissionType.CAMERA) }
+                PermRow(stringResource(R.string.permission_name_microphone), perm.microphoneAllowed) { onRevokePermission(perm.origin, SitePermissionType.MICROPHONE) }
+                PermRow(stringResource(R.string.permission_name_location), perm.locationAllowed) { onRevokePermission(perm.origin, SitePermissionType.LOCATION) }
+                PermRow(stringResource(R.string.permission_name_notifications), perm.notificationsAllowed) { onRevokePermission(perm.origin, SitePermissionType.NOTIFICATIONS) }
             }
             if (perm.cameraAllowed == null && perm.microphoneAllowed == null && perm.locationAllowed == null && perm.notificationsAllowed == null) {
                 Text(stringResource(R.string.no_permissions_set), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -185,7 +184,7 @@ private fun PermRow(label: String, allowed: Boolean?, onClear: () -> Unit) {
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        TextButton(onClick = onClear) { Text(stringResource(UiR.string.clear)) }
+        TextButton(onClick = onClear) { Text(stringResource(R.string.clear)) }
     }
 }
 

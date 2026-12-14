@@ -53,4 +53,7 @@
     <string name="saved_title">Saved for later</string>
     <string name="saved_empty">No saved articles.</string>
     <string name="saved_select_article">Select a saved article to read.</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="retry">Retry</string>
+    <string name="search">Search</string>
 </resources>

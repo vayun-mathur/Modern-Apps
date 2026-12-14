@@ -10,4 +10,8 @@
     <string name="crop_image">Bild zuschneiden</string>
     <string name="continue_label">Weiter</string>
     <string name="open">Öffnen</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">Hinzufügen</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="done">Fertig</string>
 </resources>

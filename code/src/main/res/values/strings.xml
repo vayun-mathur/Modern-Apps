@@ -150,4 +150,17 @@
     <string name="edit_snippet_cd">Edit %1$s</string>
     <string name="delete_snippet_cd">Delete %1$s</string>
     <string name="parent_folder">Parent folder</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="all">All</string>
+    <string name="apply">Apply</string>
+    <string name="cancel">Cancel</string>
+    <string name="close">Close</string>
+    <string name="create">Create</string>
+    <string name="delete">Delete</string>
+    <string name="name">Name</string>
+    <string name="rename">Rename</string>
+    <string name="save">Save</string>
+    <string name="search">Search</string>
+    <string name="settings">Settings</string>
+    <string name="undo">Undo</string>
 </resources>

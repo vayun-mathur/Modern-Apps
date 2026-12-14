@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
+import com.vayunmathur.contacts.R
 import com.vayunmathur.contacts.data.CDKPhone
 import com.vayunmathur.contacts.data.CommPlatform
 import com.vayunmathur.contacts.data.CommPref
@@ -52,7 +53,7 @@ class HeaderActionsPass2Test {
                 )
             }
         }
-        rule.onNodeWithText(uiStr(com.vayunmathur.library.ui.R.string.call), substring = true).assertExists()
+        rule.onNodeWithText(uiStr(R.string.call), substring = true).assertExists()
         assertTrue(saved.isEmpty())
         // with two numbers, tapping Call first opens the number picker;
         // picking a number then opens the platform picker (the label text is
@@ -100,7 +101,7 @@ class HeaderActionsPass2Test {
                 )
             }
         }
-        rule.onNodeWithText(uiStr(com.vayunmathur.library.ui.R.string.call), substring = true).assertExists()
+        rule.onNodeWithText(uiStr(R.string.call), substring = true).assertExists()
         rule.waitForIdle()
         assertTrue(saved.isEmpty())
     }
@@ -118,7 +119,7 @@ class HeaderActionsPass2Test {
         // no phone: no Call button
         assertEquals(
             0,
-            rule.onAllNodesWithText(uiStr(com.vayunmathur.library.ui.R.string.call), substring = true)
+            rule.onAllNodesWithText(uiStr(R.string.call), substring = true)
                 .fetchSemanticsNodes().size,
         )
     }

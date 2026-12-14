@@ -35,7 +35,6 @@ import com.vayunmathur.translate.domain.Language
 import com.vayunmathur.translate.domain.Languages
 import com.vayunmathur.translate.platform.LanguagePickerActions
 import com.vayunmathur.translate.platform.LanguagePickerUiState
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * The full-screen language picker, with no dependency on the ViewModel so it can be
@@ -61,7 +60,7 @@ fun LanguagePickerScreen(
             ScaffoldSearch(
                 query = state.query,
                 onQueryChange = actions::setQuery,
-                placeholder = stringResource(UiR.string.search),
+                placeholder = stringResource(R.string.search),
             ),
     ) { padding ->
         DesktopMaxWidthContainer(modifier = Modifier.padding(padding)) {

@@ -26,7 +26,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.TextField
@@ -54,14 +53,14 @@ fun SettingsDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(UiR.string.settings)) },
+        title = { Text(stringResource(R.string.settings)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.auto_save), modifier = Modifier.weight(1f))
                     TextButton(onClick = { autoSaveEnabled = !autoSaveEnabled }) {
                         Text(
-                            if (autoSaveEnabled) stringResource(R.string.on) else stringResource(UiR.string.off),
+                            if (autoSaveEnabled) stringResource(R.string.on) else stringResource(R.string.off),
                             color = if (autoSaveEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                         )
                     }
@@ -141,9 +140,9 @@ fun SettingsDialog(
             TextButton(onClick = {
                 onSave(autoSaveEnabled, interval.trim().toIntOrNull()?.coerceAtLeast(1) ?: 60, fontSize, themeMode)
                 onDismiss()
-            }) { Text(stringResource(UiR.string.save)) }
+            }) { Text(stringResource(R.string.save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
 

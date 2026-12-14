@@ -30,7 +30,7 @@ internal fun ExportProgressDialog(progress: Float, onCancel: () -> Unit) {
             }
         },
         confirmButton = {
-            TextButton(onClick = onCancel) { Text(stringResource(com.vayunmathur.library.ui.R.string.cancel)) }
+            TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
         },
     )
 }

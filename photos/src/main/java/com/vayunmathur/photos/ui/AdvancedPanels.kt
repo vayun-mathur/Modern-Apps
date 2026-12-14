@@ -49,7 +49,6 @@ import com.vayunmathur.photos.data.UnsharpMask
 import com.vayunmathur.photos.data.applyToBitmap
 import kotlin.math.roundToInt
 import androidx.compose.ui.res.stringResource
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.photos.R
 
 @Composable
@@ -136,7 +135,7 @@ internal fun ApplyButton(onApply: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    stringResource(UiR.string.apply),
+                    stringResource(R.string.apply),
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                 )

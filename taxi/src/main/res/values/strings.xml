@@ -126,4 +126,14 @@
     <string name="sign_out">Sign out</string>
     <string name="sign_out_title">Sign out of Lyft?</string>
     <string name="sign_out_message">Revokes your Lyft session on this device.</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">Add</string>
+    <string name="call">Call</string>
+    <string name="cancel">Cancel</string>
+    <string name="close">Close</string>
+    <string name="continue_label">Continue</string>
+    <string name="done">Done</string>
+    <string name="remove">Remove</string>
+    <string name="retry">Retry</string>
+    <string name="settings">Settings</string>
 </resources>

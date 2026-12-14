@@ -274,4 +274,27 @@
     <string name="document_theme_summary">Styr hur dokument visas. Ändrar inte filen.</string>
     <string name="document_theme_unchanged">Oförändrat</string>
     <string name="document_theme_follow_system">Följ systemets tema</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">Lägg till</string>
+    <string name="all">Alla</string>
+    <string name="apply">Tillämpa</string>
+    <string name="cancel">Avbryt</string>
+    <string name="copy">Kopiera</string>
+    <string name="date">Datum</string>
+    <string name="delete">Ta bort</string>
+    <string name="done">Klar</string>
+    <string name="name">Namn</string>
+    <string name="off">Av</string>
+    <string name="ok">OK</string>
+    <string name="play">Spela</string>
+    <string name="remove">Ta bort</string>
+    <string name="rename">Byt namn</string>
+    <string name="reset">Återställ</string>
+    <string name="save">Spara</string>
+    <string name="saved">Sparad</string>
+    <string name="settings">Inställningar</string>
+    <string name="share">Dela</string>
+    <string name="stop">Stoppa</string>
+    <string name="time">Tid</string>
+    <string name="unknown">Okänd</string>
 </resources>

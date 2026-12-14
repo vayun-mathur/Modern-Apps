@@ -83,4 +83,8 @@
     <string name="detail_installed_unverified">已安装但未验证：%1$s</string>
     <string name="trust_play_title">Google Play</string>
     <string name="source_play">Play 商店（匿名）</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">取消</string>
+    <string name="close">关闭</string>
+    <string name="no_app_found">没有应用可以打开此链接</string>
 </resources>

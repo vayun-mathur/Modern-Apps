@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.games.sudoku.R
 import com.vayunmathur.games.sudoku.data.Difficulty
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * Display names live beside the UI rather than on the enums so `data` stays free of Android types
@@ -14,9 +13,9 @@ import com.vayunmathur.library.ui.R as UiR
 fun Difficulty.displayName(): String =
     stringResource(
         when (this) {
-            Difficulty.EASY -> UiR.string.easy
-            Difficulty.MEDIUM -> UiR.string.medium
-            Difficulty.HARD -> UiR.string.hard
+            Difficulty.EASY -> R.string.easy
+            Difficulty.MEDIUM -> R.string.medium
+            Difficulty.HARD -> R.string.hard
             Difficulty.EXPERT -> R.string.difficulty_expert
         },
     )

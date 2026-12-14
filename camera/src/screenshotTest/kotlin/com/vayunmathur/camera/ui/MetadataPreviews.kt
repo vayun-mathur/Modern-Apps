@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
+import com.vayunmathur.camera.R
 import com.vayunmathur.camera.data.SaveTarget
 import com.vayunmathur.camera.platform.AspectRatioOption
 import com.vayunmathur.camera.platform.CameraMode
@@ -26,7 +27,6 @@ import com.vayunmathur.camera.platform.camera2.AudioInputDeviceSelection
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.DynamicTheme
-import com.vayunmathur.library.ui.R as UiR
 
 /** Phone-shaped, roughly 1080x2340 at xxhdpi — comfortably above the F-Droid minimum. */
 private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
@@ -138,7 +138,7 @@ class MetadataPreviews {
             // The real settings form (CameraSettingsContent) with literal
             // fixture values, in the same scaffold chrome SettingsPage uses.
             AppScaffold(
-                title = stringResource(UiR.string.settings),
+                title = stringResource(R.string.settings),
                 onNavigateBack = {},
             ) { padding ->
                 DesktopMaxWidthContainer(modifier = Modifier.padding(padding)) {

@@ -40,7 +40,6 @@ import com.vayunmathur.weather.R
 import com.vayunmathur.weather.domain.TemperatureUnit
 import com.vayunmathur.weather.domain.formatTemperatureCompact
 import com.vayunmathur.weather.network.GeocodingResult
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * Stateless search-location dialog body: the query field and its result
@@ -83,7 +82,7 @@ fun SearchLocationContent(
             OutlinedTextField(
                 value = query,
                 onValueChange = onQueryChange,
-                placeholder = { Text(stringResource(UiR.string.search)) },
+                placeholder = { Text(stringResource(R.string.search)) },
                 leadingIcon = { IconSearch() },
                 trailingIcon =
                     if (query.isNotEmpty()) {

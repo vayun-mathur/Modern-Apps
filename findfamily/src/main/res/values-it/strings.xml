@@ -132,4 +132,8 @@
     <string name="link_pqc_unavailable">Impossibile creare il link su questo dispositivo.</string>
     <string name="share_invite_link">Condividi link di invito</string>
     <string name="share_invite_link_chooser">Condividi invito FindFamily</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Annulla</string>
+    <string name="done">Fatto</string>
+    <string name="ok">OK</string>
 </resources>

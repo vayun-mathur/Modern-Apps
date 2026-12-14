@@ -30,7 +30,6 @@ import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * Sender picker row plus the To/Cc/Bcc recipient fields, extracted from
@@ -89,7 +88,7 @@ fun ComposerHeaderSection(
             onDismissRequest = onDismissAccountPicker,
             confirmButton = {},
             dismissButton = {
-                TextButton(onClick = onDismissAccountPicker) { Text(stringResource(UiR.string.cancel)) }
+                TextButton(onClick = onDismissAccountPicker) { Text(stringResource(R.string.cancel)) }
             },
             title = { Text(stringResource(R.string.select_sender)) },
             text = {

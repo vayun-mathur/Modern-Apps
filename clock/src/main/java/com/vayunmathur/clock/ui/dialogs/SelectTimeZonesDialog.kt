@@ -59,7 +59,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import com.vayunmathur.library.ui.R as UiR
 
 private const val TAG = "SelectTimeZonesDialog"
 
@@ -171,7 +170,7 @@ internal fun SelectTimeZonesDialogContent(
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = onSearchChange,
-                    label = { Text(stringResource(UiR.string.search)) },
+                    label = { Text(stringResource(R.string.search)) },
                     trailingIcon =
                         if (searchQuery.isNotEmpty()) {
                             {
@@ -245,7 +244,7 @@ internal fun SelectTimeZonesDialogContent(
                     onClick = onDismiss,
                     modifier = Modifier.align(Alignment.End),
                 ) {
-                    Text(stringResource(UiR.string.done))
+                    Text(stringResource(R.string.done))
                 }
             }
         }

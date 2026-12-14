@@ -19,7 +19,6 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.share.R
-import com.vayunmathur.library.ui.R as UiR
 
 private const val MAX_PREVIEW_FILES = 5
 
@@ -70,7 +69,7 @@ fun OutgoingFilesCard(
                     )
                 }
                 if (uris.isNotEmpty()) {
-                    OutlinedButton(onClick = onClear) { Text(stringResource(UiR.string.clear)) }
+                    OutlinedButton(onClick = onClear) { Text(stringResource(R.string.clear)) }
                 }
             }
         }

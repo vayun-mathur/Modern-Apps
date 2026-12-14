@@ -10,7 +10,6 @@ import com.vayunmathur.library.ui.DetailScaffold
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.SettingsSection
 import com.vayunmathur.library.ui.SettingsSwitchRow
-import com.vayunmathur.library.ui.R as UiR
 
 /** The settings screen, ViewModel-free so a preview can render it. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -21,7 +20,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
 ) {
     DetailScaffold(
-        title = stringResource(UiR.string.settings),
+        title = stringResource(R.string.settings),
         onNavigateBack = onBack,
     ) {
         SettingsSection {

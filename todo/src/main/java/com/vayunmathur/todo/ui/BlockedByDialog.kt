@@ -23,7 +23,6 @@ import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.todo.R
 import com.vayunmathur.todo.data.Todo
-import com.vayunmathur.library.ui.R as UiR
 
 private val StringSetSaver = Saver<Set<String>, ArrayList<String>>(
     save = { ArrayList(it) },
@@ -72,6 +71,6 @@ fun BlockedByDialog(
         confirmButton = {
             TextButton(onClick = { onSet(chosen.toList()) }) { Text(stringResource(R.string.done_action)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }

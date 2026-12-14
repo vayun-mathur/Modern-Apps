@@ -12,7 +12,6 @@ import androidx.car.app.model.Row
 import androidx.car.app.model.Template
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.weather.R
 import com.vayunmathur.weather.data.SavedLocation
 import com.vayunmathur.weather.domain.TemperatureUnit
@@ -180,7 +179,7 @@ class WeatherCarDetailScreen(
     }
 
     private fun dayLabelFor(isoDate: String, currentTime: String?): String {
-        if (currentTime?.substringBefore('T') == isoDate) return carContext.getString(UiR.string.today)
+        if (currentTime?.substringBefore('T') == isoDate) return carContext.getString(R.string.today)
         return runCatching {
             LocalDate.parse(isoDate).dayOfWeek
                 .getDisplayName(TextStyle.FULL, Locale.getDefault())

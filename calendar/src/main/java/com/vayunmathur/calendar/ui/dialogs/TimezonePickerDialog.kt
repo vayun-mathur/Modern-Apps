@@ -29,7 +29,6 @@ import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.OutlinedTextField
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.LocalNavResultRegistry
 import com.vayunmathur.library.util.NavBackStack
@@ -79,7 +78,7 @@ fun TimezonePickerDialog(backStack: NavBackStack<Route>, resultKey: String) {
                     value = query,
                     onValueChange = { query = it },
                     modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                    label = { Text(stringResource(UiR.string.search)) },
+                    label = { Text(stringResource(R.string.search)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 )
@@ -112,7 +111,7 @@ fun TimezonePickerDialog(backStack: NavBackStack<Route>, resultKey: String) {
             }
         },
         confirmButton = {
-            Button(onClick = { backStack.pop() }) { Text(stringResource(UiR.string.close)) }
+            Button(onClick = { backStack.pop() }) { Text(stringResource(R.string.close)) }
         },
     )
 }

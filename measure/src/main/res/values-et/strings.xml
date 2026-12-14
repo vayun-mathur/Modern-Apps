@@ -48,4 +48,9 @@
     <string name="settings_use_true_north_summary">Korrigeerib geomagnetiline deklinatsiooni sinu asukohas</string>
     <string name="settings_section_calibration">Kalibreerimine</string>
     <string name="settings_level_uncalibrated_summary">Kasutusel on töötlemata gravitatsiooninäit</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="clear">Tühjenda</string>
+    <string name="save">Salvesta</string>
+    <string name="saved">Salvestatud</string>
+    <string name="settings">Seadistused</string>
 </resources>

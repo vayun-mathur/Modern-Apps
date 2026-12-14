@@ -22,7 +22,6 @@ import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.share.R
 import com.vayunmathur.share.domain.protocol.ShareState
-import com.vayunmathur.library.ui.R as UiR
 
 @Composable
 fun TransferCard(
@@ -52,7 +51,7 @@ fun TransferCard(
                                 .fillMaxWidth()
                                 .semantics { contentDescription = progressDesc },
                     )
-                    OutlinedButton(onClick = onDisconnect) { Text(stringResource(UiR.string.cancel)) }
+                    OutlinedButton(onClick = onDisconnect) { Text(stringResource(R.string.cancel)) }
                 }
                 ShareState.AwaitingAccept -> {
                     Text(stringResource(R.string.share_waiting_for_accept), modifier = liveStatus)
@@ -62,7 +61,7 @@ fun TransferCard(
                                 .fillMaxWidth()
                                 .semantics { contentDescription = progressDesc },
                     )
-                    OutlinedButton(onClick = onDisconnect) { Text(stringResource(UiR.string.cancel)) }
+                    OutlinedButton(onClick = onDisconnect) { Text(stringResource(R.string.cancel)) }
                 }
                 ShareState.Transferring -> {
                     Text(stringResource(R.string.share_sending_kb, bytesSent / 1024), modifier = liveStatus)
@@ -72,7 +71,7 @@ fun TransferCard(
                                 .fillMaxWidth()
                                 .semantics { contentDescription = progressDesc },
                     )
-                    OutlinedButton(onClick = onDisconnect) { Text(stringResource(UiR.string.cancel)) }
+                    OutlinedButton(onClick = onDisconnect) { Text(stringResource(R.string.cancel)) }
                 }
                 ShareState.Completed -> {
                     Text(
@@ -80,7 +79,7 @@ fun TransferCard(
                         color = MaterialTheme.colorScheme.primary,
                         modifier = liveStatus,
                     )
-                    Button(onClick = onDisconnect) { Text(stringResource(UiR.string.done)) }
+                    Button(onClick = onDisconnect) { Text(stringResource(R.string.done)) }
                 }
                 ShareState.Failed -> {
                     Text(
@@ -92,11 +91,11 @@ fun TransferCard(
                         overflow = TextOverflow.Ellipsis,
                         modifier = liveStatus,
                     )
-                    Button(onClick = onDisconnect) { Text(stringResource(UiR.string.dismiss)) }
+                    Button(onClick = onDisconnect) { Text(stringResource(R.string.dismiss)) }
                 }
                 ShareState.Unknown -> {
                     Text(stringResource(R.string.share_unknown_state), modifier = liveStatus)
-                    OutlinedButton(onClick = onDisconnect) { Text(stringResource(UiR.string.dismiss)) }
+                    OutlinedButton(onClick = onDisconnect) { Text(stringResource(R.string.dismiss)) }
                 }
             }
             if (error != null && state != ShareState.Failed) {

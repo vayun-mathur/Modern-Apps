@@ -95,7 +95,7 @@ class GameClockTest {
         rule.onNodeWithText(ctx.getString(R.string.give_up)).performClick()
         rule.waitForIdle()
         assertEquals(true, reports.last(), "the give-up dialog pauses the clock")
-        rule.onNodeWithText(ctx.getString(com.vayunmathur.library.ui.R.string.cancel)).performClick()
+        rule.onNodeWithText(ctx.getString(R.string.cancel)).performClick()
         rule.waitForIdle()
         assertEquals(false, reports.last(), "dismissing it resumes the clock")
 

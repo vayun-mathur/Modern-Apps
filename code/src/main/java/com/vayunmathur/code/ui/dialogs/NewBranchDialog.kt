@@ -16,7 +16,6 @@ import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
-import com.vayunmathur.library.ui.R as UiR
 
 /** Name-entry dialog for creating a git branch. */
 @Composable
@@ -33,7 +32,7 @@ fun NewBranchDialog(
                 value = name,
                 onValueChange = { name = it },
                 singleLine = true,
-                label = { Text(stringResource(UiR.string.name)) },
+                label = { Text(stringResource(R.string.name)) },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions =
                     KeyboardActions(
@@ -46,10 +45,10 @@ fun NewBranchDialog(
             TextButton(
                 onClick = { onCreate(name.trim()) },
                 enabled = name.isNotBlank(),
-            ) { Text(stringResource(UiR.string.create)) }
+            ) { Text(stringResource(R.string.create)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         },
     )
 }

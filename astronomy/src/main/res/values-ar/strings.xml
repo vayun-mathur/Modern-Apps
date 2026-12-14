@@ -21,4 +21,7 @@
     <string name="planet_uranus">أورانوس</string>
     <string name="planet_neptune">نبتون</string>
     <string name="search_result_planet">كوكب</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="close">إغلاق</string>
+    <string name="search">بحث</string>
 </resources>

@@ -19,7 +19,6 @@ import com.vayunmathur.library.ui.ListItemDefaults
 import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.ListPage
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.sharedContainer
@@ -63,7 +62,7 @@ fun SongsScreen(
         )
         return
     }
-    ListPage<Music, Route, Route.Song>(backStack, state.songs, stringResource(UiR.string.search), { song ->
+    ListPage<Music, Route, Route.Song>(backStack, state.songs, stringResource(R.string.search), { song ->
         val isPlaying = song.id == state.playingSongId
         Text(
             text = song.title,

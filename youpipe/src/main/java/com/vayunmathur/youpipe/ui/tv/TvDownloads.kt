@@ -29,7 +29,6 @@ import com.vayunmathur.library.tv.tvFullWidth
 import com.vayunmathur.library.tv.tvGridHeader
 import com.vayunmathur.library.ui.IconClose
 import com.vayunmathur.library.ui.IconDelete
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.data.DownloadedVideo
@@ -168,12 +167,12 @@ private fun TvDownloadsHeader(
         actions = {
             if (isSelectionMode) {
                 TvButton(
-                    text = stringResource(UiR.string.delete),
+                    text = stringResource(R.string.delete),
                     onClick = onDelete,
                     icon = { IconDelete() },
                 )
                 TvButton(
-                    text = stringResource(UiR.string.cancel),
+                    text = stringResource(R.string.cancel),
                     onClick = onCancelSelection,
                     icon = { IconClose() },
                 )

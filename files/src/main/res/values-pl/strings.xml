@@ -1,3 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Anuluj</string>
+    <string name="close">Zamknij</string>
+    <string name="copy">Kopiuj</string>
+    <string name="create">Utwórz</string>
+    <string name="date">Data</string>
+    <string name="delete">Usuń</string>
+    <string name="home">Domowy</string>
+    <string name="name">Nazwa</string>
+    <string name="permission_purpose_all_files">Pliki spoza kolekcji multimediów</string>
+    <string name="rename">Zmień nazwę</string>
+    <string name="save">Zapisz</string>
+    <string name="search">Szukaj</string>
+    <string name="share">Udostępnij</string>
+    <string name="unknown">Nieznany</string>
 </resources>

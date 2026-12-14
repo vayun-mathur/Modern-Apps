@@ -3,4 +3,9 @@
     <string name="retry">Proovi uuesti</string>
     <string name="next">Järgmine</string>
     <string name="saved">Salvestatud</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Katkesta</string>
+    <string name="ok">Sobib</string>
+    <string name="save">Salvesta</string>
+    <string name="search">Otsi</string>
 </resources>

@@ -109,4 +109,21 @@
     <string name="account_display_format"><xliff:g id="account_name" example="Personal">%1$s</xliff:g> (<xliff:g id="account_type" example="com.google">%2$s</xliff:g>)</string>
     <string name="include_year">تضمين السنة</string>
     <string name="display">العرض</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">إضافة</string>
+    <string name="back">رجوع</string>
+    <string name="call">اتصال</string>
+    <string name="cancel">إلغاء</string>
+    <string name="contacts">جهات الاتصال</string>
+    <string name="delete">حذف</string>
+    <string name="done">تم</string>
+    <string name="email">البريد الإلكتروني</string>
+    <string name="none">لا شيء</string>
+    <string name="note">ملاحظة</string>
+    <string name="ok">حسنّا</string>
+    <string name="remove">إزالة</string>
+    <string name="rename">إعادة تسمية</string>
+    <string name="save">حفظ</string>
+    <string name="search">بحث</string>
+    <string name="settings">الإعدادات</string>
 </resources>

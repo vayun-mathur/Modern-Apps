@@ -17,6 +17,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.work.Configuration
 import androidx.work.WorkManager
 import com.vayunmathur.library.util.NavBackStack
+import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.Route
 import com.vayunmathur.youpipe.data.Playlist
 import com.vayunmathur.youpipe.data.Subscription
@@ -119,7 +120,7 @@ class RootSlice3PlaylistDialogsTest {
     fun createPlaylistStartsDisabledThenValidates() {
         val backStack = NavBackStack(arrayOf<Route>(Route.Home, Route.CreatePlaylist))
         composeRule.setContent { CreatePlaylist(backStack, vm) }
-        val createLabel = context.getString(com.vayunmathur.library.ui.R.string.create)
+        val createLabel = context.getString(R.string.create)
         composeRule.onNodeWithText(
             context.getString(com.vayunmathur.youpipe.R.string.title_create_playlist),
         ).assertIsDisplayed()
@@ -130,7 +131,7 @@ class RootSlice3PlaylistDialogsTest {
     fun createPlaylistTypingEnablesAndCreates() {
         val backStack = NavBackStack(arrayOf<Route>(Route.Home, Route.CreatePlaylist))
         composeRule.setContent { CreatePlaylist(backStack, vm) }
-        val createLabel = context.getString(com.vayunmathur.library.ui.R.string.create)
+        val createLabel = context.getString(R.string.create)
         composeRule.onNodeWithText(
             context.getString(com.vayunmathur.youpipe.R.string.label_playlist_name),
         ).performTextInput("My Mix")
@@ -149,7 +150,7 @@ class RootSlice3PlaylistDialogsTest {
         }
         val backStack = NavBackStack(arrayOf<Route>(Route.Home, Route.CreatePlaylist))
         composeRule.setContent { CreatePlaylist(backStack, vm) }
-        val createLabel = context.getString(com.vayunmathur.library.ui.R.string.create)
+        val createLabel = context.getString(R.string.create)
         // Wait for the seeded playlist to reach the dialog through the VM flows.
         composeRule.waitUntil(timeoutMillis = 10_000) {
             vm.playlists.value.any { it.name == "Existing" }
@@ -170,7 +171,7 @@ class RootSlice3PlaylistDialogsTest {
         ).performTextInput("Persisted")
         composeRule.waitForIdle()
         composeRule.onNodeWithText(
-            context.getString(com.vayunmathur.library.ui.R.string.create),
+            context.getString(R.string.create),
         ).performClick()
         // The dialog pops synchronously; the IO write lands shortly after.
         // Poll the DAO with blocking reads on the test thread (never the VM
@@ -267,7 +268,7 @@ class RootSlice3PlaylistDialogsTest {
             context.getString(com.vayunmathur.youpipe.R.string.title_create_subscription_category),
         ).assertIsDisplayed()
         composeRule.onNodeWithText(
-            context.getString(com.vayunmathur.library.ui.R.string.create),
+            context.getString(R.string.create),
         ).assertIsNotEnabled()
     }
 
@@ -292,7 +293,7 @@ class RootSlice3PlaylistDialogsTest {
         toggleRowCheckbox("Chan")
         composeRule.waitForIdle()
         composeRule.onNodeWithText(
-            context.getString(com.vayunmathur.library.ui.R.string.create),
+            context.getString(R.string.create),
         ).assertIsEnabled()
     }
 
@@ -351,7 +352,7 @@ class RootSlice3PlaylistDialogsTest {
         toggleRowCheckbox("Chan")
         composeRule.waitForIdle()
         composeRule.onNodeWithText(
-            context.getString(com.vayunmathur.library.ui.R.string.create),
+            context.getString(R.string.create),
         ).assertIsNotEnabled()
     }
 

@@ -100,4 +100,13 @@
     <string name="back">%1$s%% tagasi</string>
     <string name="saved_vs_delivery_apps">salvestatus versus kohaletoimetamisrakendused</string>
     <string name="platform_savings">Kliendid on teenusega seni säästnud %1$s</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="call">Helista</string>
+    <string name="cancel">Katkesta</string>
+    <string name="close">Sulge</string>
+    <string name="done">Valmis</string>
+    <string name="email">E-posti aadress</string>
+    <string name="retry">Proovi uuesti</string>
+    <string name="save">Salvesta</string>
+    <string name="search">Otsi</string>
 </resources>

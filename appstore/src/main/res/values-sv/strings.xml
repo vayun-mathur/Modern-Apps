@@ -130,4 +130,11 @@
     <string name="section_fdroid_recent_subtitle">De senaste byggena på F-Droid</string>
     <string name="sync_step_proprietary">Kontrollerar den proprietära spegeln…</string>
     <string name="sync_failed_proprietary">Den proprietära spegeln kunde inte synkroniseras. Dess befintliga appar är oförändrade.</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Avbryt</string>
+    <string name="close">Stäng</string>
+    <string name="no_app_found">Ingen app kan öppna den här länken</string>
+    <string name="open">Öppna</string>
+    <string name="retry">Försök igen</string>
+    <string name="search">Sök</string>
 </resources>

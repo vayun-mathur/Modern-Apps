@@ -32,7 +32,6 @@ import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.share.R
 import com.vayunmathur.share.platform.SendUiState
 import com.vayunmathur.share.platform.ShareActions
-import com.vayunmathur.library.ui.R as UiR
 
 private const val TAG = "ShareSendContent"
 
@@ -93,7 +92,7 @@ fun ShareSendContent(
                             .semantics { heading() },
                 )
                 if (uiState.isScanning) {
-                    Button(onClick = actions::stopScan) { Text(stringResource(UiR.string.stop)) }
+                    Button(onClick = actions::stopScan) { Text(stringResource(R.string.stop)) }
                 } else {
                     OutlinedButton(onClick = actions::startScan) { Text(stringResource(R.string.share_scan)) }
                 }

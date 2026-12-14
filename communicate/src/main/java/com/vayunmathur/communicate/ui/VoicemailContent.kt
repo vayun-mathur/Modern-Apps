@@ -79,8 +79,8 @@ fun VoicemailContent(
         ConfirmDialog(
             title = stringResource(R.string.delete_voicemail_title),
             message = stringResource(R.string.delete_voicemail_message),
-            confirmLabel = stringResource(com.vayunmathur.library.ui.R.string.delete),
-            dismissLabel = stringResource(com.vayunmathur.library.ui.R.string.cancel),
+            confirmLabel = stringResource(R.string.delete),
+            dismissLabel = stringResource(R.string.cancel),
             destructive = true,
             onConfirm = {
                 pendingDelete = null
@@ -137,7 +137,7 @@ private fun VoicemailRow(
         trailingContent = {
             OverflowMenu(icon = { IconMoreVert() }) {
                 Item(
-                    text = stringResource(com.vayunmathur.library.ui.R.string.delete),
+                    text = stringResource(R.string.delete),
                     leadingIcon = { IconDelete() },
                     onClick = onDelete,
                 )

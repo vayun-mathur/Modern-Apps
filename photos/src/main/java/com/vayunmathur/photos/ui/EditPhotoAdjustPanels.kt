@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
@@ -116,7 +115,7 @@ internal fun CropRotatePanel(
                 modifier = Modifier.clickable { onReset() },
                 shape = RoundedCornerShape(8.dp),
                 color = MaterialTheme.colorScheme.surface,
-            ) { Text(stringResource(UiR.string.reset), fontSize = 13.sp, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) }
+            ) { Text(stringResource(R.string.reset), fontSize = 13.sp, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) }
         }
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
             Surface(
@@ -128,7 +127,7 @@ internal fun CropRotatePanel(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) { IconClose(); Text(stringResource(UiR.string.cancel), fontSize = 13.sp) }
+                ) { IconClose(); Text(stringResource(R.string.cancel), fontSize = 13.sp) }
             }
             Surface(
                 modifier = Modifier.clickable { onApply() },
@@ -139,7 +138,7 @@ internal fun CropRotatePanel(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) { IconCheck(); Text(stringResource(UiR.string.apply), fontSize = 13.sp) }
+                ) { IconCheck(); Text(stringResource(R.string.apply), fontSize = 13.sp) }
             }
         }
     }

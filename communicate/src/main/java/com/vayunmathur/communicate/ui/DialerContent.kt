@@ -47,7 +47,6 @@ import com.vayunmathur.library.ui.IconContacts
 import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.ListItemDefaults
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.VerticalDivider
 import com.vayunmathur.library.ui.isCompactHeight
@@ -191,7 +190,7 @@ private fun DialerContactsPane(
         ) {
             item {
                 Text(
-                    stringResource(UiR.string.contacts),
+                    stringResource(R.string.contacts),
                     modifier = Modifier
                         .padding(horizontal = 20.dp, vertical = 12.dp)
                         .semantics { heading() },

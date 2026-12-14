@@ -122,4 +122,8 @@
         <item quantity="many">%1$d заблокировано на этой странице</item>
         <item quantity="other">%1$d заблокировано на этой странице</item>
     </plurals>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Отменить</string>
+    <string name="delete">Удалить</string>
+    <string name="settings">Настройки</string>
 </resources>

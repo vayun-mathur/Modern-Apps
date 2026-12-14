@@ -73,4 +73,9 @@
     <string name="diagnostics_focal_length">Brännvidd</string>
     <string name="diagnostics_principal_point">Huvudpunkt</string>
     <string name="diagnostics_reset_tracking">Återställ spårning</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="clear">Rensa</string>
+    <string name="save">Spara</string>
+    <string name="saved">Sparad</string>
+    <string name="settings">Inställningar</string>
 </resources>

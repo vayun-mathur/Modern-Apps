@@ -2,7 +2,6 @@ package com.vayunmathur.maps.ui.dialogs
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.maps.R
 import com.vayunmathur.maps.Route
@@ -22,7 +21,7 @@ fun CreateSavedListDialog(
     TextEntryDialog(
         title = stringResource(R.string.saved_lists_new),
         initial = "",
-        confirmLabel = stringResource(UiR.string.create),
+        confirmLabel = stringResource(R.string.create),
         onDismiss = { backStack.pop() },
         onConfirm = { name ->
             viewModel.createList(name)

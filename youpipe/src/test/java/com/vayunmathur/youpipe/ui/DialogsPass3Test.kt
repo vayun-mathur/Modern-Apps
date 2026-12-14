@@ -119,7 +119,7 @@ class DialogsPass3Test {
         }
         rule.onNodeWithText(app.getString(R.string.download_options)).assertIsDisplayed()
         rule.onNodeWithText(
-            app.getString(com.vayunmathur.library.ui.R.string.cancel),
+            app.getString(R.string.cancel),
         ).performClick()
         assertTrue(dismissed)
         assertTrue(actions.downloads.isEmpty())
@@ -227,7 +227,7 @@ class DialogsPass3Test {
         assertEquals("es", language)
         // Speed menu is composed: its reset affordance resets tempo to 1x.
         rule.onNodeWithText(
-            app.getString(com.vayunmathur.library.ui.R.string.reset),
+            app.getString(R.string.reset),
         ).performClick()
         assertEquals(1f, speed)
         assertEquals(false, unhook)

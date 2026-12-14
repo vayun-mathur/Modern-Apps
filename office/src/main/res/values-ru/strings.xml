@@ -255,4 +255,11 @@
     <string name="header_footer_1">Заголовок и подвал</string>
     <string name="landscape_1">Альбомная</string>
     <string name="landscape">● Альбомная</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Отменить</string>
+    <string name="delete">Удалить</string>
+    <string name="ok">Хорошо</string>
+    <string name="remove">Удалить</string>
+    <string name="rename">Переименовать</string>
+    <string name="settings">Настройки</string>
 </resources>

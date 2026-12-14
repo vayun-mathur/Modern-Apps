@@ -18,4 +18,9 @@
     <string name="poll_add_option">Lisa valik</string>
     <string name="poll_create">Loo</string>
     <string name="poll_send_failed">Küsitluse loomine ei õnnestunud</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Katkesta</string>
+    <string name="clear">Tühjenda</string>
+    <string name="contacts">Kontaktid</string>
+    <string name="delete">Kustuta</string>
 </resources>

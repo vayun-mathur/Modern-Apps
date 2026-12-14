@@ -32,7 +32,6 @@ import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconCheck
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.notes.R
-import com.vayunmathur.library.ui.R as UiR
 
 private const val TAG = "InkEditor"
 
@@ -68,7 +67,7 @@ fun InkEditor(
     var colorIndex by rememberSaveable { mutableIntStateOf(0) }
     var width by rememberSaveable { mutableFloatStateOf(6f) }
     val color = inkColors[colorIndex.coerceIn(0, inkColors.lastIndex)]
-    val doneLabel = stringResource(UiR.string.done)
+    val doneLabel = stringResource(R.string.done)
 
     val brush = remember(tool, color, width) {
         val family = if (tool == InkTool.Highlighter) StockBrushes.highlighter() else StockBrushes.pressurePen()

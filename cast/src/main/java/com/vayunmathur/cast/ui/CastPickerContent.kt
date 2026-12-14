@@ -29,7 +29,6 @@ import com.vayunmathur.library.ui.IconRefresh
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * Pick a TV on behalf of another app.
@@ -87,7 +86,7 @@ fun CastPickerContent(
                 }
                 item {
                     TextButton(onClick = onCancel) {
-                        Text(stringResource(UiR.string.cancel))
+                        Text(stringResource(R.string.cancel))
                     }
                 }
             }

@@ -14,4 +14,6 @@
     <string name="clear_clipboard">Tout effacer</string>
     <string name="clear_clipboard_history">Effacer l’historique du presse-papiers</string>
     <string name="copied_text_shows_up_here">Le texte et les images copiés apparaissent ici</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="settings">Paramètres</string>
 </resources>

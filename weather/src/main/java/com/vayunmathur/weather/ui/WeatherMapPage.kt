@@ -54,7 +54,6 @@ import com.vayunmathur.weather.platform.rememberUse24Hour
 import com.vayunmathur.weather.platform.rememberWindUnit
 import kotlinx.datetime.TimeZone
 import kotlin.math.roundToInt
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * Full-screen map that shades an area by a chosen weather [metric], sampled
@@ -207,7 +206,7 @@ fun WeatherMapPage(
                     }
                 } else {
                     Text(
-                        text = stringResource(UiR.string.time),
+                        text = stringResource(R.string.time),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,

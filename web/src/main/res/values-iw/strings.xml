@@ -5,4 +5,9 @@
     <string name="new_folder">תיקייה חדשה</string>
     <string name="recent">אחרונים</string>
     <string name="history">היסטוריה</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">הוספה</string>
+    <string name="cancel">ביטול</string>
+    <string name="delete">מחיקה</string>
+    <string name="settings">הגדרות</string>
 </resources>

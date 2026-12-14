@@ -58,7 +58,7 @@ class DialogsPass2Test {
         rule.onNodeWithText(str(R.string.rename_account), substring = true).assertExists()
         // field is prefilled with the current name; replace and save
         rule.onNode(hasSetTextAction()).performTextReplacement("Relatives")
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.save), substring = true).performClick()
+        rule.onNodeWithText(str(R.string.save), substring = true).performClick()
         assertEquals(1, dismissed)
     }
 
@@ -69,7 +69,7 @@ class DialogsPass2Test {
         rule.setContent {
             DynamicTheme { RenameAccountDialog(vm, localAccount) { dismissed++ } }
         }
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.cancel), substring = true).performClick()
+        rule.onNodeWithText(str(R.string.cancel), substring = true).performClick()
         assertEquals(1, dismissed)
     }
 
@@ -81,7 +81,7 @@ class DialogsPass2Test {
             DynamicTheme { RenameAccountDialog(vm, localAccount) { dismissed++ } }
         }
         rule.onNode(hasSetTextAction()).performTextReplacement("   ")
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.save), substring = true).performClick()
+        rule.onNodeWithText(str(R.string.save), substring = true).performClick()
         assertEquals(0, dismissed)
         // dialog is still open
         assertEquals(2, rule.onAllNodes(isRoot()).fetchSemanticsNodes().size)
@@ -95,7 +95,7 @@ class DialogsPass2Test {
             DynamicTheme { DeleteAccountDialog(vm, localAccount) { dismissed++ } }
         }
         rule.onNodeWithText(str(R.string.delete_account), substring = true).assertExists()
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.delete)).performClick()
+        rule.onNodeWithText(str(R.string.delete)).performClick()
         // DeleteAccountDialog dismisses itself and ConfirmDialog dismisses again on confirm
         assertTrue(dismissed >= 1, "confirm should dismiss, dismissed=$dismissed")
     }
@@ -107,7 +107,7 @@ class DialogsPass2Test {
         rule.setContent {
             DynamicTheme { DeleteAccountDialog(vm, localAccount) { dismissed++ } }
         }
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.cancel), substring = true).performClick()
+        rule.onNodeWithText(str(R.string.cancel), substring = true).performClick()
         assertEquals(1, dismissed)
     }
 }

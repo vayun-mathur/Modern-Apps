@@ -107,4 +107,10 @@
     <plurals name="shields_blocked_count">
         <item quantity="other">在此页面上已拦截 %1$d 个</item>
     </plurals>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">添加</string>
+    <string name="cancel">取消</string>
+    <string name="clear">清除</string>
+    <string name="delete">删除</string>
+    <string name="settings">设置</string>
 </resources>

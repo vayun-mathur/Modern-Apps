@@ -46,4 +46,12 @@
     <string name="vibrate">Vibrera</string>
     <string name="snooze_length">Slumringstid</string>
     <string name="gradually_increase_volume">Öka volymen gradvis</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Avbryt</string>
+    <string name="done">Klar</string>
+    <string name="off">Av</string>
+    <string name="reset">Återställ</string>
+    <string name="save">Spara</string>
+    <string name="search">Sök</string>
+    <string name="stop">Stoppa</string>
 </resources>

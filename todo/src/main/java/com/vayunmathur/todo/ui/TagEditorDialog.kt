@@ -28,7 +28,6 @@ import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.todo.R
-import com.vayunmathur.library.ui.R as UiR
 
 private val TagListSaver = Saver<List<String>, ArrayList<String>>(
     save = { ArrayList(it) },
@@ -91,7 +90,7 @@ fun TagEditorDialog(tags: List<String>, allTags: List<String>, onSet: (List<Stri
                 },
             ) { Text(stringResource(R.string.done_action)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
 

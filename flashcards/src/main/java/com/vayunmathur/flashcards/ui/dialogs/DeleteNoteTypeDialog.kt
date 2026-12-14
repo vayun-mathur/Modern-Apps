@@ -5,7 +5,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.flashcards.R
 import com.vayunmathur.library.ui.ConfirmDialog
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * The delete-note-type confirmation for `Route.DeleteNoteTypeDialog`,
@@ -14,10 +13,10 @@ import com.vayunmathur.library.ui.R as UiR
 @Composable
 fun DeleteNoteTypeDialog(name: String, noteCount: Int, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     ConfirmDialog(
-        title = stringResource(UiR.string.delete),
+        title = stringResource(R.string.delete),
         message = pluralStringResource(R.plurals.delete_note_type_message, noteCount, name, noteCount),
-        confirmLabel = stringResource(UiR.string.delete),
-        dismissLabel = stringResource(UiR.string.cancel),
+        confirmLabel = stringResource(R.string.delete),
+        dismissLabel = stringResource(R.string.cancel),
         destructive = true,
         onConfirm = onConfirm,
         onDismiss = onDismiss,

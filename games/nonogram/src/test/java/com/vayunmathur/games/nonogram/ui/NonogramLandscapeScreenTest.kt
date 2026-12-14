@@ -21,7 +21,6 @@ import org.robolectric.annotation.Config
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import com.vayunmathur.library.ui.R as UiR
 
 /** A landscape phone: medium width, compact height — the case that used to overflow. */
 @RunWith(RobolectricTestRunner::class)
@@ -42,7 +41,7 @@ class NonogramLandscapeScreenTest {
     @Test fun solvedBoardKeepsNextLevelOnScreen() {
         val a = NonogramScreensTest.Recording()
         rule.setContent { NonogramGameScreen(NonogramUiState(game = solved15(), level = 25), a, {}, {}) }
-        rule.onNodeWithText(ctx.getString(UiR.string.next_level)).assertIsDisplayed().performClick()
+        rule.onNodeWithText(ctx.getString(R.string.next_level)).assertIsDisplayed().performClick()
         assertEquals(1, a.next)
     }
 
@@ -87,7 +86,7 @@ class NonogramLandscapeScreenTest {
         val streak =
             rule
                 .onNodeWithText(
-                    ctx.resources.getQuantityString(UiR.plurals.game_daily_streak, 4, 4),
+                    ctx.resources.getQuantityString(R.plurals.game_daily_streak, 4, 4),
                 ).fetchSemanticsNode()
                 .boundsInRoot
         assertTrue(streak.left >= lastCell.right, "daily streak should sit in the side panel")

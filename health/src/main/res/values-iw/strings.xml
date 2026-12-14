@@ -45,4 +45,9 @@
     <string name="minutes_format"><xliff:g id="minutes" example="25">%1$d</xliff:g> דק׳</string>
     <string name="label_mindfulness">קשיבות (מיינדפולנס)</string>
     <string name="unit_min">דק׳</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">הוספה</string>
+    <string name="cancel">ביטול</string>
+    <string name="delete">מחיקה</string>
+    <string name="save">שמירה</string>
 </resources>

@@ -16,4 +16,18 @@
     <string name="cd_digit_key">Sisesta <xliff:g id="digit" example="7">%1$s</xliff:g></string>
     <string name="cd_note_key">Märge <xliff:g id="digit" example="7">%1$s</xliff:g></string>
     <string name="cd_empty">tühi</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Katkesta</string>
+    <string name="continue_label">Jätka</string>
+    <string name="easy">Lihtne</string>
+    <plurals name="game_hearts_left">
+            <item quantity="one">Jäänud on <xliff:g id="count" example="1">%1$d</xliff:g> süda</item>
+            <item quantity="other">Jäänud on <xliff:g id="count" example="1">%1$d</xliff:g> südant</item>
+        </plurals>
+    <string name="game_time">Aeg</string>
+    <string name="hard">Keerukas</string>
+    <string name="medium">Keskmine</string>
+    <string name="new_game">Uus mäng</string>
+    <string name="title_game_center">Mängude keskus</string>
+    <string name="undo">Võta tegevus tagasi</string>
 </resources>

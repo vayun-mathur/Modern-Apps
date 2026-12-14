@@ -21,6 +21,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.vayunmathur.library.ui.odf.ChartType
+import com.vayunmathur.office.R
 import com.vayunmathur.office.platform.OfficeViewModel
 import com.vayunmathur.library.ui.odf.OdfChart
 import com.vayunmathur.library.ui.odf.OdfChartSeries
@@ -212,7 +213,7 @@ class Slice4Pass2FloatingDocTest {
                 SlideElementTextField(key = "k1", initial = "hello", label = "Name") { changed = it }
             }
         }
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.next)).performClick()
+        rule.onNodeWithText(str(R.string.next)).performClick()
         rule.onNodeWithText(ctx.getString(com.vayunmathur.office.R.string.page_of, "2", "2")).assertExists()
         rule.onNodeWithText(str(com.vayunmathur.office.R.string.prev)).performClick()
         rule.onNodeWithText("hello", substring = true).assertExists()

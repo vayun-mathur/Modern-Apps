@@ -32,4 +32,13 @@
         <item quantity="many"><xliff:g id="count" example="10">%1$d</xliff:g> utworów</item>
         <item quantity="other"><xliff:g id="count" example="10">%1$d</xliff:g> utworów</item>
     </plurals>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Anuluj</string>
+    <string name="create">Utwórz</string>
+    <string name="delete">Usuń</string>
+    <string name="home">Domowy</string>
+    <string name="ok">OK</string>
+    <string name="play">Odtwórz</string>
+    <string name="rename">Zmień nazwę</string>
+    <string name="search">Szukaj</string>
 </resources>

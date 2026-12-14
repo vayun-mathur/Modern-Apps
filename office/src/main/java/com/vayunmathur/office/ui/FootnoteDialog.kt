@@ -1,7 +1,6 @@
 package com.vayunmathur.office.ui
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
@@ -38,6 +37,6 @@ fun FootnoteDialog(onAdd: (String) -> Unit, onDismiss: () -> Unit) {
                 },
             ) { Text(stringResource(R.string.insert)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }

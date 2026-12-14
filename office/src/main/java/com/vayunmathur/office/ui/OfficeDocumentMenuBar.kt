@@ -13,7 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.DropdownMenu
 import com.vayunmathur.library.ui.DropdownMenuItem
 import com.vayunmathur.library.ui.DrawerState
@@ -139,7 +138,7 @@ private fun FileMenu(
                 onClick = { s.fileMenu = false; s.exportMenu = true })
             HorizontalDivider()
             DropdownMenuItem(
-                text = { Text(stringResource(UiR.string.settings)) },
+                text = { Text(stringResource(R.string.settings)) },
                 leadingIcon = { IconSettings() },
                 onClick = { s.fileMenu = false; s.showSettings = true })
         }
@@ -156,7 +155,7 @@ private fun SaveMenuItems(
     launchers: DocumentLaunchers,
 ) {
     DropdownMenuItem(
-        text = { Text(stringResource(UiR.string.save)) },
+        text = { Text(stringResource(R.string.save)) },
         enabled = hasUnsavedChanges,
         leadingIcon = { IconSave() },
         onClick = {
@@ -199,7 +198,7 @@ private fun ShareFileItem(
 ) {
     viewModel.originalUri?.let { uri ->
         DropdownMenuItem(
-            text = { Text(stringResource(UiR.string.share)) },
+            text = { Text(stringResource(R.string.share)) },
             leadingIcon = { IconShare() },
             onClick = {
                 s.fileMenu = false

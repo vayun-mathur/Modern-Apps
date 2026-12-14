@@ -13,9 +13,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.vayunmathur.games.wordmaker.R
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.game.DailyStreakText
-import com.vayunmathur.library.ui.R as UiR
 
 @Composable
 fun DailyStatusBar(streak: Long) {
@@ -28,7 +28,7 @@ fun DailyStatusBar(streak: Long) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = stringResource(UiR.string.daily_challenge),
+            text = stringResource(R.string.daily_challenge),
             modifier = Modifier.weight(1f).semantics { heading() },
             fontWeight = FontWeight.Bold,
             maxLines = 1,

@@ -33,7 +33,6 @@ import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Checkbox
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Switch
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.NavBackStack
@@ -113,10 +112,10 @@ fun SettingsDefaultRemindersDialog(viewModel: CalendarViewModel, backStack: NavB
             Button(onClick = {
                 viewModel.setDefaultReminders(calendarId, selected.toList(), applyToExisting)
                 backStack.pop()
-            }) { Text(stringResource(UiR.string.save)) }
+            }) { Text(stringResource(R.string.save)) }
         },
         dismissButton = {
-            Button(onClick = { backStack.pop() }) { Text(stringResource(UiR.string.cancel)) }
+            Button(onClick = { backStack.pop() }) { Text(stringResource(R.string.cancel)) }
         },
     )
 }

@@ -191,4 +191,12 @@
     <string name="online_sign_in_failed">Sign-in failed. Try again.</string>
     <!-- Online: Opponent label in game screen. %1$s = opponent username. Noun -->
     <string name="online_opponent"><xliff:g id="username" example="alice">%1$s</xliff:g></string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Cancel</string>
+    <string name="easy">Easy</string>
+    <string name="hard">Hard</string>
+    <string name="medium">Medium</string>
+    <string name="new_game">New Game</string>
+    <string name="next">Next</string>
+    <string name="retry">Retry</string>
 </resources>

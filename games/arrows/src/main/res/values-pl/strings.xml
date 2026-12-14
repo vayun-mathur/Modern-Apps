@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mode_casual">Poziomy</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Anuluj</string>
+    <string name="next_level">Następny poziom</string>
+    <string name="restart">Restart</string>
+    <string name="settings">Ustawienia</string>
+    <string name="title_game_center">Centrum gier</string>
 </resources>

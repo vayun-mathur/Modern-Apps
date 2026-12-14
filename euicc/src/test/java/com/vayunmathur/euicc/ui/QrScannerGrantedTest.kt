@@ -42,7 +42,7 @@ class QrScannerGrantedTest {
         rule.onNodeWithText(ctx.getString(R.string.scan_qr_title)).assertExists()
         assertEquals(null, result)
         // Cancel overlay still pops.
-        rule.onNodeWithText(ctx.getString(com.vayunmathur.library.ui.R.string.cancel)).performClick()
+        rule.onNodeWithText(ctx.getString(R.string.cancel)).performClick()
         assertEquals(Route.Home, backStack.last())
     }
 }

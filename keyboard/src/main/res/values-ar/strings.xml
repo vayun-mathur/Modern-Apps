@@ -38,4 +38,7 @@
     <string name="voice_failed">فشل الإدخال الصوتي</string>
     <string name="voice_no_speech">لم يتعرف على ذلك</string>
     <string name="abc">ABC</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="search">بحث</string>
+    <string name="settings">الإعدادات</string>
 </resources>

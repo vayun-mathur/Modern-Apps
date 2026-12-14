@@ -15,7 +15,6 @@ import com.vayunmathur.library.ui.IconCheck
 import com.vayunmathur.library.ui.IconShare
 import com.vayunmathur.library.ui.LazyListScaffold
 import com.vayunmathur.library.ui.OverflowMenu
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.ScaffoldSearch
 
 /**
@@ -37,7 +36,7 @@ fun ContactsLoadingScreen(
             ScaffoldSearch(
                 query = "",
                 onQueryChange = {},
-                placeholder = stringResource(UiR.string.search),
+                placeholder = stringResource(R.string.search),
                 modifier = Modifier.focusProperties { canFocus = false },
             ),
         actions = {

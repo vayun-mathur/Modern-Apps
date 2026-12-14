@@ -40,7 +40,6 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
-import com.vayunmathur.library.ui.R as UiR
 
 @Composable
 fun NewTimerDialog(
@@ -178,12 +177,12 @@ internal fun NewTimerDialogContent(
                 onClick = submit,
                 enabled = canSubmit,
             ) {
-                Text(stringResource(UiR.string.save))
+                Text(stringResource(R.string.save))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(UiR.string.cancel))
+                Text(stringResource(R.string.cancel))
             }
         },
     )

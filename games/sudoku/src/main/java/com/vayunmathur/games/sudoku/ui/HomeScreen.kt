@@ -50,7 +50,6 @@ import com.vayunmathur.library.ui.game.GameTopBarActions
 import com.vayunmathur.library.ui.game.formatDuration
 import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.library.util.NavBackStack
-import com.vayunmathur.library.ui.R as UiR
 
 private val HomeExpandedMaxWidth = 960.dp
 
@@ -214,7 +213,7 @@ private fun HomeControls(
             Button(
                 onClick = { onContinue(active) },
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text(stringResource(UiR.string.continue_label)) }
+            ) { Text(stringResource(R.string.continue_label)) }
         }
     }
     Text(
@@ -278,7 +277,7 @@ private fun HomeControls(
     Button(
         onClick = onNewGame,
         modifier = Modifier.fillMaxWidth(),
-    ) { Text(stringResource(UiR.string.new_game)) }
+    ) { Text(stringResource(R.string.new_game)) }
 }
 
 @Composable

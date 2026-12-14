@@ -32,7 +32,6 @@ import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.NavBackStack
 import kotlinx.datetime.TimeZone
 import kotlin.time.ExperimentalTime
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * The object-detail dialog body, with no dependency on the ViewModel so it can be rendered
@@ -198,7 +197,7 @@ internal fun ObjectDetailContent(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.End,
         ) {
-            OutlinedButton(onClick = onClose) { Text(stringResource(UiR.string.close)) }
+            OutlinedButton(onClick = onClose) { Text(stringResource(R.string.close)) }
         }
     }
 }

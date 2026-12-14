@@ -28,7 +28,6 @@ import com.vayunmathur.library.ui.IconVideoCamera
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.NavigationDrawerItem
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.R as UiR
 
 /** The navigation drawer content: jump to any page without going Home first. */
 @Composable
@@ -57,7 +56,7 @@ internal fun FilesDrawer(
                     .semantics { heading() },
         )
         NavigationDrawerItem(
-            label = { Text(stringResource(UiR.string.home)) },
+            label = { Text(stringResource(R.string.home)) },
             icon = { IconHome() },
             selected = activeRoute == Route.Home,
             onClick = { go { actions.goHome() } },

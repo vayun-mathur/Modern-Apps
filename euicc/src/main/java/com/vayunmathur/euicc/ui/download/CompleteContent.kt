@@ -13,7 +13,6 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.SetupAction
 import com.vayunmathur.library.ui.SetupScaffold
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * The profile is installed but not enabled.
@@ -28,7 +27,7 @@ fun CompleteContent(carrier: String?, onDone: () -> Unit) {
         title = stringResource(R.string.download_complete_title),
         subtitle = stringResource(R.string.download_complete_text),
         icon = { IconCheckCircle() },
-        primaryAction = SetupAction(stringResource(UiR.string.done), onDone),
+        primaryAction = SetupAction(stringResource(R.string.done), onDone),
     ) {
         if (!carrier.isNullOrBlank()) {
             Text(

@@ -30,4 +30,8 @@
     <string name="calculator_widget_transparent">Przezroczyste tło</string>
     <string name="calculator_widget_transparent_summary">Pokaż tapetę za klawiaturą. Klawisze pozostaną wypełnione, dzięki czemu będą czytelne.</string>
     <string name="absolute_time">Czas bezwzględny</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Anuluj</string>
+    <string name="close">Zamknij</string>
+    <string name="today">Dzisiaj</string>
 </resources>

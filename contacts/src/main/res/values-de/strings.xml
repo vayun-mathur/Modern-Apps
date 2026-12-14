@@ -228,4 +228,14 @@
     <string name="no_groups_yet">Noch keine Gruppen</string>
     <!-- Supporting text under no_groups_yet, pointing at the add button -->
     <string name="no_groups_yet_message">Benutze die Hinzufügen-Schaltfläche um Kontakte zu gruppieren.</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">Hinzufügen</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="delete">Löschen</string>
+    <string name="done">Fertig</string>
+    <string name="ok">Ok</string>
+    <string name="remove">Entfernen</string>
+    <string name="rename">Umbenennen</string>
+    <string name="save">Speichern</string>
+    <string name="settings">Einstellungen</string>
 </resources>

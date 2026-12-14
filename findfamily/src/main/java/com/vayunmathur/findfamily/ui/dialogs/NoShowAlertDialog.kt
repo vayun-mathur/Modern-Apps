@@ -52,7 +52,6 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.Locale
 import kotlin.time.Instant
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * No-show watch dialog for one person (issue 702): pick the expected place
@@ -265,12 +264,12 @@ internal fun NoShowAlertContent(
                 },
                 enabled = pickerState.selectedDateMillis != null,
             ) {
-                Text(stringResource(UiR.string.ok))
+                Text(stringResource(R.string.ok))
             }
         },
         dismissButton = {
             Button(onClick = { showDatePicker = false }) {
-                Text(stringResource(UiR.string.cancel))
+                Text(stringResource(R.string.cancel))
             }
         },
     ) {
@@ -293,12 +292,12 @@ internal fun NoShowAlertContent(
                     showTimePicker = false
                 },
             ) {
-                Text(stringResource(UiR.string.ok))
+                Text(stringResource(R.string.ok))
             }
         },
         dismissButton = {
             Button(onClick = { showTimePicker = false }) {
-                Text(stringResource(UiR.string.cancel))
+                Text(stringResource(R.string.cancel))
             }
         },
         properties = DialogProperties(usePlatformDefaultWidth = false),

@@ -15,7 +15,6 @@ import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
-import com.vayunmathur.library.ui.R as UiR
 
 /** Stateless body-metric logging dialog: a value field for [config] reporting the entered value. */
 @Composable
@@ -52,8 +51,8 @@ fun LogBodyMetricDialogContent(
             Button(
                 enabled = isValid,
                 onClick = { if (parsed != null) onConfirm(parsed) },
-            ) { Text(stringResource(UiR.string.save)) }
+            ) { Text(stringResource(R.string.save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }

@@ -14,7 +14,6 @@ import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.SettingsRow
 import com.vayunmathur.measure.R
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.measure.data.model.MeasurementKind
 import com.vayunmathur.measure.data.model.SavedMeasurement
 import com.vayunmathur.measure.data.model.UnitSystem
@@ -29,7 +28,7 @@ fun SavedMeasurementsContent(
     onBack: () -> Unit = {},
 ) {
     AppScaffold(
-        title = stringResource(UiR.string.saved),
+        title = stringResource(R.string.saved),
         onNavigateBack = onBack,
     ) { padding ->
         // Single-pane list; letterboxed on expanded windows so rows keep a

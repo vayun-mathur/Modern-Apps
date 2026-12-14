@@ -39,4 +39,13 @@
         <item quantity="many">%1$d contactos</item>
         <item quantity="other">%1$d contactos</item>
     </plurals>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">Adicionar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="delete">Apagar</string>
+    <string name="ok">Ok</string>
+    <string name="remove">Remover</string>
+    <string name="rename">Renomear</string>
+    <string name="save">­Guardar</string>
+    <string name="settings">Configurações</string>
 </resources>

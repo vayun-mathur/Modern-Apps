@@ -152,4 +152,14 @@
     <string name="layout_full_week_compact">Celý týden kompaktně</string>
     <string name="layout_short_work_week_compact">T5K</string>
     <string name="layout_short_full_week_compact">T7K</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">Přidat</string>
+    <string name="cancel">Zrušit</string>
+    <string name="close">Zavřít</string>
+    <string name="delete">Smazat</string>
+    <string name="ok">OK</string>
+    <string name="remove">Odstranit</string>
+    <string name="rename">Přejmenovat</string>
+    <string name="save">Uložit</string>
+    <string name="settings">Nastavení</string>
 </resources>

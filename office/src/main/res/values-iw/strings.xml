@@ -3,4 +3,14 @@
     <string name="enable">הפעלה</string>
     <string name="bookmarks">סימניות</string>
     <string name="rotate_90">סיבוב ב־90‏°</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">הוספה</string>
+    <string name="cancel">ביטול</string>
+    <string name="delete">מחיקה</string>
+    <string name="done">סיום</string>
+    <string name="ok">אישור</string>
+    <string name="remove">הסרה</string>
+    <string name="rename">שינוי שם</string>
+    <string name="save">שמירה</string>
+    <string name="settings">הגדרות</string>
 </resources>

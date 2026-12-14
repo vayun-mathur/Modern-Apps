@@ -2,6 +2,7 @@ package com.vayunmathur.education.ui.dialogs
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
+import com.vayunmathur.education.R
 import com.vayunmathur.education.Route
 import com.vayunmathur.education.domain.ModuleType
 import com.vayunmathur.education.platform.EducationViewModel
@@ -17,7 +18,6 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * Deadline date-picker dialog for one unit (`Route.DeadlineDatePickerDialog`):
@@ -88,10 +88,10 @@ internal fun DeadlineDatePickerContent(
             TextButton(
                 enabled = state.selectedDateMillis != null,
                 onClick = { state.selectedDateMillis?.let(onConfirm) },
-            ) { Text(stringResource(UiR.string.ok)) }
+            ) { Text(stringResource(R.string.ok)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         },
     ) {
         DatePicker(state)

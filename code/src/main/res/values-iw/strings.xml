@@ -2,4 +2,11 @@
 <resources>
     <string name="new_folder">תיקייה חדשה</string>
     <string name="new_file">קובץ חדש</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">ביטול</string>
+    <string name="close">סגירה</string>
+    <string name="delete">מחיקה</string>
+    <string name="rename">שינוי שם</string>
+    <string name="save">שמירה</string>
+    <string name="settings">הגדרות</string>
 </resources>

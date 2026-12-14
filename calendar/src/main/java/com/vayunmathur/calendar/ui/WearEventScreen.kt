@@ -32,7 +32,6 @@ import com.vayunmathur.calendar.data.WearCalendarStore
 import com.vayunmathur.calendar.sync.WearLinkBridge
 import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.IconMobileArrowRight
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.wearlink.WearLinkState
 import com.vayunmathur.library.wearlink.calendar.WearCalendarEvent
 import com.vayunmathur.library.wearlink.wearDeleteItem
@@ -110,7 +109,7 @@ internal fun WearEventContent(
         if (!phoneConnected) confirmingDelete = false
     }
     val allDayLabel = stringResource(R.string.wear_all_day)
-    val cancelLabel = stringResource(UiR.string.cancel)
+    val cancelLabel = stringResource(R.string.cancel)
     val deleteEventLabel = stringResource(R.string.wear_delete_event)
     val confirmDeleteLabel = stringResource(R.string.wear_confirm_delete)
     val listState = rememberScalingLazyListState()

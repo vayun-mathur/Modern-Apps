@@ -54,4 +54,20 @@
     <string name="grant_location_permission">Anna õigused asukoha tuvastamiseks</string>
     <string name="maneuver_depart">Võta suunaks <xliff:g id="road_name" example="Metsa tänav">%1$s</xliff:g></string>
     <string name="maneuver_depart_unnamed">Suundu sihtkoha poole</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="call">Helista</string>
+    <string name="cancel">Katkesta</string>
+    <string name="clear">Tühjenda</string>
+    <string name="continue_label">Jätka</string>
+    <string name="create">Loo</string>
+    <string name="dismiss">Loobu</string>
+    <string name="open">Ava</string>
+    <string name="permission_gate_title">Anna vajalikud õigused</string>
+    <string name="remove">Eemalda</string>
+    <string name="rename">Muuda nime</string>
+    <string name="save">Salvesta</string>
+    <string name="saved">Salvestatud</string>
+    <string name="search">Otsi</string>
+    <string name="settings">Seadistused</string>
+    <string name="share">Jaga</string>
 </resources>

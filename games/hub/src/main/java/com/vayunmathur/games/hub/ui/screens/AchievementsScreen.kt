@@ -32,7 +32,6 @@ import com.vayunmathur.games.hub.viewmodel.GameHubViewModel
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.FilterChip
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.ScaffoldSearch
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.adaptiveGridCells
@@ -94,7 +93,7 @@ fun AchievementsScreen(
         search = ScaffoldSearch(
             query = search,
             onQueryChange = { search = it },
-            placeholder = stringResource(UiR.string.search),
+            placeholder = stringResource(R.string.search),
         ),
     ) { padding ->
         if (expanded) {
@@ -186,7 +185,7 @@ private fun StatusFilterRow(
             FilterChip(
                 selected = statusFilter == AchievementFilter.ALL,
                 onClick = { onSelect(AchievementFilter.ALL) },
-                label = { Text(stringResource(UiR.string.all)) },
+                label = { Text(stringResource(R.string.all)) },
             )
         }
         item {

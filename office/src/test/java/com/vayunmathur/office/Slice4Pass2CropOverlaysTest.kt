@@ -109,7 +109,7 @@ class Slice4Pass2CropOverlaysTest {
         val state = DocumentOverlayState().apply { cropSlideTarget = 0 to 0 }
         overlays(state, deckDoc(), viewModel)
         rule.onNodeWithText(str(R.string.edit_image)).assertExists()
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.apply)).performClick()
+        rule.onNodeWithText(str(R.string.apply)).performClick()
         assertNull(state.cropSlideTarget)
         val frame = ((viewModel.state.value as OfficeViewModel.ViewState.Loaded).document
             as OdfDocument.Presentation).slides[0].elements[0] as OdfSlideElement.Frame
@@ -145,7 +145,7 @@ class Slice4Pass2CropOverlaysTest {
         val floating = ((viewModel.state.value as OfficeViewModel.ViewState.Loaded).document
             as OdfDocument.Spreadsheet).sheets[0].floating[0] as OdfSlideElement.Frame
         assertEquals(90f, floating.frame.image!!.rotationDegrees)
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.cancel)).performClick()
+        rule.onNodeWithText(str(R.string.cancel)).performClick()
         assertNull(state.cropSheetTarget)
     }
 
@@ -153,7 +153,7 @@ class Slice4Pass2CropOverlaysTest {
         val viewModel = vm(sheetDoc())
         val state = DocumentOverlayState().apply { cropSheetTarget = 0 to 0 }
         overlays(state, sheetDoc(), viewModel)
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.reset)).performClick()
+        rule.onNodeWithText(str(R.string.reset)).performClick()
         assertNull(state.cropSheetTarget)
         val floating = ((viewModel.state.value as OfficeViewModel.ViewState.Loaded).document
             as OdfDocument.Spreadsheet).sheets[0].floating[0] as OdfSlideElement.Frame
@@ -166,7 +166,7 @@ class Slice4Pass2CropOverlaysTest {
         val state = DocumentOverlayState().apply { cropImageBlock = 1 }
         overlays(state, textDoc(), viewModel)
         rule.onNodeWithText(str(R.string.edit_image)).assertExists()
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.apply)).performClick()
+        rule.onNodeWithText(str(R.string.apply)).performClick()
         assertEquals(-1, state.cropImageBlock)
         val block = ((viewModel.state.value as OfficeViewModel.ViewState.Loaded).document
             as OdfDocument.TextDocument).content[1] as OdfContentBlock.Image

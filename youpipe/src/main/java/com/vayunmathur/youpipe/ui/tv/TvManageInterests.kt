@@ -23,7 +23,6 @@ import com.vayunmathur.library.tv.TvButton
 import com.vayunmathur.library.tv.TvInitialFocus
 import com.vayunmathur.library.tv.TvListRow
 import com.vayunmathur.library.tv.tvContentPadding
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
 import com.vayunmathur.youpipe.platform.clearChannelPreference
@@ -136,7 +135,7 @@ private fun LazyListScope.tvChannelsSection(
             onPrimary = {
                 if (pinned) ypvm.clearChannelPreference(channelKey) else ypvm.pinChannel(channelKey)
             },
-            secondaryAction = stringResource(UiR.string.remove),
+            secondaryAction = stringResource(R.string.remove),
             onSecondary = { ypvm.removeInterest(channelKey = channelKey) },
         )
     }

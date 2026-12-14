@@ -28,7 +28,6 @@ import com.vayunmathur.library.ui.ElevatedCard
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.travel.R
 import com.vayunmathur.travel.network.OfferDto
@@ -107,7 +106,7 @@ fun PaymentScreen(
                     OutlinedButton(
                         onClick = { actions.retryCheckout() },
                         modifier = Modifier.fillMaxWidth(),
-                    ) { Text(stringResource(UiR.string.retry)) }
+                    ) { Text(stringResource(R.string.retry)) }
                 }
 
                 val payEnabled = ready != null && !loading && !paying &&

@@ -153,4 +153,21 @@
     <string name="preferred_method">Preferowana metoda</string>
     <string name="move_dropped_gender">płeć</string>
     <string name="move_dropped_comm_pref">preferowana forma kontaktu</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">Dodaj</string>
+    <string name="back">Wstecz</string>
+    <string name="call">Zadzwoń</string>
+    <string name="cancel">Anuluj</string>
+    <string name="contacts">Kontakty</string>
+    <string name="delete">Usuń</string>
+    <string name="done">Zrobione</string>
+    <string name="email">Email</string>
+    <string name="none">Brak</string>
+    <string name="note">Notatka</string>
+    <string name="ok">OK</string>
+    <string name="remove">Usuń</string>
+    <string name="rename">Zmień nazwę</string>
+    <string name="save">Zapisz</string>
+    <string name="search">Szukaj</string>
+    <string name="settings">Ustawienia</string>
 </resources>

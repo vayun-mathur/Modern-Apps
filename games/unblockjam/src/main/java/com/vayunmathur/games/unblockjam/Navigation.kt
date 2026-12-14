@@ -79,7 +79,6 @@ import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.OpenSettingsIfRequested
 import com.vayunmathur.library.util.rememberNavBackStack
-import com.vayunmathur.library.ui.R as UiR
 
 @Composable
 fun Navigation(viewModel: UnblockJamViewModel) {
@@ -240,7 +239,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
 ) {
     DetailScaffold(
-        title = stringResource(UiR.string.settings),
+        title = stringResource(R.string.settings),
         onNavigateBack = onBack,
     ) {
         DailyReminderSettingsSection(
@@ -322,7 +321,7 @@ fun DailyLevelPage(
     val pack = dailyPack
     if (pack == null) {
         AppScaffold(
-            title = stringResource(UiR.string.daily_challenge),
+            title = stringResource(R.string.daily_challenge),
             onNavigateBack = { backStack.pop() },
             isRefreshing = true,
             refreshEnabled = false,
@@ -333,7 +332,7 @@ fun DailyLevelPage(
         pack = pack,
         levelStats = dailyStats,
         onOpenLevel = { backStack.add(Route.DailyGame(it)) },
-        title = stringResource(UiR.string.daily_challenge),
+        title = stringResource(R.string.daily_challenge),
         onNavigateBack = { backStack.pop() },
     )
 }
@@ -386,7 +385,7 @@ fun LevelScreen(
     val horizontalMargin = paneContentMargin()
     val minCellWidth = if (widthClass == WindowWidthClass.Expanded) 112.dp else 96.dp
     val optimalState = stringResource(R.string.cd_level_optimal)
-    val completedState = stringResource(UiR.string.game_completed)
+    val completedState = stringResource(R.string.game_completed)
     AppScaffold(
         title = title,
         onNavigateBack = onNavigateBack,
@@ -527,8 +526,8 @@ fun GameScreen(
             ConfirmDialog(
                 title = stringResource(R.string.restart_confirm_title),
                 message = stringResource(R.string.restart_confirm_message),
-                confirmLabel = stringResource(UiR.string.restart),
-                dismissLabel = stringResource(UiR.string.cancel),
+                confirmLabel = stringResource(R.string.restart),
+                dismissLabel = stringResource(R.string.cancel),
                 destructive = true,
                 onConfirm = { actions.onRestart() },
                 onDismiss = { confirmRestart = false },
@@ -601,7 +600,7 @@ private fun GameActionButtons(
             enabled = state.canUndo,
         ) {
             Text(
-                stringResource(UiR.string.undo),
+                stringResource(R.string.undo),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -611,7 +610,7 @@ private fun GameActionButtons(
             enabled = state.canUndo,
         ) {
             Text(
-                stringResource(UiR.string.restart),
+                stringResource(R.string.restart),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -644,7 +643,7 @@ private fun WinStatusAnnouncement(state: GameUiState) {
         if (state.moves > 0) {
             pluralStringResource(R.plurals.puzzle_solved, state.moves, state.moves)
         } else {
-            stringResource(UiR.string.game_completed)
+            stringResource(R.string.game_completed)
         }
     Text(
         text = text,

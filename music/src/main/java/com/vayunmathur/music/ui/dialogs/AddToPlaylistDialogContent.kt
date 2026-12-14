@@ -3,7 +3,6 @@ package com.vayunmathur.music.ui.dialogs
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.library.ui.AddToListDialog
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.music.R
 import com.vayunmathur.music.data.Playlist
 
@@ -19,8 +18,8 @@ fun AddToPlaylistDialogContent(
         title = stringResource(R.string.dialog_add_to_playlist),
         options = playlists,
         itemLabel = { it.name },
-        confirmLabel = stringResource(UiR.string.ok),
-        dismissLabel = stringResource(UiR.string.cancel),
+        confirmLabel = stringResource(R.string.ok),
+        dismissLabel = stringResource(R.string.cancel),
         itemKey = { it.id },
         createLabel = stringResource(R.string.new_playlist),
         canCreate = { name -> name.isNotBlank() && playlists.none { it.name == name.trim() } },

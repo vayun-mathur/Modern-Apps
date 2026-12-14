@@ -274,4 +274,12 @@
     <string name="edit_with_label">Redigera med My App</string>
     <string name="live_wallpaper_description">Animerad bakgrund från dina bilder</string>
     <string name="live_wallpaper_unavailable">Levande bakgrunder stöds inte på den här enheten</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="apply">Tillämpa</string>
+    <string name="cancel">Avbryt</string>
+    <string name="close">Stäng</string>
+    <string name="done">Klar</string>
+    <string name="reset">Återställ</string>
+    <string name="search">Sök</string>
+    <string name="share">Dela</string>
 </resources>

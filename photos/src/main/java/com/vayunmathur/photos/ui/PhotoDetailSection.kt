@@ -23,7 +23,6 @@ import androidx.compose.ui.window.DialogProperties
 import com.vayunmathur.library.ui.FadeVisibility
 import com.vayunmathur.library.ui.FilledTonalButton
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.ZoomState
 import com.vayunmathur.photos.R
 import com.vayunmathur.photos.data.OcrLayout
@@ -159,7 +158,7 @@ fun BoxScope.PhotoDetailSection(
                     onClick = { onShowImmersive(false) },
                     modifier = Modifier.align(Alignment.TopStart).padding(16.dp)
                 ) {
-                    Text(stringResource(UiR.string.close))
+                    Text(stringResource(R.string.close))
                 }
             }
         }

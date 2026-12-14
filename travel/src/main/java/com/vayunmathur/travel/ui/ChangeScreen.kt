@@ -47,7 +47,6 @@ import com.vayunmathur.travel.platform.ChangeActions
 import com.vayunmathur.travel.platform.ChangeState
 import com.vayunmathur.travel.platform.OrderDetailState
 import com.vayunmathur.travel.platform.TravelViewModel
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * Stateless change-flight flow: pick a slice + new date (via the shared
@@ -87,7 +86,7 @@ fun ChangeScreen(
                     Button(
                         onClick = { actions.done() },
                         modifier = Modifier.fillMaxWidth(),
-                    ) { Text(stringResource(UiR.string.done)) }
+                    ) { Text(stringResource(R.string.done)) }
                     return@Column
                 }
 

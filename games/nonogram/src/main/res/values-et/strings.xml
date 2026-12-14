@@ -1,4 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="try_again">Proovi uuesti</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Katkesta</string>
+    <plurals name="game_daily_streak">
+            <item quantity="one"><xliff:g id="days" example="1">%1$d</xliff:g>-päevane seeria</item>
+            <item quantity="other"><xliff:g id="days" example="1">%1$d</xliff:g>-päevane seeria</item>
+        </plurals>
+    <plurals name="game_hearts_left">
+            <item quantity="one">Jäänud on <xliff:g id="count" example="1">%1$d</xliff:g> süda</item>
+            <item quantity="other">Jäänud on <xliff:g id="count" example="1">%1$d</xliff:g> südant</item>
+        </plurals>
+    <string name="next_level">Järgmine tase</string>
+    <string name="restart">Alusta uuesti</string>
+    <string name="settings">Seadistused</string>
+    <string name="undo">Võta tegevus tagasi</string>
 </resources>

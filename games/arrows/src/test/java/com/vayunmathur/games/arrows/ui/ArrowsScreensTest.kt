@@ -46,7 +46,6 @@ import org.robolectric.annotation.Config
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import com.vayunmathur.library.ui.R as UiR
 
 @RunWith(RobolectricTestRunner::class)
 class ArrowsScreensTest {
@@ -292,10 +291,10 @@ class ArrowsScreensTest {
         val won = game(removed = setOf(0, 1))
         var state by mutableStateOf(ArrowsUiState(game = won, level = 3))
         rule.setContent { ArrowsGameScreen(state, RecordingActions(), {}, {}) }
-        rule.onNodeWithText(str(UiR.string.next_level)).assertIsEnabled()
+        rule.onNodeWithText(str(R.string.next_level)).assertIsEnabled()
         // Tapped: the level is requested and the cleared board stays up while the next generates.
         state = state.copy(level = 4, generating = true)
-        rule.onNodeWithText(str(UiR.string.next_level)).assertIsNotEnabled()
+        rule.onNodeWithText(str(R.string.next_level)).assertIsNotEnabled()
     }
 
     @Test
@@ -327,8 +326,8 @@ class ArrowsScreensTest {
         // Square cells: the board keeps its 9:12 shape rather than being squashed to fit.
         assertEquals((board.width / cols).value, (board.height / 12).value, 0.5f)
         // The status sits beside the board, still on screen.
-        rule.onNodeWithText(str(UiR.string.restart)).assertIsDisplayed()
-        val restart = rule.onNodeWithText(str(UiR.string.restart)).getBoundsInRoot()
+        rule.onNodeWithText(str(R.string.restart)).assertIsDisplayed()
+        val restart = rule.onNodeWithText(str(R.string.restart)).getBoundsInRoot()
         assertTrue(restart.left >= board.right, "landscape status belongs beside the board")
     }
 
@@ -341,7 +340,7 @@ class ArrowsScreensTest {
             }
         }
         val board = rule.onNodeWithTag(BOARD_TEST_TAG).getBoundsInRoot()
-        val restart = rule.onNodeWithText(str(UiR.string.restart)).getBoundsInRoot()
+        val restart = rule.onNodeWithText(str(R.string.restart)).getBoundsInRoot()
         assertTrue(restart.top >= board.bottom)
     }
 
@@ -413,7 +412,7 @@ class ArrowsScreensTest {
         val board = rule.onNodeWithTag(BOARD_TEST_TAG).getBoundsInRoot()
         assertTrue(board.bottom <= frame.bottom, "board must fit tablet height: $board in $frame")
         assertEquals((board.width / cols).value, (board.height / 12).value, 0.5f)
-        val restart = rule.onNodeWithText(str(UiR.string.restart)).getBoundsInRoot()
+        val restart = rule.onNodeWithText(str(R.string.restart)).getBoundsInRoot()
         assertTrue(restart.left >= board.right, "expanded tablet status belongs beside the board")
     }
 

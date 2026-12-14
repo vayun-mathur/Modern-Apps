@@ -262,4 +262,10 @@
     <string name="health_connect_install_failed">Nie udało się otworzyć Sklepu Play. Zainstaluj lub zaktualizuj ręcznie aplikację „Health Connect” firmy Google, a następnie wróć tutaj.</string>
     <string name="delete_record_confirm">Usunąć wpis: %1$s?</string>
     <string name="answer_unknown">Brak odpowiedzi</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">Dodaj</string>
+    <string name="cancel">Anuluj</string>
+    <string name="delete">Usuń</string>
+    <string name="save">Zapisz</string>
+    <string name="search">Szukaj</string>
 </resources>

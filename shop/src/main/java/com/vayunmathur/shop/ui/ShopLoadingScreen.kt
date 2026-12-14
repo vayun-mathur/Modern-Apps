@@ -7,8 +7,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.library.ui.AppScaffold
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.ScaffoldSearch
+import com.vayunmathur.shop.R
 
 /**
  * Startup loading screen for `Route.Loading`: keeps [SearchContent]'s search bar
@@ -27,7 +27,7 @@ fun ShopLoadingScreen(
         search = ScaffoldSearch(
             query = query,
             onQueryChange = onQueryChange,
-            placeholder = stringResource(UiR.string.search),
+            placeholder = stringResource(R.string.search),
         ),
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding))

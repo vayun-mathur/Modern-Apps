@@ -157,4 +157,11 @@
     <string name="install_confirm_body">Dotknij, aby potwierdzić aktualizację.</string>
     <string name="install_confirm_channel_name">Potwierdzenia instalacji</string>
     <string name="install_confirm_channel_description">Prosi o potwierdzenie aktualizacji, która pojawiła się, gdy sklep był uruchomiony w tle.</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Anuluj</string>
+    <string name="close">Zamknij</string>
+    <string name="no_app_found">Żadna aplikacja nie może otworzyć tego linku</string>
+    <string name="open">Otwórz</string>
+    <string name="retry">Ponów</string>
+    <string name="search">Szukaj</string>
 </resources>

@@ -2,4 +2,13 @@
 <resources>
     <string name="hide">Ukryj</string>
     <string name="show">Pokaż</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Anuluj</string>
+    <string name="email">Email</string>
+    <string name="name">Nazwa</string>
+    <string name="note">Notatka</string>
+    <string name="save">Zapisz</string>
+    <string name="saved">Zapisano</string>
+    <string name="search">Szukaj</string>
+    <string name="settings">Ustawienia</string>
 </resources>

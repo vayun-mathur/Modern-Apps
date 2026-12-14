@@ -1,3 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">إلغاء</string>
+    <string name="daily_challenge">التحدي اليومي</string>
+    <string name="game_daily_challenge">التحدي اليومي</string>
+    <string name="next_level">المستوى التالي</string>
+    <string name="restart">إعادة البدء</string>
+    <string name="save">حفظ</string>
+    <string name="setting_daily_reminder">تذكير باللغز اليومي</string>
+    <string name="setting_daily_reminder_time">وقت التذكير</string>
+    <string name="settings">الإعدادات</string>
+    <string name="undo">تراجع</string>
 </resources>

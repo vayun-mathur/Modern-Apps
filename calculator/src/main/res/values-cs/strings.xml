@@ -8,4 +8,7 @@
     <string name="feature_minimum">minimum</string>
     <string name="feature_maximum">maximum</string>
     <string name="feature_intersection">průsečík</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Zrušit</string>
+    <string name="close">Zavřít</string>
 </resources>

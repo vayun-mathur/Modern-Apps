@@ -5,7 +5,6 @@ import androidx.compose.ui.res.stringResource
 import com.vayunmathur.appstore.R
 import com.vayunmathur.library.tv.TvButton
 import com.vayunmathur.library.tv.TvDialog
-import com.vayunmathur.library.ui.R as UiR
 
 /** TV uninstall confirmation for `TvStoreRoute.UninstallDialog`, stateless for tests. */
 @Composable
@@ -23,7 +22,7 @@ fun TvUninstallDialog(
         onDismissRequest = onDismiss,
     ) {
         TvButton(
-            text = stringResource(UiR.string.cancel),
+            text = stringResource(R.string.cancel),
             onClick = onDismiss,
         )
         TvButton(

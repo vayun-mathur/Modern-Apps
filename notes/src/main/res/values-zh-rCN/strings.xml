@@ -10,4 +10,10 @@
     <string name="external_read_failed">无法打开文件</string>
     <string name="note">笔记</string>
     <string name="share_note">分享笔记</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">取消</string>
+    <string name="delete">删除</string>
+    <string name="done">完成</string>
+    <string name="no_app_found">没有应用可以打开此链接</string>
+    <string name="rename">重命名</string>
 </resources>

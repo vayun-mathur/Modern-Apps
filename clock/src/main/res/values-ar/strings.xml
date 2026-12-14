@@ -44,4 +44,12 @@
     <string name="alarm_missing_fullscreen_text">اضغط للفتح — إذن التنبيه بملء الشاشة غير مفعّل</string>
     <string name="alarm_fullscreen_revoked">منبّهات ملء الشاشة متوقفة — لن تظهر التنبيهات التي ترن فوق شاشة القفل</string>
     <string name="action_open_settings">فتح الإعدادات</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">إلغاء</string>
+    <string name="done">تم</string>
+    <string name="off">غير مفعّل</string>
+    <string name="reset">إعادة الضبط</string>
+    <string name="save">حفظ</string>
+    <string name="search">بحث</string>
+    <string name="stop">إيقاف</string>
 </resources>

@@ -116,4 +116,9 @@
     <string name="food_database_preparing">正在准备 <xliff:g id="products_done" example="120,000">%1$s</xliff:g> 个产品，共 <xliff:g id="products_total" example="465,000">%2$s</xliff:g> 个</string>
     <string name="food_database_retry">重试</string>
     <string name="food_database_attribution">营养数据来自 Open Food Facts，采用 ODbL v1.0 许可协议</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">添加</string>
+    <string name="cancel">取消</string>
+    <string name="delete">删除</string>
+    <string name="save">保存</string>
 </resources>

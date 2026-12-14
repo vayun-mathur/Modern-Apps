@@ -116,4 +116,9 @@
     <string name="food_database_preparing">Préparation de <xliff:g id="products_done" example="120,000">%1$s</xliff:g> produits sur <xliff:g id="products_total" example="465,000">%2$s</xliff:g></string>
     <string name="food_database_retry">Réessayer</string>
     <string name="food_database_attribution">Données nutritionnelles provenant d’Open Food Facts, ODbL v1.0</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">Ajouter</string>
+    <string name="cancel">Annuler</string>
+    <string name="delete">Supprimer</string>
+    <string name="save">Enregistrer</string>
 </resources>

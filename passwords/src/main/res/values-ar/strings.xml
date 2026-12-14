@@ -4,4 +4,13 @@
     <string name="show">إظهار</string>
     <string name="app_name">كلمات المرور</string>
     <string name="sync_now">زامن الآن</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">إلغاء</string>
+    <string name="email">البريد الإلكتروني</string>
+    <string name="name">الاسم</string>
+    <string name="note">ملاحظة</string>
+    <string name="save">حفظ</string>
+    <string name="saved">المحفوظة</string>
+    <string name="search">بحث</string>
+    <string name="settings">الإعدادات</string>
 </resources>

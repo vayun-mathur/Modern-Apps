@@ -20,6 +20,7 @@ import com.vayunmathur.library.ui.odf.OdfSheet
 import com.vayunmathur.library.ui.odf.OdfSlide
 import com.vayunmathur.library.ui.odf.OdfSlideElement
 import com.vayunmathur.library.ui.odf.OdfSpan
+import com.vayunmathur.office.R
 import com.vayunmathur.office.platform.OfficeViewModel
 import org.junit.Rule
 import org.junit.Test
@@ -116,9 +117,9 @@ class Slice4Pass2CellElementFormatTest {
         assertTrue(cell(viewModel).numberFormat?.isScientific == true)
         numberFormat(str(com.vayunmathur.office.R.string.fraction))
         assertTrue(cell(viewModel).numberFormat?.isFraction == true)
-        numberFormat(str(com.vayunmathur.library.ui.R.string.date))
+        numberFormat(str(R.string.date))
         assertTrue(cell(viewModel).numberFormat?.isDate == true)
-        numberFormat(str(com.vayunmathur.library.ui.R.string.time))
+        numberFormat(str(R.string.time))
         assertTrue(cell(viewModel).numberFormat?.isTime == true)
         numberFormat(str(com.vayunmathur.office.R.string.general))
         assertNull(cell(viewModel).numberFormat)

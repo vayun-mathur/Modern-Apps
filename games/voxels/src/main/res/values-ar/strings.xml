@@ -6,4 +6,10 @@
     <string name="deny">رفض</string>
     <string name="request_wants_to_join">%1$s يريد الانضمام إلى \"%2$s\"</string>
     <string name="shared_with_you">تمت المشاركة معك</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">إلغاء</string>
+    <string name="close">إغلاق</string>
+    <string name="copy">نسخ</string>
+    <string name="delete">حذف</string>
+    <string name="stop">إيقاف</string>
 </resources>

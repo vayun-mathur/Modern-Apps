@@ -111,4 +111,11 @@
     <string name="name_suffix">Суффикс</string>
     <string name="sim_name_or_phone_required">Введите имя или номер телефона</string>
     <string name="sim_slot_label">SIM %1$d</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Отменить</string>
+    <string name="delete">Удалить</string>
+    <string name="ok">Хорошо</string>
+    <string name="remove">Удалить</string>
+    <string name="rename">Переименовать</string>
+    <string name="settings">Настройки</string>
 </resources>

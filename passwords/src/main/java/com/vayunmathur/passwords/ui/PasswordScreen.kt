@@ -45,7 +45,6 @@ import com.vayunmathur.library.ui.IconLink
 import com.vayunmathur.library.ui.IconNavigation
 import com.vayunmathur.library.ui.LazyListScaffold
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TopAppBar
 import com.vayunmathur.library.ui.isExpandedWidth
@@ -75,7 +74,7 @@ fun PasswordScreen(
     val expanded = isExpandedWidth()
     val totpCopied = stringResource(R.string.totp_copied)
     val copyPasswordLabel = stringResource(R.string.copy_field_action, stringResource(R.string.label_password))
-    val copyNoteLabel = stringResource(R.string.copy_field_action, stringResource(UiR.string.note))
+    val copyNoteLabel = stringResource(R.string.copy_field_action, stringResource(R.string.note))
     val passwordVisibilityState = stringResource(
         if (showPassword) R.string.password_visible_state else R.string.password_hidden_state,
     )
@@ -123,7 +122,7 @@ fun PasswordScreen(
                             }
                             if (password.email.isNotBlank()) {
                                 PasswordScreenSection(
-                                    label = stringResource(UiR.string.email),
+                                    label = stringResource(R.string.email),
                                     value = password.email,
                                     onCopy = { actions.copyToClipboard("email", password.email) },
                                 )
@@ -210,7 +209,7 @@ fun PasswordScreen(
                         Column(Modifier.padding(12.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                                 Text(
-                                    stringResource(UiR.string.note),
+                                    stringResource(R.string.note),
                                     style = MaterialTheme.typography.titleMedium,
                                     modifier = Modifier.weight(1f).semantics { heading() },
                                 )

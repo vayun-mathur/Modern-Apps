@@ -26,7 +26,6 @@ import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.TextField
 import com.vayunmathur.library.ui.TextFieldDefaults
 import com.vayunmathur.library.ui.odf.OdfDocument
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.office.R
 
 @Composable
@@ -66,7 +65,7 @@ fun DrawingView(doc: OdfDocument.Drawing) {
                     style = MaterialTheme.typography.titleSmall)
                 TextButton(
                     onClick = { if (currentPage < doc.pages.size - 1) currentPage++ },
-                    enabled = currentPage < doc.pages.size - 1) { Text(stringResource(UiR.string.next)) }
+                    enabled = currentPage < doc.pages.size - 1) { Text(stringResource(R.string.next)) }
             }
         }
     }

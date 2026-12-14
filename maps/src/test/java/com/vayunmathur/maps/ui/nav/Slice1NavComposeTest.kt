@@ -1,4 +1,5 @@
 package com.vayunmathur.maps.ui.nav
+import com.vayunmathur.maps.R
 import com.vayunmathur.maps.data.string
 import com.vayunmathur.maps.domain.NavigationProgress
 
@@ -7,7 +8,6 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.maps.R as MapsR
 import com.vayunmathur.maps.data.PostedLimit
 import com.vayunmathur.maps.domain.RouteService
@@ -270,7 +270,7 @@ class Slice1NavComposeTest {
         }
         rule.onNodeWithText("Slice1 Diner").assertIsDisplayed()
         rule.onNodeWithText(strings(MapsR.string.nav_arrived_title)).assertIsDisplayed()
-        rule.onNodeWithText(strings(UiR.string.dismiss)).performClick()
+        rule.onNodeWithText(strings(R.string.dismiss)).performClick()
         assertTrue(dismissed)
     }
 

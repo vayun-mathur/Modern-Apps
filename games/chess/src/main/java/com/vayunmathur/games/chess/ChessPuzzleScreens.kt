@@ -43,7 +43,6 @@ import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.SegmentedButton
 import com.vayunmathur.library.ui.SegmentedButtonDefaults
@@ -210,7 +209,7 @@ private fun PuzzleControls(state: PuzzleUiState, actions: PuzzleActions) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = { actions.retry() }) {
                     Text(
-                        stringResource(UiR.string.retry),
+                        stringResource(R.string.retry),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -239,9 +238,9 @@ private fun PuzzleControls(state: PuzzleUiState, actions: PuzzleActions) {
 private fun PuzzleDifficultySelector(state: PuzzleUiState, actions: PuzzleActions) {
     SingleChoiceSegmentedButtonRow {
         val labels = listOf(
-            stringResource(UiR.string.easy),
-            stringResource(UiR.string.medium),
-            stringResource(UiR.string.hard)
+            stringResource(R.string.easy),
+            stringResource(R.string.medium),
+            stringResource(R.string.hard)
         )
         PuzzleDifficulty.entries.forEachIndexed { idx, diff ->
             SegmentedButton(

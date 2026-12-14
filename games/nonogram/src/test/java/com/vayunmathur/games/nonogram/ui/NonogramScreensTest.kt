@@ -44,7 +44,6 @@ import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import com.vayunmathur.library.ui.R as UiR
 
 @RunWith(RobolectricTestRunner::class)
 class NonogramScreensTest {
@@ -252,7 +251,7 @@ class NonogramScreensTest {
         rule.onNodeWithText(str(R.string.how_to_play_fill)).assertExists()
         rule.onNodeWithText(str(R.string.mode_cross)).performSemanticsAction(SemanticsActions.OnClick)
         assertEquals(listOf(MarkMode.CROSS), a.modes)
-        rule.onNodeWithText(str(UiR.string.restart)).performSemanticsAction(SemanticsActions.OnClick)
+        rule.onNodeWithText(str(R.string.restart)).performSemanticsAction(SemanticsActions.OnClick)
         assertEquals(1, a.restarts, "untouched board restarts without confirmation")
     }
 
@@ -284,7 +283,7 @@ class NonogramScreensTest {
         rule.onNodeWithText(str(R.string.how_to_play_fill)).assertExists()
         // And restart must not ask to confirm clearing marks the player never
         // made: a restart re-derives the same auto-crosses on the fresh board.
-        rule.onNodeWithText(str(UiR.string.restart)).performSemanticsAction(SemanticsActions.OnClick)
+        rule.onNodeWithText(str(R.string.restart)).performSemanticsAction(SemanticsActions.OnClick)
         rule.onNodeWithText(str(R.string.confirm_restart_title)).assertDoesNotExist()
         assertEquals(1, a.restarts, "untouched board restarts without confirmation")
     }
@@ -295,9 +294,9 @@ class NonogramScreensTest {
             NonogramUiState(game = game(filled = setOf(1)), level = 2, canUndo = false),
         )
         rule.setContent { NonogramGameScreen(state, a, {}, {}) }
-        rule.onNodeWithText(str(UiR.string.undo)).assertIsNotEnabled()
+        rule.onNodeWithText(str(R.string.undo)).assertIsNotEnabled()
         state = state.copy(canUndo = true)
-        rule.onNodeWithText(str(UiR.string.undo)).assertIsEnabled().performClick()
+        rule.onNodeWithText(str(R.string.undo)).assertIsEnabled().performClick()
         assertEquals(1, a.undos)
     }
 
@@ -371,17 +370,17 @@ class NonogramScreensTest {
     @Test fun restartWithProgressAsksConfirmation() {
         val a = Recording()
         rule.setContent { NonogramGameScreen(NonogramUiState(game = game(filled = setOf(1)), level = 2), a, {}, {}) }
-        rule.onNodeWithText(str(UiR.string.restart)).performSemanticsAction(SemanticsActions.OnClick)
+        rule.onNodeWithText(str(R.string.restart)).performSemanticsAction(SemanticsActions.OnClick)
         rule.onNodeWithText(str(R.string.confirm_restart_title)).assertExists()
-        rule.onNodeWithText(str(UiR.string.cancel)).performClick()
+        rule.onNodeWithText(str(R.string.cancel)).performClick()
         assertEquals(0, a.restarts)
-        rule.onNodeWithText(str(UiR.string.restart)).performSemanticsAction(SemanticsActions.OnClick)
+        rule.onNodeWithText(str(R.string.restart)).performSemanticsAction(SemanticsActions.OnClick)
         rule.onNodeWithText(str(R.string.confirm_restart_title)).assertExists()
         // Two Restart nodes now exist (screen + dialog); the dialog's is last.
         val nodes =
             rule.onAllNodes(
                 androidx.compose.ui.test
-                    .hasText(str(UiR.string.restart)),
+                    .hasText(str(R.string.restart)),
             )
         nodes.fetchSemanticsNodes().size.let { assertTrue(it >= 2) }
         nodes[1].performClick()
@@ -394,7 +393,7 @@ class NonogramScreensTest {
             NonogramUiState(game = game(filled = setOf(1)), level = 2),
         )
         rule.setContent { NonogramGameScreen(state, a, {}, {}) }
-        rule.onNodeWithText(str(UiR.string.restart)).performSemanticsAction(SemanticsActions.OnClick)
+        rule.onNodeWithText(str(R.string.restart)).performSemanticsAction(SemanticsActions.OnClick)
         rule.onNodeWithText(str(R.string.confirm_restart_title)).assertExists()
         // Switching to daily (or a different board) must close any open restart confirmation.
         state =
@@ -410,7 +409,7 @@ class NonogramScreensTest {
         val a = Recording()
         rule.setContent { NonogramGameScreen(NonogramUiState(game = game(filled = answer()), level = 2), a, {}, {}) }
         rule.onNodeWithText(str(R.string.solved)).assertExists()
-        rule.onNodeWithText(str(UiR.string.next_level)).performClick()
+        rule.onNodeWithText(str(R.string.next_level)).performClick()
         assertEquals(1, a.next)
     }
 
@@ -419,7 +418,7 @@ class NonogramScreensTest {
         rule.setContent {
             NonogramGameScreen(NonogramUiState(game = game(filled = answer()), level = 3, generating = true), a, {}, {})
         }
-        rule.onNodeWithText(str(UiR.string.next_level)).assertIsNotEnabled().performClick()
+        rule.onNodeWithText(str(R.string.next_level)).assertIsNotEnabled().performClick()
         assertEquals(0, a.next, "a second tap while generating must not advance again")
     }
 
@@ -634,9 +633,9 @@ class NonogramScreensTest {
             // idling the paused main looper on every check so the real
             // VM's collectors can land (shared helper, no wall-clock poll).
             rule.awaitSemantics("settings title") {
-                rule.onAllNodesWithText(str(UiR.string.settings)).fetchSemanticsNodes().isNotEmpty()
+                rule.onAllNodesWithText(str(R.string.settings)).fetchSemanticsNodes().isNotEmpty()
             }
-            rule.onNodeWithText(str(UiR.string.settings)).assertExists()
+            rule.onNodeWithText(str(R.string.settings)).assertExists()
             assertTrue(!backed)
         } finally {
             // No ViewModelStore.clear(): cancelling the scope can cancel
@@ -662,7 +661,7 @@ class NonogramScreensTest {
                 }
             }
         rule.setContent { SettingsScreen(SettingsUiState(false, 20, 0), actions, {}) }
-        rule.onNodeWithText(str(UiR.string.settings)).assertExists()
+        rule.onNodeWithText(str(R.string.settings)).assertExists()
         assertTrue(enabled == null && time == null)
     }
 }

@@ -36,11 +36,11 @@ class MusicDialogsTest {
             CreatePlaylistDialog(onDismiss = { dismissed = true }, onCreate = { created = it })
         }
         composeRule.onNodeWithText(str(R.string.dialog_create_playlist)).assertIsDisplayed()
-        composeRule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.create))
+        composeRule.onNodeWithText(str(R.string.create))
             .assertIsNotEnabled()
         composeRule.onNodeWithText(str(R.string.playlist_name_hint))
             .performTextInput("  Road Mix  ")
-        composeRule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.create))
+        composeRule.onNodeWithText(str(R.string.create))
             .assertIsEnabled()
             .performClick()
         assertEquals("Road Mix", created)
@@ -55,7 +55,7 @@ class MusicDialogsTest {
             CreatePlaylistDialog(onDismiss = { dismissed = true }, onCreate = { created = it })
         }
         composeRule.onNodeWithText(str(R.string.playlist_name_hint)).performTextInput("Mix")
-        composeRule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.cancel)).performClick()
+        composeRule.onNodeWithText(str(R.string.cancel)).performClick()
         assertTrue(dismissed)
         assertEquals(null, created)
     }
@@ -67,7 +67,7 @@ class MusicDialogsTest {
             CreatePlaylistDialog(onDismiss = {}, onCreate = { created = it })
         }
         composeRule.onNodeWithText(str(R.string.playlist_name_hint)).performTextInput("   ")
-        composeRule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.create))
+        composeRule.onNodeWithText(str(R.string.create))
             .assertIsNotEnabled()
         assertEquals(null, created)
     }
@@ -80,10 +80,10 @@ class MusicDialogsTest {
         }
         composeRule.onNodeWithText(str(R.string.dialog_rename_playlist)).assertIsDisplayed()
         composeRule.onNodeWithText("Old").performTextClearance()
-        composeRule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.rename))
+        composeRule.onNodeWithText(str(R.string.rename))
             .assertIsNotEnabled()
         composeRule.onNodeWithText(str(R.string.playlist_name_hint)).performTextInput("  New Mix  ")
-        composeRule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.rename))
+        composeRule.onNodeWithText(str(R.string.rename))
             .assertIsEnabled()
             .performClick()
         assertEquals("New Mix", renamed)

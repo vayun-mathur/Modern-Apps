@@ -15,7 +15,6 @@ import com.vayunmathur.contacts.data.Contact
 import com.vayunmathur.contacts.data.allDayEventEndMillis
 import com.vayunmathur.contacts.data.allDayEventStartMillis
 import com.vayunmathur.contacts.data.hasYear
-import com.vayunmathur.library.ui.R as UiR
 import kotlinx.datetime.LocalDate
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -135,7 +134,7 @@ object CalendarSyncHelper {
             put(CalendarContract.Calendars.OWNER_ACCOUNT, ACCOUNT_NAME)
             put(
                 CalendarContract.Calendars.CALENDAR_DISPLAY_NAME,
-                context.getString(UiR.string.contacts)
+                context.getString(R.string.contacts)
             )
             put(CalendarContract.Calendars.NAME, CALENDAR_NAME)
             put(CalendarContract.Calendars.CALENDAR_COLOR, CALENDAR_COLOR_ARGB.toInt())

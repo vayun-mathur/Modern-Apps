@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
@@ -167,7 +166,7 @@ fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
     val grouped = calendars.groupBy { it.accountName }
 
     AppScaffold(
-        title = stringResource(UiR.string.settings),
+        title = stringResource(R.string.settings),
         onNavigateBack = actions::closeSettings,
         actions = {
             val selectedCalendar = selectedCalendarId?.let { id -> calendars.find { it.id == id } }

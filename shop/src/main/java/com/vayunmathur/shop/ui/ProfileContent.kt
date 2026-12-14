@@ -40,7 +40,6 @@ import com.vayunmathur.library.ui.paneContentMargin
 import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.shop.R
 import com.vayunmathur.shop.data.ShopProfile
-import com.vayunmathur.library.ui.R as UiR
 
 private const val PROFILE_FIELD_COUNT = 10
 
@@ -153,7 +152,7 @@ fun ProfileContent(
                             twoColumn = twoColumn,
                             first = { mod ->
                                 ProfileField(
-                                    stringResource(UiR.string.email),
+                                    stringResource(R.string.email),
                                     draft.email,
                                     modifier = mod,
                                     keyboard = KeyboardType.Email,
@@ -251,9 +250,9 @@ fun ProfileContent(
                             Text(
                                 text =
                                     if (required) {
-                                        stringResource(UiR.string.continue_label)
+                                        stringResource(R.string.continue_label)
                                     } else {
-                                        stringResource(UiR.string.save)
+                                        stringResource(R.string.save)
                                     },
                             )
                         }

@@ -43,7 +43,6 @@ import com.vayunmathur.uniflix.domain.AddonKind
 import com.vayunmathur.uniflix.platform.AddonRow
 import com.vayunmathur.uniflix.platform.AddonsViewModel
 import com.vayunmathur.uniflix.platform.isAddonSignedIn
-import com.vayunmathur.library.ui.R as UiR
 
 private val JS_MIME_TYPES = arrayOf("text/javascript", "application/javascript", "text/plain")
 
@@ -226,12 +225,12 @@ internal fun TvAddAddonDialog(
         },
         buttons = {
             TvButton(
-                text = stringResource(UiR.string.cancel),
+                text = stringResource(R.string.cancel),
                 onClick = onDismiss,
                 enabled = !adding,
             )
             TvButton(
-                text = stringResource(UiR.string.add),
+                text = stringResource(R.string.add),
                 onClick = { onConfirm(url.trim()) },
                 enabled = !adding && url.isNotBlank(),
                 primary = true,

@@ -17,7 +17,6 @@ import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
-import com.vayunmathur.library.ui.R as UiR
 
 @Composable
 fun RenameDialog(profile: Profile, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
@@ -40,9 +39,9 @@ fun RenameDialog(profile: Profile, onConfirm: (String) -> Unit, onDismiss: () ->
         },
         confirmButton = {
             TextButton(onClick = { onConfirm(trimmed) }, enabled = canSave) {
-                Text(stringResource(UiR.string.save))
+                Text(stringResource(R.string.save))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }

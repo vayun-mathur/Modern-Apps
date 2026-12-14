@@ -45,7 +45,6 @@ import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.adaptiveGridCells
 import com.vayunmathur.library.ui.isMediumWidth
 import com.vayunmathur.library.ui.paneContentMargin
-import com.vayunmathur.library.ui.R as UiR
 
 private val COUNTRY_GRID_MIN_CELL = 280.dp
 private val MIN_TOUCH_TARGET = 48.dp
@@ -87,7 +86,7 @@ fun PricingScreen(
         ScaffoldSearch(
             query = query,
             onQueryChange = { query = it },
-            placeholder = stringResource(UiR.string.search),
+            placeholder = stringResource(R.string.search),
         )
     val onToggle: (String) -> Unit = { code ->
         if (code in expanded) expanded.remove(code) else expanded.add(code)
@@ -211,7 +210,7 @@ private fun PricingEmptyState(
                     modifier = Modifier.defaultMinSize(minHeight = MIN_TOUCH_TARGET),
                 ) {
                     Text(
-                        stringResource(UiR.string.retry),
+                        stringResource(R.string.retry),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )

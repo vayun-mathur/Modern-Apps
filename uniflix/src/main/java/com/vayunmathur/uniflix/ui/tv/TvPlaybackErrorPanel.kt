@@ -26,7 +26,6 @@ import androidx.tv.material3.Text
 import com.vayunmathur.library.tv.TvButton
 import com.vayunmathur.library.tv.TvInitialFocus
 import com.vayunmathur.uniflix.R
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * Playback-failure panel: provider-actionable error text under a short title,
@@ -75,7 +74,7 @@ internal fun TvPlaybackErrorPanel(
                 )
             }
             TvButton(
-                text = stringResource(UiR.string.retry),
+                text = stringResource(R.string.retry),
                 onClick = onRetry,
                 primary = true,
                 enabled = retryEnabled,

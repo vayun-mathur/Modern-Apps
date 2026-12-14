@@ -1,6 +1,5 @@
 package com.vayunmathur.travel.ui
 import com.vayunmathur.travel.R
-import com.vayunmathur.library.ui.R as UiR
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -216,7 +215,7 @@ private fun PassengerForm(
                 if (canImportContacts) {
                     OutlinedButton(onClick = { importFromContacts() }) {
                         IconContacts(modifier = Modifier.padding(end = 8.dp))
-                        Text(stringResource(UiR.string.contacts))
+                        Text(stringResource(R.string.contacts))
                     }
                 }
             }
@@ -276,7 +275,7 @@ private fun PassengerForm(
                 onChange(passenger.copy(gender = it))
             }
 
-            val emailLabel = stringResource(if (isAdult) UiR.string.email else R.string.email_optional)
+            val emailLabel = stringResource(if (isAdult) R.string.email else R.string.email_optional)
             val phoneLabel = stringResource(if (isAdult) R.string.phone_e_g_14155550123 else R.string.phone_optional)
             AdaptiveFieldPair(
                 wide = wide,

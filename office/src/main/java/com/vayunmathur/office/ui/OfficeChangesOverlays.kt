@@ -19,7 +19,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.odf.OdfContentBlock
 import com.vayunmathur.library.ui.odf.OdfDocument
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.office.platform.OfficeViewModel
 import com.vayunmathur.office.platform.acceptAllChanges
 import com.vayunmathur.office.platform.acceptChange
@@ -50,7 +49,7 @@ AlertDialog(onDismissRequest = { state.showChanges = false }, title = { Text(str
                         stringResource(
                             R.string.tracked_change_author_date,
                             ch.type.replaceFirstChar { it.uppercase() },
-                            ch.author ?: stringResource(UiR.string.unknown),
+                            ch.author ?: stringResource(R.string.unknown),
                             ch.date?.let { " · ${it.take(SHARED_DATE_PREFIX_LENGTH)}" } ?: "",
                         ),
                         style = MaterialTheme.typography.labelMedium,

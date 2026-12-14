@@ -139,4 +139,21 @@
     <string name="preferred_method">Eelistatud meetod</string>
     <string name="move_dropped_gender">sugu</string>
     <string name="move_dropped_comm_pref">eelistatud kontaktimeetod</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">Lisa</string>
+    <string name="back">Tagasi</string>
+    <string name="call">Helista</string>
+    <string name="cancel">Katkesta</string>
+    <string name="contacts">Kontaktid</string>
+    <string name="delete">Kustuta</string>
+    <string name="done">Valmis</string>
+    <string name="email">E-posti aadress</string>
+    <string name="none">Puudub</string>
+    <string name="note">Märge</string>
+    <string name="ok">Sobib</string>
+    <string name="remove">Eemalda</string>
+    <string name="rename">Muuda nime</string>
+    <string name="save">Salvesta</string>
+    <string name="search">Otsi</string>
+    <string name="settings">Seadistused</string>
 </resources>

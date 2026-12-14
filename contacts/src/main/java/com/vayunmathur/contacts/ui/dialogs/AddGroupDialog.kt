@@ -6,7 +6,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.contacts.R
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.TextInputDialog
 
 /**
@@ -20,8 +19,8 @@ fun AddGroupDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
         title = stringResource(R.string.add_group),
         label = stringResource(R.string.group_name),
         placeholder = stringResource(R.string.enter_group_name),
-        confirmLabel = stringResource(UiR.string.add),
-        dismissLabel = stringResource(UiR.string.cancel),
+        confirmLabel = stringResource(R.string.add),
+        dismissLabel = stringResource(R.string.cancel),
         modifier = Modifier.widthIn(max = 560.dp),
         confirmEnabled = { it.trim().isNotEmpty() },
         onConfirm = { onConfirm(it.trim()) },

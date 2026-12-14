@@ -47,7 +47,6 @@ import com.vayunmathur.todo.R
 import com.vayunmathur.todo.data.TodoList
 import com.vayunmathur.todo.ui.LIST_ICON_KEYS
 import com.vayunmathur.todo.ui.ListIcon
-import com.vayunmathur.library.ui.R as UiR
 
 private val SectionListSaver = Saver<List<String>, ArrayList<String>>(
     save = { ArrayList(it) },
@@ -187,7 +186,7 @@ fun ListEditDialog(
                 onClick = { onSave(base.copy(name = name.trim(), color = color, icon = icon, sections = sections)) },
             ) { Text(stringResource(R.string.save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
 

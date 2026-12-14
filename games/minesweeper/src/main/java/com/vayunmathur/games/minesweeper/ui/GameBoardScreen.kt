@@ -55,7 +55,6 @@ import com.vayunmathur.library.ui.game.formatDuration
 import com.vayunmathur.library.ui.isCompactHeight
 import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.library.ui.isMediumWidth
-import com.vayunmathur.library.ui.R as UiR
 
 /** Caps the stacked field on narrow tablets so cells stay a comfortable thumb size. */
 private val FieldMaxWidth = 480.dp
@@ -215,7 +214,7 @@ fun GameBoardScreen(
                     title = stringResource(R.string.confirm_new_field_title),
                     message = stringResource(R.string.confirm_new_field_message),
                     confirmLabel = stringResource(R.string.new_field),
-                    dismissLabel = stringResource(UiR.string.cancel),
+                    dismissLabel = stringResource(R.string.cancel),
                     destructive = true,
                     onConfirm = { actions.restart() },
                     onDismiss = { confirmRestart = false },
@@ -227,7 +226,7 @@ fun GameBoardScreen(
                     title = stringResource(R.string.confirm_give_up_title),
                     message = stringResource(R.string.confirm_give_up_message),
                     confirmLabel = stringResource(R.string.give_up),
-                    dismissLabel = stringResource(UiR.string.cancel),
+                    dismissLabel = stringResource(R.string.cancel),
                     destructive = true,
                     onConfirm = {
                         actions.giveUp()
@@ -249,7 +248,7 @@ fun GameBoardScreen(
                     // A losing time is not an achievement, so it is only shown on a win.
                     if (won) {
                         Text(
-                            "${stringResource(UiR.string.game_time)}: " +
+                            "${stringResource(R.string.game_time)}: " +
                                 formatDuration(elapsedSeconds()),
                             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                         )

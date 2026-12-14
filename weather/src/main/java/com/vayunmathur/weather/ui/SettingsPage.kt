@@ -50,7 +50,7 @@ internal fun SettingsContent(
 ) {
     val context = LocalContext.current
     LibrarySettingsPage(
-        title = stringResource(com.vayunmathur.library.ui.R.string.settings),
+        title = stringResource(R.string.settings),
         onNavigateBack = onBack,
         importExport = true,
         ds = ds,

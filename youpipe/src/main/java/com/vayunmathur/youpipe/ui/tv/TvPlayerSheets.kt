@@ -32,7 +32,6 @@ import com.vayunmathur.library.tv.TvInitialFocus
 import com.vayunmathur.library.tv.TvListRow
 import com.vayunmathur.library.tv.TvScreenHeader
 import com.vayunmathur.library.ui.IconCheck
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.platform.CastPlayback
 import com.vayunmathur.youpipe.ui.AudioStream
@@ -230,7 +229,7 @@ internal fun TvOptionSheet(
                 title = title,
                 actions = {
                     TvButton(
-                        text = stringResource(UiR.string.close),
+                        text = stringResource(R.string.close),
                         onClick = onDismiss,
                         modifier = Modifier.focusRequester(focusRequester),
                     )

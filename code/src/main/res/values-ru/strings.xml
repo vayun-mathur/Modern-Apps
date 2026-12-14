@@ -7,4 +7,10 @@
     <string name="go">Перейти</string>
     <string name="reload">Перезагрузить</string>
     <string name="new_folder">Новая папка</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Отменить</string>
+    <string name="close">Закрыть</string>
+    <string name="delete">Удалить</string>
+    <string name="rename">Переименовать</string>
+    <string name="settings">Настройки</string>
 </resources>

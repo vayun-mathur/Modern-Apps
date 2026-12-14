@@ -73,4 +73,9 @@
     <string name="section_latest_vitals">Letzte Vitalwerte</string>
     <string name="section_last_night">Letzte Nacht</string>
     <string name="section_quick_stats">Schnellstatistik</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">Hinzufügen</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="delete">Löschen</string>
+    <string name="save">Speichern</string>
 </resources>

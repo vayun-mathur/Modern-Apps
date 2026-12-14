@@ -46,7 +46,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * Deep-audit regression tests covering expanded tablet/foldable layouts, TalkBack accessibility
@@ -156,7 +155,7 @@ class SudokuDeepAuditTest {
             listOf(
                 ctx.getString(R.string.notes),
                 ctx.getString(R.string.erase),
-                ctx.getString(UiR.string.undo),
+                ctx.getString(R.string.undo),
                 ctx.getString(R.string.hint),
                 ctx.getString(R.string.give_up),
             )
@@ -194,7 +193,7 @@ class SudokuDeepAuditTest {
         val wrongCellConfig = rule.onNodeWithContentDescription(cellDesc(game, blank)).fetchSemanticsNode().config
         assertEquals(LiveRegionMode.Polite, wrongCellConfig[SemanticsProperties.LiveRegion])
 
-        val heartsDesc = ctx.resources.getQuantityString(UiR.plurals.game_hearts_left, 2, 2)
+        val heartsDesc = ctx.resources.getQuantityString(R.plurals.game_hearts_left, 2, 2)
         val heartsConfig = rule.onNodeWithContentDescription(heartsDesc).fetchSemanticsNode().config
         assertEquals(LiveRegionMode.Polite, heartsConfig[SemanticsProperties.LiveRegion])
 

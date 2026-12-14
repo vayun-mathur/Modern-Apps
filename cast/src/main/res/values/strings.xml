@@ -88,4 +88,7 @@
     <!-- The secondary line on the row in Settings' Cast page. The primary line is the TV's own
          name, so this says what kind of thing it is rather than repeating it. -->
     <string name="cast_route_description">MA Cast receiver</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Cancel</string>
+    <string name="stop">Stop</string>
 </resources>

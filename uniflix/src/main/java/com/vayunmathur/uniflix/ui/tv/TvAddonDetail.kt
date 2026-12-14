@@ -22,7 +22,6 @@ import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.uniflix.R
 import com.vayunmathur.uniflix.platform.AddonsViewModel
-import com.vayunmathur.library.ui.R as UiR
 
 private val JS_MIME_TYPES = arrayOf("text/javascript", "application/javascript", "text/plain")
 
@@ -58,7 +57,7 @@ fun TvAddonDetailPage(backStack: NavBackStack<TvRoute>, addonDbId: Long) {
                 title = stringResource(R.string.addon_not_found),
                 action = {
                     TvButton(
-                        text = stringResource(UiR.string.back),
+                        text = stringResource(R.string.back),
                         onClick = { backStack.pop() },
                         modifier = Modifier.focusRequester(firstFocus),
                     )

@@ -29,4 +29,9 @@
     <string name="dialog_delete_playlist_confirm">删除“<xliff:g id="playlist_name" example="My Mix">%1$s</xliff:g>”？此操作无法撤销。</string>
     <string name="dialog_create_playlist">创建播放列表</string>
     <string name="playlist_name_hint">播放列表名称</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">取消</string>
+    <string name="delete">删除</string>
+    <string name="ok">确定</string>
+    <string name="rename">重命名</string>
 </resources>

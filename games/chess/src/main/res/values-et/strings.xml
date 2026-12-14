@@ -81,4 +81,12 @@
     <string name="online_back_to_lobby">Tagasi ooteruumi</string>
     <string name="online_resign_title">Kas loobud sellest mängust?</string>
     <string name="online_resign_confirm">Loobu</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Katkesta</string>
+    <string name="easy">Lihtne</string>
+    <string name="hard">Keerukas</string>
+    <string name="medium">Keskmine</string>
+    <string name="new_game">Uus mäng</string>
+    <string name="next">Järgmine</string>
+    <string name="retry">Proovi uuesti</string>
 </resources>

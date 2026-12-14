@@ -45,7 +45,6 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import kotlin.time.Duration
-import com.vayunmathur.library.ui.R as UiR
 
 @Composable
 fun TimerCard(
@@ -196,7 +195,7 @@ fun TimerCard(
                     FilledTonalButton(onClick = { actions.reset(timer) }) {
                         IconRestartAlt()
                         Spacer(Modifier.width(4.dp))
-                        Text(stringResource(UiR.string.reset), maxLines = 1)
+                        Text(stringResource(R.string.reset), maxLines = 1)
                     }
                 }
                 FloatingActionButton(

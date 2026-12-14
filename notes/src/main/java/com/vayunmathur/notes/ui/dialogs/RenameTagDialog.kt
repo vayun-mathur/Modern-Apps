@@ -27,7 +27,6 @@ import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.notes.R
 import com.vayunmathur.notes.domain.normalizeTag
 import com.vayunmathur.notes.domain.tagKey
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * Renames [tag] across every note. [existingTags] lets the dialog say up front
@@ -82,8 +81,8 @@ fun RenameTagDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = confirm, enabled = canRename) { Text(stringResource(UiR.string.rename)) }
+            TextButton(onClick = confirm, enabled = canRename) { Text(stringResource(R.string.rename)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }

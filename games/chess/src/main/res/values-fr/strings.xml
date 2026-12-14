@@ -50,4 +50,6 @@
     <string name="tab_puzzles">Puzzles</string>
     <string name="learn_stage_number">Étape %1$d : %2$s</string>
     <string name="puzzle_rating">Note %1$d</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Annuler</string>
 </resources>

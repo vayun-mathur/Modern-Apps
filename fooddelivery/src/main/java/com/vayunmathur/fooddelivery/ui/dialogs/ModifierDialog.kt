@@ -38,7 +38,6 @@ import com.vayunmathur.library.ui.RadioButton
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import java.util.Locale
-import com.vayunmathur.library.ui.R as UiR
 
 private val modifierSelectionsSaver =
     Saver<SnapshotStateMap<Int, MutableSet<Int>>, List<String>>(
@@ -266,7 +265,7 @@ fun ModifierDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(UiR.string.cancel))
+                Text(stringResource(R.string.cancel))
             }
         },
     )

@@ -37,7 +37,6 @@ import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.uniflix.R
 import kotlinx.coroutines.delay
 
@@ -122,7 +121,7 @@ fun ArkoseChallengeDialog(
                             ready = false
                             completed = false
                             retryNonce++
-                        }) { Text(stringResource(UiR.string.retry)) }
+                        }) { Text(stringResource(R.string.retry)) }
                     }
                 } else if (html != null) {
                     // Keyed to the challenge inputs: AndroidView's factory runs
@@ -270,7 +269,7 @@ fun ArkoseChallengeDialog(
                     }
                 }
                 TextButton(onClick = onDismiss) {
-                    Text(stringResource(UiR.string.cancel))
+                    Text(stringResource(R.string.cancel))
                 }
             }
         }

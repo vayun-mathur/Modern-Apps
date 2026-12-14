@@ -45,4 +45,8 @@
     <string name="wallpaper_both">שניהם</string>
     <string name="label_albums">אלבומים</string>
     <string name="gif_badge">GIF</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">ביטול</string>
+    <string name="close">סגירה</string>
+    <string name="done">סיום</string>
 </resources>

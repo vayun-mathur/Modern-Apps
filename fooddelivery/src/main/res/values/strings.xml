@@ -112,4 +112,13 @@
     <string name="email_verified">Email verified</string>
     <string name="email_verification_failed">Email verification failed</string>
     <string name="email_verification_failed_detail">Link expired or used; request a new email.</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="call">Call</string>
+    <string name="cancel">Cancel</string>
+    <string name="close">Close</string>
+    <string name="done">Done</string>
+    <string name="email">Email</string>
+    <string name="retry">Retry</string>
+    <string name="save">Save</string>
+    <string name="search">Search</string>
 </resources>

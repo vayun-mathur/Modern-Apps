@@ -22,7 +22,6 @@ import com.vayunmathur.library.ui.Text
 import com.vayunmathur.notes.R
 import com.vayunmathur.notes.domain.TagCount
 import com.vayunmathur.notes.domain.tagKey
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * The notes list's tag filter: an "All" chip (with the total note count) and
@@ -54,7 +53,7 @@ fun TagFilterRow(
     ) {
         item(key = "all") {
             TagFilterChip(
-                label = stringResource(UiR.string.all),
+                label = stringResource(R.string.all),
                 count = totalCount,
                 selected = selectedKey == null,
                 onClick = { onSelect(null) },
@@ -73,12 +72,12 @@ fun TagFilterRow(
                 )
                 DropdownMenu(expanded = menuFor == tag.name, onDismissRequest = { menuFor = null }) {
                     DropdownMenuItem(
-                        text = { Text(stringResource(UiR.string.rename)) },
+                        text = { Text(stringResource(R.string.rename)) },
                         leadingIcon = { IconEdit() },
                         onClick = { menuFor = null; onRenameClick(tag.name) },
                     )
                     DropdownMenuItem(
-                        text = { Text(stringResource(UiR.string.delete)) },
+                        text = { Text(stringResource(R.string.delete)) },
                         leadingIcon = { IconDelete() },
                         onClick = { menuFor = null; onDeleteClick(tag.name) },
                     )

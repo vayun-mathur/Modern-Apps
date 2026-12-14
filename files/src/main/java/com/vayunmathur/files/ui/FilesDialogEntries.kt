@@ -23,7 +23,6 @@ import com.vayunmathur.library.ui.rememberPermissionRequest
 import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.EntryProviderScope
 import com.vayunmathur.library.util.NavBackStack
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * Dialog destinations for files: every dialog is a [Route] with `DialogPage()` metadata, the
@@ -63,7 +62,7 @@ fun EntryProviderScope<Route>.filesDialogEntries(
             title = stringResource(R.string.new_folder),
             label = stringResource(R.string.folder_name_label),
             initial = "",
-            confirmLabel = stringResource(UiR.string.create),
+            confirmLabel = stringResource(R.string.create),
             onConfirm = { name ->
                 actions.createFolder(name)
                 backStack.pop()
@@ -76,7 +75,7 @@ fun EntryProviderScope<Route>.filesDialogEntries(
             title = stringResource(R.string.new_file),
             label = stringResource(R.string.file_name_label),
             initial = "untitled.txt",
-            confirmLabel = stringResource(UiR.string.create),
+            confirmLabel = stringResource(R.string.create),
             onConfirm = { name ->
                 actions.createFile(name)
                 backStack.pop()

@@ -24,7 +24,6 @@ import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.TextField
@@ -88,7 +87,7 @@ internal fun SpreadsheetEditBar(
         TextButton(onClick = {
             val (si, r, c) = editingCell
             onCommitCell(si, r, c, editText.text); onAdvanceCell(null, null); onCellSelected(si, -1, -1)
-        }) { Text(stringResource(UiR.string.done)) }
+        }) { Text(stringResource(R.string.done)) }
     }
 }
 
@@ -175,11 +174,11 @@ internal fun SpreadsheetDialogs(
             },
             confirmButton = {
                 TextButton(enabled = renameText.isNotBlank(), onClick = ::submitRename) {
-                    Text(stringResource(UiR.string.ok))
+                    Text(stringResource(R.string.ok))
                 }
             },
             dismissButton = {
-                TextButton(onClick = onRenameDismiss) { Text(stringResource(UiR.string.cancel)) }
+                TextButton(onClick = onRenameDismiss) { Text(stringResource(R.string.cancel)) }
             },
         )
     }

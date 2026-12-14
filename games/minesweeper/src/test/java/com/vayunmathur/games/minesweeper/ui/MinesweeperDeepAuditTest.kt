@@ -91,7 +91,7 @@ class MinesweeperDeepAuditTest {
         val vm = MinesweeperViewModel(app, io = Dispatchers.Unconfined)
         rule.setContent { HomeScreen(NavBackStack(arrayOf<Route>(Route.Home)), vm) }
 
-        val newGame = rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.new_game)).getUnclippedBoundsInRoot()
+        val newGame = rule.onNodeWithText(str(R.string.new_game)).getUnclippedBoundsInRoot()
         val stats = rule.onNodeWithText(str(R.string.stats_heading)).getUnclippedBoundsInRoot()
         assertTrue(newGame.right <= stats.left, "actions sit beside statistics on Expanded width")
         assertTrue(newGame.bottom - newGame.top >= 48.dp, "New Game button meets 48dp touch target")

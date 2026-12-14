@@ -30,4 +30,13 @@
     <string name="grant_storage_permissions">Ge lagringsbehörighet</string>
     <string name="content_desc_album_art">Albumomslag</string>
     <string name="content_desc_album_art_grid">Rutnät med albumomslag</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Avbryt</string>
+    <string name="create">Skapa</string>
+    <string name="delete">Ta bort</string>
+    <string name="home">Hem</string>
+    <string name="ok">OK</string>
+    <string name="play">Spela</string>
+    <string name="rename">Byt namn</string>
+    <string name="search">Sök</string>
 </resources>

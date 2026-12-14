@@ -37,7 +37,6 @@ import com.vayunmathur.games.wordmaker.ui.components.LetterChooser
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Text
 import kotlinx.coroutines.delay
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * Status bars plus the letter wheel below the board, extracted from
@@ -112,7 +111,7 @@ fun WordGameWheel(
                             },
                     )
                     Button(onClick = { actions.saveLevel(currentLevel + 1) }) {
-                        Text(stringResource(UiR.string.next_level))
+                        Text(stringResource(R.string.next_level))
                     }
                 }
             } else if (isCompetitive && (isWon || timedOut)) {

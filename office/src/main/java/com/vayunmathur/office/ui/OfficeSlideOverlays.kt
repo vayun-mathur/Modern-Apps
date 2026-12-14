@@ -12,7 +12,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.DropdownMenu
 import com.vayunmathur.library.ui.DropdownMenuItem
@@ -86,9 +85,9 @@ private fun SlideNotesOverlay(
         confirmButton = { TextButton(onClick = {
             viewModel.setSlideNotes(activeSlide.value, text)
             state.showSlideNotes = false
-        }) { Text(stringResource(UiR.string.save)) } },
+        }) { Text(stringResource(R.string.save)) } },
         dismissButton =
-            { TextButton(onClick = { state.showSlideNotes = false }) { Text(stringResource(UiR.string.cancel)) } }
+            { TextButton(onClick = { state.showSlideNotes = false }) { Text(stringResource(R.string.cancel)) } }
     )
 }
 
@@ -142,11 +141,11 @@ private fun SlideTransitionOverlay(
                     "medium",
                 )
                 state.showSlideTransition = false
-            }) { Text(stringResource(UiR.string.apply)) }
+            }) { Text(stringResource(R.string.apply)) }
         },
         dismissButton = {
             TextButton(onClick = { state.showSlideTransition = false }) {
-                Text(stringResource(UiR.string.cancel))
+                Text(stringResource(R.string.cancel))
             }
         },
     )

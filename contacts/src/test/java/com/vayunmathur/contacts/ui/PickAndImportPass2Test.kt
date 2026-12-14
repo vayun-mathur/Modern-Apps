@@ -137,7 +137,7 @@ class PickAndImportPass2Test {
         }
         // the FAB shows Done (2)
         rule.onNodeWithText("2", substring = true).assertExists()
-        rule.onNodeWithText(ctx.getString(com.vayunmathur.library.ui.R.string.done), substring = true).performClick()
+        rule.onNodeWithText(ctx.getString(R.string.done), substring = true).performClick()
         assertEquals(1, confirmed)
     }
 

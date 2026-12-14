@@ -74,4 +74,6 @@
     <string name="no_image_picker">No image picker available</string>
     <!-- Accessibility state for an unstarred history entry. -->
     <string name="not_saved">Not saved</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="search">Search</string>
 </resources>

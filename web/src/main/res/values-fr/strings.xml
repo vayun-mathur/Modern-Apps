@@ -108,4 +108,10 @@
         <item quantity="many">%1$d bloqués sur cette page</item>
         <item quantity="other">%1$d bloqués sur cette page</item>
     </plurals>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">Ajouter</string>
+    <string name="cancel">Annuler</string>
+    <string name="clear">Effacer</string>
+    <string name="delete">Supprimer</string>
+    <string name="settings">Paramètres</string>
 </resources>

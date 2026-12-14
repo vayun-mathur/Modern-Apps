@@ -84,4 +84,9 @@
     <string name="metric_exercise_duration">Esercizio</string>
     <string name="no_workouts">Nessun allenamento registrato</string>
     <string name="grant_permissions_rationale">Questa app legge e registra i tuoi dati sanitari tramite Health Connect. Nessun dato esce dal tuo dispositivo.</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">Aggiungi</string>
+    <string name="cancel">Annulla</string>
+    <string name="delete">Elimina</string>
+    <string name="save">Salva</string>
 </resources>

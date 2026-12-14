@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
+import com.vayunmathur.contacts.R
 import com.vayunmathur.contacts.Route
 import com.vayunmathur.contacts.data.CDKEmail
 import com.vayunmathur.contacts.data.CDKEvent
@@ -46,7 +47,6 @@ import com.vayunmathur.contacts.platform.newContactDefaultAccount
 import com.vayunmathur.contacts.platform.renameLocalAccount
 import com.vayunmathur.contacts.ui.dialogs.DeleteAccountDialog
 import com.vayunmathur.library.ui.DynamicTheme
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.LocalNavResultRegistry
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.NavResultRegistry
@@ -187,7 +187,7 @@ class ContactsAuditRegressionTest {
                 )
             }
         }
-        rule.onNodeWithText(app.getString(UiR.string.delete)).performClick()
+        rule.onNodeWithText(app.getString(R.string.delete)).performClick()
         rule.waitForIdle()
         assertEquals(1, dismissCount)
     }
@@ -210,7 +210,7 @@ class ContactsAuditRegressionTest {
         }
         rule.onNodeWithText("Signal", substring = true).performClick()
         rule.waitForIdle()
-        rule.onNodeWithText(app.getString(UiR.string.none)).performClick()
+        rule.onNodeWithText(app.getString(R.string.none)).performClick()
         rule.waitForIdle()
         assertTrue(updates.any { it.commPref == null }, "Selecting None must clear commPref, updates=$updates")
     }

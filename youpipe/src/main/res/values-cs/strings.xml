@@ -143,4 +143,12 @@
         <item quantity="other">%1$d z %2$d zablokováno</item>
     </plurals>
     <string name="preset_custom">Vlastní</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Zrušit</string>
+    <string name="clear">Smazat</string>
+    <string name="close">Zavřít</string>
+    <string name="delete">Smazat</string>
+    <string name="ok">OK</string>
+    <string name="remove">Odstranit</string>
+    <string name="settings">Nastavení</string>
 </resources>

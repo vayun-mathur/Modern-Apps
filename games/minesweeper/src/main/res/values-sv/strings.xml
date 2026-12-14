@@ -1,3 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="back">Tillbaka</string>
+    <string name="cancel">Avbryt</string>
+    <string name="continue_label">Fortsätt</string>
+    <string name="easy">Lätt</string>
+    <string name="game_back">Tillbaka</string>
+    <string name="game_play_again">Spela igen</string>
+    <string name="game_time">Tid</string>
+    <string name="hard">Svår</string>
+    <string name="medium">Medel</string>
+    <string name="new_game">Nytt spel</string>
+    <string name="title_game_center">Spelcenter</string>
 </resources>

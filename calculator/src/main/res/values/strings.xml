@@ -126,4 +126,8 @@
     <!-- Unit converter accessibility labels. -->
     <string name="swap_units">Swap units</string>
     <string name="converter_category">Category</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Cancel</string>
+    <string name="close">Close</string>
+    <string name="today">Today</string>
 </resources>

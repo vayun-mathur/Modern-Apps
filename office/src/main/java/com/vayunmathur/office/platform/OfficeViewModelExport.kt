@@ -9,7 +9,6 @@ import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.odf.EpubExporter
 import com.vayunmathur.library.ui.odf.HtmlOdfConverter
 import com.vayunmathur.library.ui.odf.LatexExporter
@@ -228,7 +227,7 @@ internal fun OfficeViewModel.exportTextToUri(
                 ?: throw java.io.IOException("Cannot open $uri for writing")
             stream.writer().use { it.write(text) }
             withContext(Dispatchers.Main) {
-                AppMessages.show(context.getString(UiR.string.saved))
+                AppMessages.show(context.getString(R.string.saved))
             }
         } catch (e: CancellationException) {
             throw e
@@ -256,7 +255,7 @@ internal fun OfficeViewModel.exportBytesToUri(
                 ?: throw java.io.IOException("Cannot open $uri for writing")
             stream.use { it.write(bytes) }
             withContext(Dispatchers.Main) {
-                AppMessages.show(context.getString(UiR.string.saved))
+                AppMessages.show(context.getString(R.string.saved))
             }
         } catch (e: CancellationException) {
             throw e

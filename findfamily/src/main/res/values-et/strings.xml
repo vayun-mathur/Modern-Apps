@@ -163,4 +163,15 @@
     <string name="noshow_scheduled">Kohale mittetulemise jälgimise reeglistik</string>
     <string name="user_card_shutdown">Telefon on lülitatud välja <xliff:g id="shutdown_age" example="5 minutit tagasi">%1$s</xliff:g>\nViimane asukohta on teada <xliff:g id="last_updated" example="20minutit tagasi">%2$s</xliff:g>\nAsukohas <xliff:g id="location_name" example="Kodu">%3$s</xliff:g>\n<xliff:g id="since_text" example="Alates tänasest">%4$s</xliff:g></string>
     <string name="user_card_battery_low">Aku madala täituvuse teade <xliff:g id="shutdown_age" example="5 minutit tagasi">%1$s</xliff:g>\nViimane asukohta on teada <xliff:g id="last_updated" example="20minutit tagasi">%2$s</xliff:g>\nAsukohas <xliff:g id="location_name" example="Kodu">%3$s</xliff:g>\n<xliff:g id="since_text" example="Alates tänasest">%4$s</xliff:g></string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="backup_export_failed_format">Varukoopia loomine ei õnnestunud: <xliff:g id="error" example="õigused on puudu">%1$s</xliff:g></string>
+    <string name="backup_export_success">Varukoopia loomine õnnestus</string>
+    <string name="backup_import_failed_format">Varukoopia importimine ei õnnestunud: <xliff:g id="error" example="vigane fail">%1$s</xliff:g></string>
+    <string name="backup_import_success">Varukoopia importimine õnnestus. Käivitan rakenduse uuesti…</string>
+    <string name="cancel">Katkesta</string>
+    <string name="done">Valmis</string>
+    <string name="name">Nimi</string>
+    <string name="ok">Sobib</string>
+    <string name="today">Täna</string>
+    <string name="unknown">Pole teada</string>
 </resources>

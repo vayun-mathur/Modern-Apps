@@ -194,20 +194,20 @@ class NavigationScreensTest {
                 onBack = {},
             )
         }
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.undo)).assertIsDisplayed()
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.undo)).performClick()
+        rule.onNodeWithText(str(R.string.undo)).assertIsDisplayed()
+        rule.onNodeWithText(str(R.string.undo)).performClick()
         assertEquals(1, actions.undo)
         // Restart asks first; dismissing keeps the board, confirming restarts it.
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.restart)).performClick()
+        rule.onNodeWithText(str(R.string.restart)).performClick()
         assertEquals(0, actions.restart)
         rule.onNodeWithText(str(R.string.restart_confirm_title)).assertIsDisplayed()
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.cancel)).performClick()
+        rule.onNodeWithText(str(R.string.cancel)).performClick()
         rule.onNodeWithText(str(R.string.restart_confirm_title)).assertDoesNotExist()
         assertEquals(0, actions.restart)
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.restart)).performClick()
+        rule.onNodeWithText(str(R.string.restart)).performClick()
         rule
             .onNode(
-                hasText(str(com.vayunmathur.library.ui.R.string.restart)) and hasAnyAncestor(isDialog()),
+                hasText(str(R.string.restart)) and hasAnyAncestor(isDialog()),
             ).performClick()
         assertEquals(1, actions.restart)
         assertEquals(0, actions.won)
@@ -231,7 +231,7 @@ class NavigationScreensTest {
                 onBack = {},
             )
         }
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.undo)).assertDoesNotExist()
+        rule.onNodeWithText(str(R.string.undo)).assertDoesNotExist()
         rule.onNodeWithText(str(R.string.next_level)).performClick()
         assertEquals(2, actions.levelChange)
     }
@@ -268,7 +268,7 @@ class NavigationScreensTest {
                 )
             }
         }
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.undo)).assertExists()
+        rule.onNodeWithText(str(R.string.undo)).assertExists()
         // undo disabled when canUndo=false: click does nothing via semantics? assert no callback by state
         assertEquals(0, actions.undo)
     }
@@ -315,7 +315,7 @@ class NavigationScreensTest {
                 onBack = {},
             )
         }
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.settings)).assertExists()
+        rule.onNodeWithText(str(R.string.settings)).assertExists()
     }
 
     @Test
@@ -366,7 +366,7 @@ class NavigationScreensTest {
         rule.onNodeWithText(LevelPack.packs[0].name).performClick()
         rule.onNodeWithText(str(R.string.level_selector)).assertExists()
         rule.onNodeWithText("1").performClick()
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.undo)).assertExists()
+        rule.onNodeWithText(str(R.string.undo)).assertExists()
         assertEquals(0, vm.uiState.value.packIndex)
         assertEquals(0, vm.uiState.value.levelIndex)
     }
@@ -376,8 +376,8 @@ class NavigationScreensTest {
         val vm = UnblockJamViewModel(app)
         var back = 0
         rule.setContent { SettingsPage(vm, onBack = { back++ }) }
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.settings)).assertExists()
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.setting_daily_reminder)).assertExists()
+        rule.onNodeWithText(str(R.string.settings)).assertExists()
+        rule.onNodeWithText(str(R.string.setting_daily_reminder)).assertExists()
         assertEquals(0, back)
     }
 
@@ -395,7 +395,7 @@ class NavigationScreensTest {
             com.vayunmathur.library.util
                 .NavBackStack<Route>(arrayOf(Route.DailySelector))
         rule.setContent { DailyLevelPage(backStack, vm) }
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.daily_challenge)).assertExists()
+        rule.onNodeWithText(str(R.string.daily_challenge)).assertExists()
         rule.onNodeWithText("1").assertExists()
         rule.onNodeWithText("1").performClick()
         assertEquals(Route.DailyGame(0), backStack.backStack.last())
@@ -410,7 +410,7 @@ class NavigationScreensTest {
         // pack is null at first composition: the page shows its AppScaffold refresh state
         // with the Daily Challenge title rather than a hardcoded loading label
         rule.setContent { DailyLevelPage(backStack, vm) }
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.daily_challenge)).assertExists()
+        rule.onNodeWithText(str(R.string.daily_challenge)).assertExists()
         rule.onAllNodesWithText("Loading\u2026").fetchSemanticsNodes().also { assertEquals(0, it.size) }
     }
 
@@ -433,7 +433,7 @@ class NavigationScreensTest {
                 onBack = {},
             )
         }
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.restart)).performClick()
+        rule.onNodeWithText(str(R.string.restart)).performClick()
         rule.onNodeWithText(str(R.string.restart_confirm_title)).assertIsDisplayed()
         currentState = currentState.copy(levelData = sampleLevel("s2"), levelIndex = 1)
         rule.onNodeWithText(str(R.string.restart_confirm_title)).assertDoesNotExist()
@@ -451,7 +451,7 @@ class NavigationScreensTest {
                 )
             }
         }
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.undo)).performScrollTo().performClick()
+        rule.onNodeWithText(str(R.string.undo)).performScrollTo().performClick()
         assertEquals(1, actions.undo)
     }
 

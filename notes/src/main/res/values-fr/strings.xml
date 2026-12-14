@@ -10,4 +10,10 @@
     <string name="external_read_failed">Impossible d\'ouvrir le fichier</string>
     <string name="note">note</string>
     <string name="share_note">Partager la note</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Annuler</string>
+    <string name="delete">Supprimer</string>
+    <string name="done">Terminer</string>
+    <string name="no_app_found">Aucune application ne peut ouvrir ce fichier</string>
+    <string name="rename">Renommer</string>
 </resources>

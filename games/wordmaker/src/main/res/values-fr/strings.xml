@@ -28,4 +28,7 @@
         <item quantity="many">Temps écoulé ! %1$d points</item>
         <item quantity="other">Temps écoulé ! %1$d points</item>
     </plurals>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="close">Fermer</string>
+    <string name="settings">Paramètres</string>
 </resources>

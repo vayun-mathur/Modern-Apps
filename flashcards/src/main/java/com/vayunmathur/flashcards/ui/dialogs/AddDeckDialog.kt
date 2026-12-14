@@ -19,7 +19,6 @@ import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.TextField
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * The add-deck dialog content for `Route.AddDeckDialog`, stateless apart
@@ -53,11 +52,11 @@ fun AddDeckDialog(onAdd: (String) -> Unit, onDismiss: () -> Unit) {
         },
         confirmButton = {
             TextButton(onClick = submit, enabled = name.isNotBlank()) {
-                Text(stringResource(UiR.string.add))
+                Text(stringResource(R.string.add))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         },
     )
 }

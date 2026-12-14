@@ -36,7 +36,6 @@ import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.IconShare
 import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.util.NavBackStack
@@ -74,7 +73,7 @@ internal fun CopyDeviceIdButton(
             }
         },
     ) {
-        Text(stringResource(UiR.string.copy))
+        Text(stringResource(R.string.copy))
     }
 }
 

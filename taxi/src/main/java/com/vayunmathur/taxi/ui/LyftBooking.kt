@@ -30,7 +30,6 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.taxi.R
@@ -246,7 +245,7 @@ private fun DryRunDialog(requestJson: String, onDismiss: () -> Unit) {
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.close)) } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
     )
 }
 
@@ -261,7 +260,7 @@ private fun ProgressDialog(
         title = { Text(message) },
         confirmButton = {},
         dismissButton = if (canDismiss) {
-            { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) } }
+            { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
         } else {
             null
         },
@@ -289,6 +288,6 @@ private fun MessageDialog(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.close)) } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
     )
 }

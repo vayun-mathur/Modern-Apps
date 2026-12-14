@@ -35,7 +35,6 @@ import com.vayunmathur.library.ui.IconMail
 import com.vayunmathur.library.ui.IconSms
 import com.vayunmathur.library.ui.IconVideoCamera
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.isCompactHeight
 import com.vayunmathur.library.ui.isExpandedWidth
@@ -66,7 +65,7 @@ fun ActionButtonsRow(
                 CommActionButton(
                     action = CommAction.CALL,
                     icon = { IconCall() },
-                    label = stringResource(UiR.string.call),
+                    label = stringResource(R.string.call),
                     phoneNumbers = phoneNumbers,
                     platforms = platforms,
                     isGoogleMeetInstalled = isGoogleMeetInstalled,
@@ -104,7 +103,7 @@ fun ActionButtonsRow(
         }
         if (email != null) {
             add({
-                ActionButton(icon = { IconMail() }, label = stringResource(UiR.string.email)) {
+                ActionButton(icon = { IconMail() }, label = stringResource(R.string.email)) {
                     val intent = Intent(Intent.ACTION_SENDTO)
                     intent.data = android.net.Uri.fromParts("mailto", email, null)
                     ExternalIntents.launch(context, intent)

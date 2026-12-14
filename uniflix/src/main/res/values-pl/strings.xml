@@ -1,3 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">Dodaj</string>
+    <string name="back">Wstecz</string>
+    <string name="cancel">Anuluj</string>
+    <string name="home">Domowy</string>
+    <string name="play">Odtwórz</string>
+    <string name="retry">Ponów</string>
+    <string name="search">Szukaj</string>
 </resources>

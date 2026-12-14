@@ -24,7 +24,6 @@ import com.vayunmathur.findfamily.platform.FindFamilyViewModel
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.OutlinedTextField
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.library.util.NavBackStack
@@ -114,7 +113,7 @@ internal fun WaypointSheetContent(
                 name,
                 onNameChange,
                 Modifier.fillMaxWidth(),
-                label = { Text(stringResource(UiR.string.name)) },
+                label = { Text(stringResource(R.string.name)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 isError = name.isBlank(),

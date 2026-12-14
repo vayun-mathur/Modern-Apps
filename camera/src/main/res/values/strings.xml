@@ -208,4 +208,7 @@
     <string name="settings_save_location_reset">Reset to default</string>
     <!-- SettingsPage: error notice when the chosen folder cannot be used -->
     <string name="settings_save_location_error">Couldn\'t use that folder</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="retry">Retry</string>
+    <string name="settings">Settings</string>
 </resources>

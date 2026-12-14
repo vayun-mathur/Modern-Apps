@@ -237,4 +237,8 @@
     <string name="edit_with_label">Modifier avec My App</string>
     <string name="editor_desc_none">" "</string>
     <string name="gif_badge">GIF</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Annuler</string>
+    <string name="close">Fermer</string>
+    <string name="done">Terminer</string>
 </resources>

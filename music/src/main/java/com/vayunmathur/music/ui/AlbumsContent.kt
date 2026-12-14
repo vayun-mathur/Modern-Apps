@@ -30,7 +30,6 @@ import com.vayunmathur.music.R
 import com.vayunmathur.music.Route
 import com.vayunmathur.music.data.Album
 import com.vayunmathur.music.platform.AlbumArt
-import com.vayunmathur.library.ui.R as UiR
 
 /** Stateless albums tab: fixed [albums] plus an [artistLabel] per album. */
 @Composable
@@ -66,7 +65,7 @@ fun AlbumsContent(
     ListPage<Album, Route, Route.Song>(
         backStack,
         albums,
-        stringResource(UiR.string.search),
+        stringResource(R.string.search),
         {
             Text(
                 it.name,

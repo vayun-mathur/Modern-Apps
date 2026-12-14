@@ -32,7 +32,6 @@ import androidx.wear.compose.material.Text
 import androidx.wear.compose.material.TimeText
 import com.vayunmathur.contacts.R
 import com.vayunmathur.contacts.data.WearSnapshot
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.wearlink.contacts.WearContact
 import com.vayunmathur.library.wearlink.contacts.WearContactSearch
 
@@ -52,7 +51,7 @@ fun WearContactListScreen(
     Scaffold(timeText = { TimeText() }) {
         ScalingLazyColumn(state = listState) {
             item {
-                val searchLabel = stringResource(UiR.string.search)
+                val searchLabel = stringResource(R.string.search)
                 BasicTextField(
                     value = query,
                     onValueChange = onQueryChange,

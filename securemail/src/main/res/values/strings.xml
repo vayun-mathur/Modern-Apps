@@ -243,4 +243,10 @@
     <string name="a11y_copy_public_key">Copy public key</string>
     <!-- Accessibility: SettingsScreen alias enable switch description. %1$s is the alias address. -->
     <string name="a11y_enable_alias">Enable alias %1$s</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+    <string name="retry">Retry</string>
+    <string name="settings">Settings</string>
+    <string name="undo">Undo</string>
 </resources>

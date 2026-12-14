@@ -38,7 +38,6 @@ import com.vayunmathur.library.ui.InputChip
 import com.vayunmathur.library.ui.LabeledTextField
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedTextField
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.isExpandedWidth
@@ -128,7 +127,7 @@ fun PasswordEditScreen(
                     onBack()
                 }
             }) {
-                Text(stringResource(UiR.string.save))
+                Text(stringResource(R.string.save))
             }
         },
     ) {
@@ -150,7 +149,7 @@ fun PasswordEditScreen(
                         if (saveError == nameRequired) saveError = null
                         actions.updateDraft { it.copy(name = v) }
                     },
-                    label = stringResource(UiR.string.name),
+                    label = stringResource(R.string.name),
                     imeAction = ImeAction.Next,
                     isError = saveError == nameRequired,
                     sharedTextKey = "password-name-${current.id}".takeIf { current.id != 0L },
@@ -171,7 +170,7 @@ fun PasswordEditScreen(
                         OutlinedTextField(
                             value = current.email,
                             onValueChange = { v -> actions.updateDraft { it.copy(email = v) } },
-                            label = { Text(stringResource(UiR.string.email)) },
+                            label = { Text(stringResource(R.string.email)) },
                             singleLine = true,
                             modifier = fieldModifier,
                             keyboardOptions = KeyboardOptions(
@@ -233,7 +232,7 @@ fun PasswordEditScreen(
                     OutlinedTextField(
                         value = current.note,
                         onValueChange = { v -> actions.updateDraft { it.copy(note = v) } },
-                        label = { Text(stringResource(UiR.string.note)) },
+                        label = { Text(stringResource(R.string.note)) },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = false,
                         minLines = 3,

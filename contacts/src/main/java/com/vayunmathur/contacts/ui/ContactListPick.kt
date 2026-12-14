@@ -28,7 +28,6 @@ import com.vayunmathur.library.ui.LazyListScaffold
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TopAppBar
 import com.vayunmathur.contacts.domain.ContactSorting.groupKey
-import com.vayunmathur.library.ui.R as UiR
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -68,13 +67,13 @@ fun ContactListPick(
         search = ScaffoldSearch(
             query = query,
             onQueryChange = { query = it },
-            placeholder = stringResource(UiR.string.search),
+            placeholder = stringResource(R.string.search),
         ),
         topBar = { TopAppBar(title = { Text(stringResource(R.string.app_name)) }) },
         floatingActionButton = {
             if (allowMultiple) {
                 ExtendedFloatingActionButton(onClick = onConfirm) {
-                    val label = stringResource(UiR.string.done) +
+                    val label = stringResource(R.string.done) +
                         if (selectedUris.isNotEmpty()) " (${selectedUris.size})" else ""
                     Text(label)
                 }

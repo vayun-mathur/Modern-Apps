@@ -556,4 +556,27 @@
     <string name="document_theme_summary">Kontroluje sposób wyświetlania dokumentów. Nie zmienia pliku.</string>
     <string name="document_theme_unchanged">Bez zmian</string>
     <string name="document_theme_follow_system">Zgodnie z motywem systemu</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">Dodaj</string>
+    <string name="all">Wszystko</string>
+    <string name="apply">Zastosuj</string>
+    <string name="cancel">Anuluj</string>
+    <string name="copy">Kopiuj</string>
+    <string name="date">Data</string>
+    <string name="delete">Usuń</string>
+    <string name="done">Zrobione</string>
+    <string name="name">Nazwa</string>
+    <string name="off">Wyłączone</string>
+    <string name="ok">OK</string>
+    <string name="play">Odtwórz</string>
+    <string name="remove">Usuń</string>
+    <string name="rename">Zmień nazwę</string>
+    <string name="reset">Resetuj</string>
+    <string name="save">Zapisz</string>
+    <string name="saved">Zapisano</string>
+    <string name="settings">Ustawienia</string>
+    <string name="share">Udostępnij</string>
+    <string name="stop">Zatrzymaj</string>
+    <string name="time">Godzina</string>
+    <string name="unknown">Nieznany</string>
 </resources>

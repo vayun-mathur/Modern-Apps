@@ -61,7 +61,6 @@ import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.library.ui.isMediumWidth
-import com.vayunmathur.library.ui.R as UiR
 
 @Composable
 fun MenuScreen(
@@ -88,8 +87,8 @@ fun MenuScreen(
         ConfirmDialog(
             title = stringResource(R.string.delete_world_title, doomed.meta.name),
             message = stringResource(R.string.delete_world_message),
-            confirmLabel = stringResource(UiR.string.delete),
-            dismissLabel = stringResource(UiR.string.cancel),
+            confirmLabel = stringResource(R.string.delete),
+            dismissLabel = stringResource(R.string.cancel),
             destructive = true,
             onConfirm = { onDelete(doomed) },
             onDismiss = { pendingDeleteId = null },
@@ -387,7 +386,7 @@ private fun DeviceIdRow(deviceId: String, onCopy: () -> Unit) {
                 modifier = Modifier.weight(1f),
             )
             OutlinedButton(onClick = onCopy, enabled = deviceId.isNotEmpty()) {
-                Text(stringResource(UiR.string.copy), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.copy), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -552,7 +551,7 @@ fun ShareOnlineDialog(
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f)) {
-                        Text(stringResource(UiR.string.cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(stringResource(R.string.cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Button(onClick = { onSend(recipient.trim()) }, enabled = recipient.isNotBlank(), modifier = Modifier.weight(1f)) {
                         Text(stringResource(R.string.send_invite), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -621,7 +620,7 @@ fun WorldCreatorScreen(
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedButton(onClick = onBack, modifier = Modifier.weight(1f)) {
-                Text(stringResource(UiR.string.cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Button(onClick = { onCreate(name.trim(), seed.trim(), mode) }, modifier = Modifier.weight(1f)) {
                 Text(stringResource(R.string.create_play), maxLines = 1, overflow = TextOverflow.Ellipsis)

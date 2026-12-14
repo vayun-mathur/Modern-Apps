@@ -93,4 +93,8 @@
     <string name="or_add_by_device_id">Или добавьте по идентификатору устройства</string>
     <string name="requesting_access">Запрос доступа…</string>
     <string name="seed">Начальное число</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Отменить</string>
+    <string name="close">Закрыть</string>
+    <string name="delete">Удалить</string>
 </resources>

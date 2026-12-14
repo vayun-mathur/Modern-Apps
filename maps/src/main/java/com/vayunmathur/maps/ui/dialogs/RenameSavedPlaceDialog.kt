@@ -2,7 +2,6 @@ package com.vayunmathur.maps.ui.dialogs
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.maps.R
 import com.vayunmathur.maps.Route
@@ -25,7 +24,7 @@ fun RenameSavedPlaceDialog(
     TextEntryDialog(
         title = stringResource(R.string.saved_rename_title),
         initial = route.name,
-        confirmLabel = stringResource(UiR.string.rename),
+        confirmLabel = stringResource(R.string.rename),
         onDismiss = { backStack.pop() },
         onConfirm = { newName ->
             viewModel.renameSaved(SavedPlace(route.name, route.lat, route.lon), newName)

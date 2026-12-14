@@ -26,4 +26,11 @@
     <string name="permission_show_logcat_desc">Võimaldab süsteemirakendusel avada nutiseadme logi Logide kuvajas.</string>
     <string name="permission_show_error_report_label">näita veaaruannet</string>
     <string name="permission_show_error_report_desc">Võimaldab eelpaigaldatud rakendusel kuvada veaaruannet Logide kuvajas.</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="apply">Rakenda</string>
+    <string name="cancel">Katkesta</string>
+    <string name="close">Sulge</string>
+    <string name="copy">Kopeeri</string>
+    <string name="save">Salvesta</string>
+    <string name="share">Jaga</string>
 </resources>

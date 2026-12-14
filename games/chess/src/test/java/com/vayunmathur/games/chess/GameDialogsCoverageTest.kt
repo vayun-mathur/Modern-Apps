@@ -70,7 +70,7 @@ class ExpandedGameLayoutTest {
         }
         rule.onNodeWithText("exd5").assertExists()
         rule.onNodeWithText("Check").assertExists()
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.new_game)).performClick()
+        rule.onNodeWithText(str(R.string.new_game)).performClick()
         assertEquals(1, newGame)
     }
 }

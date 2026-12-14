@@ -1,3 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    </resources>
+        <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="clear">مسح</string>
+    <string name="save">حفظ</string>
+    <string name="saved">المحفوظة</string>
+    <string name="settings">الإعدادات</string>
+</resources>

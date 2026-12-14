@@ -30,4 +30,8 @@
     <string name="units_widget_description">Omvandla enheter med en blick – tryck för att öppna omvandlaren</string>
     <string name="units_widget_choose_category">Välj enhetskategori</string>
     <string name="absolute_time">Absolut tid</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Avbryt</string>
+    <string name="close">Stäng</string>
+    <string name="today">I dag</string>
 </resources>

@@ -12,7 +12,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.triStateToggleable
 import androidx.compose.ui.semantics.Role
-import com.vayunmathur.library.ui.R as UiR
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import com.vayunmathur.library.ui.AlertDialog
@@ -106,7 +105,7 @@ fun AddToGroupDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(UiR.string.ok))
+                Text(stringResource(R.string.ok))
             }
         }
     )

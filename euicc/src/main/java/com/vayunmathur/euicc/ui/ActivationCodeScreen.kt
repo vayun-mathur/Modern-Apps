@@ -34,7 +34,6 @@ import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.library.util.NavBackStack
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * Manual activation-code entry, for when there is no QR code to point a camera at.
@@ -83,7 +82,7 @@ fun ActivationCodeScreen(backStack: NavBackStack<Route>) {
         icon = { IconQrCode() },
         backStack = backStack,
         primaryAction = SetupAction(
-            label = stringResource(UiR.string.continue_label),
+            label = stringResource(R.string.continue_label),
             onClick = ::submit,
             enabled = canContinue,
         ),

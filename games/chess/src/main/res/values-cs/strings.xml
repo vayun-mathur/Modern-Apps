@@ -51,4 +51,6 @@
     <string name="puzzle_next">Další úloha</string>
     <string name="puzzle_show_solution">Ukázat řešení</string>
     <string name="puzzle_loading">Načítaní úlohy…</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Zrušit</string>
 </resources>

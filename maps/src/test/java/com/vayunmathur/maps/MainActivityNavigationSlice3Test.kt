@@ -71,7 +71,7 @@ class MainActivityNavigationSlice3Test {
 
     private val context get() = ApplicationProvider.getApplicationContext<android.content.Context>()
 
-    private fun settingsLabel(): String = context.getString(com.vayunmathur.library.ui.R.string.settings)
+    private fun settingsLabel(): String = context.getString(R.string.settings)
 
     private fun savedPlacesTitle(): String = context.getString(R.string.saved_places_title)
 
@@ -116,7 +116,7 @@ class MainActivityNavigationSlice3Test {
     fun `activity content passes the permission gate when grants are held`() {
         // The permission wall never appears: its title is absent from the tree.
         composeRule.onAllNodesWithText(
-            context.getString(com.vayunmathur.library.ui.R.string.permission_gate_title),
+            context.getString(R.string.permission_gate_title),
         ).assertCountEquals(0)
     }
 

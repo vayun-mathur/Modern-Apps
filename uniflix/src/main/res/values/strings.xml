@@ -147,4 +147,11 @@
     <string name="rename_list_named">Rename %1$s</string>
     <string name="delete_list_named">Delete %1$s</string>
     <string name="remove_item_named">Remove %1$s</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">Add</string>
+    <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
+    <string name="home">Home</string>
+    <string name="retry">Retry</string>
+    <string name="search">Search</string>
 </resources>

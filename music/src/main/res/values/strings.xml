@@ -112,4 +112,13 @@
     <string name="a11y_cast_connected_to">Casting to <xliff:g id="receiver" example="Living Room TV">%1$s</xliff:g>, tap to disconnect</string>
     <string name="a11y_dismiss">Dismiss</string>
 
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Cancel</string>
+    <string name="create">Create</string>
+    <string name="delete">Delete</string>
+    <string name="home">Home</string>
+    <string name="ok">OK</string>
+    <string name="play">Play</string>
+    <string name="rename">Rename</string>
+    <string name="search">Search</string>
 </resources>

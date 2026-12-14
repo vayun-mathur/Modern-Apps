@@ -44,7 +44,6 @@ import com.vayunmathur.library.ui.FilterChip
 import com.vayunmathur.library.ui.IconClose
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedTextField
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import kotlinx.coroutines.Dispatchers
@@ -262,11 +261,11 @@ internal fun NewMessagePicker(
                     enabled = selected != null && selectedContacts.size >= 1,
                 ) { Text("Create") }
             } else {
-                TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
             }
         },
         dismissButton = if (groupMode) {
-            { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) } }
+            { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
         } else {
             null
         },

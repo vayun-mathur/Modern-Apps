@@ -26,7 +26,6 @@ import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * Stateless move-to-account dialog: account picker first, then a SIM data-loss
@@ -77,7 +76,7 @@ fun MoveToAccountDialog(
             dismissButton = {
                 // Back returns to the picker; tapping outside dismisses outright.
                 TextButton(onClick = onClearSelection) {
-                    Text(stringResource(UiR.string.back))
+                    Text(stringResource(R.string.back))
                 }
             },
         )
@@ -123,7 +122,7 @@ fun MoveToAccountDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(UiR.string.cancel))
+                Text(stringResource(R.string.cancel))
             }
         },
     )

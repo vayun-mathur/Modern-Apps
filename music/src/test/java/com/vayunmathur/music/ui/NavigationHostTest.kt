@@ -92,7 +92,7 @@ class NavigationHostTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText(app.getString(R.string.nav_playlists)).performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText(app.getString(com.vayunmathur.library.ui.R.string.home)).performClick()
+        composeRule.onNodeWithText(app.getString(R.string.home)).performClick()
         awaitText("Alpha Song")
         assertTrue(
             composeRule.onAllNodesWithText("Alpha Song").fetchSemanticsNodes().isNotEmpty(),

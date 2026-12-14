@@ -80,7 +80,7 @@ class GameScreenNavigationTest {
     fun navigationLandsOnHomeWithStatsAndNewGame() {
         val vm = MinesweeperViewModel(app)
         rule.setContent { Navigation(vm) }
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.new_game)).assertExists()
+        rule.onNodeWithText(str(R.string.new_game)).assertExists()
         rule.onAllNodesWithText("0/0").fetchSemanticsNodes().let { assertEquals(3, it.size) }
     }
 
@@ -91,7 +91,7 @@ class GameScreenNavigationTest {
         rule.waitUntil(timeoutMillis = 5_000) { vm.achievementsManager.value != null }
         rule.onNodeWithContentDescription("Badges").performClick()
         rule
-            .onNodeWithText(str(com.vayunmathur.library.ui.R.string.title_game_center))
+            .onNodeWithText(str(R.string.title_game_center))
             .assertExists()
         rule.onNodeWithText("Swept").assertExists()
     }
@@ -100,9 +100,9 @@ class GameScreenNavigationTest {
     fun navigationNewGameDealsAndShowsTheBoard() {
         val vm = MinesweeperViewModel(app)
         rule.setContent { Navigation(vm) }
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.new_game)).performClick()
+        rule.onNodeWithText(str(R.string.new_game)).performClick()
         rule.onNodeWithText(str(R.string.field_size)).assertExists()
-        val startButtons = rule.onAllNodesWithText(str(com.vayunmathur.library.ui.R.string.new_game))
+        val startButtons = rule.onAllNodesWithText(str(R.string.new_game))
         startButtons[startButtons.fetchSemanticsNodes().lastIndex].performClick()
         rule.waitForIdle()
         assertNotNull(vm.uiState.value.game)
@@ -121,12 +121,12 @@ class GameScreenNavigationTest {
         rule.onNodeWithText(str(R.string.size_small)).assertExists()
         rule.onNodeWithText(str(R.string.size_large)).assertExists()
         rule.onNodeWithText(str(R.string.difficulty_expert)).assertExists()
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.easy)).assertExists()
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.hard)).assertExists()
+        rule.onNodeWithText(str(R.string.easy)).assertExists()
+        rule.onNodeWithText(str(R.string.hard)).assertExists()
         // Medium is shared by a size and a difficulty.
         val mediumNodes =
             rule
-                .onAllNodesWithText(str(com.vayunmathur.library.ui.R.string.medium))
+                .onAllNodesWithText(str(R.string.medium))
                 .fetchSemanticsNodes()
         assertEquals(2, mediumNodes.size)
     }

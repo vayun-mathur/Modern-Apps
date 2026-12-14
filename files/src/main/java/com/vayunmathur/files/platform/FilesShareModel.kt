@@ -21,7 +21,6 @@ import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.util.Locale
-import com.vayunmathur.library.ui.R as UiR
 
 private const val TAG_SHARE = "FilesShare"
 
@@ -240,7 +239,7 @@ abstract class FilesShareModel(
 
     private fun emitZipOpenFailed(detail: String?) {
         val ctx = getApplication<Application>()
-        val reason = detail?.takeIf { it.isNotBlank() } ?: ctx.getString(UiR.string.unknown)
+        val reason = detail?.takeIf { it.isNotBlank() } ?: ctx.getString(R.string.unknown)
         emit(ctx.getString(R.string.could_not_open_zip, reason))
     }
 

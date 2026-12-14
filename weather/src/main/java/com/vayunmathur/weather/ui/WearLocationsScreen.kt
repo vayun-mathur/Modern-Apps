@@ -28,7 +28,6 @@ import com.vayunmathur.weather.domain.WearTemperatureUnit
 import com.vayunmathur.weather.domain.wearConditionLabel
 import com.vayunmathur.weather.domain.wearTemp
 import com.vayunmathur.weather.platform.systemWearTemperatureUnit
-import com.vayunmathur.library.ui.R as UiR
 
 @Composable
 fun WearLocationsScreen(
@@ -52,7 +51,7 @@ internal fun WearLocationsContent(
     tempUnit: WearTemperatureUnit = WearTemperatureUnit.Celsius,
 ) {
     val st = rememberScalingLazyListState()
-    val fallbackName = stringResource(UiR.string.location)
+    val fallbackName = stringResource(R.string.location)
     val noDataText = stringResource(R.string.no_data_yet)
     ScalingLazyColumn(state = st) {
         item {

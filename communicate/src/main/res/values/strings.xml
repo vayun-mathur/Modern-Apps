@@ -228,4 +228,9 @@
         <item quantity="one">%1$d unread message</item>
         <item quantity="other">%1$d unread messages</item>
     </plurals>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Cancel</string>
+    <string name="clear">Clear</string>
+    <string name="contacts">Contacts</string>
+    <string name="delete">Delete</string>
 </resources>

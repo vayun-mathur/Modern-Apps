@@ -20,7 +20,6 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.SettingsRow
 import com.vayunmathur.library.ui.SettingsSwitchRow
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.web.R
 import com.vayunmathur.web.domain.ShieldLevel
 
@@ -58,7 +57,7 @@ fun SettingsContent(
     onOpenInstalledSites: () -> Unit = {},
 ) {
     AppScaffold(
-        title = stringResource(UiR.string.settings),
+        title = stringResource(R.string.settings),
         navigationIcon = { IconNavigation(onNavigateBack) },
     ) { paddingValues ->
         DesktopMaxWidthContainer(modifier = Modifier.padding(paddingValues)) {

@@ -1,5 +1,4 @@
 package com.vayunmathur.calendar.ui.dialogs
-import com.vayunmathur.library.ui.R as UiR
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -10,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import com.vayunmathur.calendar.R
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
@@ -87,7 +87,7 @@ fun CalendarPickerDialog(backStack: NavBackStack<Route>, resultKey: String) {
             }
         },
         confirmButton = {
-            Button(onClick = { backStack.pop() }) { Text(stringResource(UiR.string.close)) }
+            Button(onClick = { backStack.pop() }) { Text(stringResource(R.string.close)) }
         }
     )
 }

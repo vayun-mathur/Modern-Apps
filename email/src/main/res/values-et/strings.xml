@@ -146,4 +146,10 @@
     <string name="from">Saatja: <xliff:g id="account" example="kadri@toredomeen.ee">%1$s</xliff:g></string>
     <string name="to_1">Saaja: <xliff:g id="recipient" example="mati@toredomeen.ee">%1$s</xliff:g></string>
     <string name="failed">Viga: <xliff:g id="error" example="Autentimisviga">%1$s</xliff:g></string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Katkesta</string>
+    <string name="save">Salvesta</string>
+    <string name="search">Otsi</string>
+    <string name="settings">Seadistused</string>
+    <string name="undo">Võta tegevus tagasi</string>
 </resources>

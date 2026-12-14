@@ -16,7 +16,6 @@ import com.vayunmathur.library.ui.DetailScaffold
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.FormSection
 import com.vayunmathur.library.ui.LabeledTextField
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.SettingsExposedSelectRow
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
@@ -59,7 +58,7 @@ fun AddConditionPage(backStack: NavBackStack<Route>, viewModel: MedicalViewModel
                     viewModel.saveConditionDraft()
                     backStack.pop()
                 },
-            ) { Text(stringResource(UiR.string.save)) }
+            ) { Text(stringResource(R.string.save)) }
         },
     ) {
         FormSection(title = stringResource(R.string.section_what)) {

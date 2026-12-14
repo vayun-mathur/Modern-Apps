@@ -91,4 +91,15 @@
     <string name="weather_blob_widget_description">Ilmateade loomulikus vormis - suur ikooniga temperatuurinäit tumedal sinakasrohelisel taustal</string>
     <string name="set_units">Ühikud</string>
     <string name="gusts">Puhangud <xliff:g id="gusts" example="18 km/h">%1$s</xliff:g></string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="clear">Tühjenda</string>
+    <string name="location">Asukoht</string>
+    <string name="medium">Keskmine</string>
+    <string name="none">Puudub</string>
+    <string name="retry">Proovi uuesti</string>
+    <string name="search">Otsi</string>
+    <string name="settings">Seadistused</string>
+    <string name="time">Kellaaeg</string>
+    <string name="today">Täna</string>
+    <string name="unknown">Pole teada</string>
 </resources>

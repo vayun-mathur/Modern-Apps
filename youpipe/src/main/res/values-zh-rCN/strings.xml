@@ -140,4 +140,14 @@
     <string name="cast_install_prompt">未安装 MA Cast。请打开其列表以便您安装。</string>
     <string name="cast_update_prompt">MA Cast 太旧，无法在您的电视上播放视频。请打开其列表以便您更新。</string>
     <string name="cast_failed">无法开始投屏到您的电视</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">取消</string>
+    <string name="clear">清除</string>
+    <string name="close">关闭</string>
+    <string name="delete">删除</string>
+    <string name="no_app_found">没有应用可以打开此链接</string>
+    <string name="ok">确定</string>
+    <string name="remove">移除</string>
+    <string name="settings">设置</string>
+    <string name="share">分享</string>
 </resources>

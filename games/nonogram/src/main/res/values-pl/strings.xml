@@ -36,4 +36,22 @@
     <string name="cd_blank">Czyste</string>
     <string name="confirm_restart_title">Zrestartować tą łamigłówkę?</string>
     <string name="confirm_restart_message">Wszystkie Twoje oznaczenia na tej planszy zostaną wyczyszczone.</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Anuluj</string>
+    <plurals name="game_daily_streak">
+            <item quantity="one">Seria: <xliff:g id="days" example="1">%1$d</xliff:g> dnia</item>
+            <item quantity="few">Seria: <xliff:g id="days" example="2">%1$d</xliff:g> dni</item>
+            <item quantity="many">Seria: <xliff:g id="days" example="5">%1$d</xliff:g> dni</item>
+            <item quantity="other">Seria: <xliff:g id="days" example="5">%1$d</xliff:g> dni</item>
+        </plurals>
+    <plurals name="game_hearts_left">
+            <item quantity="one">Zostało <xliff:g id="count" example="1">%1$d</xliff:g> serce</item>
+            <item quantity="few">Zostały <xliff:g id="count" example="2">%1$d</xliff:g> serca</item>
+            <item quantity="many">Zostało <xliff:g id="count" example="2">%1$d</xliff:g> serc</item>
+            <item quantity="other">Zostało <xliff:g id="count" example="2">%1$d</xliff:g> serc</item>
+        </plurals>
+    <string name="next_level">Następny poziom</string>
+    <string name="restart">Restart</string>
+    <string name="settings">Ustawienia</string>
+    <string name="undo">Cofnij</string>
 </resources>

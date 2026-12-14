@@ -38,4 +38,7 @@
     <string name="clipboard_image_unavailable">Obraz jest już niedostępny</string>
     <string name="status_enabled">Włączono w ustawieniach systemowych</string>
     <string name="setting_auto_correct">Autokorekta</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="search">Szukaj</string>
+    <string name="settings">Ustawienia</string>
 </resources>

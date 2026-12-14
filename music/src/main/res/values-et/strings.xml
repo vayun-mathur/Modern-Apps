@@ -30,4 +30,13 @@
     <string name="dialog_delete_playlist_confirm">Kas kustutad esitusloendi \"<xliff:g id="playlist_name" example="Minu lemmiklood">%1$s</xliff:g>\"? Seda tegevust ei saa tagasi pöörata.</string>
     <string name="dialog_create_playlist">Koosta esitusloend</string>
     <string name="playlist_name_hint">Esitusloendi nimi</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Katkesta</string>
+    <string name="create">Loo</string>
+    <string name="delete">Kustuta</string>
+    <string name="home">Avaleht</string>
+    <string name="ok">Sobib</string>
+    <string name="play">Mängi/esita</string>
+    <string name="rename">Muuda nime</string>
+    <string name="search">Otsi</string>
 </resources>

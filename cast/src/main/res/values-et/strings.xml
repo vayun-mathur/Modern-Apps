@@ -19,4 +19,7 @@
         <item quantity="other">Vale kood. Jäänud on veel %1$d katset.</item>
     </plurals>
     <string name="cast_pair_new_code">Oled koodi sisestanud kolm korda valesti ja sinu teler näitab nüüd uut koodi. Vaata see nüüd oma telerist järgi.</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Katkesta</string>
+    <string name="stop">Lõpeta</string>
 </resources>

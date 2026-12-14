@@ -16,7 +16,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.odf.OdfDocument
@@ -58,10 +57,10 @@ internal fun PageSetupOverlays(
                 val m = marginCm * 37.795f
                 viewModel.setPageSetup(OdfPageSetup(wPx, hPx, m, m, m, m))
                 state.showPageSetup = false
-            }) { Text(stringResource(UiR.string.apply)) }
+            }) { Text(stringResource(R.string.apply)) }
         },
         dismissButton =
-            { TextButton(onClick = { state.showPageSetup = false }) { Text(stringResource(UiR.string.cancel)) } })
+            { TextButton(onClick = { state.showPageSetup = false }) { Text(stringResource(R.string.cancel)) } })
 }
 
 /** Paper sizes. */

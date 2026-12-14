@@ -22,7 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
@@ -66,9 +65,9 @@ internal fun MetadataDialog(metadata: OdfMetadata, onSave: (OdfMetadata) -> Unit
             TextButton(onClick = {
                 onSave(buildEditedMetadata(metadata, title, author, subject, description, keywords))
                 onDismiss()
-            }) { Text(stringResource(UiR.string.save)) }
+            }) { Text(stringResource(R.string.save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) } })
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } })
 }
 
 /** Metadata with dialog edits applied. */

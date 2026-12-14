@@ -14,7 +14,6 @@ import com.vayunmathur.euicc.Route
 import com.vayunmathur.euicc.platform.EuiccScreenState
 import com.vayunmathur.library.ui.DetailScaffold
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.SettingsRow
 import com.vayunmathur.library.ui.SettingsSection
 import com.vayunmathur.library.ui.Spacing
@@ -69,7 +68,7 @@ fun ProfileDetailScreen(
         isRefreshing = state.loading,
         actions = {
             TextButton(onClick = { backStack.add(Route.RenameProfileDialog(profile.iccid)) }, enabled = !state.loading) {
-                Text(stringResource(UiR.string.rename), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.rename), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         },
     ) {

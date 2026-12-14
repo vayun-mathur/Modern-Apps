@@ -133,4 +133,17 @@
         <item quantity="many">تم حظر %1$d عنصرًا على هذه الصفحة</item>
         <item quantity="other">تم حظر %1$d على هذه الصفحة</item>
     </plurals>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">إضافة</string>
+    <string name="all">الكل</string>
+    <string name="cancel">إلغاء</string>
+    <string name="clear">مسح</string>
+    <string name="create">إنشاء</string>
+    <string name="delete">حذف</string>
+    <string name="off">غير مفعّل</string>
+    <string name="permission_name_camera">الكاميرا</string>
+    <string name="permission_name_location">الموقع</string>
+    <string name="permission_name_microphone">الميكروفون</string>
+    <string name="permission_name_notifications">الإشعارات</string>
+    <string name="settings">الإعدادات</string>
 </resources>

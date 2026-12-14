@@ -19,7 +19,6 @@ import com.vayunmathur.library.tv.TvGrid
 import com.vayunmathur.library.tv.TvInitialFocus
 import com.vayunmathur.library.tv.TvLoading
 import com.vayunmathur.library.tv.tvGridHeader
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
@@ -87,7 +86,7 @@ private fun TvHomeEmptyState(onRetry: () -> Unit) {
         title = stringResource(R.string.empty_recommendations),
         action = {
             TvButton(
-                text = stringResource(UiR.string.retry),
+                text = stringResource(R.string.retry),
                 onClick = onRetry,
             )
         },

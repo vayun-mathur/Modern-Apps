@@ -57,7 +57,6 @@ import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconEdit
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedTextField
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.isExpandedWidth
@@ -327,9 +326,9 @@ fun ProfileScreen(
                     }
                 },
                 confirmButton = {
-                    Button(onClick = saveProfile) { Text(stringResource(UiR.string.save)) }
+                    Button(onClick = saveProfile) { Text(stringResource(R.string.save)) }
                 },
-                dismissButton = { TextButton(onClick = closeDialog) { Text(stringResource(UiR.string.cancel)) } },
+                dismissButton = { TextButton(onClick = closeDialog) { Text(stringResource(R.string.cancel)) } },
             )
         }
     }

@@ -36,4 +36,12 @@
     <string name="discard_changes_title">Scartare le modifiche non salvate?</string>
     <string name="discard">Scarta</string>
     <string name="all_languages">Tutte le lingue</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Annulla</string>
+    <string name="close">Chiudi</string>
+    <string name="delete">Elimina</string>
+    <string name="rename">Rinomina</string>
+    <string name="save">Salva</string>
+    <string name="settings">Impostazioni</string>
+    <string name="undo">Annulla</string>
 </resources>

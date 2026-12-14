@@ -26,7 +26,6 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.logviewer.R
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * The "unable to save" stack trace as a permanent side panel on expanded
@@ -74,7 +73,7 @@ internal fun StackTraceSidePanel(
             ) {
                 TextButton(onClick = onDismiss) {
                     Text(
-                        stringResource(UiR.string.close),
+                        stringResource(R.string.close),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -86,7 +85,7 @@ internal fun StackTraceSidePanel(
                     },
                 ) {
                     Text(
-                        stringResource(UiR.string.copy),
+                        stringResource(R.string.copy),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )

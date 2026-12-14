@@ -18,4 +18,15 @@
     <string name="no_flights_for_leg">Lende pole saadaval.</string>
     <string name="add_extras">Lisa täiendavaid teenuseid</string>
     <string name="extra_baggage">Lisapagas</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Katkesta</string>
+    <string name="clear">Tühjenda</string>
+    <string name="contacts">Kontaktid</string>
+    <string name="done">Valmis</string>
+    <string name="email">E-posti aadress</string>
+    <string name="none">Puudub</string>
+    <string name="ok">Sobib</string>
+    <string name="retry">Proovi uuesti</string>
+    <string name="save">Salvesta</string>
+    <string name="settings">Seadistused</string>
 </resources>

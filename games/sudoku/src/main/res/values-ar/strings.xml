@@ -1,3 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">إلغاء</string>
+    <string name="continue_label">متابعة</string>
+    <string name="easy">سهل</string>
+    <plurals name="game_hearts_left">
+            <item quantity="zero">لا قلوب متبقية (<xliff:g id="count" example="2">%1$d</xliff:g>)</item>
+            <item quantity="one">(<xliff:g id="count" example="1">%1$d</xliff:g>) تبقى قلب واحد</item>
+            <item quantity="two">(<xliff:g id="count" example="1">%1$d</xliff:g>) تبقى قلبان اثنان</item>
+            <item quantity="few">تبقى <xliff:g id="count" example="1">%1$d</xliff:g> قلوب</item>
+            <item quantity="many">تبقى <xliff:g id="count" example="1">%1$d</xliff:g> قلب</item>
+            <item quantity="other">تبقى <xliff:g id="count" example="1">%1$d</xliff:g> قلب</item>
+        </plurals>
+    <string name="game_time">الوقت</string>
+    <string name="hard">صعب</string>
+    <string name="medium">متوسط</string>
+    <string name="new_game">لعبة جديدة</string>
+    <string name="title_game_center">مركز الألعاب</string>
+    <string name="undo">تراجع</string>
 </resources>

@@ -420,4 +420,15 @@
     <string name="uwb_direction_left">Direction: to your left</string>
     <string name="uwb_direction_unknown">Direction unavailable</string>
     <string name="uwb_distance_unknown">Distance unavailable</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="backup_export_failed_format">Backup export failed: <xliff:g id="error" example="permission denied">%1$s</xliff:g></string>
+    <string name="backup_export_success">Backup exported</string>
+    <string name="backup_import_failed_format">Backup import failed: <xliff:g id="error" example="invalid file">%1$s</xliff:g></string>
+    <string name="backup_import_success">Backup imported. Restarting…</string>
+    <string name="cancel">Cancel</string>
+    <string name="done">Done</string>
+    <string name="name">Name</string>
+    <string name="ok">OK</string>
+    <string name="today">Today</string>
+    <string name="unknown">Unknown</string>
 </resources>

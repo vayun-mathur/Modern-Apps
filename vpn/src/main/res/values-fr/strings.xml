@@ -30,4 +30,8 @@
     <string name="no_tunnels_yet">Aucun tunnel pour le moment</string>
     <string name="always_on_vpn">VPN permanent</string>
     <string name="mtu_keepalive_s">MTU : %1$s • Maintien de connexion : %2$s s</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Annuler</string>
+    <string name="delete">Supprimer</string>
+    <string name="settings">Paramètres</string>
 </resources>

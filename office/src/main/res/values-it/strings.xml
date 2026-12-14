@@ -36,4 +36,14 @@
     <string name="print_doc">Stampa</string>
     <string name="edit_image">Modifica immagine</string>
     <string name="sort">Ordina</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">Aggiungi</string>
+    <string name="cancel">Annulla</string>
+    <string name="delete">Elimina</string>
+    <string name="done">Fatto</string>
+    <string name="ok">OK</string>
+    <string name="remove">Rimuovi</string>
+    <string name="rename">Rinomina</string>
+    <string name="save">Salva</string>
+    <string name="settings">Impostazioni</string>
 </resources>

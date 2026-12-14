@@ -19,8 +19,8 @@ import androidx.compose.ui.text.style.TextDecoration
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.LocalTextStyle
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.AppMessages
+import com.vayunmathur.youpipe.R
 
 private val UrlRegex = Regex("""(https?://\S+|www\.\S+)""")
 
@@ -57,7 +57,7 @@ fun LinkifiedText(
     val uriHandler = LocalUriHandler.current
     val linkColor = MaterialTheme.colorScheme.primary
     val contentColor = LocalContentColor.current
-    val noAppMessage = stringResource(UiR.string.no_app_found)
+    val noAppMessage = stringResource(R.string.no_app_found)
 
     // Fix: foundation BasicText does NOT resolve Color.Unspecified to LocalContentColor,
     // unlike Material3 Text. It falls back to Color.Black, making description/comments invisible

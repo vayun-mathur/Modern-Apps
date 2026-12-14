@@ -114,4 +114,17 @@
         <item quantity="other">%1$d blockerade på den här sidan</item>
     </plurals>
     <string name="retry">Försök igen</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">Lägg till</string>
+    <string name="all">Alla</string>
+    <string name="cancel">Avbryt</string>
+    <string name="clear">Rensa</string>
+    <string name="create">Skapa</string>
+    <string name="delete">Ta bort</string>
+    <string name="off">Av</string>
+    <string name="permission_name_camera">Kamera</string>
+    <string name="permission_name_location">Plats</string>
+    <string name="permission_name_microphone">Mikrofon</string>
+    <string name="permission_name_notifications">Aviseringar</string>
+    <string name="settings">Inställningar</string>
 </resources>

@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.euicc.R
 import com.vayunmathur.library.ui.ConfirmDialog
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * Stateless enable-profile confirmation, hosted as the
@@ -25,7 +24,7 @@ fun EnableProfileDialogContent(
             stringResource(R.string.enable_carrier_dialog_text, profileLabel, it)
         } ?: stringResource(R.string.enable_carrier_dialog_text_no_current, profileLabel),
         confirmLabel = stringResource(R.string.enable_profile_title),
-        dismissLabel = stringResource(UiR.string.cancel),
+        dismissLabel = stringResource(R.string.cancel),
         onConfirm = onConfirm,
         onDismiss = onDismiss,
     )

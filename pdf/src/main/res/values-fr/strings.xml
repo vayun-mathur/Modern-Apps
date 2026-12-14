@@ -40,4 +40,8 @@
     <string name="sticky_note">Note autocollante</string>
     <string name="aa">Aa</string>
     <string name="safe_pdf_not_a_pdf">Ce fichier n’est pas au format PDF</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">Ajouter</string>
+    <string name="cancel">Annuler</string>
+    <string name="done">Terminer</string>
 </resources>

@@ -31,4 +31,12 @@
     <string name="season_name">%1$d. hooaeg</string>
     <string name="episode_title">E%1$d · %2$s</string>
     <string name="resume_badge">S%1$d E%2$d</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">Lisa</string>
+    <string name="back">Tagasi</string>
+    <string name="cancel">Katkesta</string>
+    <string name="home">Avaleht</string>
+    <string name="play">Mängi/esita</string>
+    <string name="retry">Proovi uuesti</string>
+    <string name="search">Otsi</string>
 </resources>

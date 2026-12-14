@@ -151,4 +151,7 @@
     <string name="pin_gate_unavailable">Could not open PIN prompt.</string>
     <!-- Error message when the platform supervision setup flow is unavailable on this device. -->
     <string name="setup_unavailable">Supervision setup is unavailable on this device.</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
 </resources>

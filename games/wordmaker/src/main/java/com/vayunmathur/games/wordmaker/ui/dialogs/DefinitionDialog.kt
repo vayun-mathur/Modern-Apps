@@ -9,7 +9,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.games.wordmaker.R
 import com.vayunmathur.library.ui.AlertDialog
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 
@@ -38,7 +37,7 @@ fun DefinitionDialog(word: String, definition: List<String>, onDismiss: () -> Un
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(UiR.string.close))
+                Text(stringResource(R.string.close))
             }
         },
     )

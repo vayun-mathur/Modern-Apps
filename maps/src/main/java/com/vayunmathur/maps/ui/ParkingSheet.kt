@@ -36,7 +36,6 @@ import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.TextField
 import com.vayunmathur.maps.R
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.maps.data.ParkingSpot
 
 /**
@@ -118,7 +117,7 @@ fun ParkingSheet(
                 }
                 TextButton(onClick = onClear) {
                     Text(
-                        stringResource(UiR.string.clear),
+                        stringResource(R.string.clear),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )

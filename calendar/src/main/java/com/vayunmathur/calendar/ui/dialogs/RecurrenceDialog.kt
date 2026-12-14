@@ -1,5 +1,4 @@
 package com.vayunmathur.calendar.ui.dialogs
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.DateNameStyle
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -151,10 +150,10 @@ fun RecurrenceDialog(
 
                 scope.launch { registry.dispatchResult(resultKey, rrule) }
                 backStack.pop()
-            }) { Text(stringResource(UiR.string.ok)) }
+            }) { Text(stringResource(R.string.ok)) }
         },
         dismissButton = {
-            Button(onClick = { backStack.pop() }) { Text(stringResource(UiR.string.cancel)) }
+            Button(onClick = { backStack.pop() }) { Text(stringResource(R.string.cancel)) }
         },
         text = {
             Column(

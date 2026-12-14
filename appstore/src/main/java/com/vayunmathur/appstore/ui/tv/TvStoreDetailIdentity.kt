@@ -29,7 +29,6 @@ import com.vayunmathur.library.tv.TvBadge
 import com.vayunmathur.library.tv.TvButton
 import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.IconDownload
-import com.vayunmathur.library.ui.R as UiR
 
 @Composable
 internal fun TvStoreDetailIdentity(
@@ -147,13 +146,13 @@ when {
             modifier = Modifier.focusRequester(focusRequester),
         )
         TvButton(
-            text = stringResource(UiR.string.open),
+            text = stringResource(R.string.open),
             onClick = onOpen,
         )
     }
     state.isInstalled -> {
         TvButton(
-            text = stringResource(UiR.string.open),
+            text = stringResource(R.string.open),
             onClick = onOpen,
             primary = true,
             modifier = Modifier.focusRequester(focusRequester),

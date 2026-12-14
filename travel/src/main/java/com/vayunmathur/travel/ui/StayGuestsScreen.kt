@@ -35,7 +35,6 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.isExpandedWidth
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.travel.R
 import com.vayunmathur.travel.Route
@@ -143,7 +142,7 @@ fun StayGuestsScreen(
                         OutlinedTextField(
                             email,
                             { email = it },
-                            label = { Text(stringResource(UiR.string.email)) },
+                            label = { Text(stringResource(R.string.email)) },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(
                                 keyboardType = KeyboardType.Email,

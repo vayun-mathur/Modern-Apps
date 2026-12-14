@@ -21,7 +21,6 @@ import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.RadioButton
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.taxi.R
@@ -77,9 +76,9 @@ fun LyftPaymentPickerDialog(
         },
         confirmButton = {
             TextButton(onClick = onConfirm, enabled = selectedId != null) {
-                Text(stringResource(UiR.string.continue_label))
+                Text(stringResource(R.string.continue_label))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }

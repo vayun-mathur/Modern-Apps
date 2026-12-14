@@ -258,4 +258,15 @@
     <string name="error_search_locations">Could not search locations</string>
     <!-- Snackbar error when no system settings activity can handle regional units. Short phrase -->
     <string name="error_open_settings">Could not open settings</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="clear">Clear</string>
+    <string name="location">Location</string>
+    <string name="medium">Medium</string>
+    <string name="none">None</string>
+    <string name="retry">Retry</string>
+    <string name="search">Search</string>
+    <string name="settings">Settings</string>
+    <string name="time">Time</string>
+    <string name="today">Today</string>
+    <string name="unknown">Unknown</string>
 </resources>

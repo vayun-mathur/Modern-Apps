@@ -41,4 +41,10 @@
     <string name="outline">Dispositionsvy</string>
     <string name="sign">Signera</string>
     <string name="pdf_page_failed">Den här sidan kunde inte visas</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">Lägg till</string>
+    <string name="cancel">Avbryt</string>
+    <string name="done">Klar</string>
+    <string name="none">Ingen</string>
+    <string name="search">Sök</string>
 </resources>

@@ -33,7 +33,6 @@ import com.vayunmathur.library.ui.IconRemoveCircle
 import com.vayunmathur.library.ui.LabeledTextField
 import com.vayunmathur.library.ui.SelectableDropdownMenuItem
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.expandFromLine
 
 /**
@@ -145,7 +144,7 @@ private fun CommPrefPlatformField(
     onPick: (CommPlatform) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    val none = stringResource(UiR.string.none)
+    val none = stringResource(R.string.none)
     val display = current?.let { platformDisplayName(it.platform) } ?: none
     Box {
         LabeledTextField(

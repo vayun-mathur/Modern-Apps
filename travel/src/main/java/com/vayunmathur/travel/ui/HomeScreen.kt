@@ -45,7 +45,6 @@ import com.vayunmathur.travel.network.PlaceDto
 import com.vayunmathur.travel.network.StaySuggestionDto
 import com.vayunmathur.travel.platform.HomeActions
 import com.vayunmathur.travel.platform.TravelViewModel
-import com.vayunmathur.library.ui.R as UiR
 
 private val HOME_WIDE_MAX_WIDTH = 1120.dp
 
@@ -203,7 +202,7 @@ private fun HomeRecentsAndTripsSection(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             SectionHeader(stringResource(R.string.recent_searches), modifier = Modifier.weight(1f))
-            TextButton(onClick = { actions.clearRecents() }) { Text(stringResource(UiR.string.clear)) }
+            TextButton(onClick = { actions.clearRecents() }) { Text(stringResource(R.string.clear)) }
         }
         recents.forEach { recent ->
             RecentSearchCard(recent) { actions.openRecent(recent) }

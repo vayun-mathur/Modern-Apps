@@ -27,4 +27,6 @@
     <string name="night_2">Notte %1$s%%</string>
     <string name="settings_mirror_front">Rifletti selfie</string>
     <string name="settings_mirror_front_description">Rifletti l\'anteprima della fotocamera frontale e i selfie salvati</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="settings">Impostazioni</string>
 </resources>

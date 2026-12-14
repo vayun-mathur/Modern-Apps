@@ -4,4 +4,13 @@
     <string name="level_number">المستوى <xliff:g id="level" example="12">%1$d</xliff:g></string>
     <string name="yes">نعم</string>
     <string name="no">لا</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="close">إغلاق</string>
+    <string name="daily_challenge">التحدي اليومي</string>
+    <string name="easy">سهل</string>
+    <string name="hard">صعب</string>
+    <string name="medium">متوسط</string>
+    <string name="next_level">المستوى التالي</string>
+    <string name="retry">إعادة المحاولة</string>
+    <string name="settings">الإعدادات</string>
 </resources>

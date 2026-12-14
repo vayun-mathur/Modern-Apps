@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.vayunmathur.launcher.R
 import com.vayunmathur.launcher.domain.Launcher3Geometry
 import com.vayunmathur.launcher.platform.LocalIconLoader
 import com.vayunmathur.launcher.platform.WidgetEntry
@@ -42,7 +43,6 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.SettingsSection
 import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.R as UiR
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -87,7 +87,7 @@ fun WidgetPickerContent(
             StockSearchPill(
                 value = state.query,
                 onValueChange = actions::setWidgetQuery,
-                placeholder = stringResource(UiR.string.search),
+                placeholder = stringResource(R.string.search),
                 modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm).fillMaxWidth(),
             )
 

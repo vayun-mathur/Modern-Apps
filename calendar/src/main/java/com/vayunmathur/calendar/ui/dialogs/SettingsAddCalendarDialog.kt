@@ -40,7 +40,6 @@ import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedTextField
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.NavBackStack
 
@@ -111,10 +110,10 @@ fun SettingsAddCalendarDialog(viewModel: CalendarViewModel, backStack: NavBackSt
             }
         },
         confirmButton = {
-            Button(enabled = canCreate, onClick = { submit() }) { Text(stringResource(UiR.string.create)) }
+            Button(enabled = canCreate, onClick = { submit() }) { Text(stringResource(R.string.create)) }
         },
         dismissButton = {
-            Button(onClick = { backStack.pop() }) { Text(stringResource(UiR.string.cancel)) }
+            Button(onClick = { backStack.pop() }) { Text(stringResource(R.string.cancel)) }
         },
     )
 }

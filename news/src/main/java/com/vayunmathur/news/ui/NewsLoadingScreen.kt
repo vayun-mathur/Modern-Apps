@@ -23,7 +23,6 @@ import com.vayunmathur.library.ui.ScaffoldSearch
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.news.R
 import com.vayunmathur.news.domain.NewsCategory
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * Startup loading screen for `Route.Loading`: keeps the feed search bar,
@@ -45,7 +44,7 @@ fun NewsLoadingScreen(
             ScaffoldSearch(
                 query = "",
                 onQueryChange = {},
-                placeholder = stringResource(UiR.string.search),
+                placeholder = stringResource(R.string.search),
                 modifier = Modifier.focusProperties { canFocus = false },
             ),
         isRefreshing = true,

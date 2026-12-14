@@ -76,7 +76,7 @@ class DownloadScreensTest {
         rule.onNodeWithText("Prepaid Plan").assertIsDisplayed()
         rule.onNodeWithText(str(R.string.download_esim_button)).performClick()
         assertEquals(null, confirmed)
-        rule.onNodeWithText(uiStr(com.vayunmathur.library.ui.R.string.cancel)).performClick()
+        rule.onNodeWithText(uiStr(R.string.cancel)).performClick()
         assertEquals(1, cancels)
     }
 
@@ -91,10 +91,10 @@ class DownloadScreensTest {
             )
         }
         rule.onNodeWithText(str(R.string.confirmation_code_text, "Telco")).assertExists()
-        rule.onNodeWithText(uiStr(com.vayunmathur.library.ui.R.string.continue_label)).assertIsNotEnabled()
+        rule.onNodeWithText(uiStr(R.string.continue_label)).assertIsNotEnabled()
         rule.onAllNodes(hasSetTextAction())[0].performTextInput(" 9876 ")
-        rule.onNodeWithText(uiStr(com.vayunmathur.library.ui.R.string.continue_label)).assertIsEnabled()
-        rule.onNodeWithText(uiStr(com.vayunmathur.library.ui.R.string.continue_label)).performClick()
+        rule.onNodeWithText(uiStr(R.string.continue_label)).assertIsEnabled()
+        rule.onNodeWithText(uiStr(R.string.continue_label)).performClick()
         assertEquals("9876", submitted)
         assertEquals(0, cancels)
     }
@@ -123,7 +123,7 @@ class DownloadScreensTest {
         rule.waitForIdle()
         rule.onNodeWithText(str(R.string.download_complete_title)).assertExists()
         rule.onNodeWithText("Telco").assertExists()
-        rule.onNodeWithText(uiStr(com.vayunmathur.library.ui.R.string.done)).performClick()
+        rule.onNodeWithText(uiStr(R.string.done)).performClick()
         assertEquals(1, dones)
         assertTrue(starts.isEmpty())
         // Failed is exercised standalone below (its own composition).
@@ -146,7 +146,7 @@ class DownloadScreensTest {
         rule.onNodeWithText("SM-DP+ refused").assertIsDisplayed()
         rule.onNodeWithText(str(R.string.try_again)).performClick()
         assertEquals(listOf("code9", "code9"), starts)
-        rule.onNodeWithText(uiStr(com.vayunmathur.library.ui.R.string.cancel)).performClick()
+        rule.onNodeWithText(uiStr(R.string.cancel)).performClick()
         assertEquals(1, dones)
     }
 
@@ -205,7 +205,7 @@ class DownloadScreensTest {
         rule.onNodeWithText("Telco").assertExists()
         rule.onNodeWithText(str(R.string.download_esim_button)).performClick()
         assertEquals(1, confirms)
-        rule.onNodeWithText(uiStr(com.vayunmathur.library.ui.R.string.cancel)).performClick()
+        rule.onNodeWithText(uiStr(R.string.cancel)).performClick()
         assertEquals(1, cancels)
     }
 
@@ -218,7 +218,7 @@ class DownloadScreensTest {
         var dones = 0
         rule.setContent { CompleteContent(carrier = null, onDone = { dones++ }) }
         rule.onNodeWithText(str(R.string.download_complete_title)).assertExists()
-        rule.onNodeWithText(uiStr(com.vayunmathur.library.ui.R.string.done)).performClick()
+        rule.onNodeWithText(uiStr(R.string.done)).performClick()
         assertEquals(1, dones)
     }
 
@@ -231,7 +231,7 @@ class DownloadScreensTest {
             )
         }
         rule.onAllNodes(hasSetTextAction())[0].performTextReplacement("Other")
-        rule.onNodeWithText(uiStr(com.vayunmathur.library.ui.R.string.cancel)).performClick()
+        rule.onNodeWithText(uiStr(R.string.cancel)).performClick()
         assertEquals(1, dismissals)
         assertEquals(null, saved)
     }
@@ -240,8 +240,8 @@ class DownloadScreensTest {
         var dismissals = 0
         rule.setContent { EidDialog(eid = "89044000001234567890123456789012", onDismiss = { dismissals++ }) }
         rule.onNodeWithText("8904 4000 0012 3456 7890 1234 5678 9012").assertIsDisplayed()
-        rule.onNodeWithText(uiStr(com.vayunmathur.library.ui.R.string.copy)).assertExists()
-        rule.onNodeWithText(uiStr(com.vayunmathur.library.ui.R.string.done)).performClick()
+        rule.onNodeWithText(uiStr(R.string.copy)).assertExists()
+        rule.onNodeWithText(uiStr(R.string.done)).performClick()
         assertEquals(1, dismissals)
     }
 }

@@ -31,4 +31,9 @@
         <item quantity="other"><xliff:g id="count" example="10">%1$d</xliff:g> titres</item>
     </plurals>
     <string name="unknown_artist">Artiste inconnu</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Annuler</string>
+    <string name="delete">Supprimer</string>
+    <string name="ok">Ok</string>
+    <string name="rename">Renommer</string>
 </resources>

@@ -91,4 +91,15 @@
     <string name="condition_drizzle">رذاذ</string>
     <string name="weather_blob_widget_description">الطقس في فقاعة انسيابية - درجة حرارة كبيرة مع أيقونة، خلفية خضراء مزرق داكنة</string>
     <string name="today_short">اليوم</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="clear">مسح</string>
+    <string name="location">الموقع</string>
+    <string name="medium">متوسط</string>
+    <string name="none">لا شيء</string>
+    <string name="retry">إعادة المحاولة</string>
+    <string name="search">بحث</string>
+    <string name="settings">الإعدادات</string>
+    <string name="time">الوقت</string>
+    <string name="today">اليوم</string>
+    <string name="unknown">غير معروف</string>
 </resources>

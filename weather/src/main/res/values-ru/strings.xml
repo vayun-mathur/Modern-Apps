@@ -91,4 +91,6 @@
     <string name="weather_temp_format"><xliff:g id="temp" example="22">%1$d</xliff:g>°</string>
     <string name="set_units">Единицы измерения</string>
     <string name="gusts">Порывы <xliff:g id="gusts" example="18 km/h">%1$s</xliff:g></string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="settings">Настройки</string>
 </resources>

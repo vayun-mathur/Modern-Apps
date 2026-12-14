@@ -30,7 +30,6 @@ import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.SettingsSwitchRow
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
-import com.vayunmathur.library.ui.R as UiR
 
 /** Stateless settings slice, rendered by previews with fixed accounts. */
 @Composable
@@ -107,7 +106,7 @@ fun SettingsContent(
                 Button(
                     onClick = { onSaveSignature(acc.email, sig.trimEnd()) },
                     modifier = Modifier.align(Alignment.End),
-                ) { Text(stringResource(UiR.string.save)) }
+                ) { Text(stringResource(R.string.save)) }
                 SettingsSwitchRow(
                     title = stringResource(R.string.allow_insecure_certificates),
                     supportingText = stringResource(R.string.allow_insecure_certificates_summary),

@@ -24,7 +24,6 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.R as UiR
 
 @Composable
 internal fun AddressFormCard(
@@ -153,7 +152,7 @@ internal fun AddressFormCard(
                     onClick = onCancel,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text(stringResource(UiR.string.cancel))
+                    Text(stringResource(R.string.cancel))
                 }
                 Button(
                     onClick = onSave,
@@ -161,7 +160,7 @@ internal fun AddressFormCard(
                     modifier = Modifier.weight(1f)
                 ) {
                     // Busy is encoded by the disabled button (enabled = !form.saving), no spinner icon.
-                    Text(stringResource(UiR.string.save))
+                    Text(stringResource(R.string.save))
                 }
             }
         }

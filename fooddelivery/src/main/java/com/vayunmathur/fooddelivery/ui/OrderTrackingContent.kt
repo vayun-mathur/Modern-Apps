@@ -53,7 +53,6 @@ import com.vayunmathur.library.ui.rememberIs24Hour
 import com.vayunmathur.library.util.sharedText
 import java.util.Locale
 import kotlin.time.Instant
-import com.vayunmathur.library.ui.R as UiR
 
 /** Stateless tracking layout for previews; [OrderTrackingScreen] owns polling. */
 @Composable
@@ -280,7 +279,7 @@ private fun CourierCard(
                 order.courierPhone?.takeIf { it.isNotBlank() }?.let { phone ->
                     Spacer(Modifier.width(8.dp))
                     OutlinedButton(onClick = { onCall(phone) }) {
-                        Text(stringResource(UiR.string.call))
+                        Text(stringResource(R.string.call))
                     }
                 }
             }

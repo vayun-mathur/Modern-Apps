@@ -20,7 +20,6 @@ import com.vayunmathur.library.tv.TvInitialFocus
 import com.vayunmathur.library.tv.TvListRow
 import com.vayunmathur.library.tv.tvContentPadding
 import com.vayunmathur.library.ui.IconChevronRight
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.ui.presetLabel
@@ -77,7 +76,7 @@ private fun TvSettingsList(
 private fun LazyListScope.tvSettingsHeader() {
     item(key = "header") {
         androidx.tv.material3.Text(
-            text = stringResource(UiR.string.settings),
+            text = stringResource(R.string.settings),
             style = androidx.tv.material3.MaterialTheme.typography.headlineLarge,
             color = androidx.tv.material3.MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(top = 28.dp, bottom = 16.dp),

@@ -268,4 +268,9 @@
     <string name="secure_folder_relock_title">安全文件夹设置</string>
     <string name="secure_folder_relock_label">离开时锁定</string>
     <string name="secure_folder_relock_description">开启后，安全文件夹会在您每次离开时锁定，并在每次打开时要求解锁。</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">取消</string>
+    <string name="close">关闭</string>
+    <string name="done">完成</string>
+    <string name="share">分享</string>
 </resources>

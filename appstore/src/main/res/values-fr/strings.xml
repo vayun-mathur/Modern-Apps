@@ -87,4 +87,8 @@
     <string name="updates_last_checked">Dernière vérification : %1$s</string>
     <string name="updates_notification_body">Ouvrez le Magasin pour les consulter et les installer.</string>
     <string name="nav_home">Accueil</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Annuler</string>
+    <string name="close">Fermer</string>
+    <string name="no_app_found">Aucune application ne peut ouvrir ce fichier</string>
 </resources>

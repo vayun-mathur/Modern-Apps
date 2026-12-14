@@ -147,7 +147,7 @@ class ScreensCoverageTest {
         state = PuzzleUiState(status = PuzzleStatus.Failed, rating = 900)
         rule.waitForIdle()
         rule.onNodeWithText(str(R.string.puzzle_failed)).assertExists()
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.retry)).performClick()
+        rule.onNodeWithText(str(R.string.retry)).performClick()
         rule.onNodeWithText(str(R.string.puzzle_show_solution)).performClick()
         rule.onNodeWithText(str(R.string.puzzle_next)).performClick()
         assertEquals(listOf("retry", "showSolution", "load:EASY"), actions.calls)
@@ -159,8 +159,8 @@ class ScreensCoverageTest {
             PuzzleBoardScreen(
                 PuzzleUiState(status = PuzzleStatus.Solving, difficulty = PuzzleDifficulty.EASY), actions)
         }
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.hard)).performClick()
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.easy)).assertExists()
+        rule.onNodeWithText(str(R.string.hard)).performClick()
+        rule.onNodeWithText(str(R.string.easy)).assertExists()
         assertEquals(listOf("load:HARD"), actions.calls)
     }
 

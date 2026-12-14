@@ -29,4 +29,9 @@
     </plurals>
     <string name="bypass_lockdown_warning">Kui Androidi VPN-seadistustes on sisse lülitatud valik „Blokeeri ühendused ilma VPN-ita“, ei saa need rakendused üldse internetiühendust kasutada. Kui tahad, et ümbersuunamine toimiks, lülita see välja.</string>
     <string name="need_activity_to_grant_vpn_permission">VPN-i õiguste lubamiseks vajad tegevust</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Katkesta</string>
+    <string name="delete">Kustuta</string>
+    <string name="search">Otsi</string>
+    <string name="settings">Seadistused</string>
 </resources>

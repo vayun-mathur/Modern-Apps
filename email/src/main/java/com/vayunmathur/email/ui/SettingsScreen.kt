@@ -11,7 +11,6 @@ import com.vayunmathur.email.R
 import com.vayunmathur.email.platform.EmailViewModel
 import com.vayunmathur.library.ui.DetailScaffold
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.AppMessages
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -24,7 +23,7 @@ fun SettingsScreen(viewModel: EmailViewModel, onBack: () -> Unit) {
     val settings = remember(context) { com.vayunmathur.email.data.EmailSettings.get(context) }
     val loadRemoteImages by settings.loadRemoteImages.collectAsStateWithLifecycle()
     DetailScaffold(
-        title = stringResource(UiR.string.settings),
+        title = stringResource(R.string.settings),
         onNavigateBack = onBack,
     ) {
         SettingsContent(

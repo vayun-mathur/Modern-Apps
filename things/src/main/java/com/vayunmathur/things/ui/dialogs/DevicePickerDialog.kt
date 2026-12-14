@@ -21,7 +21,6 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.things.R
-import com.vayunmathur.library.ui.R as UiR
 
 /** BLE device picker for the picker dialog routes, stateless for previews/tests. */
 @Composable
@@ -87,7 +86,7 @@ fun DevicePickerDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(UiR.string.cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         },
     )

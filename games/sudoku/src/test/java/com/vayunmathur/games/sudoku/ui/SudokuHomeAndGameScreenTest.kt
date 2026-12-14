@@ -78,12 +78,12 @@ class SudokuHomeAndGameScreenTest {
         rule.onNodeWithText(str(R.string.answer_mode)).assertExists()
         rule.onNodeWithText(str(R.string.highlight_mistakes)).assertExists()
         rule.onAllNodesWithText(str(R.string.size_six)).assertCountEquals(2)
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.new_game)).assertExists()
+        rule.onNodeWithText(str(R.string.new_game)).assertExists()
 
         rule.onAllNodesWithText(str(R.string.size_six))[0].performClick()
         rule.onNodeWithText(str(R.string.difficulty_expert)).performClick()
         rule
-            .onNodeWithText(str(com.vayunmathur.library.ui.R.string.new_game))
+            .onNodeWithText(str(R.string.new_game))
             .performScrollTo()
             .performClick()
 
@@ -101,7 +101,7 @@ class SudokuHomeAndGameScreenTest {
         val stack = backStack()
         rule.setContent { HomeScreen(stack, vm) }
         rule
-            .onNodeWithText(str(com.vayunmathur.library.ui.R.string.continue_label))
+            .onNodeWithText(str(R.string.continue_label))
             .assertExists()
             .performClick()
         val route = assertIs<Route.Game>(stack.backStack.last())
@@ -155,7 +155,7 @@ class SudokuHomeAndGameScreenTest {
     fun navigationShowsHome() {
         val vm = SudokuViewModel(app)
         rule.setContent { Navigation(vm) }
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.new_game)).assertExists()
+        rule.onNodeWithText(str(R.string.new_game)).assertExists()
         rule.onNodeWithText(str(R.string.board_size)).assertExists()
     }
 
@@ -164,7 +164,7 @@ class SudokuHomeAndGameScreenTest {
         val vm = SudokuViewModel(app)
         rule.setContent { Navigation(vm) }
         rule
-            .onNodeWithText(str(com.vayunmathur.library.ui.R.string.new_game))
+            .onNodeWithText(str(R.string.new_game))
             .performScrollTo()
             .performClick()
         await("game dealt via navigation") { vm.uiState.value.game != null }
@@ -179,7 +179,7 @@ class SudokuHomeAndGameScreenTest {
         rule.setContent { Navigation(vm) }
         // The app-bar trophy carries the Badges icon description.
         rule.onNodeWithContentDescription("Badges").performClick()
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.title_game_center)).assertExists()
+        rule.onNodeWithText(str(R.string.title_game_center)).assertExists()
         rule.onNodeWithText("Solved").assertExists()
     }
 }

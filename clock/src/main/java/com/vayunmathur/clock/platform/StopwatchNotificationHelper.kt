@@ -10,7 +10,6 @@ import com.vayunmathur.clock.R
 import com.vayunmathur.clock.data.ClockPrefs
 import java.util.Locale
 import kotlin.time.Clock
-import com.vayunmathur.library.ui.R as UiR
 
 /** Builds and updates the ongoing stopwatch notification with pause, lap, and stop actions. */
 object StopwatchNotificationHelper {
@@ -178,7 +177,7 @@ object StopwatchNotificationHelper {
         }
         builder.addAction(
             R.drawable.ic_stop_24,
-            context.getString(UiR.string.stop),
+            context.getString(R.string.stop),
             stopIntent,
         )
     }

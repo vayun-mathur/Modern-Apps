@@ -42,7 +42,6 @@ import com.vayunmathur.library.ui.IconVolumeUp
 import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.ListItemDefaults
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.ringtoneTitle
 import com.vayunmathur.library.ui.staggeredEntrance
@@ -210,7 +209,7 @@ internal fun GenderSection(contact: Contact, details: ContactDetails) {
 internal fun NoteSection(contact: Contact) {
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
-    GroupedSection(title = stringResource(UiR.string.note)) {
+    GroupedSection(title = stringResource(R.string.note)) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()

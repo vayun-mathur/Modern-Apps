@@ -117,4 +117,17 @@
     <string name="changes">Muudatused</string>
     <string name="no_changes">Muudatusi pole</string>
     <string name="diff">Diff</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="all">Kõik</string>
+    <string name="apply">Rakenda</string>
+    <string name="cancel">Katkesta</string>
+    <string name="close">Sulge</string>
+    <string name="create">Loo</string>
+    <string name="delete">Kustuta</string>
+    <string name="name">Nimi</string>
+    <string name="rename">Muuda nime</string>
+    <string name="save">Salvesta</string>
+    <string name="search">Otsi</string>
+    <string name="settings">Seadistused</string>
+    <string name="undo">Võta tegevus tagasi</string>
 </resources>

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="notification_channel_location_tracking_name">Śledzenie lokalizacji</string>
     <string name="notification_channel_location_tracking_desc">Używane do aktualizowania lokalizacji w tle dla FindFamily</string>
     <string name="notification_channel_battery_name">Powiadomienia dotyczące baterii</string>
@@ -111,4 +111,15 @@
     <string name="uwb_status_peer_disconnected">Zgubiłem drugie urządzenie. Podejdź bliżej.</string>
     <string name="uwb_status_unsupported">Funkcja Znajdź w pobliżu (UWB) nie jest obsługiwana na tym urządzeniu.</string>
     <string name="uwb_status_failed">Nie udało się znaleźć w pobliżu (UWB).</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="backup_export_failed_format">Eksport kopii zapasowej nie powiódł się: <xliff:g id="error" example="permission denied">%1$s</xliff:g></string>
+    <string name="backup_export_success">Kopia zapasowa została pomyślnie wyeksportowana</string>
+    <string name="backup_import_failed_format">Import kopii zapasowej nie powiódł się: <xliff:g id="error" example="invalid file">%1$s</xliff:g></string>
+    <string name="backup_import_success">Kopia zapasowa pomyślnie zaimportowana. Ponowne uruchamianie aplikacji…</string>
+    <string name="cancel">Anuluj</string>
+    <string name="done">Zrobione</string>
+    <string name="name">Nazwa</string>
+    <string name="ok">OK</string>
+    <string name="today">Dzisiaj</string>
+    <string name="unknown">Nieznany</string>
 </resources>

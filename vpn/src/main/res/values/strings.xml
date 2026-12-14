@@ -77,4 +77,9 @@
     <string name="open_country_a11y">Open %1$s</string>
     <string name="open_city_a11y">Open %1$s</string>
     <string name="rank_a11y">Rank %1$d</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+    <string name="search">Search</string>
+    <string name="settings">Settings</string>
 </resources>

@@ -35,7 +35,6 @@ import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconCheck
 import com.vayunmathur.library.ui.IconMoreVert
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.ScaffoldSearch
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.adaptiveGridCells
@@ -96,7 +95,7 @@ fun GamesListScreen(
         search = ScaffoldSearch(
             query = search,
             onQueryChange = { search = it },
-            placeholder = stringResource(UiR.string.search),
+            placeholder = stringResource(R.string.search),
         ),
         actions = {
             IconButton(onClick = { showSortMenu = true }) { IconMoreVert() }
@@ -112,7 +111,7 @@ fun GamesListScreen(
                     onClick = { sort = GameSort.MOST_PLAYED; showSortMenu = false },
                 )
                 DropdownMenuItem(
-                    text = { Text(stringResource(UiR.string.name)) },
+                    text = { Text(stringResource(R.string.name)) },
                     trailingIcon = if (sort == GameSort.NAME) ({ IconCheck() }) else null,
                     onClick = { sort = GameSort.NAME; showSortMenu = false },
                 )

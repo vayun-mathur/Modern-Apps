@@ -13,7 +13,6 @@ import androidx.compose.ui.unit.dp
 import com.vayunmathur.games.solitaire.R
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.R as UiR
 
 private val ActionMinHeight = 48.dp
 
@@ -36,7 +35,7 @@ fun GameActionBar(
             modifier = Modifier.heightIn(min = ActionMinHeight),
         ) {
             Text(
-                stringResource(UiR.string.undo),
+                stringResource(R.string.undo),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

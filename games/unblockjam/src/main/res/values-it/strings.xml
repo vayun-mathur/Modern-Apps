@@ -4,4 +4,8 @@
     <string name="level_selector">Selezione rompicapo</string>
     <string name="pack_selector">Selezione pacchetto</string>
     <string name="next_level">Rompicapo successivo</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Annulla</string>
+    <string name="settings">Impostazioni</string>
+    <string name="undo">Annulla</string>
 </resources>

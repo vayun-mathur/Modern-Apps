@@ -30,4 +30,9 @@
     <string name="listening_for_new_mail">Čekání na novou poštu</string>
     <string name="open">Otevřít</string>
     <string name="password">Heslo</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Zrušit</string>
+    <string name="save">Uložit</string>
+    <string name="settings">Nastavení</string>
+    <string name="undo">Vrátit zpět</string>
 </resources>

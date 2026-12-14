@@ -8,8 +8,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.library.ui.AppScaffold
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.ScaffoldSearch
+import com.vayunmathur.youpipe.R
 
 /**
  * Startup loading screen for `Route.Loading`: keeps the home search bar visible
@@ -25,7 +25,7 @@ fun YouPipeLoadingScreen() {
         search = ScaffoldSearch(
             query = "",
             onQueryChange = {},
-            placeholder = stringResource(UiR.string.search),
+            placeholder = stringResource(R.string.search),
             modifier = Modifier.focusProperties { canFocus = false },
         ),
         isRefreshing = true,

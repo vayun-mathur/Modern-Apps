@@ -100,4 +100,13 @@
     <string name="order_tracking_channel">Orderspårning</string>
     <string name="order_tracking_channel_desc">Löpande uppdateringar medan din beställning är på väg</string>
     <string name="notif_status_eta">%1$s · %2$d min</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="call">Ring</string>
+    <string name="cancel">Avbryt</string>
+    <string name="close">Stäng</string>
+    <string name="done">Klar</string>
+    <string name="email">E-post</string>
+    <string name="retry">Försök igen</string>
+    <string name="save">Spara</string>
+    <string name="search">Sök</string>
 </resources>

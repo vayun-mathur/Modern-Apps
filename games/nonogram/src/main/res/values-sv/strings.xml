@@ -1,3 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Avbryt</string>
+    <plurals name="game_daily_streak">
+            <item quantity="one"><xliff:g id="days" example="1">%1$d</xliff:g> dag i rad</item>
+            <item quantity="other"><xliff:g id="days" example="5">%1$d</xliff:g> dagar i rad</item>
+        </plurals>
+    <plurals name="game_hearts_left">
+            <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> hjärta kvar</item>
+            <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> hjärtan kvar</item>
+        </plurals>
+    <string name="next_level">Nästa nivå</string>
+    <string name="restart">Starta om</string>
+    <string name="settings">Inställningar</string>
+    <string name="undo">Ångra</string>
 </resources>

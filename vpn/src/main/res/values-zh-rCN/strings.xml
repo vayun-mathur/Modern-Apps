@@ -28,4 +28,8 @@
     <string name="publickey">公钥：%1$s</string>
     <string name="peer_publickey">对等方公钥：%1$s</string>
     <string name="vpn_channel_name">VPN 隧道</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">取消</string>
+    <string name="delete">删除</string>
+    <string name="settings">设置</string>
 </resources>

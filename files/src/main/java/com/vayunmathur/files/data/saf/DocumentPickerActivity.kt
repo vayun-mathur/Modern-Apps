@@ -72,7 +72,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import com.vayunmathur.library.ui.R as UiR
 
 private const val TAG_PICKER = "DocumentPicker"
 private val PICKER_MAX_WIDTH = 840.dp
@@ -398,7 +397,7 @@ class DocumentPickerActivity : ComponentActivity() {
             modifier = Modifier.weight(1f),
         )
         Button(onClick = onCreate, enabled = createName.isNotBlank()) {
-            Text(stringResource(UiR.string.save))
+            Text(stringResource(R.string.save))
         }
     }
 
@@ -428,7 +427,7 @@ class DocumentPickerActivity : ComponentActivity() {
     @Composable
     private fun RowScope.CancelButton(onCancel: () -> Unit) {
         TextButton(onClick = onCancel) {
-            Text(stringResource(UiR.string.cancel))
+            Text(stringResource(R.string.cancel))
         }
     }
 

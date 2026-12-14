@@ -27,7 +27,6 @@ import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.youpipe.R
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.youpipe.Route
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
 
@@ -78,7 +77,7 @@ internal fun CreatePlaylistDialogContent(
                     Modifier.fillMaxWidth().padding(top = 8.dp),
                     enabled = canCreate,
                 ) {
-                    Text(stringResource(UiR.string.create))
+                    Text(stringResource(R.string.create))
                 }
             }
         }

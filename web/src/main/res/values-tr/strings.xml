@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="search_with_engine_or_enter_address">%1$s ile arayın veya adres girin</string>
-    </resources>
+        <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">İptal et</string>
+    <string name="delete">Sil</string>
+    <string name="settings">Ayarlar</string>
+</resources>

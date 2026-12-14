@@ -47,7 +47,6 @@ import com.vayunmathur.weather.platform.systemWearTemperatureUnit
 import com.vayunmathur.weather.platform.systemWearWindUnit
 import com.vayunmathur.weather.sync.WearLinkBridge
 import kotlinx.coroutines.launch
-import com.vayunmathur.library.ui.R as UiR
 
 @Composable
 fun WearLocationScreen(
@@ -94,7 +93,7 @@ internal fun WearLocationContent(
         } else {
             item {
                 Text(
-                    text = location.name.ifBlank { stringResource(UiR.string.location) },
+                    text = location.name.ifBlank { stringResource(R.string.location) },
                     style = MaterialTheme.typography.title3,
                     textAlign = TextAlign.Center,
                     maxLines = 2,

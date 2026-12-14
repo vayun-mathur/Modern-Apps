@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="delete_account">מחיקת חשבון</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">ביטול</string>
+    <string name="close">סגירה</string>
+    <string name="done">סיום</string>
+    <string name="save">שמירה</string>
 </resources>

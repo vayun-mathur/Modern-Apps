@@ -29,7 +29,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
-import com.vayunmathur.library.ui.R as UiR
 
 @OptIn(ExperimentalCoroutinesApi::class, androidx.compose.ui.test.ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -75,7 +74,7 @@ class PipesNavigationTest {
         assertEquals(Route.LevelSelector(0), stack.last())
         assertEquals(0, center)
         // Daily card routes to the daily selector on the same stack
-        rule.onNodeWithText(str(UiR.string.game_daily_challenge)).performClick()
+        rule.onNodeWithText(str(R.string.game_daily_challenge)).performClick()
         assertEquals(Route.DailySelector, stack.last())
     }
 
@@ -129,7 +128,7 @@ class PipesNavigationTest {
         val stack = NavBackStack<Route>(arrayOf(Route.Game(0, 0)))
         show { GameScreen(stack, vm, 0, 0) }
         rule.waitForIdle()
-        rule.onNodeWithText(str(UiR.string.undo)).assertExists()
+        rule.onNodeWithText(str(R.string.undo)).assertExists()
         assertEquals(0, vm.uiState.value.packIndex)
         assertNotNull(vm.uiState.value.levelData)
     }
@@ -140,7 +139,7 @@ class PipesNavigationTest {
         show { GameScreen(dailyStack, vm2, PipesViewModel.DAILY_PACK_INDEX, 0) }
         rule.waitUntil(timeoutMillis = 10_000) { vm2.dailyPack.value != null }
         rule.waitForIdle()
-        rule.onNodeWithText(str(UiR.string.undo)).assertExists()
+        rule.onNodeWithText(str(R.string.undo)).assertExists()
     }
 
     @Test fun settingsPageRendersBoundState() {

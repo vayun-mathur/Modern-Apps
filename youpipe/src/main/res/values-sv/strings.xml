@@ -149,4 +149,22 @@
     <string name="cast_install_prompt">MA Cast är inte installerat. Appens butikssida öppnas så att du kan installera den.</string>
     <string name="cast_update_prompt">MA Cast är för gammal för att spela upp videor på din tv. Appens butikssida öppnas så att du kan uppdatera den.</string>
     <string name="cast_failed">Det gick inte att börja casta till din tv</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Avbryt</string>
+    <string name="clear">Rensa</string>
+    <string name="close">Stäng</string>
+    <string name="create">Skapa</string>
+    <string name="delete">Ta bort</string>
+    <string name="home">Hem</string>
+    <string name="no_app_found">Ingen app kan öppna den här länken</string>
+    <string name="off">Av</string>
+    <string name="ok">OK</string>
+    <string name="play">Spela</string>
+    <string name="remove">Ta bort</string>
+    <string name="reset">Återställ</string>
+    <string name="retry">Försök igen</string>
+    <string name="saved">Sparad</string>
+    <string name="search">Sök</string>
+    <string name="settings">Inställningar</string>
+    <string name="share">Dela</string>
 </resources>

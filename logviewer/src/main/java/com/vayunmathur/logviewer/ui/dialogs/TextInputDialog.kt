@@ -29,7 +29,7 @@ import com.vayunmathur.library.ui.IconClose
 import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
-import com.vayunmathur.library.ui.R as UiR
+import com.vayunmathur.logviewer.R
 
 /**
  * A dialog that collects one piece of text: the filter regex.
@@ -110,11 +110,11 @@ internal fun TextInputDialog(
                 onClick = { onConfirm(text) },
                 enabled = canConfirm,
             ) {
-                Text(stringResource(UiR.string.apply))
+                Text(stringResource(R.string.apply))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         },
     )
 }

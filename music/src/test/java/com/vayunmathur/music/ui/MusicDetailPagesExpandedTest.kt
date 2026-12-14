@@ -11,7 +11,6 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.music.R
 import com.vayunmathur.music.Route
@@ -85,8 +84,8 @@ class MusicDetailPagesExpandedTest {
         // Play/Shuffle and the track rows are lazy items below the 260dp header,
         // so they are not composed until scrolled to (the previous onNodeWithText
         // click failed with "no node with text Play" for exactly this reason).
-        composeRule.onAllNodes(hasScrollAction())[0].performScrollToNode(hasText(str(UiR.string.play)))
-        composeRule.onNodeWithText(str(UiR.string.play)).performClick()
+        composeRule.onAllNodes(hasScrollAction())[0].performScrollToNode(hasText(str(R.string.play)))
+        composeRule.onNodeWithText(str(R.string.play)).performClick()
         assertEquals(Triple(tracks, 0, "album_7"), actions.played)
         assertEquals("Great Album", actions.playedSourceName)
 
@@ -125,8 +124,8 @@ class MusicDetailPagesExpandedTest {
             )
         }
         composeRule.onNodeWithText("Empty Album").assertIsDisplayed()
-        composeRule.onAllNodes(hasScrollAction())[0].performScrollToNode(hasText(str(UiR.string.play)))
-        composeRule.onNodeWithText(str(UiR.string.play)).performClick()
+        composeRule.onAllNodes(hasScrollAction())[0].performScrollToNode(hasText(str(R.string.play)))
+        composeRule.onNodeWithText(str(R.string.play)).performClick()
         // Play is wired even for an empty track list; the ViewModel/PlaybackManager
         // guard is what makes it a no-op, and this screen must still report it.
         assertEquals(0, actions.played?.second)
@@ -250,7 +249,7 @@ class MusicDetailPagesExpandedTest {
                 onShuffle = { clicks += 10 },
             )
         }
-        composeRule.onNodeWithText(str(UiR.string.play)).performClick()
+        composeRule.onNodeWithText(str(R.string.play)).performClick()
         assertEquals(1, clicks)
         composeRule.onNodeWithText(str(R.string.label_shuffle)).performClick()
         assertEquals(11, clicks)

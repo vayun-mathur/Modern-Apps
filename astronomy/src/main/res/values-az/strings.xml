@@ -44,4 +44,6 @@
     <string name="search_result_star_fallback">Ulduz <xliff:g id="star_id" example="123">%1$s</xliff:g></string>
     <string name="search_result_star_mag">Ulduzun parlaqlığı <xliff:g id="magnitude" example="2.1">%1$s</xliff:g></string>
     <string name="search_result_constellation">Bürc <xliff:g id="constellation" example="Orion">%1$s</xliff:g></string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="search">Axtarış</string>
 </resources>

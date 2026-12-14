@@ -7,8 +7,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.library.tv.TvButton
 import com.vayunmathur.library.ui.IconPlay
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.NavBackStack
+import com.vayunmathur.uniflix.R
 import com.vayunmathur.uniflix.domain.MediaDetail
 import com.vayunmathur.uniflix.domain.MediaType
 import com.vayunmathur.uniflix.platform.DetailUiState
@@ -31,7 +31,7 @@ internal fun TvDetailPlayButton(
     playFocus: FocusRequester,
 ) {
     TvButton(
-        text = stringResource(UiR.string.play),
+        text = stringResource(R.string.play),
         onClick = {
             if (detail.mediaType == MediaType.MOVIE) {
                 vm.resolve(type, tmdbId)

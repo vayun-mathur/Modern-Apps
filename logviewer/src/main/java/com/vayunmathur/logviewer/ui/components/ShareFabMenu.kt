@@ -19,7 +19,6 @@ import com.vayunmathur.library.ui.IconShare
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.ToggleFloatingActionButton
 import com.vayunmathur.logviewer.R
-import com.vayunmathur.library.ui.R as UiR
 
 /** Copy, Share, and Save actions opening upward from one expandable share FAB. */
 @Composable
@@ -51,7 +50,7 @@ internal fun ShareFabMenu(
                 open = false
                 onCopy()
             },
-            text = { Text(stringResource(UiR.string.copy)) },
+            text = { Text(stringResource(R.string.copy)) },
             icon = { IconCopy() },
         )
         FloatingActionButtonMenuItem(
@@ -59,7 +58,7 @@ internal fun ShareFabMenu(
                 open = false
                 onShare()
             },
-            text = { Text(stringResource(UiR.string.share)) },
+            text = { Text(stringResource(R.string.share)) },
             icon = { IconShare() },
         )
         FloatingActionButtonMenuItem(
@@ -67,7 +66,7 @@ internal fun ShareFabMenu(
                 open = false
                 onSave()
             },
-            text = { Text(stringResource(UiR.string.save)) },
+            text = { Text(stringResource(R.string.save)) },
             icon = { IconSave() },
         )
     }

@@ -38,7 +38,6 @@ import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.SelectableDropdownMenuItem
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.R as UiR
 
 @Composable
 private fun gradeLabel(grade: Int): String =
@@ -213,6 +212,6 @@ internal fun ChangePinRow(onSetPin: (String) -> Unit) {
             onClick = savePin,
             enabled = pin.length >= 4,
             modifier = Modifier.padding(start = 8.dp),
-        ) { Text(if (saved) stringResource(R.string.saved) else stringResource(UiR.string.save)) }
+        ) { Text(if (saved) stringResource(R.string.saved) else stringResource(R.string.save)) }
     }
 }

@@ -13,4 +13,7 @@
     <string name="open_a_folder_to_browse_your_project_or">Layihənizə nəzər salmaq üçün qovluq və ya tək bir fayl açın.</string>
     <string name="new_file">Yeni fayl</string>
     <string name="new_folder">Yeni qovluq</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="create">Yarat</string>
+    <string name="search">Axtarış</string>
 </resources>

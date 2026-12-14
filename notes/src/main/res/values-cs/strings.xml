@@ -9,4 +9,9 @@
     <string name="external_save_failed">Nepodařilo se uložit (soubor může být pouze pro čtení)</string>
     <string name="external_read_failed">Nepodařilo se otevřít soubor</string>
     <string name="note">poznámka</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Zrušit</string>
+    <string name="delete">Smazat</string>
+    <string name="done">Hotovo</string>
+    <string name="rename">Přejmenovat</string>
 </resources>

@@ -456,4 +456,10 @@
     <string name="cd_hotbar_slot_item">Hotbar slot %1$d, %2$s</string>
     <string name="cd_hotbar_slot_item_count">Hotbar slot %1$d, %2$s, %3$d</string>
     <string name="cd_open_inventory">Open inventory</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Cancel</string>
+    <string name="close">Close</string>
+    <string name="copy">Copy</string>
+    <string name="delete">Delete</string>
+    <string name="stop">Stop</string>
 </resources>

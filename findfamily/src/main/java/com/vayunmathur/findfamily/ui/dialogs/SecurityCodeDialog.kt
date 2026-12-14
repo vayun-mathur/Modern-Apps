@@ -10,7 +10,6 @@ import androidx.compose.ui.res.stringResource
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.findfamily.R
 import com.vayunmathur.findfamily.data.User
 import com.vayunmathur.findfamily.network.Networking
@@ -31,6 +30,6 @@ internal fun SecurityCodeContent(code: String?, name: String, onDismiss: () -> U
         title = { Text(stringResource(R.string.security_code_title)) },
         text = { Text(code?.let { stringResource(R.string.security_code_body, name, it) }
             ?: stringResource(R.string.security_code_unavailable, name)) },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.done)) } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.done)) } }
     )
 }

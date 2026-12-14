@@ -49,7 +49,6 @@ import com.vayunmathur.health.R
 import com.vayunmathur.health.Route
 import com.vayunmathur.health.platform.HealthViewModel
 import com.vayunmathur.library.util.NavBackStack
-import com.vayunmathur.library.ui.R as UiR
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -183,7 +182,7 @@ internal fun RecipeEditorContent(
             TextButton(onClick = onAddIngredient) {
                 IconAdd()
                 Spacer(Modifier.width(4.dp))
-                Text(stringResource(UiR.string.add))
+                Text(stringResource(R.string.add))
             }
         }
         LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {

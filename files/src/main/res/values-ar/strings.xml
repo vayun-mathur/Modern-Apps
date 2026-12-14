@@ -128,4 +128,19 @@
         <item quantity="other">تم حذف <xliff:g id="count" example="3">%1$d</xliff:g> عنـ(ا)صر نهائيًا</item>
     </plurals>
     <string name="trash_request_failed">تعذّر فتح طلب سلة المهملات</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">إلغاء</string>
+    <string name="close">إغلاق</string>
+    <string name="copy">نسخ</string>
+    <string name="create">إنشاء</string>
+    <string name="date">التاريخ</string>
+    <string name="delete">حذف</string>
+    <string name="home">الرئيسية</string>
+    <string name="name">الاسم</string>
+    <string name="permission_purpose_all_files">الملفات خارج مجموعات الوسائط</string>
+    <string name="rename">إعادة تسمية</string>
+    <string name="save">حفظ</string>
+    <string name="search">بحث</string>
+    <string name="share">مشاركة</string>
+    <string name="unknown">غير معروف</string>
 </resources>

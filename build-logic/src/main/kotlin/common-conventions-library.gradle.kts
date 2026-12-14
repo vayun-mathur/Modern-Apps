@@ -159,6 +159,7 @@ configure<com.android.build.api.dsl.LibraryExtension> {
             "DialogAsRoute",
             "FixtureDeterminism",
             "NoDeadClick",
+            "LibraryUiString",
         )
     }
 }

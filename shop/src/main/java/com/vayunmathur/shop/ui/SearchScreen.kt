@@ -57,7 +57,6 @@ import com.vayunmathur.shop.platform.LinkDefaults
 import com.vayunmathur.shop.platform.ShopViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * Full search: the query is matched to stores server-side, then searched across them.
@@ -146,7 +145,7 @@ internal fun SearchContent(
             ScaffoldSearch(
                 query = query,
                 onQueryChange = onQueryChange,
-                placeholder = stringResource(UiR.string.search),
+                placeholder = stringResource(R.string.search),
                 modifier = Modifier.focusRequester(focusRequester),
                 onSearch = {
                     if (!searching && query.isNotBlank()) {
@@ -239,7 +238,7 @@ private fun ProductResults(
             title = stringResource(R.string.search_failed),
             modifier = modifier,
             message = searchError,
-            retryLabel = stringResource(UiR.string.retry),
+            retryLabel = stringResource(R.string.retry),
             onRetry = onRetry,
         )
         return

@@ -21,4 +21,15 @@
     <string name="card_colors_four">Neli värvi (värvipimeduse puhul)</string>
     <string name="draw_one">1 kaart korraga</string>
     <string name="draw_three">3 kaarti korraga</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="back">Tagasi</string>
+    <string name="cancel">Katkesta</string>
+    <string name="continue_label">Jätka</string>
+    <string name="easy">Lihtne</string>
+    <string name="hard">Keerukas</string>
+    <string name="medium">Keskmine</string>
+    <string name="new_game">Uus mäng</string>
+    <string name="settings">Seadistused</string>
+    <string name="time">Kellaaeg</string>
+    <string name="undo">Võta tegevus tagasi</string>
 </resources>

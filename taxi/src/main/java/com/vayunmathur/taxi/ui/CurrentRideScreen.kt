@@ -30,7 +30,6 @@ import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.IconNavigationArrow
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.taxi.R
@@ -117,7 +116,7 @@ fun CurrentRideScreen(onCancelRideRequest: (String) -> Unit = {}) {
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 TextButton(onClick = { scope.launch { refreshActiveRide() } }) {
-                                    Text(stringResource(UiR.string.retry), maxLines = 1)
+                                    Text(stringResource(R.string.retry), maxLines = 1)
                                 }
                             }
                         }

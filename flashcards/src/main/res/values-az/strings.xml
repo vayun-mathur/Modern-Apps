@@ -2,4 +2,6 @@
 <resources>
     <string name="theme_light">İşıq</string>
     <string name="theme_dark">Qaranlıq</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="search">Axtarış</string>
 </resources>

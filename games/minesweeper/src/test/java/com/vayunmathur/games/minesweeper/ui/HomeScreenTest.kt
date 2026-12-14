@@ -47,8 +47,8 @@ class HomeScreenTest {
         val vm = MinesweeperViewModel(app)
         rule.setContent { HomeScreen(backStack(), vm) }
 
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.new_game)).assertExists()
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.continue_label))
+        rule.onNodeWithText(str(R.string.new_game)).assertExists()
+        rule.onNodeWithText(str(R.string.continue_label))
             .assertDoesNotExist()
         rule.onAllNodesWithText("0/0").assertCountEquals(3)
         rule.onAllNodesWithText(str(R.string.cleared_count)).assertCountEquals(3)
@@ -63,7 +63,7 @@ class HomeScreenTest {
         val stack = backStack()
         rule.setContent { HomeScreen(stack, vm) }
 
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.continue_label))
+        rule.onNodeWithText(str(R.string.continue_label))
             .assertExists().performClick()
         assertEquals(2, stack.backStack.size)
         val route = assertIs<Route.Game>(stack.backStack.last())
@@ -76,13 +76,13 @@ class HomeScreenTest {
         val stack = backStack()
         rule.setContent { HomeScreen(stack, vm) }
 
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.new_game)).performClick()
+        rule.onNodeWithText(str(R.string.new_game)).performClick()
         rule.onNodeWithText(str(R.string.field_size)).assertExists()
         rule.onNodeWithText("21 / 140").assertExists()
         assertEquals(1, stack.backStack.size)
         assertNull(vm.uiState.value.game)
 
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.back)).performClick()
+        rule.onNodeWithText(str(R.string.back)).performClick()
         rule.onNodeWithText(str(R.string.field_size)).assertDoesNotExist()
         assertEquals(1, stack.backStack.size)
         assertNull(vm.uiState.value.game)
@@ -94,14 +94,14 @@ class HomeScreenTest {
         val stack = backStack()
         rule.setContent { HomeScreen(stack, vm) }
 
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.new_game)).performClick()
+        rule.onNodeWithText(str(R.string.new_game)).performClick()
         // "Large" also labels a home stat card; the picker's segment is the clickable one.
         rule.onNode(hasText(str(R.string.size_large)) and hasClickAction()).performClick()
         rule.onNodeWithText(str(R.string.difficulty_expert)).performClick()
         rule.onNodeWithText("50 / 216").assertExists()
         // The picker is a dialog over the home button of the same label; the
         // dialog's start button is the last matching node in the tree.
-        val startButtons = rule.onAllNodesWithText(str(com.vayunmathur.library.ui.R.string.new_game))
+        val startButtons = rule.onAllNodesWithText(str(R.string.new_game))
         startButtons[startButtons.fetchSemanticsNodes().lastIndex].performClick()
 
         assertEquals(2, stack.backStack.size)

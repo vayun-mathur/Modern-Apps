@@ -39,7 +39,6 @@ import com.vayunmathur.weather.network.Daily
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.isoDayNumber
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * Direct port of WeatherMaster's `DailyCard`. `Surface(extraLarge, surface,
@@ -88,7 +87,7 @@ fun DailyCard(
                     val condition = weatherConditionForCode(code)
 
                     DailyItem(
-                        weekday = if (isToday) stringResource(UiR.string.today) else dayLabel(date),
+                        weekday = if (isToday) stringResource(R.string.today) else dayLabel(date),
                         maxTemp = hi,
                         minTemp = lo,
                         icon = condition.iconContent(true),

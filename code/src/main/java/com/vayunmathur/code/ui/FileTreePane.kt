@@ -45,7 +45,6 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OverflowMenu
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * The drawer's file browser: a header with folder/create actions and a lazily-built, flat file
@@ -183,11 +182,11 @@ private fun TreeRow(
                 }
             }
             Item(
-                text = stringResource(UiR.string.rename),
+                text = stringResource(R.string.rename),
                 leadingIcon = { IconEdit() },
             ) { onOpenRename(index, node.name) }
             Item(
-                text = stringResource(UiR.string.delete),
+                text = stringResource(R.string.delete),
                 leadingIcon = { IconDelete() },
             ) { onOpenDelete(index, node.name) }
         }

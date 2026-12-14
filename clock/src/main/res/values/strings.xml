@@ -164,4 +164,12 @@
     <string name="no_ringtone_picker_found">No ringtone picker available on this device</string>
     <string name="cannot_open_exact_alarm_settings">Cannot open exact alarm settings</string>
     <string name="error_save_failed">Could not save changes</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Cancel</string>
+    <string name="done">Done</string>
+    <string name="off">Off</string>
+    <string name="reset">Reset</string>
+    <string name="save">Save</string>
+    <string name="search">Search</string>
+    <string name="stop">Stop</string>
 </resources>

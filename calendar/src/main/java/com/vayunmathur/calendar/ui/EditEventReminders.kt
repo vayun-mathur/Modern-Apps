@@ -26,7 +26,6 @@ import com.vayunmathur.library.ui.DropdownMenu
 import com.vayunmathur.library.ui.DropdownMenuItem
 import com.vayunmathur.library.ui.IconSchedule
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.NavBackStack
 
@@ -56,7 +55,7 @@ internal fun EditEventReminders(
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            stringResource(UiR.string.remove),
+                            stringResource(R.string.remove),
                             color = MaterialTheme.colorScheme.primary,
                         )
                     }

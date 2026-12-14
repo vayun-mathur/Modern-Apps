@@ -5,7 +5,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.contacts.R
 import com.vayunmathur.library.ui.ConfirmDialog
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * The delete-selected-contacts confirmation for
@@ -20,8 +19,8 @@ fun DeleteSelectedContactsDialog(count: Int, onConfirm: () -> Unit, onDismiss: (
             count,
             count,
         ),
-        confirmLabel = stringResource(UiR.string.delete),
-        dismissLabel = stringResource(UiR.string.cancel),
+        confirmLabel = stringResource(R.string.delete),
+        dismissLabel = stringResource(R.string.cancel),
         destructive = true,
         onConfirm = onConfirm,
         onDismiss = onDismiss,

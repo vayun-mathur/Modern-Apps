@@ -39,7 +39,6 @@ import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconClose
 import com.vayunmathur.library.ui.LabeledTextField
 import com.vayunmathur.library.ui.OutlinedCard
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.rememberMessenger
@@ -106,7 +105,7 @@ fun AddVaccinationPage(backStack: NavBackStack<Route>, viewModel: MedicalViewMod
                     viewModel.saveVaccinationDraft(fallbackName)
                     backStack.pop()
                 },
-            ) { Text(stringResource(UiR.string.save)) }
+            ) { Text(stringResource(R.string.save)) }
         },
     ) {
         FormSection(title = stringResource(R.string.section_what)) {

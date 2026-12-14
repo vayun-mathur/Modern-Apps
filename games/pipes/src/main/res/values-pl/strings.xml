@@ -1,3 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Anuluj</string>
+    <string name="daily_challenge">Codzienne wyzwanie</string>
+    <string name="game_daily_challenge">Codzienne wyzwanie</string>
+    <string name="next_level">Następny poziom</string>
+    <string name="restart">Restart</string>
+    <string name="save">Zapisz</string>
+    <string name="setting_daily_reminder">Codzienne przypomnienie o łamigłówce</string>
+    <string name="setting_daily_reminder_time">Czas przypomnienia</string>
+    <string name="settings">Ustawienia</string>
+    <string name="undo">Cofnij</string>
 </resources>

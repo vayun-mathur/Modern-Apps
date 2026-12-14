@@ -3,4 +3,6 @@
     <string name="copy">Kopiuj</string>
     <string name="save">Zapisz</string>
     <string name="saved">Zapisano</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="search">Szukaj</string>
 </resources>

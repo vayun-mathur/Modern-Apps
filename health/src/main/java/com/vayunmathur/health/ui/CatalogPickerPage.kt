@@ -37,7 +37,6 @@ import com.vayunmathur.library.ui.ScaffoldSearch
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.NavBackStack
 import kotlinx.coroutines.delay
@@ -198,7 +197,7 @@ fun CatalogPickerPage(
         search = ScaffoldSearch(
             query = query,
             onQueryChange = { query = it },
-            placeholder = stringResource(UiR.string.search),
+            placeholder = stringResource(R.string.search),
         ),
         onNavigateBack = { backStack.pop() },
     ) { padding ->

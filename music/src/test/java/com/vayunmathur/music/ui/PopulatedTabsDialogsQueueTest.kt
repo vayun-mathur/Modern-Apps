@@ -116,7 +116,7 @@ class PopulatedTabsDialogsQueueTest {
         composeRule.setContent { AddToPlaylistDialog(nav, vm(), musicId = 2L) }
         awaitText("Road Mix")
         composeRule.onNodeWithText("Road Mix").performClick()
-        composeRule.onNodeWithText(app.getString(com.vayunmathur.library.ui.R.string.ok)).performClick()
+        composeRule.onNodeWithText(app.getString(R.string.ok)).performClick()
         await("song 2 added") { repo.getFromRight(playlistId, TYPE_MUSIC_PLAYLIST).contains(2L) }
         assertEquals(Route.Home, nav.last())
     }
@@ -137,7 +137,7 @@ class PopulatedTabsDialogsQueueTest {
         val nav = stack(Route.Home, Route.AddToPlaylistDialog(2L))
         composeRule.setContent { AddToPlaylistDialog(nav, vm(), musicId = 2L) }
         awaitText("Road Mix")
-        composeRule.onNodeWithText(app.getString(com.vayunmathur.library.ui.R.string.cancel)).performClick()
+        composeRule.onNodeWithText(app.getString(R.string.cancel)).performClick()
         assertEquals(Route.Home, nav.last())
         assertTrue(runBlocking { !repo.getFromRight(playlistId, TYPE_MUSIC_PLAYLIST).contains(2L) })
     }
@@ -147,8 +147,8 @@ class PopulatedTabsDialogsQueueTest {
         val nav = stack(Route.Home)
         composeRule.setContent { PlaylistDetailScreen(nav, viewModel, playlistId) }
         awaitText("Road Mix")
-        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText(app.getString(com.vayunmathur.library.ui.R.string.play)))
-        composeRule.onNodeWithText(app.getString(com.vayunmathur.library.ui.R.string.play)).performClick()
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText(app.getString(R.string.play)))
+        composeRule.onNodeWithText(app.getString(R.string.play)).performClick()
         await("source playlist") { viewModel.currentSource.value == "playlist_$playlistId" }
         composeRule.onNodeWithText(app.getString(R.string.label_shuffle)).performClick()
         assertEquals("playlist_$playlistId", viewModel.currentSource.value)

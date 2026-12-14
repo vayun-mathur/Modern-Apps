@@ -12,15 +12,14 @@ import com.vayunmathur.files.R
 import com.vayunmathur.files.platform.SortBy
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.R as UiR
 
 /** Sort-option label for the directory overflow menu. */
 @Composable
 internal fun sortLabel(sortBy: SortBy): String =
     stringResource(
         when (sortBy) {
-            SortBy.NAME -> UiR.string.name
-            SortBy.DATE -> UiR.string.date
+            SortBy.NAME -> R.string.name
+            SortBy.DATE -> R.string.date
             SortBy.SIZE -> R.string.sort_size
             SortBy.TYPE -> R.string.sort_type
         },

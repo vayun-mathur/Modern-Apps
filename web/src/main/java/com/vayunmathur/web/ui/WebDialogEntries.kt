@@ -8,7 +8,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.ConfirmDialog
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.SingleChoiceDialog
 import com.vayunmathur.library.ui.TextInputDialog
 import com.vayunmathur.library.util.DialogPage
@@ -43,8 +42,8 @@ internal fun EntryProviderScope<Route>.webDialogEntries(
         TextInputDialog(
             title = stringResource(R.string.new_folder),
             placeholder = stringResource(R.string.folder_name),
-            confirmLabel = stringResource(UiR.string.create),
-            dismissLabel = stringResource(UiR.string.cancel),
+            confirmLabel = stringResource(R.string.create),
+            dismissLabel = stringResource(R.string.cancel),
             confirmEnabled = { it.isNotBlank() },
             onConfirm = { viewModel.createFolder(it.trim()) },
             onDismiss = { backStack.pop() },
@@ -54,8 +53,8 @@ internal fun EntryProviderScope<Route>.webDialogEntries(
         ConfirmDialog(
             title = stringResource(R.string.delete_bookmark),
             message = route.title.ifBlank { route.url },
-            confirmLabel = stringResource(UiR.string.delete),
-            dismissLabel = stringResource(UiR.string.cancel),
+            confirmLabel = stringResource(R.string.delete),
+            dismissLabel = stringResource(R.string.cancel),
             destructive = true,
             onConfirm = {
                 viewModel.removeBookmark(
@@ -69,8 +68,8 @@ internal fun EntryProviderScope<Route>.webDialogEntries(
         ConfirmDialog(
             title = stringResource(R.string.delete_folder_2),
             message = stringResource(R.string.bookmarks_inside_will_also_be_deleted, route.folderName),
-            confirmLabel = stringResource(UiR.string.delete),
-            dismissLabel = stringResource(UiR.string.cancel),
+            confirmLabel = stringResource(R.string.delete),
+            dismissLabel = stringResource(R.string.cancel),
             destructive = true,
             onConfirm = {
                 viewModel.deleteFolder(BookmarkFolder(id = route.folderId, name = route.folderName, createdAt = 0L))
@@ -82,8 +81,8 @@ internal fun EntryProviderScope<Route>.webDialogEntries(
         ConfirmDialog(
             title = stringResource(R.string.clear_history),
             message = stringResource(R.string.this_will_permanently_delete_your_browsi),
-            confirmLabel = stringResource(UiR.string.clear),
-            dismissLabel = stringResource(UiR.string.cancel),
+            confirmLabel = stringResource(R.string.clear),
+            dismissLabel = stringResource(R.string.cancel),
             destructive = true,
             onConfirm = { viewModel.clearHistory() },
             onDismiss = { backStack.pop() },
@@ -125,8 +124,8 @@ private fun ClearBrowsingDataDialogHost(
     ConfirmDialog(
         title = stringResource(R.string.clear_browsing_data_2),
         message = stringResource(R.string.clears_cookies_cache_storage_history_dow),
-        confirmLabel = stringResource(UiR.string.clear),
-        dismissLabel = stringResource(UiR.string.cancel),
+        confirmLabel = stringResource(R.string.clear),
+        dismissLabel = stringResource(R.string.cancel),
         destructive = true,
         onConfirm = {
             runCatching {

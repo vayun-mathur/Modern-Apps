@@ -32,4 +32,14 @@
     <string name="create_a_calendar">יצירת לוח שנה</string>
     <string name="delete_all_events">מחיקת כל האירועים</string>
     <string name="default_layout">פריסת ברירת מחדל</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="add">הוספה</string>
+    <string name="cancel">ביטול</string>
+    <string name="close">סגירה</string>
+    <string name="delete">מחיקה</string>
+    <string name="ok">אישור</string>
+    <string name="remove">הסרה</string>
+    <string name="rename">שינוי שם</string>
+    <string name="save">שמירה</string>
+    <string name="settings">הגדרות</string>
 </resources>

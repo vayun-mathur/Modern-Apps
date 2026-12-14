@@ -97,4 +97,8 @@
     <string name="uwb_status_peer_disconnected">Anderes Gerät verloren. Nähern Sie sich an.</string>
     <string name="uwb_status_unsupported">Find Nearby (UWB) ist auf diesem Gerät nicht unterstützt.</string>
     <string name="uwb_status_failed">Find Nearby (UWB) ist fehlgeschlagen.</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Abbrechen</string>
+    <string name="done">Fertig</string>
+    <string name="ok">Ok</string>
 </resources>

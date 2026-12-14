@@ -8,4 +8,7 @@
     <string name="feature_minimum">минимум</string>
     <string name="feature_maximum">максимум</string>
     <string name="feature_intersection">пересечение</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Отменить</string>
+    <string name="close">Закрыть</string>
 </resources>

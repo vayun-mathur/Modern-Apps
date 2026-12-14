@@ -23,7 +23,6 @@ import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.travel.R
 import com.vayunmathur.travel.ui.CountStepper
 import com.vayunmathur.travel.ui.PassengerMix
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * Google-Flights-style passenger popup content for the
@@ -110,7 +109,7 @@ fun PassengerPickerDialogContent(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End,
                 ) {
-                    TextButton(onClick = onCancel) { Text(stringResource(UiR.string.cancel)) }
+                    TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
                     TextButton(onClick = {
                         // Preserve existing child ages where possible; new
                         // children default to age 8.
@@ -123,7 +122,7 @@ fun PassengerPickerDialogContent(
                                 infantsOnLap = infantsOnLap,
                             ),
                         )
-                    }) { Text(stringResource(UiR.string.done)) }
+                    }) { Text(stringResource(R.string.done)) }
                 }
             }
         }

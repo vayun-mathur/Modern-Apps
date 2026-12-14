@@ -28,7 +28,6 @@ import com.vayunmathur.library.ui.ListItemDefaults
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.is24Hour
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.formatSpeed
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
@@ -50,7 +49,7 @@ fun UserCard(user: User, locationValue: LocationValue?, showSupportingContent: B
         else -> {
             val formattedTime = DateString.time(sinceTime.time, is24Hour(context))
             val formattedDate = when (Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date.toEpochDays() - sinceTime.date.toEpochDays()) {
-                0L -> stringResource(UiR.string.today)
+                0L -> stringResource(R.string.today)
                 1L -> stringResource(R.string.yesterday)
                 else -> DateString.monthDayYear(sinceTime.date)
             }

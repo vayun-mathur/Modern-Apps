@@ -44,7 +44,6 @@ import androidx.compose.ui.unit.sp
 import com.vayunmathur.games.voxels.R
 import com.vayunmathur.games.voxels.util.VoxelsNative
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import kotlinx.serialization.SerializationException
 import org.json.JSONException
@@ -128,7 +127,7 @@ fun StonecutterOverlay(cutsJson: String, inventoryJson: String, onClose: () -> U
                     Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(8.dp)).background(Color.White.copy(0.10f))
                         .clickable(role = Role.Button) { onClose() }.padding(horizontal = 18.dp, vertical = 8.dp),
                     contentAlignment = Alignment.Center,
-                ) { Text(stringResource(UiR.string.close), color = Color.White, fontSize = 14.sp) }
+                ) { Text(stringResource(R.string.close), color = Color.White, fontSize = 14.sp) }
             }
 
             if (held.isEmpty()) {

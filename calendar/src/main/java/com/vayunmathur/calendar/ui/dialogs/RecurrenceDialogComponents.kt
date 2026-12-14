@@ -42,7 +42,6 @@ import com.vayunmathur.library.util.localizedDayOfWeekNames
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.LocalDate
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * The picked dates, newest edit last. The event's own start date is always the first occurrence and
@@ -80,7 +79,7 @@ internal fun ChosenDates(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        stringResource(UiR.string.remove),
+                        stringResource(R.string.remove),
                         color = MaterialTheme.colorScheme.primary,
                     )
                 }

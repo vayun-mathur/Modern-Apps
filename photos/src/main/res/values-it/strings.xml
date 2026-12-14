@@ -38,4 +38,8 @@
     <string name="view_360">Visualizza 360°</string>
     <string name="recent">Recenti</string>
     <string name="color">Colore</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Annulla</string>
+    <string name="close">Chiudi</string>
+    <string name="done">Fatto</string>
 </resources>

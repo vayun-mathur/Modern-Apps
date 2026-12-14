@@ -22,7 +22,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.DropdownMenu
 import com.vayunmathur.library.ui.DropdownMenuItem
@@ -196,11 +195,11 @@ internal fun ShareOverlays(
             stringResource(R.string.discard),
             color = MaterialTheme.colorScheme.error) } },
         dismissButton = { Row {
-            TextButton(onClick = { state.showUnsavedDialog = false }) { Text(stringResource(UiR.string.cancel)) }
+            TextButton(onClick = { state.showUnsavedDialog = false }) { Text(stringResource(R.string.cancel)) }
             TextButton(onClick = {
                 state.showUnsavedDialog = false
                 if (viewModel.needsSaveAs()) launchers.saveAs.launch(saveAsName) else viewModel.save()
-            }) { Text(stringResource(UiR.string.save), fontWeight = FontWeight.Bold) } } })
+            }) { Text(stringResource(R.string.save), fontWeight = FontWeight.Bold) } } })
     state.exportWarning?.let { action ->
         AlertDialog(
             onDismissRequest = { state.exportWarning = null },
@@ -210,7 +209,7 @@ internal fun ShareOverlays(
                 stringResource(R.string.export_1),
                 fontWeight = FontWeight.Bold) } },
             dismissButton =
-                { TextButton(onClick = { state.exportWarning = null }) { Text(stringResource(UiR.string.cancel)) } })
+                { TextButton(onClick = { state.exportWarning = null }) { Text(stringResource(R.string.cancel)) } })
     }
 }
 

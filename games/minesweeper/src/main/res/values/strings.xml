@@ -97,4 +97,16 @@
     <string name="cd_size_stats"><xliff:g id="size" example="Medium">%1$s</xliff:g>, <xliff:g id="won" example="3">%2$d</xliff:g> of <xliff:g id="played" example="5">%3$d</xliff:g> cleared</string>
     <!-- HomeScreen: TalkBack summary of a size statistics card with a best time. %1$s = size name, %2$d = won, %3$d = played, %4$s = formatted best time -->
     <string name="cd_size_stats_with_best"><xliff:g id="size" example="Medium">%1$s</xliff:g>, <xliff:g id="won" example="3">%2$d</xliff:g> of <xliff:g id="played" example="5">%3$d</xliff:g> cleared, best time <xliff:g id="best" example="00:45">%4$s</xliff:g></string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
+    <string name="continue_label">Continue</string>
+    <string name="easy">Easy</string>
+    <string name="game_back">Back</string>
+    <string name="game_play_again">Play Again</string>
+    <string name="game_time">Time</string>
+    <string name="hard">Hard</string>
+    <string name="medium">Medium</string>
+    <string name="new_game">New Game</string>
+    <string name="title_game_center">Game Center</string>
 </resources>

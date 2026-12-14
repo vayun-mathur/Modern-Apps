@@ -36,7 +36,6 @@ import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.parentalcontrols.R
-import com.vayunmathur.library.ui.R as UiR
 
 /** Actions the PIN setup screen can take. */
 data class PinSetupActions(
@@ -134,13 +133,13 @@ fun PinSetupScreen(actions: PinSetupActions) {
                     enabled = ready,
                     modifier = Modifier.defaultMinSize(minHeight = 48.dp),
                 ) {
-                    Text(stringResource(UiR.string.save))
+                    Text(stringResource(R.string.save))
                 }
                 TextButton(
                     onClick = actions.onCancel,
                     modifier = Modifier.defaultMinSize(minHeight = 48.dp),
                 ) {
-                    Text(stringResource(UiR.string.cancel))
+                    Text(stringResource(R.string.cancel))
                 }
             }
         }

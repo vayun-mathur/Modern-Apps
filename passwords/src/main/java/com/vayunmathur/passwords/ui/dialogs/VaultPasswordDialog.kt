@@ -21,7 +21,6 @@ import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconVisibilityOff
 import com.vayunmathur.library.ui.IconVisible
 import com.vayunmathur.library.ui.OutlinedTextField
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.passwords.R
@@ -64,11 +63,11 @@ fun VaultPasswordDialog(onDismiss: () -> Unit, onSave: (String) -> Unit) {
         },
         confirmButton = {
             TextButton(onClick = { onSave(value) }, enabled = value.isNotBlank()) {
-                Text(stringResource(UiR.string.save))
+                Text(stringResource(R.string.save))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         },
     )
 }

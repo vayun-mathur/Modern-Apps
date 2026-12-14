@@ -113,4 +113,11 @@
     <string name="tv_detail_author">Arendaja</string>
     <string name="tv_updates_with_count">Uuendused · %1$d</string>
     <string name="tv_search_prompt_tv">Modern Apps ja F-Droid vastavad otse sellest telerist ja Google Play tulemused on saadaval mõni hetk hiljem.</string>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="cancel">Katkesta</string>
+    <string name="close">Sulge</string>
+    <string name="no_app_found">Ükski rakendus ei oska seda faili avada</string>
+    <string name="open">Ava</string>
+    <string name="retry">Proovi uuesti</string>
+    <string name="search">Otsi</string>
 </resources>

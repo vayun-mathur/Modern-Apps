@@ -1,3 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="call">Zadzwoń</string>
+    <string name="cancel">Anuluj</string>
+    <string name="clear">Bezchmurnie</string>
+    <string name="continue_label">Kontynuuj</string>
+    <string name="create">Utwórz</string>
+    <string name="dismiss">Odrzuć</string>
+    <string name="open">Otwórz</string>
+    <string name="permission_gate_title">Przyznaj wymagane uprawnienia</string>
+    <string name="remove">Usuń</string>
+    <string name="rename">Zmień nazwę</string>
+    <string name="save">Zapisz</string>
+    <string name="saved">Zapisano</string>
+    <string name="search">Szukaj</string>
+    <string name="settings">Ustawienia</string>
+    <string name="share">Udostępnij</string>
 </resources>

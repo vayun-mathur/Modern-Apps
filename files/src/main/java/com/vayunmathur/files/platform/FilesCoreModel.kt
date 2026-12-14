@@ -24,7 +24,6 @@ import kotlinx.coroutines.launch
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicInteger
-import com.vayunmathur.library.ui.R as UiR
 
 /** A directory listing: folders first, then files. */
 internal typealias DirListing = Pair<List<FileBrowserItem>, List<FileBrowserItem>>
@@ -178,7 +177,7 @@ abstract class FilesCoreModel(
 
     internal fun emitMoveFailedMessage(detail: String?) {
         val ctx = getApplication<Application>()
-        val reason = detail?.takeIf { it.isNotBlank() } ?: ctx.getString(UiR.string.unknown)
+        val reason = detail?.takeIf { it.isNotBlank() } ?: ctx.getString(R.string.unknown)
         emit(ctx.getString(R.string.move_failed, reason))
     }
 

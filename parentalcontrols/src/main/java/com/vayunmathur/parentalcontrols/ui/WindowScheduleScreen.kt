@@ -40,7 +40,6 @@ import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.parentalcontrols.R
 import com.vayunmathur.parentalcontrols.domain.TimeWindow
 import com.vayunmathur.parentalcontrols.platform.SupervisableApp
-import com.vayunmathur.library.ui.R as UiR
 
 /** Actions any supervised window screen can take. */
 data class WindowScheduleActions(
@@ -237,12 +236,12 @@ private fun WindowTimePickerDialog(
             },
             confirmButton = {
                 TextButton(onClick = { onSave(timeState.hour, timeState.minute) }) {
-                    Text(stringResource(UiR.string.save))
+                    Text(stringResource(R.string.save))
                 }
             },
             dismissButton = {
                 TextButton(onClick = onDismiss) {
-                    Text(stringResource(UiR.string.cancel))
+                    Text(stringResource(R.string.cancel))
                 }
             },
         )

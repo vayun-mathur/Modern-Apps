@@ -50,7 +50,6 @@ import com.vayunmathur.weather.ui.components.MetricGraphSheet
 import com.vayunmathur.weather.ui.components.SelectedDateTimeHeader
 import com.vayunmathur.weather.ui.components.SummaryCard
 import com.vayunmathur.weather.ui.components.WeatherBlocks
-import com.vayunmathur.library.ui.R as UiR
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -95,7 +94,7 @@ internal fun ForecastColumn(
                     ErrorState(
                         title = stringResource(R.string.error_load_forecast),
                         message = friendlyErrorMessage(error),
-                        retryLabel = stringResource(UiR.string.retry),
+                        retryLabel = stringResource(R.string.retry),
                         onRetry = { actions.refreshAll(force = true) },
                     )
                 } else {
