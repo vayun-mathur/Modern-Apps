@@ -4,7 +4,9 @@
     <string name="all_accounts">所有账号</string>
     <string name="add_account">添加账号</string>
     <string name="logout_current_account">退出登录当前账号</string>
-    <plurals name="selected_count"><item quantity="other">已选择 <xliff:g id="count" example="3">%1$d</xliff:g> 项</item></plurals>
+    <plurals name="selected_count">
+        <item quantity="other">已选择 <xliff:g id="count" example="3">%1$d</xliff:g> 项</item>
+    </plurals>
     <string name="reply">回复</string>
     <string name="forward">转发</string>
     <string name="compose">撰写</string>

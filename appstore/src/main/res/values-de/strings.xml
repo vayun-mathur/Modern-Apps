@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="all_apps_up_to_date">Alles ist auf dem neusten Stand</string>
     <string name="app_name">App Store</string>
     <string name="uninstall">Deinstallieren</string>
@@ -25,7 +25,10 @@
     <string name="sync_in_progress">Synchronisieren…</string>
     <string name="sync_step_fdroid">F-Droid Builds werden geprüft…</string>
     <string name="sync_step_modern_apps">Modern Apps wird überprüft…</string>
-    <plurals name="sync_done"><item quantity="one">Katalog aktualisiert — %1$d Apps</item><item quantity="other">Katalog aktualisiert — %1$d Apps</item></plurals>
+    <plurals name="sync_done">
+        <item quantity="one">Katalog aktualisiert — %1$d Apps</item>
+        <item quantity="other">Katalog aktualisiert — %1$d Apps</item>
+    </plurals>
     <string name="sync_failed_all">Keine der Quellen konnte synchronisiert werden. Ihr bestehender Katalog bleibt unverändert.</string>
     <string name="sync_failed_fdroid">F-Droid wurde nicht synchronisiert. Die vorhandenen Apps bleiben unverändert.</string>
     <string name="sync_failed_modern_apps">Modern Apps wurde nicht synchronisiert. Die vorhandenen Apps bleiben unverändert.</string>

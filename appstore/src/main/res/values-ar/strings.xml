@@ -28,7 +28,14 @@
     <string name="sync_in_progress">جارٍ المزامنة…</string>
     <string name="sync_step_fdroid">جارٍ التحقق من إصدارات F-Droid…</string>
     <string name="sync_step_modern_apps">جارٍ التحقق من Modern Apps…</string>
-    <plurals name="sync_done"><item quantity="one">تم تحديث الكتالوج — %1$d من التطبيقات</item><item quantity="zero">تم تحديث الكتالوج — %1$d من التطبيقات</item><item quantity="two">تم تحديث الكتالوج — %1$d من التطبيقات</item><item quantity="few">تم تحديث الكتالوج — %1$d من التطبيقات</item><item quantity="many">تم تحديث الكتالوج — %1$d من التطبيقات</item><item quantity="other">تم تحديث الكتالوج — %1$d من التطبيقات</item></plurals>
+    <plurals name="sync_done">
+        <item quantity="one">تم تحديث الكتالوج — %1$d من التطبيقات</item>
+        <item quantity="zero">تم تحديث الكتالوج — %1$d من التطبيقات</item>
+        <item quantity="two">تم تحديث الكتالوج — %1$d من التطبيقات</item>
+        <item quantity="few">تم تحديث الكتالوج — %1$d من التطبيقات</item>
+        <item quantity="many">تم تحديث الكتالوج — %1$d من التطبيقات</item>
+        <item quantity="other">تم تحديث الكتالوج — %1$d من التطبيقات</item>
+    </plurals>
     <string name="sync_failed_all">لم تتم مزامنة أي من المصدرين. لم يتغير كتالوجك الحالي.</string>
     <string name="sync_failed_fdroid">لم تتم مزامنة F-Droid. تطبيقاته الحالية لم تتغير.</string>
     <string name="sync_failed_modern_apps">لم تتم مزامنة Modern Apps. تطبيقاتها الحالية لم تتغير.</string>

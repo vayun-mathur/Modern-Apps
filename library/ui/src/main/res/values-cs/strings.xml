@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- Shared across every app. Defined here so each app does not carry
          its own copy to translate; an app that needs different wording can
          still override by declaring the same name. -->

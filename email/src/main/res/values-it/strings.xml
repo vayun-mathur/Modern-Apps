@@ -4,7 +4,11 @@
     <string name="all_accounts">Tutti gli account</string>
     <string name="add_account">Aggiungi account</string>
     <string name="logout_current_account">Disconnetti account attuale</string>
-    <plurals name="selected_count"><item quantity="one"><xliff:g id="count" example="3">%1$d</xliff:g> selezionati</item><item quantity="many"><xliff:g id="count" example="3">%1$d</xliff:g> selezionati</item><item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> selezionati</item></plurals>
+    <plurals name="selected_count">
+        <item quantity="one"><xliff:g id="count" example="3">%1$d</xliff:g> selezionati</item>
+        <item quantity="many"><xliff:g id="count" example="3">%1$d</xliff:g> selezionati</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> selezionati</item>
+    </plurals>
     <string name="reply">Rispondi</string>
     <string name="forward">Inoltra</string>
     <string name="compose">Scrivi</string>

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="filter_all">सभी</string>
     <string name="section_play_top_charts">प्ले स्टोर पर शीर्ष</string>
     <string name="nav_library">लाइब्रेरी</string>

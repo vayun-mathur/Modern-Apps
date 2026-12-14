@@ -59,7 +59,11 @@
     <string name="stage_installing">Installation…</string>
     <string name="stage_preparing">Préparation…</string>
     <string name="stage_verifying">Vérification du téléchargement…</string>
-    <plurals name="sync_done"><item quantity="one">Catalogue mis à jour — %1$d applications</item><item quantity="many">Catalogue mis à jour — %1$d applications</item><item quantity="other">Catalogue mis à jour — %1$d applications</item></plurals>
+    <plurals name="sync_done">
+        <item quantity="one">Catalogue mis à jour — %1$d applications</item>
+        <item quantity="many">Catalogue mis à jour — %1$d applications</item>
+        <item quantity="other">Catalogue mis à jour — %1$d applications</item>
+    </plurals>
     <string name="sync_failed_fdroid">F-Droid n’a pas pu être synchronisé. Les applications déjà répertoriées restent inchangées.</string>
     <string name="sync_failed_modern_apps">Modern Apps n’a pas pu être synchronisé. Les applications déjà répertoriées restent inchangées.</string>
     <string name="sync_in_progress">Synchronisation…</string>
