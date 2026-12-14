@@ -560,6 +560,22 @@ fun CameraViewModel.startPhotosphere() {
 
 fun CameraViewModel.stopPhotosphere() = finishPanoramaSweep()
 
+/**
+ * Cancels an in-progress panorama/photosphere sweep and clears
+ * everything it accumulated — guide dots, captured frames, native
+ * session, counts and angles — without stitching or saving. Called
+ * on every mode switch: a sweep belongs to the mode that started
+ * it, and leaving that mode mid-sweep otherwise leaks the old
+ * mode's dots and frames into the new mode (a sphere grid showing
+ * up, unfinishable, on the Panorama screen). A stitch already in
+ * flight is not a sweep and is left to finish and save.
+ */
+fun CameraViewModel.cancelPanoramaSweep() {
+    if (!panoramaEngine.isSweeping.value) return
+    panoramaEngine.stopSweep()
+    panoramaEngine.reset()
+}
+
 internal fun CameraViewModel.finishPanoramaSweep() {
     if (isFinishingPano) return
     isFinishingPano = true

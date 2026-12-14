@@ -20,6 +20,10 @@ fun CameraViewModel.switchCameraMode(newMode: CameraMode) {
     // new session would capture unprompted (and with the wrong use cases bound).
     if (newMode != cameraModeMutable.value) {
         cancelTimerCountdown()
+        // A panorama/photosphere sweep belongs to its mode: switching
+        // away mid-sweep cancels and clears it instead of leaking its
+        // guide dots and frames into the new mode.
+        cancelPanoramaSweep()
         resetNightModeDetection()
     }
     // Slo-Mo is back-camera only; enforce it when entering Slo-Mo. The

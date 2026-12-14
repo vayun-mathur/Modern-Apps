@@ -169,6 +169,42 @@ class PanoramaZoomLockTest {
     }
 
     @Test
+    fun switchingModesMidSweepCancelsAndClearsTheSweep() {
+        val viewModel = vm()
+        viewModel.cameraModeMutable.value = CameraMode.PHOTOSPHERE
+        viewModel.startPhotosphere()
+        assertTrue(viewModel.panoramaEngine.isSweeping.value)
+        assertTrue(
+            viewModel.panoramaEngine.guideDots.value.any { it.targetPitch != 0f },
+            "sphere sweep has tilted rows",
+        )
+
+        // Same-mode re-tap is harmless and keeps the sweep.
+        viewModel.switchCameraMode(CameraMode.PHOTOSPHERE)
+        assertTrue(viewModel.panoramaEngine.isSweeping.value)
+
+        // Switching to Panorama mid-sweep cancels and clears everything:
+        // no sphere dots (in particular no tilted rows) leak into Pano.
+        viewModel.switchCameraMode(CameraMode.PANORAMA)
+        assertFalse(viewModel.panoramaEngine.isSweeping.value)
+        assertTrue(viewModel.panoramaEngine.guideDots.value.isEmpty())
+        assertEquals(0, viewModel.panoramaEngine.frameCount.value)
+        assertEquals(0f, viewModel.panoramaEngine.currentAngle.value)
+        assertEquals(0f, viewModel.panoramaEngine.currentPitch.value)
+
+        // And Panorama then starts its own clean pitch-0 ring.
+        viewModel.startPanorama()
+        assertTrue(viewModel.panoramaEngine.isSweeping.value)
+        assertEquals(12, viewModel.panoramaEngine.guideDots.value.size)
+        assertTrue(viewModel.panoramaEngine.guideDots.value.all { it.targetPitch == 0f })
+
+        // Leaving to a non-pano mode clears that sweep too.
+        viewModel.switchCameraMode(CameraMode.PHOTO)
+        assertFalse(viewModel.panoramaEngine.isSweeping.value)
+        assertTrue(viewModel.panoramaEngine.guideDots.value.isEmpty())
+    }
+
+    @Test
     fun otherModesStillApplyStoredZoomAtBind() {
         val executor = Camera2Executor("zoom-unlocked")
         val session = Camera2Session(FakeDriver(), executor, snapshot())
