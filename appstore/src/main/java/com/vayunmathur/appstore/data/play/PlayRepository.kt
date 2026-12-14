@@ -41,9 +41,9 @@ private val PLAY_AUTH_DISPENSED_AT_KEY = longPreferencesKey("play_auth_dispensed
  * How long a dispensed anonymous account is trusted before it is replaced.
  *
  * The dispenser hands out shared accounts that Google eventually invalidates,
- * and a dead one fails silently - Play calls just start erroring and the app
- * falls back to scraping. Cycling on age keeps that from being the way we find
- * out.
+ * and a dead one fails silently - Play calls just start erroring and Play's
+ * half of the store quietly finds nothing. Cycling on age keeps that from
+ * being the way we find out.
  */
 private const val PLAY_AUTH_MAX_AGE_MS = 12L * 60 * 60 * 1000
 
@@ -141,9 +141,9 @@ open class PlayRepository(
      *
      * Returns null when there is no account to use or both attempts failed, so callers
      * keep their existing fallback. Deliberately does *not* dispense when nothing is
-     * cached: being signed out is the caller's cue to use the scraping path, and
-     * dispensing here would put a retrying network call in front of every keystroke of
-     * search.
+     * cached: callers that can establish a session on the user's behalf use
+     * [withFreshApi] instead, and this variant stays for callers that must not put a
+     * dispensing round-trip in front of work that can proceed without Play.
      */
     suspend fun <T> withApi(block: suspend (PlayStoreApi) -> T): T? {
         val cached = cachedAuthData ?: return null
@@ -239,7 +239,14 @@ open class PlayRepository(
         val answered: (List<UnifiedApp>) -> Boolean = { results ->
             results.any { SearchRanking.score(it.searchCandidate(), query) != null }
         }
-        val direct = withApi { it.search(query, SEARCH_MAX_PAGES, answered) }.orEmpty()
+        // withFreshApi, not withApi: the search tab may be the first Play surface the
+        // user reaches (fresh install with Play just enabled, a session aged out past
+        // PLAY_AUTH_MAX_AGE_MS, or a restored query fired before startup's restore
+        // lands), and withApi answers null with no session and records no error — so
+        // Play's half of search silently found nothing until some other screen
+        // happened to dispense an account. Dispensing is debounced by the caller and
+        // cached for every later keystroke, so the cost is one round-trip per session.
+        val direct = withFreshApi { it.search(query, SEARCH_MAX_PAGES, answered) }.orEmpty()
         val tokens = SearchRanking.tokenize(query)
         if (tokens.size < 2 || answered(direct)) return direct.filterTv()
         val broader = withApi { it.search(tokens.first(), SEARCH_MAX_PAGES, answered) }.orEmpty()

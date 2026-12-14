@@ -99,6 +99,29 @@ class PlayWithApiTest {
     }
 
     @Test
+    fun `search dispenses a session when none is cached instead of silently finding nothing`() = runBlocking {
+        var dispenseAttempts = 0
+        val repo = PlayRepository(
+            context,
+            object : AnonymousAuthRepository() {
+                override suspend fun ensureAuthData(
+                    deviceProps: java.util.Properties,
+                    dispenserUrls: List<String>,
+                ): Result<AuthData> {
+                    dispenseAttempts++
+                    return Result.failure(IOException("offline test double"))
+                }
+            },
+        )
+        assertTrue(repo.search("maps").isEmpty())
+        assertEquals(1, dispenseAttempts, "search must try to establish a Play session")
+        assertTrue(
+            repo.authState.value is PlayAuthState.Error,
+            "a failed dispense must surface as an error, was ${repo.authState.value}",
+        )
+    }
+
+    @Test
     fun `detailsOrNull of no packages is an answered empty lookup`() = runBlocking {
         val repo = offlinePlayRepo()
         assertEquals(emptyList(), repo.detailsOrNull(emptyList()))
