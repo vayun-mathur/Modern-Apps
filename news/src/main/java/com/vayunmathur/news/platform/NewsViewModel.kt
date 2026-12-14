@@ -113,7 +113,11 @@ class NewsViewModel(
             localLocation,
         ) { results, category, location ->
             results.filter { article ->
-                if (!DeviceLanguages.allows(article.language ?: SourceCatalog.byId(article.sourceId)?.language, allowedLanguages)) {
+                if (!DeviceLanguages.allows(
+                        article.language ?: SourceCatalog.byId(article.sourceId)?.language,
+                        allowedLanguages,
+                    )
+                ) {
                     return@filter false
                 }
                 // Topic tabs also accept the server's headline topics, as in Story.matchesFeedFilter.
@@ -422,10 +426,14 @@ internal fun deviceLanguagePrimaries(context: android.content.Context): Set<Stri
     val localeList =
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
             context.getSystemService(android.app.LocaleManager::class.java)?.systemLocales
-                ?: android.content.res.Resources.getSystem().configuration.locales
+                ?: android.content.res.Resources
+                    .getSystem()
+                    .configuration.locales
         } else {
             @Suppress("DEPRECATION")
-            android.content.res.Resources.getSystem().configuration.locales
+            android.content.res.Resources
+                .getSystem()
+                .configuration.locales
         }
     val tags =
         (0 until localeList.size()).mapNotNull { i ->
