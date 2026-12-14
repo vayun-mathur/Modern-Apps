@@ -74,7 +74,7 @@
     <string name="diagnostics_principal_point">Punkt główny</string>
     <string name="diagnostics_reset_tracking">Resetuj skanowanie</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
-    <string name="clear">Bezchmurnie</string>
+    <string name="clear">Wyczyść</string>
     <string name="save">Zapisz</string>
     <string name="saved">Zapisano</string>
     <string name="settings">Ustawienia</string>

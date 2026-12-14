@@ -66,7 +66,7 @@
     <string name="label_dearrow_description">Zastąp clickbait\'owe tytuły i miniaturki alternatywnymi dostarczonymi przez społeczność</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Anuluj</string>
-    <string name="clear">Bezchmurnie</string>
+    <string name="clear">Wyczyść</string>
     <string name="close">Zamknij</string>
     <string name="create">Utwórz</string>
     <string name="delete">Usuń</string>
