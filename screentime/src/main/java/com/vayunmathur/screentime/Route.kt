@@ -15,8 +15,14 @@ sealed interface Route : NavKey {
     data object Dashboard : Route
 
     @Serializable
+    /** App limits: set a daily timer per app (MAOS only, where limits can pause apps). */
+    data object Limits : Route
+
+    @Serializable
     /** One app's usage, timer and pause state; the package name is the identity. */
-    data class AppDetails(val packageName: String) : Route
+    data class AppDetails(
+        val packageName: String,
+    ) : Route
 
     @Serializable
     /** The overnight wind-down schedule, reached from Settings. */
@@ -24,5 +30,7 @@ sealed interface Route : NavKey {
 
     @Serializable
     /** Timer picker dialog over AppDetails for [packageName]. */
-    data class AppTimerPickerDialog(val packageName: String) : Route
+    data class AppTimerPickerDialog(
+        val packageName: String,
+    ) : Route
 }

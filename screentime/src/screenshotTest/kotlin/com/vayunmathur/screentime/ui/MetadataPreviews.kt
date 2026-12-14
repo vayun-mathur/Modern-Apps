@@ -8,6 +8,8 @@ import com.vayunmathur.screentime.ui.dialogs.AppTimerPickerDialog
 import com.vayunmathur.screentime.data.AppTimer
 import com.vayunmathur.screentime.data.WindDownSchedule
 import com.vayunmathur.screentime.platform.AppDetailsUiState
+import com.vayunmathur.screentime.platform.LimitApp
+import com.vayunmathur.screentime.platform.LimitsUiState
 import com.vayunmathur.screentime.platform.ScreenTimeUiState
 import com.vayunmathur.screentime.platform.TimedApp
 import com.vayunmathur.screentime.platform.UsageBar
@@ -83,6 +85,7 @@ class MetadataPreviews {
         loading = false,
         hasUsageAccess = true,
         installedLoaded = true,
+        grayscaleSupported = true,
     )
 
     private val detailsState = AppDetailsUiState(
@@ -185,6 +188,27 @@ class MetadataPreviews {
             ScreenTimeLoadingScreen(
                 period = UsagePeriod.Week,
                 onSetPeriod = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "8-limits", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview8Limits() {
+        DynamicTheme(darkTheme = true) {
+            LimitsScreen(
+                state = LimitsUiState(
+                    apps = listOf(
+                        LimitApp("com.example.social", "Social App", 12_600_000L, 60),
+                        LimitApp("com.example.video", "Video App", 9_000_000L, null),
+                        LimitApp("com.example.mail", "Mail App", 3_000_000L, 30),
+                    ),
+                    loading = false,
+                ),
+                period = UsagePeriod.Week,
+                onSetPeriod = {},
+                onSetTimer = { _, _ -> },
             )
         }
     }

@@ -5,7 +5,7 @@
 _Install: ./install screentime (dev by default)._
 - Gradle: :screentime / dir: screentime/
 - Package roots present: ui, data, domain, platform, widget, intents
-- Entry files: MainActivity.kt + Route.kt + Navigation.kt (single host; FrictionActivity stays a system-triggered activity)
+- Entry files: ScreenTimeApplication.kt + MainActivity.kt + Route.kt + Navigation.kt (single host; FrictionActivity stays a system-triggered activity)
 - Deps: :library:room, :library:widgets, :library:xr
 - Metadata: metadata_data/screentime.md (present)
 - Rust: no / screenshotTest: yes
@@ -13,12 +13,12 @@ _Install: ./install screentime (dev by default)._
 ## Overview
 **Purpose:** On-device screen-time dashboard — per-app usage, app timers + instant pauses, Wind Down (grayscale + DND), friction nudges, Glance widget. Sibling of `parentalcontrols/` (self-control vs supervised control). No account, nothing uploaded.
 **Key features:** `platform/UsageHistory` + `domain/HourBuckets` feed dashboard/charts; `AppTimers`/`Suspender`/`Coordinator` enforce limits; `WindDownApplier` + `WindowScheduler` run bedtime; widget mirrors the dashboard. Assistant read via `intents/GetUsageIntent` (`screentime_get_usage`): aggregates only — today's total + top 5 apps with durations, built by `domain/ScreentimeUsageSummary` from `UsageHistory` per-package totals; no per-event data crosses, and missing usage access returns a typed empty summary.
-**Entry points:** `MainActivity.kt` → `Navigation.kt` (`rememberLoadingNavBackStack` with `LoadingPage()` rendering `ui/ScreenTimeLoadingScreen.kt` until `ScreenTimeViewModel.hasLoaded` emits, then `Route.Dashboard`; plus `AppDetails(packageName)/AppTimerPickerDialog(packageName)/WindDown`) → `ui/DashboardScreen.kt` → `platform/ScreenTimeViewModel.kt` → `platform/Coordinator.kt` → `data/Rules.kt`.
+**Entry points:** `ScreenTimeApplication.kt` (hides the `.LauncherAlias` launcher entry on MAOS, Cast-style) → `MainActivity.kt` → `Navigation.kt` (`rememberLoadingNavBackStack` with `LoadingPage()` rendering `ui/ScreenTimeLoadingScreen.kt` until `ScreenTimeViewModel.hasLoaded` emits, then `Route.Dashboard`; plus `Limits` (MAOS-only third bottom-bar tab), `AppDetails(packageName)/AppTimerPickerDialog(packageName)/WindDown`) → `ui/DashboardScreen.kt` → `platform/ScreenTimeViewModel.kt` → `platform/Coordinator.kt` → `data/Rules.kt`.
 
 ## Android XR (same APK on headsets)
 The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the screen-time UI renders in a spatial panel; everywhere else it renders directly, unchanged. `FrictionActivity` stays a separate system-triggered activity and is not wrapped.
 
-**Outside MAOS (stock Android / other ROMs):** `MainActivity` carries a `MAIN/LAUNCHER` filter, so the app opens without the MAOS Settings integration. The dashboard reads public `UsageStatsManager` APIs: `UsageAccess.ensure` cannot self-grant without the `SYSTEM_WELLBEING` role, so it reports denied and the dashboard prompts the user to grant Usage Access in Settings, after which charts and lists work. Enforcement degrades gracefully (logged no-ops, never crashes): app suspension (`Suspender`), timer observers (`AppTimers`) and Wind Down grayscale (`WindDownApplier`) need the role/hidden APIs and stay inert; Wind Down DND still works once the user grants notification-policy access.
+**MAOS vs elsewhere:** The launcher entry is an `activity-alias` (`.LauncherAlias`); `ScreenTimeApplication` disables it at runtime when `EnforcementSupport.limitsSupported` (the wellbeing `SUSPEND_APPS` + `OBSERVE_APP_USAGE` grants, only ever held on MAOS) — the same signal Cast uses — so on MAOS there is no launcher icon and the OS surfaces the app, while ordinary installs keep the icon and open normally, byte-identical APK. The dashboard reads public `UsageStatsManager` APIs: `UsageAccess.ensure` cannot self-grant without the `SYSTEM_WELLBEING` role, so elsewhere it reports denied and the dashboard prompts the user to grant Usage Access in Settings, after which charts and lists work. The **Limits tab** (third bottom-bar item: Week/Day/Limits) exists only where `limitsSupported`: it sets a daily timer per app from one list, and reaching it pauses the app immediately via the usage observer + suspender. Wind Down's **Custom** section starts a one-off manual wind-down (30/60/120 min, end instant in `ScreenTimePrefs`, boundary alarm in `WindowScheduler`) applying the configured effects, including system grayscale where `grayscaleSupported` (`WRITE_SECURE_SETTINGS` via the role, declared in the manifest). Enforcement degrades gracefully (logged no-ops, never crashes): app suspension (`Suspender`), timer observers (`AppTimers`) and Wind Down grayscale (`WindDownApplier`) need the role/hidden APIs and stay inert; Wind Down DND still works once the user grants notification-policy access.
 
 **Gotchas:**
 - Usage access is a special grant — behavior without it is an empty dashboard, not an error; handle gracefully
@@ -37,6 +37,8 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/screentime/intents/GetUsageIntent.kt — validated `screentime_get_usage` contract (signature-guarded, NoDisplay)
 - com/vayunmathur/screentime/intents/ScreenTimeEntryIntent.kt — validated entry-intent parser for exported Settings aliases and suspended-app details (`package:` scheme + Android package grammar validation)
 ### platform/ — coordination, enforcement, and receivers
+- com/vayunmathur/screentime/ScreenTimeApplication.kt — application shell; hides the launcher alias on MAOS (wellbeing-grant signal, Cast-style)
+- com/vayunmathur/screentime/platform/EnforcementSupport.kt — capability checks (`limitsSupported`, `grayscaleSupported`) behind the launcher hide, Limits tab, and grayscale gate
 - com/vayunmathur/screentime/platform/Coordinator.kt
 - com/vayunmathur/screentime/platform/ScreenTimeViewModel.kt
 - com/vayunmathur/screentime/platform/AppTimers.kt
@@ -57,11 +59,12 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/screentime/ui/AppDetailsScreen.kt — adaptive per-app usage chart + timer/pause controls (side-by-side on Expanded widths)
 - com/vayunmathur/screentime/ui/DetailUsageCard.kt — per-app usage card (total + chart + range label) paged by `UsageDatePager`
 - com/vayunmathur/screentime/ui/dialogs/AppTimerPickerDialog.kt — stateless timer picker for the Route.AppTimerPickerDialog destination
+- com/vayunmathur/screentime/ui/LimitsScreen.kt — MAOS-only Limits tab: every launchable app with today's usage + daily limit (tap a row for the timer picker; reaching the limit pauses the app immediately)
 - com/vayunmathur/screentime/ui/FrictionScreen.kt
-- com/vayunmathur/screentime/ui/WindDownScreen.kt
+- com/vayunmathur/screentime/ui/WindDownScreen.kt — schedule + Effects (system grayscale gated on `grayscaleSupported`) + Custom manual wind-down section
 - com/vayunmathur/screentime/ui/UsageBarChart.kt
 - com/vayunmathur/screentime/ui/UsageFormat.kt
-- com/vayunmathur/screentime/ui/UsagePeriodControls.kt — shared Week/Day bottom navigation bar (`PeriodBottomBar`), horizontal date pager (`UsageDatePager`: swipe the usage card to step days/weeks; per-date series cached in `ScreenTimeViewModel.pageHistories`) and range label
+- com/vayunmathur/screentime/ui/UsagePeriodControls.kt — shared Week/Day bottom navigation bar (`PeriodBottomBar`, plus the MAOS-only Limits item), horizontal date pager (`UsageDatePager`: swipe the usage card to step days/weeks; per-date series cached in `ScreenTimeViewModel.pageHistories`) and range label
 - com/vayunmathur/screentime/ui/AppIconImage.kt
 - com/vayunmathur/screentime/widget/ScreenTimeGlanceWidget.kt — Glance widget, receiver, and refresh push
 

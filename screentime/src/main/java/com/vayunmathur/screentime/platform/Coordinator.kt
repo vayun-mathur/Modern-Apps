@@ -61,15 +61,18 @@ class Coordinator(
             timers.sync(allTimers.filter { !spent.hasSpent(it.packageName) })
 
             // Wind-down applies or clears on every reconcile so a mid-window edit (times changed,
-            // toggles flipped) takes effect without waiting for the next boundary.
-            val winding = windDownSchedule.activeAt(now)
+            // toggles flipped) takes effect without waiting for the next boundary. A manual
+            // ("custom") wind-down counts as an active window until its stored end instant.
+            val manualUntil = ScreenTimePrefs(context).manualWindDownUntil()
+            val winding =
+                windDownSchedule.activeAt(now) || manualUntil > System.currentTimeMillis()
             if (winding) {
                 windDown.enter(windDownSchedule.grayscale, windDownSchedule.doNotDisturb)
             } else {
                 windDown.exit()
             }
 
-            scheduler.armAll(windDownSchedule)
+            scheduler.armAll(windDownSchedule, manualUntil)
 
             // The widget tracks whatever reconcile just decided. Fire-and-forget: a missing host
             // must never break enforcement, and WidgetRefresh already handles host absence.

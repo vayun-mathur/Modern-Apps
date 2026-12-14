@@ -39,6 +39,7 @@ class ScreenTimeScreensTest {
         val routes: List<Route> = listOf(
             Route.Loading,
             Route.Dashboard,
+            Route.Limits,
             Route.AppDetails("com.example.app"),
             Route.WindDown,
             Route.AppTimerPickerDialog("com.example.app"),

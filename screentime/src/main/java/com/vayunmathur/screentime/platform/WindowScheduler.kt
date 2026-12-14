@@ -3,8 +3,8 @@ package com.vayunmathur.screentime.platform
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
-import com.vayunmathur.library.log.Log
 import androidx.core.content.getSystemService
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.screentime.data.WindDownSchedule
 import java.time.Duration
 import java.time.LocalDateTime
@@ -24,13 +24,27 @@ private const val TAG = "ScreenTimeScheduler"
  * disagree about when a window opens. Exact alarms - a schedule is a promise about a
  * specific minute - degrading to inexact when the permission is revoked.
  */
-class WindowScheduler(private val context: Context) {
-
+class WindowScheduler(
+    private val context: Context,
+) {
     private val alarms = context.getSystemService<AlarmManager>()
 
-    fun armAll(windDown: WindDownSchedule) {
+    fun armAll(
+        windDown: WindDownSchedule,
+        manualWindDownEndMs: Long = 0L,
+    ) {
         armWindow(windDown.enabled, windDown::activeAt, REQUEST_WINDDOWN)
+        armManualEnd(manualWindDownEndMs)
         armMidnight()
+    }
+
+    /** One alarm at a manual wind-down's end instant, so it lifts on time. */
+    private fun armManualEnd(endMs: Long) {
+        val alarms = alarms ?: return
+        val pending = pendingIntent(REQUEST_MANUAL)
+        alarms.cancel(pending)
+        if (endMs <= System.currentTimeMillis()) return
+        armAlarm(alarms, endMs, pending)
     }
 
     /**
@@ -62,7 +76,11 @@ class WindowScheduler(private val context: Context) {
         armAlarm(alarms, next.toInstant().toEpochMilli(), pending)
     }
 
-    private fun armAlarm(alarms: AlarmManager, at: Long, pending: PendingIntent) {
+    private fun armAlarm(
+        alarms: AlarmManager,
+        at: Long,
+        pending: PendingIntent,
+    ) {
         val canExact = alarms.canScheduleExactAlarms()
         runCatching {
             if (canExact) {
@@ -95,23 +113,24 @@ class WindowScheduler(private val context: Context) {
         return null
     }
 
-    private fun pendingIntent(requestCode: Int): PendingIntent = PendingIntent.getBroadcast(
-        context,
-        requestCode,
-        ScheduleReceiver.intent(context),
-        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-    )
+    private fun pendingIntent(requestCode: Int): PendingIntent =
+        PendingIntent.getBroadcast(
+            context,
+            requestCode,
+            ScheduleReceiver.intent(context),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
 
     private companion object {
         const val REQUEST_WINDDOWN = 12
         const val REQUEST_MIDNIGHT = 13
+        const val REQUEST_MANUAL = 14
         const val MINUTES_IN_WEEK = 7 * 24 * 60 + 2 * 60
     }
 }
 
 /** Next local midnight strictly after [from] (start of the next calendar day in its zone). */
-internal fun nextMidnight(from: ZonedDateTime): ZonedDateTime =
-    from.toLocalDate().plusDays(1).atStartOfDay(from.zone)
+internal fun nextMidnight(from: ZonedDateTime): ZonedDateTime = from.toLocalDate().plusDays(1).atStartOfDay(from.zone)
 
 /** Whether wind-down is active at [at], in the device's current timezone. */
 fun WindDownSchedule.activeAt(at: LocalDateTime): Boolean {

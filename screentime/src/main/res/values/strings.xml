@@ -77,6 +77,17 @@
     <!-- Dashboard: shown for an app with no timer set, and as the option that removes one. -->
     <string name="timer_none">No timer</string>
 
+    <!-- Limits tab (MAOS only): bottom-bar label. Noun. -->
+    <string name="period_limits">Limits</string>
+    <!-- Limits: screen title. Noun phrase. -->
+    <string name="limits_title">App limits</string>
+    <!-- Limits: explanation under the title. -->
+    <string name="limits_hint">Apps pause automatically when they reach their daily limit. Tap an app to set or change its limit.</string>
+    <!-- Limits: per-app usage versus its daily limit today. -->
+    <string name="limits_used_of">Used %1$s of %2$s today</string>
+    <!-- Limits: per-app usage today when no limit is set. -->
+    <string name="limits_used_today">Used %1$s today</string>
+
     <!-- Wind-down: single-letter day labels, Monday first, comma separated. -->
     <string name="day_initials">M,T,W,T,F,S,S</string>
 
@@ -98,6 +109,16 @@
     <string name="winddown_dnd">Do Not Disturb</string>
     <!-- Wind-down: DND explanation. -->
     <string name="winddown_dnd_hint">Silence calls and notifications (needs DND access).</string>
+    <!-- Wind-down: grayscale explanation when system grayscale is unavailable on this device. -->
+    <string name="winddown_grayscale_unavailable">System grayscale needs MAOS wellbeing access.</string>
+    <!-- Wind-down: heading above the manual one-off wind-down controls. Noun phrase. -->
+    <string name="winddown_custom">Custom wind down</string>
+    <!-- Wind-down: manual wind-down start row, with a duration. -->
+    <string name="winddown_for_duration">Wind down for %1$s</string>
+    <!-- Wind-down: manual wind-down state, with the time it ends. -->
+    <string name="winddown_active_until">Wind down is on until %1$s</string>
+    <!-- Wind-down: ends a manual wind-down immediately. Verb phrase. -->
+    <string name="winddown_end_now">End now</string>
 
     <!-- Dialog button that stores the chosen value. Verb. -->
     <string name="save">Save</string>

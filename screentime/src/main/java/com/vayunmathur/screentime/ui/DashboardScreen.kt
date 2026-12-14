@@ -47,6 +47,9 @@ data class DashboardActions(
     val onOpenApp: (String) -> Unit,
     val historyFor: (LocalDate) -> UsageHistoryData? = { null },
     val onEnsurePage: (LocalDate) -> Unit = {},
+    /** True on MAOS installs, where the Limits bottom-bar tab is shown. */
+    val limitsAvailable: Boolean = false,
+    val onOpenLimits: () -> Unit = {},
 )
 
 /** The week/day usage chart plus a most-used-first app list. */
@@ -78,7 +81,13 @@ fun DashboardScreen(
             title = stringResource(R.string.app_name),
             horizontalPadding = 0.dp,
             isRefreshing = state.loading,
-            bottomBar = { PeriodBottomBar(state.period, actions.onSetPeriod) },
+            bottomBar = {
+                PeriodBottomBar(
+                    period = state.period,
+                    onSetPeriod = actions.onSetPeriod,
+                    onOpenLimits = if (actions.limitsAvailable) actions.onOpenLimits else null,
+                )
+            },
         ) {
             singleColumnDashboardItems(
                 state = state,
@@ -94,7 +103,13 @@ fun DashboardScreen(
     AppScaffold(
         title = stringResource(R.string.app_name),
         isRefreshing = state.loading,
-        bottomBar = { PeriodBottomBar(state.period, actions.onSetPeriod) },
+        bottomBar = {
+            PeriodBottomBar(
+                period = state.period,
+                onSetPeriod = actions.onSetPeriod,
+                onOpenLimits = if (actions.limitsAvailable) actions.onOpenLimits else null,
+            )
+        },
     ) { pad ->
         BoxWithConstraints(Modifier.fillMaxSize()) {
             if (maxWidth >= WIDE_DASHBOARD_MIN_WIDTH) {

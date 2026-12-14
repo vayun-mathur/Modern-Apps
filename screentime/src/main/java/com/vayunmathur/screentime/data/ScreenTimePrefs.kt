@@ -84,6 +84,14 @@ class ScreenTimePrefs(
     /** Prior `NotificationManager` interruption filter before Wind Down. Default: [defaultFilter]. */
     fun priorDndFilter(defaultFilter: Int): Int = windDownPrefs.safeInt(KEY_PRIOR_FILTER, defaultFilter)
 
+    /** When a manual ("custom") wind-down ends, as epoch millis; 0 when none is set. */
+    fun manualWindDownUntil(): Long = windDownPrefs.safeLong(KEY_MANUAL_WINDDOWN_UNTIL, 0L)
+
+    /** Sets (or clears, with 0) the manual wind-down end instant. */
+    fun setManualWindDownUntil(untilEpochMs: Long) {
+        windDownPrefs.edit { putLong(KEY_MANUAL_WINDDOWN_UNTIL, untilEpochMs) }
+    }
+
     /** Records that Wind Down enabled grayscale together with the user's prior values. */
     fun recordGrayscaleApplied(
         priorEnabled: Int,
@@ -167,6 +175,18 @@ class ScreenTimePrefs(
             default
         }
 
+    private fun SharedPreferences.safeLong(
+        key: String,
+        default: Long,
+    ): Long =
+        try {
+            getLong(key, default)
+        } catch (e: ClassCastException) {
+            Log.status(TAG, "corrupt Long preference '$key'; resetting to $default", e)
+            edit { remove(key) }
+            default
+        }
+
     private companion object {
         const val PREFS_SPENT = "screentime_spent"
         const val KEY_SPENT = "spent"
@@ -184,5 +204,6 @@ class ScreenTimePrefs(
         const val KEY_PRIOR_DALTONIZER_ENABLED = "prior_daltonizer_enabled"
         const val KEY_PRIOR_DALTONIZER_MODE = "prior_daltonizer_mode"
         const val KEY_PRIOR_FILTER = "prior_filter"
+        const val KEY_MANUAL_WINDDOWN_UNTIL = "manual_winddown_until"
     }
 }

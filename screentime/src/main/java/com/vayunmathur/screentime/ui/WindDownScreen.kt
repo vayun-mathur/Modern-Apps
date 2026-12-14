@@ -50,6 +50,7 @@ fun WindDownScreen(
     onToggleDay: (Int) -> Unit,
     onGrayscaleChange: (Boolean) -> Unit,
     onDndChange: (Boolean) -> Unit,
+    onManualWindDown: (Int?) -> Unit = {},
 ) {
     var picking by rememberSaveable { mutableStateOf<WindDownPicking?>(null) }
     val schedule = state.windDown
@@ -114,9 +115,14 @@ fun WindDownScreen(
                     SettingsSection(title = stringResource(R.string.winddown_effects)) {
                         SettingsSwitchRow(
                             title = stringResource(R.string.winddown_grayscale),
-                            supportingText = stringResource(R.string.winddown_grayscale_hint),
+                            supportingText =
+                                if (state.grayscaleSupported) {
+                                    stringResource(R.string.winddown_grayscale_hint)
+                                } else {
+                                    stringResource(R.string.winddown_grayscale_unavailable)
+                                },
                             checked = schedule.grayscale,
-                            enabled = schedule.enabled,
+                            enabled = schedule.enabled && state.grayscaleSupported,
                             onCheckedChange = onGrayscaleChange,
                         )
                         SettingsSwitchRow(
@@ -126,6 +132,42 @@ fun WindDownScreen(
                             enabled = schedule.enabled,
                             onCheckedChange = onDndChange,
                         )
+                    }
+                }
+
+                item {
+                    SettingsSection(title = stringResource(R.string.winddown_custom)) {
+                        val manualEnd = state.manualWindDownEndEpochMs
+                        if (manualEnd != null && manualEnd > System.currentTimeMillis()) {
+                            SettingsRow(
+                                title =
+                                    stringResource(
+                                        R.string.winddown_active_until,
+                                        formatWindDownMinute(
+                                            java.time.Instant
+                                                .ofEpochMilli(manualEnd)
+                                                .atZone(java.time.ZoneId.systemDefault())
+                                                .toLocalTime()
+                                                .let { it.hour * MINUTES_PER_HOUR + it.minute },
+                                        ),
+                                    ),
+                            )
+                            SettingsRow(
+                                title = stringResource(R.string.winddown_end_now),
+                                onClick = { onManualWindDown(null) },
+                            )
+                        } else {
+                            for (minutes in MANUAL_WINDDOWN_MINUTES) {
+                                SettingsRow(
+                                    title =
+                                        stringResource(
+                                            R.string.winddown_for_duration,
+                                            formatMinutes(minutes.toLong()),
+                                        ),
+                                    onClick = { onManualWindDown(minutes) },
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -186,6 +228,10 @@ private enum class WindDownPicking { Start, End }
 
 private const val WINDDOWN_DAYS = 7
 private const val MINUTES_PER_DAY = 24 * 60
+private const val MINUTES_PER_HOUR = 60
+
+/** Durations offered for a manual ("custom") wind-down, in minutes. */
+private val MANUAL_WINDDOWN_MINUTES = listOf(30, 60, 120)
 
 private fun formatWindDownMinute(minuteOfDay: Int): String {
     val clamped = minuteOfDay.coerceIn(0, MINUTES_PER_DAY - 1)

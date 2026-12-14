@@ -12,7 +12,8 @@ import com.vayunmathur.screentime.intents.ScreenTimeEntryIntent
 import com.vayunmathur.screentime.platform.ScreenTimeViewModel
 
 /**
- * The single Screen Time host, reached from Settings and from the launcher.
+ * The single Screen Time host, reached from Settings and (on ordinary installs)
+ * from the launcher alias that [ScreenTimeApplication] hides on MAOS.
  *
  * Every former activity entry point is an alias onto this host (see the
  * manifest): the Settings homepage rows for the dashboard and Wind Down and

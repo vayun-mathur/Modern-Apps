@@ -66,6 +66,25 @@ internal fun AppTimerPickerEntry(
     )
 }
 
+/** Limits tab (MAOS only): per-app daily limits; Week/Day return to the dashboard. */
+@Composable
+internal fun LimitsEntry(
+    viewModel: ScreenTimeViewModel,
+    backStack: NavBackStack<Route>,
+) {
+    val dashboardState by viewModel.state.collectAsStateWithLifecycle()
+    val limitsState by viewModel.limitsState.collectAsStateWithLifecycle()
+    LimitsScreen(
+        state = limitsState,
+        period = dashboardState.period,
+        onSetPeriod = { period ->
+            viewModel.setPeriod(period)
+            backStack.pop()
+        },
+        onSetTimer = { packageName, minutes -> viewModel.setTimer(packageName, minutes) },
+    )
+}
+
 /** Wind-down destination and its schedule controls. */
 @Composable
 internal fun WindDownEntry(viewModel: ScreenTimeViewModel) {
@@ -80,6 +99,7 @@ internal fun WindDownEntry(viewModel: ScreenTimeViewModel) {
         },
         onGrayscaleChange = { viewModel.setWindDown(grayscale = it) },
         onDndChange = { viewModel.setWindDown(doNotDisturb = it) },
+        onManualWindDown = { minutes -> viewModel.setManualWindDown(minutes) },
     )
 }
 
@@ -100,7 +120,8 @@ internal fun applyExternalRoute(
                 backStack.last() is Route.AppDetails -> backStack.setLast(route)
                 else -> backStack.add(route)
             }
-        // A dialog destination is never an external entry point.
+        // Dialog and Limits destinations are never external entry points.
         is Route.AppTimerPickerDialog -> Unit
+        Route.Limits -> Unit
     }
 }

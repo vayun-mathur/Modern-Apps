@@ -92,6 +92,7 @@ class ScreenTimeDeepScreensTest {
         var grayscale: Boolean? = null
         var dnd: Boolean? = null
         val state = ScreenTimeUiState(
+            grayscaleSupported = true,
             windDown = WindDownSchedule(enabled = true, grayscale = false, doNotDisturb = false),
         )
         rule.setContent {

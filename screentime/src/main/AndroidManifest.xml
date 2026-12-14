@@ -35,6 +35,11 @@
          controls does; the role grant supplies the privilege. -->
     <uses-permission android:name="android.permission.MANAGE_APP_OPS_MODES"
         tools:ignore="ProtectedPermissions" />
+    <!-- Wind-down grayscale writes the accessibility daltonizer keys via Settings.Secure.
+         signature|privileged|development|role|installer - arrives via the role, like the
+         three at the top; declared here so the role can grant it at all. -->
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
     <!-- The wind-down schedule arms exact alarms for window edges. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <!-- Re-arms schedules and observers after a restart. -->
@@ -59,6 +64,7 @@
         tools:node="remove" />
 
     <application
+        android:name=".ScreenTimeApplication"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
@@ -67,14 +73,12 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.General">
         <!--
-          The single navigation host. Reached from Settings and from the launcher
-          (the MAIN/LAUNCHER filter below is what makes the app openable on stock
-          Android / other ROMs without the MAOS Settings integration; on MAOS it
-          simply also appears in the app drawer). Every former activity entry
-          point below is an alias onto this host, keeping its own label,
-          intent-filter and Settings meta-data, so Settings rows and external
-          intents land exactly where they did; MainActivity.routeFor turns
-          the arriving intent into the start route. singleTask so a second
+          The single navigation host. Reached from Settings, and from the launcher
+          through the .LauncherAlias below on ordinary installs. Every former
+          activity entry point below is an alias onto this host, keeping its own
+          label, intent-filter and Settings meta-data, so Settings rows and
+          external intents land exactly where they did; MainActivity.routeFor
+          turns the arriving intent into the start route. singleTask so a second
           Settings tap re-routes the running host via onNewIntent instead of
           stacking hosts.
         -->
@@ -83,12 +87,23 @@
             android:configChanges="mcc|mnc|colorMode|density|fontScale|fontWeightAdjustment|keyboard|keyboardHidden|layoutDirection|navigation|orientation|screenLayout|screenSize|smallestScreenSize|touchscreen|uiMode"
             android:exported="true"
             android:launchMode="singleTask"
-            android:theme="@style/Theme.General">
+            android:theme="@style/Theme.General" />
+
+        <!-- Launcher entry as an alias so MAOS can hide it (there the OS surfaces
+             Screen Time itself and drives it from Settings) without disabling
+             MainActivity. ScreenTimeApplication disables this alias when the
+             wellbeing enforcement permissions are granted (only on MAOS, like
+             Cast's remote-display provider signal); on an ordinary install it
+             stays enabled and the icon shows. -->
+        <activity-alias
+            android:name=".LauncherAlias"
+            android:exported="true"
+            android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
 
         <!-- The dashboard Settings row (ia.homepage + summary). -->
         <activity-alias

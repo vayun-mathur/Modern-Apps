@@ -20,6 +20,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.IconCalendar
+import com.vayunmathur.library.ui.IconTimer
 import com.vayunmathur.library.ui.IconToday
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
@@ -45,25 +46,39 @@ private const val DAYS_PER_WEEK = 7L
  * the navigation-bar inset itself). On compact and medium windows this is the
  * bottom bar; the scaffold keeps it full-width on expanded windows too, next to
  * the side-by-side content.
+ *
+ * When [onOpenLimits] is supplied (MAOS installs, where limits can pause
+ * apps), a third Limits item follows Day; [limitsSelected] marks it on the
+ * Limits screen itself. Non-MAOS installs never see the item.
  */
 @Composable
 internal fun PeriodBottomBar(
     period: UsagePeriod,
     onSetPeriod: (UsagePeriod) -> Unit,
+    onOpenLimits: (() -> Unit)? = null,
+    limitsSelected: Boolean = false,
 ) {
     BottomNavBar {
         BottomNavBarItem(
-            selected = period == UsagePeriod.Week,
+            selected = !limitsSelected && period == UsagePeriod.Week,
             onClick = { onSetPeriod(UsagePeriod.Week) },
             icon = { IconCalendar() },
             label = stringResource(R.string.period_week),
         )
         BottomNavBarItem(
-            selected = period == UsagePeriod.Day,
+            selected = !limitsSelected && period == UsagePeriod.Day,
             onClick = { onSetPeriod(UsagePeriod.Day) },
             icon = { IconToday() },
             label = stringResource(R.string.period_day),
         )
+        if (onOpenLimits != null) {
+            BottomNavBarItem(
+                selected = limitsSelected,
+                onClick = onOpenLimits,
+                icon = { IconTimer() },
+                label = stringResource(R.string.period_limits),
+            )
+        }
     }
 }
 
