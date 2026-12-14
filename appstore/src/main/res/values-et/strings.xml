@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="nav_home">Avaleht</string>
     <string name="nav_search">Otsi</string>
     <string name="nav_updates">Tarkvarauuendused</string>
@@ -73,7 +73,10 @@
         <item quantity="one">%1$d uuendus on paigaldamisel…</item>
         <item quantity="other">%1$d uuendust on paigaldamisel…</item>
     </plurals>
-    <plurals name="sync_done"><item quantity="one">Kataloog on uuendatud - %1$d rakendust</item><item quantity="other">Kataloog on uuendatud - %1$d rakendust</item></plurals>
+    <plurals name="sync_done">
+        <item quantity="one">Kataloog on uuendatud - %1$d rakendust</item>
+        <item quantity="other">Kataloog on uuendatud - %1$d rakendust</item>
+    </plurals>
     <string name="sync_failed_all">Ühestki allikast sünkroonimine ei toiminud. Sinu olemasolev kataloog pole muutunud.</string>
     <string name="sync_failed_fdroid">F-Droidist sünkroonimine ei toiminud. Tema olemasolevad rakendused pole muutunud.</string>
     <string name="sync_failed_modern_apps">Moodsatest Rakendustest sünkroonimine ei toiminud. Tema olemasolevad rakendused pole muutunud.</string>

@@ -9,7 +9,7 @@
     <string name="remove">Entfernen</string>
     <string name="rename">Umbenennen</string>
     <!-- Shown when no installed app can handle an intent. -->
-    <string name="no_app_found">Keine App kann  diesen Link öffnen</string>
+    <string name="no_app_found">Keine App kann diesen Link öffnen</string>
     <!-- Shared across every app; see the block above. -->
     <string name="settings">Einstellungen</string>
     <string name="save">Speichern</string>

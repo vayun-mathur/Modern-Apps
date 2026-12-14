@@ -4,7 +4,10 @@
     <string name="all_accounts">Kõik kasutajakontod</string>
     <string name="add_account">Lisa kasutajakonto</string>
     <string name="logout_current_account">Logi praegusest kasutajakontost välja</string>
-    <plurals name="selected_count"><item quantity="one"><xliff:g id="count" example="3">%1$d</xliff:g> on valitud</item><item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> on valitud</item></plurals>
+    <plurals name="selected_count">
+        <item quantity="one"><xliff:g id="count" example="3">%1$d</xliff:g> on valitud</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> on valitud</item>
+    </plurals>
     <string name="reply">Vasta</string>
     <string name="forward">Edasta</string>
     <string name="compose">Koosta kiri</string>

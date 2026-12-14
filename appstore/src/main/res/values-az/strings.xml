@@ -28,7 +28,10 @@
     <string name="sync_in_progress">Sinxronlaşdırılır…</string>
     <string name="sync_step_fdroid">F-Droid qurğuları yoxlanılır…</string>
     <string name="sync_step_modern_apps">Müasir tətbiqlər yoxlanılır…</string>
-    <plurals name="sync_done"><item quantity="one">Kataloq yeniləndi — %1$d tətbiq</item><item quantity="other">Kataloq yeniləndi — %1$d tətbiq</item></plurals>
+    <plurals name="sync_done">
+        <item quantity="one">Kataloq yeniləndi — %1$d tətbiq</item>
+        <item quantity="other">Kataloq yeniləndi — %1$d tətbiq</item>
+    </plurals>
     <string name="sync_failed_all">Heç bir mənbə sinxronlaşdırılmadı. Mövcud kataloqunuz dəyişməz qalıb.</string>
     <string name="sync_failed_fdroid">F-Droid sinxronizasiya olunmadı. Onun mövcud tətbiqləri dəyişməz qalıb.</string>
     <string name="sync_failed_modern_apps">Müasir tətbiqlər sinxronlaşdırılmadı. Mövcud tətbiqlər dəyişməz qalıb.</string>

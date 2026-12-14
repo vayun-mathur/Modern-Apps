@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Obchod aplikací</string>
     <string name="uninstall">Odinstalovat</string>
     <string name="view_in_play_store">Zobrazit v Obchodě Play</string>

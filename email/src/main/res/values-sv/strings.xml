@@ -2,7 +2,10 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="hide">Dölj</string>
     <string name="show">Visa</string>
-    <plurals name="selected_count"><item quantity="one"><xliff:g id="count" example="3">%1$d</xliff:g> valda</item><item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> valda</item></plurals>
+    <plurals name="selected_count">
+        <item quantity="one"><xliff:g id="count" example="3">%1$d</xliff:g> valda</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> valda</item>
+    </plurals>
     <string name="open">Öppna</string>
     <string name="password">Lösenord</string>
     <string name="all">Alla</string>
