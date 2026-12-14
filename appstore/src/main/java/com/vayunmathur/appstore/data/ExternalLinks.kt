@@ -3,7 +3,9 @@ package com.vayunmathur.appstore.data
 import java.net.URI
 
 /**
- * Package named by a `market://` details intent or a Play/F-Droid/Accrescent listing URL.
+ * Package named by a `market://` details intent, a Play/F-Droid/Accrescent listing URL,
+ * or a system Settings app-info store link (`ACTION_SHOW_APP_INFO`, whose package
+ * arrives in `EXTRA_PACKAGE_NAME` with no data URI at all).
  *
  * Pure Kotlin (no Android types) so plain JVM unit tests can cover it. Validates scheme,
  * host, and path structure before extracting the package name so an arbitrary URL carrying
@@ -17,6 +19,15 @@ object ExternalLinks {
     private val HTTP_SCHEMES = setOf("https", "http")
     private val FDROID_HOSTS = setOf("f-droid.org", "www.f-droid.org")
     private val ACCRESCENT_HOSTS = setOf("accrescent.app", "www.accrescent.app")
+
+    /**
+     * Package named by a Settings `ACTION_SHOW_APP_INFO` intent (in its
+     * `EXTRA_PACKAGE_NAME` extra). Returns null for anything that is not a
+     * syntactically valid Android package name, so a spoofed extra cannot
+     * route to an arbitrary detail entry.
+     */
+    fun parseShowAppInfoPackage(packageName: String?): String? =
+        packageName?.trim()?.takeIf { VALID_PACKAGE_NAME.matches(it) }
 
     fun parseExternalPackage(data: String?): String? {
         if (data.isNullOrBlank()) return null

@@ -87,6 +87,16 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- System Settings > App info > Store > "App details": Settings
+                 resolves ACTION_SHOW_APP_INFO against the recorded installer
+                 package (AppStoreUtil.getAppStoreLink) and disables the row
+                 when nothing resolves. Handling it here (package named in
+                 EXTRA_PACKAGE_NAME, no data URI) is what makes that row
+                 enabled and opens this app's detail page, like Play Store. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SHOW_APP_INFO" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

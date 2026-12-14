@@ -55,7 +55,7 @@ class MainActivity : MaActivity() {
 
     private var factoryState by mutableStateOf<AppStoreViewModelFactory?>(null)
 
-    /** Package named by a `market://` or listing URL we were launched with. */
+    /** Package named by a `market://`/listing URL or a Settings store link we were launched with. */
     private var externalPkg by mutableStateOf<String?>(null)
 
     private var vmRef: AppStoreViewModel? = null
@@ -116,7 +116,15 @@ class MainActivity : MaActivity() {
     }
 
     private fun handleIntentUrl(intent: Intent?) {
-        val pkg = ExternalLinks.parseExternalPackage(intent?.dataString)
+        // Settings' Store > "App details" link (ACTION_SHOW_APP_INFO) names
+        // the package in EXTRA_PACKAGE_NAME and carries no data URI, so it
+        // is read first; every listing-URL form names it in the data URI.
+        val pkg =
+            if (intent?.action == Intent.ACTION_SHOW_APP_INFO) {
+                ExternalLinks.parseShowAppInfoPackage(intent.getStringExtra(Intent.EXTRA_PACKAGE_NAME))
+            } else {
+                null
+            } ?: ExternalLinks.parseExternalPackage(intent?.dataString)
         if (!pkg.isNullOrBlank()) externalPkg = pkg
     }
 }

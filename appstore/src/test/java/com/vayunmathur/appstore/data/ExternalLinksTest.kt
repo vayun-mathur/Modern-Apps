@@ -86,6 +86,27 @@ class ExternalLinksTest {
     }
 
     @Test
+    fun `settings show app info package resolves the package`() {
+        assertEquals(
+            "com.example.app",
+            ExternalLinks.parseShowAppInfoPackage("com.example.app"),
+        )
+        assertEquals(
+            "com.example.app",
+            ExternalLinks.parseShowAppInfoPackage("  com.example.app  "),
+        )
+    }
+
+    @Test
+    fun `settings show app info rejects missing or invalid packages`() {
+        assertNull(ExternalLinks.parseShowAppInfoPackage(null))
+        assertNull(ExternalLinks.parseShowAppInfoPackage(""))
+        assertNull(ExternalLinks.parseShowAppInfoPackage("nodots"))
+        assertNull(ExternalLinks.parseShowAppInfoPackage("../../databases/appstore-db"))
+        assertNull(ExternalLinks.parseShowAppInfoPackage("com.example.app/extra"))
+    }
+
+    @Test
     fun `unrelated url resolves nothing`() {
         assertNull(ExternalLinks.parseExternalPackage("https://example.com/some/page"))
         assertNull(ExternalLinks.parseExternalPackage(null))
