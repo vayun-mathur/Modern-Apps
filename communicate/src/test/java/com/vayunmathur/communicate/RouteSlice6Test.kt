@@ -99,6 +99,7 @@ class RouteSlice6Test {
             Route.Dialer,
             Route.CallLogs,
             Route.Accounts,
+            Route.Settings,
             Route.GoogleVoiceSignIn,
             Route.WhatsAppRegistration.Number,
             Route.WhatsAppBackupImport,
@@ -109,7 +110,7 @@ class RouteSlice6Test {
             Route.Conversation(threadId = 1L, address = "x"),
             Route.Call,
         )
-        assertEquals(14, routes.size)
+        assertEquals(15, routes.size)
         routes.forEach { assertIs<com.vayunmathur.library.util.NavKey>(it) }
     }
 
@@ -145,7 +146,7 @@ class RouteSlice6Test {
         // The back stack persists routes by kotlinx serialization; each subtype must keep
         // its @Serializable annotation or restoring navigation state breaks at runtime.
         val subtypes = Route::class.sealedSubclasses
-        assertEquals(18, subtypes.size)
+        assertEquals(19, subtypes.size)
         subtypes.forEach { subtype ->
             assertTrue(
                 subtype.annotations.any { it.annotationClass.qualifiedName == "kotlinx.serialization.Serializable" },
@@ -155,7 +156,7 @@ class RouteSlice6Test {
     }
 
     @Test
-    fun allEighteenRouteSubtypesArePresent() {
+    fun allNineteenRouteSubtypesArePresent() {
         val names = Route::class.sealedSubclasses.mapNotNull { it.simpleName }.toSet()
         assertEquals(
             setOf(
@@ -164,6 +165,7 @@ class RouteSlice6Test {
                 "Dialer",
                 "CallLogs",
                 "Accounts",
+                "Settings",
                 "GoogleVoiceSignIn",
                 "WhatsAppRegistration",
                 "WhatsAppBackupImport",

@@ -30,9 +30,13 @@ object CallBlocker {
         context: Context,
         number: String?,
     ): Boolean {
-        val settings = CommunicatePrefs.get(context).callBlocking()
-        if (!settings.anyEnabled) return false
-        val blocked = isCallBlocked(number, isSavedContact(context, number), settings)
+        val prefs = CommunicatePrefs.get(context)
+        val blocked = isCallBlocked(
+            number,
+            isSavedContact(context, number),
+            prefs.callBlocking(),
+            prefs.blockedNumbers(),
+        )
         if (blocked) Log.status(TAG, "blocking incoming call (hidden=${number.isNullOrBlank()})")
         return blocked
     }
@@ -42,9 +46,13 @@ object CallBlocker {
         context: Context,
         number: String?,
     ): Boolean {
-        val settings = CommunicatePrefs.get(context).callBlockingAwait()
-        if (!settings.anyEnabled) return false
-        return isCallBlocked(number, isSavedContact(context, number), settings)
+        val prefs = CommunicatePrefs.get(context)
+        return isCallBlocked(
+            number,
+            isSavedContact(context, number),
+            prefs.callBlockingAwait(),
+            prefs.blockedNumbersAwait(),
+        )
     }
 
     /**

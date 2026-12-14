@@ -21,8 +21,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.communicate.R
 import com.vayunmathur.communicate.data.CommunicateCallLogEntry
+import com.vayunmathur.communicate.data.CommunicatePrefs
 import com.vayunmathur.communicate.data.CommunicateCallType
 import com.vayunmathur.communicate.domain.callDurationParts
+import com.vayunmathur.library.util.AppMessages
+import kotlinx.coroutines.launch
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.IconCall
 import com.vayunmathur.library.ui.IconDelete
@@ -68,6 +71,7 @@ fun CallLogsContent(
 @Composable
 private fun CallLogRow(entry: CommunicateCallLogEntry, onClick: () -> Unit, onDelete: () -> Unit = {}) {
     val context = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     val title = entry.displayName ?: entry.phoneNumber
     val callBackLabel = stringResource(R.string.call_back, title)
     ListItem(
@@ -120,6 +124,23 @@ private fun CallLogRow(entry: CommunicateCallLogEntry, onClick: () -> Unit, onDe
                             text = stringResource(R.string.contact_add_to_existing),
                             leadingIcon = { IconPerson() },
                             onClick = { ContactIntents.addToExisting(context, entry.phoneNumber) },
+                        )
+                    }
+                    // Block this number (#955): individually blocked numbers
+                    // are listed on the settings page, where they can be
+                    // unblocked. Hidden callers have no number to block.
+                    if (entry.phoneNumber.any { it.isDigit() }) {
+                        Item(
+                            text = stringResource(R.string.block_number),
+                            onClick = {
+                                scope.launch {
+                                    val prefs = CommunicatePrefs.get(context)
+                                    val stored = prefs.addBlockedNumber(entry.phoneNumber)
+                                    if (stored != null) {
+                                        AppMessages.show(context.getString(R.string.block_number_added, stored))
+                                    }
+                                }
+                            },
                         )
                     }
                     Item(

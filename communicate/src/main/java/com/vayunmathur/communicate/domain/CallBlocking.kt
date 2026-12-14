@@ -34,11 +34,31 @@ fun isCallBlocked(
     number: String?,
     isSavedContact: Boolean,
     settings: CallBlockingSettings,
+    blockedNumbers: Set<String> = emptySet(),
 ): Boolean {
+    if (isNumberBlocked(number, blockedNumbers)) return true
     if (!settings.anyEnabled) return false
     if (isHiddenNumber(number)) return settings.blockHiddenNumbers
     if (settings.blockUnsavedNumbers && !isSavedContact) {
         return dialableNumberOrNull(number.orEmpty()) != null
     }
     return false
+}
+
+/**
+ * The canonical form of a dialable number for block-list matching: digits
+ * only, reduced to the last ten digits when longer (dropping a country
+ * code), or null when [number] is not a dialable phone number.
+ */
+fun canonicalNumber(number: String?): String? {
+    val dialable = dialableNumberOrNull(number.orEmpty()) ?: return null
+    val digits = dialable.filter { it.isDigit() }
+    return if (digits.length > 10) digits.takeLast(10) else digits
+}
+
+/** Whether [number] matches an individually blocked number in [blockedNumbers]. */
+fun isNumberBlocked(number: String?, blockedNumbers: Set<String>): Boolean {
+    if (blockedNumbers.isEmpty()) return false
+    val canonical = canonicalNumber(number) ?: return false
+    return blockedNumbers.any { canonicalNumber(it) == canonical }
 }

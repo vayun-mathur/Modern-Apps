@@ -288,6 +288,28 @@ class MetadataPreviews {
         }
     }
 
+    @PreviewTest
+    @Preview(name = "14-settings", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview14Settings() {
+        DynamicTheme(darkTheme = true) {
+            SettingsContent(
+                blocking = com.vayunmathur.communicate.domain.CallBlockingSettings(
+                    blockHiddenNumbers = true,
+                    blockUnsavedNumbers = false,
+                ),
+                blockedNumbers = listOf("+14155550102"),
+                newNumber = "",
+                onNewNumberChange = {},
+                onToggleHidden = {},
+                onToggleUnsaved = {},
+                onAddNumber = {},
+                onRemoveNumber = {},
+                onBack = {},
+            )
+        }
+    }
+
     @Composable
     private fun MessagesContent() {
         MessagesListContent(

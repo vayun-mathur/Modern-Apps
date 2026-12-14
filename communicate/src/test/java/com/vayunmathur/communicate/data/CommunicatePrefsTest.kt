@@ -53,4 +53,24 @@ class CommunicatePrefsTest {
             )
             reset(prefs)
         }
+
+    @Test
+    fun `blocked numbers round-trip, dedupe by canonical number, and remove`() = runTest {
+        val prefs = CommunicatePrefs.from(DataStoreUtils.getInstance(context))
+        prefs.removeBlockedNumber("+14155550102")
+        assertEquals(emptySet(), prefs.blockedNumbersAwait())
+
+        assertEquals("+14155550102", prefs.addBlockedNumber("+1 (415) 555-0102"))
+        // Same number in another format is already blocked, not duplicated.
+        prefs.addBlockedNumber("4155550102")
+        assertEquals(setOf("+14155550102"), prefs.blockedNumbersAwait())
+        assertEquals(setOf("+14155550102"), prefs.blockedNumbers())
+
+        assertEquals(null, prefs.addBlockedNumber("not a number"))
+        assertEquals(null, prefs.addBlockedNumber(""))
+
+        prefs.removeBlockedNumber("415-555-0102")
+        assertEquals(emptySet(), prefs.blockedNumbersAwait())
+        assertEquals(emptySet(), prefs.blockedNumbersFlow().first())
+    }
 }

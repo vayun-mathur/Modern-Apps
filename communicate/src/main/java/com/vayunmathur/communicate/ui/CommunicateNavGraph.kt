@@ -21,7 +21,9 @@ import com.vayunmathur.library.util.ListPage
 import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.MorphPage
+import com.vayunmathur.library.util.DetailPage
 import com.vayunmathur.library.util.NavBackStack
+import com.vayunmathur.library.util.OpenSettingsIfRequested
 import com.vayunmathur.library.util.SiblingPage
 
 @Composable
@@ -32,6 +34,9 @@ fun CommunicateNavGraph(
     // Host-level scope so confirm-dialog async actions (delete thread/call log,
     // send poll) survive the dialog popping itself off the back stack.
     val actionScope = rememberCoroutineScope()
+    // The manifest advertises APPLICATION_PREFERENCES, so App Info can ask
+    // for the settings page directly (#955).
+    backStack.OpenSettingsIfRequested(Route.Settings)
     MainNavigation(backStack) {
         // Opening a thread, shared by the Messages list and the NewMessage
         // dialog: a picker share (regular share target, no conversation
@@ -143,7 +148,11 @@ fun EntryProviderScope<Route>.coreEntries(
                     backStack.add(Route.RcsStatus)
                 }
             },
+            onOpenSettings = { backStack.add(Route.Settings) },
         )
+    }
+    entry<Route.Settings>(metadata = DetailPage()) {
+        SettingsScreen(onBack = { backStack.pop() })
     }
 }
 

@@ -31,6 +31,8 @@ sealed interface Route : NavKey {
     @Serializable data object CallLogs : Route
     /** The accounts / line management route. */
     @Serializable data object Accounts : Route
+    /** The app settings route (call blocking and blocked numbers, #955). */
+    @Serializable data object Settings : Route
     /** The Google Voice sign-in route. */
     @Serializable data object GoogleVoiceSignIn : Route
     /**

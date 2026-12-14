@@ -49,6 +49,20 @@ class CallBlockingTest {
     }
 
     @Test
+    fun `individually blocked numbers match across formats and country codes`() {
+        val blocked = setOf("+14155550102")
+        assertTrue(isCallBlocked("+14155550102", isSavedContact = true, CallBlockingSettings(), blocked))
+        assertTrue(isCallBlocked("(415) 555-0102", isSavedContact = true, CallBlockingSettings(), blocked))
+        assertTrue(isCallBlocked("4155550102", isSavedContact = false, CallBlockingSettings(), blocked))
+        assertFalse(isCallBlocked("+14155550103", isSavedContact = true, CallBlockingSettings(), blocked))
+        // An individual block applies even to saved contacts and with both toggles off.
+        assertTrue(isNumberBlocked("+14155550102", blocked))
+        // Hidden and non-dialable callers never match an individual number.
+        assertFalse(isCallBlocked(null, isSavedContact = false, CallBlockingSettings(), blocked))
+        assertFalse(isNumberBlocked("3f2c1d0e-8b7a-4c6d-9e5f-1a2b3c4d5e6f", blocked))
+    }
+
+    @Test
     fun `a blocked caller gets a silent ring plan in every mode`() {
         RingerMode.entries.forEach { mode ->
             val conditions =

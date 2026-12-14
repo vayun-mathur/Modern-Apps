@@ -85,6 +85,14 @@
     <string name="block_hidden_numbers_hint">Reject calls with no caller ID</string>
     <string name="block_unsaved_numbers">Block unsaved numbers</string>
     <string name="block_unsaved_numbers_hint">Reject calls from numbers not in your contacts</string>
+    <string name="settings_title">Settings</string>
+    <string name="blocked_numbers_title">Blocked numbers</string>
+    <string name="no_blocked_numbers">No numbers blocked</string>
+    <string name="block_number">Block this number</string>
+    <string name="block_number_added">Blocked %1$s</string>
+    <string name="unblock">Unblock</string>
+    <string name="unblock_confirm">Stop blocking this number?</string>
+    <string name="invalid_phone_number">Enter a valid phone number</string>
     <string name="account_sim">SIM</string>
     <string name="account_google_voice">Google Voice</string>
     <string name="gv_sign_in">Sign in</string>
