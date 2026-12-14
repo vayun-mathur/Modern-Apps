@@ -64,16 +64,16 @@ fun FeedScreen(
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
     val refreshFailed by viewModel.refreshFailed.collectAsStateWithLifecycle()
     val categoryFilter by viewModel.categoryFilter.collectAsStateWithLifecycle()
-    val cachedByUrl by viewModel.cachedByUrl.collectAsStateWithLifecycle()
+    val bookmarkedUrls by viewModel.bookmarkedUrls.collectAsStateWithLifecycle()
     val localLocation by viewModel.localLocation.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val searchStories by viewModel.searchStories.collectAsStateWithLifecycle()
-    val allStories by viewModel.allStories.collectAsStateWithLifecycle()
+    val corpusNotEmpty by viewModel.corpusNotEmpty.collectAsStateWithLifecycle()
     FeedContent(
-        corpusNotEmpty = allStories.isNotEmpty(),
+        corpusNotEmpty = corpusNotEmpty,
         stories = stories,
         searchStories = searchStories,
-        cachedByUrl = cachedByUrl,
+        bookmarkedUrls = bookmarkedUrls,
         isRefreshing = isRefreshing,
         refreshFailed = refreshFailed,
         categoryFilter = categoryFilter,
@@ -82,7 +82,7 @@ fun FeedScreen(
         onSearchQueryChange = viewModel::setSearchQuery,
         onRefresh = viewModel::refresh,
         onCategoryFilterChange = viewModel::setCategoryFilter,
-        onToggleBookmark = viewModel::toggleBookmark,
+        onToggleBookmarkUrl = { url -> viewModel.toggleBookmarkByUrl(url) },
         onOpenSaved = onOpenSaved,
         onOpenStory = onOpenStory,
         onOpenSettings = onOpenSettings,
@@ -101,7 +101,8 @@ internal fun FeedContent(
     // means the device-language filter hid everything, not no data.
     corpusNotEmpty: Boolean = false,
     searchStories: List<Story>,
-    cachedByUrl: Map<String, CachedArticle>,
+    cachedByUrl: Map<String, CachedArticle> = emptyMap(),
+    bookmarkedUrls: Set<String>? = null,
     isRefreshing: Boolean,
     refreshFailed: Boolean,
     categoryFilter: NewsCategory?,
@@ -110,7 +111,8 @@ internal fun FeedContent(
     onSearchQueryChange: (String) -> Unit,
     onRefresh: () -> Unit,
     onCategoryFilterChange: (NewsCategory?) -> Unit,
-    onToggleBookmark: (CachedArticle) -> Unit,
+    onToggleBookmark: (CachedArticle) -> Unit = {},
+    onToggleBookmarkUrl: ((String) -> Unit)? = null,
     onOpenSaved: () -> Unit,
     onOpenStory: (String) -> Unit,
     onOpenSettings: () -> Unit,
@@ -243,31 +245,57 @@ internal fun FeedContent(
                     contentPadding = PaddingValues(horizontal = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    gridItems(shownStories, key = { it.id }) { story ->
-                        val representativeCached = cachedByUrl[story.representative.url]
+                    gridItems(shownStories, key = { it.id }, contentType = { "story" }) { story ->
+                        val repUrl = story.representative.url
+                        val representativeCached = if (bookmarkedUrls == null) cachedByUrl[repUrl] else null
+                        val isBookmarked =
+                            if (bookmarkedUrls !=
+                                null
+                            ) {
+                                repUrl in bookmarkedUrls
+                            } else {
+                                representativeCached?.bookmarked == true
+                            }
                         StoryRow(
                             story = story,
-                            bookmarked = representativeCached?.bookmarked == true,
+                            bookmarked = isBookmarked,
                             onClick = { onOpenStory(story.id) },
                             onToggleBookmark = {
-                                if (representativeCached != null) onToggleBookmark(representativeCached)
+                                if (onToggleBookmarkUrl != null) {
+                                    onToggleBookmarkUrl(repUrl)
+                                } else if (representativeCached != null) {
+                                    onToggleBookmark(representativeCached)
+                                }
                             },
-                            bookmarkEnabled = representativeCached != null,
+                            bookmarkEnabled = onToggleBookmarkUrl != null || representativeCached != null,
                         )
                     }
                 }
             } else {
                 LazyColumn(modifier = Modifier.weight(1f).fillMaxSize()) {
-                    items(shownStories, key = { it.id }) { story ->
-                        val representativeCached = cachedByUrl[story.representative.url]
+                    items(shownStories, key = { it.id }, contentType = { "story" }) { story ->
+                        val repUrl = story.representative.url
+                        val representativeCached = if (bookmarkedUrls == null) cachedByUrl[repUrl] else null
+                        val isBookmarked =
+                            if (bookmarkedUrls !=
+                                null
+                            ) {
+                                repUrl in bookmarkedUrls
+                            } else {
+                                representativeCached?.bookmarked == true
+                            }
                         StoryRow(
                             story = story,
-                            bookmarked = representativeCached?.bookmarked == true,
+                            bookmarked = isBookmarked,
                             onClick = { onOpenStory(story.id) },
                             onToggleBookmark = {
-                                if (representativeCached != null) onToggleBookmark(representativeCached)
+                                if (onToggleBookmarkUrl != null) {
+                                    onToggleBookmarkUrl(repUrl)
+                                } else if (representativeCached != null) {
+                                    onToggleBookmark(representativeCached)
+                                }
                             },
-                            bookmarkEnabled = representativeCached != null,
+                            bookmarkEnabled = onToggleBookmarkUrl != null || representativeCached != null,
                         )
                     }
                 }

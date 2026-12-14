@@ -47,44 +47,94 @@ object LocalNews {
      * "Los Angeles, California, United States", and a city pick match
      * the statewide "California, United States" outlet.
      */
+
     fun matches(
         sourceRegion: String?,
         location: String?,
     ): Boolean {
-        val chosenCountry = hierarchicalCountry(location)
-        val regionCountry = hierarchicalCountry(sourceRegion)
+        if (sourceRegion.isNullOrBlank() || location.isNullOrBlank()) return false
+        return matchesParsed(parse(sourceRegion), parse(location))
+    }
+
+    /** Pre-parsed location components for fast repeated matching against many sources. */
+    internal class ParsedLocation(
+        val country: Set<String>?,
+        val specific: List<Set<String>>,
+    ) {
+        val isEmpty: Boolean get() = specific.isEmpty()
+    }
+
+    /** Parses [value] once into normalised country + specific token-set components. */
+    internal fun parse(value: String?): ParsedLocation {
+        if (value.isNullOrBlank()) return EMPTY_PARSED
+        val rawParts = value.split(',')
+        val normalised = ArrayList<String>(rawParts.size)
+        for (part in rawParts) {
+            val clean = normalise(part)
+            if (clean.isNotEmpty()) normalised.add(clean)
+        }
+        if (normalised.isEmpty()) return EMPTY_PARSED
+        val country =
+            if (normalised.size > 1) splitTokens(normalised.last()) else null
+        val specificCount = if (normalised.size > 1) normalised.size - 1 else normalised.size
+        val specific = ArrayList<Set<String>>(specificCount)
+        for (i in 0 until specificCount) {
+            specific.add(splitTokens(normalised[i]))
+        }
+        return ParsedLocation(country = country, specific = specific)
+    }
+
+    /** Fast match over pre-parsed [source] and [chosen] locations. */
+    internal fun matchesParsed(
+        source: ParsedLocation,
+        chosen: ParsedLocation,
+    ): Boolean {
+        if (chosen.isEmpty || source.isEmpty) return false
+        val chosenCountry = chosen.country
+        val regionCountry = source.country
         if (chosenCountry != null && regionCountry != null && chosenCountry != regionCountry) {
             return false
         }
-        val chosen = specificComponents(location)
-        val region = specificComponents(sourceRegion)
-        if (chosen.isEmpty() || region.isEmpty()) return false
-        return chosen.any { c -> region.any { r -> c == r } }
+        for (c in chosen.specific) {
+            for (r in source.specific) {
+                if (c == r) return true
+            }
+        }
+        return false
     }
 
-    /** Normalised country component, only when [value] is a comma hierarchy. */
-    private fun hierarchicalCountry(value: String?): Set<String>? {
-        if (value.isNullOrBlank()) return null
-        val parts = value.split(",").map { normalise(it) }.filter { it.isNotEmpty() }
-        return if (parts.size > 1) parts.last().split(" ").toSet() else null
+    private val EMPTY_PARSED = ParsedLocation(country = null, specific = emptyList())
+
+    private fun splitTokens(normalised: String): Set<String> {
+        if (' ' !in normalised) return setOf(normalised)
+        val tokens = HashSet<String>()
+        var start = 0
+        val len = normalised.length
+        while (start < len) {
+            val end = normalised.indexOf(' ', start).let { if (it < 0) len else it }
+            if (end > start) tokens.add(normalised.substring(start, end))
+            start = end + 1
+        }
+        return tokens
     }
 
-    /** Normalised token-set components, country component dropped when hierarchical. */
-    private fun specificComponents(value: String?): List<Set<String>> {
-        if (value.isNullOrBlank()) return emptyList()
-        val parts =
-            value
-                .split(",")
-                .map { part -> normalise(part) }
-                .filter { it.isNotEmpty() }
-        val specific = if (parts.size > 1) parts.dropLast(1) else parts
-        return specific.map { it.split(" ").toSet() }
+    /**
+     * Lowercases [text] and collapses any run of non-letter/non-digit characters
+     * to a single space without allocating or compiling Regex objects per call.
+     */
+    private fun normalise(text: String): String {
+        val sb = StringBuilder(text.length)
+        var pendingSpace = false
+        for (i in 0 until text.length) {
+            val ch = text[i]
+            if (ch.isLetterOrDigit()) {
+                if (pendingSpace && sb.isNotEmpty()) sb.append(' ')
+                pendingSpace = false
+                sb.append(ch.lowercaseChar())
+            } else if (sb.isNotEmpty()) {
+                pendingSpace = true
+            }
+        }
+        return sb.toString()
     }
-
-    private fun normalise(text: String): String =
-        text
-            .lowercase()
-            .replace(Regex("[^\\p{L}\\p{N}]+"), " ")
-            .trim()
-            .replace(Regex("\\s+"), " ")
 }

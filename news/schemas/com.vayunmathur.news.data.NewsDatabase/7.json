@@ -1,0 +1,228 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 7,
+    "identityHash": "556cafa5697f05a11f7f33c022a49384",
+    "entities": [
+      {
+        "tableName": "CachedArticle",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`url` TEXT NOT NULL, `sourceId` TEXT NOT NULL, `title` TEXT NOT NULL, `publishedAtMillis` INTEGER NOT NULL, `imageUrl` TEXT, `keywords` TEXT NOT NULL, `fetchedAtMillis` INTEGER NOT NULL, `bookmarked` INTEGER NOT NULL, `storyId` TEXT, `storyOneLiner` TEXT, `storyTitle` TEXT, `topics` TEXT NOT NULL, `storyIndependent` INTEGER, `language` TEXT, PRIMARY KEY(`url`))",
+        "fields": [
+          {
+            "fieldPath": "url",
+            "columnName": "url",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceId",
+            "columnName": "sourceId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "title",
+            "columnName": "title",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "publishedAtMillis",
+            "columnName": "publishedAtMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "imageUrl",
+            "columnName": "imageUrl",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "keywords",
+            "columnName": "keywords",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fetchedAtMillis",
+            "columnName": "fetchedAtMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "bookmarked",
+            "columnName": "bookmarked",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "storyId",
+            "columnName": "storyId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "storyOneLiner",
+            "columnName": "storyOneLiner",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "storyTitle",
+            "columnName": "storyTitle",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "topics",
+            "columnName": "topics",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "storyIndependent",
+            "columnName": "storyIndependent",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "language",
+            "columnName": "language",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "url"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_CachedArticle_publishedAtMillis",
+            "unique": false,
+            "columnNames": [
+              "publishedAtMillis"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_CachedArticle_publishedAtMillis` ON `${TABLE_NAME}` (`publishedAtMillis`)"
+          },
+          {
+            "name": "index_CachedArticle_bookmarked_publishedAtMillis",
+            "unique": false,
+            "columnNames": [
+              "bookmarked",
+              "publishedAtMillis"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_CachedArticle_bookmarked_publishedAtMillis` ON `${TABLE_NAME}` (`bookmarked`, `publishedAtMillis`)"
+          },
+          {
+            "name": "index_CachedArticle_sourceId_publishedAtMillis",
+            "unique": false,
+            "columnNames": [
+              "sourceId",
+              "publishedAtMillis"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_CachedArticle_sourceId_publishedAtMillis` ON `${TABLE_NAME}` (`sourceId`, `publishedAtMillis`)"
+          }
+        ]
+      },
+      {
+        "tableName": "CachedBody",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`url` TEXT NOT NULL, `title` TEXT NOT NULL, `byline` TEXT, `publishedAtMillis` INTEGER, `heroImageUrl` TEXT, `blocksJson` TEXT NOT NULL, `fetchedAtMillis` INTEGER NOT NULL, PRIMARY KEY(`url`))",
+        "fields": [
+          {
+            "fieldPath": "url",
+            "columnName": "url",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "title",
+            "columnName": "title",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "byline",
+            "columnName": "byline",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "publishedAtMillis",
+            "columnName": "publishedAtMillis",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "heroImageUrl",
+            "columnName": "heroImageUrl",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "blocksJson",
+            "columnName": "blocksJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fetchedAtMillis",
+            "columnName": "fetchedAtMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "url"
+          ]
+        }
+      },
+      {
+        "tableName": "CachedArticleFts",
+        "createSql": "CREATE VIRTUAL TABLE IF NOT EXISTS `${TABLE_NAME}` USING FTS4(`title` TEXT NOT NULL, `keywords` TEXT NOT NULL, tokenize=unicode61 `remove_diacritics=1`, content=`CachedArticle`)",
+        "fields": [
+          {
+            "fieldPath": "title",
+            "columnName": "title",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "keywords",
+            "columnName": "keywords",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "rowid"
+          ]
+        },
+        "ftsVersion": "FTS4",
+        "ftsOptions": {
+          "tokenizer": "unicode61",
+          "tokenizerArgs": [
+            "remove_diacritics=1"
+          ],
+          "contentTable": "CachedArticle",
+          "languageIdColumnName": "",
+          "matchInfo": "FTS4",
+          "notIndexedColumns": [],
+          "prefixSizes": [],
+          "preferredOrder": "ASC"
+        },
+        "contentSyncTriggers": [
+          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_CachedArticleFts_BEFORE_UPDATE BEFORE UPDATE ON `CachedArticle` BEGIN DELETE FROM `CachedArticleFts` WHERE `docid`=OLD.`rowid`; END",
+          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_CachedArticleFts_BEFORE_DELETE BEFORE DELETE ON `CachedArticle` BEGIN DELETE FROM `CachedArticleFts` WHERE `docid`=OLD.`rowid`; END",
+          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_CachedArticleFts_AFTER_UPDATE AFTER UPDATE ON `CachedArticle` BEGIN INSERT INTO `CachedArticleFts`(`docid`, `title`, `keywords`) VALUES (NEW.`rowid`, NEW.`title`, NEW.`keywords`); END",
+          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_CachedArticleFts_AFTER_INSERT AFTER INSERT ON `CachedArticle` BEGIN INSERT INTO `CachedArticleFts`(`docid`, `title`, `keywords`) VALUES (NEW.`rowid`, NEW.`title`, NEW.`keywords`); END"
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '556cafa5697f05a11f7f33c022a49384')"
+    ]
+  }
+}

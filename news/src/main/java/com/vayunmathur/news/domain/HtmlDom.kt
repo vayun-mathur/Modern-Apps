@@ -14,18 +14,39 @@ data class HtmlElement(
     val attrs: Map<String, String> = emptyMap(),
     val children: List<HtmlNode> = emptyList(),
 ) : HtmlNode {
-    /** All descendant text, entity-decoded and whitespace-collapsed. */
+    /** All descendant text, entity-decoded and whitespace-collapsed without compiling Regex per call. */
     fun textContent(): String {
         val sb = StringBuilder()
+        var pendingSpace = false
+
+        fun appendCollapsed(text: String) {
+            for (i in 0 until text.length) {
+                val c = text[i]
+                if (c.isWhitespace()) {
+                    if (sb.isNotEmpty()) pendingSpace = true
+                } else {
+                    if (pendingSpace) {
+                        sb.append(' ')
+                        pendingSpace = false
+                    }
+                    sb.append(c)
+                }
+            }
+        }
 
         fun walk(node: HtmlNode) {
             when (node) {
-                is HtmlText -> sb.append(node.text).append(' ')
-                is HtmlElement -> node.children.forEach(::walk)
+                is HtmlText -> {
+                    appendCollapsed(node.text)
+                    if (sb.isNotEmpty()) pendingSpace = true
+                }
+                is HtmlElement -> {
+                    for (child in node.children) walk(child)
+                }
             }
         }
         walk(this)
-        return sb.toString().replace(Regex("""\s+"""), " ").trim()
+        return sb.toString()
     }
 
     fun findAll(tag: String): List<HtmlElement> {
@@ -34,14 +55,28 @@ data class HtmlElement(
         fun walk(node: HtmlNode) {
             if (node is HtmlElement) {
                 if (node.tag == tag) out += node
-                node.children.forEach(::walk)
+                for (child in node.children) walk(child)
             }
         }
-        children.forEach(::walk)
+        for (child in children) walk(child)
         return out
     }
 
-    fun first(tag: String): HtmlElement? = findAll(tag).firstOrNull()
+    fun first(tag: String): HtmlElement? {
+        fun walk(node: HtmlNode): HtmlElement? {
+            if (node is HtmlElement) {
+                if (node.tag == tag) return node
+                for (child in node.children) {
+                    walk(child)?.let { return it }
+                }
+            }
+            return null
+        }
+        for (child in children) {
+            walk(child)?.let { return it }
+        }
+        return null
+    }
 
     fun attr(name: String): String? = attrs[name.lowercase()]
 }
@@ -192,10 +227,12 @@ object HtmlDom {
         return -1
     }
 
+    private val ATTR_REGEX = Regex("""([a-zA-Z_:][-\w:.]*)\s*(?:=\s*("[^"]*"|'[^']*'|[^\s"'/>]+))?""")
+
     private fun parseAttrs(text: String): Map<String, String> {
+        if (text.isBlank()) return emptyMap()
         val out = LinkedHashMap<String, String>()
-        val regex = Regex("""([a-zA-Z_:][-\w:.]*)\s*(?:=\s*("[^"]*"|'[^']*'|[^\s"'/>]+))?""")
-        for (m in regex.findAll(text)) {
+        for (m in ATTR_REGEX.findAll(text)) {
             val value = m.groupValues[2].trim('"', '\'')
             out[m.groupValues[1].lowercase()] = decode(value)
         }

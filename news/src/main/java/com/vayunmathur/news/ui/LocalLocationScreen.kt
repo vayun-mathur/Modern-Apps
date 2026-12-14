@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -27,18 +28,19 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.ScaffoldSearch
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.news.R
-import com.vayunmathur.news.domain.LocalNews
 import com.vayunmathur.news.domain.SourceCatalog
 import com.vayunmathur.news.platform.NewsViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.vayunmathur.library.ui.R as UiR
 
 /**
  * Local news location picker: a manual preference, never device
  * location. The searchable list is the country -> region/city hierarchy
- * derived from the catalog's LOCAL sources ([SourceCatalog.localRegions],
- * grouped by [LocalNews.countryOf]); typing a place name that is not in
- * the list offers it verbatim as a free-text location. Picking (or
- * clearing) persists via NewsPrefs and returns to the previous screen.
+ * derived from the catalog's LOCAL sources ([SourceCatalog.groupedLocalRegions]);
+ * typing a place name that is not in the list offers it verbatim as a free-text
+ * location. Picking (or clearing) persists via NewsPrefs and returns to the
+ * previous screen.
  */
 @Composable
 fun LocalLocationScreen(
@@ -46,8 +48,13 @@ fun LocalLocationScreen(
     onBack: () -> Unit,
 ) {
     val current by viewModel.localLocation.collectAsStateWithLifecycle()
+    val groupedRegions by produceState<List<Pair<String, List<String>>>?>(initialValue = null) {
+        value = withContext(Dispatchers.Default) { SourceCatalog.groupedLocalRegions }
+    }
     LocalLocationContent(
         current = current,
+        groupedRegions = groupedRegions ?: emptyList(),
+        isLoadingRegions = groupedRegions == null,
         onSelect = { location ->
             viewModel.setLocalLocation(location)
             onBack()
@@ -69,27 +76,32 @@ internal fun LocalLocationContent(
     current: String?,
     onSelect: (String?) -> Unit,
     onBack: () -> Unit,
+    groupedRegions: List<Pair<String, List<String>>> = SourceCatalog.groupedLocalRegions,
+    isLoadingRegions: Boolean = false,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     val trimmed = query.trim()
-    val filtered =
-        remember(trimmed) {
+    val grouped =
+        remember(groupedRegions, trimmed) {
             if (trimmed.isEmpty()) {
-                SourceCatalog.localRegions
+                groupedRegions
             } else {
-                SourceCatalog.localRegions.filter {
-                    it.contains(trimmed, ignoreCase = true)
+                groupedRegions.mapNotNull { (country, regions) ->
+                    val matches = regions.filter { it.contains(trimmed, ignoreCase = true) }
+                    if (matches.isEmpty()) null else country to matches
                 }
             }
         }
-    val grouped =
-        remember(filtered) {
-            filtered.groupBy { LocalNews.countryOf(it) ?: "" }.toSortedMap()
+    val exactOffered =
+        remember(grouped, trimmed) {
+            trimmed.isNotEmpty() &&
+                grouped.any { (_, regions) -> regions.any { it.equals(trimmed, ignoreCase = true) } }
         }
-    val exactOffered = trimmed.isNotEmpty() && filtered.any { it.equals(trimmed, ignoreCase = true) }
     AppScaffold(
         title = stringResource(R.string.local_location_title),
         onNavigateBack = onBack,
+        isRefreshing = isLoadingRegions,
+        refreshEnabled = false,
         search =
             ScaffoldSearch(
                 query = query,
@@ -97,7 +109,7 @@ internal fun LocalLocationContent(
                 placeholder = stringResource(UiR.string.search),
             ),
     ) { padding ->
-        if (current == null && filtered.isEmpty() && trimmed.isEmpty()) {
+        if (!isLoadingRegions && current == null && grouped.isEmpty() && trimmed.isEmpty()) {
             EmptyState(
                 title = stringResource(R.string.local_location_empty),
                 modifier = Modifier.padding(padding),

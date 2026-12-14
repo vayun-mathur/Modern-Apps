@@ -110,6 +110,26 @@ object SourceCatalog {
     /** Region for [sourceId]; null for non-local or unknown sources. */
     fun regionOf(sourceId: String): String? = byId(sourceId)?.region
 
+    /** Pre-parsed local region entry mapping one distinct region to its catalog source ids. */
+    private class LocalRegionEntry(
+        val parsed: LocalNews.ParsedLocation,
+        val sourceIds: List<String>,
+    )
+
+    private val localRegionEntries: List<LocalRegionEntry> by lazy {
+        val byRegion = LinkedHashMap<String, MutableList<String>>()
+        for (source in sources) {
+            val region = source.region ?: continue
+            byRegion.getOrPut(region) { ArrayList() }.add(source.id)
+        }
+        byRegion.map { (region, ids) ->
+            LocalRegionEntry(parsed = LocalNews.parse(region), sourceIds = ids)
+        }
+    }
+
+    /** Single-entry cache for the active Local location's matching source-id set. */
+    @Volatile private var cachedLocalMatch: Pair<String, Set<String>>? = null
+
     /**
      * Distinct regions of LOCAL-tagged sources that carry one, sorted
      * for the Local news location picker (country-grouped in the UI via
@@ -123,11 +143,47 @@ object SourceCatalog {
             .sorted()
     }
 
+    /** Pre-grouped `(country, regions)` entries for [localRegions], sorted by country name. */
+    val groupedLocalRegions: List<Pair<String, List<String>>> by lazy {
+        localRegions
+            .groupBy { LocalNews.countryOf(it) ?: "" }
+            .toSortedMap()
+            .entries
+            .map { (country, regions) -> country to regions }
+    }
+
+    /** Pre-lowercased `(sourceId, lowerName, lowerId)` triples for fast source-name search. */
+    internal val searchableSources: List<Triple<String, String, String>> by lazy {
+        sources.map { Triple(it.id, it.name.lowercase(), it.id.lowercase()) }
+    }
+
+    /**
+     * All catalog source ids whose [NewsSource.region] matches [location].
+     * Computed once per distinct location over the distinct region entries
+     * (~hundreds of rows, <1 ms) and cached for O(1) per-article filtering.
+     */
+    fun localSourceIdsFor(location: String?): Set<String> {
+        if (location.isNullOrBlank()) return emptySet()
+        cachedLocalMatch?.let { (cachedLocation, ids) ->
+            if (cachedLocation == location) return ids
+        }
+        val chosen = LocalNews.parse(location)
+        if (chosen.isEmpty) return emptySet()
+        val matched = HashSet<String>()
+        for (entry in localRegionEntries) {
+            if (LocalNews.matchesParsed(entry.parsed, chosen)) {
+                matched.addAll(entry.sourceIds)
+            }
+        }
+        cachedLocalMatch = location to matched
+        return matched
+    }
+
     /** Whether [sourceId]'s region matches the user's [LocalNews] location. */
     fun matchesLocalLocation(
         sourceId: String,
         location: String?,
-    ): Boolean = LocalNews.matches(regionOf(sourceId), location)
+    ): Boolean = !location.isNullOrBlank() && sourceId in localSourceIdsFor(location)
 
     /**
      * The feed/search filter actually shown to the user. "All" (null)

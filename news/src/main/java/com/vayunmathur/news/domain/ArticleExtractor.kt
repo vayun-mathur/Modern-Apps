@@ -101,8 +101,9 @@ object ArticleExtractor {
         url: String,
     ): ExtractedArticle {
         val doc = HtmlDom.parse(html)
+        val metas = collectMetaMap(doc)
         val title =
-            metaContent(doc, "og:title")
+            metas["og:title"]
                 ?: doc.first("h1")?.textContent()?.takeIf { it.isNotBlank() }
                 ?: doc
                     .first("title")
@@ -111,13 +112,13 @@ object ArticleExtractor {
                     ?.substringBefore(" - ")
                 ?: ""
         val byline =
-            metaContent(doc, "author")
-                ?: metaContent(doc, "article:author")
-                ?: doc.findAll("a").firstOrNull { it.attr("rel") == "author" }?.textContent()
+            metas["author"]
+                ?: metas["article:author"]
+                ?: findFirstAuthorLink(doc)
         val published =
-            metaContent(doc, "article:published_time")
-                ?: doc.findAll("time").firstOrNull()?.attr("datetime")
-        val hero = metaContent(doc, "og:image")?.let { resolveUrl(url, it) }
+            metas["article:published_time"]
+                ?: doc.first("time")?.attr("datetime")
+        val hero = metas["og:image"]?.let { resolveUrl(url, it) }
         val main = pickMain(doc)
         val blocks = mutableListOf<ArticleBlock>()
         val seen = HashSet<String>()
@@ -150,41 +151,129 @@ object ArticleExtractor {
         )
     }
 
-    private fun metaContent(
-        doc: HtmlElement,
-        property: String,
-    ): String? =
-        doc
-            .findAll("meta")
-            .firstOrNull {
-                it.attr("property") == property || it.attr("name") == property
-            }?.attr("content")
-            ?.takeIf { it.isNotBlank() }
+    /** Single DOM walk collecting every non-blank `<meta>` property/name -> content. */
+    private fun collectMetaMap(doc: HtmlElement): Map<String, String> {
+        val out = HashMap<String, String>(16)
 
-    /** The element with the highest paragraph-density score wins, like Readability. */
+        fun walk(node: HtmlNode) {
+            if (node !is HtmlElement) return
+            if (node.tag == "meta") {
+                val content = node.attr("content")?.takeIf { it.isNotBlank() }
+                if (content != null) {
+                    node.attr("property")?.let { out.putIfAbsent(it, content) }
+                    node.attr("name")?.let { out.putIfAbsent(it, content) }
+                }
+                return
+            }
+            for (child in node.children) walk(child)
+        }
+        for (child in doc.children) walk(child)
+        return out
+    }
+
+    private fun findFirstAuthorLink(doc: HtmlElement): String? {
+        fun walk(node: HtmlNode): String? {
+            if (node !is HtmlElement) return null
+            if (node.tag == "a" && node.attr("rel") == "author") return node.textContent()
+            for (child in node.children) {
+                walk(child)?.let { return it }
+            }
+            return null
+        }
+        for (child in doc.children) {
+            walk(child)?.let { return it }
+        }
+        return null
+    }
+
+    /** Bottom-up aggregate stats for a single O(N) pass over the DOM. */
+    private class SubtreeStats(
+        val textLen: Int,
+        val linkTextLen: Int,
+        val pScore: Double,
+    )
+
+    private fun collapsedLength(text: String): Int {
+        var len = 0
+        var pendingSpace = false
+        for (i in 0 until text.length) {
+            val c = text[i]
+            if (c.isWhitespace()) {
+                if (len > 0) pendingSpace = true
+            } else {
+                if (pendingSpace) {
+                    len++
+                    pendingSpace = false
+                }
+                len++
+            }
+        }
+        return len
+    }
+
+    /**
+     * The element with the highest paragraph-density score wins, like Readability.
+     * Computed in a single O(N) post-order traversal instead of nested `findAll`
+     * + `textContent()` walks per candidate container.
+     */
     private fun pickMain(doc: HtmlElement): HtmlElement? {
-        val candidates = mutableListOf<HtmlElement>()
-        candidates += doc.findAll("article")
-        candidates += doc.findAll("main")
-        candidates += doc.findAll("div")
-        candidates += doc.findAll("section")
+        val buckets = Array(4) { ArrayList<Pair<HtmlElement, Double>>() }
+
+        fun visit(node: HtmlNode): SubtreeStats {
+            if (node is HtmlText) {
+                return SubtreeStats(textLen = collapsedLength(node.text), linkTextLen = 0, pScore = 0.0)
+            }
+            val el = node as HtmlElement
+            var childTextLen = 0
+            var childLinkLen = 0
+            var childPScore = 0.0
+            for (child in el.children) {
+                val stats = visit(child)
+                if (stats.textLen > 0) {
+                    if (childTextLen > 0) childTextLen++
+                    childTextLen += stats.textLen
+                }
+                childLinkLen += stats.linkTextLen
+                childPScore += stats.pScore
+            }
+
+            val bucketIndex =
+                when (el.tag) {
+                    "article" -> 0
+                    "main" -> 1
+                    "div" -> 2
+                    "section" -> 3
+                    else -> -1
+                }
+            if (bucketIndex >= 0 && !isChrome(el)) {
+                val totalText = childTextLen.coerceAtLeast(1)
+                var score = childPScore * (1.0 - childLinkLen.toDouble() / totalText).coerceIn(0.0, 1.0)
+                if (bucketIndex <= 1) score *= 1.5
+                buckets[bucketIndex].add(el to score)
+            }
+
+            var selfPScore = childPScore
+            if (el.tag == "p" && childTextLen >= 40) {
+                val pText = el.textContent()
+                val len = pText.length
+                if (len >= 40) {
+                    selfPScore += len + if (',' in pText) 20.0 else 0.0
+                }
+            }
+            val selfLinkLen = if (el.tag == "a") childTextLen else childLinkLen
+            return SubtreeStats(textLen = childTextLen, linkTextLen = selfLinkLen, pScore = selfPScore)
+        }
+
+        for (child in doc.children) visit(child)
+
         var best: HtmlElement? = null
         var bestScore = -1.0
-        for (candidate in candidates) {
-            if (isChrome(candidate)) continue
-            var score = 0.0
-            for (p in candidate.findAll("p")) {
-                val len = p.textContent().length
-                if (len >= 40) score += len + if (p.textContent().contains(',')) 20.0 else 0.0
-            }
-            // Link density is the classic chrome signal: penalise link-heavy containers.
-            val totalText = candidate.textContent().length.coerceAtLeast(1)
-            val linkText = candidate.findAll("a").sumOf { it.textContent().length }
-            score *= (1.0 - linkText.toDouble() / totalText).coerceIn(0.0, 1.0)
-            if (candidate.tag == "article" || candidate.tag == "main") score *= 1.5
-            if (score > bestScore) {
-                bestScore = score
-                best = candidate
+        for (bucket in buckets) {
+            for ((el, score) in bucket) {
+                if (score > bestScore) {
+                    bestScore = score
+                    best = el
+                }
             }
         }
         return best ?: doc.first("body") ?: doc

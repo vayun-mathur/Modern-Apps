@@ -56,14 +56,14 @@ fun StoryScreen(
     onOpenArticle: (String) -> Unit,
     onBack: () -> Unit,
 ) {
-    val allStories by viewModel.allStories.collectAsStateWithLifecycle()
-    val cachedByUrl by viewModel.cachedByUrl.collectAsStateWithLifecycle()
-    val story = remember(allStories, storyId) { allStories.firstOrNull { it.id == storyId } }
+    val storiesById by viewModel.storiesById.collectAsStateWithLifecycle()
+    val bookmarkedUrls by viewModel.bookmarkedUrls.collectAsStateWithLifecycle()
+    val story = remember(storiesById, storyId) { storiesById[storyId] }
     StoryContent(
         story = story,
-        cachedByUrl = cachedByUrl,
+        bookmarkedUrls = bookmarkedUrls,
         onOpenArticle = onOpenArticle,
-        onToggleBookmark = viewModel::toggleBookmark,
+        onToggleBookmarkUrl = { url -> viewModel.toggleBookmarkByUrl(url) },
         onBack = onBack,
     )
 }
@@ -76,9 +76,11 @@ fun StoryScreen(
 @Composable
 internal fun StoryContent(
     story: Story?,
-    cachedByUrl: Map<String, CachedArticle>,
+    cachedByUrl: Map<String, CachedArticle> = emptyMap(),
+    bookmarkedUrls: Set<String>? = null,
     onOpenArticle: (String) -> Unit,
-    onToggleBookmark: (CachedArticle) -> Unit,
+    onToggleBookmark: (CachedArticle) -> Unit = {},
+    onToggleBookmarkUrl: ((String) -> Unit)? = null,
     onBack: () -> Unit,
 ) {
     AppScaffold(title = "", onNavigateBack = onBack) { padding ->
@@ -151,8 +153,11 @@ internal fun StoryContent(
                         }
                     }
                 }
-                items(story.articles, key = { it.url }) { article ->
-                    val cached = cachedByUrl[article.url]
+                items(story.articles, key = { it.url }, contentType = { "story-article" }) { article ->
+                    val cached = if (bookmarkedUrls == null) cachedByUrl[article.url] else null
+                    val showBookmark = onToggleBookmarkUrl != null || cached != null
+                    val isBookmarked =
+                        if (bookmarkedUrls != null) article.url in bookmarkedUrls else cached?.bookmarked == true
                     Row(
                         modifier =
                             Modifier
@@ -181,17 +186,23 @@ internal fun StoryContent(
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
-                        if (cached != null) {
+                        if (showBookmark) {
                             val bookmarkDescription =
                                 stringResource(
-                                    if (cached.bookmarked) R.string.bookmark_remove else R.string.bookmark_save,
+                                    if (isBookmarked) R.string.bookmark_remove else R.string.bookmark_save,
                                 )
                             IconButton(
-                                onClick = { onToggleBookmark(cached) },
+                                onClick = {
+                                    if (onToggleBookmarkUrl != null) {
+                                        onToggleBookmarkUrl(article.url)
+                                    } else if (cached != null) {
+                                        onToggleBookmark(cached)
+                                    }
+                                },
                                 modifier = Modifier.semantics { contentDescription = bookmarkDescription },
                             ) {
                                 Box(modifier = Modifier.clearAndSetSemantics {}) {
-                                    if (cached.bookmarked) IconBookmark() else IconBookmarkBorder()
+                                    if (isBookmarked) IconBookmark() else IconBookmarkBorder()
                                 }
                             }
                         }

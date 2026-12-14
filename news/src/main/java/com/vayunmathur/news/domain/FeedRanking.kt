@@ -64,30 +64,44 @@ object FeedRanking {
 
     /** Order already-grouped [stories] (grouping done once, ordering/filtering many times). */
     fun rankGroupedStories(stories: List<Story>): List<Story> {
-        val referenceMillis = stories.maxOfOrNull { it.latestMillis } ?: 0L
-        return stories
-                .map { story ->
-                    val effectiveCount =
-                        story.rankSourceCount +
-                            if (story.articles.any { SourceCatalog.isCurated(it.sourceId) }) CURATED_BONUS else 0
-                    val ageHours = (referenceMillis - story.latestMillis).coerceAtLeast(0L) / 3_600_000.0
-                    val repTopics = story.representative.topics
-                    val entertainmentOnly =
-                        "entertainment" in repTopics && "science" !in repTopics && "technology" !in repTopics
-                    Ranked(
-                        story = story,
-                        score =
-                            (effectiveCount * Math.pow(0.5, ageHours / FRESHNESS_HALF_LIFE_HOURS) +
-                                if (story.heroImageUrl != null) IMAGE_BONUS else 0.0) *
-                                if (entertainmentOnly) ENTERTAINMENT_FACTOR else 1.0,
-                        latestMillis = story.latestMillis,
-                        firstSeenMillis = story.firstSeenMillis,
-                    )
-                }.sortedWith(
-                    compareByDescending<Ranked> { it.score }
-                        .thenByDescending { it.latestMillis }
-                        .thenByDescending { it.firstSeenMillis }
-                        .thenBy { it.story.id },
-                ).map { it.story }
+        val size = stories.size
+        if (size <= 1) return stories
+        var referenceMillis = Long.MIN_VALUE
+        for (i in 0 until size) {
+            val latest = stories[i].latestMillis
+            if (latest > referenceMillis) referenceMillis = latest
+        }
+        if (referenceMillis == Long.MIN_VALUE) referenceMillis = 0L
+        val ranked =
+            Array(size) { i ->
+                val story = stories[i]
+                val latest = story.latestMillis
+                val effectiveCount = story.rankSourceCount + if (story.hasCuratedSource) CURATED_BONUS else 0
+                val ageHours = (referenceMillis - latest).coerceAtLeast(0L) / 3_600_000.0
+                val baseScore =
+                    effectiveCount * Math.pow(0.5, ageHours / FRESHNESS_HALF_LIFE_HOURS) +
+                        if (story.heroImageUrl != null) IMAGE_BONUS else 0.0
+                Ranked(
+                    story = story,
+                    score = if (story.entertainmentOnly) baseScore * ENTERTAINMENT_FACTOR else baseScore,
+                    latestMillis = latest,
+                    firstSeenMillis = story.firstSeenMillis,
+                )
+            }
+        java.util.Arrays.sort(ranked, RANKED_COMPARATOR)
+        val out = ArrayList<Story>(size)
+        for (entry in ranked) out.add(entry.story)
+        return out
     }
+
+    private val RANKED_COMPARATOR =
+        Comparator<Ranked> { a, b ->
+            val cmpScore = b.score.compareTo(a.score)
+            if (cmpScore != 0) return@Comparator cmpScore
+            val cmpLatest = b.latestMillis.compareTo(a.latestMillis)
+            if (cmpLatest != 0) return@Comparator cmpLatest
+            val cmpFirst = b.firstSeenMillis.compareTo(a.firstSeenMillis)
+            if (cmpFirst != 0) return@Comparator cmpFirst
+            a.story.id.compareTo(b.story.id)
+        }
 }

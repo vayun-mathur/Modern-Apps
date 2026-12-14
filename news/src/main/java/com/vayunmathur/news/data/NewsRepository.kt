@@ -22,7 +22,11 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
@@ -71,11 +75,27 @@ class NewsRepository internal constructor(
     /** Validators of the feed this process already merged (cold-start persistence is [prefs]). */
     @Volatile private var mergedFeedMeta: ServerFeedCacheMeta? = null
 
+    private val _feedRevision = MutableStateFlow(0L)
+
+    /**
+     * Monotonic counter incremented once whenever [publish] or streaming binary
+     * ingestion commits changed article rows to Room (never incremented by
+     * bookmark toggles, so bookmarking does not reload the whole feed).
+     */
+    val feedRevision: StateFlow<Long> = _feedRevision.asStateFlow()
+
     private val dao get() = db.newsDao()
     private val json = Json { ignoreUnknownKeys = true }
 
     val articles: Flow<List<CachedArticle>> get() = dao.observeArticles()
     val bookmarked: Flow<List<CachedArticle>> get() = dao.observeBookmarked()
+    val bookmarkedUrls: Flow<Set<String>> get() = dao.observeBookmarkedUrls().map { it.toHashSet() }
+
+    /** Fast bounded newest-first snapshot for Phase-1 cold-start rendering. */
+    suspend fun recentArticlesSnapshot(limit: Int): List<CachedArticle> = dao.recentArticles(limit)
+
+    /** One-shot newest-first snapshot of the full article corpus. */
+    suspend fun allArticlesSnapshot(): List<CachedArticle> = dao.allArticlesOrdered()
 
     suspend fun isBookmarked(url: String): Boolean = dao.article(url)?.bookmarked == true
 
@@ -122,6 +142,11 @@ class NewsRepository internal constructor(
                 Log.dev(TAG, "refresh server feed unchanged stamp=${serverFeed.stamp}; skipping merge")
                 return emptyList()
             }
+            if (serverFeed.alreadyPublished) {
+                if (serverFeed.publishedCount > 0) rememberFeedCacheMeta(meta)
+                Log.dev(TAG, "refresh server feed streamed articles=${serverFeed.publishedCount}")
+                return emptyList()
+            }
             // No article-count cap anywhere: the whole published
             // feed enters Room and nothing is pruned by count.
             val capped =
@@ -140,14 +165,18 @@ class NewsRepository internal constructor(
         return refreshFromSources(sources)
     }
 
-    /** A fetched server feed: parsed [articles], or [unchanged] on 304 / matching stamp. */
+    /** A fetched server feed: parsed [articles], streamed publish count, or [unchanged] on 304 / matching stamp. */
     private class ServerFeed(
         val articles: List<FeedArticle>,
         val stamp: String?,
         val unchanged: Boolean,
         val etag: String? = null,
         val lastModified: String? = null,
+        val alreadyPublished: Boolean = false,
+        val publishedCount: Int = articles.size,
     )
+
+    private class MalformedBinaryFeedException : Exception()
 
     private suspend fun rememberFeedCacheMeta(meta: ServerFeedCacheMeta) {
         if (meta.isEmpty) {
@@ -243,8 +272,8 @@ class NewsRepository internal constructor(
                                 }
                             }
                             is Networking.BinaryFeedFetch.Modified -> {
-                                // Stamp first: an unchanged feed must not
-                                // cost a full parse of the article list.
+                                // Stamp first: streams only the ~20-byte header so an unchanged
+                                // feed costs <1 ms and never inflates the ~100 MB payload.
                                 val stamp = BinaryFeedParser.feedStamp(response.bytes)?.toString()
                                 if (cachedMeta != null && stamp != null && stamp == cachedMeta.stamp) {
                                     ServerFeed(
@@ -255,18 +284,7 @@ class NewsRepository internal constructor(
                                         lastModified = response.lastModified ?: cachedMeta.lastModified,
                                     )
                                 } else {
-                                    val parsed = BinaryFeedParser.parse(response.bytes)
-                                    if (parsed == null || parsed.articles.isEmpty()) {
-                                        null
-                                    } else {
-                                        ServerFeed(
-                                            articles = parsed.articles,
-                                            stamp = parsed.generatedAtUnix.toString(),
-                                            unchanged = false,
-                                            etag = response.etag,
-                                            lastModified = response.lastModified,
-                                        )
-                                    }
+                                    streamPublishBinaryFeed(response)
                                 }
                             }
                         }
@@ -284,7 +302,49 @@ class NewsRepository internal constructor(
                 Log.dev(TAG, "binary server feed state failure ${e.javaClass.simpleName}", e)
                 null
             }
-        return fetched?.takeIf { it.unchanged || it.articles.isNotEmpty() }
+        return fetched?.takeIf { it.unchanged || it.publishedCount > 0 || it.articles.isNotEmpty() }
+    }
+
+    /**
+     * Streams gzipped `news.bin` in 500-article chunks directly inside a single
+     * SQLite write transaction so peak RAM stays ~200 KB (never holding ~100 MB
+     * uncompressed bytes + 250k parsed objects) and Room invalidates once.
+     */
+    private suspend fun streamPublishBinaryFeed(response: Networking.BinaryFeedFetch.Modified): ServerFeed? {
+        val now = System.currentTimeMillis()
+        var totalArticles = 0
+        var generatedAt: Long? = null
+        val wroteAny =
+            try {
+                dao.runPublishTransaction {
+                    var wrote = false
+                    generatedAt =
+                        BinaryFeedParser.parseChunked(response.bytes, SQLITE_MAX_BIND_PARAMS) { chunk ->
+                            totalArticles += chunk.size
+                            if (publishSingleChunk(chunk, now)) wrote = true
+                        }
+                    if (generatedAt == null || totalArticles == 0) {
+                        throw MalformedBinaryFeedException()
+                    }
+                    wrote
+                }
+            } catch (_: MalformedBinaryFeedException) {
+                return null
+            } catch (_: OutOfMemoryError) {
+                Log.dev(TAG, "streamPublishBinaryFeed OOM, keeping existing cache")
+                return null
+            }
+        if (wroteAny) _feedRevision.value++
+        val stamp = generatedAt?.toString() ?: return null
+        return ServerFeed(
+            articles = emptyList(),
+            stamp = stamp,
+            unchanged = false,
+            etag = response.etag,
+            lastModified = response.lastModified,
+            alreadyPublished = true,
+            publishedCount = totalArticles,
+        )
     }
 
     private suspend fun fetchServerFeedJson(cachedMeta: ServerFeedCacheMeta?): ServerFeed? {
@@ -352,20 +412,24 @@ class NewsRepository internal constructor(
                 query
                     .trim()
                     .lowercase()
-                    .split(Regex("\\s+"))
+                    .split(WHITESPACE_REGEX)
                     .filter { it.length >= 2 }
             if (terms.isEmpty()) return@withContext emptyList()
             val stubsByUrl = LinkedHashMap<String, CachedArticle>()
             val bodyHits = mutableSetOf<String>()
             for (term in terms) {
-                dao.searchStubHits(term).forEach { stubsByUrl[it.url] = it }
+                val ftsToken = ftsPrefixQuery(term)
+                val ftsHits = if (ftsToken != null) dao.searchStubHitsFts(ftsToken) else emptyList()
+                val stubHits = ftsHits.ifEmpty { dao.searchStubHits(term) }
+                stubHits.forEach { stubsByUrl[it.url] = it }
                 bodyHits += dao.bodyHitUrls(term)
             }
-            // Source-name hits: resolve matching catalog names/ids, then pull their stubs.
+            // Source-name hits: scan pre-lowercased catalog entries once, then pull via sourceId index.
             val matchingSourceIds =
-                SourceCatalog.sources
-                    .filter { source -> terms.any { source.name.lowercase().contains(it) || source.id.contains(it) } }
-                    .map { it.id }
+                SourceCatalog.searchableSources
+                    .filter { (_, lowerName, lowerId) ->
+                        terms.any { lowerName.contains(it) || lowerId.contains(it) }
+                    }.map { it.first }
             if (matchingSourceIds.isNotEmpty()) {
                 matchingSourceIds.chunked(SQLITE_MAX_BIND_PARAMS).forEach { chunk ->
                     dao.articlesForSources(chunk).forEach { stubsByUrl[it.url] = it }
@@ -441,60 +505,62 @@ class NewsRepository internal constructor(
      * `fetchedAtMillis` is excluded from the comparison for that check.
      */
     private suspend fun publish(articles: List<FeedArticle>): Boolean {
+        if (articles.isEmpty()) return false
         val now = System.currentTimeMillis()
-        // Strictly chunked end to end: at uncapped feed size the
-        // whole-batch version of this function (rows list + full
-        // existing-rows map beside the parsed feed and the observed
-        // Room cache) OOM-crashed the app on a 256 MB heap. Only one
-        // chunk of rows ever exists at a time; a chunk that compares
-        // identical to the cache is not rewritten.
         var wroteAny = false
         try {
-            publishChunks(articles, now) { wroteAny = true }
+            wroteAny =
+                dao.runPublishTransaction {
+                    var wrote = false
+                    for (chunk in articles.chunked(SQLITE_MAX_BIND_PARAMS)) {
+                        if (publishSingleChunk(chunk, now)) wrote = true
+                    }
+                    wrote
+                }
         } catch (e: OutOfMemoryError) {
-            // A partial publish still leaves a consistent cache (rows
-            // are independent); never let feed size crash the app.
             Log.dev(TAG, "publish OOM after partial write, keeping cache")
         }
+        if (wroteAny) _feedRevision.value++
         return wroteAny
     }
 
-    private suspend fun publishChunks(
-        articles: List<FeedArticle>,
+    /**
+     * Upserts only changed rows in [chunk], preserving `bookmarked` straight
+     * from [NewsDao.articlesByUrls] (no separate `bookmarkedUrls` query).
+     */
+    private suspend fun publishSingleChunk(
+        chunk: List<FeedArticle>,
         now: Long,
-        onWrote: () -> Unit,
-    ) {
-        for (chunk in articles.chunked(SQLITE_MAX_BIND_PARAMS)) {
-            val bookmarked = dao.bookmarkedUrls(chunk.map { it.url }).toSet()
-            val rows =
-                chunk.map { article ->
-                    CachedArticle(
-                        url = article.url,
-                        sourceId = article.sourceId,
-                        title = article.title,
-                        publishedAtMillis = article.publishedAtMillis,
-                        imageUrl = article.imageUrl,
-                        keywords = article.keywords.joinToString(","),
-                        fetchedAtMillis = now,
-                        bookmarked = article.url in bookmarked,
-                        storyId = article.serverStoryId,
-                        storyOneLiner = article.storyOneLiner,
-                        storyTitle = article.serverStoryTitle,
-                        topics = article.topics.joinToString(","),
-                        storyIndependent = article.storyIndependentSources,
-                        language = article.language,
-                    )
-                }
-            val existingByUrl = dao.articlesByUrls(rows.map { it.url }).associateBy { it.url }
-            val unchanged =
-                rows.all { row ->
-                    existingByUrl[row.url]?.let { it.copy(fetchedAtMillis = row.fetchedAtMillis) == row } == true
-                }
-            if (!unchanged) {
-                dao.upsertArticles(rows)
-                onWrote()
+    ): Boolean {
+        if (chunk.isEmpty()) return false
+        val existingByUrl = dao.articlesByUrls(chunk.map { it.url }).associateBy { it.url }
+        val changed = ArrayList<CachedArticle>(chunk.size)
+        for (article in chunk) {
+            val existing = existingByUrl[article.url]
+            val row =
+                CachedArticle(
+                    url = article.url,
+                    sourceId = article.sourceId,
+                    title = article.title,
+                    publishedAtMillis = article.publishedAtMillis,
+                    imageUrl = article.imageUrl,
+                    keywords = if (article.keywords.isEmpty()) "" else article.keywords.joinToString(","),
+                    fetchedAtMillis = now,
+                    bookmarked = existing?.bookmarked == true,
+                    storyId = article.serverStoryId,
+                    storyOneLiner = article.storyOneLiner,
+                    storyTitle = article.serverStoryTitle,
+                    topics = if (article.topics.isEmpty()) "" else article.topics.joinToString(","),
+                    storyIndependent = article.storyIndependentSources,
+                    language = article.language,
+                )
+            if (existing == null || existing.copy(fetchedAtMillis = now) != row) {
+                changed.add(row)
             }
         }
+        if (changed.isEmpty()) return false
+        dao.upsertArticles(changed)
+        return true
     }
 
     /**
@@ -545,18 +611,25 @@ class NewsRepository internal constructor(
         // Extraction is CPU-heavy HTML work: never on the caller's (Main) dispatcher.
         var extracted = withContext(feedDispatcher) { ArticleExtractor.extract(fetch(url), url) }
         if (extracted.bodyChars < MIN_USABLE_BODY_CHARS) {
-            for (variant in ampVariants(url)) {
-                val candidate =
-                    try {
-                        withContext(feedDispatcher) { ArticleExtractor.extract(fetch(variant), url) }
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: IOException) {
-                        Log.dev(TAG, "article variant failed url=$variant", e)
-                        continue
-                    }
+            val candidates =
+                coroutineScope {
+                    ampVariants(url)
+                        .map { variant ->
+                            async {
+                                try {
+                                    withContext(feedDispatcher) { ArticleExtractor.extract(fetch(variant), url) }
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: IOException) {
+                                    Log.dev(TAG, "article variant failed url=$variant", e)
+                                    null
+                                }
+                            }
+                        }.awaitAll()
+                        .filterNotNull()
+                }
+            for (candidate in candidates) {
                 if (candidate.bodyChars > extracted.bodyChars) extracted = candidate
-                if (extracted.bodyChars >= MIN_USABLE_BODY_CHARS) break
             }
         }
         if (extracted.blocks.isEmpty()) {
@@ -595,6 +668,13 @@ class NewsRepository internal constructor(
 
         /** Keep SQLite IN (...) bind lists safely below SQLITE_MAX_VARIABLE_NUMBER (999). */
         private const val SQLITE_MAX_BIND_PARAMS = 500
+        private val WHITESPACE_REGEX = Regex("\\s+")
+
+        /** Builds a safe FTS4 prefix query (`token*`) for pure alphanumeric terms, else null. */
+        internal fun ftsPrefixQuery(term: String): String? {
+            if (term.isEmpty() || !term.all { it.isLetterOrDigit() }) return null
+            return "$term*"
+        }
 
         @Volatile
         private var instance: NewsRepository? = null
@@ -613,14 +693,33 @@ internal fun CachedArticle.toFeedArticle(): FeedArticle =
         title = title,
         publishedAtMillis = publishedAtMillis,
         imageUrl = imageUrl,
-        keywords = keywords.split(",").map { it.trim() }.filter { it.isNotEmpty() },
+        keywords = splitNonEmptyCsv(keywords),
         language = language ?: SourceCatalog.byId(sourceId)?.language,
         serverStoryId = storyId,
         storyOneLiner = storyOneLiner,
         serverStoryTitle = storyTitle,
-        topics = topics.split(",").map { it.trim() }.filter { it.isNotEmpty() },
+        topics = splitNonEmptyCsv(topics),
         storyIndependentSources = storyIndependent,
     )
+
+private fun splitNonEmptyCsv(raw: String): List<String> {
+    if (raw.isEmpty()) return emptyList()
+    if (',' !in raw) {
+        val trimmed = raw.trim()
+        return if (trimmed.isEmpty()) emptyList() else listOf(trimmed)
+    }
+    val out = ArrayList<String>(4)
+    var start = 0
+    val len = raw.length
+    while (start <= len) {
+        val end = raw.indexOf(',', start).let { if (it < 0) len else it }
+        val part = raw.substring(start, end).trim()
+        if (part.isNotEmpty()) out.add(part)
+        if (end == len) break
+        start = end + 1
+    }
+    return out
+}
 
 internal fun ExtractedArticle.toCached(json: Json): CachedBody =
     CachedBody(

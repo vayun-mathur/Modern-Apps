@@ -7,6 +7,7 @@ import androidx.room3.Index
 import androidx.room3.PrimaryKey
 import androidx.room3.Query
 import androidx.room3.RoomDatabase
+import androidx.room3.Transaction
 import androidx.room3.Upsert
 import androidx.room3.migration.Migration
 import androidx.sqlite.execSQL
@@ -20,6 +21,7 @@ const val DB_NAME = "news-db"
     indices = [
         Index(value = ["publishedAtMillis"]),
         Index(value = ["bookmarked", "publishedAtMillis"]),
+        Index(value = ["sourceId", "publishedAtMillis"]),
     ],
 )
 data class CachedArticle(
@@ -68,8 +70,20 @@ interface NewsDao {
     @Query("SELECT * FROM CachedArticle ORDER BY publishedAtMillis DESC")
     fun observeArticles(): Flow<List<CachedArticle>>
 
+    /** Bounded newest-first window for fast Phase-1 cold-start rendering via the publishedAtMillis index. */
+    @Query("SELECT * FROM CachedArticle ORDER BY publishedAtMillis DESC LIMIT :limit")
+    suspend fun recentArticles(limit: Int): List<CachedArticle>
+
+    /** One-shot newest-first snapshot of the full corpus (avoids bookmark-triggered re-emissions). */
+    @Query("SELECT * FROM CachedArticle ORDER BY publishedAtMillis DESC")
+    suspend fun allArticlesOrdered(): List<CachedArticle>
+
     @Query("SELECT * FROM CachedArticle WHERE bookmarked = 1 ORDER BY publishedAtMillis DESC")
     fun observeBookmarked(): Flow<List<CachedArticle>>
+
+    /** Lightweight live set of bookmarked URLs (uses the bookmarked index without scanning the corpus). */
+    @Query("SELECT url FROM CachedArticle WHERE bookmarked = 1")
+    fun observeBookmarkedUrls(): Flow<List<String>>
 
     @Query("SELECT * FROM CachedArticle WHERE url = :url")
     suspend fun article(url: String): CachedArticle?
@@ -91,7 +105,16 @@ interface NewsDao {
 
     // --- On-device search candidates (see NewsSearch for ranking/ceiling) ---
 
-    /** Stubs whose title or sitemap keywords contain [term] (LIKE, case-insensitive for ASCII). */
+    /** Fast FTS4 token-prefix match on title and keywords. */
+    @Query(
+        "SELECT CachedArticle.* FROM CachedArticle " +
+            "JOIN CachedArticleFts ON CachedArticle.rowid = CachedArticleFts.rowid " +
+            "WHERE CachedArticleFts MATCH :matchQuery " +
+            "ORDER BY CachedArticle.publishedAtMillis DESC LIMIT 200",
+    )
+    suspend fun searchStubHitsFts(matchQuery: String): List<CachedArticle>
+
+    /** Substring fallback when FTS4 returns no prefix hit (mid-word or punctuation queries). */
     @Query(
         "SELECT * FROM CachedArticle WHERE title LIKE '%' || :term || '%' " +
             "OR keywords LIKE '%' || :term || '%' ORDER BY publishedAtMillis DESC LIMIT 200",
@@ -112,6 +135,10 @@ interface NewsDao {
     @Upsert
     suspend fun upsertArticles(articles: List<CachedArticle>)
 
+    /** Runs a multi-chunk publish inside one SQLite write transaction (1 fsync, 1 invalidation). */
+    @Transaction
+    suspend fun runPublishTransaction(block: suspend () -> Boolean): Boolean = block()
+
     @Upsert
     suspend fun upsertBody(body: CachedBody)
 
@@ -129,8 +156,12 @@ interface NewsDao {
     suspend fun pruneArticles(keep: Int)
 }
 
-/** Encrypted Room database holding the news feed stub and extracted body cache. */
-@Database(entities = [CachedArticle::class, CachedBody::class], version = 6, exportSchema = true)
+/** Encrypted Room database holding the news feed stub, FTS index, and extracted body cache. */
+@Database(
+    entities = [CachedArticle::class, CachedBody::class, CachedArticleFts::class],
+    version = 7,
+    exportSchema = true,
+)
 abstract class NewsDatabase : RoomDatabase() {
     abstract fun newsDao(): NewsDao
 
@@ -166,6 +197,19 @@ abstract class NewsDatabase : RoomDatabase() {
                         "CREATE INDEX IF NOT EXISTS `index_CachedArticle_bookmarked_publishedAtMillis` " +
                             "ON `CachedArticle` (`bookmarked`, `publishedAtMillis`)",
                     )
+                },
+                // v7: sourceId index + FTS4 virtual table over title & keywords for fast search.
+                Migration(6, 7) {
+                    it.execSQL(
+                        "CREATE INDEX IF NOT EXISTS `index_CachedArticle_sourceId_publishedAtMillis` " +
+                            "ON `CachedArticle` (`sourceId`, `publishedAtMillis`)",
+                    )
+                    it.execSQL(
+                        "CREATE VIRTUAL TABLE IF NOT EXISTS `CachedArticleFts` USING FTS4(" +
+                            "`title` TEXT NOT NULL, `keywords` TEXT NOT NULL, " +
+                            "tokenize=unicode61 `remove_diacritics=1`, content=`CachedArticle`)",
+                    )
+                    it.execSQL("INSERT INTO `CachedArticleFts`(`CachedArticleFts`) VALUES('rebuild')")
                 },
             )
     }

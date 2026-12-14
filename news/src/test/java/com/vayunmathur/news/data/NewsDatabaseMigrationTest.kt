@@ -88,10 +88,10 @@ class NewsDatabaseMigrationTest {
     }
 
     @Test
-    fun migrationChainSpansVersion1To6WithoutGaps() {
+    fun migrationChainSpansVersion1To7WithoutGaps() {
         val sorted = NewsDatabase.migrations.sortedBy { it.startVersion }
         assertEquals(1, sorted.first().startVersion)
-        assertEquals(6, sorted.last().endVersion)
+        assertEquals(7, sorted.last().endVersion)
         for (i in 0 until sorted.size - 1) {
             assertEquals(
                 sorted[i].endVersion,
@@ -217,6 +217,22 @@ class NewsDatabaseMigrationTest {
                     assertEquals("V1 Article", cursor.getString(0))
                     assertEquals("", cursor.getString(1))
                     assertTrue(cursor.isNull(2))
+                }
+
+            // Migration 6 -> 7 created the sourceId index and populated CachedArticleFts.
+            assertEquals(
+                listOf("sourceId", "publishedAtMillis"),
+                indexColumns(raw, "index_CachedArticle_sourceId_publishedAtMillis"),
+            )
+            raw
+                .rawQuery(
+                    "SELECT CachedArticle.url FROM CachedArticle " +
+                        "JOIN CachedArticleFts ON CachedArticle.rowid = CachedArticleFts.rowid " +
+                        "WHERE CachedArticleFts MATCH 'article*'",
+                    null,
+                ).use { cursor ->
+                    assertTrue(cursor.moveToFirst(), "FTS rebuild must index pre-existing rows")
+                    assertEquals("https://example.com/v1", cursor.getString(0))
                 }
         } finally {
             raw.close()

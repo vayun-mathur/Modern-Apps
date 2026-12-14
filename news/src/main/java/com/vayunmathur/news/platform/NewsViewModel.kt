@@ -23,21 +23,26 @@ import com.vayunmathur.news.domain.NewsCategory
 import com.vayunmathur.news.domain.SourceCatalog
 import com.vayunmathur.news.domain.Story
 import com.vayunmathur.news.domain.StoryGrouping
-import com.vayunmathur.news.domain.orderedBySearchHits
+import com.vayunmathur.news.domain.orderedBySearchHitsFromIndex
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.IOException
 
 /**
@@ -83,15 +88,23 @@ class NewsViewModel(
     /** Manually picked Local news location; null = unset (all locals equal). */
     val localLocation: StateFlow<String?> = _localLocation.asStateFlow()
 
+    private val corpusIndex = MutableStateFlow(CorpusIndex.EMPTY)
+    private val _storiesById = MutableStateFlow<Map<String, Story>>(emptyMap())
+
+    @Volatile private var lastPublishedRankKey: Triple<CorpusIndex, NewsCategory?, String?>? = null
+
     private val _allStories = MutableStateFlow<List<Story>>(emptyList())
 
     /**
-     * All stories over the full cache (unfiltered), grouped once per
-     * emission. Grouping (with its per-article catalog lookups) runs on
-     * Dispatchers.Default via flowOn, never on Main: the cached feed's
-     * first frame must not wait on it.
+     * All stories over the loaded cache (unfiltered), grouped once per
+     * corpus revision off the main thread.
      */
     val allStories: StateFlow<List<Story>> = _allStories.asStateFlow()
+
+    private val _corpusNotEmpty = MutableStateFlow(false)
+
+    /** True once the unfiltered corpus holds at least one story (avoids collecting [allStories] in UI). */
+    val corpusNotEmpty: StateFlow<Boolean> = _corpusNotEmpty.asStateFlow()
 
     private val _searchQuery = MutableStateFlow(savedStateHandle.get<String>(KEY_SEARCH_QUERY).orEmpty())
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
@@ -112,6 +125,9 @@ class NewsViewModel(
             _categoryFilter,
             localLocation,
         ) { results, category, location ->
+            if (results.isEmpty()) return@combine emptyList()
+            val localIds =
+                if (category == NewsCategory.LOCAL) SourceCatalog.localSourceIdsFor(location) else null
             results.filter { article ->
                 if (!DeviceLanguages.allows(
                         article.language ?: SourceCatalog.byId(article.sourceId)?.language,
@@ -121,7 +137,10 @@ class NewsViewModel(
                     return@filter false
                 }
                 // Topic tabs also accept the server's headline topics, as in Story.matchesFeedFilter.
-                if ((category == NewsCategory.SCIENCE || category == NewsCategory.TECHNOLOGY) &&
+                if (category == NewsCategory.LOCAL) {
+                    localIds != null && article.sourceId in localIds
+                } else if ((category == NewsCategory.SCIENCE || category == NewsCategory.TECHNOLOGY) &&
+                    article.topics.isNotEmpty() &&
                     category.name.lowercase() in article.topics.split(",").map { it.trim() }
                 ) {
                     true
@@ -132,15 +151,17 @@ class NewsViewModel(
         }.flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    /** Search hits expanded to their whole stories, relevance order kept. */
+    /** Search hits expanded to their whole stories in O(hits) via the pre-built URL index. */
     val searchStories: StateFlow<List<Story>> =
         combine(
-            allStories,
+            corpusIndex,
             searchResults,
-        ) { stories, hits ->
-            stories
-                .filter { it.matchesLanguages(allowedLanguages) }
-                .orderedBySearchHits(hits.map { it.url })
+        ) { index, hits ->
+            orderedBySearchHitsFromIndex(
+                hitUrlsInRankOrder = hits.map { it.url },
+                storiesByArticleUrl = index.storiesByArticleUrl,
+                allowedLanguages = allowedLanguages,
+            )
         }.flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     private var searchJob: Job? = null
@@ -201,8 +222,16 @@ class NewsViewModel(
             feedStories.mapNotNull { byUrl[it.representative.url] }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    /** Story by id from the full corpus, or null (story page lookup). */
-    fun storyById(storyId: String): Story? = allStories.value.firstOrNull { it.id == storyId }
+    /** O(1) story lookup by id from the loaded corpus, or null (story page lookup). */
+    fun storyById(storyId: String): Story? = corpusIndex.value.storiesById[storyId]
+
+    /** O(1) story-id index exposed for [com.vayunmathur.news.ui.StoryScreen]. */
+    val storiesById: StateFlow<Map<String, Story>> = _storiesById.asStateFlow()
+
+    /** Live set of bookmarked article URLs (backed by the tiny bookmarked index). */
+    val bookmarkedUrls: StateFlow<Set<String>> =
+        repository.bookmarkedUrls
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
     val bookmarked: StateFlow<List<CachedArticle>> =
         repository.bookmarked
@@ -234,37 +263,133 @@ class NewsViewModel(
                 Log.error(TAG, "Failed to clear legacy preferences", e)
             }
         }
+        // Keep localLocation live from DataStore without blocking startup on it.
         viewModelScope.launch {
-            val groupedCache =
-                repository.articles
-                    .map { all ->
-                        StoryGrouping.group(all.map { it.toFeedArticle() }) to all.associateBy { it.url }
-                    }
-            combine(groupedCache, _categoryFilter, prefs.localLocation) { (grouped, byUrl), category, location ->
-                val ranked =
-                    FeedRanking.rankGroupedStories(
-                        grouped.filter {
-                            it.matchesFeedFilter(category, location) && it.matchesLanguages(allowedLanguages)
-                        },
-                    )
-                FeedCacheSnapshot(grouped, byUrl, ranked, location)
-            }.flowOn(Dispatchers.Default)
+            prefs.localLocation
                 .catch { e ->
                     if (e is CancellationException) throw e
-                    Log.error(TAG, "Feed cache stream failed", e)
-                    _hasLoaded.value = true
-                }.collect { snapshot ->
-                    _allStories.value = snapshot.allStories
-                    _cachedByUrl.value = snapshot.cachedByUrl
-                    _localLocation.value = snapshot.localLocation
-                    _stories.value = snapshot.stories
-                    _hasLoaded.value = true
+                    Log.error(TAG, "Failed to observe local location", e)
+                }.collect { _localLocation.value = it }
+        }
+        // Cancellable filter+rank pipeline: tapping a new category chip immediately
+        // cancels any in-flight ranking work instead of queueing behind it.
+        viewModelScope.launch {
+            combine(corpusIndex, _categoryFilter, _localLocation) { index, category, location ->
+                Triple(index, category, location)
+            }.collectLatest { key ->
+                val (index, category, location) = key
+                if (index === CorpusIndex.EMPTY && !_hasLoaded.value) return@collectLatest
+                if (key == lastPublishedRankKey) return@collectLatest
+                val ranked =
+                    withContext(Dispatchers.Default) {
+                        filterAndRank(index.languageMatchedStories, category, location)
+                    }
+                lastPublishedRankKey = key
+                _stories.value = ranked
+            }
+        }
+        // Two-phase cold start: load a fast recent window first so cached stories
+        // exit Route.Loading immediately, THEN launch refresh() and full-corpus
+        // hydration in the background so saved data is visible while fetching.
+        viewModelScope.launch {
+            var needsFullHydration = false
+            try {
+                val (initialLocation, recentRows) =
+                    withContext(Dispatchers.Default) {
+                        coroutineScope {
+                            val locDeferred =
+                                async {
+                                    runCatching { prefs.localLocation.first() }.getOrNull()
+                                }
+                            val rowsDeferred =
+                                async {
+                                    repository.recentArticlesSnapshot(INITIAL_WINDOW_SIZE)
+                                }
+                            locDeferred.await() to rowsDeferred.await()
+                        }
+                    }
+                _localLocation.value = initialLocation
+                val phase1Index =
+                    withContext(Dispatchers.Default) {
+                        buildCorpusIndex(recentRows, allowedLanguages)
+                    }
+                val phase1Category = _categoryFilter.value
+                val phase1Ranked =
+                    withContext(Dispatchers.Default) {
+                        filterAndRank(phase1Index.languageMatchedStories, phase1Category, initialLocation)
+                    }
+                lastPublishedRankKey = Triple(phase1Index, phase1Category, initialLocation)
+                publishCorpusIndex(phase1Index)
+                _stories.value = phase1Ranked
+                needsFullHydration = recentRows.size >= INITIAL_WINDOW_SIZE
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: SQLiteException) {
+                Log.error(TAG, "Initial feed cache load failed", e)
+            } catch (e: IOException) {
+                Log.error(TAG, "Initial feed cache load failed", e)
+            } finally {
+                _hasLoaded.value = true
+            }
+            // Start background network refresh ONLY after cached data has rendered.
+            refresh()
+            if (needsFullHydration) {
+                reloadFullCorpus()
+            }
+            // Reload once per committed feed revision (never on bookmark toggles).
+            repository.feedRevision
+                .drop(1)
+                .collectLatest {
+                    reloadFullCorpus()
                 }
         }
         if (_searchQuery.value.isNotBlank()) {
             setSearchQuery(_searchQuery.value)
         }
-        refresh()
+    }
+
+    private suspend fun reloadFullCorpus() {
+        try {
+            val index =
+                withContext(Dispatchers.Default) {
+                    buildCorpusIndex(repository.allArticlesSnapshot(), allowedLanguages)
+                }
+            publishCorpusIndex(index)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: SQLiteException) {
+            Log.error(TAG, "Full feed cache hydration failed", e)
+        } catch (e: IOException) {
+            Log.error(TAG, "Full feed cache hydration failed", e)
+        }
+    }
+
+    private fun publishCorpusIndex(index: CorpusIndex) {
+        corpusIndex.value = index
+        _storiesById.value = index.storiesById
+        _allStories.value = index.allStories
+        _corpusNotEmpty.value = index.allStories.isNotEmpty()
+        _cachedByUrl.value = index.cachedByUrl
+    }
+
+    private fun filterAndRank(
+        languageMatchedStories: List<Story>,
+        category: NewsCategory?,
+        location: String?,
+    ): List<Story> {
+        if (languageMatchedStories.isEmpty()) return emptyList()
+        val filtered =
+            if (category == null) {
+                languageMatchedStories
+            } else {
+                val localIds =
+                    if (category == NewsCategory.LOCAL) SourceCatalog.localSourceIdsFor(location) else null
+                if (category == NewsCategory.LOCAL && localIds.isNullOrEmpty()) {
+                    return emptyList()
+                }
+                languageMatchedStories.filter { it.matchesFeedFilter(category, location, localIds) }
+            }
+        return FeedRanking.rankGroupedStories(filtered)
     }
 
     /** Single-select category filter; null is "All". */
@@ -354,7 +479,20 @@ class NewsViewModel(
     }
 
     fun toggleBookmark(article: CachedArticle) {
-        launchBookmarkWrite { repository.setBookmarked(article.url, !article.bookmarked) }
+        toggleBookmarkByUrl(article.url, currentBookmarked = article.bookmarked)
+    }
+
+    /** Toggles bookmark for [url] without copying or reloading the story corpus. */
+    fun toggleBookmarkByUrl(
+        url: String,
+        currentBookmarked: Boolean? = null,
+    ) {
+        launchBookmarkWrite {
+            val current = currentBookmarked ?: (url in bookmarkedUrls.value)
+            val next = !current
+            repository.setBookmarked(url, next)
+            if (readerUrl == url) _readerBookmarked.value = next
+        }
     }
 
     fun setReaderTextSp(sp: Int) {
@@ -398,6 +536,7 @@ class NewsViewModel(
     companion object {
         private const val TAG = "NewsViewModel"
         const val SEARCH_DEBOUNCE_MS = 250L
+        internal const val INITIAL_WINDOW_SIZE = 3_000
         private const val KEY_CATEGORY_FILTER = "category_filter"
         private const val KEY_SEARCH_QUERY = "search_query"
 
@@ -408,12 +547,59 @@ class NewsViewModel(
     }
 }
 
-private data class FeedCacheSnapshot(
+private class CorpusIndex(
     val allStories: List<Story>,
+    val languageMatchedStories: List<Story>,
+    val storiesById: Map<String, Story>,
+    val storiesByArticleUrl: Map<String, Story>,
     val cachedByUrl: Map<String, CachedArticle>,
-    val stories: List<Story>,
-    val localLocation: String?,
-)
+) {
+    companion object {
+        val EMPTY =
+            CorpusIndex(
+                allStories = emptyList(),
+                languageMatchedStories = emptyList(),
+                storiesById = emptyMap(),
+                storiesByArticleUrl = emptyMap(),
+                cachedByUrl = emptyMap(),
+            )
+    }
+}
+
+private fun buildCorpusIndex(
+    rows: List<CachedArticle>,
+    allowedLanguages: Set<String>,
+): CorpusIndex {
+    if (rows.isEmpty()) return CorpusIndex.EMPTY
+    val feedArticles = ArrayList<com.vayunmathur.news.domain.FeedArticle>(rows.size)
+    val cachedByUrl = HashMap<String, CachedArticle>((rows.size * 4) / 3 + 1)
+    for (row in rows) {
+        feedArticles.add(row.toFeedArticle())
+        cachedByUrl[row.url] = row
+    }
+    val allStories = StoryGrouping.group(feedArticles)
+    val languageMatched =
+        if (allowedLanguages.isEmpty()) {
+            allStories
+        } else {
+            allStories.filter { it.matchesLanguages(allowedLanguages) }
+        }
+    val storiesById = HashMap<String, Story>((allStories.size * 4) / 3 + 1)
+    val storiesByArticleUrl = HashMap<String, Story>((rows.size * 4) / 3 + 1)
+    for (story in allStories) {
+        storiesById[story.id] = story
+        for (article in story.articles) {
+            storiesByArticleUrl[article.url] = story
+        }
+    }
+    return CorpusIndex(
+        allStories = allStories,
+        languageMatchedStories = languageMatched,
+        storiesById = storiesById,
+        storiesByArticleUrl = storiesByArticleUrl,
+        cachedByUrl = cachedByUrl,
+    )
+}
 
 /**
  * Every language installed on the device, as primary subtags: the

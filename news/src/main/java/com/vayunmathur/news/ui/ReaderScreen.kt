@@ -1,13 +1,14 @@
 package com.vayunmathur.news.ui
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -97,12 +98,12 @@ internal fun ReaderContent(
     onBack: () -> Unit,
     onRetry: () -> Unit = {},
 ) {
-    val scrollState = rememberScrollState()
+    val listState = rememberLazyListState()
     var lastScrolledUrl by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(body?.url) {
         val loadedUrl = body?.url ?: return@LaunchedEffect
         if (lastScrolledUrl != loadedUrl) {
-            scrollState.scrollTo(0)
+            listState.scrollToItem(0)
             lastScrolledUrl = loadedUrl
         }
     }
@@ -128,35 +129,42 @@ internal fun ReaderContent(
         // of stretching edge to edge; the scroll and actions are unchanged.
         DesktopMaxWidthContainer(modifier = Modifier.padding(padding)) {
             if (body != null) {
-                Column(
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .verticalScroll(scrollState)
-                            .padding(horizontal = 20.dp, vertical = 12.dp),
+                val family = if (serif) FontFamily.Serif else FontFamily.SansSerif
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                 ) {
-                    Text(
-                        body.title,
-                        style = MaterialTheme.typography.headlineMedium,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                    if (!body.byline.isNullOrBlank()) {
+                    item(key = "reader-header", contentType = "header") {
                         Text(
-                            body.byline,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(top = 6.dp),
+                            body.title,
+                            style = MaterialTheme.typography.headlineMedium,
+                            modifier = Modifier.semantics { heading() },
+                        )
+                        if (!body.byline.isNullOrBlank()) {
+                            Text(
+                                body.byline,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 6.dp),
+                            )
+                        }
+                        ReaderActionRow(
+                            bookmarked = bookmarked,
+                            textSp = textSp,
+                            serif = serif,
+                            onToggleBookmark = onToggleBookmark,
+                            onTextSp = onTextSp,
+                            onSerif = onSerif,
                         )
                     }
-                    ReaderActionRow(
-                        bookmarked = bookmarked,
-                        textSp = textSp,
-                        serif = serif,
-                        onToggleBookmark = onToggleBookmark,
-                        onTextSp = onTextSp,
-                        onSerif = onSerif,
-                    )
-                    ReaderBody(textSp = textSp, serif = serif, blocks = body.blocks)
+                    itemsIndexed(
+                        items = body.blocks,
+                        key = { index, _ -> "block-$index" },
+                        contentType = { _, block -> block::class.simpleName },
+                    ) { _, block ->
+                        ReaderBlockItem(block = block, family = family, textSp = textSp)
+                    }
                 }
             }
         }
@@ -236,38 +244,35 @@ private fun ReaderActionRow(
 }
 
 @Composable
-private fun ReaderBody(
+private fun ReaderBlockItem(
+    block: ArticleBlock,
+    family: FontFamily,
     textSp: Int,
-    serif: Boolean,
-    blocks: List<ArticleBlock>,
 ) {
-    val family = if (serif) FontFamily.Serif else FontFamily.SansSerif
-    for (block in blocks) {
-        when (block) {
-            is ArticleBlock.Heading ->
-                Text(
-                    block.text,
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier =
-                        Modifier
-                            .padding(top = 20.dp, bottom = 6.dp)
-                            .semantics { heading() },
-                )
-            is ArticleBlock.Paragraph ->
-                Text(
-                    block.text,
-                    fontFamily = family,
-                    fontSize = textSp.sp,
-                    lineHeight = (textSp * 1.55f).sp,
-                    modifier = Modifier.padding(bottom = 12.dp),
-                )
-            is ArticleBlock.Image ->
-                AsyncImage(
-                    model = block.url,
-                    contentDescription = block.caption,
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                    contentScale = ContentScale.FillWidth,
-                )
-        }
+    when (block) {
+        is ArticleBlock.Heading ->
+            Text(
+                block.text,
+                style = MaterialTheme.typography.titleLarge,
+                modifier =
+                    Modifier
+                        .padding(top = 20.dp, bottom = 6.dp)
+                        .semantics { heading() },
+            )
+        is ArticleBlock.Paragraph ->
+            Text(
+                block.text,
+                fontFamily = family,
+                fontSize = textSp.sp,
+                lineHeight = (textSp * 1.55f).sp,
+                modifier = Modifier.padding(bottom = 12.dp),
+            )
+        is ArticleBlock.Image ->
+            AsyncImage(
+                model = block.url,
+                contentDescription = block.caption,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                contentScale = ContentScale.FillWidth,
+            )
     }
 }

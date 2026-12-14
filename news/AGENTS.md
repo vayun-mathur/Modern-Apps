@@ -28,15 +28,27 @@ transfer (cached validators are ignored and cleared whenever Room is
 empty). A `200` response whose `generated_at` matches the last-merged
 stamp also skips parsing and the Room re-publish — the cached feed
 already shows exactly those articles — and a batch identical to the
-cache writes nothing. `CachedArticle` (Room v6) carries secondary
-indices on `(publishedAtMillis)` and `(bookmarked, publishedAtMillis)`
-so cold-start feed and saved queries avoid full-table scans and temp
-sorts. Catalog lookups (`SourceCatalog.byId`/`byName`) are indexed
-maps built once at first use, not scans over the whole catalog,
-`NewsViewModel.refresh` defers `SourceCatalog.sources` evaluation until
-the fallback crawl runs so startup does not decompress the catalog on
-the main thread, and story grouping over the Room cache runs off the
-main thread. Every source is always in the
+cache writes nothing.     `CachedArticle` (Room v7) carries secondary indices on
+`(publishedAtMillis)`, `(bookmarked, publishedAtMillis)`, and
+`(sourceId, publishedAtMillis)`, plus a `CachedArticleFts` FTS4 virtual
+table over `title` and `keywords` (`data/CachedArticleFts.kt`) for fast
+on-device search. `BinaryFeedParser.feedStamp` reads only the leading
+header bytes from the gzip stream and `BinaryFeedParser.parseChunked`
+streams articles in bounded chunks directly inside a single Room write
+transaction (upserting only changed rows), avoiding full payload
+materialization and repeated Room invalidations. Catalog lookups
+(`SourceCatalog.byId`/`byName`/`localSourceIdsFor`/`searchableSources`/
+`groupedLocalRegions`) are indexed and cached once at first use;
+`NewsViewModel` uses a two-phase cold start (loading a bounded recent
+window first to resolve `Route.Loading` before launching `refresh()` and
+hydrating the full uncapped corpus in the background), observes
+bookmarks separately via `bookmarkedUrls` so bookmarking does not reload
+the corpus, indexes stories by `id` and article URL for O(1) story/search
+lookups, and runs category/location filtering via `collectLatest` on
+`Dispatchers.Default` so chip taps cancel in-flight work. `Story`
+precomputes its derived display and ranking fields once at construction,
+and `ArticleExtractor.pickMain` scores candidate containers in a single
+bottom-up O(N) pass. Every source is always in the
 corpus (no per-source toggle); category + search are the filters, plus
 the device-language filter (`domain/DeviceLanguages`, applied in
 `NewsViewModel` to feed and search stories): a story shows only when

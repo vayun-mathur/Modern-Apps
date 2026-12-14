@@ -82,9 +82,10 @@ fun StoryRow(
                 )
             }
         }
-        if (story.heroImageUrl != null) {
+        val heroUrl = story.heroImageUrl
+        if (heroUrl != null) {
             AsyncImage(
-                model = story.heroImageUrl,
+                model = heroUrl,
                 contentDescription = null,
                 modifier = Modifier.size(72.dp).clip(RoundedCornerShape(8.dp)),
                 contentScale = ContentScale.Crop,
