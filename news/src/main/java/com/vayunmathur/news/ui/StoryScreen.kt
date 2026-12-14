@@ -35,12 +35,13 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.news.R
 import com.vayunmathur.news.data.CachedArticle
+import com.vayunmathur.news.domain.FeedArticle
 import com.vayunmathur.news.domain.SourceCatalog
 import com.vayunmathur.news.domain.Story
 import com.vayunmathur.news.platform.NewsViewModel
 
 /**
- * Story page: how one event developed, earliest → latest. Every
+ * Story page: how one event developed, most recent sources first. Every
  * story, singletons included, opens this page. The header identifies
  * the story by its source count, never by a lead source; each
  * article row (source, time, headline) keeps its own per-article
@@ -92,6 +93,16 @@ internal fun StoryContent(
             return@AppScaffold
         }
         val single = story.articles.size == 1
+        // Most recent sources first: readers land on the latest
+        // development, then scroll back through how it unfolded.
+        val newestFirst =
+            remember(story) {
+                story.articles.sortedWith(
+                    compareByDescending<FeedArticle> {
+                        if (it.publishedAtMillis > 0) it.publishedAtMillis else Long.MIN_VALUE
+                    }.thenBy { it.url },
+                )
+            }
         DesktopMaxWidthContainer(modifier = Modifier.padding(padding)) {
             LazyColumn(modifier = Modifier.fillMaxSize()) {
                 item {
@@ -153,7 +164,7 @@ internal fun StoryContent(
                         }
                     }
                 }
-                items(story.articles, key = { it.url }, contentType = { "story-article" }) { article ->
+                items(newestFirst, key = { it.url }, contentType = { "story-article" }) { article ->
                     val cached = if (bookmarkedUrls == null) cachedByUrl[article.url] else null
                     val showBookmark = onToggleBookmarkUrl != null || cached != null
                     val isBookmarked =
