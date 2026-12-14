@@ -1,64 +1,41 @@
-# Translations (Hosted Weblate)
+# Translations (self-hosted Translate tool)
 
 ## Flow
 
-- Instance: https://hosted.weblate.org/projects/modern-apps/ — one
-  component per app module, file mask
-  `<module>/src/main/res/values-*/strings.xml`, source template
-  `<module>/src/main/res/values/strings.xml`.
-- Components read branch `main` of
-  `https://git.maproj.org/Modern-Apps.git`, commit translations on
-  Weblate's local `main`, and push to the `translate` branch
-  (`push_branch=translate`, `merge_style=rebase`,
-  `push_on_commit=true`). Linked components share the repository of
-  their link target, so one repository error locks every component in
-  the group.
-- Translations reach the apps when `translate` is merged into `main`
-  in this repo. Until that merge happens, Weblate's rebased
-  translation commits are not ancestors of the remote `translate`
-  tip, so its hourly push is rejected as non-fast-forward. Merging
-  `translate` promptly is part of the flow, not an optional cleanup.
+- Tool: https://git.maproj.org/translate (source:
+  `location_share_server/src/handlers/translate/`). It replaces
+  Hosted Weblate, whose rebase-onto-main repeatedly rewrote
+  already-pushed commits until every push to `translate` became a
+  non-fast-forward rejection and the repository locked.
+- The tool discovers every module with an English
+  `src/main/res/values/strings.xml` automatically — there is no
+  per-module configuration. Each string is shown with the English
+  context-definition comment from the source file.
+- Translators sign in with GitHub (host-wide sign-in for
+  git.maproj.org: OAuth app `git.maproj.org`, callback
+  `https://git.maproj.org/github/callback`, session cookie
+  `ma_git`). Contributions are authored by GitHub username; the
+  operator bans accounts via `/srv/translate/banned.json`
+  (JSON array of usernames) or `TRANSLATE_BANNED` on the server.
+- Saves validate format placeholders against the English, commit
+  once per page save, and push to the `translate` branch of the
+  self-hosted primary. Clearing a field deletes the translation
+  (the app falls back to English); the tool never invents a
+  translation.
+- Translations reach the apps when `translate` is merged into
+  `main` in this repo (and `translate` fast-forwarded afterwards,
+  as in the 2026-12-14 integration of the 949 pending Weblate
+  commits).
 
 ## Merging translations
 
-Merge `origin/translate` (or cherry-pick the pending commits from
-the Weblate git exporter,
-`https://hosted.weblate.org/git/modern-apps/calendar/`) into `main`.
-Resolve per key, in this order:
+Merge `origin/translate` into `main`. Resolve per key, in this
+order:
 
 - A key deleted from the English source is deleted from every
   locale; a translator edit to such a key is dropped, never
   reintroduced (it would be an orphan `ExtraTranslation`).
 - A key whose English text changed keeps the main-side source; the
-  translation is retranslated against it in Weblate.
+  translation is retranslated against it.
+- A wrong-sense translation deleted from `main` stays deleted.
 - Otherwise the translator's value wins.
-- End-of-file appends on both sides keep both additions; do not
-  duplicate a key main already carries elsewhere in the file.
-
-## Lock recovery
-
-A `MergeFailure` alert auto-locks all linked components and leaves
-Weblate's clone mid-rebase. Recovery, in the Weblate UI for one
-repository-holding component (Calendar covers the calendar-linked
-group; Backup covers its group):
-
-1. Integrate the pending translation commits into `main` as above,
-   so nothing translators did is lost.
-2. Repository maintenance → **Reset**. This discards Weblate's local
-   commits and mid-rebase state and re-syncs from `main`. Do not
-   retry the rebase first: it replays the same commits onto the same
-   conflict.
-3. Unlock the component; the linked components unlock with it.
-4. Confirm the `MergeFailure` / `RepositoryOutdated` alerts clear
-   and a repository push succeeds.
-
-## Server-side settings (Weblate project admin)
-
-- With `merge_style=rebase` and a separate `translate` push branch,
-  enable force push for the component VCS (`git_force_push`) so a
-  rebased push to `translate` succeeds between merges into `main`;
-  without it every rebase after `main` moves is a non-fast-forward
-  rejection and pending commits pile up until one conflicts.
-- Keep `push_on_commit` on so translated strings are committed in
-  Weblate immediately; the pending-commit list is the recovery
-  source when a lock happens.
